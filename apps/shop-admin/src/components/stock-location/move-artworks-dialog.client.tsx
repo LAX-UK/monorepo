@@ -63,8 +63,11 @@ export function MoveArtworksDialog({
     ...(submits > 0 && !checked.ok ? checked.errors : {}),
   };
   const many = registerIds.length > 1;
+  /** No active place to choose: nothing can be moved, so the submit button stays disabled. */
+  const nowhere = options.length === 0;
 
   async function submit() {
+    if (nowhere) return;
     setSubmits((count) => count + 1);
     if (!checked.ok) return;
     const { locationId, note } = checked.body;
@@ -108,11 +111,12 @@ export function MoveArtworksDialog({
       }
       submitLabel={many ? `Move ${registerIds.length} artworks` : "Move artwork"}
       pending={action.pending}
+      submitDisabled={nowhere}
       onSubmit={() => void submit()}
     >
       <FormErrorSummary focusKey={submits} errors={summary} />
       {issues?.length ? null : action.error}
-      {options.length === 0 ? (
+      {nowhere ? (
         <Notice tone="warning" title="No locations to move to">
           An Administrator adds them in From Zoho, under Locations.
         </Notice>
@@ -127,7 +131,7 @@ export function MoveArtworksDialog({
           onValueChange={(locationId) => setValues((current) => ({ ...current, locationId }))}
           options={options}
           placeholder="Choose a location"
-          disabled={options.length === 0}
+          disabled={nowhere}
           invalid={Boolean(errors.locationId)}
         />
       </Field>

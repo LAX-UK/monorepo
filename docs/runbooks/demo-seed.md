@@ -20,7 +20,7 @@ anything, through one guard (`packages/db/src/seed/shared/seed-target-guard.ts`)
 (`db:seed:dev`, also run by `terraform-test-up` on an empty test database), `db:seed:demo-full`,
 `db:seed:demo-topup`, `db:seed:check-accounts`, the Shop `seed:demo-full` (which also fills
 the Shop staff queues and the dispatched, returned and reserved states), `seed:acceptance-portal`,
-`seed:acceptance-staff-operations` and `seed:local-admin-staff`, and the staff queue seeders. None of them has an override flag.
+`seed:acceptance-staff-operations`, `seed:local-admin-staff` and `seed:zoho-sandbox-test`, and the staff queue seeders. None of them has an override flag.
 
 No seed writes the mark itself, and an address alone never counts: a loopback address can be a
 tunnel or port-forward to a remote database. An unmarked database is refused, whatever its address.
@@ -166,6 +166,38 @@ The run prints one line per state it left alone because staff had taken it on (`
 seeded: ...`). If a state cannot be seeded at all (a demo order or "Quiet Orchard" is missing, for
 example because `seed:catalogue` has not run on this database), the run fails with a message naming
 each missing state and exits non-zero.
+
+## Zoho sandbox test data
+
+The Zoho sandbox sends test artworks whose stock codes carry the Zoho artist codes AR, BI and CM
+(`LAX-ORI-AR-PC-26-0001` to `-0006`, `LAX-ORI-BI-PC-26-0001` to `-0004`,
+`LAX-ORI-CM-PC-26-0001` to `-0003` and the print `LAX-PRI-AR-PC-26-0001`). To walk the From
+Zoho flow with them on test, LAX needs records of its own, which `seed:zoho-sandbox-test`
+(`apps/shop-api/src/infrastructure/seed/zoho-sandbox-test-seed.ts`) writes:
+
+| Record | What is seeded | Unblocks |
+| --- | --- | --- |
+| lax.art artists | "Ada Rowe (test)" (AR), "Ben Ilsley (test)" (BI), "Cleo Marsh (test)" (CM). Invented, no portrait or personal data, not placed on either home page | "Offer on lax.art" ("No lax.art artist has Zoho artist code AR") |
+| Stock locations | Gallery floor, Storeroom, At the framer, In transit | "Move..." ("No locations to move to") |
+| Test consignor | The client "Test consignor (Zoho sandbox)", set as the consignor of each sandbox original in the register that has none yet | "No consignor is set for this work" |
+
+Consignors are kept in LAX (Set consignor on the From Zoho record), not read from Zoho, so nothing
+has to be set in the Zoho sandbox for them. The sandbox only has to keep sending the artist codes
+above in its stock codes. The seed never calls Zoho.
+
+Run it with **Worker task (test)**, task `zoho-sandbox-test` (it is also part of `demo-full`), or by
+hand as the owner of the test database:
+
+```sh
+DATABASE_URL=<test owner address> APP_ENV=test pnpm --filter @auction/shop-api seed:zoho-sandbox-test
+```
+
+`scripts/test-env/seed-art-demo.sh` runs it as its `zoho` step. Like the other seeds it refuses
+production and any database without the demo seed mark. It can be run again at any time and keeps
+staff work: a location staff retired stays retired, a consignor staff set is kept, and a Zoho
+artist code another artist already holds is left with that artist and listed under `skipped`.
+Sandbox artworks the Zoho sync has not brought in yet are listed under `awaitingSync`; run the seed
+again after the sync to set their consignor. Prints have no consignor.
 
 ## Items that go stale (clock-bound)
 

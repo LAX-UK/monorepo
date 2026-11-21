@@ -15,6 +15,7 @@ export function StaffFormDialog({
   description,
   submitLabel,
   pending,
+  submitDisabled = false,
   onSubmit,
   size = "sm",
   initialFocusRef,
@@ -26,6 +27,11 @@ export function StaffFormDialog({
   description?: ReactNode;
   submitLabel: string;
   pending: boolean;
+  /**
+   * Nothing can be submitted yet (for example, nothing to choose): the submit button is disabled,
+   * and Enter in a field does not submit either.
+   */
+  submitDisabled?: boolean;
   onSubmit: () => void;
   size?: "sm" | "md";
   initialFocusRef?: RefObject<HTMLElement | null>;
@@ -45,7 +51,13 @@ export function StaffFormDialog({
           <StaffButton variant="secondary" onClick={() => onOpenChange(false)} disabled={pending}>
             Cancel
           </StaffButton>
-          <StaffButton type="submit" form={formId} variant="primary" loading={pending}>
+          <StaffButton
+            type="submit"
+            form={formId}
+            variant="primary"
+            loading={pending}
+            disabled={submitDisabled}
+          >
             {submitLabel}
           </StaffButton>
         </>
@@ -57,7 +69,7 @@ export function StaffFormDialog({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          onSubmit();
+          if (!submitDisabled) onSubmit();
         }}
       >
         {children}
