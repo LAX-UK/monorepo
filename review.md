@@ -75,7 +75,7 @@ controls. Those are blocking.
 - `plan:225`, `plan:226`: `XERO_PAYMENT_BANK_ACCOUNT_CODE` and `XERO_API_WRITES_DISABLED` are not passed by any
   workflow, so for the proof window `XERO_API_WRITES_DISABLED=true` must be set in the infra repository. Say who
   sets it and how it is checked.
-- `org-config.ts:228` ("the Bid organisation does not exist yet") is stale under the decision. Update it in the
+- `org-config.ts:227` ("the Bid organisation does not exist yet") is stale under the decision. Update it in the
   override PR.
 
 ## Confirmed correct
