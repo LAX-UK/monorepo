@@ -1,7 +1,7 @@
 import { Button } from "@/components/account-button";
 import { AccountSection, CARD, EMPTY_STATE } from "@/components/account-ui";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
-import { SELLING_ROUTES } from "@/server/domain/selling/selling-routes";
+import { SELLING_ROUTES, salesStatementCsvHref } from "@/server/domain/selling/selling-routes";
 import {
   SALES_PERIODS,
   SALES_PERIOD_LABELS,
@@ -179,10 +179,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
     );
   }
   const { summary } = page;
-  const csvHref =
-    page.period === "all"
-      ? SELLING_ROUTES.salesCsv
-      : `${SELLING_ROUTES.salesCsv}?period=${page.period}`;
+  const csvHref = salesStatementCsvHref(page.period);
   return (
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
