@@ -273,3 +273,49 @@ describe("worker ZOHO_CRM_ENABLED_EVENT_TYPES", () => {
     ).toEqual([]);
   });
 });
+
+describe("worker Zoho CRM deal refund field names", () => {
+  const parse = (env: Record<string, unknown>) =>
+    envSchema.safeParse({ DATABASE_URL: "postgres://localhost/test", ...env });
+
+  it("defaults to Refund_Status and Refunded_So_Far, also when set empty", () => {
+    for (const env of [
+      {},
+      { ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "", ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "" },
+    ]) {
+      const result = parse(env);
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({
+        ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "Refund_Status",
+        ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "Refunded_So_Far",
+      });
+    }
+  });
+
+  it("takes other API names", () => {
+    const result = parse({
+      ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "LAX_Refund_Status",
+      ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "LAX_Refunded",
+    });
+    expect(result.data).toMatchObject({
+      ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "LAX_Refund_Status",
+      ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "LAX_Refunded",
+    });
+  });
+
+  it("refuses a value that is not a Zoho field API name", () => {
+    expect(parse({ ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "Refund Status" }).success).toBe(false);
+    expect(parse({ ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "1_Refunded" }).success).toBe(false);
+  });
+
+  it("refuses the same field for both", () => {
+    const result = parse({
+      ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: "Refunds",
+      ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: "Refunds",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.message)).toContain(
+      "ZOHO_CRM_DEAL_REFUND_STATUS_FIELD and ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD must name different Deal fields",
+    );
+  });
+});

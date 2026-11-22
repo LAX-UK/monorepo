@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { putWithProgress } from "@/lib/shop-media-upload.client";
 import {
   addConsignorAgreement,
@@ -35,6 +34,7 @@ import {
   PercentInput,
   StaffButton,
   StaffCheckbox,
+  StaffFormDialog,
   TextArea,
 } from "@auction/staff-ui";
 import { FileText, X } from "@auction/staff-ui/icons";

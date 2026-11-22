@@ -2,12 +2,17 @@
 
 import { EditionPicker, PartyPicker } from "@/components/pickers/record-pickers.client";
 import { checkResolver, summaryOf } from "@/components/sales/sales-form";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { recordThirdPartySale } from "@/server/application/admin-sales-actions.server";
 import type { LookupOption } from "@/server/domain/lookup-options.vm";
 import { checkThirdPartySale } from "@/server/domain/sales-records.vm";
-import { Field, FormErrorSummary, MoneyInput, formatStaffMoney } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  MoneyInput,
+  StaffFormDialog,
+  formatStaffMoney,
+} from "@auction/staff-ui";
 import { useId, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 
