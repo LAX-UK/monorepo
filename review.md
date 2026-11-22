@@ -211,3 +211,82 @@ passes 65 of 65.
   other than `creditedPence === totalPence` is refused as `partly_credited`. A test is added.
 
 The scope is unchanged: pure guards plus the audit doc. No migrations are wired.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Rechecked PR head `d100a6b4` against `main` `f391b695` on 2026-11-22. The PR branch was not changed.
+
+### Remaining finding (blocking)
+
+- **R1. The N3 fix breaks the CI layer check.** `packages/accounting-domain/src/buyer-default-rules.ts:398`
+  (`Date.parse(at)`) and `:406` (`new Date(Date.UTC(y, mo - 1, d))`).
+  - `packages/accounting-domain` must stay pure: no `Date`, randomness, process, console, fetch,
+    timers or locale (`scripts/check-layers.mjs`). CI runs that check at `.github/workflows/ci.yml:140`.
+  - `node scripts/check-layers.mjs` fails on the PR head and passes on `main`, so this PR turns CI red.
+  - **Fix:** check the calendar day by arithmetic: month 1 to 12, and day 1 to that month's length,
+    with the Gregorian leap year rule for February. In `isIsoInstant`, replace `Date.parse` with range
+    checks on hour (0–23), minute and second (0–59) and the offset (hours up to 14, minutes up to 59).
+    The existing date tests (`2026-13-45`, `2026-02-30`) should still pass, and should cover
+    `2028-02-29` (valid) and `2026-02-29` (refused).
+
+### Earlier findings: all fixed
+
+I checked each fix in the code and tests, not only in the claims:
+
+- **B1 is fixed.**
+  - The key is `reinvoice:<credited invoice>` (`buyer-default-rules.ts`, `raise_new_invoice`).
+  - A second payment gives `apply_to_follow_up` within what is left. A payment above that is
+    refused `overpaid`. A retried payment gives `already_applied`.
+  - The test at `buyer-default-rules.test.ts:85` covers 6000p + 6000p (refused), then 4000p (0 left).
+- **B2 is fixed.**
+  - `approveDirectBankRefund` takes `refundablePence` and refuses `exceeds_refundable`.
+  - The tests at `:305` and `:326` cover two requests that together exceed the cap, and an amount
+    just above the cap.
+  - The doc's PR plan step 4 names `SELECT … FOR UPDATE` on the credit note plus a deferred
+    constraint trigger.
+- **B3 is fixed.**
+  - Both call sites are in the 3a table: `payment-blocked-capture-ops.ts:154` and
+    `payment-group-delivery-refund.service.ts:138`.
+  - The source check is placed at `StripePaymentGateway.createRefund` (`stripe-payment-gateway.ts:138`).
+- **N1–N7 are fixed as described.**
+  - `sameStaff` compares trimmed and case-insensitively, and the test covers `STAFF-ALICE`.
+  - The capability is `finance.refund.approve`.
+  - `paidOn` and `at` are now validated.
+  - Bid callers pass `sentToBuyer: true`.
+  - The rail switch has an exhaustive `never` check.
+  - The "voided" copy files are listed.
+  - `partly_credited` is refused.
+
+### Decided rules still hold
+
+- **A sent invoice gets a credit note, never a void.** `checkVoid` refuses `invoice_sent` before
+  anything else. Void is allowed only for an invoice raised in error and never sent.
+- **A payment after the credit note goes on one new invoice for the same lot.** The credit note stays
+  (`creditNoteStays`). Later payments go against that same follow-up invoice. Overpayment is refused,
+  on the first payment and on later ones.
+- **Bank refunds go only to the source.** A Stripe bank transfer with an unknown sender is refused
+  (`source_account_unknown`). A typed account must equal the source account.
+- **A direct bank refund needs a different second approver.** The approver is refused if they are the
+  requester. The cap is checked again at approval.
+- **Integer pence.** Every amount goes through `isPence` (`Number.isSafeInteger`).
+
+### New defects in the fixes
+
+Only R1. I found nothing else. One small point, not blocking: `planReinvoiceAfterCreditNote` does not
+check that `followUp.totalPence === invoice.totalPence`. The caller loads the follow-up invoice by
+`follows_invoice_id`, so this is acceptable, but a one-line guard would make the contract explicit.
+
+### Commands run (PR head, with `main` for comparison)
+
+| Command | Result |
+| --- | --- |
+| `pnpm --filter @auction/accounting-domain exec vitest run --maxWorkers=2` | pass: 22 files, 463 tests |
+| `pnpm turbo run typecheck --filter=...@auction/accounting-domain` | pass: 65 of 65 |
+| `pnpm --filter @auction/accounting-domain lint` (biome) | pass |
+| `pnpm --filter @auction/accounting-domain build` (tsc) | pass |
+| `pnpm lint:deps`, `pnpm lint:datetime` | pass |
+| `pnpm lint:layers` / `node scripts/check-layers.mjs` | **fail** on the PR head (R1), pass on `main` |
+
+No DB tests were run. The PR has no persistence code, migrations or SQL, so it needed no Postgres.
