@@ -2,14 +2,23 @@
 
 import { RHFCheckboxField } from "@/components/auth/primitives/checkbox-field";
 import { PhoneNumberField } from "@/components/forms/phone-number-field";
+import {
+  ACCOUNT_ONBOARDING_FIELD_IDS as FIELD_IDS,
+  accountOnboardingFieldErrors,
+  accountOnboardingSummaryItems,
+} from "@/lib/auth/account-onboarding-errors";
 import { AUTH_INLINE_LINK } from "@/lib/auth/auth-link-classes";
 import { submitAccountOnboarding } from "@/lib/auth/services/account-onboarding.client";
 import { SIGN_UP_PERSONA_OPTIONS } from "@/lib/auth/sign-up-persona-options";
 import { SITE_SHORT_NAME } from "@/lib/brand";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
 import { Button } from "@auction/ui/components/button";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { RadioCardGroup } from "@auction/ui/components/radio-card-group";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { accountOnboardingClientFormSchema } from "@auction/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CountryCode } from "libphonenumber-js";
@@ -20,6 +29,12 @@ import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
 
 type FormValues = z.input<typeof accountOnboardingClientFormSchema>;
+
+/** The persona cards, each with an id so the error summary can reach the group. */
+const PERSONA_OPTIONS = SIGN_UP_PERSONA_OPTIONS.map((option) => ({
+  ...option,
+  id: `onboarding-persona-${option.value}`,
+}));
 
 export function AccountOnboardingForm({
   defaultFirstName,
@@ -39,6 +54,8 @@ export function AccountOnboardingForm({
   const [busy, setBusy] = useState(false);
   const form = useForm<FormValues>({
     resolver: zodResolver(accountOnboardingClientFormSchema),
+    // The summary takes focus after a failed submit and links to each field.
+    shouldFocusError: false,
     defaultValues: {
       firstName: defaultFirstName,
       lastName: defaultLastName,
@@ -47,21 +64,19 @@ export function AccountOnboardingForm({
       phone: { country: phoneDefaultCountry, number: "" },
     },
   });
+  const { isSubmitted, submitCount } = form.formState;
+  const fieldErrors = accountOnboardingFieldErrors(form.formState.errors);
+  const summary = isSubmitted ? accountOnboardingSummaryItems(fieldErrors) : [];
+  useErrorPageTitle(summary.length > 0);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setBusy(true);
     setError(null);
-    const parsed = accountOnboardingClientFormSchema.safeParse(values);
-    if (!parsed.success) {
-      setBusy(false);
-      setError("Please check the form and try again.");
-      return;
-    }
-    const phone = parsed.data.phone;
+    const { phone } = values;
     const result = await submitAccountOnboarding({
-      firstName: parsed.data.firstName,
-      lastName: parsed.data.lastName,
-      persona: parsed.data.persona,
+      firstName: values.firstName.trim(),
+      lastName: values.lastName.trim(),
+      persona: values.persona,
       acceptTerms: true,
       ...(inviteToken ? { inviteToken } : {}),
       ...(phone?.number.trim()
@@ -77,56 +92,50 @@ export function AccountOnboardingForm({
   });
 
   return (
-    <form className="flex w-full flex-col gap-6" onSubmit={onSubmit}>
+    <form
+      {...laxDensityAttributes("client")}
+      className="flex w-full flex-col gap-6"
+      onSubmit={onSubmit}
+      noValidate
+    >
+      <ErrorSummary errors={summary} focusKey={submitCount} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor="firstName">First name</Label>
-          <Input id="firstName" autoComplete="given-name" {...form.register("firstName")} />
-          {form.formState.errors.firstName?.message ? (
-            <p className="text-sm text-destructive" role="alert">
-              {form.formState.errors.firstName.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="lastName">Last name</Label>
-          <Input id="lastName" autoComplete="family-name" {...form.register("lastName")} />
-          {form.formState.errors.lastName?.message ? (
-            <p className="text-sm text-destructive" role="alert">
-              {form.formState.errors.lastName.message}
-            </p>
-          ) : null}
-        </div>
+        <Field label="First name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
+          <TextInput autoComplete="given-name" maxLength={100} {...form.register("firstName")} />
+        </Field>
+        <Field label="Last name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
+          <TextInput autoComplete="family-name" maxLength={100} {...form.register("lastName")} />
+        </Field>
       </div>
       <Controller
         control={form.control}
         name="persona"
-        render={({ field, fieldState }) => (
+        render={({ field }) => (
           <RadioCardGroup
             legend="I'm joining as…"
             value={field.value}
             onValueChange={field.onChange}
-            options={SIGN_UP_PERSONA_OPTIONS}
+            options={PERSONA_OPTIONS}
             inputRef={field.ref}
-            {...(fieldState.error?.message ? { error: fieldState.error.message } : {})}
+            {...(fieldErrors.persona ? { error: fieldErrors.persona } : {})}
           />
         )}
       />
       <Controller
         control={form.control}
         name="phone"
-        render={({ field, fieldState }) => (
+        render={({ field }) => (
           <PhoneNumberField
-            id="onboarding-phone"
+            id={FIELD_IDS.phone}
             defaultCountry={phoneDefaultCountry}
             value={field.value ?? { country: phoneDefaultCountry, number: "" }}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            error={fieldState.error?.message ?? null}
+            error={fieldErrors.phone ?? null}
           />
         )}
       />
-      <RHFCheckboxField control={form.control} name="acceptTerms">
+      <RHFCheckboxField control={form.control} name="acceptTerms" id={FIELD_IDS.acceptTerms}>
         I agree to {SITE_SHORT_NAME}{" "}
         <Link href="/terms" className={AUTH_INLINE_LINK}>
           Conditions of Business
@@ -137,11 +146,7 @@ export function AccountOnboardingForm({
         </Link>{" "}
         and I am 18 or over.
       </RHFCheckboxField>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <Button type="submit" disabled={busy}>
         {busy ? "Saving…" : "Continue"}
       </Button>
