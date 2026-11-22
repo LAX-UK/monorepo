@@ -328,7 +328,7 @@ describe("rule 3: direct bank refund needs two different staff", () => {
     expect(!r.ok && r.refusal.code).toBe("exceeds_refundable");
   });
 
-  it.each(["2026-13-45", "2026-02-30", "19-11-2026", ""])(
+  it.each(["2026-13-45", "2026-02-30", "2026-02-29", "2026-00-10", "2026-04-31", "19-11-2026", ""])(
     "refuses a paid-on day of %j",
     (paidOn) => {
       const approved = approveDirectBankRefund(requested(), approval("staff-bob"));
@@ -339,6 +339,37 @@ describe("rule 3: direct bank refund needs two different staff", () => {
         at: T2,
       });
       expect(!r.ok && r.refusal.code).toBe("bad_date");
+    },
+  );
+
+  it.each(["2028-02-29", "2000-02-29", "2026-12-31"])("accepts a paid-on day of %j", (paidOn) => {
+    const approved = approveDirectBankRefund(requested(), approval("staff-bob"));
+    if (!approved.ok) throw new Error("approval refused");
+    const r = recordDirectBankRefundInBooks(approved.value, {
+      actorId: "staff-bob",
+      paidOn,
+      at: T2,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it.each([
+    "2026-11-19T24:00:00Z",
+    "2026-11-19T10:60:00Z",
+    "2026-11-19T10:00:60Z",
+    "2026-11-19T10:00:00+15:00",
+    "2026-11-19T10:00:00-05:60",
+    "2026-02-29T10:00:00Z",
+  ])("refuses an approval time of %j", (at) => {
+    const r = approveDirectBankRefund(requested(), approval("staff-bob", at));
+    expect(!r.ok && r.refusal.code).toBe("bad_date");
+  });
+
+  it.each(["2028-02-29T23:59:59.999Z", "2026-11-19T10:00:00+14:00", "2026-11-19T10:00:00-05:30"])(
+    "accepts an approval time of %j",
+    (at) => {
+      const r = approveDirectBankRefund(requested(), approval("staff-bob", at));
+      expect(r.ok).toBe(true);
     },
   );
 

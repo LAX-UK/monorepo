@@ -390,21 +390,38 @@ export type DirectBankRefundCode =
 export const DIRECT_BANK_REFUND_REASON_MIN = 10;
 export const DIRECT_BANK_REFUND_REASON_MAX = 1000;
 
-const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_INSTANT =
+  /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](\d{2}):(\d{2}))$/;
 const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** An ISO 8601 instant with a zone that names a real moment (`2026-11-19T10:00:00.000Z`). */
+/**
+ * An ISO 8601 instant with a zone that names a real moment (`2026-11-19T10:00:00.000Z`).
+ * Checked by arithmetic only: this package stays pure (no `Date`).
+ */
 function isIsoInstant(at: string): boolean {
-  return ISO_INSTANT.test(at) && isCalendarDay(at.slice(0, 10)) && !Number.isNaN(Date.parse(at));
+  const m = ISO_INSTANT.exec(at);
+  if (!m) return false;
+  const [hour, minute, second] = [Number(m[2]), Number(m[3]), Number(m[4])];
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  if (m[5] !== undefined && (Number(m[5]) > 14 || Number(m[6]) > 59)) return false;
+  return isCalendarDay(m[1] as string);
 }
 
-/** A real calendar day as `YYYY-MM-DD`: `2026-02-30` and `2026-13-45` are refused. */
+/** Gregorian leap year: every 4th year, except centuries not divisible by 400. */
+function isLeapYear(y: number): boolean {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+}
+
+const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
+
+/** A real calendar day as `YYYY-MM-DD`: `2026-02-30`, `2026-02-29` and `2026-13-45` are refused. */
 function isCalendarDay(day: string): boolean {
   const m = CALENDAR_DAY.exec(day);
   if (!m) return false;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const date = new Date(Date.UTC(y, mo - 1, d));
-  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+  if (mo < 1 || mo > 12) return false;
+  const length = mo === 2 && isLeapYear(y) ? 29 : (MONTH_LENGTHS[mo - 1] as number);
+  return d >= 1 && d <= length;
 }
 
 /**
