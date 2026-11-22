@@ -13,6 +13,7 @@ import {
 import {
   type RemoteProductImage,
   ZohoImageFetchError,
+  ZohoImageScopeError,
   type ZohoProductImageGateway,
 } from "./zoho-product-image.js";
 
@@ -90,7 +91,12 @@ export class ZohoImageSyncService {
     try {
       remote = await gateway.listImages(productId);
     } catch (error) {
-      log.warn({ err: error, productId }, "zoho pictures could not be listed");
+      if (error instanceof ZohoImageScopeError) {
+        // Reported once per scope as `zoho_scope_missing`; not repeated for every Product.
+        log.debug({ productId, scope: error.scope }, "zoho pictures skipped: scope missing");
+      } else {
+        log.warn({ err: error, productId }, "zoho pictures could not be listed");
+      }
       return { status: "unavailable", ...EMPTY };
     }
 
@@ -153,6 +159,13 @@ export class ZohoImageSyncService {
     try {
       bytes = await gateway.downloadImage(productId, image, MAX_IMAGE_BYTES * 2);
     } catch (error) {
+      if (error instanceof ZohoImageScopeError) {
+        log.debug(
+          { productId, fileId: image.fileId, scope: error.scope },
+          "zoho picture skipped: scope missing",
+        );
+        return { ok: false, kind: "failed" };
+      }
       if (error instanceof ZohoImageFetchError && !error.retryable) {
         log.warn({ productId, fileId: image.fileId, reason: error.reason }, "zoho picture skipped");
         return { ok: false, kind: "rejected" };

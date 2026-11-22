@@ -53,7 +53,7 @@ Install **Workflow & Process Automation** MCP against the sandbox, or export a m
 
 ## Integration user and OAuth (secrets never in chat)
 
-1. Create integration user + **API Integration** profile (Leads, Contacts, Deals, COQL read, recycle bin delete, org read).
+1. Create integration user + **API Integration** profile (Leads, Contacts, Deals, COQL read, recycle bin delete, org read; Products and their attachments read, and the Artists module, once the artwork sync is on).
 2. Self-client or server-based OAuth on **accounts.zoho.eu**; generate refresh token while switched to **LAX Integration Test**.
 3. Store in GitHub **test** environment only: `TF_VAR_zoho_client_id`, `TF_VAR_zoho_client_secret`, `TF_VAR_zoho_refresh_token`.
 
@@ -66,6 +66,14 @@ Required scopes:
 - `ZohoCRM.coql.READ`
 - `ZohoCRM.settings.recycle_bin.DELETE`
 - `ZohoCRM.org.READ`
+
+Further scopes per feature, before switching it on (full list and reasons in [docs/integrations/zoho.md](../integrations/zoho.md#oauth)):
+
+- Artworks from Zoho Products and their pictures: `ZohoCRM.modules.products.READ`, `ZohoCRM.modules.attachments.READ`, `ZohoCRM.modules.custom.READ`
+- Artwork state to Zoho Products: `ZohoCRM.modules.products.UPDATE`, optionally `ZohoCRM.users.READ`
+- Campaigns suppression: `ZohoCampaigns.contact.READ`
+
+Generate a new refresh token after adding any scope. A missing scope shows in the worker's `GET /health/ready` under `zoho.missingScopes` and as a `zoho_scope_missing` warning in the worker log.
 
 ## Business sign-off (Step 10)
 
