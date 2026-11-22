@@ -9,8 +9,11 @@
  *   somewhere to move to. Stock locations are names only (`artwork_location`); there are no types.
  * - One test consignor, a client party (kind "gallery") named "Test consignor (Zoho sandbox)",
  *   which staff can pick in "Set consignor". Each sandbox original already in the register with no
- *   consignor yet is set to it (prints have no consignor). Consignors are kept in LAX (`artwork_consignor_link`), not read
- *   from Zoho, so nothing needs setting in the Zoho sandbox for them.
+ *   consignor yet is set to it (prints have no consignor). Consignors are kept in LAX
+ *   (`artwork_consignor_link`), not read from Zoho, so nothing needs setting in the Zoho sandbox.
+ * - One test agreement for that consignor, covering LAX Bid, lax.art and private sale from the run
+ *   day with no end and no lowest price, so "Offer at auction" is not blocked for want of one. Its
+ *   signed-file key names no stored file: the seed uploads nothing, so "Download" has no file.
  *
  * Runs on a database marked "test" or "local" (the demo seed mark, migration 0398), never on
  * production: `assertSeedTarget` refuses a production environment or host and any unmarked
@@ -19,10 +22,17 @@
  * Idempotent and gentle with staff work: parties and artists have fixed ids and are written once;
  * a location is found by name (ignoring case, like the unique rule) before one is added, and one
  * staff retired is left retired; an artwork's consignor is set only while it has none, so a
- * consignor staff chose is kept. A Zoho artist code another artist already holds is left with that
+ * consignor staff chose is kept; the agreement is added only while the test consignor has no current
+ * agreement, so one staff replaced or edited is kept. A Zoho artist code another artist already holds is left with that
  * artist and reported, never moved. Sandbox artworks the Zoho sync has not brought in yet are
  * reported; run the seed again after the sync to set their consignor.
  */
+import {
+  CONSIGNMENT_PLACES,
+  agreementCovers,
+  agreementDay,
+  parseAgreementTerms,
+} from "@auction/artwork-register-contracts";
 import { type Database, type SeedTargetEnv, assertSeedTarget } from "@auction/db";
 import { shopArtist, shopParty } from "@auction/db/schema";
 import type {
@@ -82,6 +92,16 @@ export const ZOHO_SANDBOX_TEST_CONSIGNOR = {
   name: "Test consignor (Zoho sandbox)",
 } as const;
 
+/**
+ * The test consignor's agreement. The key follows the agreement file layout (`private/consignor-
+ * agreements/<party id>/`) but no file is stored there.
+ */
+export const ZOHO_SANDBOX_TEST_AGREEMENT = {
+  places: CONSIGNMENT_PLACES,
+  signedFileKey: `private/consignor-agreements/${ZOHO_SANDBOX_TEST_CONSIGNOR.partyId}/test-agreement-no-file.pdf`,
+  note: "Test agreement for the Zoho sandbox walk-through on the TEST environment. Not a real agreement; no signed file is stored.",
+} as const;
+
 function stockCodes(prefix: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => `${prefix}-${String(i + 1).padStart(4, "0")}`);
 }
@@ -98,7 +118,10 @@ export const ZOHO_SANDBOX_TEST_STOCK_CODES: readonly string[] = [
 export type ZohoSandboxTestStoresOn = (session: Database) => {
   register: Pick<IArtworkRegisterRepository, "findByStockCode">;
   locations: Pick<IStockLocationStore, "listLocations" | "addLocation">;
-  consignors: Pick<IConsignorAgreementStore, "currentConsignors" | "setConsignor">;
+  consignors: Pick<
+    IConsignorAgreementStore,
+    "currentConsignors" | "setConsignor" | "listAgreements" | "addAgreement"
+  >;
 };
 
 export type ZohoSandboxTestSeedResult = {
@@ -107,6 +130,8 @@ export type ZohoSandboxTestSeedResult = {
   artists: Record<string, string | null>;
   locations: Record<string, string>;
   consignorPartyId: string;
+  /** The test consignor's current agreement (added by this or an earlier run, or staff's). */
+  agreementId: string | null;
   /**
    * Sandbox originals whose consignor is the test consignor, set by this or an earlier run.
    * Prints (LAX-PRI-...) have no consignor.
@@ -131,7 +156,24 @@ async function seedArtist(
   const holders = await tx
     .select({ id: shopArtist.id, slug: shopArtist.slug, code: shopArtist.zohoArtistCode })
     .from(shopArtist)
-    .where(or(eq(shopArtist.zohoArtistCode, artist.code), eq(shopArtist.slug, artist.slug)));
+    .where(
+      or(
+        eq(shopArtist.id, artist.artistId),
+        eq(shopArtist.zohoArtistCode, artist.code),
+        eq(shopArtist.slug, artist.slug),
+      ),
+    );
+  // The seeded row itself, even after staff changed its slug or code: never inserted twice.
+  const own = holders.find((row) => row.id === artist.artistId);
+  if (own) {
+    if (own.code === artist.code) return own.id;
+    skipped.push(
+      own.code === null
+        ? `artist:${artist.code}: the seeded artist "${own.slug}" has no Zoho artist code now; left as staff set it`
+        : `artist:${artist.code}: the seeded artist "${own.slug}" now uses Zoho artist code ${own.code}; left as staff set it`,
+    );
+    return null;
+  }
   const byCode = holders.find((row) => row.code === artist.code);
   const bySlug = holders.find((row) => row.slug === artist.slug);
   if (byCode && byCode.slug !== artist.slug) {
@@ -221,6 +263,43 @@ export async function seedZohoSandboxTestFixtures(
       .returning({ id: shopParty.id });
     if (party.length > 0) created.push("consignor");
 
+    // Without an agreement covering LAX Bid, a client consignor blocks "Offer at auction".
+    const day = agreementDay(now);
+    const agreements = await consignors.listAgreements(consignor.partyId);
+    const currentAgreements = agreements.filter((row) => row.status === "current");
+    let agreementId: string | null = null;
+    if (currentAgreements.length === 0) {
+      const terms = parseAgreementTerms({
+        places: ZOHO_SANDBOX_TEST_AGREEMENT.places,
+        startsOn: day,
+        endsOn: null,
+        lowestPricePence: null,
+        commissionBasisPoints: null,
+        signedFileKey: ZOHO_SANDBOX_TEST_AGREEMENT.signedFileKey,
+        note: ZOHO_SANDBOX_TEST_AGREEMENT.note,
+      });
+      if (!terms.ok) {
+        throw new Error(`[${ZOHO_SANDBOX_TEST_SEED}] agreement: ${JSON.stringify(terms.issues)}`);
+      }
+      const added = await consignors.addAgreement({
+        partyId: consignor.partyId,
+        terms: terms.value,
+        actor: ACTOR,
+        now,
+      });
+      if (!added.ok) throw new Error(`[${ZOHO_SANDBOX_TEST_SEED}] agreement: ${added.reason}`);
+      agreementId = added.agreement.agreementId;
+      created.push("agreement");
+    } else {
+      const covering = currentAgreements.find((row) => agreementCovers(row, "lax_bid", day));
+      agreementId = (covering ?? currentAgreements[0])?.agreementId ?? null;
+      if (!covering) {
+        skipped.push(
+          "agreement: the test consignor's current agreement does not cover LAX Bid today; left as staff set it",
+        );
+      }
+    }
+
     const consigned: string[] = [];
     const awaitingSync: string[] = [];
     const registerIds = new Map<string, string>();
@@ -261,6 +340,7 @@ export async function seedZohoSandboxTestFixtures(
       artists,
       locations,
       consignorPartyId: consignor.partyId,
+      agreementId,
       consigned,
       awaitingSync,
       created,

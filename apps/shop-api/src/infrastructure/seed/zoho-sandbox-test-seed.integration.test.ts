@@ -7,13 +7,16 @@ import {
 } from "@auction/persistence/repositories";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MoveAgreementService } from "../../application/admin/move-agreement.service.js";
 import {
   hasShopIntegrationDb,
   ownerUrl,
   setupShopIntegrationPools,
 } from "../../test-support/shop-integration-setup.js";
+import { createDrizzleMoveAgreementReads } from "../drizzle-consignor-agreement.js";
 import { createDrizzleLaxArtArtistDirectory } from "../drizzle-lax-art-offer.js";
 import {
+  ZOHO_SANDBOX_TEST_ARTISTS,
   ZOHO_SANDBOX_TEST_CONSIGNOR,
   ZOHO_SANDBOX_TEST_LOCATIONS,
   type ZohoSandboxTestStoresOn,
@@ -131,12 +134,59 @@ describe.skipIf(!hasShopIntegrationDb)("seed:zoho-sandbox-test (Postgres)", () =
     expect(again.consigned).not.toContain("LAX-ORI-AR-PC-26-0002");
     expect(again.awaitingSync).toContain("LAX-ORI-CM-PC-26-0003");
 
+    // The test consignor has one current agreement, written once, so "Offer at auction" and
+    // "Offer on lax.art" are allowed for a seeded original without the checkbox.
+    const agreements = await consignors.listAgreements(ZOHO_SANDBOX_TEST_CONSIGNOR.partyId);
+    expect(agreements.filter((row) => row.status === "current")).toHaveLength(1);
+    expect(again.agreementId).toBe(first.agreementId);
+    expect(agreements[0]).toMatchObject({
+      agreementId: first.agreementId,
+      places: ["lax_bid", "lax_art", "private_sale"],
+      endsOn: null,
+      lowestPricePence: null,
+    });
+    const moves = new MoveAgreementService({
+      reads: createDrizzleMoveAgreementReads(
+        db,
+        (session) => new DrizzleConsignorAgreementStore(session),
+      ),
+    });
+    for (const place of ["lax_bid", "lax_art"] as const) {
+      const read = await moves.read(unset, place);
+      expect(read.view).toMatchObject({ state: "in_force", outcome: "allowed" });
+      expect(() => read.assertAllowed({ consignorAgreed: false })).not.toThrow();
+    }
+
     // Staff can find the consignor in "Set consignor" (clients are person or gallery parties).
     const { rows } = await ownerPool.query<{ kind: string; display_name: string }>(
       "select kind, display_name from shop_party where id = $1",
       [ZOHO_SANDBOX_TEST_CONSIGNOR.partyId],
     );
     expect(rows[0]).toEqual({ kind: "gallery", display_name: ZOHO_SANDBOX_TEST_CONSIGNOR.name });
+  });
+
+  it("leaves a seeded artist staff renamed and recoded alone instead of adding it twice", async () => {
+    const db = createDbFromPool(ownerPool);
+    const env = { databaseUrl: ownerUrl };
+    const artist = ZOHO_SANDBOX_TEST_ARTISTS[2];
+    await seedZohoSandboxTestFixtures(db, env, storesOn);
+    await ownerPool.query(
+      "update shop_artist set slug = 'cleo-marsh-renamed', zoho_artist_code = 'CX' where id = $1",
+      [artist.artistId],
+    );
+    try {
+      const run = await seedZohoSandboxTestFixtures(db, env, storesOn);
+      expect(run.artists[artist.code]).toBeNull();
+      expect(run.created).not.toContain(`artist:${artist.code}`);
+      expect(run.skipped).toContain(
+        `artist:${artist.code}: the seeded artist "cleo-marsh-renamed" now uses Zoho artist code CX; left as staff set it`,
+      );
+    } finally {
+      await ownerPool.query(
+        "update shop_artist set slug = $2, zoho_artist_code = $3 where id = $1",
+        [artist.artistId, artist.slug, artist.code],
+      );
+    }
   });
 
   it("refuses a production address before anything is written", async () => {

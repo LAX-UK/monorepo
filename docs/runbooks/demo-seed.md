@@ -177,9 +177,10 @@ Zoho flow with them on test, LAX needs records of its own, which `seed:zoho-sand
 
 | Record | What is seeded | Unblocks |
 | --- | --- | --- |
-| lax.art artists | "Ada Rowe (test)" (AR), "Ben Ilsley (test)" (BI), "Cleo Marsh (test)" (CM). Invented, no portrait or personal data, not placed on either home page | "Offer on lax.art" ("No lax.art artist has Zoho artist code AR") |
+| lax.art artists | "Ada Rowe (test)" (AR), "Ben Ilsley (test)" (BI), "Cleo Marsh (test)" (CM). Invented, no portrait or personal data, not placed on either home page. They are active, so they appear in the TEST lax.art artist list | "Offer on lax.art" ("No lax.art artist has Zoho artist code AR") |
 | Stock locations | Gallery floor, Storeroom, At the framer, In transit | "Move..." ("No locations to move to") |
-| Test consignor | The client "Test consignor (Zoho sandbox)", set as the consignor of each sandbox original in the register that has none yet | "No consignor is set for this work" |
+| Test consignor | The client "Test consignor (Zoho sandbox)", set as the consignor of each sandbox original in the register that has none yet | "No consignor is set for this work" (the auction checkbox fallback) |
+| Test agreement | One agreement for the test consignor covering LAX Bid, lax.art and private sale, from the day of the first run, with no end and no lowest price. Its signed-file key names no stored file, so its "Download" has nothing to fetch | "Offer at auction" ("No agreement covers LAX Bid for this work's consignor") and the lax.art warning "No agreement covers lax.art" |
 
 Consignors are kept in LAX (Set consignor on the From Zoho record), not read from Zoho, so nothing
 has to be set in the Zoho sandbox for them. The sandbox only has to keep sending the artist codes
@@ -194,7 +195,9 @@ DATABASE_URL=<test owner address> APP_ENV=test pnpm --filter @auction/shop-api s
 
 `scripts/test-env/seed-art-demo.sh` runs it as its `zoho` step. Like the other seeds it refuses
 production and any database without the demo seed mark. It can be run again at any time and keeps
-staff work: a location staff retired stays retired, a consignor staff set is kept, and a Zoho
+staff work: a location staff retired stays retired, a consignor staff set is kept, the agreement
+is added only while the test consignor has no current agreement (so one staff replaced is kept), a
+seeded artist whose slug or code staff changed is left as they set it, and a Zoho
 artist code another artist already holds is left with that artist and listed under `skipped`.
 Sandbox artworks the Zoho sync has not brought in yet are listed under `awaitingSync`; run the seed
 again after the sync to set their consignor. Prints have no consignor.

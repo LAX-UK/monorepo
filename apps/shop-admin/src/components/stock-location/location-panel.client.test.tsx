@@ -256,7 +256,7 @@ describe("the Location panel", () => {
     expect(dialog.getByRole("combobox")).toBeDisabled();
     expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
     fireEvent.click(move);
-    // Enter in the note submits the form the button names; that is refused too.
+    // A submit of the form the button names (not only a click on it) is refused too.
     const form = document.getElementById(move.getAttribute("form") ?? "");
     expect(form).not.toBeNull();
     fireEvent.submit(form as HTMLElement);
