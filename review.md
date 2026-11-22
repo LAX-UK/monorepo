@@ -40,3 +40,15 @@ The existing `app/(staff)/error.tsx:19` has the same `reset()`-only retry. That 
 - `vitest run --maxWorkers=2`: 182 files, 1980 tests passed.
 - `biome check .`: clean. `tsc --noEmit`: clean. `next build`: passes.
 - The new test is at the right layer (component render of both pages). It needs the retry assertion above.
+
+## Fixes after review
+
+Fix commits on `fix/shop-admin-root-error`: `b660962f` (fixes), `03569e79` (merge of `origin/main`), `a810407e` (motion rule follow-up).
+
+- **Blocking 1, "Try again" does nothing** → `b660962f`. `RootErrorPanel` (`app/error.tsx`) now runs `startTransition(() => { router.refresh(); reset(); })`. `app/global-error.tsx` calls `window.location.reload()`, because the root layout itself failed. Tests check that `refresh` is called before `reset`, and that the global page reloads. Checked again on a production build (`next start`) with a temporary, uncommitted cookie switch that throws in `(staff)/layout.tsx` or `app/layout.tsx`. For both pages, "Try again" sends a server request. While the cause is still there, the error page comes back. Once it clears, the layout renders and moves on (to sign-in).
+- **Plan deviation, global-error not inline-styled** → `b660962f`, `a810407e`. `app/global-error.tsx` no longer imports `globals.css`, `next/font` or the kit components that need Tailwind. A `<style>` block in the page carries the staff token values (canvas, surface, line, fg, muted, ink, on-ink, hover and pressed overlays, shadow-xs), with dark values under `prefers-color-scheme: dark`. It also carries the kit `ErrorState` and `StaffButton` metrics: a 512px card with a 12px radius, the 96px "askew" `LaxIllustration`, a 14/20 semibold title, 13/20 muted text, 36px buttons with a 6px radius and a 2px focus ring offset by 2px. Fonts use the stack `Montserrat` / `Outfit`, then `ui-sans-serif, system-ui, …`. The production build loads no stylesheets for this page. Screenshots in light, dark and at 375px match the kit page, with the system face as the fallback and no horizontal overflow. There is no button transition, because `motion-staff.test.ts` allows no new literal durations.
+- **`returnTo` lost the query** → `b660962f`. `useRootErrorRecovery` reads `location.pathname + location.search` after mount, which avoids a hydration mismatch, and passes it through `safeReturnTo`. For example, `/orders?status=open` gives `returnTo=%2Forders%3Fstatus%3Dopen`. There is a test for this.
+- **Tab title mismatch on `app/error.tsx`** → `b660962f`. `app/error.tsx` renders `<title>LAX Admin could not load</title>`, which React hoists into the head. Confirmed in the production build.
+- Out of scope, not changed: the `reset()`-only retry in `app/(staff)/error.tsx`.
+
+Checks (apps/shop-admin, after merging `origin/main`): `vitest run --maxWorkers=2` passed 182 files and 1983 tests. `biome check .` is clean. `tsc --noEmit` is clean. `next build` passes.
