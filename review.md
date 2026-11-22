@@ -109,3 +109,89 @@ All fixes in commit `100d312d` on `docs/books-go-live-xero-removal` (docs only).
 | Non-blocking: one vs four removal PRs | 4.12 and section 6 say each of PRs 17–20 is reviewed, expand/contract, none merges before PR 15. |
 | Non-blocking: `XERO_API_WRITES_DISABLED` | 4.2 says the owner sets it for test in the infra repository; checked in the deployed test app spec and by zero Xero calls in test logs. |
 | Non-blocking: `org-config.ts:227` | Updated in PR 11. |
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Rechecked PR head `100d312d` (docs only: `docs/design/books-go-live-and-xero-removal.md`) against
+`main` `f391b695` on 2026-11-22. The PR branch was not changed. Line refs `plan:N` are to that file at
+the PR head.
+
+### Remaining finding (blocking)
+
+- **R1. Xero can be removed from test before every money event is proven in Books.** D3 (`plan:23`)
+  says Xero goes from test only "once every Bid and Shop money event is proven in Books on test".
+  The proof and the PR order allow money events to stay parked instead:
+  - `plan:564`: a seller payout passes as "bill and bill payment (or parked … while C3 is open)".
+  - `plan:572`: outside-UK delivery passes as "parked (or booked, once C5 is answered)".
+  - `plan:575`: an artist payout passes as "(or parked while C4 is open)".
+  - `plan:630`: PR 17, the first Xero removal, needs only PR 15 and X0.
+  - `plan:638`: PR 16 (accountant answers) "can land at any point".
+  - `plan:634`: PR 21 mentions "any parked kinds", so the whole programme can end with those kinds
+    never posted to Books.
+  - A parked document is held in LAX and never sent, so it proves nothing in Books. Seller payout
+    bills are written to Xero today (`bill-to-xero.ts`).
+  - **Fix:** choose one of these.
+    - Make PR 17 need the PR 16 answers for C3, C4 and C5. Turn those three section 5 lines into
+      "booked in Books" with no "or parked" option.
+    - Or record an explicit owner decision in the D table that a kind parked with the right reason
+      counts as proven for the test removal. List those kinds, and say they must be proven before the
+      production step (section 7).
+
+### Earlier findings: all fixed
+
+- **1 (one test org) is fixed.** D4 (`plan:24`), 2B, section 3 and PR 13 map `bid`, `shop` and
+  `lax_art` to `20121345788` on test only. Production keeps one organisation per entity and the
+  shared-organisation refusal (`plan:24`, section 7).
+- **2 (mapping impossible in today's code) is fixed.**
+  - 2A16 and PR 11 add `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS`, read only on `APP_ENV=test`.
+  - The shared-organisation exception is for `20121345788` only, with a test that an id is never in
+    both tables.
+  - The plan covers the shared reference, number series, contacts and Stripe clearing account.
+  - The cited code still matches `main`: `org-config.ts:227` and `:240-241`, and
+    `destination-binding.ts:16-37`.
+- **3 (Art org guard) is fixed.**
+  - D6, 2A15 and PR 10 hard-refuse `20111816759` by id in the write gate (constructor and
+    `permits`), `parseOrgConfigs`, the binding parse, start-up and the connect flow.
+  - The refusal applies unless the process is production, the mode is `live` and the organisation is
+    configured `live`. An unset `APP_ENV` counts as not production.
+  - Unit tests are required. PR 10 comes before PRs 11 and 13.
+- **4 (TEST marks and wipe) is fixed.**
+  - D7 and PR 12: the adapter stamps the `TEST-` prefix and the `Test data` tag on every kind, and
+    refuses a write without them.
+  - Section 5 checks that every record carries both marks.
+  - PR 21 and "Before launch": every kind's count is 0, the tagged count is 0 and the accountant
+    confirms, before the owner upgrades the organisation.
+- **5 (reversed check) is fixed.** Section 5 accepts the Bid org for every product on test, refuses
+  `20111816759` anywhere, and refuses any other organisation under `test_org`.
+- **6 (production changes) is fixed.**
+  - The scope line (`plan:6-10`) limits the programme to test.
+  - X0–X4 act only on test and the 3 test workflows.
+  - `release` is held from PR 17 until the owner says go.
+  - Every production action is in section 7, outside the PR plan.
+- **The non-blocking items are fixed**: the counts, the 9 migrations named, each removal PR reviewed,
+  who sets `XERO_API_WRITES_DISABLED`, and the `org-config.ts:227` comment.
+
+### Decided rules: check
+
+- Test posts both entities into Bid Books org `20121345788` only: **holds.**
+- Art org `20111816759` hard-refused by org id in code on test: **holds** (planned in PR 10, with tests).
+- TEST prefix and `Test data` tag: **holds** (PR 12).
+- Wipe before launch: **holds** (PR 21).
+- No production change: **holds.**
+- Xero removed from test only after all money events are proven: **does not hold** (R1).
+
+### New defect in the fixes (non-blocking)
+
+- `plan:26-28`: the new D6 and D7 rows were inserted above D5 with a blank line before it. D5 is now
+  outside the table and renders as a stray `| D5 | … |` line. Remove the blank line, or move D5 back
+  above D6.
+
+### Commands run
+
+The PR is docs only, so there are no tests, tsc or build to run for it.
+
+- `pnpm lint:brand-name`, `pnpm lint:legal-names` and `pnpm lint:datetime` on the PR head: pass.
+- I checked the cited code on `main` (`org-config.ts`, `destination-binding.ts`). It is unchanged
+  since `5af55edf`.
