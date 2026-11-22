@@ -1,6 +1,13 @@
 # Zoho Books go-live and Xero removal
 
-Status: **plan, docs only** (2026-11-19). Nothing in this document is built by the PR that adds it.
+Status: **plan, docs only** (2026-11-19, revised after review 2026-11-22). Nothing in this document
+is built by the PR that adds it.
+
+**Scope: the test environment only.** Every PR in this programme merges to `main`, which deploys to
+test (`app-deploy-test.yml`). Nothing in this programme changes production: no production secret,
+variable, workflow, database or Books organisation is touched, and no production go-live or
+production Xero removal is part of it. Those are a separate later change made only after the owner
+says go (section 7).
 
 This replaces the cutover parts of the approved Zoho Books plan (plan v2) after the owner's
 decisions of 2026-11-19. It says where every plan PR stands on `main`, what is left and what each
@@ -13,8 +20,11 @@ order to remove it, the proof on test that must pass first, and the PRs to get t
 | --- | --- | --- |
 | D1 | **Zoho Books is a fresh start.** No Xero history is moved, there is no migration, no cutover window and no rollback to Xero. | F18 (Shop history import into Books, Xero as read-only archive, unpaid Xero invoices settled in Xero until a fixed date) and the F19 cutover window and "Rolling back" are withdrawn. `books:import-shop-history` and the cutover half of `docs/runbooks/zoho-books-cutover.md` are no longer needed. |
 | D2 | **At launch Books is the only accounting system** for Bid (London Auction Xchange Ltd) and for Shop/Art (London Art Exchange Ltd). | The two products go live on Books together; there is no product on Xero and another on Books. |
-| D3 | **Xero is removed completely from the code** once Books is proven end to end on test. | F20 ("no new Xero work") becomes "delete Xero". `xero_mode`, `XERO_API_WRITES_DISABLED` and every Xero writer, route, table, job, page and variable go (section 4). |
-| D4 | **Test posts to two separate free Books test organisations**, one per company. They are still to be created; their organisation ids are pending. | `BOOKS_ORGANISATIONS` (`packages/accounting-zoho-books/src/adapter/organisations.ts`) gets one `test_org` binding per product. The live organisations are bound later, by the go-live PR. |
+| D3 | **Xero is removed completely from test** once every Bid and Shop money event is proven in Books on test (section 5). Production removal is a separate later step after the owner says go. | F20 ("no new Xero work") becomes "delete Xero". `xero_mode`, `XERO_API_WRITES_DISABLED` and every Xero writer, route, table, job, page and variable go from the code and from the test environment (section 4). Production keeps its Xero settings until the separate production step (section 7). |
+| D4 | **On test, both entities post into one organisation: the existing, empty Bid Books organisation `20121345788`.** Bid **and** Shop/Art (`bid`, `shop`, `lax_art`) all go there. This is a test-only mapping, kept to the test deployment by code. Production maps each entity to its own organisation (Bid → `20121345788` after it is wiped and upgraded, Shop/Art → `20111816759`) and keeps the shared-organisation refusal. | Today's code refuses this: `parseOrgConfigs` (`org-config.ts:240-241`, `shared_organization`) and `parseBooksDestinationBinding` (`destination-binding.ts:33-37`, `destination_binding_wrong_entity`). A test-only override is needed first (PR 11). No new test organisation is created. |
+| D6 | **The Art organisation `20111816759` holds live Square sales and must never receive test data.** It is hard-refused by organisation id on test in code: write gate, binding parse and start-up (and the connect flow), with tests. | New PR 10, before any test binding. Today the only protection is convention: `WriteGate` trusts the *declared* `environment` (`write-gate.ts:48-63`). |
+| D7 | **Every test record is marked and the Bid organisation is wiped before launch.** Every record written on test carries a `TEST` prefix and the `Test data` reporting tag, stamped by the adapter. Before launch, and before the owner upgrades the Bid organisation, it is wiped and verified empty. | New PR 12 (stamping) and PR 21 (unbind, wipe, verify empty). Matters because the test organisation is the one that later goes live. |
+
 | D5 | **Buyer default rules.** A sent invoice is always cancelled by a credit note (void only if it was never sent); a payment that arrives later is put on a new invoice; bank-transfer refunds go only to the source account, with two-person approval. | `BID_DEFAULT_ACCOUNTING_TREATMENT` is decided (`credit_note`): this is an owner decision, not an accountant one, so it is buildable now. Audit and pure guards are in open PR #1576 (`docs/design/buyer-default-and-refunds.md` on branch `feat/buyer-default-refund-rules`). |
 
 ### Accountant questions still open
@@ -61,10 +71,10 @@ to: wiring the test and live organisations (16), and switching over (17). `main`
 | 11B. Shop originals | #1384 | Originals sold directly invoiced by Books with a Stripe Payment Link (0389). | **Done (rehearsal).** | — |
 | 12. Payout bills | #1460 | Seller and artist payouts as bills and bill payments (0394). | **Done (rehearsal), all parked.** | Q-COMMISSION, Q-AGENT, Q-PRIVATE; payouts marked paid outside Stripe park; `payout.reversed` has no document. |
 | 13. Stripe fees, payouts, reconciliation | #1376, #1404 | Fees as expenses, Stripe payouts as transfers, daily reconciliation report (0386). | **Done (rehearsal).** | Stripe fees and bank account ids per organisation (Q-ACCOUNTS); `STRIPE_BOOKS_READ_KEYS` for test. |
-| 14. Notices and nightly status | #1377 | Signed Books notices (`/webhooks/zoho-books/notices`), nightly read-back (0387). | **Done (rehearsal).** | Signature format and the Books workflow must be set up and confirmed on each test organisation. |
+| 14. Notices and nightly status | #1377 | Signed Books notices (`/webhooks/zoho-books/notices`), nightly read-back (0387). | **Done (rehearsal).** | Signature format and the Books workflow must be set up and confirmed on the test organisation (`20121345788`). |
 | 15. History import, backfill, cutover runbook | #1387, #1481 | `books:import-shop-history`, `books:backfill`, `docs/runbooks/zoho-books-cutover.md`. | **Done, now obsolete (D1).** | Remove the import; keep `books:backfill` only as an outage tool without the Xero cutover instant; rewrite the runbook as a go-live runbook. |
-| 16. Test organisations and live adapters | — | — | **Not started.** | Token store, connect flow, HTTP adapter in `byMode.test_org`/`live`, `BOOKS_ORGANISATIONS`, PDF fetch, infra variables. |
-| 17. Switch over | — | — | **Not started; replaced** by the go-live and Xero removal PRs (section 6). | — |
+| 16. Test organisations and live adapters | — | — | **Not started.** | Token store, connect flow, HTTP adapter in `byMode.test_org`, Art-organisation guard, test-only shared-organisation mapping, TEST stamping, test binding, PDF fetch, infra variables. `live` stays unbound in this programme. |
+| 17. Switch over | — | — | **Not started; replaced** by the test proof and Xero removal from test (section 6). The production go-live is outside this programme (section 7). | — |
 
 Related fixes already on `main`: #1404 (reconciliation known-unbooked types), #1415 (VendorPort in
 the domain), #1431 (refund reversal alert), #1566 (Books VAT rule for partial credit notes),
@@ -96,8 +106,9 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
    simulator.
 5. **Compose the HTTP adapter for `test_org` (and `live`, refused until bound).** In
    `createBooksAccountingAdapters`, build `createZohoBooksAdapter` with `createZohoBooksHttpClient({ redis })`
-   and `writes: { mode, organizationIds }` from `BOOKS_ORGANISATIONS`. With the binding empty (as today)
+   and `writes: { mode, organizationIds }` from the binding. With the binding empty (as today)
    nothing is reachable, so this can merge before the ids exist. The worker and API both read it.
+   `live` stays unbound for the whole programme.
 6. **Buyer default as credit note (D5).** Land #1576's guards, set `BID_DEFAULT_ACCOUNTING_TREATMENT =
    "credit_note"`, lift the 0385 release guard for `accounting_parked_buyer_default_treatment` in a
    forward migration, void only when the invoice was never sent (`checkVoid`).
@@ -122,23 +133,93 @@ Everything here runs against the in-memory fake and `SimulatedBooks`; nothing re
 14. **Xero removal, code that is dead under D2 regardless of the proof:** everything in section 4 that
     is not on the money path (admin pages, reports, exports, docs) can be prepared now, but merged only
     in the order of section 4.
+15. **Hard refusal of the Art organisation `20111816759` on test (D6).** A code constant
+    `ART_LIVE_ORGANISATION_ID = "20111816759"` in `accounting-zoho-books`, refused unless the process is
+    production (`APP_ENV=production`) **and** the write mode is `live` **and** the organisation is
+    configured `environment: "live"`, whatever the settings declare:
+    - `WriteGate` constructor: `write_allow_list_protected_org` if the id is in `organizationIds` and the
+      condition does not hold; `permits()` also returns false for it, so a path that bypassed the
+      constructor still cannot write.
+    - `parseOrgConfigs`: `protected_organization` if the id appears in any entity's settings outside
+      production (so `ZOHO_BOOKS_ORG_CONFIG_TEST` can never hold it).
+    - `parseBooksDestinationBinding`: `destination_binding_protected_org` if the id is bound under
+      `test_org`, or under any mode outside production.
+    - Start-up (worker and API env parse): fail when the id appears in any Books setting on a non-production
+      process. The connect flow (A3) refuses to connect it outside production.
+    - `APP_ENV` defaults to `development`, so an unset value counts as not production.
+    Unit tests: each of the four places refuses the id on `test` and `development` with a config that
+    declares it `environment: "test"`, `"live"` or omits it; production `live` accepts it; the refusal
+    message names the id.
+16. **Test-only shared-organisation mapping (D4).** Today `parseOrgConfigs` refuses two entities on one
+    organisation and `parseBooksDestinationBinding` refuses a Shop binding to an organisation configured
+    for the Bid entity, and `BOOKS_ORGANISATIONS` is one compile-time constant for every environment.
+    Change:
+    - Split the binding by deployment: `BOOKS_ORGANISATIONS` keeps meaning the production binding
+      (`live`; empty in this programme). A new `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS =
+      { test_org: { bid: "20121345788", shop: "20121345788", lax_art: "20121345788" } }` is read **only**
+      when `APP_ENV=test`. Production and development never load it.
+    - `parseOrgConfigs(input, { deployment })`: on `test` only, `london_auction_xchange` and
+      `london_art_exchange` may share exactly the organisation named in the test table, and only with
+      `environment: "test"`. Every other sharing, and any sharing on production or development, is still
+      refused (`shared_organization`).
+    - `parseBooksDestinationBinding`: on `test`, a `shop`/`lax_art` binding to that organisation is
+      accepted; any other organisation under `test_org` is refused (`destination_binding_not_test_org`).
+    - The guarantee in `organisations.ts:7-9` / `destination-binding.ts:16-19` is restated per deployment:
+      an id is `test_org` only in the test table and `live` only in the production table, and a unit test
+      fails if one id is in both tables at once. The Bid id leaves the test table (PR 21) before the
+      production step adds it under `live`.
+    - Tests: production and development refuse the shared config and never read the test table; test
+      accepts it; a test config with a different shared id is refused.
+    - Update the stale comment at `org-config.ts:227` ("the Bid organisation does not exist yet").
+    What sharing one organisation changes, all handled or checked in this PR:
+    - **One `laxReferenceField`** for both products. References are product-prefixed (`LAX-BID-…`,
+      `LAX-SHOP-…`, `LAX-ART-…`, `laxReference` in `accounting-domain`), so they cannot collide; a test
+      pins that no two products produce the same reference for the same source id.
+    - **Number series.** Bid invoices and credit notes use the organisation's series; Shop invoices are
+      sent with their own `LAX-INV-` number and automatic numbering off for that document. Both live in
+      one list; the test pins that a Shop send never consumes the Bid series and a Bid send never takes a
+      `LAX-INV-` number.
+    - **Contacts** are looked up by LAX reference, so a person who buys on Bid and on the Shop gets one
+      contact per product reference. Accepted on test; not a production concern (separate organisations).
+    - **One Stripe clearing account** with fees and payouts for both products. The daily reconciliation
+      report compares the one clearing account with Stripe for both products together (section 5).
+17. **TEST prefix and `Test data` reporting tag (D7).** The HTTP adapter, in `test_org` mode only,
+    stamps every document, contact and payment it writes (invoices, credit notes, customer payments,
+    refunds, bills, vendor payments, expenses, bank transfers, contacts): `TEST-` before the LAX
+    reference, the reference number and the Shop's `LAX-INV-` number (`TEST-LAX-INV-…`), `TEST ` before
+    the contact name, and the `Test data` reporting tag (tag and option ids from a required `testData`
+    block in the test organisation settings). A `test_org` write without the stamp, or a test
+    organisation settings block without `testData`, is refused (`zoho_books_test_stamp_missing`); `live`
+    never stamps. Lookups and the duplicate guard use the stamped reference, so resends still adopt.
+    Contract tests: every POST and PUT body in `test_org` carries both marks; `live` bodies carry neither.
 
 ### B. Needs the test Books organisation ids
 
-1. **Create the two free test organisations** (London Auction Xchange test, London Art Exchange test)
-   in the EU data centre, with the custom field for the LAX reference (unique), the chart of accounts,
-   tax rates and numbering per the accountant's draft settings.
-2. **Bind them:** `BOOKS_ORGANISATIONS = { test_org: { bid: <id>, shop: <id>, lax_art: <id> } }`
-   (organisation ids are not secret), `ZOHO_BOOKS_ORG_CONFIG_TEST` and `ZOHO_BOOKS_NOTICE_SECRET_TEST`
-   GitHub secrets validated with `pnpm books:validate-org-config`, the infra repository variables from
-   #1393, `ZOHO_BOOKS_TOKEN_DEK_KEY` and the Zoho OAuth client for test, then a Terraform apply on test.
-3. **Connect each organisation** through the connect flow (A3).
+No test organisation is created. The test ids are known: the existing, empty Bid organisation
+`20121345788` takes every product on test (D4). The Art organisation `20111816759` is never
+configured, bound or connected on test (D6).
+
+1. **Prepare the Bid organisation `20121345788`** (EU data centre, free plan, empty) with the custom
+   field for the LAX reference (unique), the `Test data` reporting tag, the chart of accounts, tax rates
+   and numbering per the accountant's draft settings. Confirm it holds no records before the first send.
+2. **Bind it** (after PRs 10, 11 and 12): `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS.test_org` = `20121345788`
+   for `bid`, `shop` and `lax_art` (organisation ids are not secret); `ZOHO_BOOKS_ORG_CONFIG_TEST`
+   lists `20121345788` for both entities with `environment: "test"` and the `testData` block, and
+   `ZOHO_BOOKS_NOTICE_SECRET_TEST`, both GitHub secrets validated with `pnpm books:validate-org-config`
+   run with `APP_ENV=test`; the infra repository variables from #1393, `ZOHO_BOOKS_TOKEN_DEK_KEY` and
+   the Zoho OAuth client for test, then a Terraform apply on test only.
+3. **Connect the organisation** through the connect flow (A3), once.
 4. **Confirm against real Books** every "to confirm in the test organisation" item: list filter on the
    custom field, the duplicate-value code, period-lock code 4151, field names read back for invoices,
    credit notes, payments, `/vendorpayments`, `/expenses`, `/banktransactions`, contact type, "apply
    credits", PDF endpoint, the notice signature format. Fix the mappers where Books differs.
+   Also confirm that the `Test data` reporting tag is accepted on every record kind the adapter writes.
+   A kind that cannot carry the tag stops the programme for an owner decision; it is never sent unmarked.
 5. **Switch both products to `test_org`** and run the section 5 proof.
 6. **Confirm Q-ROUNDING empirically** on the test organisation (3p of a 25p line) alongside the accountant.
+7. **Wipe before launch (PR 21).** When the test programme is finished (proof passed, Xero removed from
+   test), switch test to `dry_run`, remove `20121345788` from the test table, delete every record in
+   the organisation, and verify it is empty, all before the owner upgrades it to a paid plan.
 
 ### C. Needs accountant answers
 
@@ -163,7 +244,9 @@ Plan v2 treated the Shop as an **import**: Shop invoices before the cutover were
 Xero with their `LAX-INV-` numbers (F18), and the Shop moved to Books in the same cutover window as
 Bid because `XERO_API_WRITES_DISABLED` is global. Under D1 and D2 there is no history and no window:
 from go-live every paid Shop order, refund, original sale and artist payout posts **live** to London
-Art Exchange Ltd's organisation, exactly as rehearsed by PRs 10, 11A, 11B and 12.
+Art Exchange Ltd's organisation (`20111816759` in production), exactly as rehearsed by plan v2 PRs 10,
+11A, 11B and 12. On **test** the same Shop events post into the Bid organisation `20121345788`
+(D4), stamped as test data (D7); the Art organisation is never reached from test (D6).
 
 What that means in practice:
 
@@ -173,8 +256,8 @@ What that means in practice:
   decides how pre-go-live Shop sales appear in the opening balances (Q-OPENING).
 - **Numbering continues.** Books receives `LAX-INV-…` with automatic numbering off, from the Shop's
   `shop_invoice_counter`, so numbering stays continuous for the buyer. The first number sent live is
-  whatever the counter holds on go-live day; the test organisation receives numbers from the test
-  database only.
+  whatever the counter holds on go-live day. The test organisation receives numbers from the test
+  database only, prefixed `TEST-LAX-INV-…`, next to Bid's own series in the same organisation (2A16).
 - **Products.** `shop` and `lax_art` both map to London Art Exchange Ltd (`legalEntityFor`,
   `packages/accounting-domain/src/document.ts:51`). No flow emits `lax_art` today; lax.art sales that are
   Shop orders or Shop originals are booked as `shop`. Private deals settle through payouts (Q-PRIVATE).
@@ -187,16 +270,19 @@ What that means in practice:
 - **Originals.** Under Books live, staff get a Stripe Payment Link and Books issues the invoice (#1384);
   under any other mode they still issue a Stripe Invoice. Both organisations go live together, so
   there is no period with a mix.
-- **Day-one switch.** The Shop goes `off → dry_run → test_org` on test, and straight to `live` on
-  production on go-live day, with Bid, with `xero_mode` gone (section 4).
+- **Day-one switch.** In this programme the Shop goes `off → dry_run → test_org` on test, with Bid,
+  and Xero is removed from test (section 4). Going `live` on production on go-live day, with Bid and
+  without `xero_mode`, is the separate production step (section 7).
 
 ## 4. Xero removal inventory
 
-Taken from `git grep -il xero` on `main` at #1575: **454 files** (156 of them tests), plus 5 files
+Taken from `git grep -il xero` on `main` at #1575 (`5af55edf`): **455 files** (157 of them tests;
+refresh both counts when each removal PR is opened), plus 5 files
 with Xero only in their path (`packages/db/src/xero-token-sealing/index.ts` and the 4 screenshots in
 `docs/design/screenshots/xero-reconnect-required/`). By area: `apps/api` 125, `apps/worker` 65,
-`apps/web` 59, `packages/persistence` 35, `packages/finance-runtime` 22, `packages/db` 20 + 10
-migrations, `packages/types` 14, `packages/background-runtime` 12, docs 42, and about 30 others
+`apps/web` 59, `packages/persistence` 35, `packages/finance-runtime` 22, `packages/db` 20 + 9
+migration `.sql` files (`0016`, `0027`, `0042`, `0078` and its rollback, `0367` and its rollback,
+`0368`, `0369`), `packages/types` 14, `packages/background-runtime` 12, docs 42, and about 30 others
 (CI, env files, scripts, `shop-*`, staff-ui, exports, validators, queues, finance-cron-app).
 
 "Replaced by" names the Books path that already covers the job, or **delete** when nothing replaces
@@ -222,8 +308,8 @@ Read by `apps/api/src/env.ts` and/or `apps/worker/src/env.ts` (and `packages/fin
 | `XERO_POST_CONNECT_WEB_REDIRECT` | API | `.env.production.example`, `turbo.json`, compose, 5 workflows | Books connect flow redirect |
 | `XERO_DEFAULT_REVENUE_ACCOUNT_CODE`, `XERO_DEFAULT_TAX_TYPE`, `XERO_PAYOUT_BILL_ACCOUNT_CODE`, `XERO_USE_LEGAL_ENTITY_CONTACT` | API, worker | `.env*`, `turbo.json`, compose (first two), prod Terraform workflows | `ZOHO_BOOKS_ORG_CONFIG` (accounts, tax ids per organisation) |
 | `XERO_INVOICE_BLOCKING` | API | `.env*`, `turbo.json`, compose, prod workflows | delete (Books invoices come from events, never block checkout) |
-| `XERO_PAYMENT_BANK_ACCOUNT_CODE` | API, worker | `.env.production.example:351` only | `payments.depositAccountId` in `ZOHO_BOOKS_ORG_CONFIG` |
-| `XERO_API_WRITES_DISABLED` | API, worker, finance-runtime `xero-api-writes-guard.ts` | `.env.example:402` only (not passed by turbo, compose or workflows: must come from the infra repository) | delete with the writers; until then set `true` on test for the proof (section 5) |
+| `XERO_PAYMENT_BANK_ACCOUNT_CODE` | API, worker | `.env.production.example:351` only (no workflow passes it) | `payments.depositAccountId` in `ZOHO_BOOKS_ORG_CONFIG`; the code read goes in X1, the production example file is left to the production step |
+| `XERO_API_WRITES_DISABLED` | API, worker, finance-runtime `xero-api-writes-guard.ts` | `.env.example:402` only (not passed by turbo, compose or workflows: must come from the infra repository) | delete with the writers. For the proof window the owner sets `XERO_API_WRITES_DISABLED=true` for the test API and worker in the infra repository (test only); it is checked by reading the deployed test app spec and by zero Xero HTTP calls in test logs for the window, both recorded in the proof evidence (section 5) |
 | `XERO_PROJECTOR_MODE`, `XERO_PROJECTOR_LIVE_OPERATIONS` | worker (`lib/runtime-ownership-config.ts`, `integrations/xero/xero-projector-config.ts`), background-runtime `validate.ts:96` | nowhere (defaults) | delete |
 | `TF_VAR_xero_invoice_due_days` | no consumer in this repository | prod workflows | delete |
 
@@ -231,9 +317,13 @@ CI and Terraform: `terraform-apply-prod.yml` and `terraform-plan-prod.yml` pass 
 `terraform-apply-test.yml`, `terraform-apply-test-dispatch.yml` and `terraform-test-up.yml` pass 6 each.
 GitHub secrets: `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`, `XERO_TOKEN_DEK_KEY`, `XERO_REDIRECT_URI`,
 `XERO_WEBHOOK_KEY`, `XERO_POST_CONNECT_WEB_REDIRECT`. The matching `variable "xero_*"` blocks and
-container env mappings are in the separate infra repository. Order: the infra repository makes them
-optional, this repository drops the `TF_VAR` lines, the infra repository deletes the variables, then
-the secrets are deleted. Removing a variable first fails plan and apply on an undeclared `TF_VAR`.
+container env mappings are in the separate infra repository. Order on test: the infra repository makes
+them optional (a default, so production plans are unchanged), this repository drops the `TF_VAR` lines
+from the three **test** workflows, the infra repository removes the test environment's values, then the
+**test** environment's secrets are deleted. Removing a variable first fails plan and apply on an
+undeclared `TF_VAR`. The two production workflows (12 `TF_VAR_xero_*` each), the production secrets, the
+infra variable declarations and the production values stay untouched until the production step
+(section 7).
 
 Constants and Redis keys that go with their modules: `xero:refresh:` lock prefix, `xero:oauth_state:<state>`,
 `XERO_SCOPES`, `XERO_CAPTURE_VIAS`, `XERO_CONSUMER`/`XERO_EVENT_TYPES`, `XERO_LIVE_LOCAL_OPERATIONS`,
@@ -246,9 +336,9 @@ New migrations start after `0408`; each needs its `_rollback.sql`, journal entry
 | Object | Created in | Schema | Data |
 | --- | --- | --- | --- |
 | `xero_connection` (+ indexes, enum `xero_connection_status`, health columns, sealed token columns and checks) | 0016, 0078, 0367 | `schema/xero-integration.ts` | Drop, after revoking the app in Xero. |
-| `payment_external_ref` (+ enum `payment_external_sync_status`, indexes) | 0016 | same | The only link from a Bid payment to its Xero invoice. Under D1 nothing moves to Books; if any environment that must keep records (production) holds rows, export them to private storage before the drop. On test, drop. |
+| `payment_external_ref` (+ enum `payment_external_sync_status`, indexes) | 0016 | same | The only link from a Bid payment to its Xero invoice. Under D1 nothing moves to Books. On test, drop. Production holds the only rows worth keeping; their export is part of the production step (section 7) and must happen before that environment runs the X3 migration. |
 | `xero_webhook_event` (+ indexes from 0042) | 0016, 0042 | same | Drop. |
-| `legal_entity.xero_contact_id` | 0027 | `schema/legal-entities.ts:91` | Export if production holds values, then drop. Books keeps its own contacts by LAX reference. |
+| `legal_entity.xero_contact_id` | 0027 | `schema/legal-entities.ts:91` | Drop on test. Production export is in the production step. Books keeps its own contacts by LAX reference. |
 | `payout.xero_bill_id` | 0027 | `schema/payouts.ts:66` | As above. Books bills are `accounting_document` rows (kind `bill`). |
 | `accounting_source_setting.xero_mode`, `accounting_source_setting_xero_mode_ck`, `accounting_source_setting_one_live_ck`, generated `live_source`, seed `('bid','live','off')` | 0368 | `schema/accounting.ts:185-202` | Drop the column and checks; `live_source` is generated from `xero_mode`, so drop and recreate it (or drop it) in the same migration. |
 | `accounting_document.provider` / `target_provider` checks `IN ('xero','books')` | 0368 (+0374 unique key) | `schema/accounting.ts:57,59` | Count rows with `'xero'` first (expected 0), then narrow to `'books'`. |
@@ -396,10 +486,12 @@ shop-admin tests list the `integrations.xero` failed-job source
 `scripts/ci/verify-client-copy.mjs:44` (forbids "Xero" in client copy: keep, it is still a valid guard),
 `turbo.json:106-117` (12 entries), `docker-compose.prod.yml:87-96,175-178`, `.env.example:230-231,358-402`,
 `.env.production.example:298-351`, `.gitleaks.toml:30` and `.gitleaksignore:9` (allow-list the Xero runbook;
-remove with it), the 5 Terraform workflows. Metrics `xero_invoice_deferred`, `xero_invoice_backfilled`,
+remove with it), the 3 test Terraform workflows (the 2 production ones, `docker-compose.prod.yml` and
+`.env.production.example` wait for the production step). Metrics `xero_invoice_deferred`, `xero_invoice_backfilled`,
 `xero_payment_record_failed`, `xero_refund_credit_note_failed` and any alert rules on them.
 Outside the repository: the Xero app (redirect URI, webhook subscription) in the Xero developer portal,
-the Sentry cron monitors, the infra repository variables.
+the Sentry cron monitors, the infra repository variables. In this programme only the test entries of
+each are changed (the test app connection and webhook, the test monitors, the test values).
 
 ### 4.11 Docs
 
@@ -415,32 +507,51 @@ changes); `docs/openapi.yaml`; `docs/integrations/atg.md`; `docs/onboarding/0{1,
 
 ### 4.12 Safe removal order
 
-Each step is its own PR (section 6, PRs 14–17) and merges only after the section 5 proof. API, worker
-and web call each other, so each step ships in one release.
+Each step is its own reviewed PR (section 6, PRs 17–20), split expand/contract so each ships on its
+own, and none merges before the section 5 proof (PR 15) has passed. API, worker and web call each other,
+so each step ships in one deploy. **Test only:** each step deploys to test through `main`
+(`app-deploy-test.yml`) and its ops parts act only on the test environment and the test workflows
+(`terraform-apply-test.yml`, `terraform-apply-test-dispatch.yml`, `terraform-test-up.yml`). From the
+merge of PR 17 until the owner's go, the `release` branch (`app-deploy-prod.yml`) is not advanced past
+the last commit before PR 17, so production keeps running Xero unchanged. After each step, a short
+Books smoke on test (one Bid invoice + card payment, one Shop order + refund) must still land in Books.
 
 | Step | What | Must hold first | Acceptance |
 | --- | --- | --- | --- |
-| X0 (ops) | `XERO_API_WRITES_DISABLED=true` and `XERO_PROJECTOR_MODE=off` on every environment; Xero webhook subscription deleted and the app's connection revoked in Xero; `domain_event_delivery` rows for consumer `xero` settled; exports taken (section 4.3) where an environment must keep records. | Section 5 passed. | No Xero call in logs for 7 days; nothing in Failed jobs under Xero. |
+| X0 (ops, test) | `XERO_API_WRITES_DISABLED=true` and `XERO_PROJECTOR_MODE=off` on the **test** API and worker; the test Xero connection revoked and its webhook subscription deleted; test `domain_event_delivery` rows for consumer `xero` settled. No export (test data is not kept). | Section 5 passed. | No Xero call in test logs for 7 days; nothing in test Failed jobs under Xero. Production settings unchanged. |
 | X1 | **Stop writing.** Worker: projector, live executor, 4 crons (+ `removeRepeatable`, Sentry monitors), inbound dispatch, catalogue consumer `"xero"`, smoke-gate entries. API: `/internal/jobs/xero-*`, `/webhooks/xero`, Xero steps in checkout, capture, refund, lot invoice initiation and settlement. finance-runtime and finance-cron-app Xero code. | The `accounting` projector carries every Bid flow on test (section 5). | `git grep -il xero` empty in `apps/worker`, `packages/finance-runtime`, `packages/finance-cron-app`, `packages/queues`, `packages/background-runtime`; checkout, capture, refund and settlement suites pass. |
-| X2 | **Stop reading and showing.** API admin Xero routes and `?xero=` filter, web Xero pages, nav, hub card, payments list/quick view, buyer invoice link (PR 9 already moved it to Books), staff search, portfolio, DSAR, CSV export, failed-job source `integrations.xero` (types, API, web, shop-admin). Persistence repos stop selecting Xero columns. Books-only switch everywhere, shop-api included (PR 2). | X1 released. | No code reads `xero_connection`, `payment_external_ref`, `xero_webhook_event`, `xero_contact_id`, `xero_bill_id` or `xero_mode`; e2e and a11y pass on the payments pages. |
-| X3 | **Drop the schema** (expand/contract: one release after X2). Migration drops the three Xero tables and enums, `xero_contact_id`, `xero_bill_id`, `xero_mode` and its checks, recreates `live_source`, narrows the `accounting_document` provider checks; purges Xero rows in shared tables; grants and role contract tests; Drizzle schema; seed. | X2 released; exports taken; `SELECT count(*) FROM accounting_document WHERE 'xero' IN (provider, target_provider)` is 0. | Migration and rollback tested on PostgreSQL 16; `db:roles` passes. |
-| X4 | **Config, dependencies, docs.** Infra repository variables, `TF_VAR_xero_*` lines, GitHub secrets (`XERO_TOKEN_DEK_KEY` only after X3), `turbo.json`, compose, `.env*`, `xero-node` ×3 and lockfile, `@auction/db/xero-token-sealing`, gitleaks entries, docs, ADR, DPA list. | X3 released. | `git grep -il xero` returns only historical migrations (and their tests), the ADR and this document; Terraform plan clean on test and prod. |
+| X2 | **Stop reading and showing.** API admin Xero routes and `?xero=` filter, web Xero pages, nav, hub card, payments list/quick view, buyer invoice link (PR 9 already moved it to Books), staff search, portfolio, DSAR, CSV export, failed-job source `integrations.xero` (types, API, web, shop-admin). Persistence repos stop selecting Xero columns. Books-only switch everywhere, shop-api included (PR 2). | X1 deployed to test. | No code reads `xero_connection`, `payment_external_ref`, `xero_webhook_event`, `xero_contact_id`, `xero_bill_id` or `xero_mode`; e2e and a11y pass on the payments pages. |
+| X3 | **Drop the schema** (expand/contract: one release after X2). Migration drops the three Xero tables and enums, `xero_contact_id`, `xero_bill_id`, `xero_mode` and its checks, recreates `live_source`, narrows the `accounting_document` provider checks; purges Xero rows in shared tables; grants and role contract tests; Drizzle schema; seed. | X2 deployed to test; on the test database `SELECT count(*) FROM accounting_document WHERE 'xero' IN (provider, target_provider)` is 0. | Migration and rollback tested on PostgreSQL 16; `db:roles` passes; migration applied on test. |
+| X4 | **Config, dependencies, docs (test).** Infra variables made optional and test values removed, the `TF_VAR_xero_*` lines in the 3 test workflows, the **test** GitHub environment's Xero secrets (`XERO_TOKEN_DEK_KEY` only after X3), `turbo.json`, `.env.example`, `xero-node` ×3 and lockfile, `@auction/db/xero-token-sealing`, gitleaks entries, docs, ADR, DPA list. Not touched: `terraform-apply-prod.yml`, `terraform-plan-prod.yml`, `docker-compose.prod.yml`, `.env.production.example`, production secrets and values. | X3 deployed to test. | `git grep -il xero` returns only historical migrations (and their tests), the ADR, this document and the production-only files listed; Terraform plan clean on test; no production workflow, secret or variable changed. |
 
 ## 5. End-to-end proof on test (all must pass before any Xero removal PR merges)
 
-Run on the test environment with both products at `test_org`, each bound to its own test
-organisation. Each line is checked in Books **and** in LAX (Finance › Accounting shows the document
-issued, with its Books number and link; nothing unexplained in "Needs a person"). Record evidence
-(Books document number, LAX reference, amounts) in `docs/pr-evidence/books-test-proof/`, with no
-personal data.
+Run on the test environment (`APP_ENV=test`) with `bid`, `shop` and `lax_art` at `test_org`, all
+bound to the one Bid organisation `20121345788` (D4). Each line is checked in Books **and** in LAX
+(Finance › Accounting shows the document issued, with its Books number and link; nothing unexplained
+in "Needs a person"). Record evidence (Books document number, LAX reference, amounts) in
+`docs/pr-evidence/books-test-proof/`, with no personal data.
 
-**Set-up**
-- [ ] Both test organisations connected (connection status "Connected"), tokens sealed, refresh works
-      across two worker replicas (one refresh, shared lock).
-- [ ] Start-up refuses a wrong binding (live id under `test_org`, Bid id under Shop).
+**Set-up and safety**
+- [ ] The Bid organisation `20121345788` connected once (connection status "Connected"), tokens sealed,
+      refresh works across two worker replicas (one refresh, shared lock).
+- [ ] On test, the Bid organisation is accepted for every product (`bid`, `shop`, `lax_art`); the
+      worker and API start with that binding.
+- [ ] Start-up on test **fails** when `20111816759` appears in any test setting: in
+      `ZOHO_BOOKS_ORG_CONFIG_TEST` (under either entity, with any declared `environment`), in the
+      test binding, or in a write allow-list; the connect flow refuses it. Evidence: the failing start-up
+      log of a throwaway test run and the unit test names (PR 10).
+- [ ] Start-up on test fails when any organisation other than `20121345788` is under `test_org`.
+- [ ] Production cannot use the test mapping: the PR 11 unit tests show `APP_ENV=production` (and
+      `development`) refuse the shared config and never read the test table.
+- [ ] Every record in `20121345788` carries the `TEST` prefix **and** the `Test data` reporting tag:
+      the count of records of every kind equals the count carrying both marks (Books list filtered by
+      the tag, compared with the unfiltered list, per kind).
 - [ ] Daily call budget and rate window shared across replicas (metric shows one budget).
+- [ ] `XERO_API_WRITES_DISABLED=true` on the test API and worker, checked in the deployed test app
+      spec at the start and end of the window (section 4.2).
 
-**Bid (London Auction Xchange test organisation)**
+**Bid (posted to `20121345788`)**
 - [ ] Lot sold, invoice raised: contact + invoice in Books, totals equal to the penny, LAX's PDF copy stored.
 - [ ] Card payment: customer payment into Stripe clearing, applied in full.
 - [ ] Pay several (one charge, several lots): one payment applied to each invoice exactly.
@@ -452,60 +563,98 @@ personal data.
 - [ ] Bank-transfer refund: only to the source account; direct bank refund needs two different staff (D5).
 - [ ] Seller payout made and paid: bill and bill payment (or parked with the right reason while C3 is open).
 - [ ] Duplicate guard: resend the same document (kill the worker mid-send): Books holds one document,
-      LAX adopts it.
+      LAX adopts it (by the stamped `TEST-` reference).
 - [ ] Read-back mismatch held for a person (edit a document in Books by hand, run the status check).
 
-**Shop/Art (London Art Exchange test organisation)**
-- [ ] Paid order (edition, framing, UK delivery): invoice under its `LAX-INV-` number + payment.
+**Shop/Art (posted to the same organisation `20121345788` on test)**
+- [ ] Paid order (edition, framing, UK delivery): invoice under its `TEST-LAX-INV-` number + payment;
+      the Bid series is not consumed.
 - [ ] Order with delivery outside the UK: delivery invoice parked (or booked, once C5 is answered).
 - [ ] Line refund and whole-order refund: credit notes, refund from clearing.
 - [ ] Original sold directly: Payment Link → paid → Books invoice in the Shop's numbering.
 - [ ] Artist payout paid: vendor contact, bill, bill payment (or parked while C4 is open).
+- [ ] Nothing reached `20111816759`: the Art organisation shows no record with the `TEST` prefix or
+      the `Test data` tag, and no API call to it appears in test logs (checked read-only by the owner).
 
-**Both organisations**
-- [ ] Stripe fees as expenses and a Stripe payout as a transfer from clearing to the bank; the daily
-      reconciliation report shows no mismatch for 5 consecutive days.
+**Both products in the one organisation**
+- [ ] Stripe fees as expenses and a Stripe payout as a transfer from the one clearing account to the
+      bank; the daily reconciliation report, comparing that clearing account with Stripe for Bid and Shop
+      together, shows no mismatch for 5 consecutive days; each Books line is attributable to its
+      product by its LAX reference prefix.
 - [ ] Nightly status check reads every issued document back; a Books notice for a payment recorded
       by hand opens a finance task and applies no money.
-- [ ] Locked period: a document dated in a locked period waits for a person.
+- [ ] Locked period: a document dated in a locked period waits for a person (unlock the period
+      afterwards, so the wipe in PR 21 can delete everything).
 - [ ] Rate limit and budget exhaustion: documents requeue and are sent after the wait, none lost.
 - [ ] Q-ROUNDING case confirmed (3p of a 25p line).
 - [ ] Every "to confirm in the test organisation" item of `packages/accounting-zoho-books/README.md` ticked.
 - [ ] Alerts and cron monitors fire and resolve (Sentry), Failed jobs shows Books rows.
 - [ ] **With `XERO_API_WRITES_DISABLED=true` on test for the whole proof window**, every flow above still
-      works and no LAX screen or job errors: this proves nothing on test needs Xero before it is deleted.
-- [ ] The accountant has reviewed both test organisations' ledgers and VAT reports and signed off in writing.
+      works and no LAX screen or job errors, and test logs show zero Xero HTTP calls: this proves nothing
+      on test needs Xero before it is deleted.
+- [ ] The accountant has reviewed the test organisation's ledgers and VAT reports, split by product
+      (Bid and Shop), and signed off in writing.
+
+**Before launch (PR 21, after Xero is removed from test)**
+- [ ] Test switched to `dry_run` for every product and `20121345788` removed from the test table.
+- [ ] Every record in `20121345788` deleted; count of records carrying the `Test data` tag = 0 **and**
+      count of records of every kind (contacts, invoices, credit notes, customer payments, refunds,
+      bills, vendor payments, expenses, bank transactions, journals) = 0.
+- [ ] The accountant confirms in writing that the organisation is empty. Only then may the owner
+      upgrade it.
 
 ## 6. PR plan (in order)
 
-Each PR is small enough to review alone, keeps `main` releasable, and lists its acceptance. "Fake"
-means the in-memory fake and `SimulatedBooks`; no PR before B1 reaches Zoho.
+Each PR is small enough to review alone, keeps `main` releasable, ships on its own, and lists its
+acceptance. "Fake" means the in-memory fake and `SimulatedBooks`; no PR before PR 13 reaches Zoho.
+Every PR deploys to test only (section 4.12); none changes production.
 
 | # | PR | Needs | Scope | Acceptance |
 | --- | --- | --- | --- | --- |
-| 1 | **Go-live runbook, retire the history import** | A | Delete `books:import-shop-history` and its service, reader and tests; strip the Xero cutover instant from `books:backfill`; replace `docs/runbooks/zoho-books-cutover.md` with `zoho-books-go-live.md`; update `monitoring-alerts.md`. | No reference to the import remains; backfill tests pass without `--not-before`; runbook names no Xero step. |
+| 1 | **Go-live runbook, retire the history import** | A | Delete `books:import-shop-history` and its service, reader and tests; strip the Xero cutover instant from `books:backfill`; replace `docs/runbooks/zoho-books-cutover.md` with `zoho-books-go-live.md` (test proof, wipe, then the production step as a pointer to section 7); update `monitoring-alerts.md`. | No reference to the import remains; backfill tests pass without `--not-before`; runbook names no Xero step. |
 | 2 | **Books-only source switch** | A | `booksTargetMode` / `documentTarget` and the Shop reader (`drizzle-order-invoice-books.reader.ts`) stop reading `xero_mode`; Books target decided by `books_mode` alone. | Projector, sender, Shop originals and backfill suites pass with `xero_mode` ignored; no behaviour change while Xero is still live on test (Books not live). |
 | 3 | **Books token store and connect flow** | A | `DrizzleZohoTokenStore`, OAuth connect/callback routes (staff, step-up), connection status card on Finance › Accounting. | Contract suite runs against the store; connect flow tested with a fake Zoho accounts host; no token is ever logged or stored unsealed. |
 | 4 | **Books PDF fetch** | A | Binary transport in the client, `adapter/pdf.ts`, contract test on the simulator. | `runDocumentPdfContract` passes for the HTTP adapter; LAX copy stored for an issued invoice and credit note. |
-| 5 | **Compose the HTTP adapter for `test_org` and `live`** | A | `createBooksAccountingAdapters` builds the HTTP adapter per bound mode with the Redis-backed client; `BOOKS_ORGANISATIONS` still empty. | With the binding empty, `byMode` holds only `dry_run` behaviour in practice (sender refuses unbound modes); unit tests with a bound fake show sends go only to the bound organisation. |
+| 5 | **Compose the HTTP adapter for `test_org` and `live`** | A | `createBooksAccountingAdapters` builds the HTTP adapter per bound mode with the Redis-backed client; binding still empty. | With the binding empty, `byMode` holds only `dry_run` behaviour in practice (sender refuses unbound modes); unit tests with a bound fake show sends go only to the bound organisation. |
 | 6 | **Buyer default by credit note, void only if unsent** (from #1576) | A (D5) | `BID_DEFAULT_ACCOUNTING_TREATMENT = "credit_note"`, forward migration lifting the 0385 release guard, `checkVoid`. | Default on a sent invoice yields one credit note for the full gross; unsent yields a cancel; tests on the fake. |
 | 7 | **Re-invoice after a credit note** | A (D5) | `bid_invoice.follows_invoice_id` migration, Bid admin "Re-invoice" action, projection. | Late payment lands on the new invoice; the cancelled one stays credited; audit trail. |
 | 8 | **Refund to source, two-person bank refunds** | A (D5) | Refuse unknown-source bank-transfer refunds; `direct_bank_refund` table, request/approve screens, Books recording against the credit note. | Same person cannot approve; refund destination locked; recorded once in Books. |
 | 9 | **Buyer invoice from Books copy, not Xero** | A | Presenter and pages read `accounting_document_copy`; Xero URL/number no longer shown. | Buyer pages show LAX's Books copy; no Xero field read by any buyer page. |
-| 10 | **Bind the test organisations** | B | `BOOKS_ORGANISATIONS.test_org` ids, `ZOHO_BOOKS_ORG_CONFIG_TEST` validated, infra variables, connect both organisations. | Worker starts on test with both bindings; Finance › Accounting shows both connected. |
-| 11 | **Real-Books fixes from the test organisation** | B | Mapper and classifier fixes for whatever item 4 of B finds; README "to confirm" list closed. | Contract suite updated to the confirmed shapes; one document of every kind issued on test. |
-| 12 | **End-to-end proof on test** | B | Run section 5 with `XERO_API_WRITES_DISABLED=true` on test; evidence under `docs/pr-evidence/books-test-proof/`. | Every box in section 5 ticked; accountant sign-off recorded (no personal data). |
-| 13 | **Accountant answers** (one PR per answer, any order) | C | C1–C9 code changes listed in section 2C. | Parked documents of that kind rebuild and issue on test; tests pin the treatment. |
-| 14 | **Xero removal X1: stop writing** | After 12, X0 done | Section 4.12 X1. | As X1. |
-| 15 | **Xero removal X2: stop reading and showing** | After 14 is released | Section 4.12 X2. | As X2. |
-| 16 | **Xero removal X3: drop the schema** | After 15 is released | Section 4.12 X3. | As X3. |
-| 17 | **Xero removal X4: config, dependencies, docs** | After 16 is released | Section 4.12 X4. | As X4. |
-| 18 | **Go-live on production** | C1, C2, C8, C9, after 17 | Live organisations created and bound (`BOOKS_ORGANISATIONS.live`), production secrets and infra variables, both products `off → live` on the agreed date. | First live Bid invoice and Shop invoice issued and checked by the accountant; reconciliation clean for the first week. |
-
-Removal (14–17) goes before production go-live so that production never runs Xero and Books side
-by side, and launches with Books only (D2). This assumes production has not launched with Xero
-writing real records. If it has, PRs 14 and 18 must ship in the same release (Books `live` the moment
-Xero writes stop), and the exports in section 4.3 are mandatory before PR 16.
+| 10 | **Hard-refuse the Art organisation `20111816759` outside production** | A (D6) | Section 2A15: constant, write gate (constructor and `permits`), `parseOrgConfigs`, `parseBooksDestinationBinding`, start-up env check, connect flow. | Unit tests: on `test` and `development` each place refuses the id whatever `environment` the config declares; production `live` accepts it; a test start-up with the id in any setting fails. No behaviour change elsewhere. |
+| 11 | **Test-only shared-organisation mapping** | A (D4), after 10 | Section 2A16: `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` read only on `APP_ENV=test`; shared-org exception in `parseOrgConfigs` and binding parse for `20121345788` on test only; per-deployment guarantee and "never in both tables" test; reference, numbering, contact and clearing checks; `org-config.ts:227` comment. Test table may hold the id here, but nothing is sent until PR 13 sets the switch and secrets. | Production and development refuse the shared config and never read the test table; test accepts only `20121345788` as shared; a different shared id is refused; no two products share a reference. |
+| 12 | **TEST prefix and `Test data` tag stamped by the adapter** | A (D7), after 5 | Section 2A17: stamping in `test_org`, required `testData` settings block, refusal when missing, stamped lookups. | Contract tests: every `test_org` POST/PUT body carries both marks, a write without them is refused, `live` bodies carry neither; duplicate guard adopts by stamped reference. |
+| 13 | **Bind the Bid organisation for test** | B1–B3, after 3, 5, 10, 11, 12 | `ZOHO_BOOKS_ORG_CONFIG_TEST` (both entities → `20121345788`, `environment: "test"`, `testData`) validated with `APP_ENV=test`, infra variables for test, connect the organisation once, switch to `test_org` on test. | Worker and API start on test with all three products bound to `20121345788`; Finance › Accounting shows it connected; the first document in Books carries both marks; a start-up with `20111816759` added fails. |
+| 14 | **Real-Books fixes from the test organisation** | B4 | Mapper and classifier fixes for whatever item 4 of B finds (including the reporting tag on every kind); README "to confirm" list closed. | Contract suite updated to the confirmed shapes; one document of every kind issued on test, each marked. |
+| 15 | **End-to-end proof on test** | B5, B6 | Run section 5 (up to "Before launch") with `XERO_API_WRITES_DISABLED=true` on test; evidence under `docs/pr-evidence/books-test-proof/`. | Every box in section 5 above "Before launch" ticked; accountant sign-off recorded (no personal data). |
+| 16 | **Accountant answers** (one PR per answer, any order) | C | C1–C9 code changes listed in section 2C. | Parked documents of that kind rebuild and issue on test; tests pin the treatment. |
+| 17 | **Xero removal X1 on test: stop writing** | After 15, X0 done on test | Section 4.12 X1. From here `release` is held (section 4.12). | As X1; Books smoke on test passes. |
+| 18 | **Xero removal X2 on test: stop reading and showing** | After 17 is deployed to test | Section 4.12 X2. | As X2; Books smoke on test passes. |
+| 19 | **Xero removal X3 on test: drop the schema** | After 18 is deployed to test | Section 4.12 X3. | As X3; Books smoke on test passes. |
+| 20 | **Xero removal X4 on test: config, dependencies, docs** | After 19 is deployed to test | Section 4.12 X4 (test workflows and test secrets only). | As X4; Books smoke on test passes; Xero is gone from test. |
+| 21 | **Unbind test, wipe the Bid organisation, verify empty** | After 20 (and 16 for any parked kinds the accountant wants seen on test) | Switch every product to `dry_run` on test; remove `20121345788` from `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` and from `ZOHO_BOOKS_ORG_CONFIG_TEST`; disconnect it from test; delete every record; record the counts. | Section 5 "Before launch" ticked: tagged count 0, every kind 0, accountant confirms in writing; test starts with no `test_org` binding. This is the last PR of the programme and must finish before the owner upgrades the organisation. |
 
 PRs 1–9 are independent of each other except 5 (after 3 and 4) and 7 and 8 (after 6), and can be
-reviewed in parallel. PR 13 can land at any point; each answer's documents stay parked until it does.
+reviewed in parallel. PR 10 can land any time and must land before 11 and 13; 11 and 12 must land
+before 13. PR 16 can land at any point; each answer's documents stay parked until it does. PRs 17–20
+are separate reviewed PRs in one expand/contract sequence; none merges before PR 15.
+
+After PR 21, test has no Books organisation to post to. A new test organisation for later work is
+outside this programme.
+
+## 7. After this programme: production (separate, only after the owner says go)
+
+Not part of this plan's PRs. Listed so that nothing above is mistaken for it:
+
+- The owner upgrades the wiped Bid organisation `20121345788`.
+- Production binding `BOOKS_ORGANISATIONS.live = { bid: "20121345788", shop: "20111816759",
+  lax_art: "20111816759" }`: each entity its own organisation, shared-organisation refusal kept;
+  production `ZOHO_BOOKS_ORG_CONFIG`, secrets and infra variables; both products `off → live` on the
+  agreed date (C1, C2, C8, C9 answered).
+- Production Xero removal: `release` advanced past PRs 17–20, after the production exports of
+  `payment_external_ref`, `legal_entity.xero_contact_id` and `payout.xero_bill_id` (section 4.3) and
+  before the X3 migration runs there; X0 on production; the `TF_VAR_xero_*` lines in
+  `terraform-apply-prod.yml` and `terraform-plan-prod.yml` (12 each), `docker-compose.prod.yml`,
+  `.env.production.example`, production secrets and the infra variable declarations.
+- Production must not run Xero and Books side by side: production Books `live` and the end of
+  production Xero writes go in the same release. If production has been writing real records to Xero,
+  the exports above are mandatory before that release.
