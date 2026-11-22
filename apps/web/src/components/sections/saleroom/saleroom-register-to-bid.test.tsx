@@ -6,12 +6,16 @@ import {
 } from "@/components/sections/saleroom/saleroom-register-to-bid";
 import { OverlayToneProvider } from "@/components/ui/overlay-tone-context";
 import { DEFAULT_OVERLAY_TONE } from "@/hooks/use-image-overlay-tones";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { AGENT_REGISTRATION_ERRORS } from "@/lib/saleroom/agent-registration-input";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
+
+const registerForSale = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/data/http/sale-registration.client", () => ({ registerForSale }));
 
 const baseProps = {
   saleId: "sale-1",
@@ -90,5 +94,77 @@ describe("SaleroomRegisterToBid", () => {
     const detail = screen.getByText(KYC_BID_BLOCKED_DESCRIPTION);
     expect(detail.className).toContain("text-on-surface-variant");
     expect(detail.className).not.toContain("var(--overlay-fg)");
+  });
+});
+
+describe("SaleroomRegisterToBid agent form", () => {
+  const agentProps = {
+    ...baseProps,
+    kycApproved: true,
+    buyerEntities: [{ id: "le-1", displayName: "Agency", memberRole: "buyer_agent" as const }],
+  };
+
+  beforeEach(() => {
+    registerForSale.mockReset();
+    registerForSale.mockResolvedValue({ ok: true });
+  });
+
+  function submit() {
+    fireEvent.click(screen.getByRole("button", { name: "Submit registration" }));
+  }
+
+  it("leaves validation to the form, not the browser", () => {
+    const { container } = render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
+    expect(container.querySelector("form")).toHaveAttribute("novalidate");
+    expect(screen.getByLabelText("Buying as")).not.toBeRequired();
+  });
+
+  it("shows a summary that takes focus and inline errors linked to each field", async () => {
+    render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
+    fireEvent.change(screen.getByLabelText(/Maximum hammer/), { target: { value: "lots" } });
+    submit();
+
+    const summary = await screen.findByRole("alert", { name: "There is a problem" });
+    await waitFor(() => expect(summary).toHaveFocus());
+    expect(
+      screen.getByRole("link", { name: AGENT_REGISTRATION_ERRORS.entityMissing }),
+    ).toHaveAttribute("href", "#register-entity-sale-1");
+    expect(
+      screen.getByRole("link", { name: AGENT_REGISTRATION_ERRORS.bidLimitInvalid }),
+    ).toHaveAttribute("href", "#register-bid-limit-sale-1");
+
+    const select = screen.getByLabelText("Buying as");
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAccessibleDescription(AGENT_REGISTRATION_ERRORS.entityMissing);
+    const limit = screen.getByLabelText(/Maximum hammer/);
+    expect(limit).toHaveAttribute("aria-invalid", "true");
+    expect(limit.getAttribute("aria-describedby")).toContain("register-bid-limit-sale-1-error");
+    expect(registerForSale).not.toHaveBeenCalled();
+  });
+
+  it("clears a field's error once it is fixed", async () => {
+    render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
+    submit();
+    await screen.findByRole("alert", { name: "There is a problem" });
+
+    fireEvent.change(screen.getByLabelText("Buying as"), { target: { value: "le-1" } });
+
+    expect(screen.queryByRole("alert", { name: "There is a problem" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Buying as")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("sends a valid limit in major units, parsed through whole pence", async () => {
+    render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
+    fireEvent.change(screen.getByLabelText("Buying as"), { target: { value: "le-1" } });
+    fireEvent.change(screen.getByLabelText(/Maximum hammer/), {
+      target: { value: "50,000.50" },
+    });
+    submit();
+
+    await screen.findByText("Registration submitted. Our team will review it shortly.");
+    expect(registerForSale).toHaveBeenCalledWith("sale-1", {
+      buyerLegalEntityId: "le-1",
+      bidLimit: 50000.5,
+    });
   });
 });
