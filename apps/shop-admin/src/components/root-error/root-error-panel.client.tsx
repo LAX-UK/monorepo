@@ -40,7 +40,7 @@ export function useRootErrorRecovery(error: RootErrorProps["error"]): { signInHr
 /**
  * The crash page for `app/error.tsx`: the staff layout threw, for example because the session
  * service is down. It reports the error, retries, and offers sign-in back to the same page.
- * (`app/global-error.tsx` replaces the root layout, so it draws the same page with inline styles.)
+ * (`app/global-error.tsx` replaces the root layout and draws the same page via `GlobalErrorShell`.)
  */
 export function RootErrorPanel({ error, reset }: RootErrorProps) {
   const router = useRouter();

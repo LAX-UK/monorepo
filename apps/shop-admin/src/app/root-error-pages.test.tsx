@@ -11,6 +11,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/orders",
   useRouter: () => ({ refresh }),
 }));
+// next/font only runs under the Next compiler; the stylesheet is a no-op import here.
+vi.mock("./fonts", () => ({
+  montserrat: { variable: "font-montserrat" },
+  outfit: { variable: "font-outfit" },
+}));
+vi.mock("./globals.css", () => ({}));
 
 import RootError from "./error";
 import GlobalError from "./global-error";
@@ -77,13 +83,10 @@ describe("app/global-error.tsx", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("carries its own styles instead of the app stylesheet, light and dark", () => {
+  it("uses the kit Button (Bid web pattern), not raw controls", () => {
     render(<GlobalError error={new Error("down")} reset={vi.fn()} />);
-    const css = Array.from(document.querySelectorAll("style"))
-      .map((s) => s.textContent)
-      .join("\n");
-    expect(css).toContain("--ge-canvas: #f7f7f6");
-    expect(css).toContain("@media (prefers-color-scheme: dark)");
-    expect(css).toContain("Montserrat");
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry.getAttribute("type")).toBe("button");
+    expect(retry.className).toContain("bg-primary");
   });
 });
