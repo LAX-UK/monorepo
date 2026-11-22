@@ -561,7 +561,7 @@ in "Needs a person"). Record evidence (Books document number, LAX reference, amo
 - [ ] Buyer default on a sent invoice: credit note cancels it (D5); an unsent invoice is voided instead.
 - [ ] Payment after the default: a new invoice for the same lot, payment applied to it (D5).
 - [ ] Bank-transfer refund: only to the source account; direct bank refund needs two different staff (D5).
-- [ ] Seller payout made and paid: bill and bill payment (or parked with the right reason while C3 is open).
+- [ ] Seller payout made and paid: bill and bill payment booked in Books (C3 answered in PR 16).
 - [ ] Duplicate guard: resend the same document (kill the worker mid-send): Books holds one document,
       LAX adopts it (by the stamped `TEST-` reference).
 - [ ] Read-back mismatch held for a person (edit a document in Books by hand, run the status check).
@@ -569,10 +569,10 @@ in "Needs a person"). Record evidence (Books document number, LAX reference, amo
 **Shop/Art (posted to the same organisation `20121345788` on test)**
 - [ ] Paid order (edition, framing, UK delivery): invoice under its `TEST-LAX-INV-` number + payment;
       the Bid series is not consumed.
-- [ ] Order with delivery outside the UK: delivery invoice parked (or booked, once C5 is answered).
+- [ ] Order with delivery outside the UK: delivery invoice booked in Books (C5 answered in PR 16).
 - [ ] Line refund and whole-order refund: credit notes, refund from clearing.
 - [ ] Original sold directly: Payment Link → paid → Books invoice in the Shop's numbering.
-- [ ] Artist payout paid: vendor contact, bill, bill payment (or parked while C4 is open).
+- [ ] Artist payout paid: vendor contact, bill, bill payment booked in Books (C4 answered in PR 16).
 - [ ] Nothing reached `20111816759`: the Art organisation shows no record with the `TEST` prefix or
       the `Test data` tag, and no API call to it appears in test logs (checked read-only by the owner).
 
@@ -627,16 +627,16 @@ Every PR deploys to test only (section 4.12); none changes production.
 | 14 | **Real-Books fixes from the test organisation** | B4 | Mapper and classifier fixes for whatever item 4 of B finds (including the reporting tag on every kind); README "to confirm" list closed. | Contract suite updated to the confirmed shapes; one document of every kind issued on test, each marked. |
 | 15 | **End-to-end proof on test** | B5, B6 | Run section 5 (up to "Before launch") with `XERO_API_WRITES_DISABLED=true` on test; evidence under `docs/pr-evidence/books-test-proof/`. | Every box in section 5 above "Before launch" ticked; accountant sign-off recorded (no personal data). |
 | 16 | **Accountant answers** (one PR per answer, any order) | C | C1–C9 code changes listed in section 2C. | Parked documents of that kind rebuild and issue on test; tests pin the treatment. |
-| 17 | **Xero removal X1 on test: stop writing** | After 15, X0 done on test | Section 4.12 X1. From here `release` is held (section 4.12). | As X1; Books smoke on test passes. |
+| 17 | **Xero removal X1 on test: stop writing** | After 15, 16 for C3, C4 and C5, X0 done on test | Section 4.12 X1. From here `release` is held (section 4.12). | As X1; Books smoke on test passes. |
 | 18 | **Xero removal X2 on test: stop reading and showing** | After 17 is deployed to test | Section 4.12 X2. | As X2; Books smoke on test passes. |
 | 19 | **Xero removal X3 on test: drop the schema** | After 18 is deployed to test | Section 4.12 X3. | As X3; Books smoke on test passes. |
 | 20 | **Xero removal X4 on test: config, dependencies, docs** | After 19 is deployed to test | Section 4.12 X4 (test workflows and test secrets only). | As X4; Books smoke on test passes; Xero is gone from test. |
-| 21 | **Unbind test, wipe the Bid organisation, verify empty** | After 20 (and 16 for any parked kinds the accountant wants seen on test) | Switch every product to `dry_run` on test; remove `20121345788` from `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` and from `ZOHO_BOOKS_ORG_CONFIG_TEST`; disconnect it from test; delete every record; record the counts. | Section 5 "Before launch" ticked: tagged count 0, every kind 0, accountant confirms in writing; test starts with no `test_org` binding. This is the last PR of the programme and must finish before the owner upgrades the organisation. |
+| 21 | **Unbind test, wipe the Bid organisation, verify empty** | After 20, with no kind parked | Switch every product to `dry_run` on test; remove `20121345788` from `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` and from `ZOHO_BOOKS_ORG_CONFIG_TEST`; disconnect it from test; delete every record; record the counts. | No document of any kind is parked on test (every kind was booked in Books before the wipe); section 5 "Before launch" ticked: tagged count 0, every kind 0, accountant confirms in writing; test starts with no `test_org` binding. This is the last PR of the programme and must finish before the owner upgrades the organisation. |
 
 PRs 1–9 are independent of each other except 5 (after 3 and 4) and 7 and 8 (after 6), and can be
 reviewed in parallel. PR 10 can land any time and must land before 11 and 13; 11 and 12 must land
-before 13. PR 16 can land at any point; each answer's documents stay parked until it does. PRs 17–20
-are separate reviewed PRs in one expand/contract sequence; none merges before PR 15.
+before 13. PR 16 can land at any point, but its C3, C4 and C5 answers must land before PR 17; each answer's documents stay parked until it does. PRs 17–20
+are separate reviewed PRs in one expand/contract sequence; none merges before PR 15 and the PR 16 answers for C3, C4 and C5.
 
 After PR 21, test has no Books organisation to post to. A new test organisation for later work is
 outside this programme.
