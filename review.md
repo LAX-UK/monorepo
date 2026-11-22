@@ -140,3 +140,21 @@ rule.
 | O(1) lookup, middleware chain, caching, home prerender | OK. `Map`/`Set` built once; the redirect is the first rule and other hosts fall through unchanged; `/prerendered/home` still static; N4 is minor |
 | No personal data | OK. Public page titles only (artist names as published); no emails or phone numbers |
 | Runbook correct and complete | Not yet: B1, B2, N1 |
+
+## Fixes after review
+
+All fixes are in commit `74601ce7` on `feat/thelax-art-redirects`. Checks after the fix: apps/art
+test (113 files / 867 tests), lint, typecheck and build pass; `pnpm ci:seo-migration` passes
+(23 tests); the regenerated data file is identical to the committed one.
+
+| Finding | Change |
+| --- | --- |
+| B1.1 `--` crashes `parseArgs` | The script drops literal `--` arguments (`stripArgSeparators`), and the runbook no longer uses `--`. Test: `ignores the \`--\` that pnpm passes through`. |
+| B1.2 Verifier reads `legacy-redirects.json` | Added `--mode host-move` (`buildHostMoveTargets`, `expectedHostMoveTarget`). It checks every row of `thelax-art-redirects.json`, plus the gold list: each row must be one 301 to its own `to` on `--canonical-origin`, and that includes `/`, `/paintings`, `/sculptures` and `/site-map`. Destinations are fetched from lax.art, or from `--destination-base-url` with the lax.art Host header. New `pnpm seo:verify-thelax-art-redirects` uses the defaults www.thelax.art → lax.art. Launch step 2 and the weekly monitoring row now use it, and step 2 also runs it on the apex. Tests cover: row expectations, path-only gold resolution, query handling, rejecting a hop that stays on thelax.art, and the committed file (every row is a redirect). Smoke-tested the CLI against a mock origin: 1007/1007 pass. |
+| B2 Apex → www chain | Cutover prerequisites now say to delete the `thelax.art → www.thelax.art` rule in the same Cloudflare change and point the apex at the `art` app. They also say why not to just repoint the rule: it still takes 2 hops, and `/site-map` would 404. Spot-check step 1 says what to do if the apex still answers with www. `lax-art-production-launch.md` notes that both edge rules are retired at the move. |
+| N1 `www.lax.art` | Added a `www.lax.art → https://lax.art` 301 (path and query kept) to the cutover prerequisites. |
+| N2 Trailing slash takes two hops | Documented and accepted in the runbook. `skipTrailingSlashRedirect` would change behaviour for the whole app, so it was not set. |
+| N3 Query-keyed rows | The runbook and resolver doc now say that matching is on the path only, and that `?word=` rows record the sitemap URLs and resolve through `/glossary`. The verifier still requests each of those rows with its query. |
+| N4 Env parse on every request | The resolver takes a lazy `() => URL`. The middleware memoises it, so other hosts skip the env parse. Test: `reads the lax.art base URL only for thelax.art requests`. |
+| N5 "Single source" | The runbook table now says "what the app serves" and names `legacy-redirects.json` as the editable source. |
+| N6 `legacy-sitemap.xml` | The runbook now says not to submit `lax.art/legacy-sitemap.xml` and to keep the old property's sitemaps instead. The robots and three-month steps are updated to match. |
