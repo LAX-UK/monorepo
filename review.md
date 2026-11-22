@@ -139,3 +139,24 @@ changed.
 | shop-admin `vitest run --maxWorkers=2 src/components/stock-location` | pass: 2 files, 31 tests |
 | shop-admin `tsc --noEmit`, `biome check` | pass (PR head) |
 | `git merge-tree --write-tree origin/main pr1581` | **conflict** on `staff-form-dialog.tsx` (R1) |
+
+## Fixes after final recheck
+
+Commits on `zoho-sandbox-test-data`: `c49094be` (merge of `origin/main` `aece38ae`), `bd665df1` (fixes).
+
+- **R1 (blocking): the PR no longer merged with `main`; Move depended on the deleted local `staff-form-dialog.tsx`** → `c49094be`, `bd665df1`.
+  - `c49094be` merges `origin/main` and keeps #1582's deletion of `apps/shop-admin/src/components/staff-form-dialog.tsx` (the modify/delete conflict is resolved as a delete). `move-artworks-dialog.client.tsx` now uses the kit `StaffFormDialog` from `@auction/staff-ui` and still passes `submitDisabled={nowhere}`.
+  - `bd665df1` adds `submitDisabled?: boolean` (default `false`, with JSDoc) to the kit `packages/staff-ui/src/panels/staff-form-dialog.tsx`: `disabled={submitDisabled}` on the submit `StaffButton`, and the form's `onSubmit` runs only `if (!pending && !submitDisabled)`. New kit test in `staff-form-dialog.test.tsx`: the submit button is disabled, and neither a click nor a form submit (Enter in a field) calls `onSubmit`. So "Move artwork" stays disabled with no locations once `main` is merged.
+- **New defect (non-blocking): a test agreement staff retired was replaced on the next run** → `bd665df1`. `zoho-sandbox-test-seed.ts` adds the agreement only while the test consignor has **no agreement at all**. If every agreement is retired, the run adds nothing and reports `agreement: the test consignor has no current agreement (staff retired it); left as staff set it` under `skipped`. `docs/runbooks/demo-seed.md` says a retired or replaced one is kept. New integration test "keeps a test agreement staff retired instead of adding a new one": it retires the seeded agreement, re-runs the seed, checks nothing is added and the skip message, then restores the shared row (agreements are append-only, so the restore runs with `session_replication_role = replica` for that one statement in the test).
+- Unchanged and still holding: production guard, idempotency in one transaction, staff edits kept, consignor agreement so "Offer at auction" works, test-only data.
+
+### Commands run (merged tree, throwaway Postgres 16 on 55432, migrated, `db:roles` applied)
+
+| Command | Result |
+| --- | --- |
+| `git merge-tree` / merge of `origin/main` | resolved (delete kept) |
+| shop-api `vitest run --maxWorkers=2` (full, integration DB) | 3769 of 3771; the 2 failures are `demo-shop-states-seed.integration.test.ts`, the shared-database ordering issue already noted. On a fresh database the seed folder passes: 16 files, 87 tests (Zoho sandbox seed, new retired-agreement test included, and a second run of it). |
+| shop-admin `vitest run --maxWorkers=2` (full) | 181 files, 1980 tests pass |
+| shop-admin `vitest run src/components/stock-location` | 2 files, 31 tests pass |
+| staff-ui `vitest run` | 88 files, 726 tests pass |
+| shop-admin, shop-api `tsc --noEmit`; shop-admin, shop-api `biome check`; staff-ui `tsc --noEmit` | pass |
