@@ -10,8 +10,8 @@ import { montserrat, outfit } from "./fonts";
 import "./globals.css";
 
 /**
- * Replaces the root layout when it throws, so it brings the app stylesheet and fonts itself (the
- * Bid web pattern: `apps/web` `global-error.tsx` + `GlobalErrorShell`). The theme cookie is read by
+ * Replaces the root layout when it throws, so it brings the app stylesheet and fonts itself and
+ * draws `GlobalErrorShell`, built from the staff kit. The theme cookie is read by
  * the root layout, which did not run, so the page follows the device setting.
  */
 export default function GlobalError({ error }: RootErrorProps) {

@@ -83,10 +83,16 @@ describe("app/global-error.tsx", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("uses the kit Button (Bid web pattern), not raw controls", () => {
+  it("draws the same staff kit buttons as app/error.tsx, not raw controls", () => {
+    const { unmount } = render(<RootError error={new Error("down")} reset={vi.fn()} />);
+    const panelRetry = screen.getByRole("button", { name: "Try again" }).className;
+    const panelSignIn = screen.getByRole("link", { name: "Sign in again" }).className;
+    unmount();
+
     render(<GlobalError error={new Error("down")} reset={vi.fn()} />);
     const retry = screen.getByRole("button", { name: "Try again" });
     expect(retry.getAttribute("type")).toBe("button");
-    expect(retry.className).toContain("bg-primary");
+    expect(retry.className).toBe(panelRetry);
+    expect(screen.getByRole("link", { name: "Sign in again" }).className).toBe(panelSignIn);
   });
 });

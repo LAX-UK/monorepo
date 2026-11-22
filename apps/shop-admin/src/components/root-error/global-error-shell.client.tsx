@@ -5,13 +5,12 @@ import {
   type RootErrorProps,
   useRootErrorRecovery,
 } from "@/components/root-error/root-error-panel.client";
-import { ErrorState } from "@auction/staff-ui";
-import { Button } from "@auction/ui/components/button";
+import { ErrorState, StaffButton } from "@auction/staff-ui";
 
 /**
  * Branded fallback when the root layout fails (no app chrome). It draws the same panel as
- * `app/error.tsx`, built from the shared kit (`ErrorState` and the `@auction/ui` Button), the same
- * pattern as Bid web's `GlobalErrorShell`. `app/global-error.tsx` brings the stylesheet and fonts.
+ * `app/error.tsx` from the staff kit (`ErrorState` and `StaffButton`); `app/global-error.tsx`
+ * brings the stylesheet and fonts.
  */
 export function GlobalErrorShell({ error }: Pick<RootErrorProps, "error">) {
   const { signInHref } = useRootErrorRecovery(error);
@@ -25,18 +24,13 @@ export function GlobalErrorShell({ error }: Pick<RootErrorProps, "error">) {
           action={
             <>
               {/* The root layout threw, so there is no layout to refresh into: load afresh. */}
-              <Button
-                type="button"
-                variant="default"
-                size="default"
-                onClick={() => window.location.reload()}
-              >
+              <StaffButton variant="primary" onClick={() => window.location.reload()}>
                 {ROOT_ERROR_COPY.retry}
-              </Button>
+              </StaffButton>
               {/* A route handler starts sign-in, so this is a full page load, not a Link. */}
-              <Button asChild variant="outline" size="default">
+              <StaffButton asChild variant="secondary">
                 <a href={signInHref}>{ROOT_ERROR_COPY.signIn}</a>
-              </Button>
+              </StaffButton>
             </>
           }
         />
