@@ -96,7 +96,6 @@ const GLOBAL_ERROR_CSS = `
   display: inline-flex; height: 36px; align-items: center; justify-content: center; padding: 0 14px;
   border: 0; border-radius: 6px; font: inherit; font-size: 13px; line-height: 20px; font-weight: 500;
   white-space: nowrap; text-decoration: none; cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 .ge-button:focus-visible { outline: 2px solid var(--ge-fg); outline-offset: 2px; }
 @media (pointer: coarse) { .ge-button { min-height: 44px; min-width: 44px; } }
