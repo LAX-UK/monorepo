@@ -252,3 +252,36 @@ way, say who may change the price, and whether a change while a listing is live 
 - `SourcedField` has `source` and `emptyText` props.
 - `managed_in_zoho`, `ZOHO_PRINT_CATALOGUE_MODE`, `PRINT_CATALOGUE_MASTER` and
   `superseded_by_zoho_master` do not exist yet; the doc correctly describes them as new.
+
+## Changes after review
+
+Revised on branch `docs/zoho-catalogue-master` (commit `dc81da5b`), with the owner's decisions of
+2026-11-22 where a finding offered options. Section numbers refer to the revised
+`docs/design/zoho-catalogue-master.md`.
+
+### Blocking
+
+| Finding | Change |
+| --- | --- |
+| B1. Print-group offer model vs LAX listings | Owner decision: one print edition = one physical spec. `Print_Sizes` / `Print_Papers` replaced by single-select `Print_Size` / `Print_Paper`; one `Base_Price`; `Frames_Offered` stays multi-select, chosen at checkout. Another size or paper is a companion run with its own `Print_Products` record (`Run_Role`, `Main_Print_Run`), its own ledger (`run:{LAX_Run_Ref}`) and a derived `LAX_Run_Ref` (question 9.12). No multi-size editions, no per-variant price, no LAX schema change for pricing. New rule 8; 1.3, 1.5, 4.1, holds in 3.1. |
+| B2. `*_Allocation` holding three units | Owner decision: `*_Allocation` and `Total_Edition_Quantity` are numbered-only counts; new `Open_Ratio_Artist` / `Open_Ratio_Collector` / `Open_Ratio_LAX` (whole numbers, shown when Open, default 10/10/4). New rule 6. Migration class `matched_open_convert` blanks the numbered fields and writes the ratio (`OpenSplit` 70/30 → 0/70/30), so `matched_differs` is left for real disagreements; Zoho reports reading the old meaning are listed in the dry-run report (1.3, 4.2). |
+| B3. Per-batch rounding drift; held state lost | Owner decision: cumulative apportionment, one print at a time to the largest shortfall, never taken back, ties collector → artist → LAX; same result for any batch sizes, every running total within one print of its share (worked 10/10/4 sequence in 1.3). A ratio change starts a new period. Held-for-collector prints are held by LAX while the original is unsold; on its sale unsold held prints transfer to `COL`, sold ones stay LAX's. `Edition_Ledgers.Held_For_Collector` added (1.3, 1.4, tests in 7). |
+| B4. Consignor with two owners | Owner decision: LAX owns it; `LAX_Consignor` read-only in Zoho, written from the consignor agreement. Zoho `Proposed_Consignor` is only a suggestion LAX shows when the agreement is attached; LAX never writes it and it is hidden once `LAX_Consignor` is filled. Consignor hold removed (1.2, 2.4, 3.1). |
+| B5. Validation after save; hold state | New rule 7. LAX writes limits to read-only Zoho fields (`LAX_First_Sale`, `LAX_Highest_Number_Allocated`, `LAX_Allocated_COL/ART/LAX`, `LAX_Price_Floor`); validation rules (function-based where the old value matters, to be confirmed in the sandbox), picklists and layout rules refuse bad edits at entry (section 6). Holds designed in full (3.3): several reasons per record, `LAX_Sync_State` picklist, multi-line `LAX_Sync_Issue`, `waits_for` with a LAX-side re-check hook plus the 15-minute safety net, dependent print runs re-queued when their original arrives. New `HoldCard` in `packages/staff-ui` built from `Notice`, `IssueList`, `RelativeTime` and one "Open in Zoho" button, not `ConflictCard` (3.2). What Zoho shows while held: `Held` state, every reason, applied values, "Held by LAX" view (3.1). |
+| B6. Numbered edition enlarged after sale | Owner decision: no enlargement after the first sale (validation rule on `LAX_First_Sale`, hold as backstop); a raise before the first sale is allowed and creates the extra numbered prints (1.3, 2.2, 3.1, 6, tests). |
+| B7. Migration ordering and rollback | 4.3 reordered: freeze both sides → final dry run → apply → verify (`matched` only) → canary on an allow-list (`ZOHO_PRINT_CATALOGUE_ALLOWLIST`) → live for all → old mirror shadowed in `dry_run` for two to four weeks → retire. Rollback written for each stage, including after the flip: `zoho:catalogue-master-revert` copies Zoho edits back into LAX before switching the flags (PR 3). |
+
+### Recommended
+
+| Finding | Change |
+| --- | --- |
+| R1. `Status` two writers | Rule 2 notes the exception; retirement as a later phase is open question 9.11. |
+| R2. Identity inputs after code issue | `Artist` and `Collection_Code` locked by validation rule once `Reference_Stock_Code` is filled, hold as backstop; failed write-back retried without a second intake; "Waiting for LAX" state (1.1, 3.1). |
+| R3. Webhook reliability and latency | 15-minute incremental check; `modifiedTime` required; rate limit and future-time refusal on both routes; own secret; latency per path; echo suppression stated (2.5). |
+| R4. API limits | Credit floor, COQL page sizing, alerts on hold count, oldest hold, drift and reconcile lag (2.5). |
+| R5. Layouts and fields | One `Products` layout with layout rules on `Item_Type`; new `Materials` field instead of reusing `Medium`; Bid fields limited to Bid profiles; `Serial_Number` hidden from general profiles (1.1, 1.2, 5, 6). |
+| R6. Staff UX | One wording: "From Zoho" / "Open in Zoho", renamed everywhere in PR 4 and recorded in the staff design standard; `ConflictCard` and `CatalogueChanges` move into the kit; task-to-system map per role (2.6); loading, empty and error states for "Open in Zoho" (3.2). |
+| R7. Gallery print sale | Extends the existing "Record a sale made outside the shop" dialog; explains why it creates a shop order with a new `gallery` channel value (schema and reporting change listed in PR 4); invoice, VAT, terminal reconciliation and no-client cases (2.3). |
+| R8. Base price and floor | `LAX_Price_Floor` read-only and visible only to Print manager and Administrator; validation rule at entry; who may change the price; no LAX review for a change while live (1.3, 3.1, 9.1). |
+| R9. Security | Dedicated least-privilege integration profile; Administrator edits of `LAX_*` logged with who and alerted; clearance tied to the cleared value; scope-health check before PR 2 (1.2, 3.1, 6). |
+| R10. Smaller gaps | `Total_Edition` labelled "as applied by LAX"; `Print_Sold` usage stated; PR 6 moved to `docs/design/id-conventions-outside-catalogue.md`. **Clock change: no change needed.** The nightly job runs at 02:30 Europe/London (`zoho-artwork-sync.job.ts:10-11`); the London spring change skips 01:00–02:00 and the autumn change repeats it, so 02:30 occurs exactly once on both nights (noted in 2.5). |
