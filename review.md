@@ -290,3 +290,17 @@ check that `followUp.totalPence === invoice.totalPence`. The caller loads the fo
 | `pnpm lint:layers` / `node scripts/check-layers.mjs` | **fail** on the PR head (R1), pass on `main` |
 
 No DB tests were run. The PR has no persistence code, migrations or SQL, so it needed no Postgres.
+
+## Fixes after final recheck
+
+- **R1 (layer check)** -> `isIsoInstant` and `isCalendarDay` in
+  `packages/accounting-domain/src/buyer-default-rules.ts` no longer use `Date`. The calendar day is
+  checked by arithmetic: month 1 to 12, day 1 to the month's length, February 29 only in a Gregorian
+  leap year. `isIsoInstant` checks hour 0–23, minute and second 0–59, and offset hours up to 14 and
+  minutes up to 59. New tests: `2028-02-29` and `2000-02-29` accepted, `2026-02-29`, `2026-00-10`
+  and `2026-04-31` refused, and out-of-range times and offsets refused. Commit `74cd3dcd`
+  (then `origin/main` merged in: `13e87525`).
+
+Commands run after the fix: `node scripts/check-layers.mjs` ok; package tests
+(`vitest run --maxWorkers=2`) 22 files, 478 tests pass; `turbo run typecheck` 65 of 65; biome lint
+and tsc build pass; `pnpm lint:datetime` pass.
