@@ -55,11 +55,15 @@ function count(value: number, one: string, many: string): string {
   return `${value} ${value === 1 ? one : many}`;
 }
 
+/** "10 buyer, 10 artist, 4 LAX in every 24 new prints": an open edition's ratio. */
+export function openRatioText(ratio: { buyer: number; artist: number; lax: number }): string {
+  const total = ratio.buyer + ratio.artist + ratio.lax;
+  const every = total === 1 ? "every new print" : `every ${total} new prints`;
+  return `${ratio.buyer} buyer, ${ratio.artist} artist, ${ratio.lax} LAX in ${every}`;
+}
+
 function mainSummary(spec: MainSpec): string {
-  if (spec.type === "open") {
-    const { artistPct, laxPct } = spec.defaultSplit;
-    return `Open edition · default split ${artistPct} % artist, ${laxPct} % LAX`;
-  }
+  if (spec.type === "open") return `Open edition · ${openRatioText(spec.ratio)}`;
   const allocation = runAllocation(spec);
   const size = spec.type === "lax_standard" ? 24 : spec.size;
   const name =

@@ -1,6 +1,11 @@
 import type { Database } from "@auction/db";
 import { shopArtwork, shopEdition } from "@auction/db/schema";
-import type { EditionFacts, EditionRunSpec, ProofsKept } from "@auction/shop-domain";
+import {
+  DEFAULT_OPEN_RATIO,
+  type EditionFacts,
+  type EditionRunSpec,
+  type ProofsKept,
+} from "@auction/shop-domain";
 import { and, eq } from "drizzle-orm";
 import type { ImportArtworkHandler } from "../../application/handlers/import-artwork.handler.js";
 import { createDrizzleEditionFactsRepository } from "../drizzle-edition-facts.repository.js";
@@ -89,6 +94,8 @@ type RunFixture = {
   batches?: ReadonlyArray<{
     artistCount: number;
     laxCount: number;
+    /** The collector's part held by LAX: these runs have no sold original. */
+    heldForBuyerCount?: number;
     custodyStatus: "unprinted" | "stored";
     storageLocation?: string;
   }>;
@@ -179,16 +186,20 @@ const FIXTURES: readonly RunFixture[] = [
     size: "40 × 30 cm",
     printPricePence: 9_500,
     rarity: "open_edition",
-    run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+    // The default 10 / 10 / 4, with no original sold: LAX holds the collector's part.
+    run: { type: "open", ratio: DEFAULT_OPEN_RATIO },
     facts: UNSIGNED_UNNUMBERED,
     batches: [
+      // 20 prints: 9 / 8 / 3, the collector's 9 held by LAX.
       {
-        artistCount: 10,
-        laxCount: 10,
+        artistCount: 8,
+        laxCount: 12,
+        heldForBuyerCount: 9,
         custodyStatus: "stored",
         storageLocation: "Plan chest B, drawer 3",
       },
-      { artistCount: 5, laxCount: 5, custodyStatus: "unprinted" },
+      // 10 prints: 4 / 4 / 2.
+      { artistCount: 4, laxCount: 6, heldForBuyerCount: 4, custodyStatus: "unprinted" },
     ],
   },
   {
@@ -222,7 +233,8 @@ const FIXTURES: readonly RunFixture[] = [
     run: {
       type: "companion",
       mainRunId: "",
-      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      // A run from before the collector share: 50 % artist, read as 0 / 50 / 50.
+      run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
     },
     facts: UNSIGNED_UNNUMBERED,
     batches: [{ artistCount: 5, laxCount: 5, custodyStatus: "unprinted" }],
@@ -311,7 +323,14 @@ export async function seedEditionRuns(
     await runs.saveRun(artworkId, { spec, proofsKept: fixture.proofsKept ?? NO_PROOFS });
 
     for (const batch of fixture.batches ?? []) {
-      await runs.addStockBatch({ artworkId, ...batch, addedBySubjectId: SEED_CONFIRMED_BY });
+      await runs.addStockBatch({
+        artworkId,
+        buyerCount: 0,
+        heldForBuyerCount: 0,
+        buyerPartyId: null,
+        ...batch,
+        addedBySubjectId: SEED_CONFIRMED_BY,
+      });
     }
     await labelStoredPrints(db, artworkId, fixture.slug);
     if (grantSaleAuthority) {

@@ -1,4 +1,10 @@
-import { type EditionRunSpec, ShopDomainError, isOpenRun } from "@auction/shop-domain";
+import {
+  type EditionRunSpec,
+  STOCK_BATCH_LIMIT,
+  ShopDomainError,
+  allocateOpenBatch,
+  isOpenRun,
+} from "@auction/shop-domain";
 import { notFound } from "../../errors/shop-api-error.js";
 import { withAdminIdempotency } from "../admin/with-admin-idempotency.js";
 import type { EditionStockBatch } from "../ports/edition-run.repository.js";
@@ -11,14 +17,32 @@ export type AddStockResult = {
   batchId: string;
   firstStockRef: number;
   quantity: number;
+  buyerCount: number;
+  heldForBuyerCount: number;
   laxPrintsOnSale: number;
 };
 
 /**
- * Adds a batch of unnumbered prints to an open edition, split between the artist and LAX. The
- * prints of a batch are created artist first, then LAX, so LAX's are the batch's last stock
- * references. LAX's prints go on sale straight away; the artist offers theirs through sale
- * authority, as for any run.
+ * The stock references LAX owns in a batch: the collector's part it holds (first in the batch),
+ * then its own part (last, after the artist's).
+ */
+export function laxStockRefs(batch: EditionStockBatch): number[] {
+  const held = Array.from({ length: batch.heldForBuyerCount }, (_, i) => batch.firstStockRef + i);
+  const ownFrom =
+    batch.firstStockRef + batch.buyerCount + batch.heldForBuyerCount + batch.artistCount;
+  const own = Array.from(
+    { length: batch.laxCount - batch.heldForBuyerCount },
+    (_, i) => ownFrom + i,
+  );
+  return [...held, ...own];
+}
+
+/**
+ * Adds a batch of unnumbered prints to an open edition, split between the buyer of the original
+ * (the collector), the artist and LAX. Until the linked original has sold, the collector's part
+ * is LAX's, marked as held for them; earlier batches never move. A batch is created collector
+ * first, then artist, then LAX. LAX's prints (held ones included) go on sale straight away; the
+ * artist and the collector offer theirs through sale authority, as for any run.
  */
 export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWork }) {
   const { uow } = deps;
@@ -38,18 +62,27 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
     if (input.batch.custodyStatus === "stored" && !input.batch.storageLocation) {
       throw new ShopDomainError("Say where the printed stock is stored");
     }
+    const { buyerCount, artistCount, laxCount } = input.batch;
+    if (buyerCount + artistCount + laxCount > STOCK_BATCH_LIMIT) {
+      throw new ShopDomainError(`Add at most ${STOCK_BATCH_LIMIT} prints at a time`);
+    }
+    const collector = buyerCount > 0 ? await tx.runs.findCollector(input.artworkId) : null;
+    const counts = allocateOpenBatch(
+      { buyer: buyerCount, artist: artistCount, lax: laxCount },
+      { known: collector !== null },
+    );
     const batch: EditionStockBatch = await tx.runs.addStockBatch({
       artworkId: input.artworkId,
-      artistCount: input.batch.artistCount,
-      laxCount: input.batch.laxCount,
+      buyerCount: counts.buyer,
+      artistCount: counts.artist,
+      laxCount: counts.lax,
+      heldForBuyerCount: counts.heldForBuyer,
+      buyerPartyId: collector?.partyId ?? null,
       custodyStatus: input.batch.custodyStatus,
       storageLocation: input.batch.storageLocation,
       addedBySubjectId: input.actorSubjectId,
     });
-    const laxRefs = Array.from(
-      { length: batch.laxCount },
-      (_, index) => batch.firstStockRef + batch.artistCount + index,
-    );
+    const laxRefs = laxStockRefs(batch);
     const laxPrintsOnSale =
       laxRefs.length > 0
         ? await tx.prints.authoriseLaxPrints({
@@ -68,8 +101,10 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
         batchId: batch.id,
         firstStockRef: batch.firstStockRef,
         quantity: batch.quantity,
+        buyerCount: batch.buyerCount,
         artistCount: batch.artistCount,
         laxCount: batch.laxCount,
+        heldForBuyerCount: batch.heldForBuyerCount,
         custodyStatus: batch.custodyStatus,
         storageLocation: batch.storageLocation,
       },
@@ -78,6 +113,8 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
       batchId: batch.id,
       firstStockRef: batch.firstStockRef,
       quantity: batch.quantity,
+      buyerCount: batch.buyerCount,
+      heldForBuyerCount: batch.heldForBuyerCount,
       laxPrintsOnSale,
     };
   }

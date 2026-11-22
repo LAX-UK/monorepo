@@ -15,6 +15,8 @@ import { createDrizzleEditionRunRepository } from "./drizzle-edition-run.reposit
 import { insertEditionRun } from "./insert-planned-editions.js";
 
 const NONE: ProofsKept = { ap: 0, pp: 0, hc: 0, bat: 0 };
+/** A batch with no collector's part. */
+const NO_BUYER = { buyerCount: 0, heldForBuyerCount: 0, buyerPartyId: null } as const;
 const IMAGE = "/shop/home/artwork-warm-basket.webp";
 
 const custom = (
@@ -174,7 +176,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       const companionSpec: EditionRunSpec = {
         type: "companion",
         mainRunId: main,
-        run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+        run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
       };
       await runs.saveRun(companion, { spec: companionSpec, proofsKept: NONE });
       expect((await runs.getRun(companion))?.spec).toEqual(companionSpec);
@@ -245,7 +247,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
   });
 
   describe("open edition stock", () => {
-    const open: EditionRunSpec = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+    const open: EditionRunSpec = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
 
     async function openArtwork() {
       const artworkId = await importArtwork();
@@ -257,6 +259,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       const runs = createDrizzleEditionRunRepository(db);
       const artworkId = await openArtwork();
       const first = await runs.addStockBatch({
+        ...NO_BUYER,
         artworkId,
         artistCount: 6,
         laxCount: 4,
@@ -265,6 +268,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
         addedBySubjectId: "staff-1",
       });
       const second = await runs.addStockBatch({
+        ...NO_BUYER,
         artworkId,
         artistCount: 0,
         laxCount: 5,
@@ -319,6 +323,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       const results = await Promise.all(
         [1, 2, 3, 4].map((n) =>
           runs.addStockBatch({
+            ...NO_BUYER,
             artworkId,
             artistCount: n,
             laxCount: 1,
@@ -333,11 +338,74 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       expect(new Set(results.map((batch) => batch.firstStockRef)).size).toBe(4);
     });
 
+    it("finds the collector only once the linked original's sale is assigned", async () => {
+      const runs = createDrizzleEditionRunRepository(db);
+      const artworkId = await openArtwork();
+      expect(await runs.findCollector(artworkId)).toBeNull();
+      const original = await importArtwork();
+      await ownerPool.query(
+        "update shop_artwork set source_original_artwork_id = $1 where id = $2",
+        [original, artworkId],
+      );
+      expect(await runs.findCollector(artworkId)).toBeNull();
+      const buyer = await ownerPool.query<{ id: string }>(
+        "insert into shop_party (display_name, kind) values ('Collector', 'person') returning id",
+      );
+      const buyerId = buyer.rows[0]?.id as string;
+      const sale = await ownerPool.query<{ id: string }>(
+        `insert into shop_original_sale
+           (artwork_id, buyer_party_id, status, sale_price_pence, recorded_by_subject_id)
+         values ($1, $2, 'paid', 100000, 'staff-1') returning id`,
+        [original, buyerId],
+      );
+      expect(await runs.findCollector(artworkId)).toBeNull();
+      await ownerPool.query("update shop_original_sale set status = 'assigned' where id = $1", [
+        sale.rows[0]?.id,
+      ]);
+      expect(await runs.findCollector(artworkId)).toEqual({ partyId: buyerId });
+
+      const held = await runs.addStockBatch({
+        artworkId,
+        buyerCount: 0,
+        artistCount: 1,
+        laxCount: 3,
+        heldForBuyerCount: 2,
+        buyerPartyId: null,
+        custodyStatus: "unprinted",
+        addedBySubjectId: "staff-1",
+      });
+      const given = await runs.addStockBatch({
+        artworkId,
+        buyerCount: 2,
+        artistCount: 1,
+        laxCount: 1,
+        heldForBuyerCount: 0,
+        buyerPartyId: buyerId,
+        custodyStatus: "unprinted",
+        addedBySubjectId: "staff-1",
+      });
+      expect(held).toMatchObject({ quantity: 4, heldForBuyerCount: 2, laxCount: 3 });
+      expect(given).toMatchObject({ firstStockRef: 5, quantity: 4, buyerCount: 2 });
+      const prints = await editionsOf(artworkId);
+      expect(prints.map((row) => [row.stockRef, row.allocation, row.heldForBuyer])).toEqual([
+        [1, "lax", true],
+        [2, "lax", true],
+        [3, "artist", false],
+        [4, "lax", false],
+        [5, "original_buyer_entitlement", false],
+        [6, "original_buyer_entitlement", false],
+        [7, "artist", false],
+        [8, "lax", false],
+      ]);
+      expect(prints.slice(4, 6).every((row) => row.ownerPartyId === buyerId)).toBe(true);
+    });
+
     it("only stocks an open edition, and refuses an empty batch", async () => {
       const runs = createDrizzleEditionRunRepository(db);
       const limited = await importArtwork({ eligible: true });
       await expect(
         runs.addStockBatch({
+          ...NO_BUYER,
           artworkId: limited,
           artistCount: 1,
           laxCount: 0,
@@ -348,6 +416,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       const artworkId = await openArtwork();
       await expect(
         runs.addStockBatch({
+          ...NO_BUYER,
           artworkId,
           artistCount: 0,
           laxCount: 0,

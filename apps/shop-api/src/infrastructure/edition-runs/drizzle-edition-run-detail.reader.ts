@@ -29,6 +29,7 @@ import {
   summariseOpenStock,
 } from "@auction/shop-domain";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { findRunCollector } from "../drizzle-edition-run.repository.js";
 import { factsFromColumns } from "../edition-facts-columns.js";
 import { proofsKeptFromColumns, runFromColumns } from "../edition-run-columns.js";
 import { exceptionFromColumns } from "../print-exception-columns.js";
@@ -84,7 +85,7 @@ function specOf(row: ArtworkRow, main: ArtworkRow | null) {
 }
 
 async function readStock(db: Database, artworkId: string) {
-  const [prints, batches, [next]] = await Promise.all([
+  const [prints, batches, [next], collector] = await Promise.all([
     db
       .select({
         listingStatus: shopEdition.listingStatus,
@@ -105,17 +106,21 @@ async function readStock(db: Database, artworkId: string) {
       .select({ last: sql<number>`coalesce(max(${shopEdition.stockRef}), 0)::int` })
       .from(shopEdition)
       .where(eq(shopEdition.artworkId, artworkId)),
+    findRunCollector(db, artworkId),
   ]);
   return {
     ...summariseOpenStock(prints),
     nextStockRef: Number(next?.last ?? 0) + 1,
+    collectorKnown: collector !== null,
     batches: batches.map(({ batch, addedByName }) => ({
       batchId: batch.id,
       createdAt: batch.createdAt.toISOString(),
       firstStockRef: batch.firstStockRef,
       quantity: batch.quantity,
+      buyerCount: batch.buyerCount,
       artistCount: batch.artistCount,
       laxCount: batch.laxCount,
+      heldForBuyerCount: batch.heldForBuyerCount,
       custody: batch.custodyStatus === "stored" ? ("stored" as const) : ("unprinted" as const),
       storageLocation: batch.storageLocation,
       addedByName: addedByName?.trim() || null,

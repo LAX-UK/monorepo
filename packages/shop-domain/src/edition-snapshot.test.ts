@@ -63,13 +63,26 @@ describe("edition snapshot", () => {
 
   it("drops facts that do not fit the run but keeps the run", () => {
     const stored = createEditionSnapshot({
-      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
       proofsKept: null,
       facts: facts({ numbering: "on_print" }),
     });
     const read = readEditionSnapshot(JSON.parse(JSON.stringify(stored)));
     expect(read?.run.type).toBe("open");
     expect(read?.facts).toBeNull();
+  });
+
+  it("reads an open run snapshotted before the collector share as its equal ratio", () => {
+    const raw = {
+      schemaVersion: 1,
+      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      proofsKept: null,
+      facts: null,
+    };
+    expect(readEditionSnapshot(raw)?.run).toEqual({
+      type: "open",
+      ratio: { buyer: 0, artist: 50, lax: 50 },
+    });
   });
 
   it.each([

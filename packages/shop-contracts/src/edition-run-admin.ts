@@ -41,25 +41,52 @@ export const AdminProofTypeSchema = Type.Union([
 export type AdminProofType = Static<typeof AdminProofTypeSchema>;
 
 /** What staff choose for a main run. Whether buyer prints are allowed follows the linked original. */
-export const AdminMainRunInputSchema = Type.Union([
-  Type.Object({ type: Type.Literal("lax_standard") }, { additionalProperties: false }),
+type MainRunInput =
+  | { type: "lax_standard" }
+  | {
+      type: "custom_limited";
+      size: number;
+      allocation: { buyer: number; artist: number; lax: number };
+    }
+  | {
+      type: "open";
+      /**
+       * How each batch of new stock divides: a ratio of whole numbers for the buyer of the
+       * original (the collector), the artist and LAX. 10 / 10 / 4 by default.
+       */
+      ratio: { buyer: number; artist: number; lax: number };
+    }
+  | {
+      /**
+       * The open run as LAX Admin sent it before the collector share: the artist's percent, LAX
+       * the rest. Still accepted, and read as the ratio 0 / percent / 100 − percent.
+       */
+      type: "open";
+      defaultArtistPct: number;
+    };
+
+/**
+ * One object with every field optional, typed as the union above. shop-api validates with
+ * `removeAdditional: "all"`, which strips a union member's fields while an earlier member is
+ * tried, so a union here would reach the API as `{ type }` alone. The API checks that the fields
+ * the type needs are present (edition-run-input.ts).
+ */
+export const AdminMainRunInputSchema = Type.Unsafe<MainRunInput>(
   Type.Object(
     {
-      type: Type.Literal("custom_limited"),
-      size: Type.Integer({ minimum: 0, maximum: 100_000 }),
-      allocation: AdminRunAllocationSchema,
+      type: Type.Union([
+        Type.Literal("lax_standard"),
+        Type.Literal("custom_limited"),
+        Type.Literal("open"),
+      ]),
+      size: Type.Optional(Type.Integer({ minimum: 0, maximum: 100_000 })),
+      allocation: Type.Optional(AdminRunAllocationSchema),
+      ratio: Type.Optional(AdminRunAllocationSchema),
+      defaultArtistPct: Type.Optional(Type.Integer({ minimum: 0, maximum: 100 })),
     },
     { additionalProperties: false },
   ),
-  Type.Object(
-    {
-      type: Type.Literal("open"),
-      /** The artist's share of new stock, in whole percent; LAX holds the rest. */
-      defaultArtistPct: Type.Integer({ minimum: 0, maximum: 100 }),
-    },
-    { additionalProperties: false },
-  ),
-]);
+);
 export type AdminMainRunInput = Static<typeof AdminMainRunInputSchema>;
 
 export const AdminStockCustodySchema = Type.Union([
@@ -70,6 +97,11 @@ export const AdminStockCustodySchema = Type.Union([
 /** One addition of prints to an open edition: who holds them and whether they are printed yet. */
 export const AdminStockBatchInputSchema = Type.Object(
   {
+    /**
+     * The collector's part. Until the original on lax.art has sold, LAX holds these prints for
+     * them; after that they belong to the buyer of the original. Left out, none.
+     */
+    buyerCount: Type.Optional(Count(STOCK_BATCH_MAX)),
     artistCount: Count(STOCK_BATCH_MAX),
     laxCount: Count(STOCK_BATCH_MAX),
     custody: AdminStockCustodySchema,
@@ -285,6 +317,10 @@ export const AdminStockBatchResponseSchema = Type.Object({
   batchId: Type.String({ format: "uuid" }),
   firstStockRef: Type.Integer(),
   quantity: Type.Integer(),
+  /** Prints the buyer of the original owns. */
+  buyerCount: Type.Integer({ minimum: 0 }),
+  /** The collector's part LAX holds because the original had not sold. */
+  heldForBuyerCount: Type.Integer({ minimum: 0 }),
   /** LAX's prints go on sale when they are added; the artist offers theirs. */
   laxPrintsOnSale: Type.Integer({ minimum: 0 }),
 });
@@ -466,7 +502,11 @@ const MainSpecSchema = Type.Union([
   }),
   Type.Object({
     type: Type.Literal("open"),
-    defaultSplit: Type.Object({ artistPct: Type.Integer(), laxPct: Type.Integer() }),
+    ratio: Type.Object({
+      buyer: Type.Integer(),
+      artist: Type.Integer(),
+      lax: Type.Integer(),
+    }),
   }),
 ]);
 
@@ -504,8 +544,12 @@ export const AdminStockBatchSchema = Type.Object({
   createdAt: Type.String({ format: "date-time" }),
   firstStockRef: Type.Integer(),
   quantity: Type.Integer(),
+  buyerCount: Type.Integer(),
   artistCount: Type.Integer(),
+  /** Every print LAX owns, including those held for the collector. */
   laxCount: Type.Integer(),
+  /** Of LAX's prints, those made from the collector's part while the original had not sold. */
+  heldForBuyerCount: Type.Integer(),
   custody: AdminStockCustodySchema,
   storageLocation: Type.Union([Type.String(), Type.Null()]),
   addedByName: Type.Union([Type.String(), Type.Null()]),
@@ -520,6 +564,11 @@ export const AdminOpenStockSchema = Type.Object({
   inStorage: Type.Integer({ minimum: 0 }),
   /** The stock reference the next batch starts at. */
   nextStockRef: Type.Integer({ minimum: 1 }),
+  /**
+   * The linked original has sold, so new batches give the collector their part. Until then LAX
+   * holds it for them.
+   */
+  collectorKnown: Type.Boolean(),
   batches: Type.Array(AdminStockBatchSchema),
 });
 export type AdminOpenStock = Static<typeof AdminOpenStockSchema>;

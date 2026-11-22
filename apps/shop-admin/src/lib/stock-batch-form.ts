@@ -2,13 +2,16 @@ import { type AdminStockBatchBody, STOCK_BATCH_MAX } from "@auction/shop-contrac
 import { proposedBatch, stockRefLabel } from "./edition-run-form";
 
 /*
- * The "Add prints" dialog of an open edition: how many, how they split between the artist and
- * LAX (proposed from the run's default split, changeable), whether they are printed yet, and
- * where printed stock is kept.
+ * The "Add prints" dialog of an open edition: how many, how they divide between the buyer of the
+ * original (the collector), the artist and LAX (proposed from the run's ratio, changeable),
+ * whether they are printed yet, and where printed stock is kept.
  */
+
+export type OpenRatio = { buyer: number; artist: number; lax: number };
 
 export type StockBatchFormValues = {
   quantityText: string;
+  buyerText: string;
   artistText: string;
   laxText: string;
   /** False until staff change a count by hand; until then the split follows the quantity. */
@@ -24,10 +27,11 @@ function whole(value: string): number | null {
   return /^\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
-export function emptyStockBatchForm(defaultArtistPct: number): StockBatchFormValues {
+export function emptyStockBatchForm(ratio: OpenRatio): StockBatchFormValues {
   return withQuantity(
     {
       quantityText: "",
+      buyerText: "",
       artistText: "",
       laxText: "",
       splitEdited: false,
@@ -35,20 +39,28 @@ export function emptyStockBatchForm(defaultArtistPct: number): StockBatchFormVal
       storageLocation: "",
     },
     "10",
-    defaultArtistPct,
+    ratio,
   );
 }
 
-/** Typing how many re-proposes the split from the default until staff change it themselves. */
+/** Typing how many re-proposes the split from the ratio until staff change it themselves. */
 export function withQuantity(
   values: StockBatchFormValues,
   quantityText: string,
-  defaultArtistPct: number,
+  ratio: OpenRatio,
 ): StockBatchFormValues {
   const quantity = whole(quantityText);
-  if (values.splitEdited || quantity === null) return { ...values, quantityText };
-  const split = proposedBatch(quantity, { artistPct: defaultArtistPct });
-  return { ...values, quantityText, artistText: String(split.artist), laxText: String(split.lax) };
+  if (values.splitEdited || quantity === null || quantity > STOCK_BATCH_MAX) {
+    return { ...values, quantityText };
+  }
+  const split = proposedBatch(quantity, ratio);
+  return {
+    ...values,
+    quantityText,
+    buyerText: String(split.buyer),
+    artistText: String(split.artist),
+    laxText: String(split.lax),
+  };
 }
 
 export function validateStockBatchForm(
@@ -59,12 +71,11 @@ export function validateStockBatchForm(
   if (quantity === null || quantity < 1 || quantity > STOCK_BATCH_MAX) {
     errors.quantity = `Enter how many prints, 1 to ${STOCK_BATCH_MAX}`;
   } else {
-    const artist = whole(values.artistText);
-    const lax = whole(values.laxText);
-    if (artist === null || lax === null) {
-      errors.split = "Enter whole numbers for the artist and LAX";
-    } else if (artist + lax !== quantity) {
-      errors.split = `The artist's and LAX's prints must add up to ${quantity}`;
+    const counts = [values.buyerText, values.artistText, values.laxText].map(whole);
+    if (counts.some((count) => count === null)) {
+      errors.split = "Enter whole numbers of prints, 0 or more";
+    } else if (counts.reduce((sum: number, count) => sum + (count ?? 0), 0) !== quantity) {
+      errors.split = `The buyer's, artist's and LAX's prints must add up to ${quantity}`;
     }
   }
   if (values.custody === "stored" && !values.storageLocation.trim()) {
@@ -75,6 +86,7 @@ export function validateStockBatchForm(
 
 export function stockBatchBody(values: StockBatchFormValues): AdminStockBatchBody {
   return {
+    buyerCount: whole(values.buyerText) ?? 0,
     artistCount: whole(values.artistText) ?? 0,
     laxCount: whole(values.laxText) ?? 0,
     custody: values.custody,
@@ -82,10 +94,15 @@ export function stockBatchBody(values: StockBatchFormValues): AdminStockBatchBod
   };
 }
 
-/** "Creates OE-0041 to OE-0050. LAX prints go on sale now; the artist's go on sale when they offer them." */
+/**
+ * "Creates OE-0041 to OE-0050. LAX prints go on sale now; the artist's go on sale when they offer
+ * them." With a collector's part it also says who gets it: the buyer of the original once the
+ * original has sold, or LAX, holding it for them, until then.
+ */
 export function stockBatchOutcome(
   values: StockBatchFormValues,
   nextStockRef: number,
+  collectorKnown = false,
 ): string | null {
   const quantity = whole(values.quantityText);
   if (quantity === null || quantity < 1) return null;
@@ -93,7 +110,14 @@ export function stockBatchOutcome(
     quantity === 1
       ? stockRefLabel(nextStockRef)
       : `${stockRefLabel(nextStockRef)} to ${stockRefLabel(nextStockRef + quantity - 1)}`;
-  return `Creates ${range}. LAX prints go on sale now; the artist's go on sale when they offer them.`;
+  const buyer = whole(values.buyerText) ?? 0;
+  const collector =
+    buyer === 0
+      ? ""
+      : collectorKnown
+        ? " The buyer of the original offers theirs."
+        : ` The original has not sold, so LAX holds the buyer's ${buyer === 1 ? "print" : `${buyer} prints`} and sells them with its own.`;
+  return `Creates ${range}. LAX prints go on sale now; the artist's go on sale when they offer them.${collector}`;
 }
 
 /** "Add 10 prints", the dialog's confirm button. */

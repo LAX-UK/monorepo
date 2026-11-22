@@ -34,10 +34,23 @@ describe("edition run admin contracts", () => {
     ).toBe(true);
     expect(
       run.Check({
+        spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
+        firstBatch: { buyerCount: 9, artistCount: 8, laxCount: 3, custody: "unprinted" },
+      }),
+    ).toBe(true);
+  });
+
+  it("still accepts an open run sent as the artist's percent", () => {
+    expect(
+      run.Check({
         spec: { type: "open", defaultArtistPct: 50 },
         firstBatch: { artistCount: 10, laxCount: 10, custody: "unprinted" },
       }),
     ).toBe(true);
+    expect(run.Check({ spec: { type: "open", defaultArtistPct: 101 } })).toBe(false);
+    expect(run.Check({ spec: { type: "open", ratio: { buyer: -1, artist: 1, lax: 1 } } })).toBe(
+      false,
+    );
   });
 
   it("leaves the size rule to the domain, so its wording reaches staff", () => {
@@ -64,6 +77,12 @@ describe("edition run admin contracts", () => {
   it("bounds a stock batch and a proof listing", () => {
     const batch = TypeCompiler.Compile(AdminStockBatchBodySchema);
     expect(batch.Check({ artistCount: 5, laxCount: 5, custody: "stored" })).toBe(true);
+    expect(batch.Check({ buyerCount: 4, artistCount: 4, laxCount: 2, custody: "unprinted" })).toBe(
+      true,
+    );
+    expect(batch.Check({ buyerCount: 501, artistCount: 0, laxCount: 0, custody: "stored" })).toBe(
+      false,
+    );
     expect(batch.Check({ artistCount: 5, laxCount: 5, custody: "delivered" })).toBe(false);
     const proof = TypeCompiler.Compile(AdminProofListingBodySchema);
     expect(proof.Check({ proofType: "ap", count: 3, owner: "artist" })).toBe(true);

@@ -1,8 +1,11 @@
 "use client";
 
+import { AllocationRows } from "@/components/artworks/edition-runs/allocation-editor.client";
 import { CustodyChoice } from "@/components/artworks/edition-runs/run-fields.client";
 import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
+import { openBuyerHint } from "@/lib/edition-run-form";
 import {
+  type OpenRatio,
   type StockBatchFormValues,
   addPrintsLabel,
   emptyStockBatchForm,
@@ -12,45 +15,61 @@ import {
   withQuantity,
 } from "@/lib/stock-batch-form";
 import { addOpenEditionStock } from "@/server/application/edition-run-actions.server";
-import {
-  Field,
-  FieldRow,
-  Notice,
-  StaffButton,
-  StaffDialog,
-  TextInput,
-  toast,
-} from "@auction/staff-ui";
+import { Field, Notice, StaffButton, StaffDialog, TextInput, toast } from "@auction/staff-ui";
 import { useState } from "react";
 
 const FORM_ID = "add-prints";
 
+/** "10 of 10 split" once the counts add up to how many, else what is left or over. */
+function splitTotalText(
+  values: StockBatchFormValues,
+  quantity: number | null,
+): { text: string; complete: boolean } {
+  const split = [values.buyerText, values.artistText, values.laxText]
+    .map((value) => (/^\d+$/.test(value.trim()) ? Number(value) : 0))
+    .reduce((sum, count) => sum + count, 0);
+  if (quantity === null) return { text: `${split} split`, complete: false };
+  const base = `${split} of ${quantity} split`;
+  if (split === quantity) return { text: base, complete: true };
+  return split < quantity
+    ? { text: `${base}: ${quantity - split} left`, complete: false }
+    : { text: `${base}: ${split - quantity} too many`, complete: false };
+}
+
 /**
- * "Add prints" to an open edition: how many, the artist / LAX split proposed from the run's
- * default, whether they are already printed and, if so, where they are stored.
+ * "Add prints" to an open edition: how many, who holds them (buyer of the original, artist, LAX)
+ * proposed from the run's ratio, whether they are already printed and, if so, where they are
+ * stored. While the original has not sold, LAX holds the buyer's part for them.
  */
 export function AddPrintsDialog({
   open,
   onOpenChange,
   artworkId,
-  defaultArtistPct,
+  ratio,
+  collectorKnown,
+  linkedToOriginal = true,
   nextStockRef,
   onAdded,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   artworkId: string;
-  defaultArtistPct: number;
+  ratio: OpenRatio;
+  /** The linked original has sold: the buyer's part is theirs. */
+  collectorKnown: boolean;
+  linkedToOriginal?: boolean;
   nextStockRef: number;
   onAdded: () => void;
 }) {
-  const [values, setValues] = useState(() => emptyStockBatchForm(defaultArtistPct));
+  const [values, setValues] = useState(() => emptyStockBatchForm(ratio));
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const errors = attempted ? validateStockBatchForm(values) : {};
-  const outcome = stockBatchOutcome(values, nextStockRef);
+  const outcome = stockBatchOutcome(values, nextStockRef, collectorKnown);
+  const quantity = /^\d+$/.test(values.quantityText.trim()) ? Number(values.quantityText) : null;
+  const splitTotal = splitTotalText(values, quantity);
 
   function update(patch: Partial<StockBatchFormValues>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -59,7 +78,7 @@ export function AddPrintsDialog({
   function reset(next: boolean) {
     if (saving) return;
     if (next) {
-      setValues(emptyStockBatchForm(defaultArtistPct));
+      setValues(emptyStockBatchForm(ratio));
       setAttempted(false);
       setFormError(null);
       setIdempotencyKey(crypto.randomUUID());
@@ -84,9 +103,10 @@ export function AddPrintsDialog({
       setFormError(adminMutationErrorMessage(result));
       return;
     }
-    const { quantity, laxPrintsOnSale } = result.data;
+    const { quantity, laxPrintsOnSale, heldForBuyerCount } = result.data;
+    const held = heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the buyer` : "";
     toast.success(
-      `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of LAX's on sale now.`,
+      `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of LAX's on sale now${held}.`,
     );
     onOpenChange(false);
     onAdded();
@@ -129,31 +149,28 @@ export function AddPrintsDialog({
             boxClassName="sm:max-w-40"
             className="tabular-nums"
             onChange={(event) =>
-              setValues((current) => withQuantity(current, event.target.value, defaultArtistPct))
+              setValues((current) => withQuantity(current, event.target.value, ratio))
             }
           />
         </Field>
-        <FieldRow>
-          <Field label="Artist" error={errors.split} id="add-prints-artist">
-            <TextInput
-              inputMode="numeric"
-              autoComplete="off"
-              value={values.artistText}
-              className="tabular-nums"
-              onChange={(event) => update({ artistText: event.target.value, splitEdited: true })}
-            />
-          </Field>
-          <Field label="LAX" id="add-prints-lax">
-            <TextInput
-              inputMode="numeric"
-              autoComplete="off"
-              invalid={Boolean(errors.split)}
-              value={values.laxText}
-              className="tabular-nums"
-              onChange={(event) => update({ laxText: event.target.value, splitEdited: true })}
-            />
-          </Field>
-        </FieldRow>
+        <AllocationRows
+          id="add-prints-split"
+          legend="Who holds them"
+          counts={{ buyer: values.buyerText, artist: values.artistText, lax: values.laxText }}
+          error={errors.split}
+          max={quantity ?? 0}
+          total={splitTotal}
+          buyerHint={openBuyerHint({ linkedToOriginal, collectorKnown })}
+          shareOf="batch"
+          onChange={(counts) =>
+            update({
+              buyerText: counts.buyer,
+              artistText: counts.artist,
+              laxText: counts.lax,
+              splitEdited: true,
+            })
+          }
+        />
         <CustodyChoice
           id="add-prints-custody"
           value={values.custody}

@@ -7,6 +7,7 @@ import {
   assertEditionFacts,
   assertRunSizeEditable,
   assertValidEditionPlan,
+  isOpenRun,
   planEditionRun,
 } from "@auction/shop-domain";
 import { notFound } from "../../errors/shop-api-error.js";
@@ -50,7 +51,8 @@ function withMain(current: EditionRunSpec, main: MainRunSpec): EditionRunSpec {
 /**
  * Records the run an artwork sells and creates its prints: LAX standard (24, split 10 / 10 / 4),
  * a custom limited run, or an open edition with its first batch. While no print has been offered
- * for sale, the run can be replaced; after that its size and allocation are fixed (rule 13).
+ * for sale, the run can be replaced; after that its size and allocation are fixed (rule 13). An
+ * open run's ratio can always change, because it only divides batches added after it.
  */
 export function createEditionRunService(deps: {
   uow: EditionRunUnitOfWork;
@@ -135,7 +137,10 @@ export function createEditionRunService(deps: {
               current.spec,
               mainRunSpec(command.run, artwork.sourceOriginalArtworkId !== null),
             );
-            const changed = !sameRun(current.spec, next);
+            // An open run's ratio governs new batches only: changing it never touches the
+            // prints already added, so it stays editable once stock is on sale.
+            const changed =
+              !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
             if (changed) {
               assertRunSizeEditable(await tx.prints.usage(command.artworkId));
               const plan = planEditionRun(next);

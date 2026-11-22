@@ -2,7 +2,12 @@
 
 import { AddPrintsDialog } from "@/components/artworks/edition-runs/add-prints-dialog.client";
 import { stockRefLabel } from "@/lib/edition-run-form";
-import { LOW_STOCK_HINT, lowStockTitle, openStockFacts } from "@/server/domain/edition-run.vm";
+import {
+  LOW_STOCK_HINT,
+  lowStockTitle,
+  openRatioText,
+  openStockFacts,
+} from "@/server/domain/edition-run.vm";
 import type { AdminOpenStock, AdminStockBatch } from "@auction/shop-contracts";
 import {
   type DataColumn,
@@ -36,10 +41,18 @@ const COLUMNS: readonly DataColumn<AdminStockBatch>[] = [
   { id: "refs", header: "Stock refs", cell: refsText, mobile: "meta" },
   {
     id: "split",
-    header: "Artist / LAX",
+    header: "Buyer / Artist / LAX",
     numeric: true,
-    cell: (row) => `${row.artistCount} / ${row.laxCount}`,
+    cell: (row) => `${row.buyerCount} / ${row.artistCount} / ${row.laxCount}`,
     mobile: "meta",
+  },
+  {
+    id: "held",
+    header: "Held for buyer",
+    numeric: true,
+    // LAX prints made from the buyer's part while the original had not sold: counted in LAX's.
+    cell: (row) => (row.heldForBuyerCount > 0 ? `${row.heldForBuyerCount} of LAX's` : "None"),
+    hideBelow: "md",
   },
   {
     id: "state",
@@ -63,13 +76,16 @@ export function OpenStockCard({
   artworkId,
   title,
   stock,
-  defaultSplit,
+  ratio,
+  linkedToOriginal,
   canWrite,
 }: {
   artworkId: string;
   title: string;
   stock: AdminOpenStock;
-  defaultSplit: { artistPct: number; laxPct: number };
+  /** How each new batch divides: buyer of the original, artist, LAX. */
+  ratio: { buyer: number; artist: number; lax: number };
+  linkedToOriginal: boolean;
   canWrite: boolean;
 }) {
   const router = useRouter();
@@ -90,7 +106,7 @@ export function OpenStockCard({
     <Section
       id="stock"
       title="Stock"
-      description={`${title} · Open edition · default split ${defaultSplit.artistPct} % artist, ${defaultSplit.laxPct} % LAX`}
+      description={`${title} · Open edition · ${openRatioText(ratio)}`}
       {...(addButton ? { action: addButton } : {})}
       bodyClassName="flex flex-col gap-4 p-4"
     >
@@ -126,7 +142,9 @@ export function OpenStockCard({
           open={adding}
           onOpenChange={setAdding}
           artworkId={artworkId}
-          defaultArtistPct={defaultSplit.artistPct}
+          ratio={ratio}
+          collectorKnown={stock.collectorKnown}
+          linkedToOriginal={linkedToOriginal}
           nextStockRef={stock.nextStockRef}
           onAdded={() => router.refresh()}
         />

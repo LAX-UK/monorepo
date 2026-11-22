@@ -28,6 +28,8 @@ export type MemoryPrint = {
   editionNumber: number | null;
   proofNumber: number | null;
   allocation: EditionAllocationKind;
+  heldForBuyer?: boolean;
+  ownerPartyId?: string | null;
   listingStatus: EditionListingStatus;
   custodyStatus: "unprinted" | "stored";
   reservedUntil: Date | null;
@@ -51,6 +53,8 @@ export function createInMemoryEditionRuns() {
   const snapshots = new Map<string, Record<string, unknown>>();
   const exceptions: (StoredPrintException & { returnedBy: string | null })[] = [];
   const retired = new Set<string>();
+  /** Runs whose linked original has sold, and the party that bought it. */
+  const collectors = new Map<string, string>();
   let factsSaves = 0;
   let serial = 0;
 
@@ -82,6 +86,10 @@ export function createInMemoryEditionRuns() {
       async listStockBatches(artworkId) {
         return batches.filter((batch) => batch.artworkId === artworkId);
       },
+      async findCollector(artworkId) {
+        const partyId = collectors.get(artworkId);
+        return partyId ? { partyId } : null;
+      },
       async addStockBatch(command) {
         const run = runs.get(command.artworkId);
         const open =
@@ -94,9 +102,14 @@ export function createInMemoryEditionRuns() {
         );
         const plan = planOpenEditionBatch({
           firstStockRef: last + 1,
+          buyerCount: command.buyerCount,
           artistCount: command.artistCount,
           laxCount: command.laxCount,
+          heldForBuyerCount: command.heldForBuyerCount,
         });
+        if (command.buyerCount > 0 && !command.buyerPartyId) {
+          throw new ShopDomainError("The buyer of the original is not known yet");
+        }
         for (const row of plan) {
           prints.push({
             editionId: `print-${++serial}`,
@@ -105,6 +118,10 @@ export function createInMemoryEditionRuns() {
             editionNumber: null,
             proofNumber: null,
             allocation: row.allocation,
+            ...(row.heldForBuyer ? { heldForBuyer: true } : {}),
+            ...(row.allocation === "original_buyer_entitlement"
+              ? { ownerPartyId: command.buyerPartyId }
+              : {}),
             listingStatus: "not_authorised",
             custodyStatus: command.custodyStatus,
             reservedUntil: null,
@@ -116,8 +133,10 @@ export function createInMemoryEditionRuns() {
           artworkId: command.artworkId,
           firstStockRef: last + 1,
           quantity: plan.length,
+          buyerCount: command.buyerCount,
           artistCount: command.artistCount,
           laxCount: command.laxCount,
+          heldForBuyerCount: command.heldForBuyerCount,
           custodyStatus: command.custodyStatus,
           storageLocation: command.storageLocation ?? null,
           addedBySubjectId: command.addedBySubjectId,
@@ -342,6 +361,7 @@ export function createInMemoryEditionRuns() {
     snapshots,
     exceptions,
     retired,
+    collectors,
     addArtwork,
     printsOf: (artworkId: string) => prints.filter((print) => print.artworkId === artworkId),
     specOf: (artworkId: string): EditionRunSpec | undefined => runs.get(artworkId)?.spec,

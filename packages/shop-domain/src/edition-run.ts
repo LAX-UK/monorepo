@@ -13,6 +13,8 @@ export const LAX_ALLOCATION_COUNT = 4 as const;
 /** A custom limited run holds this many prints, at least and at most. */
 export const CUSTOM_RUN_MIN_SIZE = 2 as const;
 export const CUSTOM_RUN_MAX_SIZE = 500 as const;
+/** The most prints one batch adds to an open run, whoever they go to. */
+export const STOCK_BATCH_LIMIT = 500 as const;
 
 export type EditionAllocationKind = "original_buyer_entitlement" | "artist" | "lax";
 
@@ -24,8 +26,11 @@ export type ProofType = (typeof PROOF_TYPES)[number];
 /** Proofs kept outside the edition, recorded on the main run. BAT is kept but not listed for sale. */
 export type ProofsKept = { ap: number; pp: number; hc: number; bat: number };
 
-/** Whole percentages that add up to 100. */
-export type OpenSplit = { artistPct: number; laxPct: number };
+/**
+ * How an open run divides each batch of new stock: whole numbers for the buyer of the original
+ * (the collector), the artist and LAX, read as a ratio (10 / 10 / 4 is "10 of every 24").
+ */
+export type OpenRatio = RunAllocation;
 
 export type LaxStandardRun = { type: "lax_standard" };
 export type CustomLimitedRun = {
@@ -35,7 +40,7 @@ export type CustomLimitedRun = {
   /** Whether the run is linked to an original on lax.art, which buyer prints depend on. */
   linkedToOriginal: boolean;
 };
-export type OpenRun = { type: "open"; defaultSplit: OpenSplit };
+export type OpenRun = { type: "open"; ratio: OpenRatio };
 export type ProofRun = {
   type: "proof";
   proofType: ProofType;
@@ -74,6 +79,11 @@ export type PlannedEdition = {
   /** Proof listings only. */
   proofNumber: number | null;
   allocation: EditionAllocationKind;
+  /**
+   * Open edition batches only: a LAX print made from the collector's part of a batch while the
+   * original had not sold. It stays LAX's; the mark records why LAX holds it.
+   */
+  heldForBuyer?: boolean;
 };
 
 export type PrintIdentity = {
@@ -143,7 +153,7 @@ export function assertValidRunSpec(spec: EditionRunSpec): void {
     return;
   }
   if (spec.type === "open") {
-    assertValidOpenSplit(spec.defaultSplit);
+    assertValidOpenRatio(spec.ratio);
     return;
   }
   if (spec.type === "proof") {
@@ -187,13 +197,107 @@ function assertValidCustomRun(spec: CustomLimitedRun): void {
   }
 }
 
-/** Whole percentages for the artist and LAX that add up to 100. */
-export function assertValidOpenSplit(split: OpenSplit): void {
-  const whole = Number.isInteger(split.artistPct) && Number.isInteger(split.laxPct);
-  const inRange = split.artistPct >= 0 && split.laxPct >= 0;
-  if (!whole || !inRange || split.artistPct + split.laxPct !== 100) {
-    throw new ShopDomainError("The split must be whole percentages that add up to 100");
+/** The ratio an open run starts with: the LAX standard 10 / 10 / 4. */
+export const DEFAULT_OPEN_RATIO: OpenRatio = LAX_STANDARD_ALLOCATION;
+
+/** Whole numbers, 0 or more, with at least one print in total. */
+export function assertValidOpenRatio(ratio: OpenRatio): void {
+  if (![ratio.buyer, ratio.artist, ratio.lax].every(isWholeNumber)) {
+    throw new ShopDomainError("The ratio must be whole numbers, 0 or more");
   }
+  if (ratio.buyer + ratio.artist + ratio.lax < 1) {
+    throw new ShopDomainError("The ratio needs at least 1 print in total");
+  }
+}
+
+/**
+ * The ratio equal to a split stored before open editions had a collector share: the artist's
+ * percent, none for the collector, the rest for LAX. 50 % reads as 0 / 50 / 50.
+ */
+export function openRatioFromArtistPct(artistPct: number): OpenRatio {
+  return { buyer: 0, artist: artistPct, lax: 100 - artistPct };
+}
+
+/**
+ * Reads a run spec stored as JSON before open runs carried a ratio (`defaultSplit`, in percent),
+ * as the same run with its equal ratio. Any other spec is returned as it is.
+ */
+export function upgradeStoredRunSpec(spec: EditionRunSpec): EditionRunSpec {
+  const legacy = (run: unknown): OpenRun | null => {
+    const value = run as {
+      type?: unknown;
+      ratio?: unknown;
+      defaultSplit?: { artistPct?: unknown };
+    };
+    if (value.type !== "open" || value.ratio !== undefined) return null;
+    const pct = value.defaultSplit?.artistPct;
+    return typeof pct === "number" ? { type: "open", ratio: openRatioFromArtistPct(pct) } : null;
+  };
+  if (spec.type === "companion") {
+    const run = legacy(spec.run);
+    return run ? { ...spec, run } : spec;
+  }
+  return legacy(spec) ?? spec;
+}
+
+/** The order rounding favours on a tie: the collector, then the artist, then LAX. */
+const RATIO_TIE_ORDER = ["buyer", "artist", "lax"] as const;
+
+/**
+ * Divides a batch of `quantity` prints by an open run's ratio. Each owner gets the whole part of
+ * their share; the prints left over go one each to the largest remainders, ties going collector,
+ * then artist, then LAX. The parts always add up to `quantity`. With no collector share this gives
+ * exactly what the old percent split gave (a half print went to the artist).
+ */
+export function divideOpenBatch(quantity: number, ratio: OpenRatio): RunAllocation {
+  assertValidOpenRatio(ratio);
+  if (!isWholeNumber(quantity)) {
+    throw new ShopDomainError("A batch is a whole number of prints, 0 or more");
+  }
+  const total = ratio.buyer + ratio.artist + ratio.lax;
+  const parts = { buyer: 0, artist: 0, lax: 0 };
+  const remainders = { buyer: 0, artist: 0, lax: 0 };
+  for (const key of RATIO_TIE_ORDER) {
+    const scaled = quantity * ratio[key];
+    parts[key] = Math.floor(scaled / total);
+    remainders[key] = scaled % total;
+  }
+  let left = quantity - parts.buyer - parts.artist - parts.lax;
+  // Stable sort: equal remainders keep the tie order.
+  const byRemainder = [...RATIO_TIE_ORDER].sort((a, b) => remainders[b] - remainders[a]);
+  for (const key of byRemainder) {
+    if (left === 0) break;
+    parts[key] += 1;
+    left -= 1;
+  }
+  return parts;
+}
+
+/** Who a batch's prints go to once the collector is known, or not yet. */
+export type OpenBatchCounts = {
+  /** Prints owned by the buyer of the original. */
+  buyer: number;
+  artist: number;
+  /** Every print LAX owns, including those held for the collector. */
+  lax: number;
+  /** Of LAX's prints, those made from the collector's part while the original had not sold. */
+  heldForBuyer: number;
+};
+
+/**
+ * Rule for open runs: the collector's part of a batch goes to the collector once the original has
+ * sold; until then LAX holds it, marked as held for the collector. Earlier batches never move.
+ */
+export function allocateOpenBatch(
+  parts: RunAllocation,
+  collector: { known: boolean },
+): OpenBatchCounts {
+  if (![parts.buyer, parts.artist, parts.lax].every(isWholeNumber)) {
+    throw new ShopDomainError("Add whole numbers of prints for each owner");
+  }
+  return collector.known
+    ? { buyer: parts.buyer, artist: parts.artist, lax: parts.lax, heldForBuyer: 0 }
+    : { buyer: 0, artist: parts.artist, lax: parts.lax + parts.buyer, heldForBuyer: parts.buyer };
 }
 
 /**
@@ -262,38 +366,50 @@ export function planEditionRun(spec: EditionRunSpec): PlannedEdition[] {
   return allocation ? planNumbered(allocation) : [];
 }
 
-/** Splits a batch of unnumbered prints between the artist and LAX by the run's default split. */
-export function proposeBatchSplit(
-  quantity: number,
-  split: OpenSplit,
-): { artist: number; lax: number } {
-  assertValidOpenSplit(split);
-  const artist = Math.round((quantity * split.artistPct) / 100);
-  return { artist, lax: quantity - artist };
-}
-
-/** The prints one batch adds to an open run: unnumbered, in stock order from `firstStockRef`. */
+/**
+ * The prints one batch adds to an open run: unnumbered, in stock order from `firstStockRef`. The
+ * collector's part comes first (their own prints, or LAX's held for them), then the artist's,
+ * then the rest of LAX's, as on a limited run.
+ */
 export function planOpenEditionBatch(input: {
   firstStockRef: number;
+  buyerCount?: number;
   artistCount: number;
   laxCount: number;
+  heldForBuyerCount?: number;
 }): PlannedEdition[] {
   const { firstStockRef, artistCount, laxCount } = input;
+  const buyerCount = input.buyerCount ?? 0;
+  const heldCount = input.heldForBuyerCount ?? 0;
   if (!Number.isInteger(firstStockRef) || firstStockRef < 1) {
     throw new ShopDomainError("The first stock reference must be 1 or more");
   }
-  if (!isWholeNumber(artistCount) || !isWholeNumber(laxCount) || artistCount + laxCount < 1) {
+  const counts = [buyerCount, artistCount, laxCount, heldCount];
+  if (!counts.every(isWholeNumber) || buyerCount + artistCount + laxCount < 1) {
     throw new ShopDomainError("Add at least one print, with whole numbers for each owner");
   }
-  const owners: EditionAllocationKind[] = [
-    ...Array<EditionAllocationKind>(artistCount).fill("artist"),
-    ...Array<EditionAllocationKind>(laxCount).fill("lax"),
+  if (heldCount > laxCount) {
+    throw new ShopDomainError("Prints held for the collector are LAX's, so LAX must hold them");
+  }
+  if (buyerCount > 0 && heldCount > 0) {
+    throw new ShopDomainError("A batch gives the collector their prints or holds them, not both");
+  }
+  const owners: Array<Pick<PlannedEdition, "allocation" | "heldForBuyer">> = [
+    ...Array.from({ length: buyerCount }, () => ({
+      allocation: "original_buyer_entitlement" as const,
+    })),
+    ...Array.from({ length: heldCount }, () => ({
+      allocation: "lax" as const,
+      heldForBuyer: true,
+    })),
+    ...Array.from({ length: artistCount }, () => ({ allocation: "artist" as const })),
+    ...Array.from({ length: laxCount - heldCount }, () => ({ allocation: "lax" as const })),
   ];
-  return owners.map((allocation, index) => ({
+  return owners.map((owner, index) => ({
     editionNumber: null,
     stockRef: firstStockRef + index,
     proofNumber: null,
-    allocation,
+    ...owner,
   }));
 }
 

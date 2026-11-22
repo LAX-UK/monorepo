@@ -112,6 +112,81 @@ describe("admin edition run routes", () => {
     await admin.close();
   });
 
+  it("takes an open run's ratio and a batch's collector part", async () => {
+    const replace = vi.fn(async () => ({ version: "2026-10-01T10:00:00.000Z" }));
+    const add = vi.fn(async () => ({
+      batchId: "00000000-0000-4000-8000-000000000030",
+      firstStockRef: 1,
+      quantity: 20,
+      buyerCount: 0,
+      heldForBuyerCount: 9,
+      laxPrintsOnSale: 12,
+    }));
+    const app = await buildApp("catalogue_editor", { runs: { replace }, stock: { add } });
+    const run = await app.inject({
+      method: "PUT",
+      url: `/admin/v1/artworks/${ARTWORK}/run`,
+      headers,
+      payload: {
+        spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
+        proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+        expectedVersion: "2026-10-01T10:00:00.000Z",
+      },
+    });
+    expect(run.statusCode).toBe(200);
+    expect(replace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ run: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } } }),
+    );
+    const batch = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/stock-batches`,
+      headers,
+      payload: { buyerCount: 9, artistCount: 8, laxCount: 3, custody: "unprinted" },
+    });
+    expect(batch.statusCode).toBe(200);
+    expect(batch.json()).toMatchObject({ buyerCount: 0, heldForBuyerCount: 9 });
+    expect(add).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        batch: {
+          buyerCount: 9,
+          artistCount: 8,
+          laxCount: 3,
+          custodyStatus: "unprinted",
+          storageLocation: null,
+        },
+      }),
+    );
+    // Each kind of run reaches the service whole, not stripped to its type.
+    for (const spec of [
+      { type: "custom_limited", size: 10, allocation: { buyer: 0, artist: 5, lax: 5 } },
+      { type: "open", defaultArtistPct: 40 },
+    ]) {
+      const response = await app.inject({
+        method: "PUT",
+        url: `/admin/v1/artworks/${ARTWORK}/run`,
+        headers,
+        payload: {
+          spec,
+          proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+          expectedVersion: "2026-10-01T10:00:00.000Z",
+        },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ run: spec }));
+    }
+    const negative = await app.inject({
+      method: "PUT",
+      url: `/admin/v1/artworks/${ARTWORK}/run`,
+      headers,
+      payload: {
+        spec: { type: "open", ratio: { buyer: -1, artist: 10, lax: 4 } },
+        expectedVersion: "2026-10-01T10:00:00.000Z",
+      },
+    });
+    expect(negative.statusCode).toBe(400);
+    await app.close();
+  });
+
   it("refuses edition run writes to staff without catalogue access", async () => {
     const app = await buildApp("finance");
     const response = await app.inject({

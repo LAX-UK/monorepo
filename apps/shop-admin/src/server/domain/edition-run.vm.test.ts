@@ -33,9 +33,7 @@ describe("edition run labels", () => {
   it("labels each run for the list", () => {
     expect(runListLabel({ type: "lax_standard" })).toBe("LAX standard 24");
     expect(runListLabel(custom)).toBe("Custom 40");
-    expect(runListLabel({ type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } })).toBe(
-      "Open",
-    );
+    expect(runListLabel({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } })).toBe("Open");
     expect(runListLabel(proof)).toBe("AP 3");
   });
 

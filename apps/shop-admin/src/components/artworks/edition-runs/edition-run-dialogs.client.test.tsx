@@ -107,7 +107,8 @@ describe("Add prints", () => {
         open
         onOpenChange={() => undefined}
         artworkId={ARTWORK}
-        defaultArtistPct={50}
+        ratio={{ buyer: 10, artist: 10, lax: 4 }}
+        collectorKnown={false}
         nextStockRef={41}
         onAdded={onAdded}
       />,
@@ -115,12 +116,16 @@ describe("Add prints", () => {
     return onAdded;
   }
 
-  it("proposes the default split and says which stock references it creates", () => {
+  it("proposes the split from the ratio and says which stock references it creates", () => {
     open();
     expect(screen.getByLabelText("How many")).toHaveValue("10");
-    expect(screen.getByLabelText("Artist")).toHaveValue("5");
-    expect(screen.getByLabelText("LAX")).toHaveValue("5");
+    expect(screen.getByRole("textbox", { name: /^Buyer of the original/ })).toHaveValue("4");
+    expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
+    expect(screen.getByLabelText("Artist")).toHaveValue("4");
+    expect(screen.getByLabelText("LAX")).toHaveValue("2");
+    expect(screen.getByText("10 of 10 split")).toBeInTheDocument();
     expect(screen.getByText(/Creates OE-0041 to OE-0050/)).toBeInTheDocument();
+    expect(screen.getByText(/LAX holds the buyer's 4 prints/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add 10 prints" })).toBeInTheDocument();
   });
 
@@ -132,12 +137,33 @@ describe("Add prints", () => {
     expect(addOpenEditionStock).not.toHaveBeenCalled();
   });
 
+  it("refuses a split that does not add up, beside the counts", () => {
+    open();
+    typeInto("LAX", "5");
+    fireEvent.click(screen.getByRole("button", { name: "Add 10 prints" }));
+    expect(
+      screen.getByText("The buyer's, artist's and LAX's prints must add up to 10"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("13 of 10 split: 3 too many")).toBeInTheDocument();
+    expect(addOpenEditionStock).not.toHaveBeenCalled();
+  });
+
   it("adds the batch with the split staff changed", async () => {
     addOpenEditionStock.mockResolvedValue({
       ok: true,
-      data: { batchId: "b", firstStockRef: 41, quantity: 10, laxPrintsOnSale: 2 },
+      data: {
+        batchId: "b",
+        firstStockRef: 41,
+        quantity: 10,
+        buyerCount: 0,
+        heldForBuyerCount: 0,
+        laxPrintsOnSale: 2,
+      },
     });
     const onAdded = open();
+    fireEvent.change(screen.getByRole("textbox", { name: /^Buyer of the original/ }), {
+      target: { value: "0" },
+    });
     typeInto("Artist", "8");
     typeInto("LAX", "2");
     fireEvent.click(screen.getByLabelText("Already printed"));
@@ -145,6 +171,7 @@ describe("Add prints", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add 10 prints" }));
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(addOpenEditionStock.mock.calls[0]?.[0].body).toEqual({
+      buyerCount: 0,
       artistCount: 8,
       laxCount: 2,
       custody: "stored",

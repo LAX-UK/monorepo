@@ -8,6 +8,7 @@ import {
   isPrintFrameCode,
   isPrintPaperCode,
   isPrintSizeCode,
+  printAllocationCode,
 } from "@auction/artwork-register-contracts";
 import type { CrmFieldValue } from "../../crm/crm-gateway.js";
 import type { DispatchFacts, FramingFacts, PrintLineFacts, RunSales } from "./order-facts.js";
@@ -27,12 +28,6 @@ export type PrintSku = {
 };
 
 export type SkuResult = { ok: true; value: PrintSku } | { ok: false; reason: string };
-
-const ALLOCATION: Record<PrintLineFacts["allocation"], PrintAllocationCode> = {
-  original_buyer_entitlement: "COL",
-  artist: "ART",
-  lax: "LAX",
-};
 
 /** The catalogue frames (shop_framing_option.frame) and the SKU code each is sold under. */
 const FRAMING_FRAME: Record<string, PrintFrameCode> = {
@@ -83,7 +78,7 @@ export function printSkuOf(line: PrintLineFacts, groupCode: string): SkuResult {
   if (!paper) return { ok: false, reason: `paper "${line.printPaper ?? ""}" has no SKU code` };
   const frame = frameCodeOf(line);
   if (!frame) return { ok: false, reason: "the frame has no SKU code" };
-  const allocation = ALLOCATION[line.allocation];
+  const allocation = printAllocationCode(line.allocation);
   const sku = buildPrintSku({ groupCode, size, paper, frame, allocation });
   if (!sku) return { ok: false, reason: `group code ${groupCode} is not a print code` };
   return { ok: true, value: { sku, size, paper, frame, allocation } };

@@ -6,6 +6,8 @@ import {
   emptyRunForm,
   firstBatchInput,
   formNumberingText,
+  openBuyerHint,
+  openRatioTotalText,
   previewSpec,
   proofsKeptInput,
   runFormValues,
@@ -89,27 +91,100 @@ describe("run form", () => {
     expect(previewSpec(values, unlinked)).toBeNull();
   });
 
-  it("splits an open edition's first batch by the default, and asks where printed stock is", () => {
-    const values = {
-      ...withTemplate(emptyRunForm(), "open"),
-      openArtistPctText: "50",
-      firstBatchText: "20",
-    };
+  it("starts an open edition at 10 / 10 / 4 and sends it as a ratio", () => {
+    const values = withTemplate(emptyRunForm(), "open");
+    expect(values.openRatio).toEqual({ buyer: "10", artist: "10", lax: "4" });
+    expect(validateRunForm(values, unlinked)).toEqual({});
+    expect(runSpecInput(values)).toEqual({
+      type: "open",
+      ratio: { buyer: 10, artist: 10, lax: 4 },
+    });
+    expect(openRatioTotalText(values)).toEqual({ text: "Per 24 prints", total: 24 });
+    expect(previewSpec(values, unlinked)).toEqual({
+      type: "open",
+      ratio: { buyer: 10, artist: 10, lax: 4 },
+    });
+  });
+
+  it("divides an open edition's first batch by the ratio, and asks where printed stock is", () => {
+    const values = { ...withTemplate(emptyRunForm(), "open"), firstBatchText: "20" };
     expect(firstBatchInput(values)).toEqual({
-      artistCount: 10,
-      laxCount: 10,
+      buyerCount: 9,
+      artistCount: 8,
+      laxCount: 3,
       custody: "unprinted",
     });
+    expect(batchSummaryText({ quantity: 20, buyer: 9, artist: 8, lax: 3, firstStockRef: 1 })).toBe(
+      "20 prints: 9 buyer of the original (held by LAX until the original sells), 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+    );
+    expect(
+      batchSummaryText({
+        quantity: 20,
+        buyer: 9,
+        artist: 8,
+        lax: 3,
+        firstStockRef: 1,
+        collectorKnown: true,
+      }),
+    ).toBe(
+      "20 prints: 9 buyer of the original, 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
+    );
     expect(batchSummaryText({ quantity: 20, artist: 10, lax: 10, firstStockRef: 1 })).toBe(
       "20 prints: 10 artist, 10 LAX. Stock references OE-0001 to OE-0020.",
     );
     expect(validateRunForm({ ...values, firstBatchCustody: "stored" }, unlinked)).toEqual({
       firstBatchLocation: "Say where the printed stock is stored",
     });
-    expect(validateRunForm({ ...values, openArtistPctText: "120" }, unlinked).openSplit).toBe(
-      "Enter the artist's share as a whole percent, 0 to 100",
-    );
     expect(firstBatchInput({ ...values, firstBatchText: "" })).toBeNull();
+  });
+
+  it.each([
+    [{ buyer: "10", artist: "x", lax: "4" }, "Enter whole numbers of prints, 0 or more"],
+    [{ buyer: "-1", artist: "10", lax: "4" }, "Enter whole numbers of prints, 0 or more"],
+    [{ buyer: "2.5", artist: "10", lax: "4" }, "Enter whole numbers of prints, 0 or more"],
+    [{ buyer: "0", artist: "0", lax: "0" }, "The ratio needs at least 1 print in total"],
+    [{ buyer: "", artist: "", lax: "" }, "The ratio needs at least 1 print in total"],
+  ])("refuses the open ratio %j", (openRatio, message) => {
+    const values = { ...withTemplate(emptyRunForm(), "open"), openRatio };
+    expect(validateRunForm(values, unlinked)).toEqual({ openRatio: message });
+    expect(previewSpec(values, unlinked)).toBeNull();
+  });
+
+  it("accepts any whole ratio with a total, and reads blanks as 0", () => {
+    const values = {
+      ...withTemplate(emptyRunForm(), "open"),
+      openRatio: { buyer: "", artist: "1", lax: "1" },
+    };
+    expect(validateRunForm(values, unlinked)).toEqual({});
+    expect(runSpecInput(values)).toEqual({ type: "open", ratio: { buyer: 0, artist: 1, lax: 1 } });
+  });
+
+  it("says what happens to the buyer's part of an open edition", () => {
+    expect(openBuyerHint({ linkedToOriginal: false })).toBe(
+      "No linked original: LAX holds these prints",
+    );
+    expect(openBuyerHint({ linkedToOriginal: true })).toBe("Held by LAX until the original sells");
+    expect(openBuyerHint({ linkedToOriginal: true, collectorKnown: true })).toBeNull();
+  });
+
+  it("shows a run from before the collector share as its ratio, with collector 0", () => {
+    const stored = runFormValues(
+      { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
+      { ap: 0, pp: 0, hc: 0, bat: 0 },
+    );
+    expect(stored).toMatchObject({
+      template: "open",
+      openRatio: { buyer: "0", artist: "50", lax: "50" },
+    });
+    expect(runSpecInput(stored)).toEqual({
+      type: "open",
+      ratio: { buyer: 0, artist: 50, lax: 50 },
+    });
+    expect(firstBatchInput({ ...stored, firstBatchText: "7" })).toMatchObject({
+      buyerCount: 0,
+      artistCount: 4,
+      laxCount: 3,
+    });
   });
 
   it("reads blank proofs kept as none, and a stored run back into the form", () => {

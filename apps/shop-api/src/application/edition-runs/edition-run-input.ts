@@ -12,6 +12,7 @@ import type {
   ProofsKept,
   Publisher,
 } from "@auction/shop-domain";
+import { ShopDomainError, openRatioFromArtistPct } from "@auction/shop-domain";
 
 /** What a new run is recorded with: the run, its proofs kept and, when known, its facts. */
 export type NewRunCommand = {
@@ -22,6 +23,8 @@ export type NewRunCommand = {
 };
 
 export type StockBatchCommand = {
+  /** The collector's part, before it is known whether the original has sold. */
+  buyerCount: number;
   artistCount: number;
   laxCount: number;
   custodyStatus: "unprinted" | "stored";
@@ -32,24 +35,37 @@ export const NO_PROOFS_KEPT: ProofsKept = { ap: 0, pp: 0, hc: 0, bat: 0 };
 
 /**
  * The run staff chose, in the shop domain's terms. Whether buyer prints are allowed follows the
- * original the artwork is linked to, which the caller knows and staff never type.
+ * original the artwork is linked to, which the caller knows and staff never type. The request
+ * schema is one flat object (see AdminMainRunInputSchema), so the fields each type needs are
+ * checked here.
  */
 export function mainRunSpec(input: AdminMainRunInput, linkedToOriginal: boolean): MainRunSpec {
+  const fields = input as Partial<{
+    size: number;
+    allocation: { buyer: number; artist: number; lax: number };
+    ratio: { buyer: number; artist: number; lax: number };
+    defaultArtistPct: number;
+  }>;
   switch (input.type) {
     case "lax_standard":
       return { type: "lax_standard" };
     case "custom_limited":
+      if (fields.size === undefined || !fields.allocation) {
+        throw new ShopDomainError("A custom run needs its size and who holds the prints");
+      }
       return {
         type: "custom_limited",
-        size: input.size,
-        allocation: { ...input.allocation },
+        size: fields.size,
+        allocation: { ...fields.allocation },
         linkedToOriginal,
       };
     case "open":
-      return {
-        type: "open",
-        defaultSplit: { artistPct: input.defaultArtistPct, laxPct: 100 - input.defaultArtistPct },
-      };
+      if (fields.ratio) return { type: "open", ratio: { ...fields.ratio } };
+      // LAX Admin sent the artist's percent before open runs had a collector share.
+      if (fields.defaultArtistPct !== undefined) {
+        return { type: "open", ratio: openRatioFromArtistPct(fields.defaultArtistPct) };
+      }
+      throw new ShopDomainError("An open edition needs its ratio for new stock");
   }
 }
 
@@ -96,6 +112,7 @@ export function editionFactsInput(input: AdminEditionFacts): Omit<EditionFacts, 
 
 export function stockBatchCommand(input: AdminStockBatchInput): StockBatchCommand {
   return {
+    buyerCount: input.buyerCount ?? 0,
     artistCount: input.artistCount,
     laxCount: input.laxCount,
     custodyStatus: input.custody,

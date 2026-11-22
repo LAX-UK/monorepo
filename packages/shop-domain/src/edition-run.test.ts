@@ -2,27 +2,31 @@ import { describe, expect, it } from "vitest";
 import { planEditionsForArtwork } from "./edition-allocation.js";
 import {
   type CustomLimitedRun,
+  DEFAULT_OPEN_RATIO,
   type EditionRunSpec,
   LAX_STANDARD_RUN,
   type OpenRun,
   type ProofRun,
+  allocateOpenBatch,
   allocationNumbering,
   assertAuthorityWithinOwnership,
   assertFactsEditable,
   assertLinkableToMainRun,
   assertRunSizeEditable,
   assertValidEditionPlan,
-  assertValidOpenSplit,
+  assertValidOpenRatio,
   assertValidRunSpec,
   defaultCustomAllocation,
+  divideOpenBatch,
+  openRatioFromArtistPct,
   planEditionRun,
   planOpenEditionBatch,
   printLabel,
-  proposeBatchSplit,
   runAllocation,
   runLocks,
   runSize,
   saleAuthorityCap,
+  upgradeStoredRunSpec,
 } from "./edition-run.js";
 
 const custom = (overrides: Partial<CustomLimitedRun> = {}): CustomLimitedRun => ({
@@ -33,7 +37,7 @@ const custom = (overrides: Partial<CustomLimitedRun> = {}): CustomLimitedRun => 
   ...overrides,
 });
 
-const open: OpenRun = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+const open: OpenRun = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
 
 const proof = (overrides: Partial<ProofRun> = {}): ProofRun => ({
   type: "proof",
@@ -85,14 +89,19 @@ describe("assertValidRunSpec", () => {
       "artist or LAX",
     ],
     [
-      "an open split that is not 100",
-      { type: "open", defaultSplit: { artistPct: 60, laxPct: 50 } },
-      "add up to 100",
+      "an open ratio with nothing in it",
+      { type: "open", ratio: { buyer: 0, artist: 0, lax: 0 } },
+      "at least 1 print",
     ],
     [
-      "a fractional open split",
-      { type: "open", defaultSplit: { artistPct: 33.5, laxPct: 66.5 } },
-      "add up to 100",
+      "a fractional open ratio",
+      { type: "open", ratio: { buyer: 0, artist: 33.5, lax: 66.5 } },
+      "whole numbers",
+    ],
+    [
+      "a negative open ratio",
+      { type: "open", ratio: { buyer: -1, artist: 10, lax: 4 } },
+      "whole numbers",
     ],
     ["a proof listing larger than the proofs kept", proof({ size: 4 }), "kept 3"],
     ["an empty proof listing", proof({ size: 0 }), "at least one"],
@@ -114,7 +123,9 @@ describe("assertValidRunSpec", () => {
     ],
     ["an all-artist run", custom({ allocation: { buyer: 0, artist: 40, lax: 0 } })],
     ["an open run", open],
-    ["an open run owned by LAX", { type: "open", defaultSplit: { artistPct: 0, laxPct: 100 } }],
+    ["an open run owned by LAX", { type: "open", ratio: { buyer: 0, artist: 0, lax: 1 } }],
+    ["the default open run", { type: "open", ratio: DEFAULT_OPEN_RATIO }],
+    ["an open run all for the collector", { type: "open", ratio: { buyer: 3, artist: 0, lax: 0 } }],
     ["a proof listing of all proofs kept", proof()],
     ["a companion open run", { type: "companion", mainRunId: "main-1", run: open }],
   ];
@@ -235,14 +246,96 @@ describe("assertValidEditionPlan", () => {
 });
 
 describe("open edition batches", () => {
+  it("starts from 10 / 10 / 4", () => {
+    expect(DEFAULT_OPEN_RATIO).toEqual({ buyer: 10, artist: 10, lax: 4 });
+  });
+
   it.each([
-    [20, 50, { artist: 10, lax: 10 }],
-    [7, 50, { artist: 4, lax: 3 }],
-    [10, 0, { artist: 0, lax: 10 }],
-    [10, 100, { artist: 10, lax: 0 }],
-    [3, 25, { artist: 1, lax: 2 }],
-  ])("proposes %i prints at %i%% artist as %j", (quantity, artistPct, expected) => {
-    expect(proposeBatchSplit(quantity, { artistPct, laxPct: 100 - artistPct })).toEqual(expected);
+    [24, { buyer: 10, artist: 10, lax: 4 }],
+    [48, { buyer: 20, artist: 20, lax: 8 }],
+    [1, { buyer: 1, artist: 0, lax: 0 }],
+    [2, { buyer: 1, artist: 1, lax: 0 }],
+    [5, { buyer: 2, artist: 2, lax: 1 }],
+    [10, { buyer: 4, artist: 4, lax: 2 }],
+    [20, { buyer: 9, artist: 8, lax: 3 }],
+    [25, { buyer: 11, artist: 10, lax: 4 }],
+    [0, { buyer: 0, artist: 0, lax: 0 }],
+  ])("divides %i prints at 10 / 10 / 4 as %j", (quantity, expected) => {
+    expect(divideOpenBatch(quantity, DEFAULT_OPEN_RATIO)).toEqual(expected);
+  });
+
+  it("breaks ties collector, then artist, then LAX", () => {
+    expect(divideOpenBatch(1, { buyer: 1, artist: 1, lax: 1 })).toEqual({
+      buyer: 1,
+      artist: 0,
+      lax: 0,
+    });
+    expect(divideOpenBatch(2, { buyer: 1, artist: 1, lax: 1 })).toEqual({
+      buyer: 1,
+      artist: 1,
+      lax: 0,
+    });
+    expect(divideOpenBatch(1, { buyer: 0, artist: 1, lax: 1 })).toEqual({
+      buyer: 0,
+      artist: 1,
+      lax: 0,
+    });
+  });
+
+  it("always adds up to the batch, for any ratio", () => {
+    const ratios = [
+      { buyer: 10, artist: 10, lax: 4 },
+      { buyer: 3, artist: 5, lax: 7 },
+      { buyer: 1, artist: 0, lax: 0 },
+      { buyer: 0, artist: 33, lax: 67 },
+      { buyer: 7, artist: 7, lax: 7 },
+    ];
+    for (const ratio of ratios) {
+      for (let quantity = 0; quantity <= 500; quantity++) {
+        const parts = divideOpenBatch(quantity, ratio);
+        expect(parts.buyer + parts.artist + parts.lax).toBe(quantity);
+        const total = ratio.buyer + ratio.artist + ratio.lax;
+        for (const key of ["buyer", "artist", "lax"] as const) {
+          // Largest remainder never moves a part more than one print from its exact share.
+          expect(Math.abs(parts[key] - (quantity * ratio[key]) / total)).toBeLessThan(1);
+        }
+      }
+    }
+  });
+
+  it("splits a migrated run exactly as the old percent split did", () => {
+    for (let artistPct = 0; artistPct <= 100; artistPct++) {
+      for (let quantity = 0; quantity <= 500; quantity++) {
+        const artist = Math.round((quantity * artistPct) / 100);
+        expect(divideOpenBatch(quantity, openRatioFromArtistPct(artistPct))).toEqual({
+          buyer: 0,
+          artist,
+          lax: quantity - artist,
+        });
+      }
+    }
+  });
+
+  it("rejects a ratio that cannot divide a batch", () => {
+    expect(() => assertValidOpenRatio({ buyer: 0, artist: 0, lax: 0 })).toThrow("at least 1");
+    expect(() => assertValidOpenRatio({ buyer: 1.5, artist: 1, lax: 1 })).toThrow("whole");
+    expect(() => divideOpenBatch(2.5, DEFAULT_OPEN_RATIO)).toThrow("whole number");
+  });
+
+  it("holds the collector's part for LAX until the original has sold", () => {
+    const parts = { buyer: 8, artist: 8, lax: 4 };
+    expect(allocateOpenBatch(parts, { known: false })).toEqual({
+      buyer: 0,
+      artist: 8,
+      lax: 12,
+      heldForBuyer: 8,
+    });
+    expect(allocateOpenBatch(parts, { known: true })).toEqual({
+      buyer: 8,
+      artist: 8,
+      lax: 4,
+      heldForBuyer: 0,
+    });
   });
 
   it("plans unnumbered rows from the next stock reference, artist first", () => {
@@ -254,18 +347,75 @@ describe("open edition batches", () => {
     ]);
   });
 
+  it("plans the collector's part first: their own prints, or LAX's held for them", () => {
+    const own = planOpenEditionBatch({
+      firstStockRef: 1,
+      buyerCount: 1,
+      artistCount: 1,
+      laxCount: 1,
+    });
+    expect(own.map((row) => row.allocation)).toEqual([
+      "original_buyer_entitlement",
+      "artist",
+      "lax",
+    ]);
+    const held = planOpenEditionBatch({
+      firstStockRef: 1,
+      artistCount: 1,
+      laxCount: 2,
+      heldForBuyerCount: 1,
+    });
+    expect(held).toEqual([
+      {
+        editionNumber: null,
+        stockRef: 1,
+        proofNumber: null,
+        allocation: "lax",
+        heldForBuyer: true,
+      },
+      { editionNumber: null, stockRef: 2, proofNumber: null, allocation: "artist" },
+      { editionNumber: null, stockRef: 3, proofNumber: null, allocation: "lax" },
+    ]);
+  });
+
   it.each([
     [{ firstStockRef: 0, artistCount: 1, laxCount: 0 }, "1 or more"],
     [{ firstStockRef: 1, artistCount: 0, laxCount: 0 }, "at least one"],
     [{ firstStockRef: 1, artistCount: -1, laxCount: 3 }, "whole numbers"],
     [{ firstStockRef: 1, artistCount: 1.5, laxCount: 1 }, "whole numbers"],
+    [{ firstStockRef: 1, artistCount: 1, laxCount: 1, heldForBuyerCount: 2 }, "LAX must hold"],
+    [
+      { firstStockRef: 1, buyerCount: 1, artistCount: 1, laxCount: 1, heldForBuyerCount: 1 },
+      "not both",
+    ],
   ])("rejects the batch %j", (input, message) => {
     expect(() => planOpenEditionBatch(input)).toThrow(message);
   });
+});
 
-  it("validates the default split", () => {
-    expect(() => assertValidOpenSplit({ artistPct: 70, laxPct: 30 })).not.toThrow();
-    expect(() => assertValidOpenSplit({ artistPct: -10, laxPct: 110 })).toThrow("add up to 100");
+describe("stored open runs from before the collector share", () => {
+  it("reads a percent split as the equal ratio, collector 0", () => {
+    const legacy = { type: "open", defaultSplit: { artistPct: 60, laxPct: 40 } };
+    expect(upgradeStoredRunSpec(legacy as unknown as EditionRunSpec)).toEqual({
+      type: "open",
+      ratio: { buyer: 0, artist: 60, lax: 40 },
+    });
+    expect(
+      upgradeStoredRunSpec({
+        type: "companion",
+        mainRunId: "main-1",
+        run: legacy,
+      } as unknown as EditionRunSpec),
+    ).toEqual({
+      type: "companion",
+      mainRunId: "main-1",
+      run: { type: "open", ratio: { buyer: 0, artist: 60, lax: 40 } },
+    });
+  });
+
+  it("leaves every other run as it is", () => {
+    expect(upgradeStoredRunSpec(open)).toBe(open);
+    expect(upgradeStoredRunSpec(LAX_STANDARD_RUN)).toBe(LAX_STANDARD_RUN);
   });
 });
 

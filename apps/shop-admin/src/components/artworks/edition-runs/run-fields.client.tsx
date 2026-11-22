@@ -1,6 +1,9 @@
 "use client";
 
-import { AllocationEditor } from "@/components/artworks/edition-runs/allocation-editor.client";
+import {
+  AllocationEditor,
+  AllocationRows,
+} from "@/components/artworks/edition-runs/allocation-editor.client";
 import {
   type ProofsKeptText,
   type RunFormField,
@@ -8,7 +11,9 @@ import {
   type RunTemplate,
   batchSummaryText,
   formNumberingText,
-  openSplit,
+  openBuyerHint,
+  openRatio,
+  openRatioTotalText,
   proposedBatch,
   runFieldId,
   withTemplate,
@@ -18,6 +23,7 @@ import {
   ChoiceRow,
   Field,
   FieldRow,
+  Notice,
   StaffRadio,
   StaffRadioGroup,
   TextInput,
@@ -38,7 +44,8 @@ const TEMPLATES: ReadonlyArray<{ value: RunTemplate; label: string; description:
   {
     value: "open",
     label: "Open edition",
-    description: "No fixed size. Never numbered. Add prints as stock arrives.",
+    description:
+      "No fixed size. Never numbered. Add prints as stock arrives, divided 10 / 10 / 4 by default.",
   },
 ];
 
@@ -89,14 +96,17 @@ export function CustodyChoice({
 
 /**
  * The run of prints: LAX standard (the default), a custom limited run with its allocation, or an
- * open edition with its default split and first batch; then the proofs kept. Used by step 1 of
- * the create flow and by the editor while the run can still change. `original` is the "Original
- * on lax.art" picker, which buyer prints depend on.
+ * open edition with its ratio and first batch; then the proofs kept. Used by step 1 of the create
+ * flow and by the editor while the run can still change. `original` is the "Original on lax.art"
+ * picker, which buyer prints depend on.
  */
 export function RunFields({
   values,
   errors,
   linkedToOriginal,
+  collectorKnown = false,
+  editing = false,
+  templateLocked = false,
   original,
   showFirstBatch = true,
   disabled = false,
@@ -105,23 +115,38 @@ export function RunFields({
   values: RunFormValues;
   errors: Partial<Record<RunFormField, string>>;
   linkedToOriginal: boolean;
+  /** Open editions: the linked original has sold, so new batches give the collector their part. */
+  collectorKnown?: boolean;
+  /** The run is stored already (the editor), so a ratio without a collector share is called out. */
+  editing?: boolean;
+  /** Prints are on sale: the type of run cannot change, only an open edition's ratio. */
+  templateLocked?: boolean;
   original?: React.ReactNode;
   /** The first batch is asked only when the run is created; later, stock is added from Stock. */
   showFirstBatch?: boolean;
   disabled?: boolean;
   onChange: (patch: Partial<RunFormValues>) => void;
 }) {
-  const split = openSplit(values);
+  const ratio = openRatio(values);
+  const ratioTotal = openRatioTotalText(values);
   const batchCount = Number(values.firstBatchText.trim() || 0);
   const batch =
-    split && Number.isInteger(batchCount) && batchCount > 0
-      ? proposedBatch(batchCount, split)
+    ratio && Number.isInteger(batchCount) && batchCount > 0
+      ? proposedBatch(batchCount, ratio)
       : null;
+  const noCollectorShare = editing && ratio !== null && ratio.buyer === 0;
   const numbering = values.template === "lax_standard" ? formNumberingText(values) : null;
 
   return (
     <div className="flex flex-col gap-5">
-      <ChoiceFieldset legend="Type of run" id={runFieldId("template")} disabled={disabled}>
+      <ChoiceFieldset
+        legend="Type of run"
+        {...(templateLocked
+          ? { description: "Prints are on sale, so the type of run is fixed." }
+          : {})}
+        id={runFieldId("template")}
+        disabled={disabled || templateLocked}
+      >
         <StaffRadioGroup
           value={values.template}
           onValueChange={(template) => onChange(withTemplate(values, template as RunTemplate))}
@@ -133,7 +158,7 @@ export function RunFields({
               control={<StaffRadio id={`run-template-${template.value}`} value={template.value} />}
               label={template.label}
               description={template.description}
-              disabled={disabled}
+              disabled={disabled || templateLocked}
             />
           ))}
         </StaffRadioGroup>
@@ -155,28 +180,25 @@ export function RunFields({
 
       {values.template === "open" ? (
         <div className="flex flex-col gap-4">
-          <Field
-            label="Default split for new stock"
-            description={
-              split
-                ? `Artist ${split.artistPct} %, LAX ${split.laxPct} %. Each batch can change it.`
-                : "The artist's share; LAX holds the rest."
-            }
-            error={errors.openSplit}
-            id={runFieldId("openSplit")}
+          <AllocationRows
+            id={runFieldId("openRatio")}
+            legend="Who holds new prints"
+            description="A ratio applied to every batch of new stock. Changing it leaves prints already added as they are."
+            counts={values.openRatio}
+            error={errors.openRatio}
+            max={ratioTotal.total}
+            total={{ text: ratioTotal.text, complete: ratio !== null }}
+            buyerHint={openBuyerHint({ linkedToOriginal, collectorKnown })}
+            shareOf="ratio"
             disabled={disabled}
-          >
-            <TextInput
-              inputMode="numeric"
-              autoComplete="off"
-              value={values.openArtistPctText}
-              leading={<span className="text-staff-muted">Artist</span>}
-              trailing={<span className="text-staff-muted">%</span>}
-              boxClassName="sm:max-w-48"
-              className="text-right tabular-nums"
-              onChange={(event) => onChange({ openArtistPctText: event.target.value })}
-            />
-          </Field>
+            onChange={(openRatio) => onChange({ openRatio })}
+          />
+          {noCollectorShare ? (
+            <Notice tone="info" title="The buyer of the original gets no prints from new batches">
+              This run was set up with no collector share. Set a number for the buyer of the
+              original to give them prints from the next batch.
+            </Notice>
+          ) : null}
           {showFirstBatch ? (
             <div className="flex flex-col gap-3">
               <FieldRow>
@@ -219,7 +241,12 @@ export function RunFields({
               ) : null}
               {batch ? (
                 <p className="text-staff-sm text-staff-muted">
-                  {batchSummaryText({ quantity: batchCount, ...batch, firstStockRef: 1 })}
+                  {batchSummaryText({
+                    quantity: batchCount,
+                    ...batch,
+                    firstStockRef: 1,
+                    collectorKnown,
+                  })}
                 </p>
               ) : null}
             </div>

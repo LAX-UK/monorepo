@@ -639,12 +639,22 @@ export function createMinimalShopApiTestDeps(
           }),
         },
         stock: {
-          apply: async () => ({ batchId: "", firstStockRef: 1, quantity: 0, laxPrintsOnSale: 0 }),
+          apply: async () => ({
+            batchId: "",
+            firstStockRef: 1,
+            quantity: 0,
+            buyerCount: 0,
+            heldForBuyerCount: 0,
+            laxPrintsOnSale: 0,
+          }),
+          // No collector here: the collector's part is held by LAX.
           add: async (input) => ({
             batchId: "00000000-0000-4000-8000-000000000030",
             firstStockRef: 1,
-            quantity: input.batch.artistCount + input.batch.laxCount,
-            laxPrintsOnSale: input.batch.laxCount,
+            quantity: input.batch.buyerCount + input.batch.artistCount + input.batch.laxCount,
+            buyerCount: 0,
+            heldForBuyerCount: input.batch.buyerCount,
+            laxPrintsOnSale: input.batch.buyerCount + input.batch.laxCount,
           }),
         },
         listings: {
