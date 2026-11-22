@@ -6,6 +6,7 @@ import {
   resolvePostVerifyDestination,
 } from "@/lib/auth/post-verify-destination";
 import { pendingInvitationAfterVerify } from "@/lib/auth/post-verify-invite.server";
+import { LAX_PRODUCT_NAMES } from "@/lib/brand";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { isFullBuyerOnboardingEnabled } from "@/lib/kyc/full-buyer-onboarding-rollout.server";
 import { isIdentityOnboardingEnabled } from "@/lib/kyc/identity-onboarding-rollout.server";
@@ -149,7 +150,7 @@ export default async function VerifyEmailPage({
       >
         <div className="flex flex-col gap-6">
           <p className="rounded-sm border border-primary/30 bg-primary-container/15 px-4 py-3 font-footer-links text-sm text-on-surface dark:border-outline-variant dark:bg-surface-container">
-            Email verified — your London Art Exchange account is secured.
+            Email verified — your {LAX_PRODUCT_NAMES.account} is secured.
           </p>
           <VerifyEmailSuccessRedirect href={destination.href} />
           <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
