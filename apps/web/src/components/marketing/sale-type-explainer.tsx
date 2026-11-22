@@ -6,7 +6,7 @@ import {
   resolveSaleFormatExplainer,
   saleFormatExplainerAriaLabel,
 } from "@/lib/sale-format-explainer";
-import { saleFormatIcon, saleFormatIconToneClass } from "@/lib/sale-format-icon";
+import { SALE_FORMAT_ICON_TONE_CLASS, saleFormatIcon } from "@/lib/sale-format-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
 import { Button } from "@auction/ui/lax/button";
 import { cn } from "@auction/ui/lib/utils";
@@ -28,7 +28,7 @@ export function SaleFormatExplainerPanel({ context, className }: PanelProps) {
         <div
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full",
-            saleFormatIconToneClass(vm.mode),
+            SALE_FORMAT_ICON_TONE_CLASS,
           )}
         >
           <Icon className="size-4" aria-hidden />

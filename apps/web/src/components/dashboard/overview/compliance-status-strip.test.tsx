@@ -1,5 +1,6 @@
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { laxAccountUrl } from "@/lib/lax-account-url";
+import { createTokenContrast } from "@/test/css-token-contrast";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ComplianceStatusStrip } from "./compliance-status-strip";
@@ -111,5 +112,19 @@ describe("ComplianceStatusStrip", () => {
       "href",
       laxAccountUrl("/account/profile"),
     );
+  });
+
+  it("draws a warning pill in the shared warning tone, at 4.5:1 or more in light and dark", () => {
+    render(<ComplianceStatusStrip user={baseUser} addressesCount={0} kyc={null} />);
+    const pill = screen.getByRole("link", { name: /address/i });
+    expect(pill).toHaveClass("bg-lax-warning-bg", "text-lax-warning-fg");
+    expect(pill.className).not.toMatch(/lot-orange/);
+
+    const contrast = createTokenContrast();
+    for (const theme of ["light", "dark"] as const) {
+      expect(
+        contrast("var(--lax-warning-fg)", "var(--lax-warning-bg)", theme),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -39,7 +39,7 @@ type StatusPill = {
 const TONE_CLASSES: Record<PillTone, string> = {
   ok: "border-border-hairline bg-surface-container-low/60 text-on-surface",
   info: "border-primary/30 bg-primary/10 text-primary",
-  warn: "border-lot-orange/35 bg-lot-orange/10 text-lot-orange",
+  warn: "border-lax-warning-dot/35 bg-lax-warning-bg text-lax-warning-fg",
   danger: "border-live-red/40 bg-live-red/10 text-live-red",
 };
 
