@@ -59,6 +59,7 @@ describe("GalleryLightbox", () => {
       const { getByTestId } = render(props.render[slot]());
 
       const frame = getByTestId("lightbox-placeholder-frame");
+      expect(frame.querySelector('[aria-label="Lot artwork placeholder"]')).not.toBeNull();
       expect(frame.className).toContain("relative");
       expect(frame.className).toContain("h-[min(70vh,900px)]");
       expect(frame.className).toContain("w-[min(90vw,900px)]");

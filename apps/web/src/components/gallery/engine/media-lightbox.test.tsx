@@ -67,4 +67,21 @@ describe("MediaLightbox", () => {
       description: "Hammer down",
     });
   });
+
+  it.each(["iconLoading", "iconError"] as const)(
+    "shows the LAX placeholder named for day photos as %s, not the library default",
+    (slot) => {
+      render(
+        <MediaLightbox items={items} index={0} open onIndexChange={() => {}} onClose={() => {}} />,
+      );
+      const props = lightboxMock.mock.calls[0]?.[0] as {
+        render?: Record<typeof slot, () => React.ReactElement>;
+      };
+      expect(props.render?.[slot]).toBeTypeOf("function");
+      const { getByRole, getByTestId } = render(props.render?.[slot]?.() ?? <span />);
+
+      expect(getByTestId("lightbox-placeholder-frame")).toBeTruthy();
+      expect(getByRole("img", { name: "Auction day photo placeholder" })).toBeTruthy();
+    },
+  );
 });
