@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -16,7 +15,7 @@ const LONG_EMAIL = "alexandra.montgomeryfitzwilliam.collections@northbankcontemp
 
 describe("long email addresses", () => {
   it("wrap inside the account header instead of widening the page", () => {
-    render(
+    const html = renderToStaticMarkup(
       <ArtAccountShell
         layout="account"
         title="Account"
@@ -26,15 +25,20 @@ describe("long email addresses", () => {
         <p>Body</p>
       </ArtAccountShell>,
     );
-    const email = screen.getByText(LONG_EMAIL);
-    expect(email.className).toContain("break-all");
-    // The band centres its column, so the column must be allowed to shrink to the screen.
-    expect(email.parentElement?.className).toMatch(/\bmax-w-full\b/);
-    expect(email.parentElement?.className).toMatch(/\bmin-w-0\b/);
+    // The band centres its column, so the column must be allowed to shrink to the screen, and the
+    // email must break anywhere.
+    expect(html).toMatch(
+      new RegExp(
+        `<div class="[^"]*\\bmax-w-full min-w-0\\b[^"]*">(?:(?!</div>).)*<p class="[^"]*\\bbreak-all\\b[^"]*">${LONG_EMAIL}</p>`,
+      ),
+    );
   });
 
   it("wrap in an exhibition's contact links", () => {
-    render(<div>{contactLinkLines({ email: LONG_EMAIL, phone: null })}</div>);
-    expect(screen.getByRole("link", { name: LONG_EMAIL }).className).toContain("break-all");
+    const html = renderToStaticMarkup(
+      <div>{contactLinkLines({ email: LONG_EMAIL, phone: null })}</div>,
+    );
+    expect(html).toMatch(/<a [^>]*class="[^"]*\bbreak-all\b[^"]*"[^>]*>/);
+    expect(html).toContain(`href="mailto:${LONG_EMAIL}"`);
   });
 });
