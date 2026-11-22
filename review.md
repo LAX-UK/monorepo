@@ -52,3 +52,65 @@ Fix commits on `fix/shop-admin-root-error`: `b660962f` (fixes), `03569e79` (merg
 - Out of scope, not changed: the `reset()`-only retry in `app/(staff)/error.tsx`.
 
 Checks (apps/shop-admin, after merging `origin/main`): `vitest run --maxWorkers=2` passed 182 files and 1983 tests. `biome check .` is clean. `tsc --noEmit` is clean. `next build` passes.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked PR head `a810407e` against `origin/main` `aece38ae` on 2026-11-22. The PR branch was not
+changed. The PR diff against `main` is four files: `app/error.tsx`, `app/global-error.tsx`,
+`components/root-error/root-error-panel.client.tsx` and `app/root-error-pages.test.tsx`. It merges
+with current `main` with no conflict (`git merge-tree`).
+
+### Blocking 1 ("Try again" does nothing): fixed
+
+- `app/error.tsx` uses `RootErrorPanel`, whose retry is
+  `startTransition(() => { router.refresh(); reset(); })`
+  (`apps/shop-admin/src/components/root-error/root-error-panel.client.tsx:50-54`). This refetches
+  the server payload before it clears the boundary, so a staff layout failure (session service
+  down, STF-9) recovers once the cause clears.
+- `app/global-error.tsx:41` calls `window.location.reload()`, because the root layout itself
+  threw and there is nothing to refresh into (IDS-31, LAX half).
+- Tests: `root-error-pages.test.tsx:50-62` asserts the order `refresh` then `reset`, and
+  `:70-82` asserts that the global page reloads. The old `reset`-only assertion is gone.
+
+### Plan 1.3, inline-styled global error: holds
+
+- `global-error.tsx` imports no `globals.css`, no `next/font` and no Tailwind-dependent kit
+  component. Its styles are a `<style>` block in its own `<head>` (`GLOBAL_ERROR_CSS`, `:63-108`)
+  carrying the staff token values, with dark values under `prefers-color-scheme: dark`, and the kit
+  `ErrorState` and `StaffButton` metrics. `LaxIllustration` is inline SVG, sized by `.ge-art`.
+- The page keeps `lang="en-GB"`, `noindex`, one `<main>`, `role="alert"`, an `h1`, and hides the
+  error message and digest. A test checks the inline CSS for light and dark.
+- No literal transition (`a810407e`), so `motion-staff.test.ts` passes.
+
+### Non-blocking items: fixed
+
+- `returnTo` keeps the query: `useRootErrorRecovery` reads `location.pathname + location.search`
+  after mount, through `safeReturnTo` (`root-error-panel.client.tsx:28-38`). Tested with
+  `/orders?status=open&page=2`.
+- `app/error.tsx` sets the tab title "LAX Admin could not load".
+
+### New defects
+
+None blocking. Two small points:
+
+- `next build` on the PR (and on the PR merged with `main`) now prints one "Compiled with
+  warnings: Critical dependency: the request of a dependency is an expression", with the import trace
+  `@sentry/nextjs` server build -> `root-error-panel.client.tsx` -> `app/global-error.tsx`. `main` builds
+  with no warnings. The PR adds the first `@sentry/nextjs` import in a shop-admin component, and
+  that pulls the Sentry and OpenTelemetry server build into the SSR pass. It is the usual benign
+  Sentry warning and the build passes, but a clean build log is nicer. Accept it, or report through a
+  small client-only helper.
+- Out of scope, as before: `app/(staff)/error.tsx:19` still retries with `reset()` alone.
+
+### Commands run
+
+| Command | Result |
+| --- | --- |
+| shop-admin `vitest run --maxWorkers=2` (PR head) | pass: 182 files, 1983 tests |
+| shop-admin `tsc --noEmit` (PR head) | pass |
+| shop-admin `biome check` (PR head) | pass |
+| `git merge-tree --write-tree origin/main pr1584` | clean |
+| Merged tree (PR + `main`): shop-admin `tsc --noEmit`, `vitest run --maxWorkers=2 src/app` | pass: 10 files, 80 tests |
+| Merged tree: `turbo run build --filter=@auction/shop-admin` (`next build`) | pass, with the one warning above (`main` alone: no warning) |
