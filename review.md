@@ -1,0 +1,254 @@
+Verdict: CHANGES RECOMMENDED
+
+# Independent review of PR #1574: Zoho CRM as catalogue master
+
+Scope: `docs/design/zoho-catalogue-master.md` and the one-line change to `docs/integrations/zoho.md` on
+branch `docs/zoho-catalogue-master`. I checked them against `origin/main` at `aece38ae` and against the
+code the design cites. I did not change the PR branch.
+
+The direction is sound. One system is the master for what an item is, LAX owns what happens to it,
+LAX issues the identity codes, edition numbers stay in LAX, the webhook carries only a record id and the
+worker re-reads the record, a nightly reconcile backs it up, and the migration runs as dry run, apply,
+then flip. All of that is standard practice for master data management (MDM) between two systems. Most
+of the code references are accurate (list at the end).
+
+The doc should not be approved as written, though. Several claims about the data model do not match the
+code. Plans and actuals still overlap in some fields, and one fact ends up with two owners. Most
+validation happens after the save, as asynchronous holds, which leaves the master record showing a value
+no system is using. The migration plan has an ordering gap and no rollback once the flip is done.
+
+## Changes, ranked (blocking first)
+
+### Blocking
+
+**B1. The print-group offer model does not fit LAX Shop's listing model or its single price.**
+- *Finding.* The design puts multi-select `Print_Sizes` and `Print_Papers` and one `Base_Price` on a
+  group, and copies them into `print_size`, `print_paper` and `print_price_pence` (section 1.7). In LAX
+  each of those is a single column on `shop_artwork` (`packages/db/src/schema/shop-commerce.ts:346-351`),
+  so a listing has one size, one paper and one price. Frames are already chosen per order line
+  (`framingOptionId`, `shop-commerce.ts:802`, `:1071`), so a multi-select works for frames only. The PR
+  plan has no schema change, no per-variant price, and no rule for how a numbered edition of 24 can come
+  in four sizes and four papers. In the art market a numbered edition is normally a single physical
+  specification.
+- *Best practice.* Model the sellable unit the way the commerce system models it. Make one
+  `Print_Products` group one physical specification (one size, one paper), with frames as a multi-select.
+  If several sizes are needed, use a companion run, which LAX already has (`CompanionRun`,
+  `packages/shop-domain/src/edition-run.ts:51`). If several sizes really must share one edition, the owner
+  has to decide that first, and the design then needs a price per size and paper (a child module or a
+  price-matrix field) and a LAX schema PR.
+- *Cost.* Small if sizes and papers become single-select: doc change plus validation. Large if multi-size
+  editions are kept: LAX schema, pricing, checkout and SKU changes, and an owner decision.
+
+**B2. The `*_Allocation` fields would hold three different units.**
+- *Finding.* Today the outbound mirror writes `Total_Edition_Quantity` and the three allocation fields as
+  counts of the edition rows that exist, for open runs too (`drizzle-print-group-facts.reader.ts:52-84`:
+  total = collector + artist + LAX rows). Those are actuals. The design redefines the same fields as a
+  plan: counts for `Numbered`, ratio parts (10/10/4) for `Open`, with the total blank. LAX's own open
+  split is whole percentages that must add to 100 (`OpenSplit`, `edition-run.ts:27`, checked at `:192-194`).
+  Section 4.2 migrates "current artist and LAX parts" without saying whether that means percentages or
+  counts. And by its own classifier rule, every existing open group in Zoho has a non-zero total, so every
+  one of them becomes `matched_differs` and needs a manual fix before the flip. Existing Zoho reports and
+  views that read these fields as counts would silently change meaning.
+- *Best practice.* One field, one meaning, one unit. Keep `*_Allocation` and `Total_Edition_Quantity` for
+  `Numbered` plans only. Add `Open_Ratio_Artist`, `Open_Ratio_Collector` and `Open_Ratio_LAX` (whole
+  numbers, shown only when `Edition_Type` = `Open`). Have the migration convert open groups explicitly:
+  blank the totals and allocations and write the ratio. Then `matched_differs` is left for real
+  disagreements.
+- *Cost.* Three new Zoho fields, one classifier rule, one apply step. Less work than settling every open
+  group by hand.
+
+**B3. Rounding each batch separately drifts from the ratio, and the held-for-collector state is lost in
+Zoho.**
+- *Finding.* Largest remainder applied to each batch on its own, with no carry-over, is far off for small
+  batches. At 10/10/4, a batch of 1 always goes to whichever holder wins the fixed tie order. A batch of 2
+  gives LAX nothing. A batch of 3 gives LAX 33% against its 16.7% share. Gallery restocks are often small
+  batches, so the totals drift. The tie order is not stated. The batch-division code is not on `main` (no
+  largest-remainder code exists; today's open split is `Math.round` on the artist share,
+  `edition-run.ts:271`), so the design is specifying it here. Separately, prints held for the collector
+  are counted as `Assigned_To_LAX` in Zoho, so Zoho cannot tell them apart from LAX's own prints. And
+  since earlier batches "are not moved" when the original sells, the LAX Admin label "held for the
+  collector" promises something that never happens.
+- *Best practice.* Apportion cumulatively: after each batch, the cumulative count per holder should equal
+  the apportionment of the run's cumulative total, and the new batch takes the difference. Use a
+  sequential method that never takes a print back, for example giving each print to the holder with the
+  largest shortfall (share × n − allocated). Then the totals follow the ratio whatever the batch sizes. Fix
+  the tie order (collector, artist, LAX, or whatever the owner prefers). Add
+  `Assigned_Held_For_Collector` to `Edition_Ledgers`, or decide that those prints are simply LAX's and
+  drop the "held" label.
+- *Cost.* A small pure function and its tests in the collector-share PR, plus one ledger field. One
+  product question for the owner: do held prints ever go to the collector?
+
+**B4. The consignor would have two owners.**
+- *Finding.* LAX already records the consignor of each register item ("Each original in the register
+  names its consignor … changed only with a reason", `packages/artwork-register-contracts/src/consignor-agreement.ts:8-9`),
+  and the agreement terms live in LAX. The design adds a Zoho-owned `Consignor` lookup and matches it to
+  a LAX client. That is two writers for one fact, which breaks the design's own rule 1, and a mismatch
+  becomes a hold.
+- *Best practice.* LAX owns the consignor, because it holds the contract. LAX writes it to Zoho as
+  `LAX_Consignor`, read-only. If intake staff must record a consignor in Zoho first, treat that value as a
+  proposal that LAX confirms when the agreement is attached, and drop it after that.
+- *Cost.* One field rename and one direction change in section 1.2 and flow 2.4. Removes a hold type.
+
+**B5. Holds are validated after the save. Validate at entry where possible, and design the hold state
+fully.**
+- *Finding.* Most hold rules in 3.1 (total below the numbers allocated, a bucket below what is
+  allocated, a type change after a sale, a price below the floor, an unknown collection code) are checked
+  only after Zoho has saved the record. Zoho then shows a master value that no system uses, so Zoho
+  reports are wrong while the hold lasts. Staff find out only by reading a 255-character
+  `LAX_Sync_Issue`, which cannot hold several reasons, and the reason may arrive seconds later or the
+  next night. Holds only clear "when Zoho is corrected", but some depend on LAX state: an open basket, or
+  an original whose intake is still pending. Those need LAX to re-check them, and the design has nothing
+  that does. The design reuses `ConflictCard` for holds, but that component is a two-action "Needs a
+  decision" card (`apps/shop-admin/src/components/from-zoho/conflict-card.client.tsx:43-58`). A hold has
+  no decision to make in LAX, so the card's wording and actions would be wrong for it.
+- *Best practice.* Validate at the point of entry in the master system. LAX already writes read-only
+  fields to Zoho, so it can also write the limits: `LAX_Highest_Number_Allocated`,
+  `LAX_Allocated_COL/ART/LAX` and `LAX_Price_Floor` on `Print_Products`. Zoho validation rules
+  (function-based where the old value matters) can then refuse bad edits when staff save. Keep the
+  asynchronous hold only as a backstop. For holds:
+  - Add a `LAX_Sync_State` picklist (`Waiting for LAX`, `Applied`, `Held`) next to a multi-line
+    `LAX_Sync_Issue` that lists every reason.
+  - Re-check holds when LAX-side state changes, not only when Zoho changes.
+  - Re-queue dependent records (print groups waiting for their original) when that original arrives.
+  - Build a separate `HoldCard` (a warning notice, "Open in Zoho", no accept or keep buttons) instead of
+    reusing `ConflictCard`.
+- *Cost.* About six read-only Zoho fields and three to four validation rules (confirm in the sandbox what
+  function-based rules can do in this org's Zoho edition), one small staff component, and a re-check
+  hook. That is less staff support than holds that are found late.
+
+**B6. A numbered edition can be enlarged after it has been sold.**
+- *Finding.* Flow 2.2 treats "a higher `Total_Edition_Quantity`" as an ordinary later edit. Making a
+  limited edition larger after sales or certificates misrepresents the edition to earlier buyers, and the
+  certificate and `ED ##/TOTAL` wording LAX produces would change. Today numbered prints are created with
+  their numbers when the run is made, so a raise also creates prints the doc does not mention.
+- *Best practice.* An edition's size is fixed once it is published, and certainly once the first print is
+  sold. Make any change after publishing a hold. Let an Administrator change it only in LAX, with a
+  reason and an audit entry, and only before any certificate is issued.
+- *Cost.* One more hold rule and test. A product decision for the owner.
+
+**B7. Migration: freeze before apply, roll out to a subset first, and plan a rollback after the flip.**
+- *Finding.* In 4.3, apply (step 3) runs before the LAX edit freeze (step 4), so edits made in LAX
+  between the two drift with nothing to catch them. Rollback exists only "before step 7". After the
+  outbound mirror is retired and Zoho edits have been applied, there is no plan for returning to LAX as
+  master, or for what happens to edits made in Zoho after the flip. The flip covers every group at once,
+  although the integration already has a `canary` delivery mode (`ZohoDeliveryMode`,
+  `apps/worker/src/integrations/zoho/zoho-crm-config.ts:28`).
+- *Best practice.* Order the steps freeze → final dry run → apply → verify (dry run shows only `matched`)
+  → live. Go live first for a list of allowed groups, then for everyone. Keep the outbound group mirror in
+  `dry_run` as a shadow comparison for two to four weeks before deleting the code. Write down the reverse
+  path: a script that copies Zoho-owned print fields back into LAX and switches the flag back.
+- *Cost.* A step reorder, a group list for the inbound sync, and a small reverse script. A few days.
+
+### Recommended (not blocking)
+
+**R1. `Status` is a field with two writers. Plan to retire it as one.** The code marks `catalogueStatus`
+as Zoho-owned (`packages/artwork-register-contracts/src/field-ownership.ts:17`), but LAX writes it by
+compare-and-set (`decide-status-write.ts`). It works, but it is the one exception to rule 1, and
+`LAX_Listing` already carries the same facts. A later phase could have LAX stop writing `Status`, with Zoho
+reports reading `LAX_Listing` or a Zoho workflow deriving `Status` from it. *Cost:* changes to Zoho
+reports and views, and one fewer conflict type.
+
+**R2. Fixing identity inputs once a code is issued.**
+- `Collection_Code` is "fixed once the code is issued", but nothing in Zoho enforces that. The same goes
+  for the `Artist` lookup, which builds the `ART` segment and has no hold on change at all. Add a hold for
+  an artist or collection change after the code is issued, plus a Zoho validation rule that applies when
+  `Reference_Stock_Code` is not blank.
+- Specify what happens when the write-back of an issued code fails. The register row exists (unique
+  `zoho_product_id`, `packages/db/src/schema/artwork-register.ts:69`) but Zoho is still blank. The next
+  pass must retry the write-back and must not read the blank as a new intake.
+- Staff who need the code for a frame-back QR label wait for the round trip. Show "Waiting for LAX" (B5).
+
+**R3. Webhook reliability and latency.**
+- Zoho workflow webhooks are not reliably retried. With only the nightly 02:30 pass as a safety net, a
+  lost notice leaves LAX up to a day behind. Add an incremental reconcile every 10 to 15 minutes (COQL
+  `Modified_Time > watermark`). It costs few credits and keeps the nightly pass as the full sweep.
+- Make `modifiedTime` required in the print notice. Without it, two saves in the same minute are deduped
+  into one key (`packages/queues/src/zoho-artwork-notice.ts:24-30`), so the second edit can wait for the
+  next pass.
+- Rate-limit the new route and refuse a `modifiedTime` that is in the future. The QC route does both
+  (`apps/api/src/app.ts:209`, `zoho.md` line 489). `/webhooks/zoho/artworks` does neither today.
+- Use a separate secret for the new route (the doc already says so).
+- State how often each path runs and its expected latency.
+- Echo suppression is handled already (`ZOHO_CRM_UPSERT_TRIGGER` defaults to `[]`, `zoho.md:283`). Say
+  this explicitly for the new `Print_Products` writes.
+
+**R4. Zoho API limits.** The gateway already reads `X-API-CREDITS-REMAINING`
+(`zoho-crm-gateway.ts:338`) and spaces calls through one shared limiter. Add a credit floor: below a set
+threshold, live passes stop and only notices are handled. Size the first pass against COQL's maximum
+page size. Alert on hold counts, drift counts and reconcile lag (hold count, oldest hold, drift per
+night), not only on the Sync health page.
+
+**R5. `Item_Type` and Zoho layouts.** Zoho CRM layouts are chosen when a record is created (by the user,
+or by profile defaults). A picklist value does not switch them. Layout rules show and hide fields inside
+one layout. So "four layouts selected by `Item_Type`" either needs one layout with layout rules on
+`Item_Type`, or `Item_Type` derived from the layout and locked. Otherwise the two can disagree. Do not
+reuse `Medium` as "Materials" for objects: reports and the lot prefill would mix the two meanings. Add a
+`Materials` field. Keeping Bid items in `Products` is reasonable, because it reuses the sync, Status and
+images, but limit the new fields to Bid profiles. `Serial_Number` for watches is security-sensitive and
+should be hidden from general profiles, not only kept unpublished.
+
+**R6. Staff UX across systems.**
+- The shipped kit and apps use "From Zoho" as the source mark
+  (`apps/shop-admin/src/components/artworks/zoho-owned-details.tsx:18`; the kit's own doc comment,
+  `packages/staff-ui/src/display/sourced-field.tsx:6`) and "Edit in Zoho" as the button (five places).
+  "Open in Zoho" already appears once, in `sold-while-live.ts:77`. The design adds a third wording,
+  "Managed in Zoho". Pick one pair, for example "From Zoho" and "Open in Zoho", change every place in one
+  PR, and record it in `staff-design-standard.md`.
+- `ConflictCard`, `CatalogueChanges` and `ZohoMirrorBadge` live in `apps/shop-admin`, and `WhereItIsChip`
+  in `apps/web`. They are not in `packages/staff-ui`, so "existing staff-ui kit, no new visual design" is
+  not accurate. Holds on Bid lots (in `apps/web`) need these components moved into the kit, or copies.
+- Add a task-to-system map per role: what an intake specialist, a print manager, gallery staff and a Bid
+  specialist each do in Zoho, in Shop Admin and in LAX Admin. Staff now work across three surfaces, not
+  two.
+- Specify loading, empty and error states for "Open in Zoho" when the Zoho record URL is missing or the
+  user has no Zoho seat.
+
+**R7. Gallery print sale: reuse what exists.** `shop_sales_channel` has only `shop` and `art`
+(`shop-commerce.ts:38`). A `gallery` channel is a schema and reporting change that the PR plan does not
+list. Shop Admin already has a "Record a sale made outside the shop" dialog
+(`apps/shop-admin/src/components/sales/record-third-party-sale-dialog.client.tsx:26-29`). Extend that
+flow, or state why a second one is needed. Also cover the invoice, VAT, card-terminal reconciliation, and
+what happens when a gallery sale has no client.
+
+**R8. Base price and floor.** Keeping `Base_Price` in Zoho is fine if the owner wants pricing to sit with
+the catalogue. Prevent a price below the floor at entry, using `LAX_Price_Floor` written read-only to
+Zoho plus a validation rule (B5), rather than only by a hold. The floor is an artist agreement term, so
+show it only to profiles that may see it. If that is not acceptable, keep the base price in LAX. Either
+way, say who may change the price, and whether a change while a listing is live needs review in LAX.
+
+**R9. Security and permissions.**
+- The integration user should have a dedicated least-privilege profile, not Administrator.
+- Administrators can still edit `LAX_*` fields. Log those edits (drift is already counted) and say who is
+  told about them.
+- Tie a `Restricted_Material` clearance to the value it cleared, so that a later change in Zoho holds the
+  item again.
+- Confirm that the OAuth scopes needed for `Print_Products` read and update are added before PR 2, using
+  the existing scope-health check.
+
+**R10. Smaller gaps.**
+- `Edition_Ledgers.Total_Edition` copies the plan and can differ from `Total_Edition_Quantity` during a
+  hold. Label it "as applied by LAX", or drop it.
+- `Print_Sold` exists on both `Print_Products` and `Edition_Ledgers`. Say which one Zoho reports should
+  use.
+- The nightly run at 02:30 London time does not exist on the March clock-change night. The job's pattern
+  is `30 2 * * *` (`apps/worker/src/jobs/zoho-artwork-sync.job.ts:10`). Confirm the scheduler's behaviour
+  on that night.
+- PR 6 (naming conventions) is unrelated to the catalogue flip. Move it to its own design note so this
+  one stays reviewable.
+
+## Claims checked and confirmed
+
+- `decideStatusWrite` is a compare-and-set, as described.
+- `reconcileZohoChange` ignores stale and duplicate changes by `Modified_Time`.
+- `CATALOGUE_FIELDS` is correct.
+- "Accept Zoho's" is offered only for the stock code (`ZOHO_ACCEPTABLE_FIELDS`).
+- The webhook stores a thin, idempotent notice, and the worker re-reads the record.
+- The nightly pass runs at 02:30.
+- `issue()` takes a per-series advisory lock and has no production caller.
+- `printCodeForOriginal`, `issuePrintGroup`, `original_has_several_main_runs`, `print_group_not_a_product`,
+  `FULFILMENT_TRIGGER_KINDS` and the `zoho-catch-up-after-live` script all exist as cited.
+- `LAX_STANDARD_ALLOCATION` is 10/10/4.
+- `print_price_floor_pence` exists.
+- `SourcedField` has `source` and `emptyText` props.
+- `managed_in_zoho`, `ZOHO_PRINT_CATALOGUE_MODE`, `PRINT_CATALOGUE_MASTER` and
+  `superseded_by_zoho_master` do not exist yet; the doc correctly describes them as new.
