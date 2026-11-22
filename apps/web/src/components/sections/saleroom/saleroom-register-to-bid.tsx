@@ -4,6 +4,7 @@ import { useOverlayTone, useOverlayToneContext } from "@/components/ui/overlay-t
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { registerForSale } from "@/lib/data/http/sale-registration.client";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
 import { registerToBidAction } from "@/lib/sale/sale-primary-viewer-action";
 import {
   type AgentRegistrationErrors,
@@ -185,6 +186,8 @@ function AgentRegistrationForm({
     entityId: `register-entity-${saleId}`,
     bidLimit: `register-bid-limit-${saleId}`,
   };
+  const summary = registrationSummary(fieldErrors, fieldIds);
+  useErrorPageTitle(summary.length > 0);
   const selectedStatus = entityId ? statusByLe.get(entityId) : undefined;
 
   function clearFieldError(field: keyof AgentRegistrationErrors) {
@@ -246,7 +249,7 @@ function AgentRegistrationForm({
         For organisations bidding as agents on this sale. Private collectors can bid online after
         sign-in and identity verification — no separate registration.
       </p>
-      <ErrorSummary errors={registrationSummary(fieldErrors, fieldIds)} focusKey={failedSubmits} />
+      <ErrorSummary errors={summary} focusKey={failedSubmits} />
       <Field label="Buying as" id={fieldIds.entityId} error={fieldErrors.entityId}>
         <NativeSelect
           value={entityId}

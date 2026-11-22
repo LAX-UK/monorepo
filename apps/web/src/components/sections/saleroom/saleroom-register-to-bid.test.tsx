@@ -120,6 +120,7 @@ describe("SaleroomRegisterToBid agent form", () => {
   });
 
   it("shows a summary that takes focus and inline errors linked to each field", async () => {
+    document.title = "Spring sale";
     render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
     fireEvent.change(screen.getByLabelText(/Maximum hammer/), { target: { value: "lots" } });
     submit();
@@ -139,6 +140,7 @@ describe("SaleroomRegisterToBid agent form", () => {
     const limit = screen.getByLabelText(/Maximum hammer/);
     expect(limit).toHaveAttribute("aria-invalid", "true");
     expect(limit.getAttribute("aria-describedby")).toContain("register-bid-limit-sale-1-error");
+    expect(document.title).toBe("Error: Spring sale");
     expect(registerForSale).not.toHaveBeenCalled();
   });
 
