@@ -304,3 +304,61 @@ No DB tests were run. The PR has no persistence code, migrations or SQL, so it n
 Commands run after the fix: `node scripts/check-layers.mjs` ok; package tests
 (`vitest run --maxWorkers=2`) 22 files, 478 tests pass; `turbo run typecheck` 65 of 65; biome lint
 and tsc build pass; `pnpm lint:datetime` pass.
+
+## Final recheck (round 2)
+
+Verdict: SHIP
+
+Rechecked PR head `13e87525` (fix `74cd3dcd` plus a clean merge of `main` `f391b695`) against
+`origin/main` `aece38ae` on 2026-11-22. The PR branch was not changed. The PR diff against `main`
+is still four files: the audit doc, `buyer-default-rules.ts`, its tests and one export line.
+
+### R1 is fixed
+
+- `isIsoInstant` and `isCalendarDay` (`packages/accounting-domain/src/buyer-default-rules.ts:397-425`)
+  no longer use `Date`. The only remaining match for `Date` in the file is the comment at `:399`.
+- The calendar day is checked by arithmetic: month 1-12, day 1 to the month length, with the
+  Gregorian leap-year rule (`isLeapYear`). Times are checked for hour 0-23, minute and second 0-59;
+  offsets for hours up to 14 and minutes up to 59.
+- Tests cover `2028-02-29` and `2000-02-29` (accepted), `2026-02-29`, `2026-00-10`, `2026-04-31`,
+  `2026-13-45`, `2026-02-30` (refused), and out-of-range times and offsets (`T24:00`, `:60`,
+  `+15:00`, `-05:60`, an instant on `2026-02-29`).
+- `node scripts/check-layers.mjs` passes on the PR head: `check-layers: ok (no layering violations)`.
+
+### Earlier findings
+
+B1-B3 and N1-N7 stay fixed. Nothing in them changed after the first final recheck: the only
+change since `d100a6b4` is the date check above, and the merge of `main` touches no PR file.
+
+### Decided rules still hold
+
+- A sent invoice gets a credit note, never a void (`checkVoid` refuses `invoice_sent` first).
+- A payment after the credit note goes on one follow-up invoice for the same lot, keyed
+  `reinvoice:<credited invoice>`; overpayment against what is left is refused.
+- Bank refunds go only to the source account; an unknown Stripe sender is refused.
+- A direct bank refund needs a different second approver, and the cap is checked again at approval.
+- Integer pence throughout (`isPence`).
+- `accounting-domain` is pure again: no `Date`, randomness, I/O or locale.
+
+### New defects
+
+None blocking. Two small points, optional:
+
+- `buyer-default-rules.ts:404`: an offset such as `+14:59` is accepted, though real offsets stop at
+  `+14:00`. Harmless for a sanity check on server-stamped instants.
+- From the first final recheck: `planReinvoiceAfterCreditNote` still does not check
+  `followUp.totalPence === invoice.totalPence`. Acceptable, since the caller loads the follow-up by
+  `follows_invoice_id`.
+
+### Commands run (PR head)
+
+| Command | Result |
+| --- | --- |
+| `node scripts/check-layers.mjs` | pass |
+| `pnpm --filter @auction/accounting-domain exec vitest run --maxWorkers=2` | pass: 22 files, 478 tests |
+| `pnpm turbo run typecheck --filter=...@auction/accounting-domain` | pass: 65 of 65 |
+| `pnpm --filter @auction/accounting-domain lint` (biome) | pass |
+| `pnpm --filter @auction/accounting-domain build` (tsc) | pass |
+| `pnpm lint:datetime`, `pnpm lint:deps` | pass |
+
+No DB tests: the PR has no persistence code, migrations or SQL.
