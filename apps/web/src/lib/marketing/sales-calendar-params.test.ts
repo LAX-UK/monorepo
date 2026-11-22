@@ -6,6 +6,7 @@ import {
   calendarLocationLabel,
   calendarMonthLabel,
   calendarPriceRangeLabel,
+  calendarPriceSliderLabel,
   calendarSalesHref,
   countActiveCalendarFilters,
   hasExplicitCalendarTab,
@@ -157,5 +158,12 @@ describe("resolveRetiredCalendarTabHref", () => {
   it("leaves current tabs and a missing tab alone", () => {
     expect(resolveRetiredCalendarTabHref({ tab: "results" })).toBeNull();
     expect(resolveRetiredCalendarTabHref({})).toBeNull();
+  });
+});
+
+describe("calendarPriceSliderLabel", () => {
+  it("reads in whole pounds, symbol first, with a spaced en dash (CSW-102)", () => {
+    expect(calendarPriceSliderLabel(500, 5000)).toBe("£500 – £5,000");
+    expect(calendarPriceSliderLabel(0, 50_000)).toBe("£0 – £50,000");
   });
 });

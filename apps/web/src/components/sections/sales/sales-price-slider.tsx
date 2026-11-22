@@ -1,7 +1,10 @@
 "use client";
 
 import type { CalendarSalesUrlState } from "@/lib/marketing/sales-calendar-params";
-import { calendarSalesHrefFromState } from "@/lib/marketing/sales-calendar-params";
+import {
+  calendarPriceSliderLabel,
+  calendarSalesHrefFromState,
+} from "@/lib/marketing/sales-calendar-params";
 import { Slider } from "@auction/ui/components/slider";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
@@ -40,11 +43,9 @@ export function SalesPriceSlider({ state, min = DEFAULT_MIN, max = DEFAULT_MAX }
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <div className="flex items-center gap-2 font-body text-sm font-semibold text-nav-text dark:text-on-surface">
-        <span>{lo.toLocaleString("en-GB")}£</span>
-        <span className="font-medium">-</span>
-        <span>{hi.toLocaleString("en-GB")}£</span>
-      </div>
+      <p className="font-body text-sm font-semibold tabular-nums text-nav-text dark:text-on-surface">
+        {calendarPriceSliderLabel(lo, hi)}
+      </p>
       <Slider
         min={min}
         max={max}
