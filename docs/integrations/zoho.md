@@ -14,7 +14,9 @@ Campaigns newsletter sync uses `ZOHO_API_HOST`. CRM sync uses **`ZOHO_CRM_API_HO
 
 Register a server-side OAuth client at [Zoho API Console (EU)](https://api-console.zoho.eu).
 
-Scopes (sandbox integration user):
+Scopes (sandbox integration user). This is the one full list; the feature sections below name the scopes they add. Zoho only grants the scopes asked for when the refresh token is generated, so after adding any scope generate a **new refresh token** and replace `ZOHO_REFRESH_TOKEN`.
+
+CRM sync (leads, contacts, deals, erasure, org check):
 
 - `ZohoCRM.modules.leads.ALL`
 - `ZohoCRM.modules.contacts.ALL`
@@ -23,6 +25,23 @@ Scopes (sandbox integration user):
 - `ZohoCRM.coql.READ`
 - `ZohoCRM.settings.recycle_bin.DELETE`
 - `ZohoCRM.org.READ`
+
+Artworks from Zoho Products, including their pictures (`ZOHO_ARTWORK_SYNC_MODE`):
+
+- `ZohoCRM.modules.products.READ` (Products, the record image `Record_Image` and its `/photo` download)
+- `ZohoCRM.modules.attachments.READ` (a Product's attachments: the list and each file's download)
+- `ZohoCRM.modules.custom.READ` (Artists)
+
+Artwork state to Zoho Products (`ZOHO_ARTWORK_WRITEBACK_MODE`):
+
+- `ZohoCRM.modules.products.UPDATE`
+- `ZohoCRM.users.READ` (optional; see Status ownership)
+
+Campaigns suppression (`ZOHO_CAMPAIGNS_SUPPRESSION_SYNC_MODE`):
+
+- `ZohoCampaigns.contact.READ`
+
+A scope missing from the token makes Zoho answer `401` with `OAUTH_SCOPE_MISMATCH`. For the Product pictures the worker logs one warning `{ alert: "zoho_scope_missing", scope, refusal, caller }` naming the scope, lists it under `zoho.missingScopes` in `GET /health/ready` (the worker stays ready), sets the metric `auction_worker_zoho_missing_scope{scope}` to 1, and stops calling that endpoint for 15 minutes instead of retrying it for every Product. Until the scope is granted, every artwork in LAX Admin shows "Still missing: image". A call that works again clears all three.
 
 GitHub **test** / **production** environment secrets: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, and `ZOHO_REFRESH_TOKEN` (wired into Terraform as `TF_VAR_zoho_*`) — never in chat.
 
@@ -41,6 +60,8 @@ Set these **variables** (not secrets) on the monorepo test environment; Terrafor
 | `ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED` | empty | e.g. `Paid` |
 | `ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED` | empty | e.g. `Refunded` |
 | `ZOHO_CRM_DEAL_STAGE_SHOP_PAID` | empty | e.g. `Paid` |
+| `ZOHO_CRM_DEAL_REFUND_STATUS_FIELD` | API name of the Deals "Refund status" picklist (default `Refund_Status`). See [Deal refund fields](#deal-refund-fields) |
+| `ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD` | API name of the Deals "Refunded so far" currency field (default `Refunded_So_Far`). Both are checked at start-up: each must be a Zoho API name (letters, digits and `_`, starting with a letter; empty means the default) and the two must differ |
 | `ZOHO_CRM_LEAD_STATUS_NEW` | `New (Unassigned)` | Lead Status a new website lead starts with; must exist in the org's Lead Status picklist (the sandbox has `New`) |
 
 `SHOP_ZOHO_CATALOGUE_SYNC_ENABLED` is not in this table because no monorepo workflow passes it; see the list below.
@@ -107,9 +128,9 @@ Every event type the `zoho` consumer receives. Each one writes to Zoho only when
 | `bid.first_for_user` | Sets `Eligibility_LAX_Bid` on the person. |
 | `bid.lot_won` | Creates the lot's Deal at `ZOHO_CRM_DEAL_STAGE_LOT_WON`, or holds it until the buyer has a Contact. |
 | `payment.captured` | Moves the lot's Deal (or held deal) to `ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED`; a buyer with no Contact gets the paying-buyer steps below. |
-| `payment.refunded` | Moves the lot's Deal to `ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED`. A held deal is skipped (`deal_held_until_contact`). |
+| `payment.refunded` | Judged on the payment's refund state when the event is handled: the worker reads the payment's total and the sum of its `payment_refund` rows (integer pence; a refund later reported failed is taken back by its negative `refund_reversal` row). **Full refund** (refunded so far at least the payment total): moves the lot's Deal to `ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED`. **Partial refund**: adds one Note, "Lot partly refunded (refund event <event id>)", with the total refunded so far and the payment total; the stage and `Amount` are left alone (`note` row keyed `payment-refund:<event id>`). Either way the [Deal refund fields](#deal-refund-fields) are brought up to date. A payment no longer found is skipped (`payment_refund_missing`); a held deal is skipped (`deal_held_until_contact`). |
 | `shop.order.paid` | Creates the order's Deal at `ZOHO_CRM_DEAL_STAGE_SHOP_PAID`, or holds it with the paying-buyer steps below; sends order financials when `SHOP_ZOHO_FINANCIALS_ENABLED`. The stage is sent only when the Deal is created: a redelivery updates the other fields, so it never moves a refunded Deal back to paid (the same holds for `bid.lot_won`). |
-| `shop.refund.completed` | A succeeded Shop refund is judged on the order's refund state when the event is handled (the event carries ids only; the worker reads the refund and the order's succeeded refunds, in pence). **Full refund** (succeeded refunds, this one included, at least the order total): moves the order's Deal to `ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED`, as `payment.refunded` does for a lot. **Partial refund**: adds one Note to the Deal, "Shop order partly refunded (refund <first 8 characters of the refund id>)", with this refund's amount and the total refunded so far; the stage and `Amount` are left alone. The note is recorded like a fulfilment note (`note` row keyed `shop-refund:<refund id>`). A failed refund is skipped (`refund_not_succeeded`); a refund no longer in the Shop is skipped (`shop_refund_missing`); a held deal is skipped (`deal_held_until_contact`). While the order has no deal link and the `zoho` delivery of its `shop.order.paid` is still pending, processing or retryable, the refund waits (`deal_link_missing`, retried every minute without using up delivery attempts, so it is not dead-lettered while the paid delivery is still retryable, e.g. through a long Zoho outage), so the deal is moved once it exists. Such a wait uses up no attempts for at most 24 hours from the delivery's creation; after that each retry counts again and the delivery dead-letters (replayable) after the usual 12 attempts. Otherwise (the paid event was skipped: dry run, not allowlisted, stage not set, deletion requested, or paid before go-live) the refund is skipped `deal_link_missing`, and `replay:crm-skipped` sends it again with the paid event: while the replayed paid delivery is still to run, the refund waits for it. **Known gap:** a refund on a deal still held for a Contact is skipped and not applied when the deal is later released, so that deal is created at the paid stage (same as Bid). |
+| `shop.refund.completed` | A succeeded Shop refund is judged on the order's refund state when the event is handled (the event carries ids only; the worker reads the refund and the order's succeeded refunds, in pence). **Full refund** (succeeded refunds, this one included, at least the order total): moves the order's Deal to `ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED`, as `payment.refunded` does for a lot. **Partial refund**: adds one Note to the Deal, "Shop order partly refunded (refund <first 8 characters of the refund id>)", with this refund's amount and the total refunded so far; the stage and `Amount` are left alone. The note is recorded like a fulfilment note (`note` row keyed `shop-refund:<refund id>`). A failed refund is skipped (`refund_not_succeeded`); a refund no longer in the Shop is skipped (`shop_refund_missing`); a held deal is skipped (`deal_held_until_contact`). While the order has no deal link and the `zoho` delivery of its `shop.order.paid` is still pending, processing or retryable, the refund waits (`deal_link_missing`, retried every minute without using up delivery attempts, so it is not dead-lettered while the paid delivery is still retryable, e.g. through a long Zoho outage), so the deal is moved once it exists. Such a wait uses up no attempts for at most 24 hours from the delivery's creation; after that each retry counts again and the delivery dead-letters (replayable) after the usual 12 attempts. Otherwise (the paid event was skipped: dry run, not allowlisted, stage not set, deletion requested, or paid before go-live) the refund is skipped `deal_link_missing`, and `replay:crm-skipped` sends it again with the paid event: while the replayed paid delivery is still to run, the refund waits for it. Either way the [Deal refund fields](#deal-refund-fields) are brought up to date. **Known gap:** a refund on a deal still held for a Contact is skipped and not applied when the deal is later released, so that deal is created at the paid stage (same as Bid). |
 | `shop.fulfilment.status_changed` | At a milestone, adds one Note to the order's Deal: `in_transit` → "Shop order dispatched", `delivered` → "Shop order delivered", `collected` → "Shop order collected". The note carries the milestone only. Other statuses are skipped (`fulfilment_status_not_milestone`); a held deal is skipped (`deal_held_until_contact`). The note is recorded in `crm_record_link` (`note` row keyed `fulfilment:<fulfilment id>:<status>`), so a redelivery never adds it twice, and it is deleted with the person's other platform notes on erasure. The row is claimed as pending (`__note_pending__`, with the deal and the note's title) before the note is sent, by an insert that does nothing when the row exists, so two deliveries never both send it; it is made real once Zoho answers. Only a definite refusal (Zoho answered with a 4xx other than 408, refused the record, or the request was never sent) sets it back, so the retry sends again. Any other failure (timeout, 5xx, dropped connection, or the ledger write after the send) leaves it pending: the next attempt looks the note up on the Deal by its title and records the one it finds; if there is none, it waits (`deal_note_in_flight`, retried every minute without using up delivery attempts, at most 24 hours from the delivery's creation, as for `deal_link_missing`) until the claim is 10 minutes old, then claims it again and sends. On erasure a pending note is looked up the same way and deleted with the person's other platform notes. Added once, never twice |
 | `shop.artwork.created` | Upserts a Zoho Product, only with `SHOP_ZOHO_CATALOGUE_SYNC_ENABLED`. |
 | `shop.artwork.interest_registered` | A signed-in enquiry about a Shop original creates or updates a Lead (`LAX Shop enquiry`); `notify_me` interest is skipped. |
@@ -120,6 +141,30 @@ Every event type the `zoho` consumer receives. Each one writes to Zoho only when
 | `shop.refund.reversed` | Not routed to the CRM consumer yet: after a Stripe refund reversal the deal stays at the refunded stage. |
 
 Deal events (lot won, payments, Shop order, refunds, fulfilment notes) require an existing person link — run `backfill:crm-users` for shop-only buyers before enabling them. The Shop fulfilment mirror (`zoho_fulfilment`, `ZOHO_FULFILMENT_MIRROR_MODE`) also hears `shop.fulfilment.status_changed`; it writes the Dispatch/Framing modules, not the Deal, and is unaffected by this allowlist.
+
+### Deal refund fields
+
+Every `payment.refunded` (Bid lot Deal) and succeeded `shop.refund.completed` (Shop order Deal) also writes two fields on the Deal, after its stage change or note. The Deal's stage still moves only on a full refund; these fields show partial refunds at a glance.
+
+**Before enabling the refund events, an admin adds the two fields** in the sandbox first (Setup → Customization → Modules and Fields → Deals → Edit layout), then in production with the owner's go. The worker does not create them and nothing here calls Zoho to check them; a missing field makes Zoho refuse the write and the delivery fails with the field's name.
+
+| Module | Field label | Type | Picklist values (exactly, in this order) | API name (default) | Set by |
+|--------|-------------|------|-------------------------------------------|--------------------|--------|
+| `Deals` | Refund status | Pick List, default `None`, read-only except for the integration user | `None`, `Partly refunded`, `Fully refunded` | `Refund_Status` | `ZOHO_CRM_DEAL_REFUND_STATUS_FIELD` |
+| `Deals` | Refunded so far | Currency (GBP, the org's home currency; 2 decimal places), read-only except for the integration user | — | `Refunded_So_Far` | `ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD` |
+
+Zoho derives the API name from the label (`Refund_Status`, `Refunded_So_Far`); if it gives another, set the variable to the API name Zoho shows. The picklist values must match exactly: Zoho refuses a value its picklist does not have.
+
+What is written:
+
+- **Refunded so far** is the cumulative total LAX holds when the event is handled (Shop: the order's succeeded refunds; Bid: the payment's `payment_refund` rows), never the one refund's amount. It is kept in integer pence and turned into pounds only in the Zoho request (`1250` → `12.5`).
+- **Refund status** follows from it: `None` at 0, `Partly refunded` below the order or payment total, `Fully refunded` at or above it.
+- **Idempotent.** A redelivery of the same event writes the same values again; the partial refund note is still added once.
+- **Order-safe.** The ledger keeps the event that last wrote the fields (`crm_record_link`, entity `deal_refund_state`, keyed by the deal's entity id; module `__refund_state__`, no Zoho record). An older event handled after a newer one (a retry) writes nothing (`refund_state_superseded`; its stage change or note still applies), so it never lowers Refunded so far. The write is made under a claim on that row (module `__refund_state_pending__` while in flight): a second delivery for the same deal waits (`deal_refund_state_in_flight`, retried every minute without using up attempts) until the first records its write, or takes the claim over after 10 minutes. A refused or failed write lets the claim go, so the retry writes again.
+- **Reversal.** A Bid refund later reported failed is taken back in LAX by a negative `refund_reversal` row; `payment.refund_reversed` and `shop.refund.reversed` are not routed to the CRM. The next refund event for that deal writes the lower total LAX then holds (down to `None` at 0). As before, the worker never moves a Deal back out of the refunded stage.
+- **Erasure and deletion.** Writes are skipped for a buyer who asked for deletion or was erased, and for a deal link that is erased, as for the stage. `user.identity_deleted` deletes the Deals as before and marks the deal's `deal_refund_state` rows erased, so no later event writes to them.
+- **Held deals** (no Contact yet) are skipped (`deal_held_until_contact`), as for the stage.
+- **Modes and allowlist.** Nothing new is allowlisted: the fields are written only by `payment.refunded` and `shop.refund.completed`, and only when that type is in `ZOHO_CRM_ENABLED_EVENT_TYPES` and the mode is `canary` or `live`. In `dry_run` the event is logged and skipped before the CRM sync runs, so nothing is written to Zoho or the ledger.
 
 **Enable order (test/canary):** turn on `user.registered` and run `backfill:crm-users` before any patch-only types (`user.email_verified`, `user.profile_updated`, `bid.first_for_user`) or deal/payment events. Patch handlers retry then dead-letter when the subject has no CRM link yet.
 
@@ -174,7 +219,7 @@ Changes arrive two ways and are processed identically:
 | `ZOHO_ARTWORK_SYNC_MODE` | worker | `off` (default) \| `dry_run` \| `live`. `off` consumes notices and does nothing; `dry_run` records what would happen and changes nothing in the register; `live` creates and updates register records. Not `off` requires the three OAuth values and `WEBHOOK_EVENTS_PROCESS=true`. |
 | `ZOHO_ARTWORK_WEBHOOK_SECRET` | api | Shared secret, 32+ characters. Unset, the route answers `503` and stores nothing. |
 
-**OAuth scopes** the refresh token needs on top of the list above: `ZohoCRM.modules.products.READ`, `ZohoCRM.modules.custom.READ` (Artists) and `ZohoCRM.coql.READ`. Generate a new refresh token after adding scopes.
+**OAuth scopes** the refresh token needs on top of the CRM sync list above: `ZohoCRM.modules.products.READ` (Products and the record image), `ZohoCRM.modules.attachments.READ` (picture attachments), `ZohoCRM.modules.custom.READ` (Artists) and `ZohoCRM.coql.READ`. Generate a new refresh token after adding scopes. Without `ZohoCRM.modules.attachments.READ` no picture is copied and every artwork shows "Still missing: image"; the worker reports the missing scope (see OAuth). The scope each picture endpoint needs is kept in `ZOHO_PRODUCT_IMAGE_SCOPES` (`crm-product-image-gateway.ts`).
 
 **Outcomes.** Each Product in a pass gets one row in `zoho_artwork_sync_outcome` (`run_id`, e.g. `nightly:dry_run:2026-11-03` or `notice:<event key>`): `create`, `update`, `conflict`, `unchanged`, `stale` or `skipped` with a reason (`demo_artist`, `missing_title`, `missing_stock_code`, `invalid_stock_code`, `missing_artist`, `missing_artist_code`, `duplicate_stock_code`, `not_found_in_zoho`, `invalid_modified_time`), plus gaps worth attention (`missing_price`, `missing_medium`, `missing_dimensions`, `artist_code_differs_from_stock_code`) and, for updates, each field's old and new value. Artists whose name starts `DEMO - ` are skipped. New records are created `held`; nothing is listed anywhere automatically.
 

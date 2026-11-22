@@ -2,7 +2,6 @@
 
 import { ArtworkPicker, PartyPicker } from "@/components/pickers/record-pickers.client";
 import { checkResolver, summaryOf } from "@/components/sales/sales-form";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { createOriginalSale } from "@/server/application/admin-sales-actions.server";
 import type { LookupOption } from "@/server/domain/lookup-options.vm";
@@ -12,6 +11,7 @@ import {
   Field,
   FormErrorSummary,
   MoneyInput,
+  StaffFormDialog,
   formatStaffMoney,
 } from "@auction/staff-ui";
 import { useId, useRef, useState } from "react";

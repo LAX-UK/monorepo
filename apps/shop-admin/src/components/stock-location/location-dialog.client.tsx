@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useLocationWrite } from "@/components/stock-location/use-location-write.client";
 import {
   addStockLocation,
@@ -17,7 +16,7 @@ import {
   locationFormValues,
 } from "@/server/domain/stock-location.vm";
 import type { AdminStockLocation } from "@auction/shop-contracts";
-import { Field, FormErrorSummary, TextInput } from "@auction/staff-ui";
+import { Field, FormErrorSummary, StaffFormDialog, TextInput } from "@auction/staff-ui";
 import { useId, useState } from "react";
 
 const FIELDS: readonly LocationFormField[] = ["name", "note"];
