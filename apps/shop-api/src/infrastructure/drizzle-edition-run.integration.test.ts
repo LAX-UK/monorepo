@@ -255,6 +255,25 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       return artworkId;
     }
 
+    it("stores an open run's ratio and the percent the release before 0409 reads", async () => {
+      const artworkId = await importArtwork();
+      await createRun(artworkId, { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } });
+      const [row] = await db
+        .select({
+          pct: shopArtwork.openDefaultArtistPct,
+          buyer: shopArtwork.openRatioBuyer,
+          artist: shopArtwork.openRatioArtist,
+          lax: shopArtwork.openRatioLax,
+        })
+        .from(shopArtwork)
+        .where(eq(shopArtwork.id, artworkId));
+      expect(row).toEqual({ pct: 42, buyer: 10, artist: 10, lax: 4 });
+      expect((await createDrizzleEditionRunRepository(db).getRun(artworkId))?.spec).toEqual({
+        type: "open",
+        ratio: { buyer: 10, artist: 10, lax: 4 },
+      });
+    });
+
     it("adds unnumbered prints in batches, split between the artist and LAX", async () => {
       const runs = createDrizzleEditionRunRepository(db);
       const artworkId = await openArtwork();
