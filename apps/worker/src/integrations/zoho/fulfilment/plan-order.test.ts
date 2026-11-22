@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { framing, printLine } from "./order-facts.fixture.js";
 import {
+  checkboxValue,
   dispatchStatusOf,
   editionAssigned,
   frameCodeOf,
   framingSpec,
   framingStatusOf,
+  groupSold,
   holdsUnrankedStatus,
   ledgerCounts,
   paperCodeOf,
   parcelPrints,
   planWrite,
   printSkuOf,
+  readCheckboxes,
   sizeCodeOf,
   wantedPrintSku,
 } from "./plan-order.js";
@@ -131,6 +134,40 @@ describe("parcelPrints", () => {
       ]),
     ).toBe("S-1 ED 07/25; S-2");
     expect(parcelPrints([])).toBeNull();
+  });
+});
+
+describe("groupSold", () => {
+  it("ticks the group's Print_Sold checkbox only while any of the run is sold", () => {
+    expect(groupSold({ collector: 0, artist: 0, lax: 0 })).toEqual({ Print_Sold: false });
+    expect(groupSold({ collector: 0, artist: 1, lax: 0 })).toEqual({ Print_Sold: true });
+    expect(groupSold({ collector: 3, artist: 1, lax: 2 })).toEqual({ Print_Sold: true });
+  });
+});
+
+describe("checkboxValue", () => {
+  it("reads a ticked box as true and anything else, null included, as false", () => {
+    expect(checkboxValue(true)).toBe(true);
+    expect(checkboxValue("true")).toBe(true);
+    expect(checkboxValue(" TRUE ")).toBe(true);
+    expect(checkboxValue(false)).toBe(false);
+    expect(checkboxValue("false")).toBe(false);
+    expect(checkboxValue(null)).toBe(false);
+    expect(checkboxValue(undefined)).toBe(false);
+  });
+});
+
+describe("readCheckboxes", () => {
+  it("reads the named checkboxes as booleans and leaves the other fields as read", () => {
+    expect(
+      readCheckboxes({ id: "pp-1", fields: { Print_Sold: null, Other: 4 } }, ["Print_Sold"]),
+    ).toEqual({ id: "pp-1", fields: { Print_Sold: false, Other: 4 } });
+  });
+
+  it("lets planWrite see a null box and LAX's false as the same", () => {
+    const read = readCheckboxes({ id: "pp-1", fields: { Print_Sold: null } }, ["Print_Sold"]);
+    expect(planWrite({ Print_Sold: false }, read)).toBeNull();
+    expect(planWrite({ Print_Sold: true }, read)).toEqual({ Print_Sold: true });
   });
 });
 

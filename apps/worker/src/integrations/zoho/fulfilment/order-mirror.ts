@@ -18,12 +18,13 @@ import {
   framingJobRef,
   framingSpec,
   framingStatusOf,
+  groupSold,
   holdsUnrankedStatus,
   ledgerCounts,
   parcelPrints,
   planWrite,
   printSkuOf,
-  printsSold,
+  readCheckboxes,
   wantedPrintSku,
 } from "./plan-order.js";
 import { ledgerMirrorKey } from "./plan-print-group.js";
@@ -80,6 +81,8 @@ const LEDGER_COLUMNS = [
 type PrintOutcome = { problem: string | null; skuId: string | null; linkPending: boolean };
 
 const GROUP_COLUMNS = ["Print_Sold"] as const;
+/** Print_Products columns Zoho holds as checkboxes, read back and compared as booleans. */
+const GROUP_CHECKBOXES = ["Print_Sold"] as const;
 
 /** Zoho does not hold a record the order's records hang from yet; a later try may find it. */
 function notYetInZoho(what: string): CrmGatewayError {
@@ -93,9 +96,10 @@ function notYetInZoho(what: string): CrmGatewayError {
 
 /**
  * Mirrors one order's print fulfilment to Zoho CRM, one way: each print's Print_SKUs record (one
- * per SKU, shared by every order of it), the group's sold counts, a Framing_Jobs record per
- * frame sold, and the order's Dispatch_Fulfilments record with the prints in the parcel. Staff do the work in LAX Admin; this
- * only keeps Zoho complete for reporting.
+ * per SKU, shared by every order of it), the group's sold counts on its ledger and whether any
+ * sold on its Print_Products record, a Framing_Jobs record per frame sold, and the order's
+ * Dispatch_Fulfilments record with the prints in the parcel. Staff do the work in LAX Admin;
+ * this only keeps Zoho complete for reporting.
  *
  * Every event for the order runs the same pass over LAX and Zoho as they are now and writes only
  * what differs, so an event that arrives twice, late or out of order writes nothing stale; a status
@@ -295,7 +299,7 @@ class OrderPass {
     );
   }
 
-  /** The run's sold counts on the group's ledger, and the total sold on the ledger and group. */
+  /** The run's sold counts and total on the group's ledger, and on the group whether any sold. */
   private async mirrorLedger(code: string, printsArtworkId: string): Promise<void> {
     const ledger = await this.deps.zoho.find(
       "Edition_Ledgers",
@@ -313,12 +317,7 @@ class OrderPass {
     await this.apply("Edition_Ledgers", ledger, ledgerCounts(sales), "LAX_Mirror_Key");
     const group = await this.groupOf(code);
     if (group) {
-      await this.apply(
-        "Print_Products",
-        group,
-        { Print_Sold: printsSold(sales) },
-        "Print_Group_ID",
-      );
+      await this.apply("Print_Products", group, groupSold(sales), "Print_Group_ID");
     }
   }
 
@@ -330,7 +329,7 @@ class OrderPass {
         .find("Print_Products", "Print_Group_ID", code, GROUP_COLUMNS)
         .then((found) => {
           if (!found && this.deps.mode === "live") throw notYetInZoho("print_group");
-          return found;
+          return found && readCheckboxes(found, GROUP_CHECKBOXES);
         });
       this.groups.set(code, group);
     }
