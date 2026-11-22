@@ -1,0 +1,48 @@
+Verdict: FIX FIRST
+
+# Review: #1600, sign-up onboarding shows an error summary and linked inline errors
+
+Plan: 6.2 PR 2 (CSW-6, CSW-19). The form has five fields, so it needs a summary and linked inline errors.
+
+## What it does
+
+- `account-onboarding-form.tsx:95-100`:
+  - `noValidate` and client density are set.
+  - The lax `ErrorSummary` takes focus on each failed submit (`focusKey={submitCount}`).
+  - The "Error: " page title is set.
+  - The first and last names use lax `Field`/`TextInput`.
+  - The generic "Please check the form" banner is gone.
+- Browser check (light and dark, 1280px and 375px):
+  - Focus moves to the summary.
+  - Each summary link points to an existing control.
+  - The names and the terms checkbox have `aria-invalid="true"` and `aria-describedby` pointing at their own error.
+  - Only the summary is announced.
+- `checkbox-field.tsx:44-58` (CSW-19): the terms checkbox is wired to the lax `FieldError` through `aria-invalid` and `aria-describedby`. The only user of `RHFCheckboxField` is this form.
+- Dropping the second `safeParse` is safe: RHF passes the resolver's parsed values to `handleSubmit`, and names are trimmed again before sending.
+
+## Findings
+
+1. **Blocking: the phone field's inline error is not linked, and is still its own alert.**
+   - Where: `PhoneNumberField` (`apps/web/src/components/forms/phone-number-field.tsx:180`) renders its error as `<p role="alert">` with no id. `aria-describedby` on the number input only lists the hint.
+   - What happens: enter "12" as the phone number and submit. The browser shows `#onboarding-phone` with `aria-invalid="true"` and `aria-describedby=null`, and two live regions: the summary, and "Enter a valid phone number for United Kingdom" again.
+   - Why it matters: this is the form rule's "aria-describedby" requirement, and the exact CSW-6 symptom ("each error is announced as its own alert") for the phone field. The phone field is one of the four fields CSW-6 names.
+   - Fix: give the error `id={`${numberId}-error`}` and add it to `describedBy` when shown. Drop `role="alert"` when the field sits under a summary, for example with an `announce` prop that defaults to the current behaviour for other callers. Add a test with an invalid phone number.
+
+2. Minor: `account-onboarding-errors.ts:12` hard-codes `"onboarding-persona-individual"`. The ids are built from `SIGN_UP_PERSONA_OPTIONS` in the form (`account-onboarding-form.tsx:34-37`), so reordering the options would break the summary link silently. Derive the id from the first option.
+
+3. Minor: `RadioCardGroup`'s error (`packages/ui/src/components/ui/radio-card-group.tsx:114`) is also `role="alert"`. The persona defaults to "individual", so this cannot fire today. Note it for 6.2 PR 8.
+
+4. Nit (SOLID/DRY): `accountOnboardingFieldErrors` and `accountOnboardingSummaryItems` repeat `summaryItems` and `useFormErrorSummary` from `lib/forms/use-form-error-summary.ts`, only to read the nested `phone.number` error. Consider letting `summaryItems` take a path, so one helper serves every form.
+
+## Tests
+
+The component tests cover `novalidate`, summary focus, links, the title, `aria-invalid` and `aria-describedby` on the names and terms, one alert, and the submit payload. The phone case above is missing. `account-onboarding-errors.test.ts` is at the right unit layer.
+
+## Checks run
+
+Run on all twelve PRs merged together on `origin/main` (5af55edf). The twelve PRs touch no file in common and merge cleanly in any order.
+
+- `apps/web`: `tsc --noEmit` passes, `pnpm lint` passes (includes the new colour-utility check), `vitest run --maxWorkers=2`: 1579 files, 10,548 tests pass (10 skipped), `next build`: passes (`/manifest.webmanifest` and `/collection/export/unavailable` are in the route table).
+- Repo lints `lint:legal-names`, `lint:brand-name`, `lint:client-copy`, `lint:web-guardrails`, `lint:datetime`, `lint:test-mocks`, `lint:deps` and `biome check` all pass.
+- This PR's own changed tests also pass on its own branch, without the other PRs.
+- Browser check: a throwaway review route (not committed) renders the changed components in Bid's real stylesheet. Screenshots were taken with Playwright at 1280px and 375px, in light and dark, before and after submit. No horizontal scroll at 375px.
