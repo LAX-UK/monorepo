@@ -114,3 +114,14 @@ None blocking. Two small points:
 | `git merge-tree --write-tree origin/main pr1584` | clean |
 | Merged tree (PR + `main`): shop-admin `tsc --noEmit`, `vitest run --maxWorkers=2 src/app` | pass: 10 files, 80 tests |
 | Merged tree: `turbo run build --filter=@auction/shop-admin` (`next build`) | pass, with the one warning above (`main` alone: no warning) |
+
+## Fixes after final recheck
+
+Fix commits on `fix/shop-admin-root-error`: `8a0e3ad0` (fix), `df16c02a` (merge of `origin/main`).
+
+- **CI static-checks failed: `scripts/check-ui-guardrails.mjs` "app/global-error.tsx: raw <button>"** → `8a0e3ad0`. `app/global-error.tsx` now follows the Bid web pattern (`apps/web` `global-error.tsx` + `components/app/global-error-shell.tsx`): it imports the app's `globals.css` and the Montserrat/Outfit fonts, sets `staffThemeHtmlAttributes("system")`, and renders the new `components/root-error/global-error-shell.client.tsx`. The shell draws the kit `ErrorState` with `Button` from `@auction/ui/components/button` (`default` and `outline`, 36px), so there are no raw controls and no inline `<style>` block. "Try again" still calls `window.location.reload()`; "Sign in again" still keeps the path and query via `useRootErrorRecovery`. The PR body now records this as following the Bid web pattern for consistency instead of the plan's fully inline styles.
+- Test `root-error-pages.test.tsx`: the inline-CSS test is replaced by one that checks the global page uses the kit Button; `./fonts` and `./globals.css` are mocked (next/font only runs under the Next compiler). The reload and refresh-then-reset tests are unchanged and pass.
+- Checked on a production build (`next start`) with a temporary, uncommitted throw in `app/layout.tsx`: the global page renders the card in light, dark (device setting) and 375px, no horizontal overflow, and "Try again" issues a new document request. Screenshots not committed.
+- Not changed: the benign Sentry "Critical dependency" build warning, and `app/(staff)/error.tsx` (out of scope).
+
+Checks after merging `origin/main`: `node scripts/check-ui-guardrails.mjs` ok; shop-admin `vitest run --maxWorkers=2` 182 files / 1983 tests pass (before merge; `src/app` 10 files / 80 tests after merge); `biome check .` clean; `tsc --noEmit` clean; `next build` passes.
