@@ -206,3 +206,67 @@ The PR is docs only, so there are no tests, tsc or build to run for it.
   Nothing else changed. Commit `759bd153` (then `origin/main` merged in: `a70be54c`).
 
 The non-blocking D5 table row was left as is (out of scope for this round).
+
+## Final recheck (round 2)
+
+Verdict: SHIP
+
+Rechecked PR head `a70be54c` (fix `759bd153` plus a clean merge of `main` `f391b695`) against
+`origin/main` `aece38ae` on 2026-11-22. The PR branch was not changed. The PR diff against `main` is
+still the one file `docs/design/books-go-live-and-xero-removal.md`. Line refs `plan:N` are to that
+file at the PR head.
+
+### R1 is fixed (strict option, no parked option)
+
+- Section 5 is titled "all must pass before any Xero removal PR merges" (`plan:527`), and its three
+  lines now require booking in Books, with no "or parked" alternative:
+  - seller payout: "bill and bill payment booked in Books (C3 answered in PR 16)" (`plan:564`);
+  - outside-UK delivery: "delivery invoice booked in Books (C5 answered in PR 16)" (`plan:572`);
+  - artist payout: "vendor contact, bill, bill payment booked in Books (C4 answered in PR 16)" (`plan:575`).
+- PR 17, the first Xero removal, now needs "15, 16 for C3, C4 and C5, X0 done on test" (`plan:630`).
+- The order notes (`plan:638-639`) say the C3, C4 and C5 answers must land before PR 17, and that
+  PRs 17-20 do not merge before them.
+- PR 21 runs "After 20, with no kind parked", and its acceptance requires that no document of any
+  kind is parked on test (`plan:634`).
+- 4.12 (`plan:510`) and X0 still require the section 5 proof first, which now means those three
+  kinds are booked.
+- `grep -i park` on the file finds no remaining "or parked" path for these kinds before the removal.
+
+### Earlier findings
+
+Findings 1-6 and the non-blocking items stay fixed. Only the seven lines above changed since
+`100d312d`; the merge of `main` touches no PR file.
+
+### Decided rules still hold
+
+- Test posts Bid and Shop/Art into Bid Books org `20121345788` only (D4, PR 11, PR 13).
+- The Art org `20111816759` is hard-refused by id outside production `live` (D6, PR 10).
+- TEST prefix and `Test data` tag on every test record (D7, PR 12).
+- The Bid org is wiped and verified empty before launch (PR 21).
+- No production change: the programme is test only, `release` is held from PR 17, and production is
+  in section 7.
+- Xero leaves test only after every money event, including seller payout, artist payout and
+  outside-UK delivery, is booked in Books: **holds now.**
+
+### Remaining points (non-blocking)
+
+- `plan:629-633`: PR 15's "Needs" column lists only B5 and B6. Its acceptance ("every box in
+  section 5 above Before launch ticked") now needs the C3, C4 and C5 answers too, so add "16 for C3,
+  C4 and C5" there to match PR 17.
+- `plan:41`, `plan:67`: Bid courier delivery (`DELIVERY_BOOKING`, park `vat_on_delivery`) is part of
+  C5 but has no section 5 line of its own. A Bid line "courier delivery invoice booked in Books (C5)"
+  would make the proof cover it explicitly.
+- `plan:238-239`: "C3 to C6 can follow while their documents stay parked" is about the production
+  go-live, but reads against the new strict rule. One clause such as "(production only; on test
+  C3-C5 must be booked before PR 17)" would remove the doubt.
+- `plan:26-28`: the D5 row is still outside the decision table (from the first final recheck).
+
+### Commands run (PR head)
+
+The PR is docs only, so there are no tests, tsc or build for it.
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint:brand-name` | pass |
+| `pnpm lint:legal-names` | pass |
+| `pnpm lint:datetime` | pass |
