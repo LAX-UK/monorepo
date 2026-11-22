@@ -152,3 +152,62 @@ so that no caller can skip it.
 - Probe tests for B1, B2 and N1: a temporary file, removed afterwards and not committed.
 - DB suites were not run. The PR touches no persistence code, migrations or SQL, and
   `@auction/accounting-domain` has no DB tests, so no throwaway Postgres was needed.
+
+## Fixes after review
+
+All fixes are in commit `d100a6b4` on `feat/buyer-default-refund-rules`. Package tests pass with
+`--maxWorkers=2`: 22 files, 463 tests. `pnpm turbo run typecheck --filter=...@auction/accounting-domain`
+passes 65 of 65.
+
+### Blocking
+
+- **B1: a second payment no longer plans a second invoice.** `planReinvoiceAfterCreditNote` now
+  takes a third input, `followUp: FollowUpInvoice | null`. That is the one invoice already raised
+  for the credited invoice, with its total, what has been paid and the ids of the payments
+  applied to it.
+  - The key is now `reinvoice:<credited invoice>` alone.
+  - The plan is one of three: `raise_new_invoice` (no follow-up yet), `apply_to_follow_up` (with
+    `remainingPence`), or `already_applied` (a retry of a payment already applied).
+  - A payment above what is left on the follow-up invoice is refused as `overpaid`.
+  - New test: credited 10000p, p1 = 6000p raises the invoice, p2 = 6000p is refused as
+    `overpaid`, p2 = 4000p is applied with 0 left, and p3 on a paid-up invoice is refused.
+  - Doc rule 2 guard text and PR plan step 2 are updated: lock the credited invoice and the lot,
+    load the follow-up, at most one follow-up per credited invoice through a unique
+    `follows_invoice_id`.
+- **B2: the cap is now checked again at approval.** The signature is now
+  `approveDirectBankRefund(refund, { approverId, at, refundablePence })`. `refundablePence` is read
+  at approval time, net of every other approved or recorded refund, and the guard refuses
+  `exceeds_refundable`.
+  - `recordDirectBankRefundInBooks` deliberately does not check the cap again: by then the money
+    has left the bank, and the JSDoc says so.
+  - New tests: two requests of 10000p against a 10000p credit note, where the second approval
+    (with 0 refundable) is refused; and an approval just above what is refundable.
+  - PR plan step 4 now names the server-side enforcement: `SELECT … FOR UPDATE` on the credit
+    note row with the sum of other approved and recorded refunds, plus a deferred constraint
+    trigger on the total.
+- **B3: the two missing Stripe refund call sites are added.** Both rows are now in the 3a table:
+  `payment-blocked-capture-ops.ts:154` and `payment-group-delivery-refund.service.ts:138`. The
+  doc and PR plan step 3 now put the source check at the single choke point,
+  `StripePaymentGateway.createRefund` (`stripe-payment-gateway.ts:138`), so every caller is
+  covered, including `refundPayment`, its manual review and the deal reversal.
+
+### Non-blocking
+
+- **N1 (case-sensitive approver):** fixed. Staff ids are compared trimmed and case-insensitively
+  (`sameStaff`), and the JSDoc says callers pass the canonical staff UUID from the session. The
+  test now includes `"STAFF-ALICE"`. PR plan step 4 says the DB check compares `uuid` columns.
+- **N2 (permissions):** fixed. PR plan step 4 names a new `finance.refund.approve` capability,
+  required at both the service and the DB grant.
+- **N3 (date checks):** fixed. `paidOn` must be a real calendar day (`2026-13-45` and
+  `2026-02-30` are refused), and `at` must be an ISO 8601 instant on request, approve and record.
+  Tests are added.
+- **N4 (`sentToBuyer` from the caller):** fixed in the doc. Bid callers pass
+  `sentToBuyer: true` as a constant (rule 1 section and PR plan step 1).
+- **N5 (default branch):** fixed. `lockRefundDestination` now uses an exhaustive `never` check.
+- **N6 ("voided" copy):** fixed in the doc. PR plan step 1 lists
+  `use-buyer-default-dialog.tsx:115`, `buyer-default-card.tsx:55` (and its comment at `:18`) and
+  `reoffer-card.vm.ts:81`.
+- **N7 (partial credit note):** fixed. `CreditedInvoice.creditedPence` is required, and anything
+  other than `creditedPence === totalPence` is refused as `partly_credited`. A test is added.
+
+The scope is unchanged: pure guards plus the audit doc. No migrations are wired.
