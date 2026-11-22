@@ -195,3 +195,14 @@ The PR is docs only, so there are no tests, tsc or build to run for it.
 - `pnpm lint:brand-name`, `pnpm lint:legal-names` and `pnpm lint:datetime` on the PR head: pass.
 - I checked the cited code on `main` (`org-config.ts`, `destination-binding.ts`). It is unchanged
   since `5af55edf`.
+
+## Fixes after final recheck
+
+- **R1 (Xero removed before every money event is proven)** -> strict option applied, matching the
+  owner's decision. PR 17 now needs PR 16 for C3, C4 and C5 (and the order notes say PRs 17–20 do
+  not merge before those answers). The section 5 lines for seller payout, artist payout and
+  outside-UK delivery now require "booked in Books", with no "or parked" option. PR 21 now runs
+  after 20 "with no kind parked" and its check requires that no document of any kind is parked.
+  Nothing else changed. Commit `759bd153` (then `origin/main` merged in: `a70be54c`).
+
+The non-blocking D5 table row was left as is (out of scope for this round).
