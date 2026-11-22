@@ -8,6 +8,7 @@ import {
   createDrizzleCrmDealSourceReader,
   createDrizzleCrmEnquiryReader,
   createDrizzleCrmPaymentLotReader,
+  createDrizzleCrmPaymentRefundReader,
   createDrizzleCrmShopRefundReader,
 } from "./crm-readers.js";
 import { createDrizzleCrmShopEnquiryReader } from "./crm-shop-enquiry-reader.js";
@@ -31,7 +32,12 @@ export function createCrmSyncService(input: {
     dealNamingReader: createDrizzleCrmDealNamingReader(input.db),
     shopEnquiryReader: createDrizzleCrmShopEnquiryReader(input.db),
     shopRefundReader: createDrizzleCrmShopRefundReader(input.db),
+    paymentRefundReader: createDrizzleCrmPaymentRefundReader(input.db),
     dealSourceReader: createDrizzleCrmDealSourceReader(input.db),
+    dealRefundFields: {
+      status: input.env.ZOHO_CRM_DEAL_REFUND_STATUS_FIELD,
+      refundedSoFar: input.env.ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD,
+    },
     ...(log
       ? {
           // Only the field's API name and Zoho's code: never the value that was refused.

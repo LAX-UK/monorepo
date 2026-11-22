@@ -8,6 +8,7 @@ import {
   type DomainEventRowForCrm,
   mapDomainEventToCrmIntent,
 } from "./crm-event-mappers.js";
+import type { CrmDealRefundFieldNames } from "./crm-field-constants.js";
 import type { CrmGateway } from "./crm-gateway.js";
 import type {
   CrmAttributionReader,
@@ -15,6 +16,8 @@ import type {
   CrmEnquiryReader,
   CrmEnquiryRecord,
   CrmPaymentLotReader,
+  CrmPaymentRefundReader,
+  CrmPaymentRefundRecord,
   CrmShopRefundReader,
   CrmShopRefundRecord,
 } from "./crm-readers.js";
@@ -46,7 +49,10 @@ export type CrmSyncServiceDeps = {
   dealNamingReader: CrmDealNamingReader;
   shopEnquiryReader: CrmShopEnquiryReader;
   shopRefundReader: CrmShopRefundReader;
+  paymentRefundReader: CrmPaymentRefundReader;
   dealSourceReader: CrmDealSourceReader;
+  /** API names of the Deal refund fields; the documented defaults when not given. */
+  dealRefundFields?: CrmDealRefundFieldNames;
   /** Told when a person upsert leaves out an optional field the CRM refused. */
   onPersonFieldDropped?: CrmPersonSyncHandlerDeps["onFieldDropped"];
 };
@@ -75,6 +81,7 @@ export class CrmSyncService {
       linkRepo: deps.linkRepo,
       personHandler: this.personHandler,
       dealSourceReader: deps.dealSourceReader,
+      ...(deps.dealRefundFields ? { refundFields: deps.dealRefundFields } : {}),
       paidBuyerHandler: new CrmPaidBuyerHandler({
         gateway: deps.gateway,
         linkRepo: deps.linkRepo,
@@ -154,12 +161,15 @@ export class CrmSyncService {
         : null;
 
     let paymentRefundLotId: string | undefined;
+    let paymentRefund: CrmPaymentRefundRecord | null | undefined;
     if (event.eventType === "payment.refunded") {
       const lotId = await this.resolveLotIdForPayment(event.aggregateId, event.payload);
       if (!lotId) {
         return { outcome: "skipped", reason: "payment_refund_missing_lot" };
       }
       paymentRefundLotId = lotId;
+      // The payment's refund state as LAX holds it now: the cumulative total, not this refund's.
+      paymentRefund = await this.deps.paymentRefundReader.findByPaymentId(event.aggregateId);
     }
 
     // The event carries no personal data: the enquiry is read by id.
@@ -188,6 +198,7 @@ export class CrmSyncService {
       },
       {
         ...(paymentRefundLotId !== undefined ? { paymentRefundLotId } : {}),
+        ...(paymentRefund !== undefined ? { paymentRefund } : {}),
         ...(enquiry !== undefined ? { enquiry } : {}),
         ...(shopRefund !== undefined ? { shopRefund } : {}),
         ...(shopEnquiry !== undefined ? { shopEnquiry } : {}),
@@ -255,13 +266,16 @@ export class CrmSyncService {
       case "deal_upsert":
         return this.dealHandler.syncDeal(intent);
       case "deal_stage":
-        return this.dealHandler.updateDealStage(
-          intent.dealEntityId,
-          intent.stage,
-          intent.dealCreatedBy,
+        return this.withRefundState(
+          intent,
+          await this.dealHandler.updateDealStage(
+            intent.dealEntityId,
+            intent.stage,
+            intent.dealCreatedBy,
+          ),
         );
       case "deal_note":
-        return this.dealHandler.addDealNote(intent);
+        return this.withRefundState(intent, await this.dealHandler.addDealNote(intent));
       case "purchase_paid":
         return this.dealHandler.markPurchasePaid(intent);
       case "shop_artwork_product_upsert":
@@ -269,6 +283,21 @@ export class CrmSyncService {
       default:
         return { outcome: "skipped", reason: "unhandled_intent" };
     }
+  }
+
+  /**
+   * After a refund event's stage change or note, brings the deal's refund fields up to date. Both
+   * steps are safe to repeat, so a retry of either runs the pair again.
+   */
+  private async withRefundState(
+    intent: Extract<CrmMappedIntent, { kind: "deal_stage" | "deal_note" }>,
+    primary: CrmSyncResult,
+  ): Promise<CrmSyncResult> {
+    if (!intent.refundState || primary.outcome !== "success") return primary;
+    const fields = await this.dealHandler.applyRefundState(intent.dealEntityId, intent.refundState);
+    // An older event's fields are not written; its stage change or note still stands.
+    if (fields.outcome === "skipped" && fields.reason === "refund_state_superseded") return primary;
+    return fields.outcome === "success" ? primary : fields;
   }
 
   private async resolveLotIdForPayment(

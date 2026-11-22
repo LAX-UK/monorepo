@@ -1,6 +1,10 @@
 /**
  * Pure rules for verifying the LAX Art legacy-redirect layer against the crawl inventory and
- * gold list. The redirect map is the expectation; the deployed middleware is what is checked.
+ * gold list. Two modes:
+ *  - `legacy`: same-host cutover (www.thelax.art served by the Art app). The importer's redirect
+ *    map is the expectation; unmapped paths must be served in place.
+ *  - `host-move`: thelax.art → lax.art. The rows of `thelax-art-redirects.json` are the
+ *    expectation; every row, `/` included, must be one 301 to its `to` on the new origin.
  */
 import { extractSeo, parseLegacyHtml } from "./legacy-thelax-extract.mjs";
 
@@ -64,6 +68,87 @@ export function buildVerificationTargets({ inventory, gold, redirects }) {
   return [...byPath.values()];
 }
 
+/**
+ * Drops `--` separators that `pnpm <script> -- --flag` passes through literally; `parseArgs`
+ * would otherwise treat every flag after it as a positional and throw.
+ */
+export function stripArgSeparators(argv) {
+  return argv.filter((arg) => arg !== "--");
+}
+
+function normalizedPath(legacyPath) {
+  const url = new URL(legacyPath, "https://legacy.invalid");
+  const { pathname } = url;
+  return {
+    path: pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname,
+    search: url.search,
+  };
+}
+
+/** A row's or mapping's target, with pages now in another product resolved to their new path. */
+function redirectTo(target) {
+  const moved = PAGES_MOVED_TO_ANOTHER_PRODUCT.get(target);
+  return moved
+    ? { path: moved, redirect: true, anotherProduct: true }
+    : { path: target, redirect: true };
+}
+
+/**
+ * Expected final URL for a path on thelax.art after the host move. Matching is on the path only
+ * (case and trailing slash ignored), as the middleware does. A path with no row goes to its
+ * imported media copy (`/uds/…`) or keeps its path and query on the new origin.
+ */
+export function expectedHostMoveTarget(legacyPath, rowsByPath, redirects = {}) {
+  const { path, search } = normalizedPath(legacyPath);
+  const to = rowsByPath.get(path) ?? rowsByPath.get(path.toLowerCase());
+  if (to) return redirectTo(to);
+  const media = path.startsWith("/uds/") ? redirects[path] : undefined;
+  if (media) return redirectTo(media);
+  const kept = redirectTo(path);
+  return kept.anotherProduct || !search ? kept : { ...kept, search };
+}
+
+/** Path-only lookup of the data file's rows; the first row for a path wins. */
+export function hostMoveRowsByPath(rows) {
+  const byPath = new Map();
+  for (const row of rows) {
+    const path = row.from.split("?")[0];
+    if (!byPath.has(path)) byPath.set(path, row.to);
+  }
+  return byPath;
+}
+
+/**
+ * Every row of the host-move data file (requested exactly as listed, query included) plus
+ * gold-list paths, deduplicated. Each row is expected to answer one 301 to its own `to`.
+ */
+export function buildHostMoveTargets({ data, gold, redirects }) {
+  const rowsByPath = hostMoveRowsByPath(data.rows);
+  const byPath = new Map();
+  for (const row of data.rows) {
+    byPath.set(row.from, {
+      path: row.from,
+      family: row.type,
+      sources: ["data-file"],
+      expected: redirectTo(row.to),
+    });
+  }
+  for (const entry of gold?.entries ?? []) {
+    const existing = byPath.get(entry.path);
+    if (existing) {
+      if (!existing.sources.includes("gold")) existing.sources.push("gold");
+      continue;
+    }
+    byPath.set(entry.path, {
+      path: entry.path,
+      family: "unknown",
+      sources: ["gold"],
+      expected: expectedHostMoveTarget(entry.path, rowsByPath, redirects),
+    });
+  }
+  return [...byPath.values()];
+}
+
 const fail = (issue) => ({ outcome: "fail", issues: [issue] });
 
 /**
@@ -93,10 +178,11 @@ export function checkRedirectHop(response, target, canonicalOrigin) {
   if (!response.location) return fail("301 without Location");
   const location = new URL(response.location, canonicalOrigin);
   const want = new URL(expected.path, canonicalOrigin);
+  want.search = expected.search ?? "";
   if (
     location.origin === want.origin &&
     location.pathname === want.pathname &&
-    location.search === ""
+    location.search === want.search
   ) {
     return { outcome: "pass", issues: [] };
   }

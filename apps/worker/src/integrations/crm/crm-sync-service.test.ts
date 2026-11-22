@@ -105,6 +105,11 @@ describe("CrmSyncService payment.refunded", () => {
       dealNamingReader: noDealNaming,
       shopEnquiryReader: { find: vi.fn() },
       shopRefundReader: { findById: vi.fn() },
+      paymentRefundReader: {
+        findByPaymentId: vi
+          .fn()
+          .mockResolvedValue({ refundedTotalPence: 100, paymentTotalPence: 100 }),
+      },
       dealSourceReader: { isDeliveryInFlight: vi.fn().mockResolvedValue(false) },
     });
 
@@ -148,6 +153,11 @@ describe("CrmSyncService payment.refunded", () => {
       dealNamingReader: noDealNaming,
       shopEnquiryReader: { find: vi.fn() },
       shopRefundReader: { findById: vi.fn() },
+      paymentRefundReader: {
+        findByPaymentId: vi
+          .fn()
+          .mockResolvedValue({ refundedTotalPence: 100, paymentTotalPence: 100 }),
+      },
       dealSourceReader: { isDeliveryInFlight: vi.fn().mockResolvedValue(false) },
     });
 
