@@ -91,3 +91,21 @@ controls. Those are blocking.
 - Sequencing otherwise holds: Books-only switch (PR 2) before the X2/X3 column drop, expand/contract for X3, and
   infra variables made optional before the `TF_VAR` lines are removed. Each listed PR ships on its own, except that
   the new override, Art-org guard and TEST-tag PRs (findings 2–4) must come before PR 10.
+
+## Fixes after review
+
+All fixes in commit `100d312d` on `docs/books-go-live-xero-removal` (docs only).
+
+| Finding | Change |
+| --- | --- |
+| 1. Two test orgs vs one | D4 rewritten: on test `bid`, `shop`, `lax_art` all post to the existing empty Bid org `20121345788`; production maps each entity to its own org and keeps the shared-org refusal. 2B (no org created; prepare, bind, connect the one org), section 3, section 5 and PR 13 (was 10) rewritten to that mapping. |
+| 2. Mapping impossible in today's code | New 2A16 and PR 11 "Test-only shared-organisation mapping": `BOOKS_TEST_DEPLOYMENT_ORGANISATIONS` read only on `APP_ENV=test`; shared-org exception in `parseOrgConfigs` and binding parse for `20121345788` on test only; production/development refuse it and never read the test table (tests); per-deployment guarantee plus "id never in both tables" test; reference prefixes, Shop `LAX-INV-` vs Bid series, contacts, one Stripe clearing account covered; stale `org-config.ts:227` comment updated in this PR. |
+| 3. No guard for Art org `20111816759` | New D6, 2A15 and PR 10 (before any binding): hard refusal by id outside production `live` in `WriteGate` (constructor and `permits`), `parseOrgConfigs`, `parseBooksDestinationBinding`, start-up and the connect flow, with unit tests. Section 5 checks start-up on test fails with the id in any test setting, and that nothing reached the Art org. |
+| 4. TEST prefix, tag, wipe missing | New D7, 2A17 and PR 12: adapter stamps `TEST-` prefix and `Test data` reporting tag on every `test_org` document, contact and payment, refuses unstamped writes, contract tests. Section 5 checks every record in `20121345788` carries both. New PR 21 and section 5 "Before launch": unbind test, wipe, tagged count 0 and every kind 0, accountant confirms, before the owner upgrades the org. |
+| 5. Section 5 checked the opposite mapping | Set-up checks now: on test the Bid org is accepted for all products; `20111816759` refused anywhere; any non-Bid org under `test_org` refused; production cannot use the test mapping. Reconciliation check rewritten for one clearing account shared by both products. |
+| 6. Removal changed production | Scope line added: programme is test only. X0–X4 limited to the test environment and the 3 test workflows; `release` held from PR 17 until the owner's go. Old PR 18 (prod go-live) and every prod action (prod workflows' `TF_VAR_xero_*`, prod secrets, prod data exports, `docker-compose.prod.yml`, `.env.production.example`) moved to new section 7, outside this plan's PRs. |
+| Non-blocking: counts | 455 files / 157 tests, refresh at each removal PR. |
+| Non-blocking: migrations | "9 migration `.sql` files" named (0016, 0027, 0042, 0078 + rollback, 0367 + rollback, 0368, 0369). |
+| Non-blocking: one vs four removal PRs | 4.12 and section 6 say each of PRs 17–20 is reviewed, expand/contract, none merges before PR 15. |
+| Non-blocking: `XERO_API_WRITES_DISABLED` | 4.2 says the owner sets it for test in the infra repository; checked in the deployed test app spec and by zero Xero calls in test logs. |
+| Non-blocking: `org-config.ts:227` | Updated in PR 11. |
