@@ -158,3 +158,92 @@ test (113 files / 867 tests), lint, typecheck and build pass; `pnpm ci:seo-migra
 | N4 Env parse on every request | The resolver takes a lazy `() => URL`. The middleware memoises it, so other hosts skip the env parse. Test: `reads the lax.art base URL only for thelax.art requests`. |
 | N5 "Single source" | The runbook table now says "what the app serves" and names `legacy-redirects.json` as the editable source. |
 | N6 `legacy-sitemap.xml` | The runbook now says not to submit `lax.art/legacy-sitemap.xml` and to keep the old property's sitemaps instead. The robots and three-month steps are updated to match. |
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked PR head `74601ce7` against `main` `f391b695` on 2026-11-22. The PR branch was not changed.
+I found no remaining blocking findings.
+
+### Earlier findings: fixed (verified, not only claimed)
+
+**B1.1 (`--` crashes `parseArgs`) is fixed.**
+- `stripArgSeparators` is applied to `process.argv`.
+- I reproduced the runbook form, `pnpm seo:verify-thelax-art-redirects -- --base-url … --host …`, and
+  it runs. The unit test covers it.
+
+**B1.2 (the gate cannot pass) is fixed.** `--mode host-move` reads `thelax-art-redirects.json`. Every
+row, including `/`, `/paintings`, `/sculptures` and `/site-map`, must answer one 301 to its own `to`
+on `https://lax.art`.
+
+Live run against `next dev` (`LAX_ART_PUBLIC_URL=https://lax.art`):
+
+| Host | Result |
+| --- | --- |
+| `www.thelax.art` | 1007/1007 pass |
+| `thelax.art` (apex) | 1007/1007 pass |
+
+The "parity gaps 83" line is informational: generic and many-to-one destinations, not failures.
+
+The verifier's expectations match the middleware:
+- `/prints` gives one hop to Shop `/artworks`, through `PAGES_MOVED_TO_ANOTHER_PRODUCT` and
+  `followRetiredArtRoute`.
+- `/paintings` gives a 301 to `lax.art/paintings`, which answers 200.
+- `/site-map` gives `lax.art/`.
+- `/glossary?word=A&order=1` gives `/collector-hub/glossary`, with the query dropped.
+
+**B2 (apex chain) is fixed.**
+- The runbook (`docs/runbooks/thelax-art-seo-migration.md:128-130`) deletes the apex
+  `thelax.art → www.thelax.art` rule in the same change and points the apex at the app.
+- The spot-check says what to do if the apex still answers with `www` (`:144`).
+- The apex verifier run is in step 2 (`:151-152`).
+
+**N1–N6 are fixed as described.**
+- `www.lax.art → lax.art` 301.
+- The trailing-slash cost is documented.
+- Path-only matching is documented.
+- The lazy, memoised base URL: the middleware reads the env only for thelax.art requests, and the
+  test covers it.
+- `legacy-redirects.json` is named as the editable source.
+- `legacy-sitemap.xml` is no longer submitted.
+
+### Decided rules still hold
+
+**Host-only redirects.** Only `thelax.art` and `www.thelax.art` redirect. Live checks:
+- `lax.art/` answers 200, and so does `lax.art/paintings`. `lax.art/site-map` answers 404, as on `main`.
+- The self-redirect gate holds: nothing redirects while the public URL is a thelax.art host (unit test).
+- `lax.art/about-us` answers 301. That is the existing legacy map on `main`, not this layer.
+
+**One data file.** `apps/art/src/lib/seo/thelax-art-redirects.json`. Regenerating it with
+`build-thelax-art-redirects.mjs` and then `biome format` gives a byte-identical file.
+
+**The runbook verification gate works.** See B1 above.
+
+**No chains.**
+- Every row is a single 301 to a final URL, on both hosts.
+- The data-file test checks that no target redirects again.
+- The apex edge rule is retired.
+- The trailing-slash two-hop case is accepted and documented (N2).
+
+### New defects in the fixes
+
+I found none. The new middleware branch (`if (hostMove && artBaseUrl)`) is safe:
+- `artBaseUrl` is always set when `hostMove` is non-null, because the resolver loads it before
+  returning.
+- Other hosts pay one `Set.has`.
+
+### Commands run (PR head)
+
+| Command | Result |
+| --- | --- |
+| `pnpm --filter @auction/art exec vitest run --maxWorkers=2` | pass: 113 files, 867 tests |
+| `pnpm --filter @auction/art lint` (biome) | pass |
+| `pnpm --filter @auction/art typecheck` | pass |
+| `pnpm --filter @auction/art build` | pass: middleware 83.7 kB, `/prerendered/home` still static (5m / 1y) |
+| `pnpm ci:seo-migration` | pass: 23 tests |
+| `biome check scripts/seo package.json` | pass |
+| `node scripts/check-layers.mjs` | pass |
+| `seo:verify-thelax-art-redirects` (full) against local `next dev`, both hosts | 1007/1007 pass on each |
+
+No DB tests were needed: the PR has no persistence code or migrations.
