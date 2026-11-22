@@ -5,6 +5,7 @@ import {
   marketingAttribution,
   marketingEnquiry,
   payment,
+  paymentRefund,
   privateSaleEnquiryDetail,
   shopOrder,
   shopRefund,
@@ -27,6 +28,21 @@ export type CrmShopRefundRecord = {
 
 export interface CrmShopRefundReader {
   findById(refundId: string): Promise<CrmShopRefundRecord | null>;
+}
+
+/** A Bid payment's refund state, in pence, as LAX records it when the event is handled. */
+export type CrmPaymentRefundRecord = {
+  /**
+   * What the buyer has been given back on the payment: every `payment_refund` row, a refund that
+   * was later reported failed taken back by its negative `refund_reversal` row.
+   */
+  refundedTotalPence: number;
+  /** What the buyer paid. */
+  paymentTotalPence: number;
+};
+
+export interface CrmPaymentRefundReader {
+  findByPaymentId(paymentId: string): Promise<CrmPaymentRefundRecord | null>;
 }
 
 /** The event that creates a deal, such as `shop.order.paid` for a Shop order's. */
@@ -176,6 +192,31 @@ export function createDrizzleCrmShopRefundReader(db: Database): CrmShopRefundRea
         amountPence: refund.amountPence,
         refundedTotalPence: refunded?.pence ?? 0,
         orderTotalPence: refund.orderTotalPence,
+      };
+    },
+  };
+}
+
+export function createDrizzleCrmPaymentRefundReader(db: Database): CrmPaymentRefundReader {
+  return {
+    async findByPaymentId(paymentId: string): Promise<CrmPaymentRefundRecord | null> {
+      const [row] = await db
+        .select({
+          // numeric(18, 2) pounds to integer pence in SQL, never through a float.
+          paymentTotalPence: sql<number>`round(${payment.amount} * 100)::int`,
+        })
+        .from(payment)
+        .where(eq(payment.id, paymentId))
+        .limit(1);
+      if (!row) return null;
+      // The same sum the invoice document reads the payment's refunds from.
+      const [refunded] = await db
+        .select({ pence: sql<number>`coalesce(sum(${paymentRefund.amountPence}), 0)::int` })
+        .from(paymentRefund)
+        .where(eq(paymentRefund.paymentId, paymentId));
+      return {
+        refundedTotalPence: refunded?.pence ?? 0,
+        paymentTotalPence: row.paymentTotalPence,
       };
     },
   };

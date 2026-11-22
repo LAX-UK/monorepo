@@ -77,13 +77,71 @@ describe("mapDomainEventToCrmIntent", () => {
         },
       },
       ctx,
-      { paymentRefundLotId: lotId },
+      {
+        paymentRefundLotId: lotId,
+        paymentRefund: { refundedTotalPence: 1000, paymentTotalPence: 1000 },
+      },
     );
     expect(intent).toEqual({
       kind: "deal_stage",
       dealEntityId: `lot-won:${lotId}`,
       stage: ctx.dealStagePaymentRefunded,
+      refundState: { eventId: 3, refundedPence: 1000, totalPence: 1000 },
     });
+  });
+
+  it("maps a partial payment.refunded to a note on the lot deal, leaving the stage alone", () => {
+    const lotId = "11111111-1111-4111-8111-111111111111";
+    const intent = mapDomainEventToCrmIntent(
+      {
+        id: 7,
+        eventType: "payment.refunded",
+        aggregateId: "pay-1",
+        schemaVersion: 1,
+        payload: {
+          stripeChargeId: "ch_1",
+          amountCents: 2500,
+          cumulativeRefundedCents: 2500,
+          currency: "gbp",
+          sellerLegalEntityId: "33333333-3333-4333-8333-333333333333",
+          via: "stripe_webhook",
+        },
+      },
+      { ...ctx, dealStagePaymentRefunded: "" },
+      {
+        paymentRefundLotId: lotId,
+        paymentRefund: { refundedTotalPence: 2500, paymentTotalPence: 10_000 },
+      },
+    );
+    expect(intent).toEqual({
+      kind: "deal_note",
+      dealEntityId: `lot-won:${lotId}`,
+      noteRecordId: "payment-refund:7",
+      title: "Lot partly refunded (refund event 7)",
+      content: "£25.00 of £100.00 refunded in total.",
+      refundState: { eventId: 7, refundedPence: 2500, totalPence: 10_000 },
+    });
+  });
+
+  it("skips a payment.refunded whose payment is not found", () => {
+    const intent = mapDomainEventToCrmIntent(
+      {
+        id: 8,
+        eventType: "payment.refunded",
+        aggregateId: "pay-1",
+        schemaVersion: 1,
+        payload: {
+          amount: "10.00",
+          currency: "GBP",
+          sellerLegalEntityId: null,
+          via: "admin_manual",
+          stripeRefundId: null,
+        },
+      },
+      ctx,
+      { paymentRefundLotId: "lot-1", paymentRefund: null },
+    );
+    expect(intent).toEqual({ kind: "skip", reason: "payment_refund_missing" });
   });
 
   describe("signed-in Shop original enquiry", () => {
@@ -214,7 +272,10 @@ describe("mapDomainEventToCrmIntent", () => {
         },
       },
       ctx,
-      { paymentRefundLotId: lotId },
+      {
+        paymentRefundLotId: lotId,
+        paymentRefund: { refundedTotalPence: 500, paymentTotalPence: 500 },
+      },
     );
     expect(intent.kind).toBe("deal_stage");
   });
@@ -581,6 +642,7 @@ describe("mapDomainEventToCrmIntent", () => {
         dealEntityId: `shop-order:${orderId}`,
         stage: ctx.dealStagePaymentRefunded,
         dealCreatedBy: paidOrder,
+        refundState: { eventId: 1, refundedPence: 200_000, totalPence: 200_000 },
       });
     });
 
@@ -602,6 +664,7 @@ describe("mapDomainEventToCrmIntent", () => {
         title: "Shop order partly refunded (refund 33333333)",
         content: "Refunded £5.00: £5.00 of £2000.00 refunded in total.",
         dealCreatedBy: paidOrder,
+        refundState: { eventId: 1, refundedPence: 500, totalPence: 200_000 },
       });
     });
 
