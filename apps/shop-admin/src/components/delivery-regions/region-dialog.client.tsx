@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import {
   REGION_FIELD_LABELS,
@@ -17,6 +16,7 @@ import {
   FormErrorSummary,
   MoneyInput,
   Notice,
+  StaffFormDialog,
   StaffRadio,
   StaffRadioGroup,
   TextInput,

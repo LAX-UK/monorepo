@@ -98,6 +98,21 @@ export function crmNoteInFlightError(): CrmGatewayError {
 }
 
 /**
+ * Another delivery is writing the same deal's refund fields; tried again once it is done, so the
+ * two writes never cross. A wait, as for a note in flight: it ends when the other delivery records
+ * its write, or once `CRM_REFUND_STATE_PENDING_GRACE_MS` lets this one take the claim over.
+ */
+export function crmRefundStateInFlightError(): CrmGatewayError {
+  return new CrmGatewayError({
+    code: "deal_refund_state_in_flight",
+    message: "deal_refund_state_in_flight",
+    status: 409,
+    retryable: true,
+    ...CRM_WAITING,
+  });
+}
+
+/**
  * True when the CRM certainly did not apply a write: Zoho answered with a 4xx other than a request
  * timeout, or the request was never sent (circuit open). A 5xx, a timeout or a dropped connection
  * may have been applied.

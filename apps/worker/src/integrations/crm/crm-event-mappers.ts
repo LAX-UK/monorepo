@@ -11,6 +11,7 @@ import {
   fulfilmentMilestoneNoteRecordId,
   lotWonDealEntityId,
   lotWonDealKey,
+  paymentRefundNoteRecordId,
   shopOrderDealEntityId,
   shopOrderDealKey,
   shopRefundNoteRecordId,
@@ -26,7 +27,12 @@ import {
 } from "./crm-lead-fields.js";
 import type { CrmEnquiryType } from "./crm-lead-fields.js";
 import { splitDisplayName } from "./crm-name-fields.js";
-import type { CrmDealSource, CrmEnquiryRecord, CrmShopRefundRecord } from "./crm-readers.js";
+import type {
+  CrmDealSource,
+  CrmEnquiryRecord,
+  CrmPaymentRefundRecord,
+  CrmShopRefundRecord,
+} from "./crm-readers.js";
 import type { CrmShopEnquiryRecord } from "./crm-shop-enquiry-reader.js";
 
 export type DomainEventRowForCrm = {
@@ -35,6 +41,20 @@ export type DomainEventRowForCrm = {
   aggregateId: string;
   payload: unknown;
   schemaVersion?: number;
+};
+
+/**
+ * A deal's refund state as LAX holds it when a refund event is handled, for the deal's Refund
+ * status and Refunded so far fields. The cumulative total, never the one refund's amount, so a
+ * replay writes the same values; `eventId` orders the writes, so an older event never overwrites
+ * what a newer one wrote.
+ */
+export type CrmDealRefundState = {
+  eventId: number;
+  /** Everything refunded on the order or payment so far, in integer pence. */
+  refundedPence: number;
+  /** The order's or payment's total, in integer pence. */
+  totalPence: number;
 };
 
 export type CrmMappedIntent =
@@ -69,6 +89,8 @@ export type CrmMappedIntent =
        * before the paid order's deal): retried while that event's delivery is still to run.
        */
       dealCreatedBy?: CrmDealSource;
+      /** A refund event: the deal's refund fields are brought up to date as well. */
+      refundState?: CrmDealRefundState;
     }
   | {
       kind: "deal_note";
@@ -80,6 +102,8 @@ export type CrmMappedIntent =
       content: string;
       /** As for `deal_stage`. */
       dealCreatedBy?: CrmDealSource;
+      /** As for `deal_stage`. */
+      refundState?: CrmDealRefundState;
     }
   | {
       kind: "purchase_paid";
@@ -123,6 +147,8 @@ export type CrmMapperContext = {
 /** Values resolved outside the catalog payload (e.g. lot id for refunds). */
 export type CrmMapperResolved = {
   paymentRefundLotId?: string;
+  /** The refund state of the payment a `payment.refunded` event is about; null when not found. */
+  paymentRefund?: CrmPaymentRefundRecord | null;
   /** The enquiry a `marketing_enquiry.received` event refers to; null when it no longer exists. */
   enquiry?: CrmEnquiryRecord | null;
   /** The signed-in sender and the work a Shop original enquiry is about; null when gone. */
@@ -436,13 +462,29 @@ export function mapDomainEventToCrmIntent(
       if (payload === null) return { kind: "skip", reason: "invalid_payload" };
       const lotId = resolved.paymentRefundLotId;
       if (!lotId) return { kind: "skip", reason: "payment_refund_missing_lot" };
+      // As for a Shop order: a full refund moves the lot's deal to the refunded stage; a partial
+      // one adds a note and leaves the stage alone. Both bring the deal's refund fields up to date.
+      const refund = resolved.paymentRefund;
+      if (!refund) return { kind: "skip", reason: "payment_refund_missing" };
+      const dealEntityId = lotWonDealEntityId(lotId);
+      const refundState: CrmDealRefundState = {
+        eventId: event.id,
+        refundedPence: refund.refundedTotalPence,
+        totalPence: refund.paymentTotalPence,
+      };
+      if (refund.refundedTotalPence < refund.paymentTotalPence) {
+        return {
+          kind: "deal_note",
+          dealEntityId,
+          noteRecordId: paymentRefundNoteRecordId(event.id),
+          title: `Lot partly refunded (refund event ${event.id})`,
+          content: `${formatPounds(refund.refundedTotalPence)} of ${formatPounds(refund.paymentTotalPence)} refunded in total.`,
+          refundState,
+        };
+      }
       const dealConfig = requireDealConfig(ctx, ctx.dealStagePaymentRefunded);
       if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };
-      return {
-        kind: "deal_stage",
-        dealEntityId: lotWonDealEntityId(lotId),
-        stage: dealConfig.stage,
-      };
+      return { kind: "deal_stage", dealEntityId, stage: dealConfig.stage, refundState };
     }
     case "shop.refund.completed": {
       // A full refund moves the order's deal to the refunded stage, as a Bid refund moves the
@@ -459,6 +501,11 @@ export function mapDomainEventToCrmIntent(
         aggregateId: p.orderId,
         eventType: "shop.order.paid",
       };
+      const refundState: CrmDealRefundState = {
+        eventId: event.id,
+        refundedPence: refund.refundedTotalPence,
+        totalPence: refund.orderTotalPence,
+      };
       if (refund.refundedTotalPence < refund.orderTotalPence) {
         return {
           kind: "deal_note",
@@ -467,11 +514,18 @@ export function mapDomainEventToCrmIntent(
           title: `Shop order partly refunded (refund ${p.refundId.slice(0, 8)})`,
           content: `Refunded ${formatPounds(refund.amountPence)}: ${formatPounds(refund.refundedTotalPence)} of ${formatPounds(refund.orderTotalPence)} refunded in total.`,
           dealCreatedBy,
+          refundState,
         };
       }
       const dealConfig = requireDealConfig(ctx, ctx.dealStagePaymentRefunded);
       if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };
-      return { kind: "deal_stage", dealEntityId, stage: dealConfig.stage, dealCreatedBy };
+      return {
+        kind: "deal_stage",
+        dealEntityId,
+        stage: dealConfig.stage,
+        dealCreatedBy,
+        refundState,
+      };
     }
     case "shop.fulfilment.status_changed": {
       if (payload === null) return { kind: "skip", reason: "invalid_payload" };

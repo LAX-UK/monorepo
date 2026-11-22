@@ -71,6 +71,27 @@ export const CRM_ENTITY = {
   deal: "deal",
   note: "note",
   task: "task",
+  /** What the worker last wrote to a deal's refund fields; keyed by the deal's entity id. */
+  dealRefundState: "deal_refund_state",
+} as const;
+
+/**
+ * Default API names of the two Deal fields the owners add for refunds. Configurable with
+ * ZOHO_CRM_DEAL_REFUND_STATUS_FIELD and ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD.
+ */
+export const CRM_DEAL_REFUND_FIELD_DEFAULTS = {
+  status: "Refund_Status",
+  refundedSoFar: "Refunded_So_Far",
+} as const;
+
+/** The API names of a deal's refund fields, as configured. */
+export type CrmDealRefundFieldNames = { status: string; refundedSoFar: string };
+
+/** The Refund status picklist values, exactly as the admin creates them in Zoho. */
+export const CRM_REFUND_STATUS = {
+  none: "None",
+  partly: "Partly refunded",
+  fully: "Fully refunded",
 } as const;
 
 export function lotWonDealEntityId(lotId: string): string {
@@ -94,6 +115,11 @@ export function fulfilmentMilestoneNoteRecordId(fulfilmentId: string, status: st
 /** Ledger id of the note a partial Shop refund adds to its order's deal. */
 export function shopRefundNoteRecordId(refundId: string): string {
   return `shop-refund:${refundId}`;
+}
+
+/** Ledger id of the note a partial Bid refund adds to its lot's deal: one per refund event. */
+export function paymentRefundNoteRecordId(eventId: number): string {
+  return `payment-refund:${eventId}`;
 }
 
 export function lotWonDealKey(lotId: string): string {

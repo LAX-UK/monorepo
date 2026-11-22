@@ -1,11 +1,10 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { QUOTE_DECLINE_NOTE_MAX_LENGTH, checkDeclineNote } from "@/lib/delivery-quotes";
 import type { declineDeliveryQuote } from "@/server/application/delivery-quote-actions.server";
 import type { AdminDeliveryQuote } from "@auction/shop-contracts";
-import { Field, TextArea } from "@auction/staff-ui";
+import { Field, StaffFormDialog, TextArea } from "@auction/staff-ui";
 import { useId, useState } from "react";
 
 /**
