@@ -2,12 +2,17 @@
 
 import { EditionPicker, PartyPicker } from "@/components/pickers/record-pickers.client";
 import { checkResolver, summaryOf } from "@/components/sales/sales-form";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { createStockHold } from "@/server/application/admin-sales-actions.server";
 import type { LookupOption } from "@/server/domain/lookup-options.vm";
 import { HOLD_NOTE_MAX_LENGTH, checkStockHold } from "@/server/domain/sales-records.vm";
-import { DateTimeInput, Field, FormErrorSummary, TextArea } from "@auction/staff-ui";
+import {
+  DateTimeInput,
+  Field,
+  FormErrorSummary,
+  StaffFormDialog,
+  TextArea,
+} from "@auction/staff-ui";
 import { useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 

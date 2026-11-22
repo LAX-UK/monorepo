@@ -1,7 +1,6 @@
 "use client";
 
 import { checkResolver } from "@/components/sales/sales-form";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { issueOriginalSaleInvoice } from "@/server/application/admin-sales-actions.server";
 import {
@@ -9,7 +8,13 @@ import {
   type OriginalSaleRow,
   checkInvoiceDetails,
 } from "@/server/domain/sales-records.vm";
-import { Field, KeyValueList, TextInput, formatStaffMoney } from "@auction/staff-ui";
+import {
+  Field,
+  KeyValueList,
+  StaffFormDialog,
+  TextInput,
+  formatStaffMoney,
+} from "@auction/staff-ui";
 import { useForm } from "react-hook-form";
 
 type InvoiceValues = { buyerEmail: string; buyerName: string };

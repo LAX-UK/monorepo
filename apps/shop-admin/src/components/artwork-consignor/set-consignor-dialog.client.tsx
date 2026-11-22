@@ -2,7 +2,6 @@
 
 import { useAgreementWrite } from "@/components/consignor-agreements/use-agreement-write.client";
 import { PartyPicker } from "@/components/pickers/record-pickers.client";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { setArtworkConsignor } from "@/server/application/admin-artwork-consignor-actions.server";
 import {
   CONSIGNOR_FIELD_LABELS,
@@ -23,6 +22,7 @@ import {
   ChoiceRow,
   Field,
   FormErrorSummary,
+  StaffFormDialog,
   StaffRadio,
   StaffRadioGroup,
   TextArea,

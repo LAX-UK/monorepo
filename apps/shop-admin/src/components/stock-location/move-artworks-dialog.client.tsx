@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { moveArtworksToLocation } from "@/server/application/admin-stock-location-actions.server";
 import {
@@ -13,7 +12,14 @@ import {
   moveOutcomeMessage,
 } from "@/server/domain/stock-location.vm";
 import type { AdminStockLocation } from "@auction/shop-contracts";
-import { EnumSelect, Field, FormErrorSummary, Notice, TextArea } from "@auction/staff-ui";
+import {
+  EnumSelect,
+  Field,
+  FormErrorSummary,
+  Notice,
+  StaffFormDialog,
+  TextArea,
+} from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
