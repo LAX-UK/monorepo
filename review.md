@@ -74,3 +74,68 @@ Fixed on `zoho-sandbox-test-data` in `1ff7b2d3` (after merging `origin/main` in 
 - shop-api `vitest run --maxWorkers=2`: 3768 of 3770 passed. The 2 failures are in `demo-shop-states-seed.integration.test.ts`, which depends on the state of the `quiet-orchard` original that other integration tests share in a single database. This PR does not cause them: the merge from `main` changed no shop-api source, and the file passes 6/6 on a fresh database, both on its own and run right after the Zoho sandbox seed tests. CI runs shop-api sharded, with one database per shard.
 - Zoho sandbox seed integration tests: 3/3 passed.
 - shop-api and shop-admin lint (biome) and tsc: pass.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Rechecked PR head `1ff7b2d3` against `origin/main` `aece38ae` on 2026-11-22. The PR branch was not
+changed.
+
+### Remaining finding (blocking)
+
+- **R1. The PR no longer merges with `main`, and the Move fix depends on a file `main` deleted.**
+  `apps/shop-admin/src/components/staff-form-dialog.tsx` (PR adds `submitDisabled` at `:18`, `:30-34`,
+  `:59`, `:72`) and `apps/shop-admin/src/components/stock-location/move-artworks-dialog.client.tsx:114`.
+  - #1582 (`ed730a99`, on `main` since this PR last merged `main`) deleted the local
+    `staff-form-dialog.tsx` and moved all 16 dialogs, including `MoveArtworksDialog`, to the kit
+    `StaffFormDialog` from `@auction/staff-ui` (`packages/staff-ui/src/panels/staff-form-dialog.tsx`).
+  - `git merge-tree origin/main pr1581` reports `CONFLICT (modify/delete)` on `staff-form-dialog.tsx`.
+  - `move-artworks-dialog.client.tsx` auto-merges to import the kit `StaffFormDialog` and still pass
+    `submitDisabled={nowhere}`. The kit's `StaffFormDialogProps` has no `submitDisabled`, so the
+    merged tree fails `tsc`, and if the prop were dropped "Move artwork" would no longer be disabled
+    with no locations (the decided behaviour), apart from the `if (nowhere) return` guard in `submit`.
+  - **Fix:** merge `origin/main`, keep the deletion of the local fork, and add `submitDisabled` to the
+    kit `StaffFormDialog` instead: `disabled={submitDisabled}` on the submit `StaffButton`, and
+    `if (!pending && !submitDisabled) onSubmit()` in the form's `onSubmit`, with the JSDoc. Add a kit
+    test in `packages/staff-ui` for both (button disabled; a form submit is refused), and re-run the
+    `location-panel.client.test.tsx` cases, which should pass unchanged.
+
+### Earlier findings
+
+- **1 (blocking, no agreement): fixed.** `zoho-sandbox-test-seed.ts:266-300` adds one current
+  agreement for the test consignor through `addAgreement` (places `CONSIGNMENT_PLACES`, i.e. `lax_bid`,
+  `lax_art`, `private_sale`; starts on the London run day; no end, lowest price or commission; a test
+  note), only while `listAgreements` has no current version. If a current one does not cover LAX Bid
+  today, it is reported under `skipped`. The integration test checks one agreement written once, and
+  that `MoveAgreementService.read(id, "lax_bid" | "lax_art")` gives `in_force` / `allowed` and
+  `assertAllowed` passes with no checkbox. "Offer at auction" therefore works for seeded originals.
+- **Runbook:** `docs/runbooks/demo-seed.md` has the "Test agreement" row, the reworded consignor row,
+  and says the agreement has no stored file.
+- **2 (lookup by fixed id): fixed.** `seedArtist` (`:150-215`) matches `shopArtist.id = artistId`
+  first and never inserts the seeded row twice; the skip messages are now right. A new integration test
+  covers a changed slug and code.
+- **3, 4: fixed** (runbook line; test comment). **5:** kept as a harmless extra guard.
+
+### Decided rules
+
+- Consignor agreement so Offer at auction works: **holds.**
+- Move disabled with no locations: **holds on the PR head, but not once `main` is merged** (R1).
+- Production guard, idempotency in one transaction, and staff edits kept: still hold.
+
+### New defects (non-blocking)
+
+- `zoho-sandbox-test-seed.ts:269-271`: only `status === "current"` counts. If staff retire the test
+  agreement on purpose, the next run adds a new one. That runs against "keeps staff work" in the
+  runbook. Either skip when any agreement exists for the test consignor, or say in the runbook that a
+  retired test agreement is replaced on the next run.
+
+### Commands run (PR head, throwaway Postgres 16 on 55432, migrated, role grants applied)
+
+| Command | Result |
+| --- | --- |
+| shop-api `vitest run --maxWorkers=2 src/infrastructure/seed/` | pass: 16 files, 86 tests (Zoho sandbox seed included) |
+| shop-api `vitest run --maxWorkers=2` (full, integration DB) | 3768 of 3770; the 2 failures are `demo-shop-states-seed.integration.test.ts`, the same shared-database ordering issue noted in "Fixes after review". The file passes in the seed-folder run on the same database. Not caused by this PR. |
+| shop-admin `vitest run --maxWorkers=2 src/components/stock-location` | pass: 2 files, 31 tests |
+| shop-admin `tsc --noEmit`, `biome check` | pass (PR head) |
+| `git merge-tree --write-tree origin/main pr1581` | **conflict** on `staff-form-dialog.tsx` (R1) |
