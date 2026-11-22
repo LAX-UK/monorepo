@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { decideSaleAuthorityRequest } from "@/server/application/admin-people-actions.server";
 import {
@@ -13,7 +12,14 @@ import {
   type AdminSaleAuthorityRequestList,
   SALE_AUTHORITY_NOTE_MAX_LENGTH,
 } from "@auction/shop-contracts";
-import { ConfirmActionDialog, EnumSelect, Field, KeyValueList, TextArea } from "@auction/staff-ui";
+import {
+  ConfirmActionDialog,
+  EnumSelect,
+  Field,
+  KeyValueList,
+  StaffFormDialog,
+  TextArea,
+} from "@auction/staff-ui";
 import { useState } from "react";
 
 export type SaleRequestRow = AdminSaleAuthorityRequestList["items"][number];

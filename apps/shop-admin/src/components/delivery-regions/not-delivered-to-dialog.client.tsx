@@ -1,11 +1,10 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { checkRestrictedCountries } from "@/lib/delivery-regions";
 import type { saveNotDeliveredTo } from "@/server/application/delivery-regions-actions.server";
 import type { AdminDeliveryRegions, DeliveryCountry } from "@auction/shop-contracts";
-import { EntityMultiPicker, Field } from "@auction/staff-ui";
+import { EntityMultiPicker, Field, StaffFormDialog } from "@auction/staff-ui";
 import { useState } from "react";
 
 /**
