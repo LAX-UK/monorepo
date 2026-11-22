@@ -8,8 +8,9 @@ import { type Result, ok, refuse } from "./result.js";
  *
  * 1. A sent invoice is always cancelled by a credit note, never voided. Void is only for an
  *    invoice raised in error and never sent to the buyer.
- * 2. A payment that arrives after the credit note leaves the credit note in place: a new invoice
- *    is raised for the same lot and the payment is applied to it.
+ * 2. A payment that arrives after the credit note leaves the credit note in place: one new
+ *    invoice is raised for the same lot and the payment is applied to it. Later payments go
+ *    against that same invoice; a payment above what is left on it is refused.
  * 3. A bank-transfer refund goes only to the account the money came from. A Stripe bank-transfer
  *    payment is refunded through Stripe; a direct bank payment needs a staff request and the
  *    approval of a second, different staff member, and is then recorded in the books against the
@@ -62,6 +63,24 @@ export interface CreditedInvoice {
   readonly totalPence: Pence;
   /** The credit note that cancelled it (its LAX reference); null when it was not credited. */
   readonly creditNoteReference: string | null;
+  /**
+   * How much the credit note(s) took off the invoice. Rule 2 applies only after a full cancelling
+   * credit note (`creditedPence === totalPence`); a part credit leaves the invoice standing.
+   */
+  readonly creditedPence: Pence;
+}
+
+/**
+ * The one invoice already raised for this lot after the credit note (`follows_invoice_id` = the
+ * credited invoice), with what has been applied to it so far. Null while none has been raised.
+ */
+export interface FollowUpInvoice {
+  readonly invoiceId: string;
+  readonly totalPence: Pence;
+  /** The sum of the payments already applied to it. */
+  readonly paidPence: Pence;
+  /** The payments already applied to it, so a retried payment is not applied twice. */
+  readonly appliedPaymentIds: readonly string[];
 }
 
 export interface LatePayment {
@@ -71,39 +90,73 @@ export interface LatePayment {
   readonly amountPence: Pence;
 }
 
-export interface ReinvoicePlan {
-  /** Never cancelled, reversed or edited: it stays in the books as it is. */
-  readonly creditNoteStays: string;
-  readonly newInvoice: {
-    readonly lotId: string;
-    readonly buyerLegalEntityId: string;
-    /** The same total as the credited invoice: the same lot, sold on the same terms. */
-    readonly totalPence: Pence;
-    /** The invoice it follows, for the audit trail and the buyer's purchase page. */
-    readonly followsInvoiceId: string;
-    /** One new invoice per credited invoice and payment, however often this is asked. */
-    readonly idempotencyKey: string;
-  };
-  readonly allocation: { readonly paymentId: string; readonly amountPence: Pence };
+export interface ReinvoiceAllocation {
+  readonly paymentId: string;
+  readonly amountPence: Pence;
 }
+
+export type ReinvoicePlan =
+  /** The first late payment: raise the one new invoice for the lot and apply the payment to it. */
+  | {
+      readonly kind: "raise_new_invoice";
+      /** Never cancelled, reversed or edited: it stays in the books as it is. */
+      readonly creditNoteStays: string;
+      readonly newInvoice: {
+        readonly lotId: string;
+        readonly buyerLegalEntityId: string;
+        /** The same total as the credited invoice: the same lot, sold on the same terms. */
+        readonly totalPence: Pence;
+        /** The invoice it follows, for the audit trail and the buyer's purchase page. */
+        readonly followsInvoiceId: string;
+        /**
+         * One new invoice per credited invoice, whatever payment asks and however often. A second
+         * payment finds the invoice this key raised and is applied to it instead.
+         */
+        readonly idempotencyKey: string;
+      };
+      readonly allocation: ReinvoiceAllocation;
+    }
+  /** A later payment: applied to the invoice already raised, within what is left on it. */
+  | {
+      readonly kind: "apply_to_follow_up";
+      readonly creditNoteStays: string;
+      readonly followUpInvoiceId: string;
+      readonly allocation: ReinvoiceAllocation;
+      /** What is still owed on the follow-up invoice once this payment is applied. */
+      readonly remainingPence: Pence;
+    }
+  /** This payment was applied to the follow-up invoice already: nothing to do. */
+  | {
+      readonly kind: "already_applied";
+      readonly followUpInvoiceId: string;
+      readonly paymentId: string;
+    };
 
 export type ReinvoiceCode =
   | "bad_amount"
   /** The invoice was not cancelled by a credit note: the payment is applied to it as usual. */
   | "invoice_not_credited"
+  /** Only part of the invoice was credited: it still stands, and the payment is applied to it. */
+  | "partly_credited"
   /** The money came from another buyer account: it is refunded, never applied to this lot. */
   | "payer_mismatch"
-  /** More than the invoice: the rest would sit unexplained; refund the difference first. */
+  /**
+   * More than is left to pay (the credited invoice's total, or what is left on the follow-up
+   * invoice): the rest would sit unexplained, so the payment is refused and refunded.
+   */
   | "overpaid";
 
 /**
- * A payment for an invoice already cancelled by a credit note. The credit note stays; a new
- * invoice is raised for the same lot and buyer account, and the payment is applied to it. A part
- * payment is applied as it is (the new invoice stays part paid).
+ * A payment for an invoice already cancelled by a full credit note. The credit note stays. The
+ * first such payment raises one new invoice for the same lot and buyer account and is applied to
+ * it; every later payment is applied to that same invoice (`followUp`), never to a second one. A
+ * part payment is applied as it is (the new invoice stays part paid); a payment above what is left
+ * is refused as `overpaid`.
  */
 export function planReinvoiceAfterCreditNote(
   invoice: CreditedInvoice,
   payment: LatePayment,
+  followUp: FollowUpInvoice | null,
 ): Result<ReinvoicePlan, ReinvoiceCode> {
   if (!isPence(invoice.totalPence) || invoice.totalPence <= 0) {
     return refuse("bad_amount", "the invoice total must be positive whole pence");
@@ -114,22 +167,60 @@ export function planReinvoiceAfterCreditNote(
   if (invoice.creditNoteReference === null) {
     return refuse("invoice_not_credited", "the invoice stands: apply the payment to it");
   }
+  if (!isPence(invoice.creditedPence) || invoice.creditedPence < 0) {
+    return refuse("bad_amount", "the credited amount must be whole pence");
+  }
+  if (invoice.creditedPence !== invoice.totalPence) {
+    return refuse(
+      "partly_credited",
+      "the invoice was only partly credited: apply the payment to it",
+    );
+  }
   if (payment.payerLegalEntityId !== invoice.buyerLegalEntityId) {
     return refuse("payer_mismatch", "the money came from another buyer account");
   }
-  if (payment.amountPence > invoice.totalPence) {
-    return refuse("overpaid", "the payment is more than the invoice");
+  if (followUp === null) {
+    if (payment.amountPence > invoice.totalPence) {
+      return refuse("overpaid", "the payment is more than the invoice");
+    }
+    return ok({
+      kind: "raise_new_invoice",
+      creditNoteStays: invoice.creditNoteReference,
+      newInvoice: {
+        lotId: invoice.lotId,
+        buyerLegalEntityId: invoice.buyerLegalEntityId,
+        totalPence: invoice.totalPence,
+        followsInvoiceId: invoice.invoiceId,
+        idempotencyKey: `reinvoice:${invoice.invoiceId}`,
+      },
+      allocation: { paymentId: payment.paymentId, amountPence: payment.amountPence },
+    });
+  }
+  if (followUp.appliedPaymentIds.includes(payment.paymentId)) {
+    return ok({
+      kind: "already_applied",
+      followUpInvoiceId: followUp.invoiceId,
+      paymentId: payment.paymentId,
+    });
+  }
+  if (
+    !isPence(followUp.totalPence) ||
+    !isPence(followUp.paidPence) ||
+    followUp.paidPence < 0 ||
+    followUp.paidPence > followUp.totalPence
+  ) {
+    return refuse("bad_amount", "the follow-up invoice's total and paid must be whole pence");
+  }
+  const left = followUp.totalPence - followUp.paidPence;
+  if (payment.amountPence > left) {
+    return refuse("overpaid", "the payment is more than is left on the new invoice");
   }
   return ok({
+    kind: "apply_to_follow_up",
     creditNoteStays: invoice.creditNoteReference,
-    newInvoice: {
-      lotId: invoice.lotId,
-      buyerLegalEntityId: invoice.buyerLegalEntityId,
-      totalPence: invoice.totalPence,
-      followsInvoiceId: invoice.invoiceId,
-      idempotencyKey: `reinvoice:${invoice.invoiceId}:${payment.paymentId}`,
-    },
+    followUpInvoiceId: followUp.invoiceId,
     allocation: { paymentId: payment.paymentId, amountPence: payment.amountPence },
+    remainingPence: left - payment.amountPence,
   });
 }
 
@@ -236,8 +327,10 @@ export function lockRefundDestination(
       }
       return ok({ via: "direct_bank", account: sender });
     }
-    default:
-      return refuse("bad_account", "unknown payment rail");
+    default: {
+      const unknownRail: never = source;
+      return unknownRail;
+    }
   }
 }
 
@@ -284,7 +377,7 @@ export type DirectBankRefundCode =
   | "bad_actor"
   | "not_direct_bank"
   | RefundDestinationCode
-  /** More than the credit note still has to give back. */
+  /** More than the credit note still has to give back (checked at request and at approval). */
   | "exceeds_refundable"
   /** The person who asked for the refund cannot approve it. */
   | "approver_is_requester"
@@ -297,17 +390,60 @@ export type DirectBankRefundCode =
 export const DIRECT_BANK_REFUND_REASON_MIN = 10;
 export const DIRECT_BANK_REFUND_REASON_MAX = 1000;
 
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** An ISO 8601 instant with a zone that names a real moment (`2026-11-19T10:00:00.000Z`). */
+function isIsoInstant(at: string): boolean {
+  return ISO_INSTANT.test(at) && isCalendarDay(at.slice(0, 10)) && !Number.isNaN(Date.parse(at));
+}
+
+/** A real calendar day as `YYYY-MM-DD`: `2026-02-30` and `2026-13-45` are refused. */
+function isCalendarDay(day: string): boolean {
+  const m = CALENDAR_DAY.exec(day);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+}
+
+/**
+ * Staff ids are compared trimmed and case-insensitively. Callers pass the canonical staff UUID
+ * from the signed-in session, never typed input; the planned DB check compares `uuid` columns.
+ */
+function sameStaff(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+function checkRefundable(
+  amountPence: Pence,
+  refundablePence: Pence,
+): Result<true, DirectBankRefundCode> {
+  if (!isPence(refundablePence) || refundablePence < 0) {
+    return refuse("bad_amount", "what is refundable must be whole pence");
+  }
+  if (amountPence > refundablePence) {
+    return refuse("exceeds_refundable", "more than the credit note has left to give back");
+  }
+  return ok(true);
+}
+
 export interface DirectBankRefundRequest {
   readonly idempotencyKey: string;
   readonly creditNoteReference: string;
-  /** The credit note's gross less what has already gone back against it. */
+  /**
+   * The credit note's gross less every other refund against it that is approved or recorded in
+   * the books (Stripe or bank). Checked again at approval, which is where the cap holds.
+   */
   readonly refundablePence: Pence;
   readonly amountPence: Pence;
   readonly source: FundsSource;
   /** The account staff typed in, if any: it must be the source account. */
   readonly requestedAccount?: UkBankAccount;
   readonly reason: string;
+  /** The requester's canonical staff UUID from the session. */
   readonly requestedBy: string;
+  /** ISO 8601 instant; the clock is the caller's. */
   readonly at: string;
 }
 
@@ -321,12 +457,8 @@ export function requestDirectBankRefund(
   if (!isPence(input.amountPence) || input.amountPence <= 0) {
     return refuse("bad_amount", "the refund must be positive whole pence");
   }
-  if (!isPence(input.refundablePence) || input.refundablePence < 0) {
-    return refuse("bad_amount", "what is refundable must be whole pence");
-  }
-  if (input.amountPence > input.refundablePence) {
-    return refuse("exceeds_refundable", "more than the credit note has left to give back");
-  }
+  const cap = checkRefundable(input.amountPence, input.refundablePence);
+  if (!cap.ok) return cap;
   const reason = input.reason.trim();
   if (
     reason.length < DIRECT_BANK_REFUND_REASON_MIN ||
@@ -341,6 +473,7 @@ export function requestDirectBankRefund(
   if (!requestedBy || !input.idempotencyKey.trim() || !input.creditNoteReference.trim()) {
     return refuse("bad_actor", "a request needs its staff member, key and credit note");
   }
+  if (!isIsoInstant(input.at)) return refuse("bad_date", "the time is an ISO 8601 instant");
   const route = lockRefundDestination(input.source, input.requestedAccount);
   if (!route.ok) return route;
   if (route.value.via !== "direct_bank") {
@@ -358,38 +491,53 @@ export function requestDirectBankRefund(
   });
 }
 
+export interface DirectBankRefundApproval {
+  /** The approver's canonical staff UUID from the session. */
+  readonly approverId: string;
+  /** ISO 8601 instant; the clock is the caller's. */
+  readonly at: string;
+  /**
+   * Read when approving, inside the same transaction that locks the credit note: its gross less
+   * every *other* refund against it that is approved or recorded. Two pending requests that each
+   * fit can never both be approved past the credit note.
+   */
+  readonly refundablePence: Pence;
+}
+
 /**
- * The second staff member's approval. The requester is refused; approving again by the same
+ * The second staff member's approval. The requester is refused, and so is an amount above what
+ * the credit note still has to give back now (`exceeds_refundable`). Approving again by the same
  * approver returns the request unchanged (a retried click is not a second approval).
  */
 export function approveDirectBankRefund(
   refund: DirectBankRefund,
-  approverId: string,
-  at: string,
+  input: DirectBankRefundApproval,
 ): Result<DirectBankRefund, DirectBankRefundCode> {
-  const approver = approverId.trim();
+  const approver = input.approverId.trim();
   if (!approver) return refuse("bad_actor", "an approval needs its staff member");
-  if (approver === refund.requestedBy) {
+  if (sameStaff(approver, refund.requestedBy)) {
     return refuse("approver_is_requester", "a different staff member must approve this refund");
   }
   if (refund.status !== "requested") {
-    if (refund.approvedBy === approver) return ok(refund);
+    if (sameStaff(refund.approvedBy, approver)) return ok(refund);
     return refuse("already_approved", "this refund was approved by someone else");
   }
+  if (!isIsoInstant(input.at)) return refuse("bad_date", "the time is an ISO 8601 instant");
+  const cap = checkRefundable(refund.amountPence, input.refundablePence);
+  if (!cap.ok) return cap;
   return ok({
     ...refund,
     status: "approved",
     approvedBy: approver,
-    audit: [...refund.audit, { action: "approved", actorId: approver, at }],
+    audit: [...refund.audit, { action: "approved", actorId: approver, at: input.at }],
   });
 }
-
-const LONDON_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Once the money has been sent from the bank, the refund is recorded in the books against its
  * credit note (Xero today, Zoho Books in rehearsal). Only an approved refund; recording again
- * returns the record unchanged.
+ * returns the record unchanged. The cap is not checked again here: it was held at approval under
+ * the credit note lock, and by now the money has left the bank, so the books must show it.
  */
 export function recordDirectBankRefundInBooks(
   refund: DirectBankRefund,
@@ -399,7 +547,10 @@ export function recordDirectBankRefundInBooks(
   if (refund.status !== "approved") {
     return refuse("not_approved", "a second staff member must approve the refund first");
   }
-  if (!LONDON_DAY.test(input.paidOn)) return refuse("bad_date", "the day paid is YYYY-MM-DD");
+  if (!isCalendarDay(input.paidOn)) {
+    return refuse("bad_date", "the day paid is a real day, YYYY-MM-DD");
+  }
+  if (!isIsoInstant(input.at)) return refuse("bad_date", "the time is an ISO 8601 instant");
   const actor = input.actorId.trim();
   if (!actor) return refuse("bad_actor", "recording needs its staff member");
   return ok({
