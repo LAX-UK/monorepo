@@ -1,10 +1,12 @@
 import type { WorkerEnv } from "../../../../env.js";
 import { getZohoCrmAccessToken, invalidateZohoCrmAccessToken } from "../../oauth-token-refresh.js";
 import { ZohoCrmAuthError } from "../../types.js";
+import { type ZohoScopeHealth, classifyZohoAccessRefusal } from "../../zoho-scope-health.js";
 import { looksLikeImageFile } from "./validate-image.js";
 import {
   type RemoteProductImage,
   ZohoImageFetchError,
+  ZohoImageScopeError,
   type ZohoProductImageGateway,
 } from "./zoho-product-image.js";
 
@@ -18,12 +20,28 @@ const MAX_BACKOFF_MS = 10_000;
 const MIN_INTERVAL_MS = 100;
 /** Statuses where trying again later may work; every other failure status is final for the file. */
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const SCOPE_CALLER = "artwork_images";
+
+/**
+ * The OAuth scope each Zoho endpoint this gateway calls needs. Keep in step with the scope list in
+ * docs/integrations/zoho.md (Artworks from Zoho Products).
+ * - `GET /crm/v8/Products/{id}?fields=Record_Image` and `GET /crm/v8/Products/{id}/photo`: products.
+ * - `GET /crm/v8/Products/{id}/Attachments` and `.../Attachments/{attachment id}`: attachments.
+ */
+export const ZOHO_PRODUCT_IMAGE_SCOPES = {
+  record: "ZohoCRM.modules.products.READ",
+  attachments: "ZohoCRM.modules.attachments.READ",
+} as const;
+
+type EndpointScope = (typeof ZOHO_PRODUCT_IMAGE_SCOPES)[keyof typeof ZOHO_PRODUCT_IMAGE_SCOPES];
 
 export type CrmProductImageGatewayOptions = {
   apiHost: string;
   /** Replaceable for tests. */
   sleep?: (ms: number) => Promise<void>;
   fetchFn?: typeof fetch;
+  /** Where a scope Zoho refuses is reported, and held so later calls do not repeat it. */
+  scopes?: ZohoScopeHealth;
 };
 
 type AttachmentRow = {
@@ -38,7 +56,9 @@ type AttachmentRow = {
  * Reads a Product's pictures from Zoho CRM with the worker's existing Zoho credentials: the
  * Product's own image (the "Artwork Image" field) first, then image attachments in the order they
  * were added. Calls are spaced and retried on rate limits and server errors, honouring
- * `Retry-After`, like the rest of the Zoho gateway.
+ * `Retry-After`, like the rest of the Zoho gateway. A 401 or 403 naming a missing scope is
+ * reported once to `scopes` and not retried; while it is held, calls needing that scope fail at
+ * once without calling Zoho, so a pass over every Product does not repeat the refusal.
  */
 export class CrmProductImageGateway implements ZohoProductImageGateway {
   private readonly sleep: (ms: number) => Promise<void>;
@@ -57,7 +77,10 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
     const id = encodeURIComponent(productId);
     const images: RemoteProductImage[] = [];
 
-    const record = await this.getJson(`/crm/v8/Products/${id}?fields=Record_Image`);
+    const record = await this.getJson(
+      `/crm/v8/Products/${id}?fields=Record_Image`,
+      ZOHO_PRODUCT_IMAGE_SCOPES.record,
+    );
     const recordImage = readRecordImage(record);
     if (recordImage) {
       images.push({
@@ -72,6 +95,7 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
     for (let page = 1; page <= MAX_ATTACHMENT_PAGES; page++) {
       const body = await this.getJson(
         `/crm/v8/Products/${id}/Attachments?fields=${ATTACHMENT_FIELDS}&per_page=${ATTACHMENT_PAGE_SIZE}&page=${page}`,
+        ZOHO_PRODUCT_IMAGE_SCOPES.attachments,
       );
       attachments.push(...readRows(body));
       if (!hasMore(body)) break;
@@ -86,11 +110,14 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
     maxBytes: number,
   ): Promise<Buffer> {
     const id = encodeURIComponent(productId);
-    const path =
-      image.origin === "record_image"
-        ? `/crm/v8/Products/${id}/photo`
-        : `/crm/v8/Products/${id}/Attachments/${encodeURIComponent(image.fileId)}`;
-    const response = await this.send(path, "*/*");
+    const isRecord = image.origin === "record_image";
+    const path = isRecord
+      ? `/crm/v8/Products/${id}/photo`
+      : `/crm/v8/Products/${id}/Attachments/${encodeURIComponent(image.fileId)}`;
+    const scope = isRecord
+      ? ZOHO_PRODUCT_IMAGE_SCOPES.record
+      : ZOHO_PRODUCT_IMAGE_SCOPES.attachments;
+    const response = await this.send(path, "*/*", scope);
     if (response.status === 204) throw new ZohoImageFetchError("not_found", false);
     if (!response.ok) throw failureFor(response.status);
 
@@ -102,8 +129,8 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
     return readCapped(response, maxBytes);
   }
 
-  private async getJson(path: string): Promise<unknown> {
-    const response = await this.send(path, "application/json");
+  private async getJson(path: string, scope: EndpointScope): Promise<unknown> {
+    const response = await this.send(path, "application/json", scope);
     if (response.status === 204) return null;
     if (!response.ok) throw failureFor(response.status);
     try {
@@ -113,8 +140,15 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
     }
   }
 
-  /** One authenticated GET with spacing, one token refresh on 401 and bounded retries. */
-  private async send(path: string, accept: string): Promise<Response> {
+  /**
+   * One authenticated GET with spacing, one token refresh on 401 and bounded retries. A refusal
+   * for a missing scope or permission is thrown at once: a new access token would not help.
+   */
+  private async send(path: string, accept: string, scope: EndpointScope): Promise<Response> {
+    const scopes = this.options.scopes;
+    if (scopes?.isHeld(scope)) {
+      throw new ZohoImageScopeError(scope);
+    }
     let authRetried = false;
     for (let attempt = 1; ; attempt++) {
       const wait = this.lastCallMs + MIN_INTERVAL_MS - Date.now();
@@ -137,10 +171,18 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
         continue;
       }
 
+      if (response.status === 401 || response.status === 403) {
+        const refusal = classifyZohoAccessRefusal(response.status, await safeText(response));
+        if (refusal) {
+          scopes?.recordRefused(scope, refusal, SCOPE_CALLER);
+          throw new ZohoImageScopeError(scope);
+        }
+        if (response.status === 403) throw failureFor(403);
+      }
       if (response.status === 401 && !authRetried) {
+        // The body was already read for Zoho's error code.
         authRetried = true;
         invalidateZohoCrmAccessToken();
-        await response.body?.cancel();
         attempt -= 1;
         continue;
       }
@@ -150,6 +192,7 @@ export class CrmProductImageGateway implements ZohoProductImageGateway {
         await this.sleep(retryAfter ?? backoff(attempt));
         continue;
       }
+      if (response.ok) scopes?.recordGranted(scope);
       return response;
     }
   }
@@ -164,6 +207,15 @@ function retryAfterMs(response: Response): number | undefined {
   return Number.isFinite(seconds) && seconds > 0
     ? Math.min(seconds * 1000, MAX_BACKOFF_MS * 3)
     : undefined;
+}
+
+/** The body as text for reading Zoho's error code; empty when it cannot be read. */
+async function safeText(response: Response): Promise<string> {
+  try {
+    return await response.text();
+  } catch {
+    return "";
+  }
 }
 
 function errorText(error: unknown): string {

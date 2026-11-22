@@ -14,7 +14,9 @@ Campaigns newsletter sync uses `ZOHO_API_HOST`. CRM sync uses **`ZOHO_CRM_API_HO
 
 Register a server-side OAuth client at [Zoho API Console (EU)](https://api-console.zoho.eu).
 
-Scopes (sandbox integration user):
+Scopes (sandbox integration user). This is the one full list; the feature sections below name the scopes they add. Zoho only grants the scopes asked for when the refresh token is generated, so after adding any scope generate a **new refresh token** and replace `ZOHO_REFRESH_TOKEN`.
+
+CRM sync (leads, contacts, deals, erasure, org check):
 
 - `ZohoCRM.modules.leads.ALL`
 - `ZohoCRM.modules.contacts.ALL`
@@ -23,6 +25,23 @@ Scopes (sandbox integration user):
 - `ZohoCRM.coql.READ`
 - `ZohoCRM.settings.recycle_bin.DELETE`
 - `ZohoCRM.org.READ`
+
+Artworks from Zoho Products, including their pictures (`ZOHO_ARTWORK_SYNC_MODE`):
+
+- `ZohoCRM.modules.products.READ` (Products, the record image `Record_Image` and its `/photo` download)
+- `ZohoCRM.modules.attachments.READ` (a Product's attachments: the list and each file's download)
+- `ZohoCRM.modules.custom.READ` (Artists)
+
+Artwork state to Zoho Products (`ZOHO_ARTWORK_WRITEBACK_MODE`):
+
+- `ZohoCRM.modules.products.UPDATE`
+- `ZohoCRM.users.READ` (optional; see Status ownership)
+
+Campaigns suppression (`ZOHO_CAMPAIGNS_SUPPRESSION_SYNC_MODE`):
+
+- `ZohoCampaigns.contact.READ`
+
+A scope missing from the token makes Zoho answer `401` with `OAUTH_SCOPE_MISMATCH`. For the Product pictures the worker logs one warning `{ alert: "zoho_scope_missing", scope, refusal, caller }` naming the scope, lists it under `zoho.missingScopes` in `GET /health/ready` (the worker stays ready), sets the metric `auction_worker_zoho_missing_scope{scope}` to 1, and stops calling that endpoint for 15 minutes instead of retrying it for every Product. Until the scope is granted, every artwork in LAX Admin shows "Still missing: image". A call that works again clears all three.
 
 GitHub **test** / **production** environment secrets: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, and `ZOHO_REFRESH_TOKEN` (wired into Terraform as `TF_VAR_zoho_*`) — never in chat.
 
@@ -174,7 +193,7 @@ Changes arrive two ways and are processed identically:
 | `ZOHO_ARTWORK_SYNC_MODE` | worker | `off` (default) \| `dry_run` \| `live`. `off` consumes notices and does nothing; `dry_run` records what would happen and changes nothing in the register; `live` creates and updates register records. Not `off` requires the three OAuth values and `WEBHOOK_EVENTS_PROCESS=true`. |
 | `ZOHO_ARTWORK_WEBHOOK_SECRET` | api | Shared secret, 32+ characters. Unset, the route answers `503` and stores nothing. |
 
-**OAuth scopes** the refresh token needs on top of the list above: `ZohoCRM.modules.products.READ`, `ZohoCRM.modules.custom.READ` (Artists) and `ZohoCRM.coql.READ`. Generate a new refresh token after adding scopes.
+**OAuth scopes** the refresh token needs on top of the CRM sync list above: `ZohoCRM.modules.products.READ` (Products and the record image), `ZohoCRM.modules.attachments.READ` (picture attachments), `ZohoCRM.modules.custom.READ` (Artists) and `ZohoCRM.coql.READ`. Generate a new refresh token after adding scopes. Without `ZohoCRM.modules.attachments.READ` no picture is copied and every artwork shows "Still missing: image"; the worker reports the missing scope (see OAuth). The scope each picture endpoint needs is kept in `ZOHO_PRODUCT_IMAGE_SCOPES` (`crm-product-image-gateway.ts`).
 
 **Outcomes.** Each Product in a pass gets one row in `zoho_artwork_sync_outcome` (`run_id`, e.g. `nightly:dry_run:2026-11-03` or `notice:<event key>`): `create`, `update`, `conflict`, `unchanged`, `stale` or `skipped` with a reason (`demo_artist`, `missing_title`, `missing_stock_code`, `invalid_stock_code`, `missing_artist`, `missing_artist_code`, `duplicate_stock_code`, `not_found_in_zoho`, `invalid_modified_time`), plus gaps worth attention (`missing_price`, `missing_medium`, `missing_dimensions`, `artist_code_differs_from_stock_code`) and, for updates, each field's old and new value. Artists whose name starts `DEMO - ` are skipped. New records are created `held`; nothing is listed anywhere automatically.
 
