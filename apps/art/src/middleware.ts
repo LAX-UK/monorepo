@@ -24,13 +24,17 @@ export function middleware(request: NextRequest) {
     shopBaseUrl: shopBaseUrl(loadArtCrossProductFooterLinks()),
   };
   // thelax.art → lax.art host move: one permanent hop to the final URL, before any other rule.
+  let artBaseUrl: URL | undefined;
   const hostMove = resolveThelaxArtHostRedirect(
     request.nextUrl,
     publicRequestHost(request.headers),
-    loadArtStorefrontBaseUrl(),
+    () => {
+      artBaseUrl ??= loadArtStorefrontBaseUrl();
+      return artBaseUrl;
+    },
   );
-  if (hostMove) {
-    const location = followRetiredArtRoute(hostMove, loadArtStorefrontBaseUrl(), destinations);
+  if (hostMove && artBaseUrl) {
+    const location = followRetiredArtRoute(hostMove, artBaseUrl, destinations);
     return NextResponse.redirect(location, 301);
   }
 

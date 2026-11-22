@@ -62,6 +62,7 @@
     "seo:crawl-legacy": "node scripts/seo/crawl-legacy-thelax.mjs",
     "seo:gold-list": "node scripts/seo/build-gold-list.mjs",
     "seo:verify-legacy-redirects": "node scripts/seo/verify-legacy-redirects.mjs",
+    "seo:verify-thelax-art-redirects": "node scripts/seo/verify-legacy-redirects.mjs --mode host-move",
     "ci:authorize-cutover": "node scripts/ci/authorize-cutover-preflight.mjs",
     "ci:prove-release": "pnpm ci:verify && pnpm ci:release-gates && pnpm ci:record-evidence",
     "ci:e2e-pr": "node scripts/ci/run-pr-browser-gates.mjs",

@@ -25,7 +25,7 @@ const DESTINATIONS: RetiredArtRouteDestinations = {
 /** What the middleware answers for a thelax.art request: the host move, retired pages followed. */
 function finalLocation(pathAndQuery: string, host = "www.thelax.art"): string | null {
   const url = new URL(pathAndQuery, `https://${host}`);
-  const moved = resolveThelaxArtHostRedirect(url, host, LAX_ART);
+  const moved = resolveThelaxArtHostRedirect(url, host, () => LAX_ART);
   return moved ? followRetiredArtRoute(moved, LAX_ART, DESTINATIONS) : null;
 }
 
@@ -53,7 +53,7 @@ describe("thelax.art host move", () => {
         : null,
   );
   const at = (pathAndQuery: string, host = "thelax.art", base = LAX_ART) =>
-    resolve(new URL(pathAndQuery, `https://${host}`), host, base);
+    resolve(new URL(pathAndQuery, `https://${host}`), host, () => base);
 
   it("applies to thelax.art and www.thelax.art only", () => {
     expect(at("/about-us", "thelax.art")).toBe("https://lax.art/collector-hub/about-us");
@@ -62,6 +62,18 @@ describe("thelax.art host move", () => {
     expect(at("/about-us", "lax.art")).toBeNull();
     expect(at("/about-us", "test.thelax.art")).toBeNull();
     expect(at("/about-us", "art-abc.ondigitalocean.app")).toBeNull();
+  });
+
+  it("reads the lax.art base URL only for thelax.art requests", () => {
+    let loads = 0;
+    const load = () => {
+      loads += 1;
+      return LAX_ART;
+    };
+    expect(resolve(new URL("https://lax.art/about-us"), "lax.art", load)).toBeNull();
+    expect(loads).toBe(0);
+    expect(resolve(new URL("https://thelax.art/about-us"), "thelax.art", load)).not.toBeNull();
+    expect(loads).toBe(1);
   });
 
   it("stays off while the app's own public URL is still a thelax.art host", () => {
@@ -162,7 +174,7 @@ describe("thelax.art redirect data file", () => {
           resolveLegacyRedirect(target, () => LAX_ART),
           `${row.from} chains`,
         ).toBeNull();
-        expect(resolveThelaxArtHostRedirect(target, target.host, LAX_ART)).toBeNull();
+        expect(resolveThelaxArtHostRedirect(target, target.host, () => LAX_ART)).toBeNull();
       }
     }
   });

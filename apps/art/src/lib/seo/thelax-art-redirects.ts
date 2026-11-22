@@ -34,7 +34,8 @@ type LegacyFallback = (url: URL, canonicalBaseUrl: () => URL) => LegacyRedirectR
 /**
  * Moves a request for thelax.art or www.thelax.art to lax.art in one hop: a URL in the data file
  * goes to its mapped route, an old media path to its imported copy, and anything else keeps its
- * path. Returns null for every other host, and while the app itself still answers on a thelax.art
+ * path. Matching is on the path only (case and a trailing slash ignored); rows listed with a query
+ * string record the old sitemap URL and resolve through their path's row. Returns null for every other host, and while the app itself still answers on a thelax.art
  * host (its public URL), so a deployment that has not moved can never redirect to itself.
  */
 export function createThelaxArtHostRedirect(
@@ -49,9 +50,11 @@ export function createThelaxArtHostRedirect(
   return function resolveThelaxArtHostRedirect(
     url: URL,
     host: string,
-    laxArtBaseUrl: URL,
+    loadLaxArtBaseUrl: () => URL,
   ): string | null {
+    // Host check first: every other host costs one Set lookup, no env parse.
     if (!THELAX_ART_HOSTS.has(normalizeHost(host))) return null;
+    const laxArtBaseUrl = loadLaxArtBaseUrl();
     if (THELAX_ART_HOSTS.has(normalizeHost(laxArtBaseUrl.hostname))) return null;
 
     const path = stripTrailingSlash(url.pathname);

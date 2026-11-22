@@ -11,17 +11,24 @@ here.
 
 | Piece | Where |
 | --- | --- |
-| Data file (single source) | `apps/art/src/lib/seo/thelax-art-redirects.json` |
+| Data file (what the app serves) | `apps/art/src/lib/seo/thelax-art-redirects.json` |
 | Resolver | `apps/art/src/lib/seo/thelax-art-redirects.ts` |
 | Wiring | first rule in `apps/art/src/middleware.ts` |
 | Tests | `apps/art/src/lib/seo/thelax-art-redirects.test.ts` |
 | Generator | `scripts/seo/build-thelax-art-redirects.mjs` |
+| Live check | `pnpm seo:verify-thelax-art-redirects` (`scripts/seo/verify-legacy-redirects.mjs --mode host-move`) |
+
+The data file is generated, not hand-edited: the editable source of each mapping is the
+importer's map, `apps/art/src/lib/seo/legacy-redirects.json` (see [Regenerating](#regenerating)).
 
 For a request whose public host (`X-Forwarded-Host`, then `Host`) is `thelax.art` or
 `www.thelax.art`:
 
-1. A URL listed in the data file goes to its `to` route on lax.art. `utm_*` and `gclid` are kept;
-   old CMS parameters (`?word=`, `?page=`) are dropped. Matching ignores case and a trailing slash.
+1. A URL whose **path** is listed in the data file goes to its `to` route on lax.art. Matching is
+   on the path only and ignores case and a trailing slash. `utm_*` and `gclid` are kept; old CMS
+   parameters (`?word=`, `?page=`) are dropped. Rows listed with a query (the 26
+   `/glossary?word=…` sitemap URLs) record what the old sitemap held; they resolve through the
+   plain `/glossary` row, to the same target.
 2. Otherwise an old media path (`/uds/…`) goes to its imported copy, using the legacy map.
 3. Anything else keeps its path and query on lax.art (Art routes already served on
    `www.thelax.art`, shared links and so on).
@@ -29,6 +36,11 @@ For a request whose public host (`X-Forwarded-Host`, then `Host`) is `thelax.art
 A target that is itself a retired Art page (for example `/prints`, now LAX Shop) is followed in
 the same hop, so there are no chains. Every other host (`lax.art`, `test.thelax.art`, preview and
 App Platform hosts) is untouched.
+
+**Trailing slashes:** Next.js answers its own `308` to the slash-less path before middleware runs,
+so `https://thelax.art/about-us/` takes two hops (`308 /about-us`, then `301` to lax.art). The old
+site's inventory has no trailing-slash URLs, so only hand-typed or external links are affected;
+this is accepted.
 
 **Safety gate:** the rule stays off while `LAX_ART_PUBLIC_URL` is itself a thelax.art host. It
 only starts redirecting once production `art` has `LAX_ART_PUBLIC_URL=https://lax.art`, so a
@@ -106,10 +118,21 @@ Prerequisites (outside this repo, owned by platform engineering and the LAX mark
 - Production `art`: `LAX_ART_PUBLIC_URL=https://lax.art`; `shop-api`, `account` and `auth` origins,
   the `lax-art-web` OIDC redirect URIs and the Stripe branding URL moved to lax.art in the same
   release (see [lax-art-production-launch.md](./lax-art-production-launch.md)).
-- Cloudflare: remove the `lax.art → www.thelax.art` edge rule **before** the app redirects
-  `thelax.art → lax.art`, or the two hosts loop. Point `lax.art` at the `art` app.
-- Keep `thelax.art` and `www.thelax.art` pointed at the `art` app (or an edge rule that forwards
-  the full path), with valid TLS, for at least 12 months; never let the domain lapse.
+- Cloudflare, in one change, **before** the app redirects `thelax.art → lax.art`
+  (rules in [lax-art-production-launch.md](./lax-art-production-launch.md#host-redirects-cloudflare-http_request_dynamic_redirect)):
+  - **lax.art zone:** remove the `lax.art`/`www.lax.art → www.thelax.art` rule, or the hosts
+    loop. Point `lax.art` at the `art` app.
+  - **lax.art zone:** add `www.lax.art → https://lax.art` (301, path and query kept). Removing
+    the rule above leaves `www.lax.art` with no destination otherwise; it is not an Art
+    production host, so it must never serve pages.
+  - **thelax.art zone:** delete the apex `thelax.art → www.thelax.art` rule and point
+    `thelax.art` at the `art` app (add it as an App Platform domain, flattened CNAME), so the
+    app's own mapping answers the apex too. Left as it is, every apex URL chains:
+    `thelax.art/about-us` → `www.thelax.art/about-us` → `lax.art/collector-hub/about-us`. Do not
+    just repoint the rule at `https://lax.art` with the path kept: mapped URLs would still take a
+    second hop on lax.art, and rows such as `/site-map` that only the data file maps would 404.
+- Keep `thelax.art` and `www.thelax.art` pointed at the `art` app, with valid TLS, for at least
+  12 months; never let the domain lapse.
 
 Launch:
 
@@ -118,9 +141,18 @@ Launch:
    `https://lax.art/artworks/4-utopia`;
    `curl -sI https://thelax.art/about-us` → `301` to `https://lax.art/collector-hub/about-us`;
    `curl -sI https://lax.art/` → `200`, no `X-Robots-Tag: noindex`.
-2. Run every row through the live redirect and confirm one hop to a `200`:
-   `pnpm seo:verify-legacy-redirects -- --base-url https://www.thelax.art --canonical-origin https://lax.art`
-   (fix any failure before step 3).
+   If the apex answers `301` to `https://www.thelax.art/…`, the old apex rule is still live:
+   remove it (see prerequisites) before going on.
+2. Run every row of the data file through the live redirect and confirm one `301` to its `to` on
+   lax.art, then a `200` with a self canonical:
+   `pnpm seo:verify-thelax-art-redirects`
+   (defaults: `--base-url https://www.thelax.art --canonical-origin https://lax.art`). Every row
+   must redirect, `/` included; `/`, `/paintings`, `/sculptures` and `/site-map` are no longer
+   served in place. Run it for the apex as well:
+   `pnpm seo:verify-thelax-art-redirects --base-url https://thelax.art --destinations none`.
+   Fix any failure before step 3. The report is in `.tmp/seo/verify-thelax-art-redirects.json`.
+   Before DNS moves, the same check can target the App Platform origin with
+   `--base-url https://<app>.ondigitalocean.app --host www.thelax.art`.
 
 ### Search Console Change of Address
 
@@ -141,11 +173,12 @@ point it at `lax.art`.
 ### New sitemap submission
 
 1. In the `lax.art` property, **Sitemaps** → submit `https://lax.art/sitemap.xml`.
-2. Also submit `https://lax.art/legacy-sitemap.xml` (old-shaped URLs) so Google recrawls them
-   and sees the redirects.
-3. Keep the old property's sitemaps in place for a few weeks; once its URLs show as
-   *Page with redirect*, remove them.
-4. `https://lax.art/robots.txt` must list both sitemaps and allow crawling.
+2. Do **not** submit `https://lax.art/legacy-sitemap.xml`: after the move it lists
+   `lax.art/collection/*.html`-style paths, not the thelax.art URLs that carry the equity.
+3. Keep the old property's sitemaps (`https://www.thelax.art/sitemap.xml` and
+   `legacy-sitemap.xml`) in place for a few weeks so Google recrawls the old URLs and sees the
+   redirects; once its URLs show as *Page with redirect*, remove them.
+4. `https://lax.art/robots.txt` must list `https://lax.art/sitemap.xml` and allow crawling.
 5. URL-inspect the top 20 old URLs by clicks (gold list) on the new host and **Request
    indexing**.
 6. Submit `https://lax.art/sitemap.xml` in Bing Webmaster Tools.
@@ -163,7 +196,7 @@ the migration ticket.
 | Change of Address | old property → Settings | status still active, no warnings |
 | Crawl health | `lax.art` → Settings → Crawl stats | 5xx, host problems, response time above the pre-move baseline |
 | Misses | `art` runtime logs, `legacy_redirect_miss` | real old URLs not in the data file |
-| Redirect health | `pnpm seo:verify-legacy-redirects` (weekly) | any non-301 or multi-hop answer |
+| Redirect health | `pnpm seo:verify-thelax-art-redirects` (weekly) | any non-301 or multi-hop answer |
 | Backlinks | Search Console → Links on both properties | top linking sites still pointing at thelax.art |
 
 When a real old URL is missing: add it to the legacy map (or importer override), regenerate
@@ -177,7 +210,8 @@ After three months:
 
 - Email the owners of the top linking domains with the new URLs.
 - Keep the redirects and the `thelax.art` domain for at least a year (indefinitely if possible).
-- Remove `legacy-sitemap.xml` from Search Console once its URLs show as *Page with redirect*.
+- Remove the old property's sitemaps from Search Console once their URLs show as *Page with
+  redirect*.
 
 ## Limits of this list
 
