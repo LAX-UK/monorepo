@@ -127,7 +127,7 @@ export function SendOfferDialog({
           <h3 className="text-staff-sm font-medium text-staff-fg">Checks</h3>
           <ul className="flex flex-col gap-1 text-staff-sm text-staff-fg">
             <li className="flex items-center gap-2">
-              <Check aria-hidden className="size-4 shrink-0 text-staff-success" />
+              <Check aria-hidden className="size-4 shrink-0 text-staff-success-fg" />
               {agreed}
             </li>
           </ul>

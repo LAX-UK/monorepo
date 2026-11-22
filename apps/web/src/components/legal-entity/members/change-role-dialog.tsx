@@ -31,7 +31,7 @@ function RoleAbilities({ role }: { role: LegalEntityMemberRole }) {
   return (
     <dl
       aria-label={`What ${organisationRoleLabel(role)} can do`}
-      className="grid grid-cols-3 gap-x-4 rounded-lax-md border border-lax-line bg-lax-surface-2 px-4 py-3"
+      className="grid grid-cols-3 gap-x-4 rounded-lax-md border border-lax-line bg-lax-sunken px-4 py-3"
     >
       {roleAbilities(role).map((ability) => (
         <div key={ability.id} className="flex flex-col gap-0.5">
