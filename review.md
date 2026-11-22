@@ -125,3 +125,16 @@ Fix commits on `fix/shop-admin-root-error`: `8a0e3ad0` (fix), `df16c02a` (merge 
 - Not changed: the benign Sentry "Critical dependency" build warning, and `app/(staff)/error.tsx` (out of scope).
 
 Checks after merging `origin/main`: `node scripts/check-ui-guardrails.mjs` ok; shop-admin `vitest run --maxWorkers=2` 182 files / 1983 tests pass (before merge; `src/app` 10 files / 80 tests after merge); `biome check .` clean; `tsc --noEmit` clean; `next build` passes.
+
+## Fixes after CI
+
+CI static-checks failed on the staff legacy shell guard: `global-error-shell.client.tsx` imported `Button` from `@auction/ui`.
+
+- `GlobalErrorShell` now uses only `@auction/staff-ui`: `ErrorState` with `StaffButton` (primary "Try again", secondary `asChild` link "Sign in again"), the same buttons as `app/error.tsx`. No raw controls.
+- "Try again" still calls `window.location.reload()`. `app/global-error.tsx` still imports `./globals.css` and the fonts; only its doc comment changed.
+- Test: the global error page's buttons now have to carry the same classes as `app/error.tsx`'s StaffButtons. It replaces the `@auction/ui` `bg-primary` check.
+- Merged origin/main in (the branch was 2 commits behind).
+- Checks run locally: every static-checks step (biome, ui-guardrails, staff-legacy-shell and the other staff/web guards, datetime, deps, layers, ci:* reports, and the rest), all pass. Shop-admin vitest (--maxWorkers=2) passes: 182 files, 1983 tests. Lint, typecheck and `next build` pass. Gitleaks was not run locally.
+- Screenshots in light, dark and at 375px (scrollWidth 375, no horizontal scroll). Not committed.
+
+Commit: a5a628e5 on `fix/shop-admin-root-error`.
