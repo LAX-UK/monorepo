@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Logger } from "pino";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkerEnv } from "../../../../env.js";
 import { invalidateZohoCrmAccessToken } from "../../oauth-token-refresh.js";
-import { CrmProductImageGateway } from "./crm-product-image-gateway.js";
+import { ZohoScopeHealth } from "../../zoho-scope-health.js";
+import { CrmProductImageGateway, ZOHO_PRODUCT_IMAGE_SCOPES } from "./crm-product-image-gateway.js";
 import { ZohoImageFetchError } from "./zoho-product-image.js";
 
 vi.mock("../../oauth-token-refresh.js", () => ({
@@ -24,13 +26,14 @@ const json = (name: string, init: ResponseInit = {}) =>
 
 type Route = (url: URL) => Response | Promise<Response>;
 
-function gatewayFor(route: Route) {
+function gatewayFor(route: Route, scopes?: ZohoScopeHealth) {
   const fetchFn = vi.fn(async (input: URL, _init?: RequestInit) => route(new URL(String(input))));
   const sleep = vi.fn(async () => undefined);
   const gateway = new CrmProductImageGateway({} as WorkerEnv, {
     apiHost: "https://www.zohoapis.eu",
     fetchFn: fetchFn as never,
     sleep,
+    ...(scopes ? { scopes } : {}),
   });
   return { gateway, fetchFn, sleep };
 }
@@ -209,5 +212,113 @@ describe("CrmProductImageGateway.downloadImage", () => {
       reason: "unavailable",
       retryable: true,
     });
+  });
+});
+
+describe("CrmProductImageGateway scope refusals", () => {
+  const scopeMismatch = () =>
+    new Response(
+      JSON.stringify({
+        code: "OAUTH_SCOPE_MISMATCH",
+        details: {},
+        message: "invalid oauth scope to access this URL",
+        status: "error",
+      }),
+      { status: 401, headers: { "Content-Type": "application/json" } },
+    );
+  const withoutAttachmentsScope: Route = (url) =>
+    url.pathname.includes("/Attachments") ? scopeMismatch() : json("product-record-image.json");
+
+  function scopeHealth() {
+    const log = { warn: vi.fn(), info: vi.fn() };
+    return { scopes: new ZohoScopeHealth({ log: log as unknown as Logger }), log };
+  }
+
+  it("reports the missing attachments scope once, without a token refresh or retry", async () => {
+    const { scopes, log } = scopeHealth();
+    const { gateway, fetchFn } = gatewayFor(withoutAttachmentsScope, scopes);
+
+    await expect(gateway.listImages("p")).rejects.toMatchObject({
+      reason: "unavailable",
+      retryable: true,
+      message: "zoho_images_scope_missing",
+    });
+    expect(invalidateZohoCrmAccessToken).not.toHaveBeenCalled();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn.mock.calls[0]?.[0]).toMatchObject({
+      alert: "zoho_scope_missing",
+      scope: ZOHO_PRODUCT_IMAGE_SCOPES.attachments,
+      caller: "artwork_images",
+    });
+    expect(scopes.missingScopes().map((m) => m.scope)).toEqual([
+      ZOHO_PRODUCT_IMAGE_SCOPES.attachments,
+    ]);
+  });
+
+  it("skips Zoho for a held scope, so a pass over many Products makes one refused call", async () => {
+    const { scopes, log } = scopeHealth();
+    const { gateway, fetchFn } = gatewayFor(withoutAttachmentsScope, scopes);
+
+    for (const id of ["p1", "p2", "p3"]) {
+      await expect(gateway.listImages(id)).rejects.toBeInstanceOf(ZohoImageFetchError);
+    }
+    const attachmentCalls = fetchFn.mock.calls.filter(([u]) => String(u).includes("/Attachments"));
+    expect(attachmentCalls).toHaveLength(1);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the report once Zoho accepts the scope", async () => {
+    const { scopes } = scopeHealth();
+    scopes.recordRefused(ZOHO_PRODUCT_IMAGE_SCOPES.record, "scope_missing", "artwork_images");
+    vi.spyOn(scopes, "isHeld").mockReturnValue(false);
+    const { gateway } = gatewayFor(
+      (url) =>
+        url.pathname.endsWith("/Attachments")
+          ? new Response(null, { status: 204 })
+          : json("product-record-image-empty.json"),
+      scopes,
+    );
+    await expect(gateway.listImages("p")).resolves.toEqual([]);
+    expect(scopes.missingScopes()).toEqual([]);
+  });
+
+  it("maps the photo download to the products scope and an attachment to the attachments scope", async () => {
+    const { scopes } = scopeHealth();
+    const { gateway } = gatewayFor(() => scopeMismatch(), scopes);
+    const record = { fileId: "record_image", fingerprint: "x", origin: "record_image" as const };
+    await expect(
+      gateway.downloadImage("p", { ...record, fileName: null }, 100),
+    ).rejects.toBeInstanceOf(ZohoImageFetchError);
+    await expect(
+      gateway.downloadImage(
+        "p",
+        { fileId: "9", fingerprint: "x", origin: "attachment", fileName: "a.jpg" },
+        100,
+      ),
+    ).rejects.toBeInstanceOf(ZohoImageFetchError);
+    expect(scopes.missingScopes().map((m) => m.scope)).toEqual([
+      ZOHO_PRODUCT_IMAGE_SCOPES.record,
+      ZOHO_PRODUCT_IMAGE_SCOPES.attachments,
+    ]);
+  });
+
+  it("still refreshes the token once on an ordinary invalid-token 401", async () => {
+    const { scopes, log } = scopeHealth();
+    let first = true;
+    const { gateway } = gatewayFor((url) => {
+      if (first) {
+        first = false;
+        return new Response(JSON.stringify({ code: "INVALID_TOKEN", status: "error" }), {
+          status: 401,
+        });
+      }
+      return url.pathname.endsWith("/Attachments")
+        ? new Response(null, { status: 204 })
+        : json("product-record-image-empty.json");
+    }, scopes);
+    await expect(gateway.listImages("p")).resolves.toEqual([]);
+    expect(invalidateZohoCrmAccessToken).toHaveBeenCalledTimes(1);
+    expect(log.warn).not.toHaveBeenCalled();
   });
 });
