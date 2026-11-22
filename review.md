@@ -54,3 +54,23 @@ Throwaway Postgres 16 on port 55432, migrated, role grants applied.
 | shop-admin lint / tsc | pass / pass |
 
 The first shop-admin test and tsc run failed only because the workspace packages it depends on (`@auction/identity-rp`, `@auction/ui`) had not been built. After `turbo build --filter=@auction/shop-admin^...` both passed. This was not caused by the PR.
+
+## Fixes after review
+
+Fixed on `zoho-sandbox-test-data` in `1ff7b2d3` (after merging `origin/main` in `82b97fa`).
+
+| Finding | Change |
+| --- | --- |
+| 1 (blocking): test consignor has no agreement, so "Offer at auction" is blocked | The seed now adds one agreement for "Test consignor (Zoho sandbox)" through `IConsignorAgreementStore.addAgreement`. It covers `lax_bid`, `lax_art` and `private_sale`, starts on the run day (London), has no end, no lowest price and no commission, and has a test note. It is added only while `listAgreements` has no current version, so a second run adds nothing and an agreement staff replaced is kept. If the current one does not cover LAX Bid today, the seed reports it under `skipped`. Its `signedFileKey` follows the `private/consignor-agreements/<party>/` layout but no file is stored there, so "Download" has nothing to fetch. The runbook says so. The result has a new `agreementId`. The integration test checks for one current agreement written once, and that `MoveAgreementService.read(id, "lax_bid" \| "lax_art")` returns `in_force` / `allowed` and `assertAllowed` passes without the checkbox. |
+| 1: runbook row | `docs/runbooks/demo-seed.md` now has a "Test agreement" row that unblocks "Offer at auction" and the lax.art warning. The consignor row is reworded to name the checkbox fallback. The keeps-staff-work paragraph covers the agreement. |
+| 2: artists not looked up by fixed id | `seedArtist` now looks up `shopArtist.id = artistId` along with code and slug. If the seeded row exists with a changed slug or code, it is left as staff set it and reported correctly. It is never inserted again. A new integration test covers a changed slug and code: no primary-key error, the right skip message, and the row is restored afterwards. |
+| 3: test artists show in the TEST artist list | Runbook only. The artists row now says they are active and appear in the TEST lax.art artist list. |
+| 4: wrong "Enter in the note" comment | Comment fixed: a submit of the form, not only a click, is refused. |
+| 5: duplicate `nowhere` guard | Kept as a harmless extra guard. No change. |
+
+### Verification (local, throwaway Postgres 16 on 55432)
+
+- shop-admin `vitest run --maxWorkers=2`: 181 files, 1980 tests passed.
+- shop-api `vitest run --maxWorkers=2`: 3768 of 3770 passed. The 2 failures are in `demo-shop-states-seed.integration.test.ts`, which depends on the state of the `quiet-orchard` original that other integration tests share in a single database. This PR does not cause them: the merge from `main` changed no shop-api source, and the file passes 6/6 on a fresh database, both on its own and run right after the Zoho sandbox seed tests. CI runs shop-api sharded, with one database per shard.
+- Zoho sandbox seed integration tests: 3/3 passed.
+- shop-api and shop-admin lint (biome) and tsc: pass.
