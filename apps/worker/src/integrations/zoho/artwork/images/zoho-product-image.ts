@@ -25,6 +25,17 @@ export class ZohoImageFetchError extends Error {
   }
 }
 
+/**
+ * Zoho refused for lack of an OAuth scope or permission. Already reported once, by scope, to the
+ * worker's scope health; callers need not log it again for each Product.
+ */
+export class ZohoImageScopeError extends ZohoImageFetchError {
+  constructor(readonly scope: string) {
+    super("unavailable", true, "zoho_images_scope_missing");
+    this.name = "ZohoImageScopeError";
+  }
+}
+
 /** Reads a Product's pictures from Zoho. The sync depends on this, never on Zoho's API. */
 export interface ZohoProductImageGateway {
   /** The Product's pictures in the order the register keeps them: record image, then attachments. */

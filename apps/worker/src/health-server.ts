@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { Registry, collectDefaultMetrics } from "prom-client";
 import type { WorkerContainer } from "./container/create-worker-container.js";
+import { bindZohoScopeMetrics } from "./integrations/zoho/zoho-scope-health.js";
 import { bindDeliveryMetrics } from "./lib/delivery-metrics.js";
 import { bindMoneyPathMetrics } from "./lib/money-path-metrics.js";
 import { bindNotificationOutboxWakeMetrics } from "./lib/notification-outbox-wake-metrics.js";
@@ -23,11 +24,12 @@ export function createMetricsRegistry(container: WorkerContainer): Registry {
   bindMoneyPathMetrics(metrics);
   bindReofferSweepMetrics(metrics);
   bindNotificationOutboxWakeMetrics(metrics);
+  bindZohoScopeMetrics(metrics);
   return metrics;
 }
 
 export function startHealthServer(container: WorkerContainer): HealthServerHandle {
-  const { env, db, redis, log, bootedAt, heartbeatKeys } = container;
+  const { env, db, redis, log, bootedAt, heartbeatKeys, zohoScopeHealth } = container;
   const metrics = createMetricsRegistry(container);
 
   const app = new Hono();
@@ -49,7 +51,15 @@ export function startHealthServer(container: WorkerContainer): HealthServerHandl
           }
         }
       }
-      return c.json({ service: "auction-worker", status: "ok", redis: "ok", database: "ok" });
+      // A missing Zoho scope is shown, not failed on: the worker's other work is unaffected.
+      const missingScopes = zohoScopeHealth.missingScopes();
+      return c.json({
+        service: "auction-worker",
+        status: "ok",
+        redis: "ok",
+        database: "ok",
+        ...(missingScopes.length > 0 ? { zoho: { missingScopes } } : {}),
+      });
     } catch (err) {
       log.error({ err }, "worker readiness failed");
       return c.json({ service: "auction-worker", status: "degraded" }, 503);

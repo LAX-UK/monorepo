@@ -21,6 +21,7 @@ import {
 } from "../integrations/zoho/artwork/zoho-artwork-sync-service.js";
 import { CoqlZohoCatalogueReader } from "../integrations/zoho/artwork/zoho-catalogue-reader.js";
 import { createZohoCoqlQuery } from "../integrations/zoho/create-zoho-crm-gateway.js";
+import type { ZohoScopeHealth } from "../integrations/zoho/zoho-scope-health.js";
 import {
   type ZohoArtworkSyncJobs,
   createZohoArtworkSyncJobs,
@@ -41,15 +42,17 @@ export function createZohoArtworkSyncRuntime(deps: {
   env: WorkerEnv;
   db: ReturnType<typeof createDb>;
   log: Logger;
+  /** Where a Zoho scope the picture sync is refused is reported. */
+  zohoScopeHealth?: ZohoScopeHealth;
 }): ZohoArtworkSyncRuntime {
-  const { env, db, log } = deps;
+  const { env, db, log, zohoScopeHealth } = deps;
   const store = new DrizzleZohoArtworkSyncStore(db);
   const register = new DrizzleArtworkRegisterRepository(db);
   const soldWhileLive = new SoldWhileLiveMonitor(new DrizzleSoldAttentionStore(db), register);
   const service = new ZohoArtworkSyncService({
     mode: env.ZOHO_ARTWORK_SYNC_MODE,
     reader: new CoqlZohoCatalogueReader(createZohoCoqlQuery(env)),
-    images: createPictureSync(env, register, log),
+    images: createPictureSync(env, register, log, zohoScopeHealth),
     imageCheck: register,
     register,
     report: store,
@@ -74,12 +77,16 @@ function createPictureSync(
   env: WorkerEnv,
   store: DrizzleArtworkRegisterRepository,
   log: Logger,
+  scopes: ZohoScopeHealth | undefined,
 ): ZohoProductImages {
   if (env.ZOHO_ARTWORK_SYNC_MODE === "off") {
     return { syncProduct: async () => ({ status: "unavailable", ...NO_PICTURES }) };
   }
   return new ZohoImageSyncService({
-    gateway: new CrmProductImageGateway(env, { apiHost: env.ZOHO_CRM_API_HOST }),
+    gateway: new CrmProductImageGateway(env, {
+      apiHost: env.ZOHO_CRM_API_HOST,
+      ...(scopes ? { scopes } : {}),
+    }),
     store,
     objects: createUploadStorageImageStore(createUploadStorage(env)),
     normalizer: createSharpImageNormalizer(),
