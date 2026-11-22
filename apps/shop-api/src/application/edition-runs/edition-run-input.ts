@@ -33,6 +33,20 @@ export type StockBatchCommand = {
 
 export const NO_PROOFS_KEPT: ProofsKept = { ap: 0, pp: 0, hc: 0, bat: 0 };
 
+/** Which run types each optional run field belongs to; any other type refuses it. */
+const RUN_FIELDS_BY_TYPE = {
+  size: ["custom_limited"],
+  allocation: ["custom_limited"],
+  ratio: ["open"],
+  defaultArtistPct: ["open"],
+} as const satisfies Record<string, readonly AdminMainRunInput["type"][]>;
+
+const RUN_TYPE_NAMES: Record<AdminMainRunInput["type"], string> = {
+  lax_standard: "A LAX standard run",
+  custom_limited: "A custom limited run",
+  open: "An open edition",
+};
+
 /**
  * The run staff chose, in the shop domain's terms. Whether buyer prints are allowed follows the
  * original the artwork is linked to, which the caller knows and staff never type. The request
@@ -46,6 +60,14 @@ export function mainRunSpec(input: AdminMainRunInput, linkedToOriginal: boolean)
     ratio: { buyer: number; artist: number; lax: number };
     defaultArtistPct: number;
   }>;
+  const stray = (Object.keys(RUN_FIELDS_BY_TYPE) as (keyof typeof RUN_FIELDS_BY_TYPE)[]).filter(
+    (field) =>
+      fields[field] !== undefined &&
+      !(RUN_FIELDS_BY_TYPE[field] as readonly string[]).includes(input.type),
+  );
+  if (stray.length > 0) {
+    throw new ShopDomainError(`${RUN_TYPE_NAMES[input.type]} takes no ${stray.join(" or ")}`);
+  }
   switch (input.type) {
     case "lax_standard":
       return { type: "lax_standard" };

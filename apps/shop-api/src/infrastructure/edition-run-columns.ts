@@ -5,6 +5,7 @@ import {
   type ProofType,
   type ProofsKept,
   ShopDomainError,
+  artistPctFromOpenRatio,
   assertValidRunSpec,
   openRatioFromArtistPct,
 } from "@auction/shop-domain";
@@ -42,7 +43,7 @@ export type RunColumns = ProofsKeptColumns &
 type RunShapeColumns = Omit<RunColumns, keyof ProofsKeptColumns>;
 type MainRunColumns = Omit<RunShapeColumns, "runRole" | "mainRunArtworkId" | "proofType">;
 
-/** Every run but an open one: no ratio, and no percent (only runs from before 0409 have one). */
+/** Every run but an open one: no ratio and no percent. */
 const NO_OPEN_RATIO = {
   openDefaultArtistPct: null,
   openRatioBuyer: null,
@@ -80,8 +81,10 @@ function mainRunColumns(run: MainRunSpec): MainRunColumns {
         allocBuyer: null,
         allocArtist: null,
         allocLax: null,
-        // The ratio replaces the percent; the percent is left null rather than approximated.
-        openDefaultArtistPct: null,
+        // The ratio is what this release reads. The percent is still written (the artist's share,
+        // the collector's folded into LAX's, as the 0409 rollback computes) so the release before
+        // 0409, which reads only the percent, keeps working during the deploy and a rollback.
+        openDefaultArtistPct: artistPctFromOpenRatio(run.ratio),
         openRatioBuyer: run.ratio.buyer,
         openRatioArtist: run.ratio.artist,
         openRatioLax: run.ratio.lax,

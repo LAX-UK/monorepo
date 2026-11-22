@@ -48,7 +48,7 @@ const COLUMNS: readonly DataColumn<AdminStockBatch>[] = [
   },
   {
     id: "held",
-    header: "Held for buyer",
+    header: "Held for the collector",
     numeric: true,
     // LAX prints made from the buyer's part while the original had not sold: counted in LAX's.
     cell: (row) => (row.heldForBuyerCount > 0 ? `${row.heldForBuyerCount} of LAX's` : "None"),

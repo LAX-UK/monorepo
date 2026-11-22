@@ -10,6 +10,7 @@ import { withAdminIdempotency } from "../admin/with-admin-idempotency.js";
 import type { EditionStockBatch } from "../ports/edition-run.repository.js";
 import type { StockBatchCommand } from "./edition-run-input.js";
 import type { EditionRunTx, EditionRunUnitOfWork, StaffCommand } from "./edition-run.ports.js";
+import { requestPrintGroupMirror } from "./print-group-mirror.js";
 
 const CAPABILITY = "catalogue.write";
 
@@ -139,12 +140,15 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
             if (!run) throw new ShopDomainError("Prints can only be added to an open edition");
             // Stock is not one of the artwork's edited fields, so its version is left alone and
             // an open editor can still save.
-            return apply(tx, {
+            const result = await apply(tx, {
               artworkId: command.artworkId,
               run: run.spec,
               batch: command.batch,
               actorSubjectId: command.actorSubjectId,
             });
+            // The batch changes the group's total and its collector / artist / LAX counts.
+            await requestPrintGroupMirror(tx, artwork, result.quantity);
+            return result;
           },
         }),
       );

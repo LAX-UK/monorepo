@@ -43,6 +43,17 @@ the buyer of the original, the same party limited editions call "Buyer of the or
    Because of the tie order above, their batches split exactly as before. Nothing is reduced or
    renamed, so staff see the same numbers they chose. Old order snapshots that carry
    `defaultSplit` are read back as the same ratio.
+6. **The release before stays able to read new data.** Every open run saved by this release still
+   writes `open_default_artist_pct`: the artist's share of the ratio, rounded, with the collector's
+   part folded into LAX's (`10 / 10 / 4` → 42 %, the same value the rollback computes). Order
+   snapshots of an open run carry `defaultSplit` next to `ratio` (snapshot version 1 unchanged);
+   this release reads the ratio, the release before reads the percent. So during the deploy
+   overlap and after a code rollback, run detail, the editor, Add prints, order lines and the LAX
+   Account portfolio keep working.
+7. **Zoho stays in step.** Adding a batch, and saving a run whose size or split changed (an open
+   run's ratio included), appends `shop.editions.allocated` for the artwork, which re-runs the print
+   group mirror, so `Total_Edition_Quantity` and `Collector_Allocation` / `Artist_Allocation` /
+   `LAX_Allocation` are re-read from the prints' buckets.
 
 ## Form (LAX Admin run step and run editor)
 
@@ -68,15 +79,15 @@ Errors (one key, `openRatio`, inline on the fieldset and in the form's error sum
 `allocation`): "Enter whole numbers of prints, 0 or more" and "The ratio needs at least 1 print in
 total". The "Add prints" dialog uses the same rows for the batch (proposed from the ratio, then
 editable), a live "10 of 10 split" total, and "The buyer's, artist's and LAX's prints must add up
-to N". It is a two-field-plus form, so errors show inline and in the run form's summary.
+to N". With two or more errors the dialog also lists them in its own error summary; one error shows inline only.
 
 ## Data
 
 Migration `0409_open_edition_collector_share` (additive, rollback `0409_rollback.sql`):
 
 - `shop_artwork`: `open_ratio_buyer`, `open_ratio_artist`, `open_ratio_lax` (integer, null except
-  on open runs). Backfilled from `open_default_artist_pct`, which is kept (now written as null for
-  new runs) so the rollback can restore it. `shop_artwork_run_open_ck` now requires the ratio on open
+  on open runs). Backfilled from `open_default_artist_pct`, which is kept and still written from
+  the ratio (rule 6) for the release before and the rollback. `shop_artwork_run_open_ck` now requires the ratio on open
   runs instead of the percent.
 - `shop_edition_stock_batch`: `buyer_count` and `held_for_buyer_count` (integer, default 0); the
   split check becomes `artist + buyer + lax = quantity` with `held_for_buyer_count <= lax_count`.

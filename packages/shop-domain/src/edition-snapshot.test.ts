@@ -72,6 +72,37 @@ describe("edition snapshot", () => {
     expect(read?.facts).toBeNull();
   });
 
+  it("stores an open run's percent split next to its ratio, for the release before the ratio", () => {
+    const ratio = { buyer: 10, artist: 10, lax: 4 };
+    const stored = JSON.parse(
+      JSON.stringify(
+        createEditionSnapshot({ run: { type: "open", ratio }, proofsKept: null, facts: null }),
+      ),
+    );
+    // Version 1 as before: the release before reads `defaultSplit` and ignores `ratio`.
+    expect(stored.schemaVersion).toBe(1);
+    expect(stored.run).toEqual({
+      type: "open",
+      ratio,
+      defaultSplit: { artistPct: 42, laxPct: 58 },
+    });
+    // This release reads the ratio and drops the percent.
+    expect(readEditionSnapshot(stored)?.run).toEqual({ type: "open", ratio });
+  });
+
+  it("stores the percent split on an open companion run too", () => {
+    const run: EditionRunSpec = {
+      type: "companion",
+      mainRunId: "main-1",
+      run: { type: "open", ratio: { buyer: 0, artist: 70, lax: 30 } },
+    };
+    const stored = JSON.parse(
+      JSON.stringify(createEditionSnapshot({ run, proofsKept: null, facts: null })),
+    );
+    expect(stored.run.run.defaultSplit).toEqual({ artistPct: 70, laxPct: 30 });
+    expect(readEditionSnapshot(stored)?.run).toEqual(run);
+  });
+
   it("reads an open run snapshotted before the collector share as its equal ratio", () => {
     const raw = {
       schemaVersion: 1,

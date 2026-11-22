@@ -508,6 +508,62 @@ describe("Open editions: the collector's share", () => {
     expect(context.memory.printsOf("open")).toEqual(before);
   });
 
+  it("re-runs the Zoho print group mirror when a batch is added or the ratio is saved", async () => {
+    const context = setup();
+    await newRun(
+      context,
+      "open",
+      { spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } } },
+      { linkedOriginal: "original-1" },
+    );
+    const mirrorEvents = () =>
+      context.memory.events.filter((event) => event.eventType === "shop.editions.allocated");
+    expect(mirrorEvents()).toHaveLength(0);
+
+    await context.services.stock.add({
+      ...staff(),
+      artworkId: "open",
+      batch: batch({ buyerCount: 9, artistCount: 8, laxCount: 3 }),
+    });
+    expect(mirrorEvents()).toEqual([
+      expect.objectContaining({
+        aggregateType: "shop_artwork",
+        aggregateId: "open",
+        payload: { schemaVersion: 1, importKey: "import-open", editionCount: 20 },
+      }),
+    ]);
+
+    const replace = (ratio: { buyer: number; artist: number; lax: number }) =>
+      context.services.runs.replace({
+        ...staff(),
+        artworkId: "open",
+        run: { type: "open", ratio },
+        proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+        expectedVersion: context.memory.artworks.get("open")?.updatedAt.toISOString() ?? "",
+      });
+    await replace({ buyer: 5, artist: 10, lax: 5 });
+    expect(mirrorEvents()).toHaveLength(2);
+    expect(mirrorEvents()[1]).toMatchObject({ aggregateId: "open", payload: { editionCount: 0 } });
+
+    // Saving the same ratio again changes nothing in Zoho, so nothing is raised.
+    await replace({ buyer: 5, artist: 10, lax: 5 });
+    expect(mirrorEvents()).toHaveLength(2);
+  });
+
+  it("refuses run fields that do not belong to the run's type", async () => {
+    const context = setup();
+    await expect(
+      newRun(context, "stray", {
+        spec: { type: "lax_standard", ratio: { buyer: 1, artist: 1, lax: 1 } } as never,
+      }),
+    ).rejects.toThrow("A LAX standard run takes no ratio");
+    await expect(
+      newRun(context, "stray-open", {
+        spec: { type: "open", ratio: { buyer: 1, artist: 1, lax: 1 }, size: 10 } as never,
+      }),
+    ).rejects.toThrow("An open edition takes no size");
+  });
+
   it("refuses a batch over the limit, whoever its prints go to", async () => {
     const context = setup();
     await newRun(context, "open", {

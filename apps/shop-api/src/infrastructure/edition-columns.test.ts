@@ -76,7 +76,7 @@ describe("run columns", () => {
     });
   });
 
-  it("stores an open run with no size or allocation and its ratio", () => {
+  it("stores an open run with no size or allocation, its ratio, and the percent the release before reads", () => {
     expect(
       runToColumns({
         spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
@@ -89,7 +89,8 @@ describe("run columns", () => {
       allocBuyer: null,
       allocArtist: null,
       allocLax: null,
-      openDefaultArtistPct: null,
+      // 10 of 24 to the artist, the collector's part folded into LAX's: 42 %.
+      openDefaultArtistPct: 42,
       openRatioBuyer: 10,
       openRatioArtist: 10,
       openRatioLax: 4,

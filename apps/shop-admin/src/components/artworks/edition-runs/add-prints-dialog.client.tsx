@@ -6,6 +6,7 @@ import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
 import { openBuyerHint } from "@/lib/edition-run-form";
 import {
   type OpenRatio,
+  type StockBatchField,
   type StockBatchFormValues,
   addPrintsLabel,
   emptyStockBatchForm,
@@ -15,10 +16,34 @@ import {
   withQuantity,
 } from "@/lib/stock-batch-form";
 import { addOpenEditionStock } from "@/server/application/edition-run-actions.server";
-import { Field, Notice, StaffButton, StaffDialog, TextInput, toast } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  Notice,
+  StaffButton,
+  StaffDialog,
+  TextInput,
+  toast,
+} from "@auction/staff-ui";
 import { useState } from "react";
 
 const FORM_ID = "add-prints";
+
+/** Each field's id, so the error summary links to it. */
+const FIELD_IDS: Record<StockBatchField, string> = {
+  quantity: "add-prints-quantity",
+  split: "add-prints-split",
+  storageLocation: "add-prints-storage",
+};
+
+/** Two or more errors are listed in a summary as well as inline; one shows inline only. */
+function errorSummary(errors: Partial<Record<StockBatchField, string>>) {
+  const listed = (Object.keys(FIELD_IDS) as StockBatchField[]).flatMap((field) => {
+    const message = errors[field];
+    return message ? [{ fieldId: FIELD_IDS[field], message }] : [];
+  });
+  return listed.length >= 2 ? listed : [];
+}
 
 /** "10 of 10 split" once the counts add up to how many, else what is left or over. */
 function splitTotalText(
@@ -63,6 +88,7 @@ export function AddPrintsDialog({
 }) {
   const [values, setValues] = useState(() => emptyStockBatchForm(ratio));
   const [attempted, setAttempted] = useState(false);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
@@ -89,6 +115,7 @@ export function AddPrintsDialog({
   async function submit() {
     if (Object.keys(validateStockBatchForm(values)).length > 0) {
       setAttempted(true);
+      setFailedSubmits((count) => count + 1);
       return;
     }
     setSaving(true);
@@ -104,7 +131,7 @@ export function AddPrintsDialog({
       return;
     }
     const { quantity, laxPrintsOnSale, heldForBuyerCount } = result.data;
-    const held = heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the buyer` : "";
+    const held = heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the collector` : "";
     toast.success(
       `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of LAX's on sale now${held}.`,
     );
@@ -139,8 +166,9 @@ export function AddPrintsDialog({
           void submit();
         }}
       >
+        <FormErrorSummary focusKey={failedSubmits} errors={errorSummary(errors)} />
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
-        <Field label="How many" error={errors.quantity} id="add-prints-quantity">
+        <Field label="How many" error={errors.quantity} id={FIELD_IDS.quantity}>
           <TextInput
             inputMode="numeric"
             autoComplete="off"
@@ -154,7 +182,7 @@ export function AddPrintsDialog({
           />
         </Field>
         <AllocationRows
-          id="add-prints-split"
+          id={FIELD_IDS.split}
           legend="Who holds them"
           counts={{ buyer: values.buyerText, artist: values.artistText, lax: values.laxText }}
           error={errors.split}
@@ -181,7 +209,7 @@ export function AddPrintsDialog({
             label="Storage"
             description="Where the printed stock is kept, such as Plan chest C, drawer 1."
             error={errors.storageLocation}
-            id="add-prints-storage"
+            id={FIELD_IDS.storageLocation}
           >
             <TextInput
               value={values.storageLocation}

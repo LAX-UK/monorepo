@@ -63,6 +63,7 @@ export function createInMemoryEditionRuns() {
       artistId: "artist-1",
       slug: `artwork-${patch.artworkId}`,
       title: `Artwork ${patch.artworkId}`,
+      importKey: `import-${patch.artworkId}`,
       sourceOriginalArtworkId: null,
       sellsPrints: true,
       archived: false,

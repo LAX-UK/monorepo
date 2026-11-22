@@ -13,6 +13,7 @@ import {
   type EditionRunSpec,
   type ProofsKept,
   assertValidRunSpec,
+  toStoredRunSpec,
   upgradeStoredRunSpec,
 } from "./edition-run.js";
 import {
@@ -91,7 +92,9 @@ export function createEditionSnapshot(input: {
 }): EditionFactsSnapshot {
   return {
     schemaVersion: EDITION_SNAPSHOT_VERSION,
-    run: input.run,
+    // An open run also carries its percent split, so the release before the ratio (which reads
+    // version 1 snapshots by `defaultSplit`) can still read orders taken under this one.
+    run: toStoredRunSpec(input.run),
     proofsKept: input.proofsKept,
     facts: editionFactsToPlain(input.facts),
     ...(input.exception ? { exception: input.exception } : {}),

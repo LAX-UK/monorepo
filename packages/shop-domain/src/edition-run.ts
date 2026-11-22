@@ -219,17 +219,51 @@ export function openRatioFromArtistPct(artistPct: number): OpenRatio {
 }
 
 /**
- * Reads a run spec stored as JSON before open runs carried a ratio (`defaultSplit`, in percent),
- * as the same run with its equal ratio. Any other spec is returned as it is.
+ * The artist's percent an open run's ratio gives, with the collector's part folded into LAX's
+ * (10 / 10 / 4 gives 42). The release before the ratio reads an open run by this percent only, so
+ * it is still written next to the ratio (on the artwork row and in order snapshots), and the 0409
+ * rollback computes the same value.
+ */
+export function artistPctFromOpenRatio(ratio: OpenRatio): number {
+  return Math.round((100 * ratio.artist) / (ratio.buyer + ratio.artist + ratio.lax));
+}
+
+/** An open run as stored in JSON: its ratio, plus the percent split older readers need. */
+export type StoredOpenRun = OpenRun & { defaultSplit: { artistPct: number; laxPct: number } };
+
+/**
+ * A run spec as stored in JSON (order snapshots): an open run, also inside a companion, carries
+ * `defaultSplit` next to its ratio, so the release before the ratio can still read it. Readers of
+ * this release prefer the ratio (`upgradeStoredRunSpec`).
+ */
+export function toStoredRunSpec(spec: EditionRunSpec): EditionRunSpec {
+  const stored = (run: OpenRun): StoredOpenRun => {
+    const artistPct = artistPctFromOpenRatio(run.ratio);
+    return { ...run, defaultSplit: { artistPct, laxPct: 100 - artistPct } };
+  };
+  if (spec.type === "open") return stored(spec);
+  if (spec.type === "companion" && spec.run.type === "open") {
+    return { ...spec, run: stored(spec.run) };
+  }
+  return spec;
+}
+
+/**
+ * Reads a run spec stored as JSON. One stored before open runs carried a ratio (`defaultSplit`, in
+ * percent) is read as the same run with its equal ratio; one that has both keeps its ratio and
+ * drops the percent. Any other spec is returned as it is.
  */
 export function upgradeStoredRunSpec(spec: EditionRunSpec): EditionRunSpec {
   const legacy = (run: unknown): OpenRun | null => {
     const value = run as {
       type?: unknown;
-      ratio?: unknown;
+      ratio?: OpenRatio;
       defaultSplit?: { artistPct?: unknown };
     };
-    if (value.type !== "open" || value.ratio !== undefined) return null;
+    if (value.type !== "open") return null;
+    if (value.ratio !== undefined) {
+      return "defaultSplit" in value ? { type: "open", ratio: value.ratio } : null;
+    }
     const pct = value.defaultSplit?.artistPct;
     return typeof pct === "number" ? { type: "open", ratio: openRatioFromArtistPct(pct) } : null;
   };

@@ -1,6 +1,9 @@
 -- Rollback for 0409_open_edition_collector_share. Roll the release back first: the previous
--- release reads an open run's percent only. Each open run gets back the percent its ratio gives
--- the artist, with the collector's part folded into LAX's (10 / 10 / 4 reads 42 %), so the previous
+-- release reads an open run's percent only. This release already writes that percent on every open
+-- run it saves, and an open run in an order snapshot carries `defaultSplit` next to its ratio, so
+-- the previous release reads both without this script; order snapshots need no repair. The update
+-- below sets the percent again from the ratio (the artist's share, the collector's part folded
+-- into LAX's: 10 / 10 / 4 reads 42 %), which also covers runs saved before that, so the previous
 -- release keeps adding stock. Collector prints already created stay the buyer's, and LAX prints
 -- held for the collector stay LAX's; only the mark and the batch counts go. A batch that gave the
 -- collector prints cannot satisfy the old two-way split check, so its collector count is folded

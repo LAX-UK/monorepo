@@ -148,6 +148,22 @@ describe("Add prints", () => {
     expect(addOpenEditionStock).not.toHaveBeenCalled();
   });
 
+  it("lists two or more errors in a summary as well, but one error only inline", () => {
+    open();
+    typeInto("LAX", "5");
+    fireEvent.click(screen.getByRole("button", { name: /Add 10 prints/ }));
+    expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Already printed"));
+    fireEvent.click(screen.getByRole("button", { name: /Add 10 prints/ }));
+    expect(screen.getByText("There is a problem")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("The buyer's, artist's and LAX's prints must add up to 10"),
+    ).toHaveLength(2);
+    expect(screen.getAllByText("Say where the printed stock is stored")).toHaveLength(2);
+    expect(addOpenEditionStock).not.toHaveBeenCalled();
+  });
+
   it("adds the batch with the split staff changed", async () => {
     addOpenEditionStock.mockResolvedValue({
       ok: true,

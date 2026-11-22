@@ -18,6 +18,8 @@ export type RunArtwork = {
   artistId: string;
   slug: string;
   title: string;
+  /** The artwork's import key, carried by the events the Zoho mirror hears. */
+  importKey: string;
   /** The lax.art original it was made from; buyer prints depend on it. */
   sourceOriginalArtworkId: string | null;
   /** Whether the artwork sells prints (it has a run) or is an original. */

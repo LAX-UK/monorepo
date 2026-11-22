@@ -21,6 +21,7 @@ import type {
   RunArtwork,
   StaffCommand,
 } from "./edition-run.ports.js";
+import { requestPrintGroupMirror } from "./print-group-mirror.js";
 import type { SaveEditionFactsService } from "./save-edition-facts.service.js";
 
 const CAPABILITY = "catalogue.write";
@@ -141,6 +142,7 @@ export function createEditionRunService(deps: {
             // prints already added, so it stays editable once stock is on sale.
             const changed =
               !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
+            let plannedCount = 0;
             if (changed) {
               assertRunSizeEditable(await tx.prints.usage(command.artworkId));
               const plan = planEditionRun(next);
@@ -160,12 +162,17 @@ export function createEditionRunService(deps: {
                 spec: next,
                 proofsKept: command.proofsKept,
               });
-              await tx.prints.createPrints({ ...artwork, plan });
+              plannedCount = await tx.prints.createPrints({ ...artwork, plan });
             } else {
               await tx.runs.saveRun(command.artworkId, {
                 spec: next,
                 proofsKept: command.proofsKept,
               });
+            }
+            if (!sameRun(current.spec, next)) {
+              // New prints, or a new ratio for an open run's next batches: Zoho's print group
+              // reads the run's size and split, so re-run its mirror.
+              await requestPrintGroupMirror(tx, artwork, plannedCount);
             }
             await tx.audit.append({
               actorSubjectId: command.actorSubjectId,
