@@ -189,6 +189,31 @@ describe.skipIf(!hasShopIntegrationDb)("seed:zoho-sandbox-test (Postgres)", () =
     }
   });
 
+  it("keeps a test agreement staff retired instead of adding a new one", async () => {
+    const db = createDbFromPool(ownerPool);
+    const env = { databaseUrl: ownerUrl };
+    const first = await seedZohoSandboxTestFixtures(db, env, storesOn);
+    await ownerPool.query(
+      "update consignor_agreement set status = 'retired', retired_at = now(), retired_by = 'staff:test' where agreement_id = $1 and status = 'current'",
+      [first.agreementId],
+    );
+    try {
+      const run = await seedZohoSandboxTestFixtures(db, env, storesOn);
+      expect(run.created).not.toContain("agreement");
+      expect(run.agreementId).toBeNull();
+      expect(run.skipped).toContain(
+        "agreement: the test consignor has no current agreement (staff retired it); left as staff set it",
+      );
+      const { rows } = await ownerPool.query<{ n: string }>(
+        "select count(*)::text as n from consignor_agreement where party_id = $1 and status = 'current'",
+        [ZOHO_SANDBOX_TEST_CONSIGNOR.partyId],
+      );
+      expect(rows[0]?.n).toBe("0");
+    } finally {
+      await unretireTestAgreement(ownerPool, first.agreementId);
+    }
+  });
+
   it("refuses a production address before anything is written", async () => {
     const db = createDbFromPool(ownerPool);
     await expect(
@@ -200,3 +225,25 @@ describe.skipIf(!hasShopIntegrationDb)("seed:zoho-sandbox-test (Postgres)", () =
     ).rejects.toThrow(/production/);
   });
 });
+
+/**
+ * Agreements are append-only (a trigger refuses edits), so the test puts the shared row back with
+ * triggers off for this one statement; the other tests expect the seeded agreement current.
+ */
+async function unretireTestAgreement(pool: pg.Pool, agreementId: string | null): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("begin");
+    await client.query("set local session_replication_role = replica");
+    await client.query(
+      "update consignor_agreement set status = 'current', retired_at = null, retired_by = null where agreement_id = $1 and retired_by = 'staff:test'",
+      [agreementId],
+    );
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

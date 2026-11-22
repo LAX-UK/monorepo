@@ -268,7 +268,9 @@ export async function seedZohoSandboxTestFixtures(
     const agreements = await consignors.listAgreements(consignor.partyId);
     const currentAgreements = agreements.filter((row) => row.status === "current");
     let agreementId: string | null = null;
-    if (currentAgreements.length === 0) {
+    // Added only while the test consignor has no agreement at all, so one staff retired or
+    // replaced is kept as staff left it.
+    if (agreements.length === 0) {
       const terms = parseAgreementTerms({
         places: ZOHO_SANDBOX_TEST_AGREEMENT.places,
         startsOn: day,
@@ -290,6 +292,10 @@ export async function seedZohoSandboxTestFixtures(
       if (!added.ok) throw new Error(`[${ZOHO_SANDBOX_TEST_SEED}] agreement: ${added.reason}`);
       agreementId = added.agreement.agreementId;
       created.push("agreement");
+    } else if (currentAgreements.length === 0) {
+      skipped.push(
+        "agreement: the test consignor has no current agreement (staff retired it); left as staff set it",
+      );
     } else {
       const covering = currentAgreements.find((row) => agreementCovers(row, "lax_bid", day));
       agreementId = (covering ?? currentAgreements[0])?.agreementId ?? null;

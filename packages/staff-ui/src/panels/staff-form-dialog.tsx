@@ -14,6 +14,11 @@ export type StaffFormDialogProps = {
   cancelLabel?: string;
   /** The submit button shows it is working, and Cancel and closing wait for it. */
   pending: boolean;
+  /**
+   * Nothing can be submitted yet (for example, there is nothing to choose): the submit button is
+   * disabled, and Enter in a field does not submit either.
+   */
+  submitDisabled?: boolean;
   onSubmit: () => void;
   tone?: "default" | "danger";
   size?: "sm" | "md";
@@ -38,6 +43,7 @@ export function StaffFormDialog({
   submitLabel,
   cancelLabel = "Cancel",
   pending,
+  submitDisabled = false,
   onSubmit,
   tone = "default",
   size = "sm",
@@ -66,6 +72,7 @@ export function StaffFormDialog({
             form={formId}
             variant={tone === "danger" ? "danger" : "primary"}
             loading={pending}
+            disabled={submitDisabled}
           >
             {submitLabel}
           </StaffButton>
@@ -79,7 +86,7 @@ export function StaffFormDialog({
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!pending) onSubmit();
+          if (!pending && !submitDisabled) onSubmit();
         }}
       >
         {children}

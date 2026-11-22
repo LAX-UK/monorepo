@@ -196,7 +196,8 @@ DATABASE_URL=<test owner address> APP_ENV=test pnpm --filter @auction/shop-api s
 `scripts/test-env/seed-art-demo.sh` runs it as its `zoho` step. Like the other seeds it refuses
 production and any database without the demo seed mark. It can be run again at any time and keeps
 staff work: a location staff retired stays retired, a consignor staff set is kept, the agreement
-is added only while the test consignor has no current agreement (so one staff replaced is kept), a
+is added only while the test consignor has no agreement at all (so one staff replaced or retired is
+kept, and a retired one is not replaced), a
 seeded artist whose slug or code staff changed is left as they set it, and a Zoho
 artist code another artist already holds is left with that artist and listed under `skipped`.
 Sandbox artworks the Zoho sync has not brought in yet are listed under `awaitingSync`; run the seed
