@@ -70,3 +70,38 @@ captures were taken in the review sandbox and are not committed.
 ## What to do
 
 Update the four `apps/auth` assertions (1), get CI green, and ship.
+
+## Fixes after review
+
+On `fix/hosted-error-pages-support`, now at `2ce39e74`.
+
+1. **Blocking, the 4 `@auction/auth-app` tests:** fixed by `9df9c6cf`. `account-action.routes.test.ts` and
+   `link-endpoints-closed.test.ts` expect the curly forms. The password hint's `&#39;` in
+   `hosted-auth-html.test.ts` stays, as the review says.
+2. **"Contact support" always went to Bid:** fixed by `2ce39e74`. `buildHostedAuthPageConfig` now takes
+   `contactUrl` from `hostedContactUrl(flow.product, capabilities)`, the same product context that gives
+   "Start again" its URL:
+   - LAX Shop and Shop Admin go to Shop's `/contact`, which Shop redirects to `/help#contact`.
+   - lax.art goes to `lax.art/contact`, and Bid to Bid's `/contact`.
+   - LAX Account and unknown clients go to the family contact page on Bid, where Account's own Help page also links.
+
+   The two-step help page now reads `view.config.contactUrl` instead of building Bid's URL itself, and the
+   runtime "Contact us" link already read it. So all three Contact support links agree. `view.test.ts` covers
+   each client.
+3. **Nit, `rel="noopener"` without `target`:** dropped from both Contact support links (error pages and
+   two-step help), so they stay consistent.
+4. **Nit, other straight apostrophes:** left for the apostrophe lint PR, as the review says.
+
+Checks run on `2ce39e74`:
+- `packages/auth`: vitest `--maxWorkers=2` passes 66 files and 696 tests. Build and `typecheck` (server and browser) pass.
+- `apps/auth`: vitest `--maxWorkers=2` passes 137 files and 1,687 tests, with 27 files and 188 tests skipped as on
+  main. `typecheck` passes.
+- `biome check` and every root `lint:*` script pass, `lint:route-js-budget` included.
+- Screenshots in Chromium at 1280px and 375px, light and dark, of the 404 page from a Shop sign-in and of the
+  "That account doesn’t match" page from lax.art:
+  - "Contact support" is an outlined button under the teal "Start again". Its `href` is Shop's or lax.art's
+    `/contact`, and it has no `rel`.
+  - Scroll width equals the viewport, so there is no horizontal scroll.
+  - Nothing else in the layout changed.
+  - The captures are not committed.
+- The PR body is updated.
