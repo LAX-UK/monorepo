@@ -1,0 +1,71 @@
+Verdict: SHIP
+
+# Review: #1636 fix(web): Bid admin asks "Confirm it's you" in a dialog instead of a toast and redirect (STF-1, STF-2)
+
+Reviewed head `1f14029d` against `main` (`e6d97e6c`). Plan: phase-4 fix plan §1.1, PR 2. Audit rows: STF-1, STF-2.
+
+Note: the PR description was overwritten by another run. The current text was rebuilt from the commits, and the original test evidence is only in the edit history. This review relies on its own runs.
+
+## Security: server enforcement stays authoritative
+
+- **No server code changes.** The only file outside `apps/web` is a new test, `apps/api/src/middleware/bid-admin-step-up.refusal.test.ts`. No route, middleware or dangerous-action registry code changed.
+- **The direct-API refusal test is real.**
+  - It builds the actual Hono app (`createApp`) and reads routes from the real `DANGEROUS_STAFF_ACTIONS`.
+  - It sends each of 11 action groups (about 30 action ids), plus the private-sale `issue_invoice` move, with a stale Identity session.
+  - It expects 403 `step_up_required`, and expects that `isRecent` was asked with the server-side session id.
+- **Mutation check:** I replaced the stale-session refusal in `require-recent-staff-auth.ts:58` with `return next()`. All 12 cases fail, so the test does guard server enforcement. The file was restored, and no PR branch was touched.
+- **Client side only decides what staff see.** `useAdminStepUp` (`apps/web/src/lib/auth/step-up/staff-step-up.client.ts`) only controls the dialog. Nothing in the client can grant access.
+
+## Fresh sign-in path: no loop
+
+- Nothing redirects automatically any more. Only "Sign in again" calls `redirectToHostedReauth`, which goes to `/api/auth/login?intent=reauth`, then `prompt=login`.
+- The guard is `lax:hosted-reauth-attempted-at` in sessionStorage, with a 2-minute window. If the API still answers `step_up_required` after a fresh sign-in, the dialog opens with the inline "We could not confirm your sign-in" error instead of redirecting again. That is STF-2.
+- `next` is the same-origin `pathname + search`, and the server validates it with `isSafeNextPath`. There is no open redirect.
+
+## Same kit mechanism as #1620
+
+- `useAdminStepUp` is a five-line wrapper over the kit's `useStaffStepUp({ onReauthenticate, alreadyReauthenticated })`, using an option that already exists on `main` (`packages/staff-ui/src/panels/step-up.tsx:160-171`).
+- #1620 (LAX Admin) uses the same kit hook and dialog.
+- No kit file is changed here, and the two PRs share no files.
+- `handleStaffStepUp`, the app-local `isStaffStepUpRequired`, the toast text and `STAFF_STEP_UP_REDIRECT_DELAY_MS` are all gone. `git grep` on the head finds no callers.
+
+## Behaviour and accessibility
+
+- Callers that used to close their form first now keep it open under the dialog, so Cancel returns to the typed work:
+  - add staff role
+  - email change
+  - person actions
+  - bulk operations
+  - storage
+- I found no caller that now swallows a failure that isn't a step-up.
+- The dialog is the kit `StaffDialog`, a Radix modal, so it traps focus and hides the content underneath. The inline error is a kit `Notice` with `role="alert"`, and a test asserts it.
+
+## Commands run (at the PR head)
+
+| Check | Result |
+|---|---|
+| `apps/api`: `vitest run --maxWorkers=2 src/middleware` | 179 tests pass, including the new refusal test |
+| `apps/web`: `vitest run --maxWorkers=2` on every changed test file plus `src/lib/auth`, `admin/people`, `admin/staff`, `exports` | 96 files, 747 tests pass |
+| `apps/web`: `tsc --noEmit` | clean |
+| `apps/web`: `next build` | pass |
+| Guardrails (15 lints, listed below) | all pass |
+| `biome check` on the 101 changed files | clean |
+| CI on the head | `build`, all 8 web vitest shards, both api shards and `browser-gates` succeeded |
+
+The 15 guardrail lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:web-guardrails`, `lint:client-boundary`, `lint:layers`, `lint:lib-admin-boundaries`, `lint:test-mocks`, `lint:deps`, `lint:web-barrel-imports`, `lint:admin-capability-drift`, `lint:client-copy`, `lint:datetime`, `lint:brand-name`.
+
+## Should-fix (can be a follow-up)
+
+1. **The a11y test doesn't prove what its commit says.** Commit `1f14029d` says the bulk confirm is "hidden from assistive tech", but `staff-bulk-operations.test.tsx:41` replaced `getByRole("alertdialog")` with `getByText("Publish all?")`. That only checks the confirm is still present.
+   - Assert `queryByRole("alertdialog")` is null.
+   - Assert `getByRole("alertdialog", { hidden: true })` is present.
+   - The desk hand-over test already does this correctly.
+2. **Step-up wording for private-sale moves.** `deal-action-dialog.tsx:94` passes `copy.confirm.toLowerCase()`, so staff read "To issue invoice, sign in again." and "To refund buyer, sign in again." Give `DEAL_ACTION_COPY` a verb phrase for this, such as "issue the invoice" or "refund the buyer". The refund wording also belongs with `refundConfirmCopy` (STF-60, §1.1 PR 4).
+3. **Size against the plan.** The plan says to split past about 400 lines ("people, then sales and desk"), and this is +697/-422 across 102 files. The change is mechanical and uniform, and many of the edits are one-line test-mock additions, so I'm not blocking on it. Note the deviation.
+
+## Nits
+
+- The refusal test's header says "the action never runs", but nothing asserts it. Consider asserting that no use case was invoked.
+- The re-auth guard isn't cleared after a successful action. Someone who abandons the sign-in page and retries within 2 minutes sees "could not confirm" straight away. It's harmless but slightly confusing.
+- `export-jobs-provider.tsx`: a client-workspace export that got `step_up_required` would now show "Export failed". That's probably unreachable for clients, but it's a behaviour change worth a sentence.
+- Restore the original PR description from the edit history so the record shows the full evidence.
