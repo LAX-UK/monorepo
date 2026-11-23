@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  ACCOUNT_CTA_ON_DARK,
   BRAND_COLORS,
   BRAND_FIELD_EDGE,
   BRAND_SURFACES,
@@ -98,6 +99,53 @@ describe("PRODUCT_ACCENTS", () => {
       if (accent === BRAND_COLORS.midnight) expect(product).toBe("bid");
       if (accent === "#0f766e") expect(product).toBe("account");
     }
+  });
+});
+
+describe("product accent primitives", () => {
+  const primitives = readFileSync(
+    fileURLToPath(new URL("../public/brand-primitives.css", import.meta.url)),
+    "utf8",
+  );
+  const declared = (name: string) =>
+    primitives.match(new RegExp(`^\\s*${name}:\\s*([^;]+);`, "m"))?.[1]?.trim();
+
+  it.each(["bid", "shop", "account"] as const)(
+    "declares %s's accent once, light and dark",
+    (product) => {
+      expect(declared(`--brand-accent-${product}`)).toBe(PRODUCT_ACCENTS[product]);
+      expect(declared(`--brand-accent-${product}-on-dark`)).toBe(PRODUCT_ACCENTS_ON_DARK[product]);
+    },
+  );
+
+  it("gives lax.art no accent primitive", () => {
+    expect(PRODUCT_ACCENTS.art).toBeNull();
+    expect(primitives).not.toMatch(/--brand-accent-art/);
+  });
+
+  it("declares Account's dark primary button", () => {
+    expect(declared("--brand-accent-account-cta-on-dark")).toBe(ACCOUNT_CTA_ON_DARK);
+  });
+
+  it("keeps the earlier navy names as aliases of Bid's accent", () => {
+    expect(declared("--brand-midnight")).toBe("var(--brand-accent-bid)");
+    expect(declared("--brand-midnight-on-dark")).toBe("var(--brand-accent-bid-on-dark)");
+  });
+
+  it("declares each accent literal only once", () => {
+    const literals = [
+      ...Object.values(PRODUCT_ACCENTS),
+      ...Object.values(PRODUCT_ACCENTS_ON_DARK),
+      ACCOUNT_CTA_ON_DARK,
+    ].filter((accent) => accent !== null);
+    for (const accent of literals) {
+      expect(primitives.split(accent).length - 1, accent).toBe(1);
+    }
+  });
+
+  it("keeps obsidian text on Account's dark primary button at AA, and the button off the page", () => {
+    expect(contrast(BRAND_COLORS.obsidian, ACCOUNT_CTA_ON_DARK)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(ACCOUNT_CTA_ON_DARK, ACCOUNT_DARK_PAGE)).toBeGreaterThanOrEqual(3);
   });
 });
 
