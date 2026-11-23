@@ -19,8 +19,9 @@
   line-height: 1;
 }
 
+/* The brand's light cream in dark, as the mark itself (.lax-logo), not the page's text ink. */
 html.dark .art-lockup__tag {
-  color: var(--color-on-surface);
+  color: var(--color-brand-light-cream);
 }
 
 [data-header-tone="on-dark"] .art-lockup__tag,

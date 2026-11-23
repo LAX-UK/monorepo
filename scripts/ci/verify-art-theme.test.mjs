@@ -83,3 +83,16 @@ describe("Art theme contract", () => {
     }
   });
 });
+
+describe("lax.art's shared palette (TCM-4, TCM-5)", () => {
+  it("aliases ink, muted text and the status colours to the LAX system", () => {
+    const css = readFileSync(join(root, TOKEN_FILE), "utf8");
+    const declared = (name) =>
+      [...css.matchAll(new RegExp(`^\\s*${name}:\\s*([^;]+);`, "gm"))].map((m) => m[1].trim());
+    assert.deepEqual(declared("--color-on-surface"), ["var(--lax-fg)"]);
+    assert.deepEqual(declared("--color-on-surface-variant"), ["var(--lax-muted)"]);
+    assert.deepEqual(declared("--color-success"), ["var(--lax-success-fg)"]);
+    // Light: the danger colour. Dark: the danger text tone, which reads on the dark error container.
+    assert.deepEqual(declared("--color-error"), ["var(--lax-danger)", "var(--lax-danger-fg)"]);
+  });
+});
