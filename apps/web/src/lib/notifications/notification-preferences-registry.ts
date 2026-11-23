@@ -116,8 +116,8 @@ export const NOTIFICATION_PREFERENCE_EVENTS: NotificationEventDescriptor[] = [
   },
   {
     id: "watchlist",
-    label: "Watchlist",
-    description: "When watched lots start or receive important activity.",
+    label: "Watching",
+    description: "When lots you’re watching open or have important activity.",
     fields: {
       inApp: "watchlistInApp",
       email: "watchlistEmail",

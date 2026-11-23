@@ -69,7 +69,7 @@ export function ArtworkWatchToggle({
   const outlinedActiveLabel = marketingCta === "notifyIfRelisted" ? "Saved" : "Following";
 
   const listActionIdleLabel = "Watch";
-  const listActionActiveLabel = "Unwatch";
+  const listActionActiveLabel = "Stop watching";
 
   const listActionAriaLabel = (watching: boolean) => {
     const verb = watching ? listActionActiveLabel : listActionIdleLabel;

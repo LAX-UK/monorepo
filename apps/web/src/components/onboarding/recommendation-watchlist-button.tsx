@@ -41,7 +41,7 @@ export function RecommendationWatchlistButton({
             aria-hidden
           />
         )}
-        {busy ? "Updating…" : watching ? "Added to watchlist" : "Add to watchlist"}
+        {busy ? "Updating…" : watching ? "Watching" : "Watch"}
       </Button>
       <output className="sr-only" aria-live="polite">
         {error ?? announce ?? ""}
