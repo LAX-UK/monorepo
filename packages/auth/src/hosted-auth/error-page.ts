@@ -22,7 +22,7 @@ type ErrorCopy = { title: string; message: string };
 function errorPageActions(view: HostedAuthView): string {
   return `<div class="auth-form">
       <a class="btn btn-primary" id="start-again" href="${escapeHostedHtml(view.config.restartUrl)}">Start again</a>
-      <a class="btn btn-secondary" id="contact-support" href="${escapeHostedHtml(view.config.contactUrl)}" rel="noopener">Contact support</a>
+      <a class="btn btn-secondary" id="contact-support" href="${escapeHostedHtml(view.config.contactUrl)}">Contact support</a>
     </div>`;
 }
 

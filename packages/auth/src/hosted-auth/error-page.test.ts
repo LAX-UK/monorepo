@@ -48,7 +48,7 @@ describe("buildHostedErrorHtml", () => {
     (status) => {
       const html = buildHostedErrorHtml(status, view);
       expect(html).toContain(
-        `<a class="btn btn-secondary" id="contact-support" href="${view.config.contactUrl}" rel="noopener">Contact support</a>`,
+        `<a class="btn btn-secondary" id="contact-support" href="${view.config.contactUrl}">Contact support</a>`,
       );
       expect(html.indexOf('id="start-again"')).toBeLessThan(html.indexOf('id="contact-support"'));
     },
