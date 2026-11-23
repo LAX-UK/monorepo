@@ -3,18 +3,26 @@ import {
   useCategoryActions,
 } from "@/components/admin/category-detail/use-category-actions";
 import type { AdminCategory } from "@auction/types";
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const archiveAction = vi.hoisted(() => vi.fn());
+const updateAction = vi.hoisted(() => vi.fn());
+const notifyError = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), refresh }),
 }));
 vi.mock("@/lib/actions/admin", () => ({
-  adminArchiveCategoryResultAction: vi.fn(),
+  adminArchiveCategoryResultAction: (...args: unknown[]) => archiveAction(...args),
   adminDeleteCategoryResultAction: vi.fn(),
-  adminUpdateCategoryResultAction: vi.fn(),
+  adminUpdateCategoryResultAction: (...args: unknown[]) => updateAction(...args),
 }));
-vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: notifyError } }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+}));
 
 const base: AdminCategory = {
   id: "c1",
@@ -41,7 +49,57 @@ describe("categoryUsageSummary", () => {
   });
 });
 
+function Harness({ category = base }: { category?: AdminCategory }) {
+  const actions = useCategoryActions(category);
+  return (
+    <>
+      {actions.notice}
+      {actions.items.map((item) => (
+        <button key={item.id} type="button" onClick={() => item.onSelect?.()}>
+          {item.label}
+        </button>
+      ))}
+    </>
+  );
+}
+
 describe("useCategoryActions", () => {
+  beforeEach(() => {
+    for (const fn of [archiveAction, updateAction, notifyError, refresh]) fn.mockReset();
+  });
+
+  it("keeps a failed archive on the page, with Try again, and no toast", async () => {
+    archiveAction.mockResolvedValue({
+      ok: false,
+      error: "Only an administrator can archive this.",
+    });
+    render(<Harness />);
+    await act(async () => {
+      screen.getByRole("button", { name: "Archive category" }).click();
+    });
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Paintings was not archived");
+    expect(notice).toHaveTextContent("Only an administrator can archive this.");
+    expect(notifyError).not.toHaveBeenCalled();
+
+    archiveAction.mockResolvedValue({ ok: true });
+    await act(async () => {
+      screen.getByRole("button", { name: "Try again" }).click();
+    });
+    await waitFor(() => expect(archiveAction).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a failed restore on the page", async () => {
+    updateAction.mockResolvedValue({ ok: false, error: "This category no longer exists." });
+    render(<Harness category={{ ...base, archived: true }} />);
+    await act(async () => {
+      screen.getByRole("button", { name: "Restore category" }).click();
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Paintings was not restored");
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
   it("offers archive and an enabled delete for an unused category", () => {
     const { result } = renderHook(() => useCategoryActions(base));
     const ids = result.current.items.map((item) => item.id);

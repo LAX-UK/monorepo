@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionFailureNotice } from "@/components/admin/staff/use-action-failure-notice";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import {
   adminAcceptSubmissionResultAction,
@@ -38,20 +39,31 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
   const confirm = useStaffConfirm();
   const { ask } = confirm;
   const [, startTransition] = useTransition();
+  const failure = useActionFailureNotice();
+  const { fail, clear } = failure;
 
+  // A failure stays on the page in `notice`, with Try again, instead of in a passing toast.
   const run = useCallback(
-    (task: () => Promise<{ ok: true } | { ok: false; error: string }>, success: string) => {
-      startTransition(async () => {
-        const result = await task();
-        if (result.ok) {
-          notify.success(success);
-          router.refresh();
-        } else {
-          notify.error(result.error);
-        }
-      });
+    (
+      task: () => Promise<{ ok: true } | { ok: false; error: string }>,
+      success: string,
+      failedTitle: string,
+    ) => {
+      const attempt = () => {
+        clear();
+        startTransition(async () => {
+          const result = await task();
+          if (result.ok) {
+            notify.success(success);
+            router.refresh();
+          } else {
+            fail({ title: failedTitle, message: result.error, retry: attempt });
+          }
+        });
+      };
+      attempt();
     },
-    [router],
+    [clear, fail, router],
   );
 
   const accept = useCallback(
@@ -98,6 +110,7 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
             run(
               () => adminStartSubmissionReviewResultAction(submission.id),
               `${submission.title} is under review`,
+              `The review of ${submission.title} did not start`,
             ),
         });
       }
@@ -124,6 +137,7 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
                   run(
                     () => adminAssignSubmissionResultAction(submission.id, null),
                     `${submission.title} is unassigned`,
+                    `${submission.title} is still assigned to you`,
                   ),
               }
             : {
@@ -133,6 +147,7 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
                   run(
                     () => adminAssignSubmissionResultAction(submission.id, currentUserId),
                     `${submission.title} is assigned to you`,
+                    `${submission.title} was not assigned to you`,
                   ),
               },
         );
@@ -150,5 +165,5 @@ export function useSubmissionActions({ currentUserId }: { currentUserId: string 
     [accept, reject, run, currentUserId],
   );
 
-  return { actionsFor, accept, reject, dialogs: confirm.dialog };
+  return { actionsFor, accept, reject, dialogs: confirm.dialog, notice: failure.notice };
 }

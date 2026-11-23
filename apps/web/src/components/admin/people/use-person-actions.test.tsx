@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type PersonActionAccess,
@@ -69,6 +69,7 @@ function Harness({
 
 describe("usePersonActions", () => {
   beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
     for (const fn of [
       refresh,
       suspendAction,
@@ -269,6 +270,23 @@ describe("usePersonActions", () => {
     );
     expect(await screen.findByText("You cannot change your own role.")).toBeVisible();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("lists the missing staff role in a summary that links to the field", async () => {
+    render(<Harness target={ada} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change role" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Role" }));
+    fireEvent.click(await screen.findByRole("option", { name: /Staff/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save role" }));
+
+    expect(roleAction).not.toHaveBeenCalled();
+    const summary = await within(dialog).findByRole("alert");
+    expect(summary).toHaveTextContent("There is a problem");
+    const link = within(summary).getByRole("link", { name: "Choose a staff role." });
+    expect(link).toHaveAttribute("href", "#person-role-staff-role");
+    // The same message word for word, in the summary and under the field it belongs to.
+    expect(within(dialog).getAllByText("Choose a staff role.")).toHaveLength(2);
   });
 
   it("sends a staff member's role changes to their record, where each role is managed", () => {

@@ -147,6 +147,15 @@ export function SaleSetupWizard({
   const readOnlyLots = !canEditLotsStep;
   const readOnlyCatalog = !canEditCatalog && !canManageSale;
 
+  // A save the checks stopped: the summary takes focus, on the step that holds the first error.
+  const onSaveValidationFailure = useCallback(() => {
+    setFailedAttempts((count) => count + 1);
+    const firstInvalidStep = SALE_SETUP_STEP_FIELD_GROUPS.findIndex((group) =>
+      group.some((name) => form.getFieldState(name).invalid),
+    );
+    if (firstInvalidStep >= 0) wizardGoToRef.current(firstInvalidStep);
+  }, [form]);
+
   const { persistSale, handlePublish: runPublish } = useSaleSetupSubmit({
     form,
     saleId,
@@ -157,7 +166,9 @@ export function SaleSetupWizard({
     wizardGoToRef,
     setStepNotice,
     setShowFirstSaveNudge,
+    onValidationFailure: onSaveValidationFailure,
   });
+  const [publishFailure, setPublishFailure] = useState<string | null>(null);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -225,7 +236,13 @@ export function SaleSetupWizard({
 
   const handlePublish = async () => {
     if (!saleId) return;
-    await runPublish(saleId);
+    setPublishFailure(null);
+    const outcome = await runPublish(saleId);
+    if (!outcome.ok && outcome.message) {
+      setPublishFailure(outcome.message);
+      return;
+    }
+    setPublishOpen(false);
   };
 
   const executeStepTransition = useCallback(
@@ -502,7 +519,9 @@ export function SaleSetupWizard({
       <ConfirmActionDialog
         open={publishOpen}
         onOpenChange={(open) => {
-          if (!pending) setPublishOpen(open);
+          if (pending) return;
+          setPublishOpen(open);
+          setPublishFailure(null);
         }}
         title={`Publish ${form.getValues("title")?.trim() || "this sale"}?`}
         description="The sale and all its lots go on the site together, on the sale's schedule. Registrations open as set in the sale."
@@ -511,10 +530,15 @@ export function SaleSetupWizard({
         onConfirm={() => {
           startTransition(async () => {
             await handlePublish();
-            setPublishOpen(false);
           });
         }}
-      />
+      >
+        {publishFailure ? (
+          <Notice tone="danger" alert title="The sale was not published">
+            {publishFailure}
+          </Notice>
+        ) : null}
+      </ConfirmActionDialog>
     </>
   );
 }

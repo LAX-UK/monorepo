@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionFailureNotice } from "@/components/admin/staff/use-action-failure-notice";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import {
   adminArchiveCategoryResultAction,
@@ -32,17 +33,40 @@ export function categoryUsageSummary(usage: AdminCategory["usage"]): string {
 /**
  * The category page's state-changing actions: archive (hidden from new assignments, undoable
  * from the toast), restore, and delete a category nothing uses (asked about first through the
- * kit confirm).
+ * kit confirm). A failed archive, restore or undo stays on the page in `notice`, with Try again.
  */
 export function useCategoryActions(category: AdminCategory) {
   const router = useRouter();
   const confirm = useStaffConfirm();
   const { ask } = confirm;
+  const failure = useActionFailureNotice();
+  const { fail, clear } = failure;
 
-  const archive = useCallback(async () => {
+  // Plain functions, so a failure's Try again can run the same action again.
+  async function restore() {
+    clear();
+    const result = await adminUpdateCategoryResultAction(category.id, { archived: false });
+    if (!result.ok) {
+      fail({
+        title: `${category.name} was not restored`,
+        message: result.error,
+        retry: () => void restore(),
+      });
+      return;
+    }
+    notify.success(`${category.name} restored`);
+    router.refresh();
+  }
+
+  async function archive() {
+    clear();
     const result = await adminArchiveCategoryResultAction(category.id);
     if (!result.ok) {
-      notify.error(result.error);
+      fail({
+        title: `${category.name} was not archived`,
+        message: result.error,
+        retry: () => void archive(),
+      });
       return;
     }
     notify.success(`${category.name} archived`, {
@@ -51,23 +75,18 @@ export function useCategoryActions(category: AdminCategory) {
         onClick: () => {
           void adminUpdateCategoryResultAction(category.id, { archived: false }).then((undo) => {
             if (undo.ok) router.refresh();
-            else notify.error(undo.error);
+            else
+              fail({
+                title: `${category.name} is still archived`,
+                message: undo.error,
+                retry: () => void restore(),
+              });
           });
         },
       },
     });
     router.refresh();
-  }, [category.id, category.name, router]);
-
-  const restore = useCallback(async () => {
-    const result = await adminUpdateCategoryResultAction(category.id, { archived: false });
-    if (!result.ok) {
-      notify.error(result.error);
-      return;
-    }
-    notify.success(`${category.name} restored`);
-    router.refresh();
-  }, [category.id, category.name, router]);
+  }
 
   const remove = useCallback(
     () =>
@@ -112,5 +131,5 @@ export function useCategoryActions(category: AdminCategory) {
     },
   ];
 
-  return { items, dialogs: confirm.dialog };
+  return { items, dialogs: confirm.dialog, notice: failure.notice };
 }

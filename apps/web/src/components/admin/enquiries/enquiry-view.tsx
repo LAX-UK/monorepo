@@ -55,7 +55,8 @@ import {
   NotesSection,
   PrivateSaleSection,
 } from "./enquiry-sections";
-import { useEnquiryWrites } from "./use-enquiry-writes";
+import { type EnquiryWriteFailure, EnquiryWriteFailureNotice } from "./enquiry-write-failure";
+import { failureOf, useEnquiryWrites } from "./use-enquiry-writes";
 
 const NextLink: StaffLinkComponent = Link;
 
@@ -104,6 +105,7 @@ export function EnquiryView({
   const writes = useEnquiryWrites(enquiry.reference, enquiry.version);
   const actions = enquiryRecordActions(enquiry, { canWork });
   const [dialog, setDialog] = useState<"assign" | "close" | "convert" | null>(null);
+  const [moveFailure, setMoveFailure] = useState<EnquiryWriteFailure | null>(null);
   // Only a private sale enquiry that someone has started on can become a deal.
   const convertible =
     canConvert &&
@@ -118,9 +120,11 @@ export function EnquiryView({
   const events = enquiryTimeline(enquiry, nameOf, history);
 
   async function moveTo(status: EnquiryStatus) {
+    setMoveFailure(null);
     const result = await writes.patch({ status });
     if (result.ok) notify.success(`${enquiry.reference} marked ${statusSentence(status)}`);
-    else notify.error(result.error);
+    // Kept above the record, beside the status actions, until the next change.
+    else setMoveFailure(failureOf(result));
   }
 
   const moveLabel = (status: "in_progress" | "waiting_on_client") => MOVE_LABELS[status];
@@ -181,7 +185,7 @@ export function EnquiryView({
     </>
   );
 
-  const notice =
+  const statusNotice =
     enquiry.status === "closed" ? (
       <Notice
         tone="info"
@@ -198,6 +202,23 @@ export function EnquiryView({
       <Notice tone="warning" title={REPLIES_COPY.awaitingNoticeTitle}>
         {REPLIES_COPY.awaitingNoticeBody}
       </Notice>
+    ) : undefined;
+  const notice =
+    moveFailure || statusNotice ? (
+      <div className="flex flex-col gap-3">
+        {moveFailure ? (
+          <EnquiryWriteFailureNotice
+            failure={moveFailure}
+            title="The status couldn't be changed"
+            typed={false}
+            onReload={() => {
+              setMoveFailure(null);
+              writes.reload();
+            }}
+          />
+        ) : null}
+        {statusNotice}
+      </div>
     ) : undefined;
 
   const replyBadge =

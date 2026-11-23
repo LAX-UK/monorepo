@@ -130,6 +130,7 @@ export function CategoryDetailShell({
           </StaffButton>
         }
         overflow={<OverflowMenu label="More category actions" Link={NextLink} actions={overflow} />}
+        notice={actions.notice}
         tabs={<StaffDetailTabs label="Category sections" items={tabs} />}
       >
         {children}

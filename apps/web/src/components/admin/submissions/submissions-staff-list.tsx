@@ -290,7 +290,14 @@ export function SubmissionsStaffList(props: SubmissionsStaffListProps) {
         activeFilters={activeFilters}
         onClearFilters={() => navigate(clearHref)}
         loading={pending}
-        notice={props.notice}
+        notice={
+          actions.notice || props.notice ? (
+            <div className="flex flex-col gap-3">
+              {actions.notice}
+              {props.notice}
+            </div>
+          ) : undefined
+        }
         filtered={filtered}
         error={
           props.listError

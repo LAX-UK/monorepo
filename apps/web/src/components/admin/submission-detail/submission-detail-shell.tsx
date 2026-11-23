@@ -250,6 +250,7 @@ export function SubmissionDetailShell({
           ) : null
         }
         access={canReview ? "full" : "read-only"}
+        notice={actions.notice}
         tabs={<StaffDetailTabs label="Submission sections" items={tabs} />}
       >
         {children}
