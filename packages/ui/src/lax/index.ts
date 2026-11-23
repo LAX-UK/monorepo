@@ -63,6 +63,8 @@ export { formatCount } from "./count.js";
 export { fitViewTabs } from "./tabs-fit.js";
 export type { CountTone, SegmentOption, TabNavItem } from "./tabs.js";
 export { Meter } from "./meter.js";
+export { ProgressBar } from "./progress-bar.js";
+export type { ProgressBarProps } from "./progress-bar.js";
 export type { MeterProps } from "./meter.js";
 export { SelectMenu } from "./select-menu.js";
 export type { SelectMenuOption, SelectMenuProps } from "./select-menu.js";

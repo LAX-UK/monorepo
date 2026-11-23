@@ -1,4 +1,4 @@
-import type { LinkComponent } from "@auction/ui/lax";
+import { ProgressBar as LaxProgressBar, type LinkComponent } from "@auction/ui/lax";
 import { Check, Circle, CircleAlert, X } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
@@ -19,24 +19,15 @@ export type ChecklistItem = {
 function Progress({ done, total, label }: { done: number; total: number; label: string }) {
   const percent = total === 0 ? 100 : Math.round((done / total) * 100);
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: a progress bar is read-only status, not a control.
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={total}
-      aria-valuenow={done}
-      aria-valuetext={`${done} of ${total} done`}
-      className="h-1.5 w-full overflow-hidden rounded-full bg-staff-sunken"
-    >
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-200 ease-out",
-          done === total ? "bg-staff-success-dot" : "bg-staff-fg",
-        )}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
+    <LaxProgressBar
+      percent={percent}
+      label={label}
+      valueNow={done}
+      valueMax={total}
+      valueText={`${done} of ${total} done`}
+      className="bg-staff-sunken"
+      fillClassName={done === total ? "bg-staff-success-dot" : "bg-staff-fg"}
+    />
   );
 }
 

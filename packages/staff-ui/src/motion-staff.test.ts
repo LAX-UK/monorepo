@@ -29,11 +29,8 @@ const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?
  */
 const KNOWN_LITERALS = [
   "data/data-table.tsx",
-  "display/checklist.tsx",
   "display/image-gallery.tsx",
-  "display/progress-bar.tsx",
   "forms/file-dropzone.tsx",
-  "forms/upload-queue.tsx",
   "shell/nav-scroll-area.tsx",
   "shell/sidebar-nav.tsx",
   "shell/staff-shell.tsx",
