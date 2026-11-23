@@ -23,7 +23,7 @@ export const Checkbox = React.forwardRef<
       "peer group inline-grid size-4 shrink-0 place-items-center rounded-lax-badge border bg-lax-surface text-lax-on-ink",
       "in-data-[lax-density=client]:size-5",
       "border-lax-control-edge hover:border-lax-control-edge-hover",
-      "transition-[background-color,border-color] duration-150 ease-out",
+      "transition-[background-color,border-color]",
       "lax-focus",
       "data-[state=checked]:border-lax-ink data-[state=checked]:bg-lax-ink hover:data-[state=checked]:border-lax-ink-hover hover:data-[state=checked]:bg-lax-ink-hover",
       "data-[state=indeterminate]:border-lax-ink data-[state=indeterminate]:bg-lax-ink hover:data-[state=indeterminate]:border-lax-ink-hover hover:data-[state=indeterminate]:bg-lax-ink-hover",

@@ -305,7 +305,7 @@ export function RecordRow({
       className={cn(
         "relative flex min-h-14 flex-col gap-3 px-4 py-3 @2xl:px-5",
         href &&
-          "motion-safe:transition-colors motion-safe:duration-150 hover:bg-surface-container-low has-[[data-record-link]:focus-visible]:outline-2 has-[[data-record-link]:focus-visible]:-outline-offset-2 has-[[data-record-link]:focus-visible]:outline-ring has-[[data-record-link]:focus-visible]:outline-solid",
+          "motion-safe:transition-colors hover:bg-surface-container-low has-[[data-record-link]:focus-visible]:outline-2 has-[[data-record-link]:focus-visible]:-outline-offset-2 has-[[data-record-link]:focus-visible]:outline-ring has-[[data-record-link]:focus-visible]:outline-solid",
         className,
       )}
     >
