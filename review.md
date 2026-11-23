@@ -382,3 +382,173 @@ and `db:migrate` plus `db:roles` then put everything back.
 - **Terraform and GitHub variables.** The new API settings (`ZOHO_ARTWORK_NOTICE_MODIFIED_TIME`,
   `ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE`) have safe defaults and are in both `.env` examples. They are
   not wired in Terraform or GitHub variables, as for the other new settings.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Rechecked head `f3b540b5` (unchanged after a fresh fetch) against current `origin/main` at
+`57a02f36`. Main moved one commit since the fix merge (`94d7865b` to `57a02f36`, #1608, staff-ui
+only, no migration). I read the code rather than the notes, and ran my own scratch tests against a
+fake COQL that filters, orders by time then id, and pages like Zoho.
+
+Two defects remain, both small to fix. The first is a narrow case of the original blocker (offset
+paging over a set that changes), left in the same-second path. The second makes deletion detection
+stop for good once 200 runs have been deleted over the catalogue's life.
+
+### Still blocking
+
+1. **The same-second path still pages by offset, so it can step over a record.**
+   `zoho-catalogue-master-reader.ts:134-136` reads a second that has more than a page of records with
+   `Modified_Time = '<s>' order by id limit <offset>, 200` (`catalogue-coql.ts:74-81`). If a record
+   in that second that has already been read is saved (or deleted) between the first page and the
+   offset page, it leaves the set. Every later record then shifts down by one, and the next offset
+   steps over one record. The comment at `catalogue-coql.ts:71-72` accounts for the record that
+   leaves, but not for the record that shifts. The record that is skipped keeps time `s`. The
+   resaved record comes back later at a newer time, so the watermark moves past `s` by more than the
+   5-minute overlap, and later incremental checks never read the skipped record. Only the next
+   nightly pass reports it. That breaks the reader's own contract ("Every record version ... is
+   returned once, even when records are saved while the pages are read", reader lines 30-33).
+   - It needs more than 200 records with one `Modified_Time` second (a mass update or an import),
+     and a save or delete of one of them in the second or so between two COQL calls. That is rare,
+     but it is the same mechanism as the original finding 1, and PR 3 applies this reader live.
+   - Fix: page the second by key, not by offset:
+     `Modified_Time = '<s>' and id > '<last id>' order by id limit 0, 200`. That also removes the
+     2,000 limit (below).
+   - Scratch tests R5 and S3 (below) reproduce it. R5 reads 250 records in one second and saves
+     record #5 before the offset page, and `…0200` is never returned. S3 runs the same case through
+     `ZohoCatalogueSyncService` with the real reader: after four incremental checks `…0200` is
+     still not assessed, and the next nightly pass assesses it.
+
+2. **Deletion detection is starved once 200 runs are gone.** `notSeenSince`
+   (`drizzle-zoho-catalogue-sync.store.ts:428-449`) returns records with `last_seen_at < pass start`
+   ordered by `last_seen_at asc`, limit 200, and does not filter on `gone_at`. A run that is gone
+   keeps its old `last_seen_at` and is never purged, because the ledger is never purged
+   (`zoho-catalogue-sync.job.ts:44-46`). So once 200 runs have been deleted in Zoho over time, those
+   200 fill the limit every night. A run deleted later is never confirmed, never marked gone and
+   never held (`run_deleted_with_sales`). Meanwhile `zoho_catalogue_deleted_backlog` warns every
+   night that "the rest wait a night", which is no longer true.
+   - Fix: select runs not yet gone first (or apart from the cap, since a gone run costs no Zoho
+     read), for example `order by (gone_at is not null), last_seen_at`. Better still, cap only the
+     Zoho confirmations, and read held gone runs without the 200 limit.
+   - Scratch test S4: nightly with 205 runs, then 200 deleted, then a new run seen and then deleted.
+     After two more nightly passes the new run's `gone_at` is still null.
+
+### Verified
+
+- **Keyed paging.** `catalogue-coql.ts:59-67`: `Modified_Time >= '<cursor>' order by Modified_Time
+  asc, id asc limit 0, 200`. The reader moves the cursor to the last row's second, inclusive
+  (reader 125-131). It dedupes by `(id, Modified_Time)` (reader 107). The page after the tie path
+  uses `>` (reader 141-142). Outside the same-second path nothing pages by offset, and a record saved
+  between pages is read again at its new time (R1).
+- **Overlap and watermark.** `catalogue-sync-service.ts:304` reads from watermark minus 5 minutes
+  (`CATALOGUE_WATERMARK_OVERLAP_MS`, line 66). The watermark goes to the newest `Modified_Time`
+  processed (lines 337-341), and only forward: in the `finally` at 345-349, and through `GREATEST`
+  in the store (`advance`, store 64-80). An early stop keeps what it processed. S2 stops at the
+  credit floor after two pages, and the next check finishes the rest with nothing missed.
+- **Idempotency per (mode, module, record, Modified_Time).** The incremental check reads
+  `assessedVersions` and skips versions at least that new (service 313-333, `isAssessed` 646-648).
+  The print and artwork notices skip through `alreadyAssessed` (160, 187). The nightly pass passes
+  an empty map, so it reassesses by design (320). `markSeen` keeps `assessed_modified_at` with
+  `GREATEST` (store 419). S1: the record at the watermark's exact second, saves between pages and
+  two overlapping incremental checks produce no repeated outcome.
+- **Deletes.** Only the nightly pass looks for deletions, inside the `try` after both modules were
+  read to the end (service 247-248), so a pass that stopped early or failed never does. Confirmation
+  by id is capped at `DELETED_RUN_CHECK_LIMIT = 200` (69, 359-364), and a run Zoho still has is
+  marked seen (372-375). A gone run is judged on its own listing from the last-read facts
+  (`deletedRun`, 476-505, `listingFrom: "last_read"`), so a companion run uses its own sales. See
+  blocker 2 for the cap's ordering.
+- **Identity conflict is a hold.** `productHolds` raises `identity_code_conflict`
+  (`catalogue-holds.ts:667-675`), and `assessOriginal` maps any remaining `conflict` to a hold, never
+  `update` (`assess-original.ts:142-150`). Last check labels it (`zoho-catalogue-check.vm.ts:59`).
+  Nit: that fallback hold has `holds: []` and no `laxSyncIssue`, so PR 3 would have nothing to write
+  for it.
+- **Artworks `modifiedTime` rollout.** `ZOHO_ARTWORK_NOTICE_MODIFIED_TIME` is `accept_missing`
+  (default) or `required` (`apps/api/src/env.ts:218-221`). Missing is accepted only in
+  `accept_missing` (`zoho-artwork-notice.service.ts:56-60`). An invalid or future time is a 400 in
+  both modes (`zoho-notice-time.ts:18-23`). Tests cover both modes and the no-secret, no-body log.
+  The runbook is at `zoho.md:216`. Nit: the workflow setup step `zoho.md:247` still says "both are
+  required: a notice without `modifiedTime` is refused with `400`". That is true only with
+  `required`.
+- **Retention.** Daily at 04:15 London. Outcomes are kept 30 days and runs 90, in batches of 5,000
+  with at most 100 batches. The newest run of each kind is kept (`zoho-catalogue-sync.job.ts:17-62`,
+  store 299-340). On my database `worker_app` has DELETE only on `zoho_catalogue_sync_outcome` and
+  `_run`; `_state` and `_record` are INSERT, SELECT and UPDATE only. `shop_app` has SELECT on
+  outcome and run, and `api_app` has nothing.
+- **Nits 7 to 13.** 7: `Record<HoldReason, string>` with a type-only import, and `Object.hasOwn`
+  for the fallback (`zoho-catalogue-check.vm.ts:1,35,114`). 8: `laxSyncIssue(holds)` in both
+  assessors and the deleted-run path. 9: `passFigures` in SQL (service 608). 10: own
+  `zoho-catalogue-sync` queue (`queue-names-platform-cron.ts:28`, `platform-cron.ts:300`). 11:
+  `ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE`, default 600, at least 60, per route (`env.ts:226`). 12: the
+  test builds the routes with `registerZohoNoticeRateLimits` and does not read source text. 13:
+  `seedGauges()` is called at start-up (`create-worker-container.ts:568`). All fixed.
+- **More than 2,000 records in one second.** The read throws `zoho_catalogue_read_cannot_advance`
+  (reader 135). It is loud, not silent (R4), and exactly 2,000 reads fine (R3). But both passes
+  start at or before that second, so the incremental check and the nightly pass would fail on every
+  run until code changes. Keyed paging inside the second (blocker 1's fix) removes this.
+
+### Scratch tests
+
+The file is kept at `scratchpad/recheck/zz-recheck-scratch.test.ts`, outside the repo, and was
+removed from the worktree. It uses the real `CoqlZohoCatalogueMasterReader`, and for S1 to S4 the
+real `ZohoCatalogueSyncService` with an in-memory store that has the same semantics (GREATEST,
+the ordering of `notSeenSince`). 9 of 9 behaved as described:
+
+- R1: 401 runs, one at a time apart, with a different record saved before every page. Every final
+  version is read, and every record at least once.
+- R2: 250 records in one second, starting from that second. 250 are read, with no duplicates.
+- R3: exactly 2,000 in one second, then one more. All 2,001 are read.
+- R4: 2,001 in one second. The read throws.
+- R5: blocker 1, `…0200` missed.
+- S1: nightly, then a record at the watermark's exact second plus five saves during the next
+  check, then a second check. Every record's current version is assessed, and no version is
+  assessed twice.
+- S2: credit floor after two pages, then the next check. Nothing missed.
+- S3: blocker 1 through the service. It is missed by four incremental checks and found by the
+  nightly pass.
+- S4: blocker 2.
+
+### Gates (on `f3b540b5`, Postgres 16 and Redis on private ports)
+
+- `db:migrate`, the worker role-contract probe seed and `db:roles`: ok. Journal: idx 401, 402 and
+  403 (0409, 0410 from main, 0411), and `when` is strictly increasing over the whole journal.
+- `0411_rollback.sql` applied: the 4 tables are gone and the history row count went 403 to 402
+  (it deletes `created_at = 1813752000000`). Migrated again and roles applied: 4 tables, 403.
+- `git merge-tree --write-tree origin/main HEAD`: clean (`ad2f5c0a`). Main has no migration after
+  0410.
+- Tests, `--maxWorkers=2`, run as `worker_app` with `WORKER_ROLE_CONTRACT_REQUIRED=true`:
+  - persistence zoho-catalogue-sync (integration included): 8 passed.
+  - db `migration-0411`, `migrate-roles` and `worker-app-role`: 129 passed.
+  - worker `worker-store-role-contract` and the catalogue integration test: 351 passed.
+  - worker `integrations/zoho`, `jobs`, `workers`, `container`, `env` and `health`: 1552 passed.
+  - api `routes/webhooks`, `services/zoho`, `env`, `app` and `container`: 154 passed.
+  - queues: 77 passed.
+  - artwork-register-contracts: 654 passed.
+  - shop-admin `components/from-zoho` and `server/domain`: 857 passed.
+  - shop-api `application/artwork-register`, `routes/admin` and `container`: 1509 passed, 44
+    skipped (Postgres-gated, outside this change).
+- `turbo build` for worker, api, shop-api and shop-admin: 39 of 39 tasks.
+- `turbo typecheck` for worker, api, shop-api, shop-admin, db, persistence, queues and
+  artwork-register-contracts: 43 of 43 tasks.
+- `biome check` on the 78 changed ts, tsx and json files: clean. `lint:deps`, `lint:layers`,
+  `lint:datetime`, `lint:test-mocks`, `lint:brand-name`, `lint:legal-names`,
+  `lint:z-schema-transform`, `lint:client-boundary` and `lint:client-copy`: all exit 0.
+- **Dry-run write probe (repeated).** With `log_statement=mod` on `worker_app`, the catalogue
+  integration test (2 passed) sent only these writes: `insert into zoho_catalogue_sync_outcome`
+  (2), `zoho_catalogue_sync_record` (2), `zoho_catalogue_sync_run` (1),
+  `zoho_catalogue_sync_state` (2) and `update zoho_catalogue_sync_run` (1). Nothing went outside the
+  PR's tables. On the Zoho side the reader still depends only on `CrmCoqlQuery.queryCoql`.
+
+### CI
+
+Check runs on head `f3b540b5`: 41 in all, 40 `success` and 1 `skipped` (`art-browser-gates`, path
+filter). These include `ci-result`, `test`, `build`, `static-checks` and `worker-role-contract`.
+Green.
+
+### Still open (not blocking)
+
+- COQL ordering by `id` (and, with the fix, `id > '<x>'`) has still not been tried against the
+  sandbox. The sandbox dry run will show it.
+- The nits above: the `zoho.md:247` wording, and the empty `holds` on the fallback
+  `identity_code_conflict`.
+- The new API settings are still not wired in Terraform or GitHub variables (defaults are safe).
