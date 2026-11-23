@@ -256,7 +256,7 @@ describe("buildShopPortfolioItems: the print and its certificate", () => {
         edition({
           print: { editionNumber: null, proofNumber: null, stockRef: 21 },
           runFacts: {
-            run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+            run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
             proofsKept: null,
             facts: open,
           },

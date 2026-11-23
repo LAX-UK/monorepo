@@ -8,7 +8,19 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@auction/ui/components/sheet", () => ({
   Sheet: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
     open ? <div data-testid="sheet">{children}</div> : null,
-  SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  SheetContent: ({
+    children,
+    "data-staff-ui": staffUi,
+    "data-staff-product": staffProduct,
+  }: {
+    children: React.ReactNode;
+    "data-staff-ui"?: string;
+    "data-staff-product"?: string;
+  }) => (
+    <div data-testid="drawer" data-staff-ui={staffUi} data-staff-product={staffProduct}>
+      {children}
+    </div>
+  ),
   SheetTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   SheetDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
   SheetClose: ({ children }: { children: React.ReactNode }) => children,
@@ -72,12 +84,23 @@ const product = { id: "lax-admin" as const, name: "LAX Admin", description: "Sho
 function renderShell(
   pathname = "/orders/123",
   navigate = vi.fn(),
-  search?: React.ComponentProps<typeof StaffShell>["search"],
+  {
+    search,
+    current = product,
+  }: {
+    search?: React.ComponentProps<typeof StaffShell>["search"];
+    current?: {
+      id: "lax-admin" | "bid-admin";
+      name: string;
+      description: string;
+      href: string;
+    };
+  } = {},
 ) {
   render(
     <StaffShell
-      product={product}
-      products={[product]}
+      product={current}
+      products={[current]}
       navGroups={[
         { id: "top", items: [{ href: "/overview", label: "Overview", icon: LayoutDashboard }] },
         {
@@ -163,7 +186,7 @@ describe("StaffShell", () => {
   });
 
   it("promises records only when the app searches them", () => {
-    renderShell("/orders/123", vi.fn(), async () => []);
+    renderShell("/orders/123", vi.fn(), { search: async () => [] });
     expect(screen.getByRole("button", { name: "Search pages and records" })).toHaveTextContent(
       "Search pages and records…",
     );
@@ -189,5 +212,24 @@ describe("StaffShell", () => {
     renderShell();
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     expect(screen.getByTestId("sheet")).toHaveTextContent("LAX Admin navigation");
+  });
+
+  it("carries Bid's product into the phone drawer, so its active-nav bar is navy there too", () => {
+    const bid = { id: "bid-admin" as const, name: "Bid admin", description: "Bid", href: "/admin" };
+    renderShell("/orders/123", vi.fn(), { current: bid });
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    const drawer = screen.getByTestId("drawer");
+    expect(drawer).toHaveAttribute("data-staff-ui", "");
+    expect(drawer).toHaveAttribute("data-staff-product", "bid");
+    expect(document.querySelector("[data-staff-shell]")).toHaveAttribute(
+      "data-staff-product",
+      "bid",
+    );
+  });
+
+  it("marks LAX Admin's drawer as LAX Admin, which has no accent", () => {
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(screen.getByTestId("drawer")).toHaveAttribute("data-staff-product", "lax-admin");
   });
 });

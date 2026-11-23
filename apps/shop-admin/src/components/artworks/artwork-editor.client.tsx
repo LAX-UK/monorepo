@@ -113,6 +113,7 @@ import {
   SEO_DESCRIPTION_MAX_LENGTH,
   SEO_TITLE_MAX_LENGTH,
 } from "@auction/shop-contracts";
+import { DEFAULT_OPEN_RATIO } from "@auction/shop-domain";
 import {
   ChoiceRow,
   ConfirmActionDialog,
@@ -1445,12 +1446,13 @@ export function ArtworkEditor({
                 artworkId={record.artworkId}
                 title={record.title}
                 stock={run.stock}
-                defaultSplit={
+                linkedToOriginal={values.sourceOriginalId !== null}
+                ratio={
                   run.spec.type === "open"
-                    ? run.spec.defaultSplit
+                    ? run.spec.ratio
                     : run.spec.type === "companion" && run.spec.run.type === "open"
-                      ? run.spec.run.defaultSplit
-                      : { artistPct: 50, laxPct: 50 }
+                      ? run.spec.run.ratio
+                      : DEFAULT_OPEN_RATIO
                 }
                 canWrite={permissions.write}
               />

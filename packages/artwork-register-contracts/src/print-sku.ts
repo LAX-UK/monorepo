@@ -32,6 +32,24 @@ function isOneOf<T extends string>(codes: readonly T[], value: string): value is
   return (codes as readonly string[]).includes(value);
 }
 
+/** How the shop records who a print is allocated to (`shop_edition.allocation`). */
+export type ShopPrintAllocation = "original_buyer_entitlement" | "artist" | "lax";
+
+const ALLOCATION_CODE: Record<ShopPrintAllocation, PrintAllocationCode> = {
+  original_buyer_entitlement: "COL",
+  artist: "ART",
+  lax: "LAX",
+};
+
+/**
+ * The SKU's `ALLOC` code for a shop print: the buyer of the original (the collector) is `COL`, the
+ * artist `ART`, LAX `LAX`. The same for limited and open editions. An open edition print LAX holds
+ * for a collector who has not bought the original yet is LAX's, so it is `LAX`.
+ */
+export function printAllocationCode(allocation: ShopPrintAllocation): PrintAllocationCode {
+  return ALLOCATION_CODE[allocation];
+}
+
 export const isPrintSizeCode = (value: string): value is PrintSizeCode =>
   isOneOf(PRINT_SIZE_CODES, value);
 export const isPrintPaperCode = (value: string): value is PrintPaperCode =>
@@ -92,4 +110,23 @@ export function formatEditionLabel(editionNumber: number, runSize: number): stri
   if (!whole(editionNumber) || !whole(runSize) || editionNumber > runSize) return null;
   const two = (n: number) => String(n).padStart(2, "0");
   return `ED ${two(editionNumber)}/${two(runSize)}`;
+}
+
+/**
+ * The edition identifier for any run size: `ED ##/TOTAL`, the same as `formatEditionLabel` up to
+ * 99 (`ED 07/25`). Above 99 both numbers are padded to the digits of the run size, so the label
+ * keeps one width across the run (`ED 007/120`, `ED 120/120`). Null when either is not a whole
+ * number from 1, or the number is past the run size.
+ *
+ * The form above 99 is an assumed default pending owner answer (design 9.10): the design has no
+ * answer for runs over 99 yet, so nothing may print it on a label or QR until the owners confirm it.
+ *
+ * `formatEditionLabel` keeps returning null above 99 until its callers move to this form.
+ */
+export function formatEditionIdentifier(editionNumber: number, runSize: number): string | null {
+  const whole = (n: number) => Number.isSafeInteger(n) && n >= 1;
+  if (!whole(editionNumber) || !whole(runSize) || editionNumber > runSize) return null;
+  const width = Math.max(2, String(runSize).length);
+  const pad = (n: number) => String(n).padStart(width, "0");
+  return `ED ${pad(editionNumber)}/${pad(runSize)}`;
 }

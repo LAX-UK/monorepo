@@ -8,7 +8,8 @@ import {
 } from "@auction/ui/components/dialog";
 import { Field, TextArea, TextInput, useReturnFocus } from "@auction/ui/lax";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 
 export type StaffDialogProps = {
@@ -44,11 +45,12 @@ export function StaffDialog({
   size = "sm",
   initialFocusRef,
 }: StaffDialogProps) {
+  const staffLayer = useStaffLayer();
   const returnFocus = useReturnFocus(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         overlayClassName="bg-staff-scrim"
         closeClassName="hidden"
         onCloseAutoFocus={returnFocus}
@@ -118,6 +120,11 @@ export type ConfirmActionDialogProps = {
   description: React.ReactNode;
   /** Repeats the verb and amount: "Refund £20.00". Never "OK" or "Yes". */
   confirmLabel: string;
+  /**
+   * "Cancel" by default; leave it. Use "Keep <object>" ("Keep sale") only when the action itself
+   * is a cancel ("Cancel sale"), so the two buttons never both say Cancel. Never "Not now",
+   * "Keep it", "Go back" or "Keep editing".
+   */
   cancelLabel?: string;
   tone?: "default" | "danger";
   loading?: boolean;
@@ -140,8 +147,9 @@ export type ConfirmActionDialogProps = {
 
 /**
  * Confirms a consequential action. Says exactly what will happen; the confirm button repeats the
- * verb and amount ("Refund £20.00"), and danger actions are red. Focus starts on Cancel, so
- * Enter never confirms by accident. Friction scales with damage: add
+ * verb and amount ("Refund £20.00"), and danger actions are red. The dismiss button says
+ * "Cancel" (see `cancelLabel` for the one exception). Focus starts on it, so Enter never confirms
+ * by accident. Friction scales with damage: add
  * a `reason` for actions that are audited, and `typedConfirmation` for the catastrophic few.
  */
 export function ConfirmActionDialog({

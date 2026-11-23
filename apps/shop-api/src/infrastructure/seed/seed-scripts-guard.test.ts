@@ -7,6 +7,7 @@ import { grantLocalAdminStaff } from "./local-admin-staff-seed.js";
 import { seedReleaseAlertSendFixtures } from "./release-alert-sends-seed.js";
 import { seedStockLocationE2eFixtures } from "./stock-location-e2e-seed.js";
 import { seedZohoMirrorBadgeFixtures } from "./zoho-mirror-badge-seed.js";
+import { seedZohoSandboxTestFixtures } from "./zoho-sandbox-test-seed.js";
 
 /**
  * Each Shop seed script that writes staff grants or demo data runs one of these functions, which
@@ -127,6 +128,22 @@ const CASES: Case[] = [
         },
       ),
   },
+  {
+    name: "seed:zoho-sandbox-test",
+    // Every read and write runs in one transaction; the spy stands for it.
+    run: (db, url, write) =>
+      seedZohoSandboxTestFixtures(
+        Object.assign(db, {
+          transaction: async () => {
+            write();
+          },
+        }),
+        { databaseUrl: url },
+        () => {
+          throw new Error("the stores are only made inside the transaction");
+        },
+      ),
+  },
 ];
 
 describe.each(CASES)("$name", ({ name, run }) => {
@@ -151,6 +168,28 @@ describe.each(CASES)("$name", ({ name, run }) => {
     await run(fakeDb(LOCAL_MARK), LOCAL_URL, write);
     expect(write).toHaveBeenCalled();
   });
+
+  if (name === "seed:zoho-sandbox-test") {
+    it("writes on a database marked test (the TEST environment it is for)", async () => {
+      const write = vi.fn(async () => ({}));
+      await run(fakeDb(TEST_MARK), REMOTE_URL, write);
+      expect(write).toHaveBeenCalled();
+    });
+
+    it("writes nothing when the environment says production, whatever the mark", async () => {
+      const write = vi.fn(async () => ({}));
+      await expect(
+        seedZohoSandboxTestFixtures(
+          Object.assign(fakeDb(TEST_MARK), { transaction: write }),
+          { databaseUrl: REMOTE_URL, appEnv: "production" },
+          () => {
+            throw new Error("unreachable");
+          },
+        ),
+      ).rejects.toThrow(/production/);
+      expect(write).not.toHaveBeenCalled();
+    });
+  }
 
   if (
     name === "seed:local-admin-staff" ||
@@ -184,6 +223,7 @@ describe("Shop seed script wiring", () => {
     ["seed-zoho-mirror-badge.ts", "seedZohoMirrorBadgeFixtures(", "INSERT INTO"],
     ["seed-release-alert-sends.ts", "seedReleaseAlertSendFixtures(", "INSERT INTO"],
     ["seed-stock-location-e2e.ts", "seedStockLocationE2eFixtures(", "moveArtworks("],
+    ["seed-zoho-sandbox-test.ts", "seedZohoSandboxTestFixtures(", "setConsignor("],
   ])("%s goes through the guarded function", (file, guarded, raw) => {
     const source = read(file);
     expect(source).toContain(guarded);

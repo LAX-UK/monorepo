@@ -134,7 +134,7 @@ describe("artwork list columns", () => {
       }),
     ).toBe("Custom 40");
     expect(
-      editionSizeLabel({ run: run({ type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } }) }),
+      editionSizeLabel({ run: run({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } }) }),
     ).toBe("Open");
     expect(editionSizeLabel({ run: null })).toBe("Original");
     expect(

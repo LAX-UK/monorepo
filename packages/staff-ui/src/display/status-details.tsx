@@ -11,7 +11,8 @@ import {
 import { useMinWidthMd } from "@auction/ui/hooks/use-media-query";
 import { StatusBadge, type StatusPresentation } from "@auction/ui/lax";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 
 export type StatusDetailsButtonProps = {
   /** The badge: its label is also the details' heading. */
@@ -53,6 +54,7 @@ export function StatusDetailsButton({
   className,
   ...buttonProps
 }: StatusDetailsButtonProps) {
+  const staffLayer = useStaffLayer();
   const [open, setOpen] = React.useState(false);
   // Null until measured, which keeps the popover: it is right on every width until the first tap.
   const isPhone = useMinWidthMd() === false;
@@ -91,7 +93,7 @@ export function StatusDetailsButton({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>{trigger}</SheetTrigger>
         <SheetContent
-          {...STAFF_LAYER}
+          {...staffLayer}
           side="bottom"
           onOpenAutoFocus={focusDetails}
           overlayClassName="bg-staff-scrim"
@@ -112,7 +114,7 @@ export function StatusDetailsButton({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         align="start"
         sideOffset={6}
         onOpenAutoFocus={focusDetails}

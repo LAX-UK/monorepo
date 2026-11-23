@@ -63,13 +63,57 @@ describe("edition snapshot", () => {
 
   it("drops facts that do not fit the run but keeps the run", () => {
     const stored = createEditionSnapshot({
-      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
       proofsKept: null,
       facts: facts({ numbering: "on_print" }),
     });
     const read = readEditionSnapshot(JSON.parse(JSON.stringify(stored)));
     expect(read?.run.type).toBe("open");
     expect(read?.facts).toBeNull();
+  });
+
+  it("stores an open run's percent split next to its ratio, for the release before the ratio", () => {
+    const ratio = { buyer: 10, artist: 10, lax: 4 };
+    const stored = JSON.parse(
+      JSON.stringify(
+        createEditionSnapshot({ run: { type: "open", ratio }, proofsKept: null, facts: null }),
+      ),
+    );
+    // Version 1 as before: the release before reads `defaultSplit` and ignores `ratio`.
+    expect(stored.schemaVersion).toBe(1);
+    expect(stored.run).toEqual({
+      type: "open",
+      ratio,
+      defaultSplit: { artistPct: 42, laxPct: 58 },
+    });
+    // This release reads the ratio and drops the percent.
+    expect(readEditionSnapshot(stored)?.run).toEqual({ type: "open", ratio });
+  });
+
+  it("stores the percent split on an open companion run too", () => {
+    const run: EditionRunSpec = {
+      type: "companion",
+      mainRunId: "main-1",
+      run: { type: "open", ratio: { buyer: 0, artist: 70, lax: 30 } },
+    };
+    const stored = JSON.parse(
+      JSON.stringify(createEditionSnapshot({ run, proofsKept: null, facts: null })),
+    );
+    expect(stored.run.run.defaultSplit).toEqual({ artistPct: 70, laxPct: 30 });
+    expect(readEditionSnapshot(stored)?.run).toEqual(run);
+  });
+
+  it("reads an open run snapshotted before the collector share as its equal ratio", () => {
+    const raw = {
+      schemaVersion: 1,
+      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      proofsKept: null,
+      facts: null,
+    };
+    expect(readEditionSnapshot(raw)?.run).toEqual({
+      type: "open",
+      ratio: { buyer: 0, artist: 50, lax: 50 },
+    });
   });
 
   it.each([

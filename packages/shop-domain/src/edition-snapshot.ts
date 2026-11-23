@@ -9,7 +9,13 @@ import {
   assertEditionFacts,
   describeEditionFacts,
 } from "./edition-facts.js";
-import { type EditionRunSpec, type ProofsKept, assertValidRunSpec } from "./edition-run.js";
+import {
+  type EditionRunSpec,
+  type ProofsKept,
+  assertValidRunSpec,
+  toStoredRunSpec,
+  upgradeStoredRunSpec,
+} from "./edition-run.js";
 import {
   CONDITION_NOTES,
   type PrintException,
@@ -86,7 +92,9 @@ export function createEditionSnapshot(input: {
 }): EditionFactsSnapshot {
   return {
     schemaVersion: EDITION_SNAPSHOT_VERSION,
-    run: input.run,
+    // An open run also carries its percent split, so the release before the ratio (which reads
+    // version 1 snapshots by `defaultSplit`) can still read orders taken under this one.
+    run: toStoredRunSpec(input.run),
     proofsKept: input.proofsKept,
     facts: editionFactsToPlain(input.facts),
     ...(input.exception ? { exception: input.exception } : {}),
@@ -154,7 +162,8 @@ function readFacts(run: EditionRunSpec, raw: unknown): EditionFacts | null {
 export function readEditionSnapshot(raw: unknown): ReadEditionSnapshot | null {
   if (!isRecord(raw) || raw.schemaVersion !== EDITION_SNAPSHOT_VERSION) return null;
   if (!isRecord(raw.run) || typeof raw.run.type !== "string") return null;
-  const run = raw.run as unknown as EditionRunSpec;
+  // Snapshots taken before open runs carried a ratio hold their percent split instead.
+  const run = upgradeStoredRunSpec(raw.run as unknown as EditionRunSpec);
   try {
     assertValidRunSpec(run);
   } catch (error) {

@@ -370,8 +370,23 @@ export const shopArtwork = pgTable(
     allocBuyer: integer("alloc_buyer"),
     allocArtist: integer("alloc_artist"),
     allocLax: integer("alloc_lax"),
-    /** Open runs: the default share of each new batch owned by the artist; LAX owns the rest. */
+    /**
+     * Open runs before migration 0410: the artist's percent of each new batch, LAX the rest. Kept
+     * for the rollback and read only when the ratio below is missing; new runs leave it null.
+     */
     openDefaultArtistPct: integer("open_default_artist_pct"),
+    /**
+     * Open runs: how each batch of new stock divides, as a ratio of whole numbers for the buyer of
+     * the original (the collector), the artist and LAX. 10 / 10 / 4 by default.
+     */
+    openRatioBuyer: integer("open_ratio_buyer"),
+    openRatioArtist: integer("open_ratio_artist"),
+    openRatioLax: integer("open_ratio_lax"),
+    /**
+     * Open runs: how many times the ratio has changed. Each change starts a new period, and new
+     * prints are apportioned against the batches of the current period only.
+     */
+    openRatioPeriod: integer("open_ratio_period").default(0).notNull(),
     /** Proof and companion listings: the main run they belong to. */
     mainRunArtworkId: uuid("main_run_artwork_id").references((): AnyPgColumn => shopArtwork.id, {
       onDelete: "restrict",
@@ -522,6 +537,20 @@ export const shopEdition = pgTable(
     storageLocation: text("storage_location"),
     labelCode: text("label_code"),
     allocation: shopEditionAllocationEnum("allocation").notNull(),
+    /**
+     * Open editions: a LAX print made from the collector's part of a batch while the original had
+     * not sold. It stays LAX's; the mark records why LAX holds it. Only ever true on LAX prints.
+     */
+    heldForBuyer: boolean("held_for_buyer").default(false).notNull(),
+    /**
+     * Open editions: when the original sold and this print's hold for the collector ended. The
+     * print then went to the collector (allocation `original_buyer_entitlement`) or, already sold
+     * by LAX, stayed LAX's. Null for a print never held, and while the hold lasts.
+     */
+    collectorHoldEndedAt: timestamp("collector_hold_ended_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
     ownerPartyId: uuid("owner_party_id").references(() => shopParty.id, { onDelete: "set null" }),
     reservedUntil: timestamp("reserved_until", { mode: "date", withTimezone: true }),
     reservedByOrderId: uuid("reserved_by_order_id").references(() => shopOrder.id, {
@@ -557,6 +586,10 @@ export const shopEdition = pgTable(
       table.stockRef,
     ),
     check("shop_edition_stock_ref_positive_ck", sql`${table.stockRef} > 0`),
+    check(
+      "shop_edition_held_for_buyer_ck",
+      sql`(${table.heldForBuyer} = false OR (${table.allocation} = 'lax' AND ${table.collectorHoldEndedAt} IS NULL)) AND (${table.collectorHoldEndedAt} IS NULL OR ${table.allocation} IN ('lax', 'original_buyer_entitlement'))`,
+    ),
   ],
 );
 
@@ -697,8 +730,15 @@ export const shopEditionStockBatch = pgTable(
       .references(() => shopArtwork.id, { onDelete: "restrict" }),
     firstStockRef: integer("first_stock_ref").notNull(),
     quantity: integer("quantity").notNull(),
+    /** Prints the buyer of the original owns. */
+    buyerCount: integer("buyer_count").default(0).notNull(),
     artistCount: integer("artist_count").notNull(),
+    /** Every print LAX owns, including those held for the collector. */
     laxCount: integer("lax_count").notNull(),
+    /** Of LAX's prints, those made from the collector's part while the original had not sold. */
+    heldForBuyerCount: integer("held_for_buyer_count").default(0).notNull(),
+    /** The run's ratio period the batch was apportioned in (shop_artwork.open_ratio_period). */
+    ratioPeriod: integer("ratio_period").default(0).notNull(),
     custodyStatus: shopEditionCustodyStatusEnum("custody_status").notNull(),
     storageLocation: text("storage_location"),
     addedBySubjectId: text("added_by_subject_id").notNull(),
@@ -715,7 +755,7 @@ export const shopEditionStockBatch = pgTable(
     ),
     check(
       "shop_edition_stock_batch_split_ck",
-      sql`${table.artistCount} >= 0 AND ${table.laxCount} >= 0 AND ${table.artistCount} + ${table.laxCount} = ${table.quantity}`,
+      sql`${table.artistCount} >= 0 AND ${table.laxCount} >= 0 AND ${table.buyerCount} >= 0 AND ${table.heldForBuyerCount} >= 0 AND ${table.heldForBuyerCount} <= ${table.laxCount} AND (${table.buyerCount} = 0 OR ${table.heldForBuyerCount} = 0) AND ${table.buyerCount} + ${table.artistCount} + ${table.laxCount} = ${table.quantity}`,
     ),
   ],
 );

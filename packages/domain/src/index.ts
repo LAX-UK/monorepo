@@ -1227,11 +1227,20 @@ export {
 } from "./access-request.js";
 export * from "./lot-page/index.js";
 export {
+  HOME_SELLING_IMAGES,
+  homeSellingSources,
+  resolveHomeSellingImages,
+  type HomeSellingImages,
+  type HomeSellingImagesInput,
+  type HomeSellingSource,
+} from "./home-selling-images.js";
+export {
   HOME_LIVE_TABS_MAX,
   HOME_SECTION_ORDER,
   HOME_STATE_WINDOWS,
   defaultLiveTab,
   homeStates,
+  homeSaleHasSoldLots,
   liveTabSaleIds,
   pruneEmptyHomeSections,
   resolveHomeState,

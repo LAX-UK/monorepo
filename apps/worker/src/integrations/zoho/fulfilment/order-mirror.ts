@@ -50,6 +50,8 @@ export type OrderMirrorDeps = {
   zoho: ZohoOrderRecords;
   fields: OrderMirrorFields;
   mode: "dry_run" | "live";
+  /** Whether Edition_Ledgers has Held_For_Collector yet (ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS). */
+  collectorShare?: boolean;
   log: Pick<Logger, "info" | "warn">;
 };
 
@@ -301,11 +303,12 @@ class OrderPass {
 
   /** The run's sold counts and total on the group's ledger, and on the group whether any sold. */
   private async mirrorLedger(code: string, printsArtworkId: string): Promise<void> {
+    const collectorShare = this.deps.collectorShare === true;
     const ledger = await this.deps.zoho.find(
       "Edition_Ledgers",
       "LAX_Mirror_Key",
       ledgerMirrorKey(code),
-      LEDGER_COLUMNS,
+      collectorShare ? [...LEDGER_COLUMNS, "Held_For_Collector"] : LEDGER_COLUMNS,
     );
     if (!ledger) {
       // The print group mirror makes the ledger; only it decides the record's key and total.
@@ -314,7 +317,12 @@ class OrderPass {
       return;
     }
     const sales = await this.deps.facts.runSales(printsArtworkId);
-    await this.apply("Edition_Ledgers", ledger, ledgerCounts(sales), "LAX_Mirror_Key");
+    await this.apply(
+      "Edition_Ledgers",
+      ledger,
+      ledgerCounts(sales, { collectorShare }),
+      "LAX_Mirror_Key",
+    );
     const group = await this.groupOf(code);
     if (group) {
       await this.apply("Print_Products", group, groupSold(sales), "Print_Group_ID");

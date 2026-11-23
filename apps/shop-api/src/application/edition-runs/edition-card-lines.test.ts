@@ -25,7 +25,7 @@ const limited: EditionRunSpec = {
   allocation: { buyer: 0, artist: 0, lax: 25 },
   linkedToOriginal: false,
 };
-const open: EditionRunSpec = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+const open: EditionRunSpec = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
 const proof: EditionRunSpec = {
   type: "proof",
   proofType: "ap",

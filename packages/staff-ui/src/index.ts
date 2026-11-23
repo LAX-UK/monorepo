@@ -1,6 +1,13 @@
 // Tokens
 export * from "./tokens.js";
 export { cn } from "./lib/cn.js";
+export {
+  StaffProductProvider,
+  staffProductAccent,
+  useStaffLayer,
+  useStaffProduct,
+} from "./lib/staff-layer.js";
+export type { StaffLayerAttributes, StaffProductAccent } from "./lib/staff-layer.js";
 export { formatGbp, formatPenceAsPounds, parsePoundsToPence, readCookie } from "@auction/ui";
 export type { ParsedPence } from "@auction/ui";
 export { formatBpsAsPercent, formatStaffPercent } from "./lib/percent.js";
@@ -9,6 +16,8 @@ export {
   formatStaffDateTime,
   formatStaffExportDate,
   formatStaffMoney,
+  formatStaffMoneyRange,
+  formatStaffRoles,
   formatStaffRelative,
   formatStaffTime,
   formatStaffNumber,
@@ -63,6 +72,8 @@ export {
   humanizeStatus,
 } from "@auction/ui/lax";
 export type { StatusPresentation } from "@auction/ui/lax";
+export { STAFF_STATUS_TONES, staffStatusTone } from "./lib/staff-status-tones.js";
+export type { StaffStatusFamily, StaffStatusOf } from "./lib/staff-status-tones.js";
 export { COPY_CONFIRMATION_MS, CopyButton, CopyableId } from "./display/copy-button.js";
 export { StatusDetailsButton } from "./display/status-details.js";
 export type { StatusDetailsButtonProps } from "./display/status-details.js";
@@ -288,8 +299,9 @@ export {
   DetailPage,
   DetailPageSkeleton,
 } from "./templates/detail-page.js";
-export type { DetailPageProps } from "./templates/detail-page.js";
+export type { DetailPageProps, DetailPageReference } from "./templates/detail-page.js";
 export { FormPage, FormPageSkeleton } from "./templates/form-page.js";
+export { NEEDS_WIDER_SCREEN_MIN_PX, NeedsWiderScreen } from "./display/needs-wider-screen.js";
 export type { FormPageProps } from "./templates/form-page.js";
 export type { ActiveFilter, DataView, FilterOption } from "./data/toolbar.js";
 export { SavedViewsError, useSavedViews } from "./data/saved-views.js";
@@ -348,7 +360,13 @@ export { StaffFormDialog } from "./panels/staff-form-dialog.js";
 export type { StaffFormDialogProps } from "./panels/staff-form-dialog.js";
 export { StaffToaster } from "./panels/toaster.js";
 export { toastUndo } from "./panels/feedback.js";
-export { StepUpDialog, isStaffStepUpRequired, useStaffStepUp } from "./panels/step-up.js";
+export {
+  STAFF_STEP_UP_FAILED,
+  StepUpDialog,
+  StepUpNotice,
+  isStaffStepUpRequired,
+  useStaffStepUp,
+} from "./panels/step-up.js";
 /** Toasts for the StaffToaster: `toast.success("Refund requested")`. */
 export { toast } from "sonner";
 

@@ -84,14 +84,14 @@ describe("describeOtherRun", () => {
 describe("publicEditionRun", () => {
   it("keeps only kind and size", () => {
     expect(publicEditionRun({ type: "lax_standard" })).toEqual({ kind: "limited", size: 24 });
-    expect(publicEditionRun({ type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } })).toEqual(
-      { kind: "open" },
-    );
+    expect(publicEditionRun({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } })).toEqual({
+      kind: "open",
+    });
     expect(
       publicEditionRun({
         type: "companion",
         mainRunId: "m",
-        run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+        run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
       }),
     ).toEqual({ kind: "open" });
   });

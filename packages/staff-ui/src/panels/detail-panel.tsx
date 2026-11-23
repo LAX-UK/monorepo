@@ -13,7 +13,8 @@ import { ArrowUpRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import * as React from "react";
 import { type KeyValueItem, KeyValueList } from "../display/key-value-list.js";
 import { discardPrompt } from "../forms/unsaved-changes.js";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import { StaffTooltip } from "../primitives/menu.js";
 import { MetaItem } from "../shell/page-header.js";
@@ -130,6 +131,7 @@ export function DetailPanel<L extends string = string>({
   dirtyLabel,
   children,
 }: DetailPanelProps<L>) {
+  const staffLayer = useStaffLayer();
   const [confirmingClose, setConfirmingClose] = React.useState(false);
   const wide = useBesidePanelWidth();
   // Beside the list only where there is room for both; a narrower screen gets the usual panel.
@@ -174,7 +176,7 @@ export function DetailPanel<L extends string = string>({
     <>
       <Sheet open={open} onOpenChange={requestOpenChange} modal={!docked}>
         <SheetContent
-          {...STAFF_LAYER}
+          {...staffLayer}
           {...(docked
             ? {
                 "data-staff-panel-beside": "",

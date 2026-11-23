@@ -16,6 +16,11 @@ export type PageHeaderProps = {
   description?: React.ReactNode;
   /** Breadcrumbs above the title (StaffBreadcrumbs). */
   breadcrumbs?: React.ReactNode;
+  /**
+   * The record's reference beside the title, with its copy button (`CopyableId`), on record
+   * pages (PRD-4). It sits between the title and the status badges.
+   */
+  reference?: React.ReactNode;
   /** Status badge(s) beside the title, on record pages. */
   status?: React.ReactNode;
   /** A line of key facts under the title on record pages: amount, owner, dates. */
@@ -40,6 +45,7 @@ export function PageHeader({
   renderHeading = false,
   description,
   breadcrumbs,
+  reference,
   status,
   meta,
   primaryAction,
@@ -56,6 +62,7 @@ export function PageHeader({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             {renderHeading ? title : <h1 className={STAFF_PAGE_TITLE_CLASS}>{title}</h1>}
+            {reference}
             {status}
           </div>
           {description ? (

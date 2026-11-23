@@ -43,6 +43,10 @@
       "reason": "Settings"
     },
     {
+      "page": "bid-admin:(platform)/settings/home-page/page.tsx",
+      "reason": "Settings: the home page's still selling picture"
+    },
+    {
       "page": "bid-admin:(platform)/settings/unlinked-originals/page.tsx",
       "reason": "Settings: a switch with the short report that tells staff when to turn it on"
     },

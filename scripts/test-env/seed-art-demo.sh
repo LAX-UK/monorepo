@@ -9,10 +9,11 @@
 #   2. legacy        www.thelax.art import (artists, artworks incl. sold, stories, pages, images)
 #   3. editorial     showcase venue, exhibitions (current/upcoming/past), stories, guide
 #   4. account       acceptance portal + commerce + staff-operations fixtures for --email
+#   5. zoho          Zoho sandbox test artists (AR, BI, CM), stock locations, test consignor
 #
 # Options:
 #   --email <email>        auth account that receives portal/commerce/staff fixtures
-#   --skip <step>          skip a step (repeatable): catalogue|legacy|editorial|account
+#   --skip <step>          skip a step (repeatable): catalogue|legacy|editorial|account|zoho
 #   --export <file>        legacy export JSON (default .tmp/seo/legacy-thelax-export.json)
 #   --temporary-full-access-key
 #                          legacy media: mint an account-wide Spaces key, deleted on exit
@@ -52,7 +53,7 @@ while [[ $# -gt 0 ]]; do
     --export) export_file="${2:-}"; shift 2 ;;
     --yes) assume_yes=true; shift ;;
     --temporary-full-access-key) temporary_full_access_key=true; shift ;;
-    -h | --help) sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -116,7 +117,7 @@ owner_url="$(
 ca_cert="$(doctl databases get-ca "$cluster_id" -o json | json_field certificate | base64 --decode)"
 
 log "target cluster $cluster_name ($cluster_id), database $DATABASE_NAME"
-log "steps:$(for step in catalogue legacy editorial account; do runs "$step" && printf ' %s' "$step"; done)"
+log "steps:$(for step in catalogue legacy editorial account zoho; do runs "$step" && printf ' %s' "$step"; done)"
 if [[ "$assume_yes" != true ]]; then
   read -r -p "Seed TEST ($ART_URL)? Catalogue seed may mark reed-study editions sold. [y/N] " answer
   [[ "$answer" == "y" || "$answer" == "Y" ]] || die "aborted"
@@ -224,6 +225,11 @@ if runs account; then
   shop_api seed:acceptance-commerce "SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID=$subject"
   shop_api seed:acceptance-staff-operations "SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID=$subject" >/dev/null
   log "[account] fixtures attached to $email"
+fi
+
+if runs zoho; then
+  log "[zoho] Zoho sandbox test artists, stock locations and test consignor"
+  shop_api seed:zoho-sandbox-test "DATABASE_URL=$owner_url" "APP_ENV=test" | tail -n 40
 fi
 
 log "verifying $ART_URL"

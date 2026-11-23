@@ -29,6 +29,8 @@ const facts = (over: Partial<PrintGroupFacts> = {}): PrintGroupFacts => ({
   collector: 10,
   artist: 10,
   lax: 4,
+  openRatio: null,
+  heldForCollector: 0,
   ...over,
 });
 
