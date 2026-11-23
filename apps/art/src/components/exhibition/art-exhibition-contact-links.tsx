@@ -1,4 +1,5 @@
 import { ArtEditorialLink } from "@/components/editorial/art-editorial-link";
+import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
 
 export const CONTACT_LINK =
@@ -15,7 +16,11 @@ export function contactLinkLines({
   return [
     ...(email
       ? [
-          <ArtEditorialLink key="email" href={`mailto:${email}`} className={CONTACT_LINK}>
+          <ArtEditorialLink
+            key="email"
+            href={`mailto:${email}`}
+            className={cn(CONTACT_LINK, "break-all")}
+          >
             {email}
           </ArtEditorialLink>,
         ]
