@@ -4,16 +4,14 @@
  * "between step 5 and step 9"): puts back what the open conversion blanked, re-mirrors every main
  * run from LAX and checks Zoho against its pre-apply values. `--dry-run` (the default) lists it
  * all, including Zoho edits made since the apply, and writes nothing; `--apply` is refused unless
- * the worker runs the group mirror live again and the inbound print sync is not live.
+ * the running worker reports its group mirror live again and its inbound print sync not live, and
+ * while another apply or revert apply runs.
  */
 import { writeFileSync } from "node:fs";
 import { closeDb, createDb } from "@auction/db";
 import { DrizzleZohoCatalogueMigrationStore } from "@auction/persistence/repositories";
 import pino from "pino";
-import {
-  createCatalogueRevertService,
-  groupMirrorWritesToZoho,
-} from "../container/create-zoho-catalogue-migration.js";
+import { createCatalogueRevertService } from "../container/create-zoho-catalogue-migration.js";
 import { loadWorkerEnv } from "../env.js";
 import { migrationReportCsv } from "../integrations/zoho/catalogue/migration/migration-csv.js";
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
@@ -30,10 +28,8 @@ async function main(): Promise<void> {
   try {
     const service = createCatalogueRevertService({ env, db, log: pino(), apply: args.apply });
     const summary = args.apply
-      ? await service.apply({
-          groupMirrorLive: groupMirrorWritesToZoho(env),
-          catalogueLive: env.ZOHO_PRINT_CATALOGUE_MODE === "live",
-        })
+      ? // Checks the running worker's modes (as it reports them), never this shell's.
+        await service.apply()
       : await service.dryRun();
     if (args.csv) {
       const outcomes = await new DrizzleZohoCatalogueMigrationStore(db).outcomesOf(summary.runId);

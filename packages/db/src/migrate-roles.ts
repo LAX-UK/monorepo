@@ -184,6 +184,8 @@ export const API_DENY_TABLES = [
   /** The Zoho catalogue cut-over's report (0412): the worker's scripts only. */
   "zoho_catalogue_migration_run",
   "zoho_catalogue_migration_outcome",
+  "zoho_catalogue_migration_journal",
+  "zoho_catalogue_cutover_worker",
   /**
    * Consignor agreements (0407): only LAX Admin (shop_app) records what a consignor agreed and who
    * consigned each original. The Bid API reads neither, and they are the only record of it.
@@ -1023,13 +1025,17 @@ export const WORKER_ZOHO_CATALOGUE_SYNC_TABLES = [
 ] as const;
 /**
  * The Zoho catalogue cut-over (0412): the migrate and revert scripts record each run and what it
- * found and wrote, with Zoho's values before each write, which a revert reads back (INSERT,
- * SELECT, UPDATE: a run's own lines are written as an upsert). Never deleted: the cut-over is kept
- * as its own record. LAX Admin and the Bid API have no access.
+ * found and wrote, and the apply's write-ahead journal of every Zoho field it writes with Zoho's
+ * value before it, which a revert reads back; the running worker reports its Zoho print modes,
+ * which the scripts check (INSERT, SELECT, UPDATE: lines and modes are upserts, journal rows are
+ * settled in place). Never deleted: the cut-over is kept as its own record. LAX Admin and the Bid
+ * API have no access.
  */
 export const WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES = [
   "zoho_catalogue_migration_run",
   "zoho_catalogue_migration_outcome",
+  "zoho_catalogue_migration_journal",
+  "zoho_catalogue_cutover_worker",
 ] as const;
 /**
  * The catalogue sync's retention purge (apps/worker, `zoho-catalogue-retention`) deletes results

@@ -6,37 +6,22 @@ import type {
 import type { CrmCoqlQuery, CrmFieldValue, CrmGateway } from "../../../crm/crm-gateway.js";
 import { escapeCoqlString } from "../../artwork/coql.js";
 import { refused } from "../../fulfilment/zoho-print-modules.js";
-import { CATALOGUE_COQL_PAGE_SIZE } from "../catalogue-coql.js";
-import { zohoValue } from "../to-catalogue-records.js";
+import { CATALOGUE_COQL_PAGE_SIZE, CATALOGUE_PRINT_RUN_FIELDS } from "../catalogue-coql.js";
+import { toCataloguePrintRun, zohoValue } from "../to-catalogue-records.js";
 import type { CatalogueMigrationZoho, MigrationZohoSku } from "./migration-ports.js";
 
-const { text, lookupId, pick, num, many, pence } = zohoValue;
+const { text, lookupId, num, pence } = zohoValue;
 
-/** Every `Print_Products` field the migration compares or writes (design 1.3). */
+/**
+ * Every `Print_Products` field the migration compares or writes (design 1.3): the inbound print
+ * sync's own fields (PR 2), read the same way, plus the proofs and the `LAX_*` limits.
+ */
 export const MIGRATION_PRINT_RUN_FIELDS = [
-  "id",
-  "Name",
-  "Linked_Original_Artwork",
-  "Run_Role",
-  "Main_Print_Run",
-  "Edition_Type",
-  "Total_Edition_Quantity",
-  "Collector_Allocation",
-  "Artist_Allocation",
-  "LAX_Allocation",
-  "Open_Ratio_Collector",
-  "Open_Ratio_Artist",
-  "Open_Ratio_LAX",
-  "Print_Size",
-  "Print_Paper",
-  "Frames_Offered",
-  "Base_Price",
+  ...CATALOGUE_PRINT_RUN_FIELDS.filter((field) => field !== "Modified_Time"),
   "Proofs_AP",
   "Proofs_PP",
   "Proofs_HC",
   "Proofs_BAT",
-  "Print_Group_ID",
-  "LAX_Run_Ref",
   "LAX_First_Sale",
   "LAX_Highest_Number_Allocated",
   "LAX_Allocated_COL",
@@ -80,34 +65,22 @@ export function migrationPageQuery(
   return `select ${fields.join(", ")} from ${module} where ${where} order by id asc limit 0, ${pageSize}`;
 }
 
+/**
+ * Reads one `Print_Products` row: PR 2's `toCataloguePrintRun` for every field the inbound sync
+ * reads, so the migration's matching can never read a field differently, plus the proofs and the
+ * `LAX_*` limits.
+ */
 export function toMigrationZohoRun(row: Record<string, unknown>): MigrationZohoRun | null {
-  const id = lookupId(row.id);
-  if (!id) return null;
+  const run = toCataloguePrintRun(row);
+  if (!run) return null;
+  const { modifiedAt: _modifiedAt, ...shared } = run;
   const firstSale = text(row.LAX_First_Sale);
   return {
-    id,
-    name: text(row.Name),
-    linkedOriginalArtwork: lookupId(row.Linked_Original_Artwork),
-    runRole: pick(row.Run_Role),
-    mainPrintRun: lookupId(row.Main_Print_Run),
-    editionType: pick(row.Edition_Type),
-    totalEditionQuantity: num(row.Total_Edition_Quantity),
-    collectorAllocation: num(row.Collector_Allocation),
-    artistAllocation: num(row.Artist_Allocation),
-    laxAllocation: num(row.LAX_Allocation),
-    openRatioCollector: num(row.Open_Ratio_Collector),
-    openRatioArtist: num(row.Open_Ratio_Artist),
-    openRatioLax: num(row.Open_Ratio_LAX),
-    printSize: pick(row.Print_Size),
-    printPaper: pick(row.Print_Paper),
-    framesOffered: many(row.Frames_Offered),
-    basePricePence: pence(row.Base_Price),
+    ...shared,
     proofsAp: num(row.Proofs_AP),
     proofsPp: num(row.Proofs_PP),
     proofsHc: num(row.Proofs_HC),
     proofsBat: num(row.Proofs_BAT),
-    printGroupId: text(row.Print_Group_ID),
-    runRef: text(row.LAX_Run_Ref),
     laxFirstSale: firstSale ? firstSale.slice(0, 10) : null,
     laxHighestNumberAllocated: num(row.LAX_Highest_Number_Allocated),
     laxAllocatedCol: num(row.LAX_Allocated_COL),

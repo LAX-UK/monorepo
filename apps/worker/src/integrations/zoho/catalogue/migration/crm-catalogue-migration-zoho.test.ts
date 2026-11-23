@@ -112,4 +112,18 @@ describe("framesOfListing (Frames_Offered seeded from LAX)", () => {
       framesOfListing({ framingMode: "framed_by_artist", printFrame: null, offeredFrames: [] }),
     ).toEqual([]);
   });
+
+  it("offers the listing's own frame code whatever its framing mode, as the SKUs sold carry it", () => {
+    // The order mirror sells these prints as `…-FRB-…` (listingFrameSkuCode), so the offer has FRB.
+    expect(
+      framesOfListing({ framingMode: "framed_by_artist", printFrame: "FRB", offeredFrames: [] }),
+    ).toEqual(["FRB"]);
+    expect(
+      framesOfListing({ framingMode: "framed_only", printFrame: " frw ", offeredFrames: [] }),
+    ).toEqual(["FRW"]);
+    // Never sold unframed: a blank frame on a framed-only listing offers nothing unframed.
+    expect(
+      framesOfListing({ framingMode: "framed_only", printFrame: "Unframed", offeredFrames: [] }),
+    ).toEqual([]);
+  });
 });

@@ -3,6 +3,9 @@ import {
   DrizzleArtworkRegisterRepository,
   DrizzleDomainEventDeliveryRepository,
   DrizzleZohoCatalogueMigrationStore,
+  DrizzleZohoCutoverLock,
+  DrizzleZohoCutoverWorkerModes,
+  zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
@@ -10,27 +13,26 @@ import { createDrizzlePrintRunLaxFactsReader } from "../integrations/zoho/catalo
 import { CatalogueMigrationService } from "../integrations/zoho/catalogue/migration/catalogue-migration-service.js";
 import { CatalogueRevertService } from "../integrations/zoho/catalogue/migration/catalogue-revert-service.js";
 import { CrmCatalogueMigrationZoho } from "../integrations/zoho/catalogue/migration/crm-catalogue-migration-zoho.js";
+import { cutoverGuard } from "../integrations/zoho/catalogue/migration/cutover-guard.js";
 import { createDrizzleCatalogueMigrationLaxReader } from "../integrations/zoho/catalogue/migration/drizzle-migration-lax-reader.js";
 import { createZohoCrmGatewayWithCoql } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import { createDrizzleOrderFulfilmentFactsReader } from "../integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.js";
 import { createDrizzlePrintGroupFactsReader } from "../integrations/zoho/fulfilment/drizzle-print-group-facts.reader.js";
 import { PrintGroupMirror } from "../integrations/zoho/fulfilment/print-group-mirror.js";
 import { CrmZohoPrintModules } from "../integrations/zoho/fulfilment/zoho-print-modules.js";
-import { printGroupMirrorMode } from "./create-zoho-fulfilment-mirror.js";
 
 type Db = ReturnType<typeof createDb>;
 
 /**
- * Whether the worker, run with this environment, has the print group mirror writing to Zoho: the
- * migration's apply is refused while it does (design 4.3 step 3, the shadow).
+ * What the cut-over's writes check, from the running system (design 4.3): the lock that lets one
+ * apply or revert apply run at a time, and the modes the running workers report. Never the
+ * environment of the shell the script runs in.
  */
-export function groupMirrorWritesToZoho(
-  env: Pick<WorkerEnv, "ZOHO_FULFILMENT_MIRROR_MODE" | "ZOHO_PRINT_GROUP_MIRROR_MODE">,
-): boolean {
-  return (
-    printGroupMirrorMode(env.ZOHO_FULFILMENT_MIRROR_MODE, env.ZOHO_PRINT_GROUP_MIRROR_MODE) ===
-    "live"
-  );
+function cutoverControls(db: Db) {
+  return {
+    lock: new DrizzleZohoCutoverLock(zohoListingLockPool(db)),
+    guard: cutoverGuard(new DrizzleZohoCutoverWorkerModes(db), () => new Date()),
+  };
 }
 
 function laxReader(db: Db, register: DrizzleArtworkRegisterRepository) {
@@ -56,6 +58,7 @@ export function createCatalogueMigrationService(deps: {
     register,
     report: new DrizzleZohoCatalogueMigrationStore(db),
     deliveries: new DrizzleDomainEventDeliveryRepository(db),
+    ...cutoverControls(db),
     log: log.child({ module: "zoho-catalogue-migration" }),
   });
 }
@@ -77,6 +80,7 @@ export function createCatalogueRevertService(deps: {
   const revertLog = log.child({ module: "zoho-catalogue-revert" });
   return new CatalogueRevertService({
     report: new DrizzleZohoCatalogueMigrationStore(db),
+    ...cutoverControls(db),
     zoho: new CrmCatalogueMigrationZoho(gateway),
     lax: laxReader(db, register),
     groups: new PrintGroupMirror({

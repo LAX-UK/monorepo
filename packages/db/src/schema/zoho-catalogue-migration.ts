@@ -65,3 +65,66 @@ export const zohoCatalogueMigrationOutcome = pgTable(
     ),
   ],
 );
+
+/** What a journalled field is written to: a `Print_Products` record or an `Edition_Ledgers` one. */
+export type ZohoCatalogueJournalTargetKind = "print_run" | "ledger";
+/** `planned` until the write was answered: then `written`, or `failed` with Zoho's error. */
+export type ZohoCatalogueJournalState = "planned" | "written" | "failed";
+/** A Zoho field value as written: a lookup by id, a multi-select as a list, blank as null. */
+export type ZohoCatalogueJournalValue = { value: string | number | boolean | null | string[] };
+
+/**
+ * The apply's write-ahead journal (design 4.3, rollback): one row per field of every Zoho write,
+ * with Zoho's value before it, committed before the write is sent, then marked `written` or
+ * `failed`. A row left `planned` (the process died between the two) is read against Zoho by the
+ * revert. `target_ref` is the `Print_Products` record id, or the ledger's `LAX_Mirror_Key`; null
+ * only for a record being created, until Zoho has given it an id.
+ */
+export const zohoCatalogueMigrationJournal = pgTable(
+  "zoho_catalogue_migration_journal",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: text("run_id").notNull(),
+    laxArtworkId: text("lax_artwork_id").notNull(),
+    targetKind: text("target_kind").$type<ZohoCatalogueJournalTargetKind>().notNull(),
+    targetRef: text("target_ref"),
+    field: text("field").notNull(),
+    beforeValue: jsonb("before_value").$type<ZohoCatalogueJournalValue>().notNull(),
+    plannedValue: jsonb("planned_value").$type<ZohoCatalogueJournalValue>().notNull(),
+    state: text("state").$type<ZohoCatalogueJournalState>().notNull(),
+    error: text("error"),
+    plannedAt: timestamp("planned_at", { mode: "date", withTimezone: true }).notNull(),
+    settledAt: timestamp("settled_at", { mode: "date", withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("zoho_catalogue_migration_journal_run_field_uid").on(
+      table.runId,
+      table.laxArtworkId,
+      table.targetKind,
+      table.field,
+    ),
+    index("zoho_catalogue_migration_journal_planned_idx").on(table.plannedAt, table.id),
+  ],
+);
+
+export type ZohoCutoverFulfilmentMode = "off" | "dry_run" | "live";
+/** The print group mirror's effective mode; `shadow` is the cut-over's (4.3 step 3). */
+export type ZohoCutoverGroupMode = "off" | "dry_run" | "shadow" | "live";
+export type ZohoCutoverCatalogueMode = "off" | "dry_run" | "live";
+
+/**
+ * Each running worker's Zoho print modes, as it runs them, refreshed while it runs (`seen_at`).
+ * The cut-over scripts check these, never the operator's shell, before they write to Zoho.
+ */
+export const zohoCatalogueCutoverWorker = pgTable(
+  "zoho_catalogue_cutover_worker",
+  {
+    instanceId: text("instance_id").primaryKey(),
+    fulfilmentMode: text("fulfilment_mode").$type<ZohoCutoverFulfilmentMode>().notNull(),
+    groupMode: text("group_mode").$type<ZohoCutoverGroupMode>().notNull(),
+    catalogueMode: text("catalogue_mode").$type<ZohoCutoverCatalogueMode>().notNull(),
+    startedAt: timestamp("started_at", { mode: "date", withTimezone: true }).notNull(),
+    seenAt: timestamp("seen_at", { mode: "date", withTimezone: true }).notNull(),
+  },
+  (table) => [index("zoho_catalogue_cutover_worker_seen_idx").on(table.seenAt.desc())],
+);

@@ -13,13 +13,14 @@ import { CrmZohoPrintModules } from "../integrations/zoho/fulfilment/zoho-print-
 
 /**
  * The mode the print group half runs in: the fulfilment mirror's, unless the catalogue cut-over
- * has put it in shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run`), where it writes nothing.
+ * has put it in shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run` with the fulfilment mirror live),
+ * where it writes nothing and skips with its own reason. `off` and `dry_run` stay as they are.
  */
 export function printGroupMirrorMode<M extends WorkerEnv["ZOHO_FULFILMENT_MIRROR_MODE"]>(
   mode: M,
   groupSetting: WorkerEnv["ZOHO_PRINT_GROUP_MIRROR_MODE"],
-): M | "dry_run" {
-  return mode === "live" && groupSetting === "dry_run" ? "dry_run" : mode;
+): M | "shadow" {
+  return mode === "live" && groupSetting === "dry_run" ? "shadow" : mode;
 }
 
 /**
@@ -38,7 +39,7 @@ export function createZohoFulfilmentMirror(deps: {
   const groupMode = printGroupMirrorMode(mode, env.ZOHO_PRINT_GROUP_MIRROR_MODE);
   if (groupMode !== mode) {
     log.info(
-      { groups: "dry_run", orders: mode },
+      { groups: groupMode, orders: mode },
       "print group mirror in shadow (ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run): it logs what it would write",
     );
   }

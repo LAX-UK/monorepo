@@ -174,7 +174,12 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
     await withShopClient(async (client) => {
       const rows = await readTablePrivileges(
         client,
-        ["zoho_catalogue_migration_run", "zoho_catalogue_migration_outcome"],
+        [
+          "zoho_catalogue_migration_run",
+          "zoho_catalogue_migration_outcome",
+          "zoho_catalogue_migration_journal",
+          "zoho_catalogue_cutover_worker",
+        ],
         ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
       );
       expect(rows.length).toBeGreaterThan(0);

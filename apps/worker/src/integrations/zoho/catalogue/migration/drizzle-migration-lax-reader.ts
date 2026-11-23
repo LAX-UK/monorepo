@@ -1,6 +1,7 @@
 import {
   type PrintFrameCode,
-  isPrintFrameCode,
+  catalogueFrameSkuCode,
+  listingFrameSkuCode,
   openRatioOfLegacySplit,
   printCodeForOriginal,
 } from "@auction/artwork-register-contracts";
@@ -17,21 +18,13 @@ import {
 import type { IArtworkRegisterReader } from "@auction/persistence/interfaces";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { OrderFulfilmentFactsReader } from "../../fulfilment/order-facts.js";
-import {
-  catalogueFrameCode,
-  paperCodeOf,
-  printSkuOf,
-  sizeCodeOf,
-} from "../../fulfilment/plan-order.js";
+import { paperCodeOf, printSkuOf, sizeCodeOf } from "../../fulfilment/plan-order.js";
 import type { PrintRunLaxFactsReader } from "../print-run-lax-facts.js";
 import type {
   CatalogueMigrationLaxReader,
   MigrationLaxRunFacts,
   MigrationSoldSku,
 } from "./migration-ports.js";
-
-/** Framing modes in which a print is never sold unframed. */
-const NEVER_UNFRAMED = new Set(["framed_only", "framed_by_artist"]);
 
 type ListingRow = {
   id: string;
@@ -63,20 +56,25 @@ type ListingRow = {
   zohoProductId: string | null;
 };
 
-/** The frames a listing sells with, in Zoho's codes (design 1.3 `Frames_Offered`). */
+/**
+ * The frames a listing sells with, in Zoho's codes (design 1.3 `Frames_Offered`), by the same
+ * rule as the SKUs the order mirror sells (`listingFrameSkuCode`, `catalogueFrameSkuCode`): the
+ * listing's own frame code whatever its framing mode, and every catalogue frame offered on it. A
+ * `framed_only` listing never offers a print unframed, so a blank frame adds nothing there.
+ */
 export function framesOfListing(input: {
   framingMode: string | null;
   printFrame: string | null;
   offeredFrames: readonly string[];
 }): PrintFrameCode[] {
   const frames = new Set<PrintFrameCode>();
-  if (!NEVER_UNFRAMED.has(input.framingMode ?? "")) {
-    const listed = (input.printFrame ?? "").trim().toUpperCase();
-    if (isPrintFrameCode(listed)) frames.add(listed);
-    else if (listed === "" || listed === "UNFRAMED") frames.add("UNF");
-  }
+  const listed = listingFrameSkuCode({
+    printFrame: input.printFrame,
+    framedByArtist: input.framingMode === "framed_by_artist",
+  });
+  if (listed && !(listed === "UNF" && input.framingMode === "framed_only")) frames.add(listed);
   for (const frame of input.offeredFrames) {
-    const code = catalogueFrameCode(frame);
+    const code = catalogueFrameSkuCode(frame);
     if (code) frames.add(code);
   }
   return [...frames];

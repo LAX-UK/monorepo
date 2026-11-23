@@ -5,6 +5,9 @@ import {
   DrizzleArtworkRegisterRepository,
   DrizzleDomainEventDeliveryRepository,
   DrizzleZohoCatalogueMigrationStore,
+  DrizzleZohoCutoverLock,
+  DrizzleZohoCutoverWorkerModes,
+  zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import { GROUP_MIRROR_EVENT_TYPES, GROUP_MIRROR_SKIP } from "@auction/types";
 import pg from "pg";
@@ -17,6 +20,7 @@ import { createDrizzlePrintRunLaxFactsReader } from "../drizzle-print-run-lax-fa
 import { CatalogueMigrationService } from "./catalogue-migration-service.js";
 import { CatalogueRevertService } from "./catalogue-revert-service.js";
 import { CrmCatalogueMigrationZoho } from "./crm-catalogue-migration-zoho.js";
+import { cutoverGuard } from "./cutover-guard.js";
 import { createDrizzleCatalogueMigrationLaxReader } from "./drizzle-migration-lax-reader.js";
 import { FakeZohoCrm } from "./fake-zoho-crm.fixture.js";
 
@@ -290,9 +294,32 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         "delete from zoho_catalogue_migration_outcome where lax_artwork_id = any($1)",
         [[...mine]],
       );
+      await owner.query(
+        "delete from zoho_catalogue_migration_journal where lax_artwork_id = any($1)",
+        [[...mine]],
+      );
+      await owner.query("delete from zoho_catalogue_cutover_worker where instance_id = $1", [
+        instanceId,
+      ]);
       await owner.query("delete from domain_event_delivery where consumer = $1", [consumer]);
       await owner.end();
     });
+
+    /** This file's stand-in for the running worker, reporting its modes as worker_app does. */
+    const instanceId = `catalogue-migration-test:${tag}`;
+    async function workerReports(groupMode: "shadow" | "live") {
+      if (!workerUrl) throw new Error("DATABASE_URL_WORKER is required");
+      const db = createDb(workerUrl);
+      const now = new Date();
+      await new DrizzleZohoCutoverWorkerModes(db).report({
+        instanceId,
+        fulfilmentMode: "live",
+        groupMode,
+        catalogueMode: "off",
+        startedAt: now,
+        seenAt: now,
+      });
+    }
 
     /** The scripts' wiring, as worker_app, scoped to this file's listings and its own consumer. */
     function wire() {
@@ -318,17 +345,31 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       };
       const report = new DrizzleZohoCatalogueMigrationStore(db);
       const log = { info: vi.fn(), warn: vi.fn() };
+      // The real lock and the real reports, read only for this file's worker (the database is shared).
+      const lock = new DrizzleZohoCutoverLock(zohoListingLockPool(db));
+      const modes = new DrizzleZohoCutoverWorkerModes(db);
+      const guard = cutoverGuard(
+        {
+          seenSince: async (since) =>
+            (await modes.seenSince(since)).filter((w) => w.instanceId === instanceId),
+        },
+        () => new Date(),
+      );
       const migration = new CatalogueMigrationService({
         lax,
         zoho: new CrmCatalogueMigrationZoho(zoho),
         register,
         report,
         deliveries,
+        lock,
+        guard,
         log,
       });
       const fields = { collectorShare: true };
       const revert = new CatalogueRevertService({
         report,
+        lock,
+        guard,
         zoho: new CrmCatalogueMigrationZoho(zoho),
         lax,
         groups: new PrintGroupMirror({
@@ -342,7 +383,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         }),
         log,
       });
-      return { db, migration, revert, report };
+      return { db, migration, revert, report, lock };
     }
 
     async function seedDeliveries(statuses: string[]): Promise<number[]> {
@@ -452,8 +493,21 @@ describe.skipIf(!ownerUrl || !workerUrl)(
 
     it("applies once, links the new run in the register, and a second apply writes nothing", async () => {
       expect(dryRunId).not.toBe("");
-      const { migration, report } = wire();
-      const summary = await migration.apply({ groupMirrorWrites: false });
+      const { migration, report, lock } = wire();
+      // No running worker has reported: refused, nothing written.
+      const unproven = await migration.apply();
+      expect(unproven.status).toBe("refused");
+      expect(unproven.refusal).toMatch(/No running worker has reported/);
+      await workerReports("live");
+      expect((await migration.apply()).refusal).toMatch(/not in the cut-over's shadow/);
+      // Another apply holds the cut-over lock: refused without planning anything.
+      const blocked = await lock.tryWithLock(() => migration.apply());
+      expect(blocked).toMatchObject({ acquired: true, value: { status: "refused" } });
+      expect(blocked.acquired && blocked.value.refusal).toMatch(/Another apply or revert apply/);
+      expect(zoho.writes).toEqual([]);
+
+      await workerReports("shadow");
+      const summary = await migration.apply();
       expect(summary.status).toBe("finished");
       expect(summary.applied?.errors).toBe(0);
       expect(summary.applied?.supersededDeliveriesClosed).toBe(1);
@@ -493,6 +547,18 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(stored?.detail.applied).toMatchObject({
         printRunBefore: { Total_Edition_Quantity: 4, Artist_Allocation: 3 },
       });
+      // Every write was journalled, with Zoho's value before it, and settled as written.
+      const journal = await owner.query<{ field: string; before_value: unknown; state: string }>(
+        `select field, before_value, state from zoho_catalogue_migration_journal
+          where run_id = $1 and lax_artwork_id = $2 and target_kind = 'print_run' order by field`,
+        [summary.runId, shop.open],
+      );
+      expect(journal.rows).toEqual(
+        expect.arrayContaining([
+          { field: "Total_Edition_Quantity", before_value: { value: 4 }, state: "written" },
+          { field: "Artist_Allocation", before_value: { value: 3 }, state: "written" },
+        ]),
+      );
 
       const written = zoho.writes.length;
       const registerBefore = await snapshot();
@@ -501,7 +567,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         (r) => r.laxArtworkId && mine.has(r.laxArtworkId) && r.subject.startsWith("run:"),
       );
       expect(mineRows.map((r) => r.class)).toEqual(["matched", "matched", "matched", "matched"]);
-      const again = await migration.apply({ groupMirrorWrites: false });
+      const again = await migration.apply();
       expect(again.applied).toMatchObject({
         printRunsWritten: 0,
         ledgersWritten: 0,
@@ -513,12 +579,16 @@ describe.skipIf(!ownerUrl || !workerUrl)(
 
     it("reverts before the flip: puts the open run's counts back, re-mirrors from LAX, and is idempotent", async () => {
       const { revert } = wire();
+      // The worker is still in the shadow: the revert would be undone by nothing, but sales would
+      // stop reaching Print_Products, so it is refused.
+      expect((await revert.apply()).refusal).toMatch(/not live/);
+      await workerReports("live");
       const writtenBefore = zoho.writes.length;
       const preview = await revert.dryRun();
       expect(preview.restorations).toMatchObject({ to_restore: 5, zoho_edited_since_apply: 0 });
       expect(zoho.writes).toHaveLength(writtenBefore);
 
-      const summary = await revert.apply({ groupMirrorLive: true, catalogueLive: false });
+      const summary = await revert.apply();
       expect(summary).toMatchObject({ status: "finished", checkMismatches: 0 });
       expect(zoho.find("Print_Products", ids.p2)).toMatchObject({
         Total_Edition_Quantity: 4,
@@ -531,7 +601,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       );
 
       const written = zoho.writes.length;
-      const again = await revert.apply({ groupMirrorLive: true, catalogueLive: false });
+      const again = await revert.apply();
       expect(again.restorations).toMatchObject({ to_restore: 0, already_restored: 5 });
       expect(again.remirror).toMatchObject({ wrote: 0, failed: 0 });
       expect(zoho.writes).toHaveLength(written);

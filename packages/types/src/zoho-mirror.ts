@@ -91,8 +91,15 @@ export const GROUP_MIRROR_SKIP = {
   notAPrintOfAnOriginal: "not_a_print_of_an_original",
   notTheMainRun: "not_the_main_run",
   originalNotInRegister: "original_not_in_register",
-  /** Off, or in shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run`): worked out, nothing written. */
+  /** The fulfilment mirror is in `dry_run`: worked out, nothing written. */
   dryRun: "dry_run",
+  /**
+   * The catalogue cut-over's shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run` with the fulfilment
+   * mirror live, design zoho-catalogue-master 4.3 step 3): worked out and compared with Zoho,
+   * nothing written. Distinct from `dry_run` so Sync health tells the shadow apart from a mirror
+   * that is not switched on.
+   */
+  shadowZohoMaster: "shadow_zoho_master",
   alreadyInSync: "print_group_already_in_sync",
   /**
    * Zoho is the print catalogue master: the catalogue migration closed this pending or failed

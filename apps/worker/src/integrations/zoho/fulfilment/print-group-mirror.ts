@@ -26,7 +26,11 @@ export type PrintGroupMirrorDeps = {
     "findByZohoProductId" | "findByStockCode" | "issuePrintGroup"
   >;
   zoho: ZohoPrintModules;
-  mode: "dry_run" | "live";
+  /**
+   * `shadow` is the catalogue cut-over's shadow (design zoho-catalogue-master 4.3 step 3): like
+   * `dry_run` it writes nothing and logs the comparison with Zoho, but it skips with its own reason.
+   */
+  mode: "dry_run" | "shadow" | "live";
   /** Which optional Zoho fields exist; the collector share's are off until the admin adds them. */
   fields?: PrintGroupFieldOptions;
   now: () => Date;
@@ -147,7 +151,7 @@ export class PrintGroupMirror {
     if ("result" in prepared) return prepared.result;
     const { facts, original, code, holder, state, fields } = prepared;
     const productWrite = planPrintProduct(code, facts, state, fields);
-    if (mode === "dry_run") {
+    if (mode !== "live") {
       // In shadow (the catalogue cut-over) this is the comparison with Zoho: what LAX would have
       // written, field by field, against what Zoho holds now. Zoho's edits show up here.
       const differences = shadowDifferences(
@@ -167,7 +171,10 @@ export class PrintGroupMirror {
         },
         "print group planned, nothing written",
       );
-      return { outcome: "skipped", reason: GROUP_MIRROR_SKIP.dryRun };
+      return {
+        outcome: "skipped",
+        reason: mode === "shadow" ? GROUP_MIRROR_SKIP.shadowZohoMaster : GROUP_MIRROR_SKIP.dryRun,
+      };
     }
 
     let wrote = 0;

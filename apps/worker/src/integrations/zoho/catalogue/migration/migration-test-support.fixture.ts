@@ -1,8 +1,12 @@
 import type {
   IZohoCatalogueMigrationReport,
+  IZohoCutoverLock,
+  ZohoCatalogueJournalEntry,
   ZohoCatalogueMigrationOutcome,
   ZohoCatalogueMigrationRunRow,
+  ZohoCatalogueMigrationStep,
 } from "@auction/persistence/interfaces";
+import type { CutoverGuardStep } from "./cutover-guard.js";
 import type { MigrationLaxRunFacts, MigrationSoldSku } from "./migration-ports.js";
 
 /** The catalogue migration's report kept in memory, for tests only. */
@@ -41,6 +45,107 @@ export class InMemoryMigrationReport implements IZohoCatalogueMigrationReport {
   async latestRun(step: ZohoCatalogueMigrationOutcome["step"]) {
     return [...this.runs.values()].filter((r) => r.step === step).at(-1) ?? null;
   }
+
+  readonly journal: ZohoCatalogueJournalEntry[] = [];
+
+  async journalPlanned(
+    ...[entries, plannedAt]: Parameters<IZohoCatalogueMigrationReport["journalPlanned"]>
+  ) {
+    for (const entry of entries) {
+      const at = this.journal.findIndex(
+        (j) =>
+          j.runId === entry.runId &&
+          j.laxArtworkId === entry.laxArtworkId &&
+          j.targetKind === entry.targetKind &&
+          j.field === entry.field,
+      );
+      const row = { ...entry, state: "planned" as const, error: null, plannedAt, settledAt: null };
+      if (at >= 0) this.journal[at] = row;
+      else this.journal.push(row);
+    }
+  }
+
+  async journalSettled(
+    ...[write, result, settledAt]: Parameters<IZohoCatalogueMigrationReport["journalSettled"]>
+  ) {
+    for (const [i, j] of this.journal.entries()) {
+      if (
+        j.runId === write.runId &&
+        j.laxArtworkId === write.laxArtworkId &&
+        j.targetKind === write.targetKind
+      ) {
+        this.journal[i] = {
+          ...j,
+          state: result.state,
+          error: result.error ?? null,
+          settledAt,
+          targetRef: result.targetRef ?? j.targetRef,
+        };
+      }
+    }
+  }
+
+  async journalOfCurrentCycle() {
+    const wrote = new Set(this.journal.map((j) => j.runId));
+    const lastApply = Math.max(
+      Number.NEGATIVE_INFINITY,
+      ...[...this.runs.values()]
+        .filter((r) => r.step === "migrate_apply" && wrote.has(r.runId))
+        .map((r) => r.startedAt.getTime()),
+    );
+    const reverts = [...this.runs.values()].filter(
+      (r) =>
+        r.step === "revert_apply" && r.status === "finished" && r.startedAt.getTime() < lastApply,
+    );
+    const after = Math.max(Number.NEGATIVE_INFINITY, ...reverts.map((r) => r.startedAt.getTime()));
+    return this.journal.filter((j) => {
+      const run = this.runs.get(j.runId);
+      return run?.step === "migrate_apply" && run.startedAt.getTime() > after;
+    });
+  }
+
+  async abandonRunning(steps: readonly ZohoCatalogueMigrationStep[], finishedAt: Date) {
+    const ids: string[] = [];
+    for (const [id, run] of this.runs) {
+      if (run.status === "running" && steps.includes(run.step)) {
+        this.runs.set(id, { ...run, status: "failed", finishedAt });
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+}
+
+/** The cut-over lock in memory, for tests: one holder at a time, like the advisory lock. */
+export class InMemoryCutoverLock implements IZohoCutoverLock {
+  held = false;
+  async tryWithLock<T>(fn: () => Promise<T>) {
+    if (this.held) return { acquired: false as const };
+    this.held = true;
+    try {
+      return { acquired: true as const, value: await fn() };
+    } finally {
+      this.held = false;
+    }
+  }
+}
+
+/**
+ * The running system as the guard sees it, for tests: the shadow (the apply may write) or the
+ * group mirror live (the revert may write). `refusal` overrides both.
+ */
+export function runningSystem(initial: "shadow" | "live" = "shadow") {
+  const state: { mode: "shadow" | "live"; refusal: string | null } = {
+    mode: initial,
+    refusal: null,
+  };
+  const guard = async (step: CutoverGuardStep) => {
+    if (state.refusal) return state.refusal;
+    if (step === "migrate_apply" && state.mode !== "shadow") return "group mirror not in shadow";
+    if (step === "revert_apply" && state.mode !== "live") return "group mirror not live";
+    return null;
+  };
+  return { state, guard };
 }
 
 /** A LAX run as the LAX reader returns it, for tests: a numbered A2 cotton main run by default. */

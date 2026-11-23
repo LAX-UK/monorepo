@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  MIGRATION_BLOCKS,
+  MIGRATION_BLOCK_ACTIONS,
   MIGRATION_CLASSES,
   type MigrationLaxRun,
   type MigrationRunContext,
@@ -611,5 +613,12 @@ describe("report helpers", () => {
   it("writes Zoho dates as the London calendar day", () => {
     expect(zohoDateOf(new Date("2026-06-30T23:30:00Z"))).toBe("2026-07-01");
     expect(zohoDateOf(new Date("2026-12-31T23:30:00Z"))).toBe("2026-12-31");
+  });
+});
+
+describe("MIGRATION_BLOCK_ACTIONS", () => {
+  it("tells staff what to do for every block, frames_not_coded included", () => {
+    for (const block of MIGRATION_BLOCKS) expect(MIGRATION_BLOCK_ACTIONS[block]).toMatch(/\w/);
+    expect(MIGRATION_BLOCK_ACTIONS.frames_not_coded).toMatch(/frame code/);
   });
 });

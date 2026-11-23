@@ -1,17 +1,27 @@
 import type { Database } from "@auction/db";
 import {
+  zohoCatalogueCutoverWorker as cutoverWorkerTable,
+  zohoCatalogueMigrationJournal as journalTable,
   zohoCatalogueMigrationOutcome as outcomeTable,
   zohoCatalogueMigrationRun as runTable,
 } from "@auction/db/schema";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type {
   IZohoCatalogueMigrationReport,
+  IZohoCutoverLock,
+  IZohoCutoverWorkerModes,
+  ZohoCatalogueJournalEntry,
+  ZohoCatalogueJournalEntryInput,
+  ZohoCatalogueJournalTargetKind,
+  ZohoCatalogueJournalValue,
   ZohoCatalogueMigrationOutcome,
   ZohoCatalogueMigrationOutcomeInput,
   ZohoCatalogueMigrationRunRow,
   ZohoCatalogueMigrationRunStatus,
   ZohoCatalogueMigrationStep,
+  ZohoCutoverWorkerModes,
 } from "../../interfaces/zoho-catalogue-migration.js";
+import type { ZohoListingLockPool } from "../artwork-register/drizzle-zoho-listing.js";
 
 /** Report lines written per statement. */
 const RECORD_BATCH = 200;
@@ -106,6 +116,227 @@ export class DrizzleZohoCatalogueMigrationStore implements IZohoCatalogueMigrati
       .limit(1);
     return row ?? null;
   }
+
+  async journalPlanned(
+    entries: readonly ZohoCatalogueJournalEntryInput[],
+    plannedAt: Date,
+  ): Promise<void> {
+    for (let i = 0; i < entries.length; i += RECORD_BATCH) {
+      const batch = entries.slice(i, i + RECORD_BATCH);
+      // Re-planned in the same run (never in practice: one write per field per run) replaces the
+      // row, so the journal always holds what this run is about to send.
+      await this.db
+        .insert(journalTable)
+        .values(
+          batch.map((e) => ({
+            runId: e.runId,
+            laxArtworkId: e.laxArtworkId,
+            targetKind: e.targetKind,
+            targetRef: e.targetRef,
+            field: e.field,
+            beforeValue: wrap(e.before),
+            plannedValue: wrap(e.planned),
+            state: "planned" as const,
+            plannedAt,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [
+            journalTable.runId,
+            journalTable.laxArtworkId,
+            journalTable.targetKind,
+            journalTable.field,
+          ],
+          set: {
+            targetRef: sql`excluded.target_ref`,
+            beforeValue: sql`excluded.before_value`,
+            plannedValue: sql`excluded.planned_value`,
+            state: "planned",
+            error: null,
+            plannedAt: sql`excluded.planned_at`,
+            settledAt: null,
+          },
+        });
+    }
+  }
+
+  async journalSettled(
+    write: { runId: string; laxArtworkId: string; targetKind: ZohoCatalogueJournalTargetKind },
+    result: { state: "written" | "failed"; targetRef?: string | null; error?: string | null },
+    settledAt: Date,
+  ): Promise<void> {
+    await this.db
+      .update(journalTable)
+      .set({
+        state: result.state,
+        error: result.error ?? null,
+        settledAt,
+        ...(result.targetRef ? { targetRef: result.targetRef } : {}),
+      })
+      .where(
+        and(
+          eq(journalTable.runId, write.runId),
+          eq(journalTable.laxArtworkId, write.laxArtworkId),
+          eq(journalTable.targetKind, write.targetKind),
+        ),
+      );
+  }
+
+  async journalOfCurrentCycle(): Promise<ZohoCatalogueJournalEntry[]> {
+    // The cycle: the applies that wrote (have a journal) since the latest revert apply that
+    // finished before the latest of them. A revert run again with no apply since sees the same
+    // cycle (already restored); an apply after a revert starts a new one.
+    const rows = await this.db
+      .select({ journal: journalTable })
+      .from(journalTable)
+      .innerJoin(runTable, eq(runTable.runId, journalTable.runId))
+      .where(
+        and(
+          eq(runTable.step, "migrate_apply"),
+          sql`${runTable.startedAt} > coalesce((
+            select max(rv.started_at) from zoho_catalogue_migration_run rv
+             where rv.step = 'revert_apply' and rv.status = 'finished'
+               and rv.started_at < (
+                 select max(ap.started_at) from zoho_catalogue_migration_run ap
+                  where ap.step = 'migrate_apply'
+                    and exists (
+                      select 1 from zoho_catalogue_migration_journal jj where jj.run_id = ap.run_id
+                    )
+               )
+          ), '-infinity'::timestamptz)`,
+        ),
+      )
+      .orderBy(asc(journalTable.plannedAt), asc(journalTable.id));
+    return rows.map(({ journal: row }) => ({
+      runId: row.runId,
+      laxArtworkId: row.laxArtworkId,
+      targetKind: row.targetKind,
+      targetRef: row.targetRef,
+      field: row.field,
+      before: unwrap(row.beforeValue),
+      planned: unwrap(row.plannedValue),
+      state: row.state,
+      error: row.error,
+      plannedAt: row.plannedAt,
+      settledAt: row.settledAt,
+    }));
+  }
+
+  async abandonRunning(
+    steps: readonly ZohoCatalogueMigrationStep[],
+    finishedAt: Date,
+  ): Promise<string[]> {
+    if (steps.length === 0) return [];
+    const rows = await this.db
+      .update(runTable)
+      .set({
+        status: "failed",
+        finishedAt,
+        summary: { error: "abandoned: its process ended before the run finished" },
+      })
+      .where(and(eq(runTable.status, "running"), inArray(runTable.step, [...steps])))
+      .returning({ runId: runTable.runId });
+    return rows.map((r) => r.runId);
+  }
+}
+
+/** Each running worker's Zoho print modes (0412), reported by the worker, read by the scripts. */
+export class DrizzleZohoCutoverWorkerModes implements IZohoCutoverWorkerModes {
+  constructor(private readonly db: Database) {}
+
+  async report(modes: ZohoCutoverWorkerModes): Promise<void> {
+    await this.db
+      .insert(cutoverWorkerTable)
+      .values(modes)
+      .onConflictDoUpdate({
+        target: cutoverWorkerTable.instanceId,
+        set: {
+          fulfilmentMode: modes.fulfilmentMode,
+          groupMode: modes.groupMode,
+          catalogueMode: modes.catalogueMode,
+          seenAt: modes.seenAt,
+        },
+      });
+  }
+
+  async seenSince(since: Date): Promise<ZohoCutoverWorkerModes[]> {
+    return this.db
+      .select()
+      .from(cutoverWorkerTable)
+      .where(gte(cutoverWorkerTable.seenAt, since))
+      .orderBy(desc(cutoverWorkerTable.seenAt));
+  }
+}
+
+/** The one advisory-lock key of the cut-over's writing runs (migrate apply, revert apply). */
+export const ZOHO_CUTOVER_LOCK_KEY = "zoho_catalogue_cutover";
+
+/**
+ * The cut-over lock: a session-level advisory lock on one dedicated pool connection, tried (never
+ * waited for), held while `fn` runs and unlocked when it settles. No transaction is open while
+ * `fn` runs: it makes Zoho calls for minutes. A process that dies ends its session, and Postgres
+ * frees the lock with it; a connection that failed is destroyed rather than reused.
+ */
+export class DrizzleZohoCutoverLock implements IZohoCutoverLock {
+  constructor(private readonly pool: ZohoListingLockPool) {
+    if (typeof pool?.connect !== "function") {
+      throw new Error(
+        "DrizzleZohoCutoverLock: needs the pg pool (see zohoListingLockPool), not a database or transaction",
+      );
+    }
+  }
+
+  async tryWithLock<T>(
+    fn: () => Promise<T>,
+  ): Promise<{ acquired: true; value: T } | { acquired: false }> {
+    const client = await this.pool.connect();
+    let destroy = false;
+    let held = false;
+    const onError = () => {
+      destroy = true;
+    };
+    client.on("error", onError);
+    try {
+      let result: unknown;
+      try {
+        result = await client.query("select pg_try_advisory_lock(hashtext($1)) as locked", [
+          ZOHO_CUTOVER_LOCK_KEY,
+        ]);
+      } catch (error) {
+        destroy = true;
+        throw error;
+      }
+      held = (result as { rows?: { locked?: boolean }[] }).rows?.[0]?.locked === true;
+      if (!held) return { acquired: false };
+      return { acquired: true, value: await fn() };
+    } finally {
+      if (held && !destroy) {
+        try {
+          await client.query("select pg_advisory_unlock(hashtext($1))", [ZOHO_CUTOVER_LOCK_KEY]);
+        } catch {
+          destroy = true;
+        }
+      }
+      client.off("error", onError);
+      client.release(destroy);
+    }
+  }
+}
+
+/** A journalled value, wrapped so a blank (null) is a JSON value, never a missing one. */
+function wrap(value: ZohoCatalogueJournalValue): {
+  value: string | number | boolean | null | string[];
+} {
+  return { value: Array.isArray(value) ? [...value] : (value as string | number | boolean | null) };
+}
+
+function unwrap(stored: { value?: unknown } | null): ZohoCatalogueJournalValue {
+  const value = stored?.value;
+  if (value === undefined || value === null) return null;
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+    return value;
+  return null;
 }
 
 function toOutcome(row: typeof outcomeTable.$inferSelect): ZohoCatalogueMigrationOutcome {

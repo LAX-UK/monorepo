@@ -1488,6 +1488,15 @@ export type {
 } from "./zoho-catalogue-sync.js";
 export type {
   IZohoCatalogueMigrationReport,
+  IZohoCutoverLock,
+  IZohoCutoverWorkerModes,
+  ZohoCatalogueJournalEntry,
+  ZohoCatalogueJournalEntryInput,
+  ZohoCatalogueJournalState,
+  ZohoCatalogueJournalTargetKind,
+  ZohoCatalogueJournalValue,
+  ZohoCutoverGroupMode,
+  ZohoCutoverWorkerModes,
   ZohoCatalogueMigrationOutcome,
   ZohoCatalogueMigrationOutcomeInput,
   ZohoCatalogueMigrationRunRow,

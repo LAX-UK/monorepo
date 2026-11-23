@@ -12,6 +12,8 @@ import {
   WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
 } from "./migrate-roles.js";
 import {
+  zohoCatalogueCutoverWorker,
+  zohoCatalogueMigrationJournal,
   zohoCatalogueMigrationOutcome,
   zohoCatalogueMigrationRun,
 } from "./schema/zoho-catalogue-migration.js";
@@ -35,7 +37,12 @@ const MIGRATION_CLASSES = [
   "ambiguous",
   "blocked",
 ];
-const TABLES = ["zoho_catalogue_migration_run", "zoho_catalogue_migration_outcome"];
+const TABLES = [
+  "zoho_catalogue_migration_run",
+  "zoho_catalogue_migration_outcome",
+  "zoho_catalogue_migration_journal",
+  "zoho_catalogue_cutover_worker",
+];
 
 describe("migration 0412 Zoho catalogue migration report", () => {
   it("is journalled once, last, right after the previous migration, with a later timestamp", () => {
@@ -47,14 +54,19 @@ describe("migration 0412 Zoho catalogue migration report", () => {
     expect(journal.entries[index]?.when).toBeGreaterThan(journal.entries[index - 1]?.when ?? 0);
   });
 
-  it("only adds two tables that start empty", () => {
+  it("only adds its four tables, which start empty", () => {
     for (const table of TABLES)
       expect(migration).toContain(`CREATE TABLE IF NOT EXISTS "${table}"`);
     expect(migration).not.toMatch(/\bINSERT\b|\bDROP\b|\bALTER TABLE\b|\bUPDATE\b|\bDELETE\b/);
   });
 
   it("creates every column the schema declares", () => {
-    for (const table of [zohoCatalogueMigrationRun, zohoCatalogueMigrationOutcome]) {
+    for (const table of [
+      zohoCatalogueMigrationRun,
+      zohoCatalogueMigrationOutcome,
+      zohoCatalogueMigrationJournal,
+      zohoCatalogueCutoverWorker,
+    ]) {
       for (const column of Object.values(getTableColumns(table))) {
         expect(migration).toContain(`"${column.name}"`);
       }
@@ -69,6 +81,19 @@ describe("migration 0412 Zoho catalogue migration report", () => {
       `"step" IN ('migrate_dry_run', 'migrate_apply', 'revert_dry_run', 'revert_apply')`,
     );
     expect(migration).toContain('"zoho_catalogue_migration_outcome_run_subject_uid"');
+  });
+
+  it("journals one row per run, listing, target and field, planned before written or failed", () => {
+    expect(migration).toContain('"zoho_catalogue_migration_journal_run_field_uid"');
+    expect(migration).toContain(`"state" IN ('planned', 'written', 'failed')`);
+    expect(migration).toContain(`"target_kind" IN ('print_run', 'ledger')`);
+    // A ledger is always journalled by its mirror key; only a record being created has no id yet.
+    expect(migration).toContain(`"target_kind" <> 'ledger' OR "target_ref" IS NOT NULL`);
+  });
+
+  it("records the running worker's print group mode, the cut-over's shadow included", () => {
+    expect(migration).toContain(`"group_mode" IN ('off', 'dry_run', 'shadow', 'live')`);
+    expect(migration).toContain(`"catalogue_mode" IN ('off', 'dry_run', 'live')`);
   });
 
   it("lets only the worker keep it, never delete from it, and keeps LAX Admin and the Bid API out", () => {
@@ -95,7 +120,7 @@ describe("migration 0412 Zoho catalogue migration report", () => {
 
   it("is undone by dropping only its tables and its migration-history row", () => {
     for (const table of TABLES) expect(rollback).toContain(`DROP TABLE IF EXISTS "${table}"`);
-    expect(rollback.match(/DROP TABLE/g)).toHaveLength(2);
+    expect(rollback.match(/DROP TABLE/g)).toHaveLength(TABLES.length);
     const when = journal.entries.find((e) => e.tag === TAG)?.when;
     expect(rollback).toContain(
       `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${when};`,

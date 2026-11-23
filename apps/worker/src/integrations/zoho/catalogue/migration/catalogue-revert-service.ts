@@ -1,7 +1,8 @@
 import type { ZohoWrite, ZohoWriteValue } from "@auction/artwork-register-contracts";
 import type {
   IZohoCatalogueMigrationReport,
-  ZohoCatalogueMigrationOutcome,
+  IZohoCutoverLock,
+  ZohoCatalogueJournalEntry,
   ZohoCatalogueMigrationOutcomeInput,
   ZohoCatalogueMigrationStep,
 } from "@auction/persistence/interfaces";
@@ -9,6 +10,7 @@ import { GROUP_MIRROR_SKIP } from "@auction/types";
 import type { Logger } from "pino";
 import type { CrmSyncResult } from "../../../crm/crm-sync-result.js";
 import type { PrintGroupMirror } from "../../fulfilment/print-group-mirror.js";
+import type { CutoverGuardStep } from "./cutover-guard.js";
 import { toMigrationZohoLedgerFields, toMigrationZohoRunFields } from "./migration-fields.js";
 import type { CatalogueMigrationLaxReader, CatalogueMigrationZoho } from "./migration-ports.js";
 
@@ -35,6 +37,12 @@ export const REVERT_LINES = {
 
 type Target = { kind: "print_run"; recordId: string } | { kind: "ledger"; key: string };
 
+/**
+ * Whether the apply's write of a field reached Zoho: `written` (Zoho answered it), `unknown` (the
+ * journal row was committed but the process died before Zoho's answer was recorded) or `failed`.
+ */
+export type RestorationWriteState = "written" | "unknown" | "failed";
+
 /** One field the apply's open conversion blanked, with what Zoho held before and what it wrote. */
 export type Restoration = {
   target: Target;
@@ -42,6 +50,7 @@ export type Restoration = {
   field: string;
   before: ZohoWriteValue;
   wrote: ZohoWriteValue;
+  write: RestorationWriteState;
 };
 
 export type RestorationState =
@@ -52,7 +61,12 @@ export type RestorationState =
   /** Zoho already holds the value from before the apply (a revert ran). */
   | "already_restored"
   /** The record is no longer in Zoho. */
-  | "record_gone";
+  | "record_gone"
+  /**
+   * The apply's write of the field failed and Zoho holds neither value: Zoho's own edit, which
+   * the apply never touched, so it is left as it is.
+   */
+  | "never_written";
 
 export type RevertSummary = {
   runId: string;
@@ -68,6 +82,13 @@ export type RevertSummary = {
 
 export type CatalogueRevertDeps = {
   report: IZohoCatalogueMigrationReport;
+  /** One cut-over write at a time: held for the whole revert apply. */
+  lock: IZohoCutoverLock;
+  /**
+   * Why the running system does not allow the revert now (the running worker's print group
+   * mirror is not live, or its inbound print sync is), or null.
+   */
+  guard: (step: CutoverGuardStep) => Promise<string | null>;
   zoho: Pick<
     CatalogueMigrationZoho,
     "printRun" | "ledgerByKey" | "updatePrintRun" | "upsertLedger"
@@ -85,62 +106,55 @@ const same = (a: ZohoWriteValue | undefined, b: ZohoWriteValue | undefined) =>
 const targetKey = (t: Target) => (t.kind === "print_run" ? `run:${t.recordId}` : `ledger:${t.key}`);
 
 /**
- * The fields every apply's open conversion blanked: for each, the value Zoho held before the
- * first apply that wrote it, and the value the last one wrote.
+ * The fields the current cycle's applies blanked by the open conversion, from their write-ahead
+ * journal (oldest first): for each, the value Zoho held before the first apply of the cycle that
+ * planned to blank it, and whether that write reached Zoho. Every journalled write counts,
+ * whatever happened to the rest of its run (a later step that failed, a crash before the report
+ * line was written): the journal row was committed before the write was sent. A row left
+ * `planned` (no answer recorded) is read against Zoho by the revert.
  */
-export function restorationsOf(applies: readonly ZohoCatalogueMigrationOutcome[]): Restoration[] {
+export function restorationsOf(journal: readonly ZohoCatalogueJournalEntry[]): Restoration[] {
   const found = new Map<string, Restoration>();
-  for (const outcome of applies) {
-    const applied = outcome.detail.applied as
-      | {
-          printRun?: ZohoWrite | null;
-          printRunBefore?: ZohoWrite | null;
-          ledger?: ZohoWrite | null;
-          ledgerBefore?: ZohoWrite | null;
-        }
-      | undefined;
-    if (!applied || outcome.error) continue;
-    const sets: [
-      Target | null,
-      readonly string[],
-      ZohoWrite | null | undefined,
-      ZohoWrite | null | undefined,
-    ][] = [
-      [
-        outcome.zohoRecordId ? { kind: "print_run", recordId: outcome.zohoRecordId } : null,
-        OPEN_CONVERSION_FIELDS.printRun,
-        applied.printRun,
-        applied.printRunBefore,
-      ],
-      [
-        typeof outcome.detail.ledgerKey === "string"
-          ? { kind: "ledger", key: outcome.detail.ledgerKey }
-          : null,
-        OPEN_CONVERSION_FIELDS.ledger,
-        applied.ledger,
-        applied.ledgerBefore,
-      ],
-    ];
-    for (const [target, fields, wrote, before] of sets) {
-      if (!target || !wrote || !before) continue;
-      for (const field of fields) {
-        if (!(field in wrote) || !(field in before)) continue;
-        const previous = before[field] ?? null;
-        // Only a value blanked by the conversion; a blank filled is LAX's and stays.
-        if (previous === null || wrote[field] !== null) continue;
-        const key = `${targetKey(target)}|${field}`;
-        const earlier = found.get(key);
-        found.set(key, {
-          target,
-          artworkId: outcome.laxArtworkId,
-          field,
-          before: earlier?.before ?? previous,
-          wrote: wrote[field] ?? null,
-        });
-      }
-    }
+  for (const entry of journal) {
+    const fields: readonly string[] =
+      entry.targetKind === "print_run"
+        ? OPEN_CONVERSION_FIELDS.printRun
+        : OPEN_CONVERSION_FIELDS.ledger;
+    if (!fields.includes(entry.field) || !entry.targetRef) continue;
+    // Only a value blanked by the conversion; a blank filled is LAX's and stays.
+    if (entry.before === null || entry.planned !== null) continue;
+    const target: Target =
+      entry.targetKind === "print_run"
+        ? { kind: "print_run", recordId: entry.targetRef }
+        : { kind: "ledger", key: entry.targetRef };
+    const key = `${targetKey(target)}|${entry.field}`;
+    const earlier = found.get(key);
+    const write: RestorationWriteState =
+      entry.state === "written" ? "written" : entry.state === "planned" ? "unknown" : "failed";
+    // The value to put back is what Zoho held before the first write of the cycle that may have
+    // landed (a later one saw the blank it wrote). A write Zoho refused changed nothing, so a
+    // later write that landed supersedes its before value.
+    const keepEarlier = earlier !== undefined && (earlier.write !== "failed" || write === "failed");
+    found.set(key, {
+      target,
+      artworkId: keepEarlier ? earlier.artworkId : entry.laxArtworkId,
+      field: entry.field,
+      before: keepEarlier ? earlier.before : (entry.before as ZohoWriteValue),
+      wrote: null,
+      write: strongest(earlier?.write, write),
+    });
   }
   return [...found.values()];
+}
+
+/** A write any apply made counts; one with no answer counts over one that failed. */
+function strongest(
+  a: RestorationWriteState | undefined,
+  b: RestorationWriteState,
+): RestorationWriteState {
+  if (a === "written" || b === "written") return "written";
+  if (a === "unknown" || b === "unknown") return "unknown";
+  return "failed";
 }
 
 /**
@@ -163,16 +177,29 @@ export class CatalogueRevertService {
   }
 
   /**
-   * Refused, writing nothing, unless the worker runs the group mirror live again (the shadow
-   * lifted) and the inbound print sync is not live, so nothing undoes the revert behind it.
+   * One at a time: refused while an apply or another revert apply holds the cut-over lock.
+   * Refused, writing nothing, unless the running worker runs the group mirror live again (the
+   * shadow lifted) and its inbound print sync is not live, so nothing undoes the revert behind it.
    */
-  async apply(guard: { groupMirrorLive: boolean; catalogueLive: boolean }): Promise<RevertSummary> {
-    const refusal = guard.catalogueLive
-      ? "ZOHO_PRINT_CATALOGUE_MODE is live: set it to off and restart the worker first"
-      : !guard.groupMirrorLive
-        ? "The print group mirror is not live: set ZOHO_PRINT_GROUP_MIRROR_MODE=follow with ZOHO_FULFILMENT_MIRROR_MODE=live and restart the worker first"
-        : null;
-    return this.run("revert_apply", refusal);
+  async apply(): Promise<RevertSummary> {
+    const locked = await this.deps.lock.tryWithLock(async () => {
+      const abandoned = await this.deps.report.abandonRunning(
+        ["migrate_apply", "revert_apply"],
+        this.now(),
+      );
+      if (abandoned.length > 0) {
+        this.deps.log.warn(
+          { abandoned },
+          "catalogue cut-over runs left running by a process that ended were marked failed",
+        );
+      }
+      return this.run("revert_apply", await this.deps.guard("revert_apply"));
+    });
+    if (locked.acquired) return locked.value;
+    return this.run(
+      "revert_apply",
+      "Another apply or revert apply of the catalogue cut-over is running: wait for it to finish, then run this again",
+    );
   }
 
   private async run(step: RevertSummary["step"], refusal: string | null): Promise<RevertSummary> {
@@ -189,6 +216,7 @@ export class CatalogueRevertService {
         zoho_edited_since_apply: 0,
         already_restored: 0,
         record_gone: 0,
+        never_written: 0,
       },
       remirror: { wouldWrite: 0, wrote: 0, inSync: 0, skipped: 0, failed: 0 },
     };
@@ -201,7 +229,8 @@ export class CatalogueRevertService {
         return summary;
       }
       const apply = step === "revert_apply";
-      const restorations = restorationsOf(await report.outcomesOfStep("migrate_apply"));
+      const restorations = restorationsOf(await report.journalOfCurrentCycle());
+      const stateByField = new Map<string, RestorationState>();
       const outcomes: ZohoCatalogueMigrationOutcomeInput[] = [];
 
       // 1. Put back what the open conversion blanked (listing Zoho edits it overwrites).
@@ -213,7 +242,10 @@ export class CatalogueRevertService {
         const target = (fields[0] as Restoration).target;
         const current = await this.current(target);
         const states = fields.map((r) => ({ r, state: stateOf(r, current) }));
-        for (const { state } of states) summary.restorations[state] += 1;
+        for (const { r, state } of states) {
+          summary.restorations[state] += 1;
+          stateByField.set(`${key}|${r.field}`, state);
+        }
         const write: ZohoWrite = {};
         for (const { r, state } of states) {
           if (state === "to_restore" || state === "zoho_edited_since_apply")
@@ -240,6 +272,7 @@ export class CatalogueRevertService {
               field: r.field,
               before: r.before,
               wrote: r.wrote,
+              write: r.write,
               zohoNow: current?.[r.field] ?? null,
               state,
             })),
@@ -274,7 +307,12 @@ export class CatalogueRevertService {
         for (const [key, fields] of byTarget) {
           const target = (fields[0] as Restoration).target;
           const current = await this.current(target);
+          // A field the apply never wrote (Zoho's own edit) or a record gone is not checked.
           const differing = fields
+            .filter((r) => {
+              const state = stateByField.get(`${key}|${r.field}`);
+              return state !== "never_written" && state !== "record_gone";
+            })
             .filter((r) => !same(current?.[r.field], r.before))
             .map((r) => ({
               field: r.field,
@@ -382,7 +420,7 @@ function stateOf(r: Restoration, current: ZohoWrite | null): RestorationState {
   const now = current[r.field] ?? null;
   if (same(now, r.before)) return "already_restored";
   if (same(now, r.wrote)) return "to_restore";
-  return "zoho_edited_since_apply";
+  return r.write === "failed" ? "never_written" : "zoho_edited_since_apply";
 }
 
 function errorText(error: unknown): string {

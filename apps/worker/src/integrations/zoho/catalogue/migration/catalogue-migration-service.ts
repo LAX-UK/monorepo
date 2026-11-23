@@ -1,5 +1,8 @@
 import {
   MIGRATION_APPLIED_CLASSES,
+  MIGRATION_BLOCKS,
+  MIGRATION_BLOCK_ACTIONS,
+  type MigrationBlock,
   type MigrationClass,
   type MigrationFinding,
   type MigrationRunPlan,
@@ -21,11 +24,14 @@ import type {
   IArtworkRegisterRepository,
   IDomainEventDeliveryRepository,
   IZohoCatalogueMigrationReport,
+  IZohoCutoverLock,
+  ZohoCatalogueJournalTargetKind,
   ZohoCatalogueMigrationOutcomeInput,
   ZohoCatalogueMigrationStep,
 } from "@auction/persistence/interfaces";
 import { GROUP_MIRROR_EVENT_TYPES, GROUP_MIRROR_SKIP, ZOHO_MIRROR_CONSUMER } from "@auction/types";
 import type { Logger } from "pino";
+import type { CutoverGuardStep } from "./cutover-guard.js";
 import type {
   CatalogueMigrationLaxReader,
   CatalogueMigrationZoho,
@@ -45,12 +51,24 @@ export type CatalogueMigrationDeps = {
     IDomainEventDeliveryRepository,
     "closeOpenForEventTypes" | "countOpenForEventTypes"
   >;
+  /** One cut-over write at a time: held for the whole apply. */
+  lock: IZohoCutoverLock;
+  /**
+   * Why the running system does not allow the apply now (the running worker's print group
+   * mirror is not in the shadow), or null. Checked before the apply and again before each run's
+   * writes, so a worker restarted out of the shadow mid-apply stops it.
+   */
+  guard: (step: CutoverGuardStep) => Promise<string | null>;
   log: Pick<Logger, "info" | "warn">;
   now?: () => Date;
 };
 
-/** One LAX run and what the migration makes of it. */
-export type MigrationLine = { lax: MigrationLaxRunFacts; plan: MigrationRunPlan };
+/** One LAX run and what the migration makes of it, with the ledger Zoho holds for it now. */
+export type MigrationLine = {
+  lax: MigrationLaxRunFacts;
+  plan: MigrationRunPlan;
+  ledger: MigrationZohoLedger | null;
+};
 
 /** A report line that is not a LAX run: a Zoho record no run claims, a ledger, a SKU. */
 export type MigrationFindingLine = {
@@ -79,8 +97,15 @@ export type MigrationSummary = {
   findings: Partial<Record<MigrationFinding, number>>;
   /** Only `matched`, `matched_fill`, `matched_open_convert`, `lax_only`, `zoho_only` (4.3 step 2). */
   settled: boolean;
-  /** Only `matched` (and `zoho_only`, which is a record, not a run): the verify of 4.3 step 6. */
+  /**
+   * Only `matched` (and `zoho_only`, which is a record, not a run), with no write pending: the
+   * verify of 4.3 step 6. A `matched` run can still carry a refresh of the LAX-owned fields (a sale
+   * during the freeze moves the `LAX_*` limits); it is counted in `matchedWithLaxRefresh` and
+   * keeps `verified` false until an apply has written it.
+   */
   verified: boolean;
+  /** `matched` runs that still carry a write of LAX-owned fields (`LAX_*` limits, the ledger). */
+  matchedWithLaxRefresh: number;
   /** Group deliveries still pending, retrying or dead-lettered (closed by an apply). */
   openGroupDeliveries: number;
   /** Apply only: what it wrote. */
@@ -94,6 +119,11 @@ export type MigrationSummary = {
   };
   refusal?: string;
 };
+
+/** A `matched` run whose plan still writes LAX-owned fields. */
+const carriesLaxRefresh = (line: MigrationLine) =>
+  line.plan.class === "matched" &&
+  (line.plan.printProductWrite !== null || line.plan.ledgerWrite !== null);
 
 const runSubject = (artworkId: string) => `run:${artworkId}`;
 
@@ -109,8 +139,8 @@ function counts<T extends string>(values: readonly (T | null)[]): Partial<Record
  * (run id `migrate:dry_run:<time>`), writing nothing to Zoho or the register. `apply` classifies
  * afresh and, only when the report is settled, writes: fills blanks, converts open runs, creates
  * `lax_only` records and their ledgers, links register rows, and closes the group mirror's
- * pending or failed deliveries as superseded. Each write records the values Zoho held before it,
- * which the revert reads. Run again, it finds nothing left to write.
+ * pending or failed deliveries as superseded. Each write is journalled first, with the values Zoho
+ * held before it, which the revert reads. Run again, it finds nothing left to write.
  */
 export class CatalogueMigrationService {
   private readonly now: () => Date;
@@ -147,6 +177,7 @@ export class CatalogueMigrationService {
     const claimed = new Set<string>();
     const classify = (run: MigrationLaxRunFacts) => {
       const keys = migrationRunKeys(run);
+      const ledger = keys.ledgerKey ? (ledgerByKey.get(keys.ledgerKey) ?? null) : null;
       const candidates = records.filter((record) =>
         run.role === "main"
           ? claimsMainRun(record, {
@@ -167,7 +198,7 @@ export class CatalogueMigrationService {
       const plan = classifyMigrationRun(run, {
         candidates,
         registerRecordMissing: run.registerZohoId !== null && !recordIds.has(run.registerZohoId),
-        ledger: keys.ledgerKey ? (ledgerByKey.get(keys.ledgerKey) ?? null) : null,
+        ledger,
         main:
           run.role === "companion"
             ? mainLine
@@ -176,7 +207,7 @@ export class CatalogueMigrationService {
             : null,
         sameSpecAsAnotherRun: spec !== null && (specCount.get(spec) ?? 0) > 1,
       });
-      const line = { lax: run, plan };
+      const line = { lax: run, plan, ledger };
       lines.push(line);
       byArtwork.set(run.artworkId, line);
     };
@@ -219,21 +250,58 @@ export class CatalogueMigrationService {
   }
 
   /**
-   * The apply (4.3 step 5). Refused, writing nothing, when the group mirror still writes to Zoho
-   * (it would put back what the open conversion blanks) or when the report is not settled.
+   * The apply (4.3 step 5), one at a time: refused while another apply or a revert apply holds
+   * the cut-over lock. Refused, writing nothing, when the running worker's print group mirror is
+   * not in the shadow (it would put back what the open conversion blanks) or when the report is
+   * not settled. Every Zoho write is journalled, with Zoho's values before it, and the journal row
+   * committed before the write is sent (write ahead), so a crash at any point can be reverted.
    */
-  async apply(guard: { groupMirrorWrites: boolean }): Promise<MigrationSummary> {
+  async apply(): Promise<MigrationSummary> {
+    const step = "migrate_apply" as const;
+    const locked = await this.deps.lock.tryWithLock(() => this.applyLocked());
+    if (locked.acquired) return locked.value;
+    const startedAt = this.now();
+    const runId = `migrate:apply:${startedAt.toISOString()}`;
+    const refusal =
+      "Another apply or revert apply of the catalogue cut-over is running: wait for it to finish, then run this again";
+    await this.deps.report.startRun({ runId, step, startedAt });
+    const summary: MigrationSummary = {
+      runId,
+      step,
+      status: "refused",
+      classes: migrationClassCounts([]),
+      findings: {},
+      settled: false,
+      verified: false,
+      matchedWithLaxRefresh: 0,
+      openGroupDeliveries: await this.openGroupDeliveries(),
+      refusal,
+    };
+    await this.finish(summary);
+    this.deps.log.warn({ runId, refusal }, "catalogue migration apply refused; nothing written");
+    return summary;
+  }
+
+  private async applyLocked(): Promise<MigrationSummary> {
     const startedAt = this.now();
     const runId = `migrate:apply:${startedAt.toISOString()}`;
     const step = "migrate_apply" as const;
+    // Holding the lock, no other cut-over write runs: a run still marked running died.
+    const abandoned = await this.deps.report.abandonRunning(
+      ["migrate_apply", "revert_apply"],
+      startedAt,
+    );
+    if (abandoned.length > 0) {
+      this.deps.log.warn(
+        { abandoned },
+        "catalogue cut-over runs left running by a process that ended were marked failed; their journal is kept",
+      );
+    }
     await this.deps.report.startRun({ runId, step, startedAt });
     try {
       const plan = await this.plan();
-      let refusal: string | null = null;
-      if (guard.groupMirrorWrites) {
-        refusal =
-          "The print group mirror still writes to Zoho: set ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run (the freeze) and restart the worker first";
-      } else if (!migrationIsSettled(plan.classes)) {
+      let refusal = await this.deps.guard(step);
+      if (!refusal && !migrationIsSettled(plan.classes)) {
         refusal =
           "The report is not settled: settle matched_differs, ambiguous and blocked runs until the dry run shows none";
       }
@@ -257,32 +325,44 @@ export class CatalogueMigrationService {
         errors: 0,
       };
       const createdIds = new Map<string, string>();
-      const outcomes: ZohoCatalogueMigrationOutcomeInput[] = [];
+      let stoppedBy: string | null = null;
       for (const line of plan.lines) {
-        if (!MIGRATION_APPLIED_CLASSES.includes(line.plan.class)) {
-          outcomes.push(this.outcome(line));
+        if (stoppedBy === null && MIGRATION_APPLIED_CLASSES.includes(line.plan.class)) {
+          // The running system again, before this run's writes: a worker restarted out of the
+          // shadow during the apply would write the plan back, so the apply stops here.
+          stoppedBy = await this.deps.guard(step);
+        }
+        if (stoppedBy !== null || !MIGRATION_APPLIED_CLASSES.includes(line.plan.class)) {
+          await this.deps.report.record(runId, step, [this.outcome(line)], this.now());
           continue;
         }
-        const result = await this.applyLine(line, createdIds);
+        const result = await this.applyLine(runId, line, createdIds);
         applied.printRunsWritten += result.printRunWritten ? 1 : 0;
         applied.printRunsCreated += result.created ? 1 : 0;
         applied.ledgersWritten += result.ledgerWritten ? 1 : 0;
         applied.registerRowsLinked += result.registerLinked ? 1 : 0;
         applied.errors += result.error ? 1 : 0;
-        outcomes.push(result.outcome);
+        // Each run's line is recorded as soon as it is written, not at the end.
+        await this.deps.report.record(runId, step, [result.outcome], this.now());
       }
-      outcomes.push(...plan.findings.map((f) => this.findingOutcome(f)));
-      await this.deps.report.record(runId, step, outcomes, this.now());
+      await this.deps.report.record(
+        runId,
+        step,
+        plan.findings.map((f) => this.findingOutcome(f)),
+        this.now(),
+      );
 
-      if (applied.errors === 0) {
+      if (applied.errors === 0 && stoppedBy === null) {
         applied.supersededDeliveriesClosed = await this.closeSupersededDeliveries();
       }
-      const summary = {
-        ...(await this.summarise(runId, step, applied.errors > 0 ? "failed" : "finished", plan)),
+      const failed = applied.errors > 0 || stoppedBy !== null;
+      const summary: MigrationSummary = {
+        ...(await this.summarise(runId, step, failed ? "failed" : "finished", plan)),
         applied,
+        ...(stoppedBy !== null ? { refusal: `Stopped part-way: ${stoppedBy}` } : {}),
       };
       await this.finish(summary);
-      this.deps.log.info({ runId, applied }, "catalogue migration applied");
+      this.deps.log.info({ runId, applied, stoppedBy }, "catalogue migration applied");
       return summary;
     } catch (error) {
       await this.fail(runId, error);
@@ -291,10 +371,87 @@ export class CatalogueMigrationService {
   }
 
   /**
+   * Journals one Zoho write (each field, with Zoho's value before it) and returns once the
+   * journal is committed: the write is sent only after. A record being created has no id yet.
+   */
+  private async journal(
+    runId: string,
+    laxArtworkId: string,
+    targetKind: ZohoCatalogueJournalTargetKind,
+    targetRef: string | null,
+    write: ZohoWrite,
+    before: ZohoWrite | null,
+  ): Promise<void> {
+    await this.deps.report.journalPlanned(
+      Object.entries(write).map(([field, planned]) => ({
+        runId,
+        laxArtworkId,
+        targetKind,
+        targetRef,
+        field,
+        before: before?.[field] ?? null,
+        planned,
+      })),
+      this.now(),
+    );
+  }
+
+  /**
+   * Marks a journalled write answered. If this cannot be recorded the row stays `planned`, which
+   * the revert reads against Zoho, so it is logged and the apply goes on.
+   */
+  private async settle(
+    runId: string,
+    laxArtworkId: string,
+    targetKind: ZohoCatalogueJournalTargetKind,
+    result: { state: "written" | "failed"; targetRef?: string | null; error?: string | null },
+  ): Promise<void> {
+    try {
+      await this.deps.report.journalSettled(
+        { runId, laxArtworkId, targetKind },
+        result,
+        this.now(),
+      );
+    } catch (error) {
+      this.deps.log.warn(
+        { runId, laxArtworkId, targetKind, err: error },
+        "catalogue migration could not settle a journalled write; it stays planned and the revert reads Zoho for it",
+      );
+    }
+  }
+
+  /** Sends a journalled write and settles its journal rows with the answer. */
+  private async journalledWrite<T>(
+    runId: string,
+    laxArtworkId: string,
+    targetKind: ZohoCatalogueJournalTargetKind,
+    send: () => Promise<T>,
+    targetRefOf: (value: T) => string | null,
+  ): Promise<T> {
+    let value: T;
+    try {
+      value = await send();
+    } catch (error) {
+      await this.settle(runId, laxArtworkId, targetKind, {
+        state: "failed",
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+    await this.settle(runId, laxArtworkId, targetKind, {
+      state: "written",
+      targetRef: targetRefOf(value),
+    });
+    return value;
+  }
+
+  /**
    * Writes one run. A write that fails is recorded with its error and the apply goes on with the
    * other runs; the next apply retries it (every write is keyed or by id, so nothing duplicates).
+   * Whatever was written before the failure is in the journal, so the revert still restores it.
    */
   private async applyLine(
+    runId: string,
     line: MigrationLine,
     createdIds: Map<string, string>,
   ): Promise<{
@@ -311,6 +468,7 @@ export class CatalogueMigrationService {
       printRun: null,
       ledger: null,
     };
+    let ledgerBefore: ZohoWrite | null = null;
     let recordId = plan.zohoRecordId;
     let created = false;
     let ledgerWritten = false;
@@ -328,12 +486,36 @@ export class CatalogueMigrationService {
       }
       if (plan.class === "lax_only" && write) {
         const key = lax.role === "main" ? "Print_Group_ID" : "LAX_Run_Ref";
-        recordId = await zoho.upsertPrintRun(write, key);
+        const creating = write;
+        await this.journal(runId, lax.artworkId, "print_run", null, creating, null);
+        recordId = await this.journalledWrite(
+          runId,
+          lax.artworkId,
+          "print_run",
+          () => zoho.upsertPrintRun(creating, key),
+          (id) => id,
+        );
         createdIds.set(lax.artworkId, recordId);
         created = true;
         wrote.printRun = write;
       } else if (recordId && write) {
-        await zoho.updatePrintRun(recordId, write);
+        const id = recordId;
+        const updating = write;
+        await this.journal(
+          runId,
+          lax.artworkId,
+          "print_run",
+          id,
+          updating,
+          plan.printProductBefore,
+        );
+        await this.journalledWrite(
+          runId,
+          lax.artworkId,
+          "print_run",
+          () => zoho.updatePrintRun(id, updating),
+          () => id,
+        );
         wrote.printRun = write;
       }
       if (!recordId) throw new Error("print run has no Zoho record after the write");
@@ -359,14 +541,33 @@ export class CatalogueMigrationService {
         registerLinked = issued.ok;
       }
 
-      // A record created now gets its ledger linked to it; the plan could not know its id.
-      const ledgerWrite =
+      // A record created now gets its ledger linked to it; the plan could not know its id. The
+      // ledger Zoho already holds (one left behind by a deleted record) is planned against, so
+      // its stale numbered size is blanked in this apply, not the next.
+      const ledgerPlan =
         created && plan.ledgerKey
-          ? migrationLedgerPlan(lax, plan.ledgerKey, recordId, null).write
-          : plan.ledgerWrite;
-      if (ledgerWrite && plan.ledgerKey) {
-        await zoho.upsertLedger({ ...ledgerWrite, LAX_Mirror_Key: plan.ledgerKey });
+          ? migrationLedgerPlan(lax, plan.ledgerKey, recordId, line.ledger)
+          : { write: plan.ledgerWrite, before: plan.ledgerBefore };
+      const ledgerKey = plan.ledgerKey;
+      const ledgerWrite = ledgerPlan.write;
+      if (ledgerWrite && ledgerKey) {
+        await this.journal(
+          runId,
+          lax.artworkId,
+          "ledger",
+          ledgerKey,
+          ledgerWrite,
+          ledgerPlan.before,
+        );
+        await this.journalledWrite(
+          runId,
+          lax.artworkId,
+          "ledger",
+          () => zoho.upsertLedger({ ...ledgerWrite, LAX_Mirror_Key: ledgerKey }),
+          () => ledgerKey,
+        );
         wrote.ledger = ledgerWrite;
+        ledgerBefore = ledgerPlan.before;
         ledgerWritten = true;
       }
     } catch (caught) {
@@ -383,7 +584,7 @@ export class CatalogueMigrationService {
         printRun: wrote.printRun,
         printRunBefore: wrote.printRun ? plan.printProductBefore : null,
         ledger: wrote.ledger,
-        ledgerBefore: wrote.ledger ? plan.ledgerBefore : null,
+        ledgerBefore: wrote.ledger ? ledgerBefore : null,
         created,
         registerLinked,
       },
@@ -591,6 +792,11 @@ export class CatalogueMigrationService {
         printGroupId: plan.printGroupId,
         ledgerKey: plan.ledgerKey,
         reasons: plan.reasons,
+        // What staff do to clear each block (one blocked run refuses the whole apply).
+        actions: plan.reasons
+          .filter((r): r is MigrationBlock => (MIGRATION_BLOCKS as readonly string[]).includes(r))
+          .map((r) => MIGRATION_BLOCK_ACTIONS[r]),
+        laxRefresh: carriesLaxRefresh(line),
         candidateIds: plan.candidateIds,
         differs: plan.differs,
         findings: plan.findings,
@@ -625,6 +831,7 @@ export class CatalogueMigrationService {
     status: MigrationSummary["status"],
     plan: MigrationPlan,
   ): Promise<MigrationSummary> {
+    const refreshing = plan.lines.filter(carriesLaxRefresh).length;
     return {
       runId,
       step,
@@ -635,12 +842,17 @@ export class CatalogueMigrationService {
         ...plan.lines.flatMap((l) => l.plan.findings),
       ]),
       settled: migrationIsSettled(plan.classes),
-      verified: migrationIsVerified(plan.classes),
-      openGroupDeliveries: await this.deps.deliveries.countOpenForEventTypes({
-        consumer: ZOHO_MIRROR_CONSUMER.order,
-        eventTypes: GROUP_MIRROR_EVENT_TYPES,
-      }),
+      verified: migrationIsVerified(plan.classes) && refreshing === 0,
+      matchedWithLaxRefresh: refreshing,
+      openGroupDeliveries: await this.openGroupDeliveries(),
     };
+  }
+
+  private openGroupDeliveries(): Promise<number> {
+    return this.deps.deliveries.countOpenForEventTypes({
+      consumer: ZOHO_MIRROR_CONSUMER.order,
+      eventTypes: GROUP_MIRROR_EVENT_TYPES,
+    });
   }
 
   private async finish(summary: MigrationSummary): Promise<void> {

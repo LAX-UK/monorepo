@@ -39,6 +39,31 @@ export type ZohoCatalogueMigrationRunRow = {
   summary: Record<string, unknown>;
 };
 
+/** A Zoho field value as written: a lookup by id, a multi-select as a list, blank as null. */
+export type ZohoCatalogueJournalValue = string | number | boolean | null | readonly string[];
+export type ZohoCatalogueJournalTargetKind = "print_run" | "ledger";
+/** `planned` until Zoho answered the write: then `written`, or `failed` with its error. */
+export type ZohoCatalogueJournalState = "planned" | "written" | "failed";
+
+/** One field of one Zoho write the apply is about to send, with what Zoho held before it. */
+export type ZohoCatalogueJournalEntryInput = {
+  runId: string;
+  laxArtworkId: string;
+  targetKind: ZohoCatalogueJournalTargetKind;
+  /** The `Print_Products` record id or the ledger's mirror key; null for a record being created. */
+  targetRef: string | null;
+  field: string;
+  before: ZohoCatalogueJournalValue;
+  planned: ZohoCatalogueJournalValue;
+};
+
+export type ZohoCatalogueJournalEntry = ZohoCatalogueJournalEntryInput & {
+  state: ZohoCatalogueJournalState;
+  error: string | null;
+  plannedAt: Date;
+  settledAt: Date | null;
+};
+
 export interface IZohoCatalogueMigrationReport {
   /** Starts a run (each run of a script has its own id, with the time it started). */
   startRun(input: {
@@ -67,4 +92,66 @@ export interface IZohoCatalogueMigrationReport {
   outcomesOfStep(step: ZohoCatalogueMigrationStep): Promise<ZohoCatalogueMigrationOutcome[]>;
   /** The newest run of a step, or null. */
   latestRun(step: ZohoCatalogueMigrationStep): Promise<ZohoCatalogueMigrationRunRow | null>;
+  /**
+   * The write-ahead journal: records the fields of one Zoho write, with Zoho's values before it,
+   * and returns once they are committed. The caller sends the write only after this resolves.
+   */
+  journalPlanned(
+    entries: readonly ZohoCatalogueJournalEntryInput[],
+    plannedAt: Date,
+  ): Promise<void>;
+  /** Settles a journalled write once Zoho has answered it; a created record gets its id here. */
+  journalSettled(
+    write: {
+      runId: string;
+      laxArtworkId: string;
+      targetKind: ZohoCatalogueJournalTargetKind;
+    },
+    result: { state: "written" | "failed"; targetRef?: string | null; error?: string | null },
+    settledAt: Date,
+  ): Promise<void>;
+  /**
+   * The journal of the current cut-over cycle, oldest first: every apply that wrote since the
+   * latest revert apply that finished before the latest such apply. What a revert puts back. An
+   * earlier cycle's values were restored by its revert; a revert run again with no apply since
+   * reads the same cycle and finds it already restored.
+   */
+  journalOfCurrentCycle(): Promise<ZohoCatalogueJournalEntry[]>;
+  /**
+   * Ends, as failed, the runs of these steps still marked running: their process died (the
+   * caller holds the cut-over lock, so none is running). Returns their ids.
+   */
+  abandonRunning(steps: readonly ZohoCatalogueMigrationStep[], finishedAt: Date): Promise<string[]>;
+}
+
+/** The print group mirror's effective mode; `shadow` is the cut-over's (design 4.3 step 3). */
+export type ZohoCutoverGroupMode = "off" | "dry_run" | "shadow" | "live";
+
+/** A running worker's Zoho print modes, as it runs them. */
+export type ZohoCutoverWorkerModes = {
+  instanceId: string;
+  fulfilmentMode: "off" | "dry_run" | "live";
+  groupMode: ZohoCutoverGroupMode;
+  catalogueMode: "off" | "dry_run" | "live";
+  startedAt: Date;
+  seenAt: Date;
+};
+
+/**
+ * Where each running worker reports the Zoho print modes it runs with, while it runs, and where
+ * the cut-over scripts read them: the apply and the revert check the running system, never the
+ * operator's own shell.
+ */
+export interface IZohoCutoverWorkerModes {
+  report(modes: ZohoCutoverWorkerModes): Promise<void>;
+  /** Every worker that reported at or after `since`, newest first. */
+  seenSince(since: Date): Promise<ZohoCutoverWorkerModes[]>;
+}
+
+/**
+ * One cut-over write at a time: an apply, or a revert apply, holds this for its whole run, and
+ * another is refused while it does. Released when the run ends, or when its process dies.
+ */
+export interface IZohoCutoverLock {
+  tryWithLock<T>(fn: () => Promise<T>): Promise<{ acquired: true; value: T } | { acquired: false }>;
 }

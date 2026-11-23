@@ -1,33 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { groupMirrorWritesToZoho } from "./create-zoho-catalogue-migration.js";
 import { printGroupMirrorMode } from "./create-zoho-fulfilment-mirror.js";
+import { workerZohoPrintModes } from "./cutover-mode-reporter.js";
 
 describe("the print group mirror's shadow (ZOHO_PRINT_GROUP_MIRROR_MODE)", () => {
   it("follows the fulfilment mirror unless put in shadow, and never turns a mirror on", () => {
     expect(printGroupMirrorMode("live", "follow")).toBe("live");
-    expect(printGroupMirrorMode("live", "dry_run")).toBe("dry_run");
+    expect(printGroupMirrorMode("live", "dry_run")).toBe("shadow");
     expect(printGroupMirrorMode("dry_run", "dry_run")).toBe("dry_run");
     expect(printGroupMirrorMode("off", "dry_run")).toBe("off");
   });
 
-  it("tells the migration's apply whether the group mirror still writes to Zoho", () => {
+  it("reports the modes the worker runs with, the group mirror's as it is built", () => {
     expect(
-      groupMirrorWritesToZoho({
-        ZOHO_FULFILMENT_MIRROR_MODE: "live",
-        ZOHO_PRINT_GROUP_MIRROR_MODE: "follow",
-      }),
-    ).toBe(true);
-    expect(
-      groupMirrorWritesToZoho({
+      workerZohoPrintModes({
         ZOHO_FULFILMENT_MIRROR_MODE: "live",
         ZOHO_PRINT_GROUP_MIRROR_MODE: "dry_run",
+        ZOHO_PRINT_CATALOGUE_MODE: "off",
       }),
-    ).toBe(false);
+    ).toEqual({ fulfilmentMode: "live", groupMode: "shadow", catalogueMode: "off" });
     expect(
-      groupMirrorWritesToZoho({
+      workerZohoPrintModes({
         ZOHO_FULFILMENT_MIRROR_MODE: "off",
         ZOHO_PRINT_GROUP_MIRROR_MODE: "follow",
+        ZOHO_PRINT_CATALOGUE_MODE: "dry_run",
       }),
-    ).toBe(false);
+    ).toEqual({ fulfilmentMode: "off", groupMode: "off", catalogueMode: "dry_run" });
   });
 });

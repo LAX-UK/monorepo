@@ -211,6 +211,15 @@ describe("deriveZohoMirrorState", () => {
       );
     });
 
+    it("reads a group event skipped in the cut-over's shadow as nothing to send, not a dry run", () => {
+      const shadowed = skipped(GROUP_MIRROR_SKIP.shadowZohoMaster, {
+        eventType: "shop.editions.allocated",
+      });
+      expect(deriveZohoMirrorState("order", [delivery("succeeded"), shadowed]).state).toBe(
+        "mirrored",
+      );
+    });
+
     it("keeps an artwork's failed stock code failed after its Status was sent", () => {
       const dead = delivery("dead_lettered", { ...STOCK_CODE, lastError: "INVALID_DATA" });
       const later = [dead, delivery("succeeded", STATUS)];

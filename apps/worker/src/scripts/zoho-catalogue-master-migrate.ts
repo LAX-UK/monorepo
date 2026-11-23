@@ -2,17 +2,14 @@
 /**
  * The Zoho catalogue migration (design zoho-catalogue-master 4.2 to 4.4). `--dry-run` (the default)
  * reads LAX and Zoho, classifies every print run and records the report, writing nothing to Zoho
- * or LAX; `--apply` writes, and is refused unless the group mirror is in shadow and the report is
- * settled. See "Catalogue master: cut-over" in docs/integrations/zoho.md.
+ * or LAX; `--apply` writes, and is refused unless the running worker reports its print group mirror
+ * in the shadow and the report is settled, and while another apply or revert apply runs. See "Catalogue master: cut-over" in docs/integrations/zoho.md.
  */
 import { writeFileSync } from "node:fs";
 import { closeDb, createDb } from "@auction/db";
 import { DrizzleZohoCatalogueMigrationStore } from "@auction/persistence/repositories";
 import pino from "pino";
-import {
-  createCatalogueMigrationService,
-  groupMirrorWritesToZoho,
-} from "../container/create-zoho-catalogue-migration.js";
+import { createCatalogueMigrationService } from "../container/create-zoho-catalogue-migration.js";
 import { loadWorkerEnv } from "../env.js";
 import { migrationReportCsv } from "../integrations/zoho/catalogue/migration/migration-csv.js";
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
@@ -30,7 +27,8 @@ async function main(): Promise<void> {
   try {
     const service = createCatalogueMigrationService({ env, db, log: pino() });
     const summary = args.apply
-      ? await service.apply({ groupMirrorWrites: groupMirrorWritesToZoho(env) })
+      ? // Checks the running worker's print group mirror (its reported mode), never this shell's.
+        await service.apply()
       : await service.dryRun();
     if (args.csv) {
       const outcomes = await new DrizzleZohoCatalogueMigrationStore(db).outcomesOf(summary.runId);

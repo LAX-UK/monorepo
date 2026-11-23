@@ -81,6 +81,28 @@ export const MIGRATION_BLOCKS = [
 ] as const;
 export type MigrationBlock = (typeof MIGRATION_BLOCKS)[number];
 
+/**
+ * What staff do to settle each block, shown next to it in the report: one blocked run refuses the
+ * whole apply, so the report says how to clear it, not only why.
+ */
+export const MIGRATION_BLOCK_ACTIONS: Readonly<Record<MigrationBlock, string>> = {
+  several_main_runs:
+    "Keep one main run on the original in LAX Admin; make the others companions or end them",
+  original_not_in_register: "Add the original to the artwork register",
+  stock_code_unusable: "Correct the original's stock code in the artwork register",
+  edition_not_recorded: "Record the run's edition (numbered plan or open ratio) on the LAX listing",
+  print_size_not_coded: "Set the listing's print size to an ISO size (A4, A3, A2 or A1)",
+  print_paper_not_coded:
+    "Set the listing's paper to one with a code (cotton, baryta, Hahnemühle, Munken)",
+  frames_not_coded:
+    "Set a frame code (UNF, FRB, FRW or FRN) on the listing's print frame, or offer a catalogue frame",
+  same_size_and_paper:
+    "Give one of the runs of this original a different size or paper, or end the duplicate",
+  register_row_record_missing:
+    "The register row points at a Zoho record that no longer exists: restore it in Zoho or relink the row",
+  main_run_not_settled: "Settle the companion's main run first",
+};
+
 export const MIGRATION_AMBIGUITIES = ["several_zoho_records", "print_group_id_differs"] as const;
 export type MigrationAmbiguity = (typeof MIGRATION_AMBIGUITIES)[number];
 
