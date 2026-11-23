@@ -37,3 +37,18 @@ None blocking. No nits.
     and label colours are identical to main in every tone and theme (measured). Monograms stay Montserrat.
   - Other products were checked statically (theme variable and `@source` per app), not screenshotted.
 - Test: one unit test at the component layer asserting `font-label` and no `font-mono`. Right level.
+
+## Conflict resolution
+
+Merged `origin/main` (`3aa764b6`, includes #1595 "tone=dark") into `fix/ui-media-placeholder-label-face`.
+Merge commit: `e9e19876`. Pushed normally (no force, hooks ran).
+
+- `packages/ui/src/components/ui/media-placeholder.tsx` (label `<span>` class list): kept this PR's `font-label`
+  (NEW-1) and #1595's per-tone `LABEL_CLASS[tone]` (NEW-2). Result:
+  `"absolute inset-0 flex items-center justify-center px-2 text-center font-label text-xs tracking-normal", LABEL_CLASS[tone]`.
+  No `font-mono` remains in the file. The monogram keeps `font-headline` with `LABEL_CLASS[tone]` from #1595.
+- Tests merged cleanly: this PR's `font-label` assertion and #1595's dark-tone tests both run.
+
+Checks after the merge: `@auction/ui` vitest (89 files, 829 tests pass), `tsc --noEmit`, `biome check`, `tsc` build
+pass; `apps/web` vitest for `gallery`, `sections/saleroom`, `lot-page` (55 files, 305 tests pass), `tsc --noEmit`,
+`pnpm lint`, `next build` pass.
