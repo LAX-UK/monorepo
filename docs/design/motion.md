@@ -26,10 +26,18 @@ Defined once in `packages/branding/public/lax-system.css`; staff values under th
 | `--lax-motion-media` | 700ms | n/a | slow card image zoom |
 | `--lax-motion-skeleton-delay` | 150ms | same | how long a skeleton stays hidden (MO12) |
 | `--lax-motion-pulse` | 1600ms | same | one skeleton pulse (MO12) |
+| `--lax-motion-settle` | 320ms | n/a | editorial: watch tick, outbid shake, a reveal's second step |
+| `--lax-motion-reveal` | 520ms | n/a | editorial: scroll fade-up, wipe reveals, sold stamp |
+| `--lax-motion-reveal-slow` | 900ms | n/a | editorial: lax.art hero panel, theme-switch circle, long wipes (Q3) |
 | `--lax-ease-out` | cubic-bezier(0.2, 0, 0, 1) | same | arriving, hover |
 | `--lax-ease-in` | cubic-bezier(0.3, 0, 1, 1) | same | leaving |
 | `--lax-ease-emphasize` | cubic-bezier(0.16, 1, 0.3, 1) | same | dialogs, image morph |
 | `--lax-ease-pulse` | cubic-bezier(0.4, 0, 0.6, 1) | same | skeleton pulse |
+| `--lax-ease-decelerate` | cubic-bezier(0, 0, 0, 1) | same | editorial reveals |
+
+Editorial tokens are for marketing reveals only, never for controls, menus or dialogs. Bid's, Shop's and lax.art's `--motion-duration-md/lg/xl`, `--motion-ease-decelerate` and `--motion-duration-fast` are aliases of these and of `--lax-motion-hover`.
+
+Reduced motion at token level (MO13): under `prefers-reduced-motion: reduce`, or the in-app `data-reduce-motion="force-reduce"`, every movement duration above is `0ms`. `--lax-motion-fade`, the skeleton timings and the easings stay; `data-reduce-motion="force-allow"` keeps every timing.
 
 Distances: card lift 1px, menu 4px, dialog 8px, press scale 0.98, image zoom 1.02. Staff: no lift, no press scale, no zoom, no slide on menus.
 

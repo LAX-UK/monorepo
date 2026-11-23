@@ -213,11 +213,14 @@
   --shop-button-standard-text: 0.875rem;
   --shop-control-height: 2.75rem;
   --motion-duration-sm: var(--lax-motion-enter);
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
   --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
 }
 
 /* On a touch screen the standard 36px action grows to the 44px commerce height. */
