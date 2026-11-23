@@ -71,3 +71,34 @@ Verdict: FIX FIRST
 ## Merge notes
 
 - Merges cleanly with `main`, #1643, #1644 and #1645. The textual merge with #1644 is clean, but its test fails (finding 1).
+
+## Fixes after review
+
+Head after fixes: `3e72a901` on `feat/ui-motion-token-map`. One normal commit on top of `f79cee7b`, no force push. It touches only `packages/ui/src/lax/motion-literals.test.ts` and `docs/design/motion.md`. No component, CSS or runtime code changes, so the PR's no-visible-change evidence (0 differing pixels across 20 pairs, one computed easing change) still stands, and no new screenshots are needed.
+
+1. **Blocker, the scan matches prose: fixed.**
+   - `motion-literals.test.ts` now strips `/* … */` and `// …` comments before matching. The line-comment pattern is `(^|[^:])\/\/.*$`, so `https://` in a string is left alone.
+   - A new case, "ignores the words in comments, but not in a class next to one", feeds it #1644's doc comment ("…on the LAX ease-out…"), a `// the LAX ease-out` line, a URL with a trailing `// duration-150`, and a real `duration-200` class with a trailing comment. Only `duration-200` is reported.
+   - Checked against #1644: I merged `origin/feat/ui-progress-bar` (`20b1b7ee`) into this head without committing, ran the test (4 of 4 pass), then aborted the merge.
+2. **Note, staff hover duration: documented.** `docs/design/motion.md` has a new paragraph under the token table:
+   - the bare `transition-*` default reads `--lax-motion-hover` and `--lax-ease-out`;
+   - Tailwind declares it on `:root`, so inside the staff scope it's still 150ms, not 100ms;
+   - giving staff its own default means re-declaring it in the staff scope, which is a visible change of its own.
+   - Behaviour is unchanged, so nothing is visible.
+3. **Scope, `@auction/staff-ui` and `@auction/marketing-ui` literals: not in this PR.** It stays a follow-up, and TCM-20 isn't closed until it lands. This fix is limited to the review's "to ship" item.
+4. **Nit, test path: fixed.** `SRC` is now `join(import.meta.dirname, "..")`, as `src/time/chip-slot-css.test.ts` already does. It passes from `packages/ui` and from the repo root (`vitest run --root packages/ui …`): 4 of 4 both ways.
+   - I tried `fileURLToPath(new URL("..", import.meta.url))` first. Under the kit's jsdom environment `import.meta.url` isn't a `file:` URL, so it threw.
+
+### Gates after the fixes
+
+| Check | Result |
+|---|---|
+| `packages/ui`: `vitest run --maxWorkers=2` | 91 files, 834 tests pass (1 new) |
+| `packages/ui`: `tsc --noEmit` | clean |
+| `turbo build --filter=@auction/ui` | pass |
+| `motion-literals.test.ts` with #1644 merged (scratch, not committed) | 4 of 4 pass |
+| `lint:ui-guardrails`, `lint:compositor`, `lint:brand-name`, `lint:deps`, `lint:web-guardrails`, `lint:bid-public-kit` | pass |
+| `biome check` on the test (pre-commit) | clean |
+| `git merge-tree` with `origin/main` | clean |
+
+Lenis, colours, fonts and the logo are untouched.
