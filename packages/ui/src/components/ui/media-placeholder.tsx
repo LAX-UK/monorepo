@@ -21,23 +21,35 @@ export type MediaPlaceholderProps = {
   className?: string | undefined;
 };
 
+/**
+ * `dark` is dark whatever the page theme, for placeholders on a dark frame such as an image
+ * viewer. The page's dark tokens sit on `html.dark`, which a local class cannot reach, so the dark
+ * tone draws with the lax role tokens inside a `data-lax-scheme="dark"` scope: lax-system declares
+ * its `light-dark()` pairs again there, under `color-scheme: dark`, so each resolves dark. The
+ * classes read the `--lax-*` variables directly: the Tailwind `lax-*` names are resolved once on
+ * the root, which would keep the page's scheme.
+ */
 const SURFACE_CLASS = {
   light: "bg-surface-container",
-  dark: "bg-surface-container-low",
+  dark: "bg-(--lax-sunken)",
   auto: "bg-surface-container dark:bg-surface-container-low",
 } as const;
 
 const LINE_CLASS = {
   light: "text-brand-100",
-  dark: "text-brand-400",
+  dark: "text-(--lax-line)",
   auto: "text-brand-100 dark:text-brand-400",
 } as const;
 
 /**
- * The label follows the theme's secondary text colour, which keeps 4.5:1 on the hatched surface
- * in every tone.
+ * The label uses the secondary text colour, which keeps 4.5:1 on the hatched surface in every
+ * tone: the theme's for `light` and `auto`, the dark lax one for `dark`.
  */
-const LABEL_CLASS = "text-on-surface-variant";
+const LABEL_CLASS = {
+  light: "text-on-surface-variant",
+  dark: "text-(--lax-muted)",
+  auto: "text-on-surface-variant",
+} as const;
 
 export function MediaPlaceholder({
   label,
@@ -59,6 +71,7 @@ export function MediaPlaceholder({
   return (
     <div
       role="img"
+      {...(tone === "dark" ? { "data-lax-scheme": "dark" } : {})}
       aria-label={spoken ? `${spoken} placeholder` : "Image placeholder"}
       className={cn(
         "overflow-hidden",
@@ -101,7 +114,7 @@ export function MediaPlaceholder({
           aria-hidden="true"
           className={cn(
             "absolute inset-0 flex items-center justify-center font-headline font-medium tracking-tight",
-            LABEL_CLASS,
+            LABEL_CLASS[tone],
           )}
           style={{ fontSize: "clamp(0.875rem, 24cqw, 2.25rem)" }}
         >
@@ -111,8 +124,8 @@ export function MediaPlaceholder({
       {normalizedLabel ? (
         <span
           className={cn(
-            "absolute inset-0 flex items-center justify-center px-2 text-center font-mono text-xs tracking-normal",
-            LABEL_CLASS,
+            "absolute inset-0 flex items-center justify-center px-2 text-center font-label text-xs tracking-normal",
+            LABEL_CLASS[tone],
           )}
         >
           {normalizedLabel}

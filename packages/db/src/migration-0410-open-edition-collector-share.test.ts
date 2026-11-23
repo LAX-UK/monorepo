@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 
 const drizzleDir = join(dirname(fileURLToPath(import.meta.url)), "../drizzle");
 const read = (name: string) => readFileSync(join(drizzleDir, name), "utf8");
-const TAG = "0409_open_edition_collector_share";
+const TAG = "0410_open_edition_collector_share";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0409_rollback.sql");
+const rollback = read("0410_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 
-describe("migration 0409 open edition collector share", () => {
+describe("migration 0410 open edition collector share", () => {
   it("is the next journal entry after 0408, and its rollback removes its own ledger row", () => {
     const entry = journal.entries.find((e) => e.tag === TAG);
     const previous = journal.entries.find((e) => e.tag === "0408_item_submission_soft_delete");

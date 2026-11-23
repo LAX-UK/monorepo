@@ -21,6 +21,7 @@ import {
   type OldRuleRow,
 } from "@/lib/admin/seller-proceeds/old-rule-review.vm";
 import type { RecordAgreementContext } from "@/lib/admin/seller-proceeds/record-agreement.vm";
+import { notify } from "@/lib/ui/notify";
 import {
   CellLink,
   CsvExportMenu,
@@ -32,7 +33,6 @@ import {
 } from "@auction/staff-ui";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 const DESCRIPTION =
   "Seller payouts. Run settlement, add adjustments, mark transfers as paid and reverse payouts.";
@@ -232,7 +232,7 @@ export function OldRuleList({
             void exportRows().then(
               (all) =>
                 downloadCsv(`payouts-old-rule-${londonToday()}.csv`, OLD_RULE_CSV_COLUMNS, all),
-              () => toast.error("The export could not be made. Try again in a moment."),
+              () => notify.error("The export could not be made. Try again in a moment."),
             );
           }}
         />

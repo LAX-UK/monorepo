@@ -227,7 +227,7 @@ export function openRatioFromArtistPct(artistPct: number): OpenRatio {
 /**
  * The artist's percent an open run's ratio gives, with the collector's part folded into LAX's
  * (10 / 10 / 4 gives 42). The release before the ratio reads an open run by this percent only, so
- * it is still written next to the ratio (on the artwork row and in order snapshots), and the 0409
+ * it is still written next to the ratio (on the artwork row and in order snapshots), and the 0410
  * rollback computes the same value.
  */
 export function artistPctFromOpenRatio(ratio: OpenRatio): number {

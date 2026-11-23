@@ -371,7 +371,7 @@ export const shopArtwork = pgTable(
     allocArtist: integer("alloc_artist"),
     allocLax: integer("alloc_lax"),
     /**
-     * Open runs before migration 0409: the artist's percent of each new batch, LAX the rest. Kept
+     * Open runs before migration 0410: the artist's percent of each new batch, LAX the rest. Kept
      * for the rollback and read only when the ratio below is missing; new runs leave it null.
      */
     openDefaultArtistPct: integer("open_default_artist_pct"),

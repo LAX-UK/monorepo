@@ -3,7 +3,7 @@ import { buildHomeArtists } from "@/lib/home-sections/artists";
 import { buildComingUp } from "@/lib/home-sections/coming-up";
 import { buildDepartments } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
-import { soldOrder } from "@/lib/home-sections/lot-order";
+import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
 import { buildPress } from "@/lib/home-sections/press";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
@@ -12,9 +12,11 @@ import type { HomeSections } from "@/lib/home-sections/types";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import {
   type HomeSectionId,
+  type HomeSellingImages,
   type HomeStateResult,
   type LotMediaTreatmentIndex,
   pruneEmptyHomeSections,
+  resolveHomeSellingImages,
 } from "@auction/domain";
 import type { Category, Lot, PressArchiveEntry, PublicArtistDirectoryRow } from "@auction/types";
 
@@ -33,6 +35,8 @@ export type HomeSectionsSource = {
   press: readonly PressArchiveEntry[];
   /** How each department shows its lots on a card. Left out, every lot is a wall work. */
   treatments?: LotMediaTreatmentIndex;
+  /** The still picture staff set for the selling band, read only when nothing else can show. */
+  sellingStaffImage?: string | null;
 };
 
 type Builder<K extends HomeSectionId> = (source: HomeSectionsSource) => HomeSections[K] | null;
@@ -72,17 +76,65 @@ const resultsBand: Builder<"recentResults"> = (source) => {
   });
 };
 
-const selling: Builder<"selling"> = (source) => {
-  const bandId = source.state.resultsBandSaleIds[0];
-  const soldWorks = soldOrder(bandId ? (source.lotsBySale.get(bandId) ?? []) : []);
-  return buildSelling({
+/**
+ * The lots the page already read for a sale: the full read when it made one, else the preview
+ * lots the sales list carries. Never a new read.
+ */
+function lotsOf(source: HomeSectionsSource, id: string): readonly Lot[] {
+  return source.lotsBySale.get(id) ?? rowOf(source, id)?.lots ?? [];
+}
+
+/**
+ * The sale coming up whose highlights the selling band may show: the lead when it is scheduled,
+ * else the next scheduled one. Never a live sale: the band captions these "Coming up at LAX Bid".
+ */
+function comingUpSellingSaleId(source: HomeSectionsSource): string | undefined {
+  const lead = rowOf(source, source.state.leadSaleId)?.sale;
+  if (lead?.status === "scheduled") return lead.id;
+  return source.state.comingUpSaleIds[0];
+}
+
+/**
+ * The selling band's pictures: works sold in the newest sale with results, topped up from the
+ * next ones; then the highlights of the sale coming up; then staff's still; then none.
+ */
+export function homeSellingImages(source: HomeSectionsSource): HomeSellingImages {
+  const soldBySale = source.state.resultsBandSaleIds.map((id) =>
+    soldOrder(lotsOf(source, id)).map((lot) => lot.images[0]),
+  );
+  const upcomingId = comingUpSellingSaleId(source);
+  const upcoming = upcomingId ? rowOf(source, upcomingId)?.sale : undefined;
+  const comingUp = upcoming
+    ? catalogueOrder(
+        lotsOf(source, upcoming.id).filter(
+          (lot) => lot.status === "active" || lot.status === "scheduled",
+        ),
+        upcoming.featuredLotIds ?? [],
+      ).map((lot) => lot.images[0])
+    : [];
+  return resolveHomeSellingImages({
+    soldBySale,
+    comingUp,
+    staffImage: source.sellingStaffImage ?? null,
+  });
+}
+
+/** Whether only staff's still could fill the selling band, so the page should read it. */
+export function homeSellingNeedsStaffImage(source: HomeSectionsSource): boolean {
+  return (
+    source.state.sections.includes("selling") &&
+    homeSellingImages({ ...source, sellingStaffImage: null }).source === "placeholder"
+  );
+}
+
+const selling: Builder<"selling"> = (source) =>
+  buildSelling({
     scheduledSales: source.rows
       .map((row) => row.sale)
       .filter((sale) => sale.status === "scheduled"),
-    imageUrls: soldWorks.map((lot) => lot.images[0]),
+    images: homeSellingImages(source),
     now: source.now,
   });
-};
 
 /** One builder per section: a section is added here, not in an if-chain. */
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {

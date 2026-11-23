@@ -53,3 +53,23 @@ export async function fetchHomeSales(params: HomeSaleListQuery = {}): Promise<Sa
   const body = (await res.json()) as { data: unknown[] };
   return body.data.map(parseSaleListRowApiPayload);
 }
+
+/**
+ * The still picture staff set for the home selling band, or null when none is set. Cached like
+ * the rest of the home page's reads; a failed read leaves the placeholder, never fails the page.
+ */
+export async function fetchHomeSellingStaffImage(): Promise<string | null> {
+  try {
+    const res = await catalogueFetch(
+      `${getServerApiBase()}/home/selling-image`,
+      CATALOGUE_FETCH_POLICIES.home,
+    );
+    if (!res.ok) throw new Error(`Failed to read the home selling image: ${res.status}`);
+    const body = (await res.json()) as { data?: { imageKey?: unknown } };
+    const key = body.data?.imageKey;
+    return typeof key === "string" && key.trim().length > 0 ? key.trim() : null;
+  } catch (err) {
+    console.error("[fetchHomeSellingStaffImage] read failed", err);
+    return null;
+  }
+}

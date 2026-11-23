@@ -1,6 +1,6 @@
 "use client";
 
-import { GalleryMediaPlaceholder } from "@/components/gallery/parts/gallery-media-placeholder";
+import { GALLERY_MEDIA_PLACEHOLDER_LABEL } from "@/components/gallery/parts/gallery-media-placeholder";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import type { GalleryImage } from "@auction/types";
 import { useEffect, useMemo } from "react";
@@ -10,6 +10,8 @@ import Counter from "yet-another-react-lightbox/plugins/counter";
 import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import { lightboxRender } from "./lightbox-render";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import "yet-another-react-lightbox/plugins/counter.css";
@@ -17,25 +19,8 @@ import "yet-another-react-lightbox/plugins/thumbnails.css";
 
 const DEFAULT_PLUGINS = [Zoom, Thumbnails, Counter, Fullscreen, Captions];
 
-/**
- * The lightbox centres its loading and error content in an absolutely positioned box with no size
- * of its own, so a filling placeholder would collapse to nothing. This frame gives it the slide's
- * box (the same caps the image is shown within) for the placeholder to fill.
- */
-const LIGHTBOX_PLACEHOLDER_FRAME = "relative h-[min(70vh,900px)] w-[min(90vw,900px)]";
-
-const lightboxRender = {
-  iconLoading: () => (
-    <div className={LIGHTBOX_PLACEHOLDER_FRAME} data-testid="lightbox-placeholder-frame">
-      <GalleryMediaPlaceholder variant="lightbox" loading fill />
-    </div>
-  ),
-  iconError: () => (
-    <div className={LIGHTBOX_PLACEHOLDER_FRAME} data-testid="lightbox-placeholder-frame">
-      <GalleryMediaPlaceholder variant="lightbox" fill />
-    </div>
-  ),
-};
+/** The lot gallery's loading and error placeholders, named like its thumbnails. */
+const LOT_LIGHTBOX_RENDER = lightboxRender(GALLERY_MEDIA_PLACEHOLDER_LABEL);
 
 export type GalleryLightboxProps = {
   images: GalleryImage[];
@@ -99,14 +84,12 @@ export function GalleryLightbox({
       index={index}
       slides={slides}
       plugins={plugins}
-      render={lightboxRender}
+      render={LOT_LIGHTBOX_RENDER}
       animation={animation ?? { fade: 250, swipe: 300 }}
       on={{ view: ({ index: i }) => onIndexChange(i) }}
       carousel={{ finite: images.length <= 1 }}
       zoom={{ maxZoomPixelRatio: 3 }}
-      styles={{
-        container: { backgroundColor: "rgb(0 0 0 / 0.92)" },
-      }}
+      styles={LIGHTBOX_STYLES}
       controller={{ closeOnBackdropClick: true }}
     />
   );

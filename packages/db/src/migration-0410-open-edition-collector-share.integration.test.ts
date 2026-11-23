@@ -8,16 +8,16 @@ import { buildPgConnectionConfig } from "./ssl.js";
 const migrationUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const drizzleDir = join(dirname(fileURLToPath(import.meta.url)), "../drizzle");
 const forward = readFileSync(
-  join(drizzleDir, "0409_open_edition_collector_share.sql"),
+  join(drizzleDir, "0410_open_edition_collector_share.sql"),
   "utf8",
 ).replaceAll("--> statement-breakpoint", "");
 
 /**
- * Runs against a database migrated to 0409, inside one transaction that is always rolled back.
+ * Runs against a database migrated to 0410, inside one transaction that is always rolled back.
  * Each probe sits in a savepoint so a refused row does not end the transaction.
  */
 describe.skipIf(!migrationUrl)(
-  "migration 0409 open edition collector share",
+  "migration 0410 open edition collector share",
   { timeout: 30_000 },
   () => {
     let client: pg.Client;

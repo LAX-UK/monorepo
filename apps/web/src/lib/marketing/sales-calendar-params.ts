@@ -1,4 +1,4 @@
-import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
+import { PLATFORM_DEFAULT_CURRENCY, formatMoney, formatWholeMoney } from "@/lib/format-currency";
 import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
 import { getSaleDeliveryModeLabel } from "@/lib/sale-type-presentation";
 import type { SaleDeliveryMode } from "@auction/types";
@@ -271,6 +271,14 @@ export function calendarPriceRangeLabel(state: CalendarSalesUrlState): string | 
     return `Up to ${formatMoney(state.maxPrice, PLATFORM_DEFAULT_CURRENCY)}`;
   }
   return null;
+}
+
+/**
+ * The price slider's live range, in whole pounds with the symbol first and a spaced en dash
+ * ("£500 – £5,000"): the slider moves in whole pounds, so pennies would only be noise.
+ */
+export function calendarPriceSliderLabel(low: number, high: number): string {
+  return `${formatWholeMoney(low, PLATFORM_DEFAULT_CURRENCY)} – ${formatWholeMoney(high, PLATFORM_DEFAULT_CURRENCY)}`;
 }
 
 export type CalendarActiveFilterChip = {

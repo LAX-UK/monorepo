@@ -70,7 +70,7 @@ original sells, and Zoho gets the ratio and the held count in their own fields.
    `lax → LAX`. The Zoho fulfilment planner uses it. A held print has `allocation = 'lax'`, so it is
    `LAX` everywhere: SKU, print group counts, payout. Payout already follows the print's owner party:
    LAX-owned prints create no payout line; collector and artist prints do.
-5. **Existing runs keep working.** Migration 0409 copies each open run's `open_default_artist_pct`
+5. **Existing runs keep working.** Migration 0410 copies each open run's `open_default_artist_pct`
    into the ratio as `artist = pct, buyer = 0, lax = 100 − pct` (for example 50 % → `0 / 50 / 50`).
    Their collector part stays 0: nothing changes silently, no print already made changes holder,
    and a collector share starts only if staff set one (a new ratio period). Their existing batches
@@ -141,7 +141,7 @@ collector's part was held when each batch was added.
 
 ## Data
 
-Migration `0409_open_edition_collector_share` (additive, rollback `0409_rollback.sql`):
+Migration `0410_open_edition_collector_share` (additive, rollback `0410_rollback.sql`):
 
 - `shop_artwork`: `open_ratio_buyer`, `open_ratio_artist`, `open_ratio_lax` (integer, null except
   on open runs). Backfilled from `open_default_artist_pct`, which is kept and still written from

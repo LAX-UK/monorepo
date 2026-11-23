@@ -33,8 +33,18 @@ function setup() {
   covers.addSale(OTHER_SALE, { status: "draft" });
   covers.addLot(LOT, { saleId: SALE, images: ["uploads/lot-a.jpg", "uploads/lot-b.jpg"] });
   covers.addLot(LOT_ELSEWHERE, { saleId: OTHER_SALE, images: ["uploads/other.jpg"] });
+  const homeSettings = {
+    key: null as string | null,
+    by: null as string | null,
+    sellingImageKey: async () => homeSettings.key,
+    setSellingImageKey: async (key: string | null, actorUserId: string) => {
+      homeSettings.key = key;
+      homeSettings.by = actorUserId;
+    },
+  };
   const service = new SaleCoverService({
     covers,
+    homeSettings,
     media: {
       lookupByKeys: async (keys) =>
         new Map(
@@ -74,9 +84,11 @@ function setup() {
       clearSlot: (slot: string, saleId = SALE) => call("DELETE", `/sales/${saleId}/cover/${slot}`),
       home: (body: unknown, saleId = SALE) => call("PATCH", `/sales/${saleId}/home`, body),
       pins: (body: unknown) => call("PUT", "/home-pins", body),
+      sellingImage: () => call("GET", "/home-selling-image"),
+      setSellingImage: (body: unknown) => call("PUT", "/home-selling-image", body),
     };
   };
-  return { as, covers };
+  return { as, covers, homeSettings };
 }
 
 const upload = (key: string, extra: Record<string, unknown> = {}) => ({
@@ -413,5 +425,45 @@ describe("home pins", () => {
     expect((await person.pins({ saleIds: [SALE, SALE] })).status).toBe(422);
     const ids = ["a", "b", "c", "d"].map((c) => `${c.repeat(8)}-1111-4111-8111-111111111111`);
     expect((await person.pins({ saleIds: ids })).status).toBe(400);
+  });
+});
+
+describe("the home selling band's still picture", () => {
+  it("lets a sales manager set, read and clear it", async () => {
+    const { as, homeSettings } = setup();
+    const person = as(salesManager);
+    expect(await body(await person.sellingImage())).toEqual({ data: { imageKey: null } });
+
+    const set = await person.setSellingImage({ imageKey: "uploads/big.jpg" });
+    expect(set.status).toBe(200);
+    expect(await body(set)).toEqual({ data: { imageKey: "uploads/big.jpg" } });
+    expect(homeSettings.by).toBe(USER);
+    expect(await body(await person.sellingImage())).toEqual({
+      data: { imageKey: "uploads/big.jpg" },
+    });
+
+    expect((await person.setSellingImage({ imageKey: null })).status).toBe(200);
+    expect(homeSettings.key).toBeNull();
+  });
+
+  it("refuses a picture that is not processed in LAX storage, and web addresses", async () => {
+    const { as, homeSettings } = setup();
+    const person = as(salesManager);
+    const pending = await person.setSellingImage({ imageKey: "uploads/not-yet.jpg" });
+    expect(pending.status).toBe(409);
+    expect((await body(pending)).code).toBe("image_processing");
+    expect((await person.setSellingImage({ imageKey: "https://example.com/a.jpg" })).status).toBe(
+      400,
+    );
+    expect(homeSettings.key).toBeNull();
+  });
+
+  it("lets read-only staff read it but not change it, and keeps others out", async () => {
+    const { as } = setup();
+    expect((await as(readOnly).sellingImage()).status).toBe(200);
+    expect((await as(readOnly).setSellingImage({ imageKey: null })).status).toBe(403);
+    for (const session of [cataloguer, client]) {
+      expect((await as(session).setSellingImage({ imageKey: "uploads/big.jpg" })).status).toBe(403);
+    }
   });
 });

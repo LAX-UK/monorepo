@@ -246,4 +246,30 @@ describe("the Location panel", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Move Salt marsh, dusk" }));
     expect(dialog.getByText("No locations to move to")).toBeInTheDocument();
   });
+
+  it("disables Move artwork while there is nowhere to move to, and never sends a move", async () => {
+    show(NOWHERE, MOVER, [list(FRAMER, "Framer", "retired")]);
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Move Salt marsh, dusk" }));
+    const move = dialog.getByRole("button", { name: "Move artwork" });
+    expect(move).toBeDisabled();
+    expect(dialog.getByRole("combobox")).toBeDisabled();
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    fireEvent.click(move);
+    // A submit of the form the button names (not only a click on it) is refused too.
+    const form = document.getElementById(move.getAttribute("form") ?? "");
+    expect(form).not.toBeNull();
+    fireEvent.submit(form as HTMLElement);
+    expect(moveArtworksToLocation).not.toHaveBeenCalled();
+    expect(dialog.queryByText(/Location: /)).not.toBeInTheDocument();
+    expect(dialog.getByText("No locations to move to")).toBeInTheDocument();
+  });
+
+  it("enables Move artwork once there is an active place to choose", async () => {
+    show(NOWHERE);
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Move Salt marsh, dusk" }));
+    expect(dialog.getByRole("button", { name: "Move artwork" })).toBeEnabled();
+    expect(dialog.queryByText("No locations to move to")).not.toBeInTheDocument();
+  });
 });

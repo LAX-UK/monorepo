@@ -155,10 +155,16 @@ export interface IAdminConditionReportsApplicationService {
 
 export type AdminCatalogRouteServices = {
   catalog: IAdminCatalogApplicationService;
-  /** Cover slots, featured lots, subtitle and home pins for the home cover. */
+  /** Cover slots, featured lots, subtitle, home pins and the home selling band's still picture. */
   saleCover: Pick<
     SaleCoverService,
-    "getView" | "setSlot" | "clearSlot" | "updateHome" | "replaceHomePins"
+    | "getView"
+    | "setSlot"
+    | "clearSlot"
+    | "updateHome"
+    | "replaceHomePins"
+    | "homeSellingImage"
+    | "setHomeSellingImage"
   >;
   lots: IAdminLotsApplicationService;
   saleRegistrations: IAdminSaleRegistrationsApplicationService;

@@ -2806,7 +2806,14 @@
       "idx": 401,
       "version": "7",
       "when": 1813579200000,
-      "tag": "0409_open_edition_collector_share",
+      "tag": "0409_bid_home_setting",
+      "breakpoints": true
+    },
+    {
+      "idx": 402,
+      "version": "7",
+      "when": 1813665600000,
+      "tag": "0410_open_edition_collector_share",
       "breakpoints": true
     }
   ]

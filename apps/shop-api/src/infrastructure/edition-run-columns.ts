@@ -82,8 +82,8 @@ function mainRunColumns(run: MainRunSpec): MainRunColumns {
         allocArtist: null,
         allocLax: null,
         // The ratio is what this release reads. The percent is still written (the artist's share,
-        // the collector's folded into LAX's, as the 0409 rollback computes) so the release before
-        // 0409, which reads only the percent, keeps working during the deploy and a rollback.
+        // the collector's folded into LAX's, as the 0410 rollback computes) so the release before
+        // 0410, which reads only the percent, keeps working during the deploy and a rollback.
         openDefaultArtistPct: artistPctFromOpenRatio(run.ratio),
         openRatioBuyer: run.ratio.buyer,
         openRatioArtist: run.ratio.artist,
@@ -165,7 +165,7 @@ function mainSpecFromColumns(row: RunRow): MainRunSpec {
     if (buyer !== null && artist !== null && lax !== null) {
       return { type: "open", ratio: { buyer, artist, lax } };
     }
-    // Written by the release before 0409 while it deployed: the same split, collector 0.
+    // Written by the release before 0410 while it deployed: the same split, collector 0.
     const artistPct = row.openDefaultArtistPct;
     if (artistPct === null) throw corrupt(row.id, "an open run has no ratio");
     return { type: "open", ratio: openRatioFromArtistPct(artistPct) };

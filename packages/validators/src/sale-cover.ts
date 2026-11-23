@@ -78,3 +78,10 @@ export const replaceHomePinsBodySchema = z.object({
 });
 
 export type ReplaceHomePinsBody = z.infer<typeof replaceHomePinsBodySchema>;
+
+/** Staff's still picture for the home selling band: an uploaded picture, or null to clear it. */
+export const setHomeSellingImageBodySchema = z.object({
+  imageKey: coverStorageKeySchema.nullable(),
+});
+
+export type SetHomeSellingImageBody = z.infer<typeof setHomeSellingImageBodySchema>;

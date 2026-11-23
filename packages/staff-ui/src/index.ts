@@ -348,7 +348,13 @@ export { StaffFormDialog } from "./panels/staff-form-dialog.js";
 export type { StaffFormDialogProps } from "./panels/staff-form-dialog.js";
 export { StaffToaster } from "./panels/toaster.js";
 export { toastUndo } from "./panels/feedback.js";
-export { StepUpDialog, isStaffStepUpRequired, useStaffStepUp } from "./panels/step-up.js";
+export {
+  STAFF_STEP_UP_FAILED,
+  StepUpDialog,
+  StepUpNotice,
+  isStaffStepUpRequired,
+  useStaffStepUp,
+} from "./panels/step-up.js";
 /** Toasts for the StaffToaster: `toast.success("Refund requested")`. */
 export { toast } from "sonner";
 

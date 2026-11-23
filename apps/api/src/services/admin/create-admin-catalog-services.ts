@@ -1,4 +1,5 @@
 import type {
+  IBidHomeSettings,
   ICollectionBookingReader,
   IConditionReportRequestRepository,
   ICoverAnalysisReader,
@@ -54,6 +55,8 @@ export type CreateAdminCatalogServicesInput = {
   mediaUrlResolver: MediaUrlResolver;
   mediaAssetEnricher: MediaAssetEnricher;
   saleCoverRepository: ISaleCoverRepository;
+  /** Staff choices for the home page that belong to no sale. */
+  bidHomeSettings: IBidHomeSettings;
   coverAnalysisReader: ICoverAnalysisReader;
 };
 
@@ -76,6 +79,7 @@ export function createAdminCatalogServices(
     ),
     saleCover: new SaleCoverService({
       covers: input.saleCoverRepository,
+      homeSettings: input.bidHomeSettings,
       media: input.mediaAssetEnricher,
       analyses: input.coverAnalysisReader,
     }),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { updateLotSchema } from "./lot/create-update.js";
 import {
   replaceHomePinsBodySchema,
+  setHomeSellingImageBodySchema,
   setSaleCoverSlotBodySchema,
   unitRectSchema,
   updateSaleHomeBodySchema,
@@ -120,5 +121,21 @@ describe("lot framing", () => {
     );
     expect(updateLotSchema.safeParse({ framedWidthCm: 0, framedHeightCm: 10 }).success).toBe(false);
     expect(updateLotSchema.safeParse({ photoIncludesFrame: false }).success).toBe(true);
+  });
+});
+
+describe("setHomeSellingImageBodySchema", () => {
+  it("takes an uploaded picture's storage key or null", () => {
+    expect(setHomeSellingImageBodySchema.safeParse({ imageKey: "uploads/home.jpg" }).success).toBe(
+      true,
+    );
+    expect(setHomeSellingImageBodySchema.safeParse({ imageKey: null }).success).toBe(true);
+  });
+
+  it("refuses web addresses and empty keys", () => {
+    for (const imageKey of ["https://example.com/a.jpg", "../x.jpg", ""]) {
+      expect(setHomeSellingImageBodySchema.safeParse({ imageKey }).success).toBe(false);
+    }
+    expect(setHomeSellingImageBodySchema.safeParse({}).success).toBe(false);
   });
 });

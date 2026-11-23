@@ -90,17 +90,18 @@ export function SellingTabs({ tabs }: { tabs: SellingTabVm[] }) {
 export function SellingLoadError({
   title,
   retryHref,
+  description = "LAX Shop didn't answer in time. Nothing has changed; please try again in a moment.",
 }: {
   title: string;
   retryHref: string;
+  /** What went wrong, in one or two sentences. Defaults to LAX Shop not answering. */
+  description?: string;
 }) {
   return (
     <Alert variant="warning" className={cn(NOTICE, "flex flex-col items-start gap-3")}>
       <div className="flex flex-col gap-1">
         <NoticeTitle>{title}</NoticeTitle>
-        <AlertDescription>
-          LAX Shop didn't answer in time. Nothing has changed; please try again in a moment.
-        </AlertDescription>
+        <AlertDescription>{description}</AlertDescription>
       </div>
       <Button asChild variant="outline">
         <a href={retryHref}>Try again</a>

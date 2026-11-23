@@ -880,7 +880,9 @@ it on blur.**
   - At most 3 typed confirmations exist in each tool.
 - **Kit:** `MET`. `ConfirmActionDialog` (danger tone, loading) focuses Cancel first (or the first field
   to fill), takes an audited `reason` (checked on confirm, with an inline error), and a
-  `typedConfirmation` that keeps the button disabled until the reference matches. `DangerZone`
+  `typedConfirmation` that keeps the button disabled until the reference matches. Its dismiss
+  button says "Cancel"; "Keep <object>" only when the action is itself a cancel ("Cancel sale" /
+  "Keep sale"), never "Not now", "Keep it" or "Go back". `DangerZone`
   and `danger-secondary` exist. Step-up is FBK-7.
 - **Sources:** [nng-confirm] [primer-delete] [linear-undo]
 
@@ -1031,8 +1033,10 @@ visible progress.**
   - Trigger a payout after 20 minutes idle: the dialog appears, and after the code the payout
     proceeds without re-clicking.
   - Paste works in the code field.
-- **Kit:** `PARTIAL`. `StepUpDialog` ("Confirm it's you", saying what is being confirmed),
-  `StepUpNotice`, `useStaffStepUp()` and `isStaffStepUpRequired()` answer the shared
+- **Kit:** `PARTIAL`. `StepUpDialog` ("Confirm it's you", saying what is being confirmed, with an
+  `error` slot that shows a failed confirmation as an inline danger Notice, never a toast),
+  `StepUpNotice`, `useStaffStepUp()` (its `alreadyReauthenticated` option opens the dialog with
+  `STAFF_STEP_UP_FAILED` instead of looping) and `isStaffStepUpRequired()` answer the shared
   `step_up_required` contract (`@auction/identity-contracts/staff-step-up`, 15-minute window).
   The code is entered on the hosted sign-in page, which returns the person to the page; the
   original action does not resume by itself, so they repeat it.

@@ -260,7 +260,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
       return artworkId;
     }
 
-    it("stores an open run's ratio and the percent the release before 0409 reads", async () => {
+    it("stores an open run's ratio and the percent the release before 0410 reads", async () => {
       const artworkId = await importArtwork();
       await createRun(artworkId, { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } });
       const [row] = await db

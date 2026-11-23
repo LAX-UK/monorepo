@@ -47,6 +47,7 @@ import { createBidRoutes } from "./routes/bids.js";
 import { createCategoryRoutes } from "./routes/categories.js";
 import { createEmailRoutes } from "./routes/email.js";
 import { createExportRoutes } from "./routes/exports.js";
+import { createHomeRoutes } from "./routes/home.js";
 import { createInternalCronRoutes } from "./routes/internal-cron.js";
 import { createInternalIdentityDeletionEligibilityRoutes } from "./routes/internal-identity-deletion-eligibility.routes.js";
 import { createInternalIdentityEmailRoutes } from "./routes/internal-identity-email.routes.js";
@@ -169,6 +170,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
 
   app.use("/lots/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/display/*", createRateLimitMiddleware(container.rateLimitStore));
+  app.use("/home/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/sales/*", createRateLimitMiddleware(container.rateLimitStore));
   const publicCatalogueCache = createPublicCacheControlMiddleware({
     sMaxAge: 30,
@@ -180,6 +182,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
   app.use("/sales/*", etag(), compress(), publicCatalogueCache);
   app.use("/press", etag(), compress(), publicCatalogueCache);
   app.use("/press/*", etag(), compress(), publicCatalogueCache);
+  app.use("/home/*", etag(), compress(), publicCatalogueCache);
   app.use("/bids/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/users/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/auth/*", createRateLimitMiddleware(container.rateLimitStore));
@@ -268,6 +271,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     .route("/", createTelephoneBookingRoutes(container, authenticator))
     .route("/sales", createSaleRoutes(container, authenticator, requireAccountOnboarding))
     .route("/press", createPressRoutes(container, authenticator))
+    .route("/home", createHomeRoutes({ cover: container.admin.saleCover }))
     .route("/", createSaleroomDisplayRoutes(container))
     .route("/sales", createSaleDocumentRoutes(container, authenticator))
     .route("/bids", createBidRoutes(container, authenticator, requireAccountOnboarding))
