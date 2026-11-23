@@ -2,12 +2,21 @@
 
 import type * as React from "react";
 import { type StaffPermission, useStaffPageAccess } from "../access/staff-access.js";
+import { CopyableId } from "../display/copy-button.js";
 import { type KeyValueItem, KeyValueList } from "../display/key-value-list.js";
 import { AccessDeniedState, ErrorState, Skeleton, ViewOnlyBadge } from "../display/states.js";
 import { cn } from "../lib/cn.js";
 import { StaffButton } from "../primitives/button.js";
 import { PageHeader } from "../shell/page-header.js";
 import type { ListPageAccess } from "./list-page.js";
+
+/** A record's reference for the `DetailPage` header: the exact text copied, and what it is. */
+export type DetailPageReference = {
+  /** The exact text put on the clipboard: "LAX-10432". */
+  value: string;
+  /** What it is, in the words staff use: "Order ID". */
+  label: string;
+};
 
 export type DetailPageProps = {
   /** StaffBreadcrumbs: section, parent records, this record. */
@@ -21,6 +30,12 @@ export type DetailPageProps = {
    * one. It must still render exactly one `h1`.
    */
   renderHeading?: boolean;
+  /**
+   * The record's reference, shown beside the title with a one-click copy button (PRD-4):
+   * `{ value: "LAX-10432", label: "Order ID" }`. `label` names what is copied, so the button reads
+   * "Copy order ID" and the announcement "Order ID copied". Left out when the viewer has no access.
+   */
+  reference?: DetailPageReference;
   /** Status badge(s) beside the title; at most two. */
   status?: React.ReactNode;
   /** A line of 3–5 key facts (MetaItem) under the title. */
@@ -72,6 +87,7 @@ export function DetailPage({
   pager,
   title,
   renderHeading = false,
+  reference,
   status,
   meta,
   primaryAction,
@@ -120,6 +136,13 @@ export function DetailPage({
       title={title}
       renderHeading={renderHeading}
       {...(crumbs ? { breadcrumbs: crumbs } : {})}
+      {...(reference && access !== "denied"
+        ? {
+            reference: (
+              <CopyableId value={reference.value} label={reference.label} face="interface" />
+            ),
+          }
+        : {})}
       {...(statusNode && access !== "denied" ? { status: statusNode } : {})}
       {...(meta && access !== "denied" ? { meta } : {})}
       {...(actionable && primaryAction ? { primaryAction } : {})}
