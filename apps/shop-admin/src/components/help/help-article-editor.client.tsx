@@ -219,7 +219,7 @@ export function HelpArticleEditor({
           }
         : current,
     );
-    toast.success("Changes saved");
+    toast.success(`“${form.question.trim()}” saved`);
     router.refresh();
   }
 

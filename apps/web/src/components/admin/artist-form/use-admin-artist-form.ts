@@ -92,7 +92,9 @@ export function useAdminArtistForm({
       if (result.ok) {
         markSaved();
         draft.clear();
-        notify.success(mode === "create" ? `${values.displayName} created` : "Changes saved");
+        notify.success(
+          mode === "create" ? `${values.displayName} created` : `${values.displayName} saved`,
+        );
         const created = mode === "create" && result.data && "id" in result.data;
         await leave(
           created

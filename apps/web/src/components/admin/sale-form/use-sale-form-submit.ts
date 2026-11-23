@@ -131,7 +131,7 @@ export async function submitSaleForm(values: AdminSaleFormValues, args: SubmitAr
   }
   const r = await adminUpdateSaleResultAction(args.saleId, api.data);
   if (r.ok) {
-    notify.success("Saved");
+    notify.success(`${values.title.trim() || "Sale"} saved`);
     args.router.push(`/admin/sales/${args.saleId}`);
     return;
   }

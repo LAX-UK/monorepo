@@ -200,7 +200,7 @@ export async function submitLotForm(values: AdminLotFormValues, args: SubmitArgs
         description: alts.error,
       });
     } else {
-      notify.success("Saved");
+      notify.success(`${values.title.trim() || "Lot"} saved`);
     }
     args.router.refresh();
     args.router.push(`/admin/lots/${args.lotId}`);

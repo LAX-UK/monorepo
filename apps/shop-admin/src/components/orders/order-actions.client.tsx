@@ -290,7 +290,7 @@ export function RetryRefundButton({ refundId, label }: { refundId: string; label
         onClick={() =>
           mutation.run(
             () => retryOrderRefund({ refundId, idempotencyKey: mutation.idempotencyKey }),
-            "Refund sent again",
+            `Refund of ${label} sent again`,
           )
         }
       >

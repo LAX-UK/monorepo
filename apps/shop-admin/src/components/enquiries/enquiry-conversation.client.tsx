@@ -135,7 +135,11 @@ export function EnquiryConversation({
       return;
     }
     setNote("");
-    toast.success("Note added");
+    toast.success(
+      detail.sender.name
+        ? `Note added to ${detail.sender.name}’s enquiry`
+        : "Note added to the enquiry",
+    );
     router.refresh();
   }
 

@@ -91,7 +91,7 @@ export function AdminVenueForm({
             : { ok: false as const, error: "This venue could not be found." };
       if (result.ok) {
         markSaved();
-        notify.success(mode === "create" ? `${values.name} created` : "Changes saved");
+        notify.success(mode === "create" ? `${values.name} created` : `${values.name} saved`);
         await leave(
           mode === "create" && result.data && "id" in result.data
             ? `/admin/venues/${(result.data as { id: string }).id}`

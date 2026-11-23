@@ -159,7 +159,7 @@ export function useHelpReorder(input: {
       toast.error(adminMutationErrorMessage(result));
       return;
     }
-    toast.success(`Moved ${direction}`);
+    toast.success(`${input.categoryId ? "Question" : "Category"} moved ${direction}`);
     router.refresh();
   };
   return { move, pending };
