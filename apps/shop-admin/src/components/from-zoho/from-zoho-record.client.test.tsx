@@ -390,3 +390,31 @@ describe("FromZohoRecord: sold in the gallery", () => {
     expect(screen.queryByText("Sold in the gallery, per Zoho")).not.toBeInTheDocument();
   });
 });
+
+describe("FromZohoRecord: Catalogue values Zoho does not hold", () => {
+  function catalogueRow(label: string): HTMLElement {
+    const section = screen.getByRole("heading", { name: "Catalogue" }).closest("section");
+    if (!section) throw new Error("no Catalogue section");
+    const term = within(section)
+      .getAllByRole("term")
+      .find((dt) => dt.textContent === label);
+    if (!term?.parentElement) throw new Error(`no ${label} row`);
+    return term.parentElement;
+  }
+
+  it("reads 'Not in Zoho yet' for an absent year, never a stray 'None'", () => {
+    show(detail({ year: null }));
+    const row = catalogueRow("Year");
+    expect(within(row).getByRole("definition")).toHaveTextContent(/^Not in Zoho yet$/);
+    expect(row).not.toHaveTextContent(/None/);
+  });
+
+  it("does the same for medium, size and Zoho status, and shows values Zoho holds", () => {
+    show(detail({ medium: null, dimensions: "", catalogueStatus: null, year: 2024 }));
+    for (const label of ["Medium", "Size", "Status in Zoho"]) {
+      const row = catalogueRow(label);
+      expect(within(row).getByRole("definition"), label).toHaveTextContent(/^Not in Zoho yet$/);
+    }
+    expect(within(catalogueRow("Year")).getByRole("definition")).toHaveTextContent(/^2024$/);
+  });
+});

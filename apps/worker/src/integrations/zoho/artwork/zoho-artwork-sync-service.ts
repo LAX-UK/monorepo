@@ -308,7 +308,15 @@ export class ZohoArtworkSyncService {
       return created.ok ? decision : skip(`register_refused_${created.reason}`);
     }
 
-    if ((decision.outcome === "update" || decision.outcome === "conflict") && assessment.change) {
+    // "unchanged" goes through the register too: Zoho was edited (a field the register does not
+    // hold, or a picture) and its Modified_Time moved, so the record's "Zoho last edited" has to
+    // move with it. No field changes, so no event and no new version, only the newer time.
+    if (
+      (decision.outcome === "update" ||
+        decision.outcome === "conflict" ||
+        decision.outcome === "unchanged") &&
+      assessment.change
+    ) {
       const applied = await register.applyZohoChange(assessment.change, now);
       if (applied.status === "not_found") return skip("register_entry_missing");
       if (applied.status === "stale") {
