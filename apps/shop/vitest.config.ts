@@ -19,10 +19,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    environmentMatchGlobs: [
-      ["**/shop-theme.test.ts", "jsdom"],
-      ["**/silent-sign-in-notice.test.tsx", "jsdom"],
-    ],
+    environmentMatchGlobs: [["**/silent-sign-in-notice.test.tsx", "jsdom"]],
     setupFiles: ["./src/test/setup.ts"],
     exclude: ["**/node_modules/**", "**/e2e/**", "**/e2e-express-checkout/**"],
     server: {

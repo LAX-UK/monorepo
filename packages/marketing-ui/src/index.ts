@@ -766,3 +766,23 @@ export {
   SIGNED_IN_TOAST_MS,
   signedInFirstName,
 } from "./marketing-signed-in-toast.js";
+export {
+  LAX_THEME_COOKIE,
+  LAX_THEME_COOKIE_MAX_AGE_SEC,
+  LAX_THEME_INIT_SNIPPET,
+  LAX_THEME_LEGACY_STORAGE_KEY,
+  LAX_THEME_MEDIA_QUERY,
+  LAX_THEME_STORAGE_KEY,
+  type LaxThemePreference,
+  applyLaxTheme,
+  laxThemeIsDark,
+  laxThemeIsDarkInBrowser,
+  parseLaxTheme,
+  readLaxTheme,
+  toggleLaxTheme,
+} from "./theme/lax-theme.js";
+export { MarketingThemeScript } from "./theme/marketing-theme-script.js";
+export {
+  MarketingThemeToggle,
+  type MarketingThemeToggleProps,
+} from "./theme/marketing-theme-toggle.js";

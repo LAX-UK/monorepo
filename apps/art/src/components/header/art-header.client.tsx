@@ -5,7 +5,6 @@ import { ArtAccountEntry } from "@/components/header/art-account-entry";
 import { ArtHeaderFavoritesLink } from "@/components/header/art-header-favorites-link";
 import { ArtLockup } from "@/components/header/art-lockup";
 import { ArtPhoneMenu } from "@/components/header/art-phone-menu";
-import { ArtThemeToggle } from "@/components/header/art-theme-toggle";
 import { artRouteMayHaveHero } from "@/lib/layout/art-header-chrome.vm";
 import { buildArtTopBarHelpLinks } from "@/lib/layout/art-help-links";
 import { useArtHeroPresent } from "@/lib/layout/art-hero-presence";
@@ -31,6 +30,7 @@ import {
   headerChromeIconClass,
   useHeaderChrome,
 } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
@@ -171,7 +171,7 @@ export function ArtHeaderClient({
                 productAction={
                   <div className="flex items-center gap-1">
                     <div className="hidden lg:flex">
-                      <ArtThemeToggle headerTone={headerTone} />
+                      <MarketingThemeToggle headerTone={headerTone} />
                     </div>
                     <ArtHeaderFavoritesLink headerTone={headerTone} />
                   </div>

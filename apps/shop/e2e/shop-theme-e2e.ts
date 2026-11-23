@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 const THEME_COOKIE = "lax_theme";
-const THEME_STORAGE_KEY = "theme";
+const THEME_STORAGE_KEY = "lax_theme";
 const THEME_COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 365;
 
 /** Match storefront bootstrap: cookie wins over localStorage over system preference. */
