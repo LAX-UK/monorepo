@@ -14,12 +14,11 @@ import { formatDateTime, formatMoney } from "@/lib/ui/format";
 import { notify } from "@/lib/ui/notify";
 import { Badge } from "@auction/ui/components/badge";
 import { EmptyState } from "@auction/ui/components/empty-state";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
 import { Button } from "@auction/ui/lax/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { LimitIncreaseForm } from "./limit-increase-form";
 
 const LIVE_POLL_MS = 10_000;
 
@@ -35,7 +34,6 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
   const router = useRouter();
   const [booking, setBooking] = useState<TelephoneBookingDetail | null>(null);
   const [loadFailure, setLoadFailure] = useState<"not_found" | "unavailable" | null>(null);
-  const [limitAmount, setLimitAmount] = useState("");
   const [pending, startTransition] = useTransition();
 
   const loadDetail = useCallback(
@@ -86,24 +84,22 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
   const linkedBids = booking.linkedBids ?? [];
   const isLive = shouldPollBooking(booking.status);
 
-  const onLimitIncrease = () => {
-    const amount = Number.parseFloat(limitAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      notify.error("Enter a valid amount");
-      return;
-    }
-    startTransition(async () => {
-      const result = await requestTelephoneBookingLimitIncrease(bookingId, amount);
-      if (!result.ok) {
-        notify.error(result.message);
-        return;
-      }
-      setBooking((prev) => (prev ? { ...prev, ...result.booking } : prev));
-      setLimitAmount("");
-      notify.success("Limit increase requested");
-      router.refresh();
+  /** The API takes the amount in major units; pence stay whole until this last step. */
+  const onLimitIncrease = (pence: number) =>
+    new Promise<boolean>((resolve) => {
+      startTransition(async () => {
+        const result = await requestTelephoneBookingLimitIncrease(bookingId, pence / 100);
+        if (!result.ok) {
+          notify.error(result.message);
+          resolve(false);
+          return;
+        }
+        setBooking((prev) => (prev ? { ...prev, ...result.booking } : prev));
+        notify.success("Limit increase requested");
+        router.refresh();
+        resolve(true);
+      });
     });
-  };
 
   const onCancel = () => {
     startTransition(async () => {
@@ -204,26 +200,16 @@ export function TelephoneBidDetailContent({ bookingId }: Props) {
       </div>
 
       {canRequestIncrease ? (
-        <div className="rounded-xl border border-border-hairline bg-surface-container-lowest p-6 space-y-3">
-          <h2 className="font-headline text-base font-semibold text-on-surface">
-            Request limit increase
-          </h2>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="limit-increase-amount">New authorized maximum</Label>
-              <Input
-                id="limit-increase-amount"
-                value={limitAmount}
-                onChange={(e) => setLimitAmount(e.target.value)}
-                placeholder="e.g. 10000"
-                className="w-48"
-              />
-            </div>
-            <Button type="button" disabled={pending} onClick={onLimitIncrease}>
-              {pending ? "Submitting…" : "Request increase"}
-            </Button>
-          </div>
-        </div>
+        <LimitIncreaseForm
+          currentMax={booking.authorizedMax}
+          currentMaxLabel={
+            booking.authorizedMax
+              ? formatMoney(booking.authorizedMax, PLATFORM_DEFAULT_CURRENCY)
+              : "Not set"
+          }
+          pending={pending}
+          onRequest={onLimitIncrease}
+        />
       ) : null}
 
       <div className="flex flex-wrap gap-3">
