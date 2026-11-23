@@ -63,3 +63,23 @@ Verdict: FIX FIRST
 - All four merge onto `main` together with no conflicts. This PR and #1624 both add `exports` to `packages/ui/package.json`, in different places, and the merge is clean.
 - Combined tree: branding has 386 tests passing and ui has 853, `tsc` is clean, and LAX Account `next build` passes. The only failing lint is this PR's `lint:client-boundary`.
 - Merge order: **#1622 → #1623 (after findings 1–2, and ideally 6) → #1621 → #1624.**
+
+## Fixes after review
+
+Head after fixes: `375ac373` on `feat/ui-global-error-page` (on top of `5e86d4c0`). Normal commits only, no force push.
+
+1. **Finding 1, `lint:client-boundary`: fixed in `5e86d4c0`.** `GLOBAL_ERROR_PAGE_COLORS` lives in the plain module `src/lax/global-error-page-colors.ts` (no `"use client"`). The page, its test and the `lax` index import it from there. `lint:client-boundary` now passes.
+2. **Finding 2, hover and pressed: fixed in `375ac373`.** The actions' `background` and `border` left the inline styles and moved into the page's stylesheet, as base rules ahead of the `:hover` and `:active` rules. The inline styles keep layout, type and text colour. No new visual design: the resting colours are the same values as before.
+   - Measured in Chromium on the built component (`renderToStaticMarkup` of `dist`, then Playwright hover and mouse-down), all four products, 375px and 1280px:
+     - Light: primary rest `rgb(24, 26, 26)`, hover `rgb(50, 53, 53)` (`#323535`), pressed `rgb(0, 0, 0)`. Secondary rest transparent with edge `#8a8d8d`, hover `rgba(16, 18, 18, 0.045)`.
+     - Dark: primary rest `#ededeb`, hover `#ffffff`, pressed `#d6d6d4`. Secondary edge `#6e7272`, hover `rgba(255, 255, 255, 0.055)`.
+   - The focus ring is unchanged.
+   - New test: the inline styles of both actions set no `background`, `background-color`, `border` or `border-color`, and the base rules come before the state rules in the stylesheet.
+3. **Finding 5, fonts: fixed in `375ac373`.** `htmlClassName`'s doc comment now says the classes alone don't load the fonts, and that `app/global-error.tsx` must import the app's `next/font` objects itself and pass their `.variable` classes, or the page ships in the fallback stack.
+4. Not done here: finding 6 (reuse #1622's `LAX_LANG` and `productPageTitle`) waits for #1622 to merge, as the review says.
+
+### Gates after the fixes
+
+- `packages/ui`: `tsc --noEmit` passes, `build` passes, `vitest run --maxWorkers=2` gives 92 files and 847 tests passed (one new test).
+- PASS: `lint:client-boundary`, `lint:ui-guardrails`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-hop-links`, `lint:lib-admin-boundaries`, `lint:staff-legacy-shell`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:z-schema-transform`, `lint:test-mocks`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:seller-commission`, `lint:admin-capability-drift`, `ci:shop-architecture`, `ci:identity-boundary`, `ci:identity-extractability`, and `biome check` (no errors).
+- Captures: Bid, Shop, lax.art and Account in light and dark at 375px and 1280px. They look the same as before the fix at rest. There's no horizontal overflow at 375px. The plain LAX mark is unchanged.
