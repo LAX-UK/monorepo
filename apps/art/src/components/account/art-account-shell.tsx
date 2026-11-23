@@ -35,12 +35,13 @@ function AccountBand({ identity }: { identity: ArtAccountIdentityVm }) {
           {identity.initials ?? "?"}
         </AvatarFallback>
       </Avatar>
-      <div className="flex flex-col gap-1">
+      {/* `max-w-full min-w-0` keeps the band at the screen width, so a long email can wrap. */}
+      <div className="flex max-w-full min-w-0 flex-col gap-1">
         <h1 className="font-headline text-3xl font-semibold leading-tight text-on-surface lg:text-5xl">
           {identity.name ?? "Your account"}
         </h1>
         {identity.email && identity.name ? (
-          <p className="text-base text-on-surface-variant">{identity.email}</p>
+          <p className="text-base break-all text-on-surface-variant">{identity.email}</p>
         ) : null}
       </div>
     </header>

@@ -1,4 +1,4 @@
-import { SITE_LOGO_PATH, SITE_SHORT_NAME, siteLogoLightPath } from "@/lib/brand";
+import { SITE_LOGO_PATH, SITE_SHORT_NAME, legalEntityFor, siteLogoLightPath } from "@/lib/brand";
 import { cn } from "@auction/ui/lib/utils";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -69,7 +69,7 @@ export function LaxLogo({
   variant = "header",
   className = "",
   imageSrc,
-  imageAlt = `${SITE_SHORT_NAME} London Auction House`,
+  imageAlt = SITE_SHORT_NAME,
   imageWidth = 1108,
   imageHeight = 288,
   hideTagline = false,
@@ -156,7 +156,7 @@ export function LaxLogo({
         <span
           className={`font-label font-semibold uppercase tracking-[0.28em] text-accent-brand ${subSize} mt-1`}
         >
-          London Auction House Ltd
+          {legalEntityFor("bid").name}
         </span>
       ) : null}
       {children}

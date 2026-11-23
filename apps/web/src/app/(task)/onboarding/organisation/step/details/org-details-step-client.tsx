@@ -4,22 +4,27 @@ import {
   patchOrgOnboardingProfileAction,
   postOrgOnboardingStepCompleteAction,
 } from "@/app/(task)/onboarding/organisation/onboarding-actions";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
 import { WIZARD_COPY } from "@/lib/forms/wizard-copy";
+import {
+  ORG_DETAILS_FIELD_IDS as FIELD_IDS,
+  type OrgDetailsErrors,
+  type OrgDetailsField,
+  orgDetailsSummaryItems,
+  validateOrgDetails,
+} from "@/lib/legal-entity/org-details-input";
 import { orgOnboardingStepHref } from "@/lib/legal-entity/org-onboarding-resume";
 import {
   checkOrgNameAction,
   createOrganizationAction,
 } from "@/lib/legal-entity/organization-onboarding.actions";
 import { Button } from "@auction/ui/components/button";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { ErrorSummary } from "@auction/ui/lax/error-summary";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { NativeSelect } from "@auction/ui/lax/native-select";
+import { Notice } from "@auction/ui/lax/notice";
 import type { CreateOrganizationInput, PublicOrganisationSubkind } from "@auction/validators";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,6 +47,11 @@ const COUNTRY_OPTIONS = [
   "Hong Kong",
   "Singapore",
 ] as const;
+
+const COUNTRY_SELECT_OPTIONS = COUNTRY_OPTIONS.map((country) => ({
+  value: country,
+  label: country,
+}));
 
 type Address = NonNullable<CreateOrganizationInput["primaryAddress"]>;
 
@@ -81,7 +91,15 @@ export function OrgDetailsStepClient({
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [legalName, setLegalName] = useState(initialLegalName);
   const [vatNumber, setVatNumber] = useState(initialVat);
-  const [address, setAddress] = useState<Address>(initialAddress ?? EMPTY_ADDRESS);
+  // The country select always shows a country, so the value starts as the one it shows.
+  const [address, setAddress] = useState<Address>(() => {
+    const start = initialAddress ?? EMPTY_ADDRESS;
+    return start.country ? start : { ...start, country: COUNTRY_OPTIONS[0] };
+  });
+  const [fieldErrors, setFieldErrors] = useState<OrgDetailsErrors>({});
+  const [failedSubmits, setFailedSubmits] = useState(0);
+  const summary = orgDetailsSummaryItems(fieldErrors);
+  useErrorPageTitle(summary.length > 0);
   const [nameCheck, setNameCheck] = useState<{ available: boolean; suggestions: string[] } | null>(
     null,
   );
@@ -110,6 +128,19 @@ export function OrgDetailsStepClient({
 
   const backHref = orgOnboardingStepHref("type", queryOpts);
 
+  function clearFieldError(field: OrgDetailsField) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const { [field]: _cleared, ...rest } = current;
+      return rest;
+    });
+  }
+
+  function updateAddress(field: keyof Address & OrgDetailsField, value: string) {
+    setAddress((current) => ({ ...current, [field]: value }));
+    clearFieldError(field);
+  }
+
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -117,12 +148,14 @@ export function OrgDetailsStepClient({
       setError("Missing organisation type; go back to step 1.");
       return;
     }
-    if (!address.line1 || !address.city || !address.postalCode || !address.country) {
-      setError("Please complete the registered address.");
-      return;
-    }
-    if (!entityId && nameCheck && !nameCheck.available) {
-      setError("That name is already in use; please pick a different one.");
+    const errors = validateOrgDetails({
+      displayName,
+      address,
+      displayNameTaken: !entityId && nameCheck !== null && !nameCheck.available,
+    });
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setFailedSubmits((count) => count + 1);
       return;
     }
 
@@ -185,121 +218,109 @@ export function OrgDetailsStepClient({
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6 px-4">
+    <form
+      {...laxDensityAttributes("client")}
+      onSubmit={onSubmit}
+      noValidate
+      className="space-y-6 px-4"
+    >
       <h2 className="text-xl font-semibold">Organisation details</h2>
-      <div className="space-y-2">
-        <Label htmlFor="displayName">Display name</Label>
-        <Input
-          id="displayName"
+      <ErrorSummary errors={summary} focusKey={failedSubmits} />
+      <Field label="Display name" id={FIELD_IDS.displayName} error={fieldErrors.displayName}>
+        <TextInput
           value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          required
+          onChange={(e) => {
+            setDisplayName(e.target.value);
+            clearFieldError("displayName");
+          }}
+          autoComplete="organization"
           maxLength={200}
         />
-        {!entityId ? (
-          <>
-            {checkingName ? (
-              <p className="text-xs text-on-surface-variant">Checking availability…</p>
-            ) : null}
-            {nameCheck && !checkingName ? (
-              <p className={`text-xs ${nameCheck.available ? "text-success" : "text-destructive"}`}>
-                {nameCheck.available
-                  ? "Name is available."
-                  : `Name is taken. Try: ${nameCheck.suggestions.join(", ")}`}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="legalName">Legal name (optional)</Label>
-        <Input
-          id="legalName"
+      </Field>
+      {!entityId ? (
+        <div aria-live="polite" className="-mt-4">
+          {checkingName ? (
+            <p className="text-xs text-on-surface-variant">Checking availability…</p>
+          ) : null}
+          {nameCheck && !checkingName ? (
+            <p className={`text-xs ${nameCheck.available ? "text-success" : "text-destructive"}`}>
+              {nameCheck.available
+                ? "Name is available."
+                : `Name is taken. Try: ${nameCheck.suggestions.join(", ")}`}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <Field label="Legal name" optional>
+        <TextInput
           value={legalName}
           onChange={(e) => setLegalName(e.target.value)}
+          autoComplete="off"
           maxLength={200}
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="vatNumber">VAT number (optional)</Label>
-        <Input
-          id="vatNumber"
+      </Field>
+      <Field label="VAT number" optional>
+        <TextInput
           value={vatNumber}
           onChange={(e) => setVatNumber(e.target.value)}
+          autoComplete="off"
           maxLength={50}
         />
-      </div>
+      </Field>
       <fieldset className="space-y-3 border-t pt-6">
         <legend className="text-sm font-semibold">Registered address</legend>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="line1">Line 1</Label>
-            <Input
-              id="line1"
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field
+            label="Line 1"
+            id={FIELD_IDS.line1}
+            error={fieldErrors.line1}
+            className="md:col-span-2"
+          >
+            <TextInput
               value={address.line1}
-              onChange={(e) => setAddress({ ...address, line1: e.target.value })}
-              required
+              onChange={(e) => updateAddress("line1", e.target.value)}
+              autoComplete="address-line1"
             />
-          </div>
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="line2">Line 2</Label>
-            <Input
-              id="line2"
+          </Field>
+          <Field label="Line 2" optional className="md:col-span-2">
+            <TextInput
               value={address.line2 ?? ""}
-              onChange={(e) => setAddress({ ...address, line2: e.target.value })}
+              onChange={(e) => setAddress((current) => ({ ...current, line2: e.target.value }))}
+              autoComplete="address-line2"
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="city">City</Label>
-            <Input
-              id="city"
+          </Field>
+          <Field label="City" id={FIELD_IDS.city} error={fieldErrors.city}>
+            <TextInput
               value={address.city}
-              onChange={(e) => setAddress({ ...address, city: e.target.value })}
-              required
+              onChange={(e) => updateAddress("city", e.target.value)}
+              autoComplete="address-level2"
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="state">County / state</Label>
-            <Input
-              id="state"
+          </Field>
+          <Field label="County / state" optional>
+            <TextInput
               value={address.state ?? ""}
-              onChange={(e) => setAddress({ ...address, state: e.target.value })}
+              onChange={(e) => setAddress((current) => ({ ...current, state: e.target.value }))}
+              autoComplete="address-level1"
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="postalCode">Postcode</Label>
-            <Input
-              id="postalCode"
+          </Field>
+          <Field label="Postcode" id={FIELD_IDS.postalCode} error={fieldErrors.postalCode}>
+            <TextInput
               value={address.postalCode}
-              onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
-              required
+              onChange={(e) => updateAddress("postalCode", e.target.value)}
+              autoComplete="postal-code"
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="country">Country</Label>
-            <Select
-              value={address.country || COUNTRY_OPTIONS[0]}
-              onValueChange={(value) => setAddress({ ...address, country: value })}
-            >
-              <SelectTrigger id="country" className="min-h-11 w-full">
-                <SelectValue placeholder="Select country" />
-              </SelectTrigger>
-              <SelectContent>
-                {COUNTRY_OPTIONS.map((country) => (
-                  <SelectItem key={country} value={country}>
-                    {country}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          </Field>
+          <Field label="Country" id={FIELD_IDS.country} error={fieldErrors.country}>
+            <NativeSelect
+              value={address.country}
+              onValueChange={(value) => updateAddress("country", value)}
+              options={COUNTRY_SELECT_OPTIONS}
+              autoComplete="country-name"
+            />
+          </Field>
         </div>
       </fieldset>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="danger" alert title={error} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="outline" asChild>
           <Link href={backHref}>{WIZARD_COPY.back}</Link>

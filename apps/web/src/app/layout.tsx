@@ -59,7 +59,6 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   ...rootMetadataBase(),
-  manifest: "/manifest.json",
   icons: {
     icon: [
       { url: "/favicons/favicon.ico" },

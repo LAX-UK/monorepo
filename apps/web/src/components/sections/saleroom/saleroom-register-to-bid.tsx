@@ -4,7 +4,13 @@ import { useOverlayTone, useOverlayToneContext } from "@/components/ui/overlay-t
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import { registerForSale } from "@/lib/data/http/sale-registration.client";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
 import { registerToBidAction } from "@/lib/sale/sale-primary-viewer-action";
+import {
+  type AgentRegistrationErrors,
+  bidLimitForApi,
+  validateAgentRegistration,
+} from "@/lib/saleroom/agent-registration-input";
 import {
   BID_LIMIT_FIELD_LABEL,
   bidLimitFieldHelp,
@@ -17,6 +23,7 @@ import {
 } from "@/lib/ui/overlay-tone-classes";
 import type { LegalEntityMemberRole } from "@auction/types";
 import { Button } from "@auction/ui/lax/button";
+import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import { Field } from "@auction/ui/lax/field";
 import { TextInput } from "@auction/ui/lax/input";
 import { NativeSelect } from "@auction/ui/lax/native-select";
@@ -142,6 +149,17 @@ export function RegisterOutlineLink({ href, children }: { href: string; children
   );
 }
 
+/** The summary's lines, in the order the fields appear on the page. */
+function registrationSummary(
+  errors: AgentRegistrationErrors,
+  fieldIds: { entityId: string; bidLimit: string },
+): ErrorSummaryItem[] {
+  const items: ErrorSummaryItem[] = [];
+  if (errors.entityId) items.push({ fieldId: fieldIds.entityId, message: errors.entityId });
+  if (errors.bidLimit) items.push({ fieldId: fieldIds.bidLimit, message: errors.bidLimit });
+  return items;
+}
+
 function AgentRegistrationForm({
   saleId,
   saleCurrency,
@@ -160,12 +178,29 @@ function AgentRegistrationForm({
   const [bidLimit, setBidLimit] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<AgentRegistrationErrors>({});
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const [loading, setLoading] = useState(false);
 
+  const fieldIds = {
+    entityId: `register-entity-${saleId}`,
+    bidLimit: `register-bid-limit-${saleId}`,
+  };
+  const summary = registrationSummary(fieldErrors, fieldIds);
+  useErrorPageTitle(summary.length > 0);
   const selectedStatus = entityId ? statusByLe.get(entityId) : undefined;
+
+  function clearFieldError(field: keyof AgentRegistrationErrors) {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const { [field]: _cleared, ...rest } = current;
+      return rest;
+    });
+  }
 
   function onEntityChange(id: string) {
     setEntityId(id);
+    if (id) clearFieldError("entityId");
     const reg = myRegistrations.find((r) => r.buyerLegalEntityId === id);
     setBidLimit(reg?.bidLimit?.replace(/\.00$/, "") ?? "");
   }
@@ -174,19 +209,19 @@ function AgentRegistrationForm({
     e.preventDefault();
     setMessage(null);
     setError(null);
-    if (!entityId) {
-      setError("Choose the account you are bidding as.");
+    const checked = validateAgentRegistration({ entityId, bidLimit });
+    if (!checked.ok) {
+      setFieldErrors(checked.errors);
+      setFailedSubmits((count) => count + 1);
       return;
     }
+    setFieldErrors({});
     setLoading(true);
     try {
       const body: { buyerLegalEntityId: string; bidLimit?: number } = {
-        buyerLegalEntityId: entityId,
+        buyerLegalEntityId: checked.entityId,
       };
-      const n = Number.parseFloat(bidLimit);
-      if (bidLimit.trim() !== "" && Number.isFinite(n) && n > 0) {
-        body.bidLimit = n;
-      }
+      if (checked.bidLimitPence !== null) body.bidLimit = bidLimitForApi(checked.bidLimitPence);
       const result = await registerForSale(saleId, body);
       if (!result.ok) {
         setError(result.error);
@@ -206,6 +241,7 @@ function AgentRegistrationForm({
   return (
     <form
       onSubmit={(e) => void onSubmit(e)}
+      noValidate
       className="flex w-full min-w-0 max-w-md flex-col gap-2 rounded-md border border-outline-variant/30 bg-surface-container-low/40 p-3 sm:max-w-sm"
     >
       <p className="font-label text-xs text-on-surface-variant">Register to bid (buyer agents)</p>
@@ -213,11 +249,11 @@ function AgentRegistrationForm({
         For organisations bidding as agents on this sale. Private collectors can bid online after
         sign-in and identity verification — no separate registration.
       </p>
-      <Field label="Buying as" id={`register-entity-${saleId}`}>
+      <ErrorSummary errors={summary} focusKey={failedSubmits} />
+      <Field label="Buying as" id={fieldIds.entityId} error={fieldErrors.entityId}>
         <NativeSelect
           value={entityId}
           onValueChange={onEntityChange}
-          required
           options={[
             { value: "", label: "Select an account…" },
             ...agentEntities.map((e) => ({ value: e.id, label: e.displayName })),
@@ -234,14 +270,17 @@ function AgentRegistrationForm({
         label={BID_LIMIT_FIELD_LABEL}
         description={bidLimitFieldHelp(saleCurrency)}
         optional
-        id={`register-bid-limit-${saleId}`}
+        id={fieldIds.bidLimit}
+        error={fieldErrors.bidLimit}
       >
         <TextInput
-          type="number"
-          min={0}
-          step="0.01"
+          inputMode="decimal"
+          autoComplete="off"
           value={bidLimit}
-          onChange={(ev) => setBidLimit(ev.target.value)}
+          onChange={(ev) => {
+            setBidLimit(ev.target.value);
+            clearFieldError("bidLimit");
+          }}
           placeholder={bidLimitFieldPlaceholder(saleCurrency)}
         />
       </Field>

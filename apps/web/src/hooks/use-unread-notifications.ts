@@ -46,7 +46,6 @@ export function useUnreadNotifications() {
     notify.info(n.title, {
       id: `inbox-${n.id}`,
       description: n.message,
-      duration: 6000,
     });
   }, []);
 

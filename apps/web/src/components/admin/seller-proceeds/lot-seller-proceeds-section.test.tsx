@@ -5,7 +5,7 @@ const refresh = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 const markSettledOutsideAction = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: toastError } }));
+vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: toastError } }));
 vi.mock("@/lib/admin/seller-proceeds/record-agreement.actions", () => ({
   markSettledOutsideAction,
   recordSignedAgreementAction: vi.fn(),

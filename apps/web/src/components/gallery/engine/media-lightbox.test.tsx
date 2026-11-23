@@ -1,6 +1,7 @@
 import type { SaleDayMedia } from "@auction/types";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 import { MediaLightbox } from "./media-lightbox";
 
 type LightboxMockProps = {
@@ -66,5 +67,14 @@ describe("MediaLightbox", () => {
       poster: "https://cdn.example.com/uploads/sales/poster.jpg",
       description: "Hammer down",
     });
+  });
+
+  it("draws the same opaque backdrop as the lot gallery viewer", () => {
+    render(
+      <MediaLightbox items={items} index={0} open onIndexChange={() => {}} onClose={() => {}} />,
+    );
+
+    const props = lightboxMock.mock.calls[0]?.[0] as { styles?: unknown };
+    expect(props.styles).toBe(LIGHTBOX_STYLES);
   });
 });
