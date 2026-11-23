@@ -160,3 +160,57 @@ Commits on `zoho-sandbox-test-data`: `c49094be` (merge of `origin/main` `aece38a
 | shop-admin `vitest run src/components/stock-location` | 2 files, 31 tests pass |
 | staff-ui `vitest run` | 88 files, 726 tests pass |
 | shop-admin, shop-api `tsc --noEmit`; shop-admin, shop-api `biome check`; staff-ui `tsc --noEmit` | pass |
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked PR head `bd665df1` (`zoho-sandbox-test-data`) against `origin/main` `48eee113` on 2026-11-23. The PR branch was not changed. I read every finding and fix above and checked each one against the code and a fresh database.
+
+### Blocking findings: all fixed
+
+- **1. No agreement, so "Offer at auction" was blocked: fixed.**
+  - `zoho-sandbox-test-seed.ts` adds one agreement for "Test consignor (Zoho sandbox)" through `IConsignorAgreementStore.addAgreement`. It covers `CONSIGNMENT_PLACES` (`lax_bid`, `lax_art`, `private_sale`), starts on the London run day, and has no end, lowest price or commission. It is added only while the consignor has no agreement at all.
+  - The integration test asserts `MoveAgreementService.read(id, "lax_bid" | "lax_art")` returns `in_force` / `allowed`, and that `assertAllowed({ consignorAgreed: false })` does not throw.
+- **R1. The PR did not merge with `main`, and the Move fix depended on the deleted local dialog: fixed.**
+  - `c49094be` keeps #1582's deletion. `bd665df1` adds `submitDisabled` to the kit `packages/staff-ui/src/panels/staff-form-dialog.tsx`: `disabled={submitDisabled}` on the submit button, and the form's `onSubmit` is guarded with `!pending && !submitDisabled`, with JSDoc.
+  - The kit test `staff-form-dialog.test.tsx` checks that neither a click nor a form submit (Enter) calls `onSubmit` (3/3 pass).
+  - `move-artworks-dialog.client.tsx` passes `submitDisabled={nowhere}` and also guards `submit`.
+  - `git merge-tree --write-tree origin/main HEAD` is **clean** against today's `main` (`48eee113`). None of the 27 files changed on `main` since `aece38ae` touches the PR's files.
+- The non-blocking findings (2: lookup by fixed id; 3: runbook line; 4: test comment; the retired-agreement rule) are fixed. Finding 5 was kept on purpose, which is harmless.
+
+### Decided rules, verified
+
+- **Test-only, never production.**
+  - `seedZohoSandboxTestFixtures` calls `assertSeedTarget` before the transaction. It refuses `NODE_ENV` / `APP_ENV` production, any host matching `/prod/`, and any database without the `demo_seed_target` mark. No seed writes the mark, and there is no override.
+  - It never calls Zoho.
+  - It is wired only to the TEST `worker-task-test.yml` job (option `zoho-sandbox-test`, also inside `demo-full`, `APP_ENV: test`) and to `seed-art-demo.sh` (the TEST cluster, step `zoho`).
+  - I checked this myself on a throwaway database: with no mark the seed throws; with `appEnv: "production"` it throws `/production/`; only after marking the database `test` does it write.
+- **Idempotent.**
+  - Everything runs in one transaction.
+  - Artists and parties have fixed ids, and the artist is matched by id first.
+  - Locations are matched by name ignoring case, and a retired location stays retired.
+  - The consignor is set only while there is none (`expectedCurrentId: null`).
+  - The agreement is added only while the consignor has none.
+  - A second run created nothing (`created: []`) in the integration test and in my own run.
+- **End to end for the Zoho sandbox originals.** I ran an ad-hoc integration check, not committed, on a fresh migrated database with role grants applied. It used two sandbox originals the Zoho sync would bring in (`LAX-ORI-BI-PC-26-0001`, `LAX-ORI-CM-PC-26-0002`):
+  - **Offer on lax.art:** `findByZohoArtistCode("BI" | "CM")` finds the active test artist (`archived: false`). The `lax_art` agreement read is `allowed` and `assertAllowed` passes with no checkbox.
+  - **Offer at auction:** the `lax_bid` read is `allowed` (in force) and `assertAllowed` passes with no checkbox. Both originals got the test consignor (`consigned` lists both, `skipped: []`).
+  - **Move:** `DrizzleStockLocationStore.moveArtworks` moved both originals to "Storeroom" (`fromLocationId: null`), then to "Gallery floor" (from the Storeroom id). Both moves returned `ok: true` with nothing `notFound`.
+  - With no active location, "Move artwork" is disabled and a form submit is refused (kit test plus `location-panel.client.test.tsx`).
+- **Staff work kept.** A consignor staff set is kept, as is a retired location and a retired or replaced agreement. A seeded artist whose slug or code staff changed is left alone and reported, not inserted twice. Integration tests cover each of these.
+
+### Remaining findings
+
+None blocking. One note, not a defect: the test agreement's `signedFileKey` names no stored file, so "Download" on it has nothing to fetch. The runbook says so.
+
+### Commands run (PR head `bd665df1`, fresh throwaway Postgres 16 on 55432, `db:migrate`, `db:roles`)
+
+| Command | Result |
+| --- | --- |
+| shop-api `vitest run --maxWorkers=2` (full, integration DB) | **349 files, 3771 tests pass.** This includes `zoho-sandbox-test-seed.integration.test.ts` (4), `seed-scripts-guard.test.ts` (40), and `demo-shop-states-seed.integration.test.ts` (6/6, which also passes on a fresh database). |
+| shop-admin `vitest run --maxWorkers=2` (full) | 181 files, 1980 tests pass |
+| staff-ui `vitest run src/panels/staff-form-dialog.test.tsx` | 3 pass |
+| shop-api, shop-admin `tsc --noEmit`; `biome check` | pass |
+| Ad-hoc end-to-end check above (not committed) | pass |
+| `git merge-tree --write-tree origin/main HEAD` (`48eee113`) | clean |
