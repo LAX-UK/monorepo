@@ -58,3 +58,44 @@ Then re-shoot the light doors and correct the description.
 
 - In dark, links and the ring stay #f2f1df against #ededeb text. That is TCM-31 (§3.2 PR 7), so defer it.
 - Add a guard that door lockups never take the text ink in either scheme: extend `packages/marketing-ui/src/lax-logo-colour.test.ts` from #1627.
+
+## Fixes after review
+
+Head after fixes: `3b62d256` on `fix/shop-lax-palette-aliases`. Two normal commits on top of `a40a84fe`, no force push:
+- `bb4cd9be`: merges `origin/main` (#1627 has merged). It merged cleanly, and the #1627 files are main's version, unchanged by the merge.
+- `3b62d256`: the fix. It's the same change as #1634's `f9820060`, so the two merge cleanly in either order.
+
+1. **Blocker, the lax.art and Bid door lockups in light: fixed.** `packages/marketing-ui/src/marketing-header.css` now pins `.lax-logo-ink { color: #1c170d }` in light. That's the doors' established ink, so nothing changes visibly. Dark keeps #1627's light cream. The lockups no longer inherit `currentColor` from the card text, so `--color-on-surface` → `var(--lax-fg)` can't recolour the lax.art logo.
+   - Obsidian/`--color-brand-900` was not used because it would be a visible change and needs the owner's sign-off.
+   - Only Shop and lax.art render product doors. Both paint them #1c170d in light on `main` today, so this rule changes nothing on `main` either.
+2. **Nit, guard the door lockups: done.** `packages/marketing-ui/src/lax-logo-colour.test.ts` now requires the light `.lax-logo-ink` rule and fails if it reads `--color-on-surface` or `currentColor`. Dark was already covered.
+3. **Nit, dark links and ring:** left for TCM-31 (§3.2 PR 7).
+4. **The PR body's evidence line** ("the lax.art/Bid product-door lockups have 0 changed pixels") now holds in both schemes. See below.
+
+### Measured after the fix
+
+`next build` + `next start` of Shop at the new head (with `LAX_SHOP_STOREFRONT_URL` and the other origins set to local values), with Playwright on Chromium, home page, reduced motion:
+
+| Scheme | Width | `.lax-logo-ink` (lax.art and Bid doors) | Body text | `.lax-logo` (header, footer) |
+|---|---|---|---|---|
+| light | 375 | rgb(28, 23, 13) | rgb(24, 26, 26) | rgb(0, 0, 0) |
+| light | 1280 | rgb(28, 23, 13) | rgb(24, 26, 26) | rgb(0, 0, 0) |
+| dark | 375 | rgb(242, 241, 223) | rgb(237, 237, 235) | rgb(242, 241, 223) |
+| dark | 1280 | rgb(242, 241, 223) | rgb(237, 237, 235) | rgb(242, 241, 223) |
+
+- The door lockups match the base in both schemes: rgb(28, 23, 13) in light, and the light cream in dark.
+- The header and footer logos match the review's base values.
+- Screenshots: `review-shots/fix-light-375.png`, `fix-dark-375.png` (full page), `fix-light-1280.png` and `fix-dark-1280.png`.
+
+### Gates after the fixes
+
+| Check | Result |
+|---|---|
+| `node --test scripts/ci/verify-shop-theme.test.mjs` | 5 pass |
+| `packages/marketing-ui`: `lax-logo-colour.test.ts` | 3 pass (the full suite, 724 tests, passed on #1634 with the identical change) |
+| `apps/shop`: `vitest run --maxWorkers=2` | 129 files, 803 tests pass |
+| `apps/shop`: `tsc --noEmit` | clean |
+| `turbo build --filter=@auction/shop...` (`next build` included) | pass |
+| `lint:ui-guardrails`, `lint:brand-name`, `lint:deps`, `lint:compositor` | pass |
+
+Aubergine accent, CTA, links, ring, fonts, layout, Lenis and the logos are unchanged.
