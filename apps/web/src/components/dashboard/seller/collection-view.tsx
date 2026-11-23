@@ -223,7 +223,7 @@ export function CollectionView({
           onApply={() => setQuery(draft)}
           onClear={() => setDraft({ ...draft, where: null })}
         >
-          <Field label="Where it is">
+          <Field label="Where it is" optional quiet>
             <NativeSelect
               value={draft.where ?? ANY}
               onValueChange={(value) =>
