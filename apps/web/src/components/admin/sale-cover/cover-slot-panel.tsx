@@ -22,9 +22,10 @@ import {
 } from "@/lib/admin/sale-cover/cover-view";
 import { suggestCoverSide } from "@auction/domain";
 import { COVER_ZOOM_MAX, COVER_ZOOM_MIN } from "@auction/domain";
-import { Field, Notice, SegmentedControl, StaffButton, TextInput } from "@auction/staff-ui";
+import { Field, Notice, SegmentedControl, StaffButton, TextArea } from "@auction/staff-ui";
 import type { CoverTextSide, CoverTextTone, SaleCoverSlotName } from "@auction/types";
 import { useState } from "react";
+import { NoValue, readOnlyTextClass } from "./read-only-value";
 import { ZoomStepper } from "./zoom-stepper";
 
 type Props = {
@@ -49,9 +50,19 @@ const TONE_LABEL: Record<CoverTextTone, string> = { light: "white", dark: "dark"
 const TONE_NAME: Record<CoverTextTone, string> = { light: "White", dark: "Dark" };
 const SIDE_NAME: Record<CoverTextSide, string> = { left: "Left", right: "Right" };
 
-/** A chosen option shown as plain text, at normal contrast, when the slot cannot be changed. */
-function ChosenValue({ children }: { children: React.ReactNode }) {
-  return <p className="text-staff-sm text-staff-fg">{children}</p>;
+/**
+ * A chosen option shown as plain text, at normal contrast, when the slot cannot be changed.
+ * `absent` mutes it, for a value that is not there.
+ */
+function ChosenValue({
+  children,
+  absent = false,
+}: { children: React.ReactNode; absent?: boolean }) {
+  return (
+    <p className={absent ? "text-staff-sm text-staff-muted" : "text-staff-sm text-staff-fg"}>
+      {children}
+    </p>
+  );
 }
 
 function sourceSummary(draft: SlotDraft, lots: readonly CoverLotOption[]): string {
@@ -93,17 +104,21 @@ export function CoverSlotPanel({
   const altError = draft ? missingAltMessage(draft) : null;
   const zoomed: Zoomed = draft && draft.zoom > COVER_ZOOM_MIN ? "detail" : "whole";
   const textOnPicture = name !== "phone";
+  const legacy = !draft && saved?.source === "legacy";
 
   return (
     <div className="flex flex-col gap-4">
-      {!draft && saved?.source === "legacy" ? (
+      {legacy ? (
         <Notice tone="info" title="This slot still shows a picture from the old cover list">
-          Choose a picture here to set its focal point and text settings. Until then the old picture
-          is used as it is.
+          {canEdit
+            ? "Choose a picture here to set its focal point and text settings. Until then the old picture is used as it is."
+            : "The old picture is used as it is, without a focal point or text settings."}
         </Notice>
       ) : null}
 
-      {showUpload ? (
+      {showUpload && !canEdit && !legacy ? <ChosenValue absent>No picture yet</ChosenValue> : null}
+
+      {showUpload && canEdit ? (
         <div className="flex flex-col gap-3">
           <StaffSingleImage
             kind="sale_cover"
@@ -112,13 +127,13 @@ export function CoverSlotPanel({
               if (key) void take({ kind: "upload", key }, key);
             }}
             noun={`${name} cover picture`}
-            disabled={!canEdit || measuring}
+            disabled={measuring}
           />
           <div className="flex flex-wrap items-center gap-2">
             <StaffButton
               variant="secondary"
               size="sm"
-              disabled={!canEdit || measuring}
+              disabled={measuring}
               onClick={() => setLotDialog(true)}
             >
               Use a lot photo
@@ -170,7 +185,6 @@ export function CoverSlotPanel({
               value={draft.zoom}
               min={COVER_ZOOM_MIN}
               max={COVER_ZOOM_MAX}
-              disabled={!canEdit}
               onChange={(zoom) => onPatch({ zoom })}
             />
           ) : null}
@@ -200,32 +214,51 @@ export function CoverSlotPanel({
                     {sourceSummary(draft, lots)}
                   </span>
                 </div>
-                {canEdit ? (
-                  <div className="flex flex-wrap gap-1">
-                    <StaffButton size="sm" variant="secondary" onClick={() => setLotDialog(true)}>
-                      Use a lot photo
-                    </StaffButton>
-                    <StaffButton size="sm" variant="secondary" onClick={() => setMode("upload")}>
-                      Upload instead
-                    </StaffButton>
-                    <StaffButton size="sm" variant="ghost" onClick={() => onSet(null)}>
-                      Remove
-                    </StaffButton>
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap gap-1">
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    edits
+                    onClick={() => setLotDialog(true)}
+                  >
+                    Use a lot photo
+                  </StaffButton>
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    edits
+                    onClick={() => setMode("upload")}
+                  >
+                    Upload instead
+                  </StaffButton>
+                  <StaffButton size="sm" variant="ghost" edits onClick={() => onSet(null)}>
+                    Remove
+                  </StaffButton>
+                </div>
               </div>
             </Field>
             <Field
               label="Alt text"
               description="Read by screen readers. Describe the picture, not the sale."
-              error={altError}
+              error={canEdit ? altError : null}
             >
-              <TextInput
-                value={draft.alt}
-                maxLength={ALT_MAX}
-                disabled={!canEdit}
-                onChange={(event) => onPatch({ alt: event.target.value })}
-              />
+              {canEdit ? (
+                <TextArea
+                  value={draft.alt}
+                  maxLength={ALT_MAX}
+                  onKeyDown={(event) => {
+                    // One paragraph: a line break means nothing to a screen reader.
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
+                  onChange={(event) =>
+                    onPatch({ alt: event.target.value.replace(/\s*\n\s*/g, " ") })
+                  }
+                />
+              ) : draft.alt.trim() === "" ? (
+                <NoValue />
+              ) : (
+                <TextArea value={draft.alt} rows={1} className={readOnlyTextClass} />
+              )}
             </Field>
           </div>
 
