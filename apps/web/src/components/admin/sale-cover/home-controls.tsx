@@ -14,10 +14,12 @@ import {
   Notice,
   Section,
   StaffCheckbox,
+  TextArea,
   TextInput,
 } from "@auction/staff-ui";
 import { SALE_HOME_PINS_MAX, SALE_SUBTITLE_MAX_LENGTH, type SaleStatus } from "@auction/types";
 import { useId } from "react";
+import { NoValue, readOnlyTextClass } from "./read-only-value";
 
 type Props = {
   view: CoverView;
@@ -76,12 +78,18 @@ export function HomeControls({ view, home, saleTitle, saleStatus, canEdit, onCha
           optional
           description={`Shown under the title, one line of fact. Up to ${SALE_SUBTITLE_MAX_LENGTH} characters.`}
         >
-          <TextInput
-            value={home.subtitle}
-            maxLength={SALE_SUBTITLE_MAX_LENGTH}
-            placeholder="British and European paintings and works on paper"
-            onChange={(event) => onChange({ subtitle: event.target.value })}
-          />
+          {canEdit ? (
+            <TextInput
+              value={home.subtitle}
+              maxLength={SALE_SUBTITLE_MAX_LENGTH}
+              placeholder="British and European paintings and works on paper"
+              onChange={(event) => onChange({ subtitle: event.target.value })}
+            />
+          ) : home.subtitle.trim() === "" ? (
+            <NoValue />
+          ) : (
+            <TextArea value={home.subtitle} rows={1} className={readOnlyTextClass} />
+          )}
         </Field>
         {titleWarning ? (
           <Notice tone="warning" title="The title is long for the cover">
@@ -94,10 +102,14 @@ export function HomeControls({ view, home, saleTitle, saleStatus, canEdit, onCha
           optional
           description="The last day to consign works to this sale. Shown on the home page while it is open."
         >
-          <DateInput
-            value={home.consignmentDay}
-            onValueChange={(day) => onChange({ consignmentDay: day })}
-          />
+          {canEdit || home.consignmentDay ? (
+            <DateInput
+              value={home.consignmentDay}
+              onValueChange={(day) => onChange({ consignmentDay: day })}
+            />
+          ) : (
+            <NoValue />
+          )}
         </Field>
       </div>
     </Section>
