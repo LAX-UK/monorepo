@@ -79,3 +79,22 @@ No blockers and no bugs. Every line the audit cites is dealt with, and the patte
   - `browser-gates` was **cancelled** after 50 minutes, so the Playwright e2e and visual suites have not run on this head. Re-run it before merging.
   - `art-browser-gates` and `account-browser-gates` were skipped, which is right for an admin-only change.
 - Owner rules: one LAX identity, no accent or font change, the lax.art logo is not touched, and the design is kept. PASS.
+
+## CI note
+
+The `browser-gates` job in run 45154651922 (job 137625522670, head `b15fcb04`) is an infrastructure failure, not a regression from this PR. The PR's code was never exercised.
+
+- The job got as far as step 9, "Install pinned Chromium". On the runner that step is `pnpm --filter @auction/web exec playwright install chromium --with-deps`. Every step before it passed: checkout, install and "Fast static checks".
+- Inside step 9, the `--with-deps` `apt-get update` hung on the Ubuntu mirrors:
+  - The last log line is `Get:5 https://archive.ubuntu.com/ubuntu noble-security InRelease` at 10:20:19.
+  - Before that, every `us-east-2.ec2.archive.ubuntu.com` index returned `Ign`.
+  - The next line is `##[error]The operation was canceled.` at 11:09:32. Nothing was logged for 49 minutes, and then the job timeout cancelled the run.
+- Every step after that was skipped: migrate and seed, build, the browser gates, and the LAX Admin accessibility and role checks. The job's conclusion is `cancelled`, not a test failure.
+- To retrigger, I merged `origin/main` (5e92f591) into `fix/lax-admin-inline-failures`, giving merge commit 446357db. Because #1620 has merged, this was not an empty merge.
+  - It conflicted in `apps/shop-admin/src/components/orders/refund-dialog.client.tsx`, as the PR body predicted.
+  - I resolved it by taking main's file (#1620's `useAdminAction` and step-up refund dialog) and re-applying this PR's one-line change: `FormErrorSummary errors={summaryErrors}` without the `length > 1` guard.
+  - All other files merged cleanly.
+- After the merge, these all pass:
+  - In `apps/shop-admin`: `vitest run --maxWorkers=2` (192 files, 2,056 tests), `tsc --noEmit` and `next build`.
+  - `biome check` on the resolved file.
+  - These lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-list-template`, `lint:staff-route-composition`, `lint:datetime`, `lint:client-boundary`, `lint:layers`, `lint:brand-name`, `lint:test-mocks`, `lint:deps`, `lint:admin-capability-drift`, `lint:compositor` and `lint:client-copy`.
