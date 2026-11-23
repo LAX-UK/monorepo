@@ -107,7 +107,6 @@ Checks run on `2ce39e74`:
 - The PR body is updated.
 
 ## Final recheck
-
 Verdict: SHIP
 
 Rechecked head `2ce39e74` on `fix/hosted-error-pages-support`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
