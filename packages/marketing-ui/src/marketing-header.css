@@ -178,7 +178,9 @@
   border-color: color-mix(in srgb, var(--color-hero-foreground) 25%, transparent);
 }
 
-/* The wordmark is an inline SVG that paints with currentColor, so its tone is set here. */
+/* The wordmark is an inline SVG that paints with currentColor, so its tone is set here: the
+   brand's own logo colours, obsidian in light and light cream in dark. They are brand primitives,
+   not the page's text ink, so a change to the text colour never recolours the logo. */
 .lax-logo {
   display: block;
   line-height: 0;
@@ -186,7 +188,7 @@
 }
 
 html.dark .lax-logo {
-  color: var(--color-on-surface);
+  color: var(--brand-light-cream);
 }
 
 [data-header-tone="on-dark"] .lax-logo,

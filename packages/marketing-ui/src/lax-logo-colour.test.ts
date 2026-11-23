@@ -1,0 +1,21 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(join(process.cwd(), "src/marketing-header.css"), "utf8");
+
+/** The declarations of the first rule whose selector list is exactly `selector`. */
+function rule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
+  if (!match?.[1]) throw new Error(`no rule for ${selector}`);
+  return match[1];
+}
+
+describe("the LAX logo's colour", () => {
+  it("is the brand's obsidian in light and light cream in dark, not the page's text ink", () => {
+    expect(rule(".lax-logo")).toMatch(/color:\s*var\(--color-brand-900\);/);
+    expect(rule("html.dark .lax-logo")).toMatch(/color:\s*var\(--brand-light-cream\);/);
+    expect(css).not.toMatch(/\.lax-logo\s*\{[^}]*--color-on-surface/);
+  });
+});
