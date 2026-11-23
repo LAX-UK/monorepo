@@ -160,3 +160,52 @@ Pushed to `fix/staff-ui-colour-bridge` as `ddaa24f1`, on top of `14e20bbe`. No r
      - the dark destructive fill now has the ink label
      - no horizontal scroll at 375px
      - no console errors
+
+## Final recheck
+Verdict: SHIP
+
+Head rechecked: `dc2c4a8d` on `fix/staff-ui-colour-bridge`. That is `ddaa24f1` with `main` (`94d7865b`, which includes #1614) merged in. I built the same merge myself, and `git diff` shows the tree is identical to `dc2c4a8d`. Every result below is on that tree. Nothing on the PR branch was changed.
+
+1. **The dark-mode AA blocker is fixed in both admins.** `--color-on-error` is `var(--lax-on-ink)` in both bridge lists, and `--color-error` is still `var(--lax-danger)`.
+   - I measured it myself in Chromium with computed colours. Each app's real `globals.css` was compiled from the merged tree with `@tailwindcss/postcss`. Bid admin rendered as a `[data-staff-ui]` subtree, and LAX Admin with `<body data-staff-ui>`.
+   - Both admins gave identical values, at 1280px and at 375px:
+
+     | Pair | Light | Dark |
+     |---|---|---|
+     | `bg-error` / `text-on-error` | #ffffff on #b42318, 6.57:1 | #111313 on #ef6a5e, **6.12:1** (was 3.05:1) |
+     | `bg-primary` / `text-on-primary` | 17.48:1 | 15.90:1 |
+     | `bg-success` / `text-on-success` | 6.58:1 | 10.65:1 |
+     | `text-error` on the surface | 6.57:1 | 5.74:1 |
+     | muted text on `surface-container` | 5.90:1 | 7.49:1 |
+
+   - The new test catches the old mapping. I put `--lax-on-danger` back for a moment, and `tokens.test.ts` failed on "--color-error with --color-on-error is AA (4.5:1) in light and dark". I then restored the PR's value, and it passes.
+2. **The PR body is corrected.**
+   - It states the bridge's reach precisely:
+     - LAX Admin: everything.
+     - Bid admin: `[data-staff-ui]` subtrees only, with the kit layers named.
+     - A bare app-owned `@auction/ui` portal in Bid admin is not reached. That gap is latent, because no such call site exists.
+   - It records the #1614 merge, and its contrast table matches my measurements.
+   - The `theme.css` comment says the same, and adds that app-owned portals must spread `useStaffLayer()`, which now exists on the branch.
+3. **The nits are done.**
+   - The `/* staff-colour-bridge: … */` marker sits above the scoped block. The test finds the block by the marker and checks that it starts on the next line.
+   - The `input-border` nit needed no change.
+   - The optional guardrail lint from finding 2 was not added. That is acceptable: it was optional, and it fits with plan PR 1.8.6.
+4. **Gates I ran on the merged tree all pass.**
+   - `packages/staff-ui`:
+     - `vitest run --maxWorkers=2`: 91 files, 788 tests.
+     - `tsc --noEmit` and `build`.
+     - `biome check src`: 3 warnings, all of which already exist.
+   - `apps/shop-admin`:
+     - `tsc --noEmit`
+     - `vitest run --maxWorkers=2`: 183 files, 2007 tests.
+   - Lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-list-template`, `lint:staff-route-composition`, `lint:datetime` and `lint:brand-name`.
+   - I did not run `next build` again: CI's `build` job covers it, and I ran it locally in the first review.
+5. **CI.**
+   - On `ddaa24f1`, all 38 checks finished: 35 passed, including `browser-gates`, and 3 were skipped by path filters.
+   - On `dc2c4a8d`, `ci-result`, `build`, `static-checks`, `ui-chromium`, web vitest 1–8, the api and shop-api shards and the role contracts all pass.
+   - `browser-gates` was still running when I wrote this. It ran for over an hour, against about 30 minutes on the previous head. The PR's own diff is unchanged from `ddaa24f1`, where it passed, but confirm it is green before merging.
+6. **Screenshots.**
+   - Bid admin and LAX Admin, each in light and dark, at 1280px and 375px. They are kept in scratch and not committed.
+   - In dark mode, the destructive fill has the ink label.
+   - The destructive alert, input, container box and link render the same in both admins.
+   - No horizontal scroll at 375px and no console errors.
