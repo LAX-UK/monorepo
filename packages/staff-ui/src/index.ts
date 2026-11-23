@@ -290,6 +290,7 @@ export {
 } from "./templates/detail-page.js";
 export type { DetailPageProps } from "./templates/detail-page.js";
 export { FormPage, FormPageSkeleton } from "./templates/form-page.js";
+export { NEEDS_WIDER_SCREEN_MIN_PX, NeedsWiderScreen } from "./display/needs-wider-screen.js";
 export type { FormPageProps } from "./templates/form-page.js";
 export type { ActiveFilter, DataView, FilterOption } from "./data/toolbar.js";
 export { SavedViewsError, useSavedViews } from "./data/saved-views.js";

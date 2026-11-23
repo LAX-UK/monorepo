@@ -144,6 +144,12 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   - Parts: `MetricStrip`, `AttentionStrip`, `FilterSheet`, `DisplayMenu` and
     `useColumnVisibility`, `RowActions` and `rowActionsColumn`, `AccessDeniedState`,
     `ViewOnlyBadge`, `OverflowTabs`.
+  - `FormPage` takes the same `access` (`full`, `read-only`, `denied`), or `editRequires`, as
+    `DetailPage`. Read-only shows "View only", drops the primary action and renders the form as a
+    `StaffReadOnly` view. Inside any read-only view a `StaffButton` marked `edits` (Save, Upload,
+    Remove) is left out, so view-only staff see values, not greyed controls (PRM-3).
+  - `NeedsWiderScreen` wraps a desktop-only tool: below 1024px it shows a `Notice` ("Live
+    clerking needs a screen at least 1024px wide.") and an optional `narrow` view instead (MOB-2).
   - Cells, so a value never looks two ways: `PrimaryCell` (the row's link, optional muted second
     line), `CellLink`, `StaffDate` (London date, exact time with BST/GMT on hover), `StaffMoney`
     in `numeric` columns, and one muted dash (`EmptyValue`) for anything empty, added by the
