@@ -83,3 +83,32 @@ Head after fixes: `375ac373` on `feat/ui-global-error-page` (on top of `5e86d4c0
 - `packages/ui`: `tsc --noEmit` passes, `build` passes, `vitest run --maxWorkers=2` gives 92 files and 847 tests passed (one new test).
 - PASS: `lint:client-boundary`, `lint:ui-guardrails`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-hop-links`, `lint:lib-admin-boundaries`, `lint:staff-legacy-shell`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:z-schema-transform`, `lint:test-mocks`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:seller-commission`, `lint:admin-capability-drift`, `ci:shop-architecture`, `ci:identity-boundary`, `ci:identity-extractability`, and `biome check` (no errors).
 - Captures: Bid, Shop, lax.art and Account in light and dark at 375px and 1280px. They look the same as before the fix at rest. There's no horizontal overflow at 375px. The plain LAX mark is unchanged.
+
+## Final recheck
+
+Verdict: SHIP
+
+Head rechecked: `375ac373` on `feat/ui-global-error-page`, unchanged. I made no changes to the PR branch and posted nothing on the PR.
+
+- **Finding 1 is fixed: `lint:client-boundary` passes.** It reports `check-client-boundary: ok (3 entries, 12202 modules)`, and its own 4 self-tests pass. `GLOBAL_ERROR_PAGE_COLORS` comes from the plain `global-error-page-colors.ts`.
+- **Finding 2 is fixed: hover, pressed and focus-visible all work in Chromium.**
+  - I checked them on the built `dist` (`renderToStaticMarkup` of `@auction/ui/lax/global-error-page`), driven by Playwright with real hover, mouse-down and Tab. All four products (Bid, Shop, lax.art, Account) give identical results in each scheme.
+  - Both actions have an empty inline `background`.
+
+  | | Light | Dark |
+  |---|---|---|
+  | Primary at rest | `rgb(24, 26, 26)` | `rgb(237, 237, 235)` |
+  | Primary on hover | `rgb(50, 53, 53)` | `rgb(255, 255, 255)` |
+  | Primary pressed | `rgb(0, 0, 0)` | `rgb(214, 214, 212)` |
+  | Secondary at rest | transparent, edge `rgb(138, 141, 141)` | transparent, edge `rgb(110, 114, 114)` |
+  | Secondary on hover | `rgba(16, 18, 18, 0.043)` | `rgba(255, 255, 255, 0.055)` |
+  | Focus ring | `solid 2px rgb(24, 26, 26)`, offset 2px | `solid 2px rgb(237, 237, 235)`, offset 2px |
+
+  - Focus-visible: Tab goes to "Try again" first, then the home link, and each gets the ring with `:focus-visible` true. A mouse click on "Try again" shows no ring (`:focus-visible` false).
+  - There's no horizontal overflow at 375px.
+  - Screenshots (`review-shots/final-ge-{light,dark}-375-*.png`, Bid, 375px, DPR 2): `rest`, `primary-hover`, `primary-pressed`, `secondary-hover`, `focus-visible-primary` and `focus-visible-secondary`.
+- **Finding 5 is fixed: the font doc comment is there.** `htmlClassName`'s doc comment (`global-error-page.tsx:29-39`) says the classes alone don't load the fonts. It also says that `app/global-error.tsx` must import the app's `next/font` objects and pass their `.variable` classes, or the page ships in the fallback stack.
+- **CI is green on `375ac373`.** All 38 check runs completed. `static-checks`, `ci-result`, `build`, `test`, `build-packages`, `ui-chromium`, `browser-gates`, `art-browser-gates`, `account-browser-gates`, all 8 `web vitest` shards and the docker images passed. `shop-v1-phase-smoke` was skipped by path filter.
+- **Local runs on the head:** `@auction/ui` vitest (`--maxWorkers=2`) gives 92 files and 847 tests passed. `tsc --noEmit` and `build` pass.
+- **It still merges cleanly.** A no-commit merge onto today's `main` (`5e92f591`, which now includes #1621, #1622 and #1624) has no conflicts. `packages/ui/package.json` auto-merges.
+- **One follow-up remains, and it doesn't block shipping.** Finding 6 (nit): #1622 is now on `main`, so `lang="en-GB"` and the tab title can switch to `LAX_LANG` and `productPageTitle`. Do this in a small follow-up or at the 4.1 adoption PRs.
