@@ -79,6 +79,18 @@ describe("Account's shared palette (TCM-4, TCM-5)", () => {
     // Light: the danger colour. Dark: the danger text tone, which reads on the dark error container.
     assert.deepEqual(declared("--color-error"), ["var(--lax-danger)", "var(--lax-danger-fg)"]);
   });
+
+  it("keeps the lockup on the brand's light cream in dark, whatever the text ink", () => {
+    const css = readFileSync(join(accountSrc, "app/globals.css"), "utf8");
+    const logoInk = [...css.matchAll(/^\s*--color-logo-ink:\s*([^;]+);/gm)].map((m) => m[1].trim());
+    assert.deepEqual(logoInk, ["var(--color-on-surface)", "var(--brand-light-cream)"]);
+    for (const file of walk(accountSrc)) {
+      if (/\.test\.tsx?$/.test(file)) continue;
+      for (const tag of readFileSync(file, "utf8").match(/<LaxLockup\b[^>]*>/g) ?? []) {
+        assert.match(tag, /text-logo-ink/, `${rel(file)}: ${tag} must take the logo ink`);
+      }
+    }
+  });
 });
 
 describe("Account accent exclusivity", () => {

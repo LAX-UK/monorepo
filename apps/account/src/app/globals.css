@@ -27,6 +27,9 @@
      as every LAX product. The tokens are light-dark() pairs and follow the scheme set on <html>. */
   --color-on-surface: var(--lax-fg);
   --color-on-surface-variant: var(--lax-muted);
+  /* The LAX lockup's ink. It follows the text in light; in dark it keeps the brand's light cream
+     (as .lax-logo does in Bid, Shop and lax.art), so a change to the text ink never recolours it. */
+  --color-logo-ink: var(--color-on-surface);
   --color-popover: var(--color-surface);
   --color-popover-foreground: var(--color-on-surface);
   --color-primary: var(--brand-obsidian);
@@ -95,6 +98,7 @@ html.dark {
   --color-footer-bg: #0d0f0f;
   --color-background: #121414;
   --color-surface: #1a1c1c;
+  --color-logo-ink: var(--brand-light-cream);
   --color-primary: var(--brand-paper);
   --color-on-primary: var(--brand-obsidian);
   --color-primary-container: #383a39;

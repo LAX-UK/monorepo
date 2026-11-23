@@ -35,7 +35,7 @@ export function SignInSplit({
       <div className="flex min-w-0 flex-1 flex-col lg:max-w-[50%]">
         <header className="flex items-center justify-between px-4 pt-6 md:px-10 lg:px-16 lg:pt-10">
           <a href="/" className="flex min-h-11 items-center rounded-sm">
-            <LaxLockup kind="account" className="block h-9 w-auto sm:h-10" />
+            <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto sm:h-10" />
           </a>
           <AccountThemeToggle />
         </header>
