@@ -42,6 +42,7 @@ export function ProgressBar({
       valueText={`${safeValue} of ${safeMax}`}
       className={cn("bg-staff-sunken", className)}
       fillClassName={FILL_BY_TONE[tone]}
+      tone={tone}
     />
   );
 }

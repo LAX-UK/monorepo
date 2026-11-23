@@ -18,6 +18,8 @@ export type ProgressBarProps = {
   className?: string;
   /** The fill's colour (and radius, when the track is not a pill). Ink by default. */
   fillClassName?: string;
+  /** The caller's name for the fill's colour ("neutral", "danger"), set as `data-tone` on the fill. */
+  tone?: string;
 };
 
 /**
@@ -36,6 +38,7 @@ export function ProgressBar({
   valueText,
   className,
   fillClassName,
+  tone,
 }: ProgressBarProps) {
   const filled = Math.max(0, Math.min(100, percent));
   const named = label !== undefined;
@@ -53,6 +56,7 @@ export function ProgressBar({
     >
       <div
         data-progress-fill=""
+        data-tone={tone}
         className={cn(
           "h-full w-full rounded-full bg-lax-ink",
           "transition-transform duration-[var(--lax-motion-enter)] ease-[var(--lax-ease-out)] motion-reduce:transition-none",

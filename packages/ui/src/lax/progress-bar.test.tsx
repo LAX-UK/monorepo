@@ -60,10 +60,16 @@ describe("ProgressBar", () => {
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("takes the caller's track and fill colours", () => {
+  it("takes the caller's track and fill colours, and names the tone on the fill", () => {
     const { container } = render(
-      <ProgressBar percent={50} className="h-1 bg-staff-sunken" fillClassName="bg-staff-fg" />,
+      <ProgressBar
+        percent={50}
+        className="h-1 bg-staff-sunken"
+        fillClassName="bg-staff-fg"
+        tone="danger"
+      />,
     );
+    expect(fill(container)).toHaveAttribute("data-tone", "danger");
     const track = container.firstElementChild as HTMLElement;
     expect(track.className).toContain("h-1");
     expect(track.className).not.toContain("h-1.5");

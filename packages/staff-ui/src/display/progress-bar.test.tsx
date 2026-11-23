@@ -26,6 +26,7 @@ describe("ProgressBar", () => {
   it("is neutral by default and takes the warning or danger fill when asked", () => {
     const { rerender } = render(<ProgressBar value={1} max={4} label="Time used" />);
     const fill = () => screen.getByRole("progressbar").firstElementChild;
+    expect(fill()).toHaveAttribute("data-tone", "neutral");
     expect(fill()).toHaveClass("bg-staff-ink");
     rerender(<ProgressBar value={1} max={4} label="Time used" tone="warning" />);
     expect(fill()).toHaveClass("bg-staff-warning-dot");
