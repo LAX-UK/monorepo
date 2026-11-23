@@ -206,7 +206,6 @@ describe("Shop commerce architecture SSOT", () => {
     const chromeModulePaths = [
       "apps/shop/src/components/header/shop-header.client.tsx",
       "apps/shop/src/components/header/shop-header-account-utility.tsx",
-      "apps/shop/src/components/header/shop-theme-toggle.tsx",
       "apps/shop/src/components/header/shop-mega-menu.client.tsx",
       "apps/shop/src/components/footer/shop-footer.tsx",
     ];

@@ -70,6 +70,7 @@ export const HOLD_REASONS = [
   // Products.
   "stock_code_part_locked",
   "stock_code_typed",
+  "identity_code_conflict",
   "collection_code_missing",
   "item_type_locked",
   "restricted_material",
@@ -660,6 +661,19 @@ function stockCodePartHolds(record: ProductRecord, state: ProductLaxState): Cata
   const applied = state.applied;
   if (!applied || applied.stockCode === null) return [];
   const holds: CatalogueHold[] = [];
+  // The stock code is the record's identity once issued: Zoho never changes it (design 3.1).
+  const typed = trimmed(record.referenceStockCode);
+  if (typed !== null && typed !== applied.stockCode) {
+    holds.push(
+      hold(
+        "Reference_Stock_Code",
+        "identity_code_conflict",
+        typed,
+        applied.stockCode,
+        `The stock code ${applied.stockCode} is issued by LAX and cannot change in Zoho. LAX keeps ${applied.stockCode}. Change it back.`,
+      ),
+    );
+  }
   const locked = (field: string, zohoValue: string | null, laxValue: string | null) =>
     hold(
       field,

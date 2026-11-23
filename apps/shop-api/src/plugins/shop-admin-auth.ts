@@ -190,6 +190,11 @@ export function requireRecentAuthentication(
       maxAgeSeconds: maxAuthAgeSeconds,
     })
   ) {
+    // Who was refused and where, for the record; the sign-in time and the token stay out of it.
+    request.log?.warn(
+      { subject: ctx.subject, route: request.routeOptions?.url ?? null },
+      "shop_admin_step_up_refused",
+    );
     throw new ShopApiError(
       SHOP_API_ERROR_CODES.STEP_UP_REQUIRED,
       "Recent authentication is required for this action",

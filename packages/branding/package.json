@@ -9,9 +9,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./og-fonts": {
+      "types": "./dist/og-fonts.d.ts",
+      "default": "./dist/og-fonts.js"
+    },
     "./brand-primitives.css": "./public/brand-primitives.css",
     "./lax-system.css": "./public/lax-system.css",
     "./favicons/*": "./public/favicons/*",
+    "./og-fonts/*": "./og-fonts/*",
     "./images/*": "./public/images/*",
     "./lax-logo.svg": "./public/lax-logo.svg",
     "./lockups/*": "./public/lockups/*"

@@ -1,11 +1,7 @@
 "use client";
 
 import { ShopCommerceButton, ShopCommerceOutlineLink } from "@/components/shop-commerce-button";
-import {
-  SHOP_THEME_MEDIA_QUERY,
-  readShopThemeFromDocument,
-  shopThemeIsDark,
-} from "@/lib/theme/shop-theme";
+import { laxThemeIsDarkInBrowser } from "@auction/marketing-ui/theme/lax-theme";
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useLayoutEffect } from "react";
 import { montserrat, outfit } from "./fonts";
@@ -26,11 +22,7 @@ export default function ShopGlobalError({
   }, [error]);
   // The root layout, which reads the theme cookie, did not run: apply the visitor's theme here.
   useLayoutEffect(() => {
-    const prefersDark = window.matchMedia(SHOP_THEME_MEDIA_QUERY).matches;
-    document.documentElement.classList.toggle(
-      "dark",
-      shopThemeIsDark(readShopThemeFromDocument(), prefersDark),
-    );
+    document.documentElement.classList.toggle("dark", laxThemeIsDarkInBrowser());
   }, []);
   return (
     <html lang="en" className={`${montserrat.variable} ${outfit.variable}`}>

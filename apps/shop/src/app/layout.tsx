@@ -1,5 +1,4 @@
 import { ShopSmoothScroll } from "@/components/layout/shop-smooth-scroll.client";
-import { ShopThemeInit } from "@/components/layout/shop-theme-init";
 import { ShopFooter } from "@/components/shop-footer";
 import { ShopHeader } from "@/components/shop-header";
 import { ShopTransientNotices } from "@/components/shop-transient-notices.client";
@@ -18,10 +17,11 @@ import { NOINDEX_ROBOTS } from "@/lib/seo/shop-indexing";
 import { toShopFooterAccountState } from "@/lib/shop-footer-account-state";
 import { shopIdentityUrl } from "@/lib/shop-identity.server";
 import { loadShopViewerState } from "@/lib/shop-viewer-state.server";
-import { SHOP_THEME_COOKIE, parseShopTheme } from "@/lib/theme/shop-theme";
 import { laxFaviconMetadataIcons } from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
+import { LAX_THEME_COOKIE, parseLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
+import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -74,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     viewer.kind === "authenticated",
   );
   const linkablePolicies = loadLinkableShopPolicies();
-  const themePreference = parseShopTheme(cookieStore.get(SHOP_THEME_COOKIE)?.value);
+  const themePreference = parseLaxTheme(cookieStore.get(LAX_THEME_COOKIE)?.value);
   return (
     <html
       lang="en"
@@ -82,7 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
-        <ShopThemeInit />
+        <MarketingThemeScript />
       </head>
       <body>
         <CatalogueImageProvider viewer="shop" origins={loadShopCatalogueImageOrigins()}>

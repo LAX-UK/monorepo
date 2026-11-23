@@ -31,6 +31,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV SENTRY_RELEASE=${IMAGE_SHA}
 COPY --from=builder --chown=node:node /app/apps/account/.next/standalone ./
 COPY --from=builder --chown=node:node /app/apps/account/.next/static ./apps/account/.next/static
+# Standalone output leaves public/ out; without it /favicons/* falls through to app routes.
+COPY --from=builder --chown=node:node /app/apps/account/public ./apps/account/public
 USER node
 EXPOSE 3040
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \

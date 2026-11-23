@@ -1,7 +1,6 @@
 import { ArtAnalyticsConsent } from "@/components/analytics/art-analytics-consent.client";
 import { ArtFooter } from "@/components/layout/art-footer";
 import { ArtSmoothScroll } from "@/components/layout/art-smooth-scroll.client";
-import { ArtThemeInit } from "@/components/layout/art-theme-init";
 import {
   ArtViewerBottomBar,
   ArtViewerHeader,
@@ -17,6 +16,7 @@ import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server
 import { laxFaviconMetadataIcons } from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
 import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
+import { MarketingThemeScript } from "@auction/marketing-ui/theme/marketing-theme-script";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,7 +48,7 @@ export function generateMetadata(): Metadata {
 /**
  * Reads nothing about the visitor (no cookies, headers or session), so a page that reads nothing
  * either can be prerendered and its HTML shared (the home page). The theme is set before first
- * paint by ArtThemeInit; the account chrome is read by the browser (ArtViewerChromeProvider).
+ * paint by MarketingThemeScript; the account chrome is read by the browser (ArtViewerChromeProvider).
  */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const chrome = await composeArtChrome();
@@ -61,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
-        <ArtThemeInit />
+        <MarketingThemeScript />
         <ArtJsonLd data={artSiteJsonLd(loadArtStorefrontBaseUrl())} />
       </head>
       <body className="bg-page-bg text-on-surface">

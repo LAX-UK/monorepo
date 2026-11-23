@@ -1007,9 +1007,9 @@ PR that closes it is opened. If the check shows the row is not real, it is close
 
 As in the audits, this plan does not cover the items already known:
 
-- LAX Admin favicons redirect to sign-in when signed out.
-- LAX Account has no `public/favicons`.
 - The staff top bar has no LAX mark.
-- `/favicon.ico` returns 404 on every host.
+
+Fixed outside this plan (see `docs/ui/favicons.md`): LAX Admin favicons redirecting to sign-in,
+LAX Account having no `public/favicons`, and `/favicon.ico` returning 404 on every host.
 
 No row in this plan changes the lax.art logo or the Lenis configuration.

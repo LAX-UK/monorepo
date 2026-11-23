@@ -1,11 +1,12 @@
 import { LegalEntityDetailShell } from "@/components/admin/legal-entities/legal-entity-detail-shell";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { loadAdminLegalEntityDetail } from "@/lib/admin/load-admin-legal-entity-detail";
 import {
   LEGAL_ENTITIES_LIST_PATH,
   legalEntityHref,
 } from "@/lib/admin/people/legal-entities-staff-list.vm";
 import { loadLegalEntitiesListIds } from "@/lib/admin/people/load-legal-entities-list-page";
+import { loadListRecordPager } from "@auction/staff-ui";
 import type { ReactNode } from "react";
 
 type Props = {
