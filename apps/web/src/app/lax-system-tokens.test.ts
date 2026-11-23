@@ -71,6 +71,28 @@ describe("Bid reads the LAX system layer", () => {
   });
 });
 
+describe("Bid's public pages read the shared palette (TCM-4, TCM-5)", () => {
+  const root = globals.slice(0, globals.indexOf("[data-workspace-shell] {"));
+
+  it.each([
+    ["--color-on-surface", "var(--lax-fg)"],
+    ["--color-on-surface-variant", "var(--lax-muted)"],
+    ["--color-success", "var(--lax-success-fg)"],
+    ["--color-error", "var(--lax-danger)"],
+  ] as const)("%s is %s, and dark mode keeps the alias", (token, value) => {
+    expect(declarations(root, token)).toEqual([value]);
+    // Error alone has a dark value of its own: the danger text tone, readable on the dark container.
+    expect(declarations(dark, token)).toEqual(
+      token === "--color-error" ? ["var(--lax-danger-fg)"] : [],
+    );
+  });
+
+  it("keeps the lockup on the brand's light cream in dark, whatever the text ink", () => {
+    expect(declarations(root, "--color-logo-ink")).toEqual(["var(--color-on-surface)"]);
+    expect(declarations(dark, "--color-logo-ink")).toEqual(["var(--color-brand-light-cream)"]);
+  });
+});
+
 describe("the organisation workspace reads the LAX surfaces", () => {
   const start = globals.indexOf("[data-workspace-shell] {");
   const block = globals.slice(start, globals.indexOf("}", start));

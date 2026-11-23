@@ -23,13 +23,11 @@ html.dark {
   --color-scrim-hero-soft: rgba(0, 0, 0, 0.5);
   --color-scrim-auth: rgba(255, 255, 255, 0.06);
   --color-hero-foreground: #fafafa;
-  --color-success: #56d364;
   --color-on-success: #0d1117;
 
-  --color-on-surface: var(--color-brand-light-cream);
+  --color-logo-ink: var(--color-brand-light-cream);
   --color-surface-container-high: #383a39;
   --color-surface-container-low: #2d2f2e;
-  --color-on-surface-variant: #c9c5bc;
   --color-on-primary-fixed-variant: var(--color-accent-gold);
   --color-primary: var(--brand-paper);
   --color-outline: var(--color-brand-light-gray);
@@ -37,9 +35,10 @@ html.dark {
   --color-surface-dim: #141616;
   --color-secondary: color-mix(in srgb, var(--color-brand-midnight) 45%, white);
   --color-on-error: #690005;
-  --color-on-background: var(--color-brand-light-cream);
   --color-tertiary: #b0b1b1;
-  --color-error: #ffb4ab;
+  /* Error text uses the LAX danger text tone, which also reads on the dark error container and
+     under the dark on-error label. */
+  --color-error: var(--lax-danger-fg);
   --color-surface-tint: color-mix(in srgb, var(--color-brand-midnight) 75%, white);
   --color-surface-container: #333534;
   --color-on-tertiary-container: #e2e3e3;

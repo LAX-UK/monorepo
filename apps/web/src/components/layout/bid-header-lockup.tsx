@@ -17,7 +17,7 @@ export function BidHeaderLockup({ onNavigate }: { onNavigate?: () => void }) {
       aria-label="LAX Bid home"
       data-testid="bid-header-lockup"
       className={cn(
-        "site-header-logo flex shrink-0 items-center rounded-sm text-on-surface group-data-[header-tone=on-dark]/header:text-hero-foreground group-data-[header-tone=on-dark]/header:[--color-product-accent:currentColor]",
+        "site-header-logo flex shrink-0 items-center rounded-sm text-logo-ink group-data-[header-tone=on-dark]/header:text-hero-foreground group-data-[header-tone=on-dark]/header:[--color-product-accent:currentColor]",
         FOCUS_RING,
       )}
       {...(onNavigate ? { onClick: onNavigate } : {})}
