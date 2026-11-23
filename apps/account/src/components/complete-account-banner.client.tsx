@@ -34,7 +34,7 @@ export function CompleteAccountBanner({ gapsKey, href }: { gapsKey: string; href
         type="button"
         variant="ghost"
         size="icon"
-        aria-label="Dismiss"
+        aria-label="Close"
         className="absolute top-1 right-1"
         onClick={() => {
           dismissCompleteAccountPrompt(browserLocalStorage(), gapsKey);

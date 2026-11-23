@@ -308,7 +308,7 @@ describe("hosted Confirm it's you page (LAX Account asked for a fresh sign-in)",
     expect(html).toContain("<h1>Confirm it&#39;s you</h1>");
     expect(html).toContain("Before you sign out another device, we need you to sign in again.");
     expect(html).not.toContain("Use your passkey");
-    expect(html).not.toContain("Sign up");
+    expect(html).not.toContain("Create account");
     expect(readConfirmMethods).toHaveBeenCalledWith("u1");
   });
 
@@ -323,7 +323,7 @@ describe("hosted Confirm it's you page (LAX Account asked for a fresh sign-in)",
     expect(html).toContain('id="login-root"');
     expect(html).toContain("<h1>Confirm it&#39;s you</h1>");
     expect(html).toContain("Before you sign out another device, we need you to sign in again.");
-    expect(html).not.toContain("Sign up");
+    expect(html).not.toContain("Create account");
     expect(html).not.toContain("Sign in to LAX Account</h1>");
   });
 });

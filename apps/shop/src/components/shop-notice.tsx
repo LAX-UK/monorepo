@@ -19,7 +19,7 @@ export function ShopNotice({
   children,
   className,
   onDismiss,
-  dismissLabel = "Dismiss",
+  dismissLabel = "Close",
 }: ShopNoticeProps) {
   const role = tone === "error" ? "alert" : "status";
 

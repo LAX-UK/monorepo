@@ -76,7 +76,7 @@ test.describe("contextual marketing prompts guest signup @journey", () => {
     await navigateToArtists(page);
     const dialog = page.getByRole("dialog", { name: "Discover art worth collecting" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    await expect(dialog.getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
       /\/register\?next=/,
     );

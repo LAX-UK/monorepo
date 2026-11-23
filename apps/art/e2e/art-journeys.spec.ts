@@ -146,7 +146,7 @@ test.describe("lax.art journeys", () => {
     await sheet.getByRole("button", { name: "Send enquiry" }).click();
     await expect(sheet.getByText("Enquiry sent")).toBeVisible({ timeout: 30_000 });
     await expect(sheet.getByRole("heading", { name: "What happens next" })).toBeVisible();
-    await expect(sheet.getByRole("link", { name: "Create an account" })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "Create account" })).toBeVisible();
   });
 
   test("a guest can send a general enquiry from the contact page", async ({ page }) => {
