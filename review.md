@@ -278,3 +278,41 @@ overlay and no ink bar. That was already so before this PR, which does not touch
 | Biome, whole repo | 17969 files, no fixes. Only the 3 warnings already on `main` |
 | `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks`, `lint:lib-admin-boundaries`, `lint:layers`, `lint:client-copy` | all exit 0 |
 | CI on `4f25e496` | green: `ci-result`, `test`, `build`, `static-checks`, `browser-gates`, `ui-chromium`, and all web, api and shop-api vitest shards pass |
+
+## Conflict resolution
+
+After #1614 merged (`94d7865b`, "Bid's accent in the phone drawer and every portalled layer, navy on dark, ink
+dropzone"), the PR branch conflicted with `main`. I merged `origin/main` into `fix/staff-ui-list-kit-parts` with a
+merge commit, `4b8ef171` (no rebase, no force push). Three files conflicted, all in `packages/staff-ui/src/shell/`.
+Both sides are kept in each.
+
+- **`command-palette.tsx`.** Both sides added a line at the top of `CommandPalette`: the PR's
+  `const copy = commandSearchCopy(Boolean(search))` and #1614's `const staffLayer = useStaffLayer()`. Both are kept.
+  `commandSearchCopy` and the palette's honest label, placeholder and description merged cleanly.
+- **`staff-shell.tsx`.** #1614 restructured the shell: it wraps everything in `StaffProductProvider`, moves the drawer
+  and palette, re-indents the whole body and drops `STAFF_LAYER`. I took #1614's version and reapplied the PR's four
+  changes on top: the `commandSearchCopy` import, `const searchCopy = commandSearchCopy(Boolean(search))`, the Label in
+  Name comment, and the top-bar button's `aria-label={searchCopy.label}` with visible text `{searchCopy.placeholder}`
+  in place of "Search or jump to…". `git diff origin/main` on the file now shows exactly the PR's original change.
+- **`staff-shell.test.tsx`.** Both sides added a third positional parameter to `renderShell`: the PR's `search` and
+  #1614's `current` product. It now takes an options object, `{ search, current = product }`. The PR's ⌘K test calls
+  `renderShell(path, nav, { search: async () => [] })`, and #1614's Bid drawer test calls
+  `renderShell(path, nav, { current: bid })`. All the tests from both sides are kept.
+
+`theme.css` was touched by both sides and merged cleanly: `staff-sticky-cell` sits beside #1614's accent changes.
+Nothing on the branch still used `STAFF_LAYER`.
+
+### Checks (merge commit `4b8ef171`, after building the workspace packages)
+
+| Check | Result |
+| --- | --- |
+| staff-ui `vitest run --maxWorkers=2` | 96 files, 810 tests passed |
+| LAX Admin `vitest run --maxWorkers=2` | 183 files, 2007 tests passed |
+| Bid `vitest run --maxWorkers=2` (whole app) | 1580 of 1581 files, 10562 tests passed, 10 skipped, 1 failed: `schedule-times-section.test.tsx` "explains an empty search" timed out at 5s under load. It does not touch the shell. Rerun on its own, it passes (11/11). |
+| `turbo run typecheck` for staff-ui, Bid and LAX Admin | pass, 38/38 |
+| `turbo run build` for staff-ui, LAX Admin and Bid | pass: staff-ui 4/4, LAX Admin 15/15, Bid 35/35 |
+| Biome on the files the merge changes against `main`, and on `packages/staff-ui` | No fixes. Only the 3 warnings already on `main` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks`, `lint:lib-admin-boundaries`, `lint:layers`, `lint:client-copy` | all exit 0 |
+
+**Verdict: SHIP still holds.** The merge keeps both #1614's product accent on portalled layers and the PR's honest ⌘K
+copy, sticky-cell ring and bar, and kit pager. Nothing needed fixing beyond the conflict resolution itself.
