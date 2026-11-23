@@ -85,3 +85,100 @@ Commits on `feat/open-edition-collector-share`: `804df1b5` (fixes), `fb903dc9` (
 | `db:verify-migration-pair 0409_open_edition_collector_share` | pass |
 | worker `vitest --maxWorkers=2` | 2991 pass, 10 skipped; 1 file fails: `crm-deal-naming-reader.integration.test.ts`, the same failure the review found on `main` (unchanged file) |
 | Playwright on a temporary, uncommitted preview page (`next dev`), light, dark, 375px | Stock card shows "Held for the collector"; Add prints with a wrong split and no storage shows the summary and both inline errors; no horizontal overflow, no page errors. Screenshots not committed. |
+
+## Changes for revised design
+
+Commit `08779b12` on `feat/open-edition-collector-share` (after merging `origin/main` `48eee113` in `fd990bad`; `0409` is still the next free migration, so it is edited in place rather than followed by a new one). This brings the PR in line with the revised design in #1574 (`docs/design/zoho-catalogue-master.md` §1.3, §1.4) and the owner decisions of 2026-11-22.
+
+### What changed
+
+1. **Cumulative apportionment, not per batch.** `divideOpenBatch` (largest remainder per batch) is replaced by `apportionOpenPrints(ratio, given, quantity)` in `packages/shop-domain/src/edition-run.ts`.
+   - Each print, one at a time, goes to the holder with the largest shortfall, `part × n − sum × given`, compared exactly as integers. Ties go collector → artist → LAX. A holder with part 0 never gets a print. Nothing is ever taken back.
+   - `openPeriodTotals(batches)` reads the running totals back from the stored batches. The collector's total counts the prints LAX holds for them.
+   - A batch is now only "how many". `POST …/stock-batches` takes `{ quantity, custody, storageLocation? }`. The split the previous LAX Admin sent is still accepted during the deploy, but only its total is used, so no batch can step off the ratio. Sending both is refused.
+   - **Ratio periods.** `shop_artwork.open_ratio_period` is incremented by `saveRun` when an open run's ratio changes. Each batch records its `ratio_period`. New prints are apportioned against the current period only. Saving the same ratio again starts nothing.
+2. **Default 10 / 10 / 4, editable per run.** Unchanged. The run form's description now explains the running totals.
+3. **Held for the collector, then transferred when the original sells.** `apps/shop-api/src/infrastructure/edition-runs/collector-transfer.ts` is called from `assignOriginalSaleInTransaction`, inside the sale's transaction. The decision is `planCollectorTransfer` in the shop domain.
+   - Held prints are locked `FOR UPDATE`, so a checkout cannot take one halfway through.
+   - Held prints **not yet sold** become the collector's: `allocation = original_buyer_entitlement`, owner = buyer, `not_authorised`.
+   - Held prints **already sold, or committed to an order** (`reserved` / `held`) stay LAX's.
+   - Either way the mark is cleared and `shop_edition.collector_hold_ended_at` is set. The check is `held ⇒ lax and not ended; ended ⇒ lax or collector`.
+   - Each run gets one `shop_admin_audit` row (`transfer_held_prints_to_collector`, with the stock refs transferred and kept) and `shop.editions.allocated`.
+   - Idempotent: only prints still marked held are read. A replayed sale or a second call changes nothing (integration test).
+   - LAX Admin's stock card shows "Held for the collector" while the original is unsold and "Transferred" ("To the collector when the original sold") after.
+4. **Zoho.**
+   - `Print_Products` gets `Open_Ratio_Collector` / `Open_Ratio_Artist` / `Open_Ratio_LAX` from the run's ratio. For a run saved by the previous release, these come from its percent, with collector 0.
+   - The `*_Allocation` fields stay numbered-only. For open runs they are no longer written: null is left out of the upsert, never blanked. The catalogue migration (#1574 §4.2) clears the old values.
+   - `Edition_Ledgers.Held_For_Collector` is a separate count: prints held and not sold. It is 0 once the original sells. The order mirror also refreshes it when LAX sells a held print, because a sale does not re-run the group mirror.
+   - The new fields are read and written only with `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS=on` (default `off`). Until the Zoho admin creates them, COQL would otherwise fail with the invalid-field error and stop the live mirror. The flag is documented in `docs/integrations/zoho.md`.
+5. **One physical spec per run.** Unchanged and stated in the design doc. Size and paper live on `shop_artwork`, and a batch carries neither.
+6. **Existing runs keep collector 0, with no silent change.**
+   - The 0409 backfill is unchanged (`0 / pct / 100 − pct`), and no print is moved.
+   - Existing batches are period 0, so their history counts toward the running totals. A run whose old per-batch rounding left one holder ahead now gives the next prints to the other holders until the totals match the ratio again. Add prints shows this before staff confirm. This is a deliberate reading of "running total per holder for the run". The alternative, starting existing runs in a fresh period, would keep the old imbalance forever. It is a one-line change in the migration if the owner prefers it.
+7. **Migration and grants rules.**
+   - 0409 adds `open_ratio_period`, `ratio_period` (integer, default 0, metadata-only) and `collector_hold_ended_at`. The extended `shop_edition_held_for_buyer_ck` is added `NOT VALID`. The rollback drops all three.
+   - The journal entry (`idx 401`, `when 1813579200000`) is unchanged.
+   - The worker's column-level SELECT grants gain `shop_artwork.open_ratio_*` and `open_default_artist_pct` (print group reader), and `shop_edition.held_for_buyer` and `listing_status` (print group and order fulfilment readers), in `migrate-roles.ts`. `migrate-roles.test.ts` and the worker role contract cover them.
+   - `db:verify-migration-pair 0409_open_edition_collector_share` passes.
+
+### Note on #1574's example
+
+§1.3 lists the 10 / 10 / 4 sequence as `C A L C A C A C A C A L …`, but its own rule gives print 10 to LAX. At n = 10 with totals 4 / 4 / 1, the shortfalls are 4 / 4 / 16, which gives `C A L C A C A C A L C A …`. The running totals it lists (1/0/0, 1/1/0, 1/1/1, 2/2/1, **4/4/2**, 10/10/4) match the rule and contradict the letters it prints, so the tests assert the rule and the totals. #1574's letter string should be corrected.
+
+### Tests added
+
+- **Pure domain** (`edition-run.test.ts`, 104 tests pass):
+  - the bound (less than 1 print) on every running total, over 728 ratios × 1,000 prints;
+  - the largest gap at 10 / 10 / 4 is exactly two thirds of a print;
+  - ties (C A L; A L; C L);
+  - small batches 1, 2 and 3, alone and repeated, and 10 × 1 = 1 × 10;
+  - any batch split gives the same sequence;
+  - a part-0 holder never gets a print, and history is never taken back;
+  - a new period;
+  - a migrated run keeps collector 0;
+  - `openPeriodTotals` round-trips;
+  - transfer on sale (unsold → collector, sold / reserved / held → LAX, prints that were never held are untouched);
+  - idempotency of the plan;
+  - hold states.
+- **Service** (in-memory): cumulative batches 1, 1, 1, 2, 3, 2 add up to one batch of 10; a ratio change starts period 1 and moves nothing; a legacy run keeps collector 0; the audit records the period and ratio.
+- **Postgres**:
+  - the transfer on a real original sale: OE-0001 sold and OE-0002 reserved stay LAX's, OE-0003 and OE-0004 go to the collector, the other prints are untouched, one audit row, the mirror event;
+  - a second call and a replayed sale are no-ops;
+  - the next batch goes to the collector;
+  - the ratio period increments in Postgres;
+  - 0409 checks for the hold end and period defaults.
+- **Worker mirror**:
+  - `Open_Ratio_*` is written for open runs and not for numbered ones;
+  - `*_Allocation` is left out for open runs;
+  - a ratio change rewrites the ratio;
+  - `Held_For_Collector` is counted and drops to 0 after the sale;
+  - nothing new is read or written with the flag off;
+  - COQL columns follow the flag;
+  - the order mirror's `ledgerCounts`;
+  - the reader reads the ratio, the held-unsold count and the percent fallback as `worker_app`.
+- **Forms**:
+  - `stock-batch-form` (quantity only, apportionment text with period totals, batches of 1, migrated ratio, errors, body);
+  - the Add prints dialog (split shown and not typed, batch of 1 after 1 / 1 / 0 goes to LAX, the 2+ error summary, body `{ quantity }`, toast);
+  - the run form (first batch sends `quantity`);
+  - stock facts (held and transferred tiles).
+
+### Checks (PR head `08779b12`, throwaway Postgres 16 on 55432, `db:migrate` + `db:roles`)
+
+| Check | Result |
+| --- | --- |
+| `turbo build` shop-admin (`next build`), shop-api, worker | pass (37/37) |
+| `tsc --noEmit` shop-domain, shop-contracts, db, shop-api, shop-admin, worker; `biome check` on all changed packages | pass |
+| shop-domain / shop-contracts / artwork-register-contracts `vitest --maxWorkers=2` | 1396 / 131 / 340 pass |
+| shop-admin `vitest --maxWorkers=2` | 183 files, 2005 tests pass (+3 vm tests after) |
+| shop-api `vitest --maxWorkers=2` (full, DB integration) | 3779 of 3780 passed in the full run. The 1 failure was `edition-runs.integration.test.ts` "authorises unnumbered open edition prints", which relied on a hand-typed 4 / 0 split that the new rule no longer honours. I fixed it to use ratio 0 / 1 / 0. The re-run of both edition-run integration files passes 23/23, including the new transfer and period tests. |
+| worker `vitest --maxWorkers=2` | 3009 passed. My new reader integration test first failed on a fixture constraint (`run_role 'companion'` needs a main run). After the fix, `zoho/fulfilment` passes 12 files and 119 tests. `crm-deal-naming-reader.integration.test.ts` still fails (`shop_order_line_target_xor`), as on `main` and in both earlier rounds. |
+| db `vitest` `migration-0409*`, `migration-journal`, `migrate-roles`, worker / shop / api role contracts | 7 files, 190 pass |
+| db `vitest` (whole package, same shared DB after the app suites) | 1512 passed, 11 failed in 7 files: old migration rollback tests (0246, 0257, 0261, 0386, 0404, 0407) and the collection-reminder backfill. These fail because of rows other suites left in the shared database (for example "artwork_location_move holds moves"). On a fresh migrated database those 7 files pass (97/97). They are not caused by this PR. |
+| `db:verify-migration-pair 0409_open_edition_collector_share` | pass |
+| Playwright on a temporary, uncommitted preview page (`next dev`): stock card held and after sale, Add prints (default and a batch of 1 after 1 / 1 / 0), run form open edition; 1280 px and 375 px, light and dark (20 screenshots) | No horizontal overflow and no page errors. The dialog shows "10 prints: 4 buyer of the original (held by LAX until the original sells), 4 artist, 2 LAX…" and "1 print: 0 artist, 1 LAX". At 375 px "Transferred to the collector" was cut off in the two-column stat grid, so the tile is now "Transferred" with the hint "To the collector when the original sold". Screenshots not committed. |
+
+### Open for the owner
+
+- Whether existing open runs should count their history (as built) or start a fresh period at deploy (point 6).
+- Turning on `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS` after the #1574 §5 fields exist in the sandbox, then in production.
+- `Total_Edition_Quantity` is still written for open groups (the count of prints). #1574 says it should be blank for `Open`. This was not in this round's decisions, so it is left for the catalogue migration.
