@@ -78,3 +78,34 @@ These were rendered from a temporary harness that was not committed. It used the
 3. **The plan says "No visible change until used, apart from the capital".** The default list title also changes for every `ListPage` that passes `error` without a `title`, from "X did not load" to "X could not load". That change is intended (plan item 1 names it), but say so in the PR description so reviewers of Bid and LAX lists expect it.
 4. **`sentenceStart` only uppercases the first character.** That is enough for nav labels. A resource that starts with a deliberate lower case, such as "eBay listings", would read "EBay listings". No current caller does this, so a note in the JSDoc is enough.
 5. **Exported names.** `ROUTE_ERROR_COPY` is exported from the package root. Apps should never need it except in tests, which is fine. Consider leaving it out of the public API to keep the surface small.
+
+## Fixes after review
+
+Commit `c55e485d` on `fix/staff-ui-route-error-state`.
+
+### Blocking
+
+1. **`report` fired on every re-render with an inline callback.** Fixed in `packages/staff-ui/src/display/route-error-state.tsx`.
+   - The latest `report` is kept in a ref, updated in an effect.
+   - The report effect depends on `[error]` only.
+   - A second ref keeps the last error reported, so each error identity is reported once, even when React runs the effect twice in development.
+   - New test: "reports once when the caller passes a new inline function on every render". It passes a new arrow on each `rerender`. It expects one call for the first error after 2 re-renders, then one call for a new error, through the latest callback. The test fails against the old hook ("1 failed") and passes with the fix.
+
+### Non-blocking
+
+1. **A long development message could scroll the page sideways.** Fixed in `RouteErrorState` only. The description is wrapped in `<span className="[overflow-wrap:anywhere]">`, and the shared `ErrorState` frame is unchanged. A test checks the class on a 300-character token. I did not take a new 375 px capture.
+2. **The plan and STF-10 disagreed on button order.** Fixed. `docs/design/ux-audit-2026-11-18/phase-4-fix-plan.md` §1.3 now reads "Back to overview", then "Try again" as the primary action, last.
+3. **The PR description should mention the `ListPage` default title change.** Not done. This run does not edit PR text, so it is left for the author.
+4. **`sentenceStart` uppercases only the first character.** Fixed with a JSDoc note: it changes only the first character, so callers pass a name like "eBay listings" already as it should read.
+5. **`ROUTE_ERROR_COPY` was exported from the package root.** Fixed: the root now exports `RouteErrorState` only. The test imports the copy from the module file. A repo-wide search found no other users.
+
+### Checks (head `c55e485d`)
+
+| Check | Result |
+|---|---|
+| staff-ui `vitest run --maxWorkers=2` | Pass: 89 files, 736 tests |
+| staff-ui `tsc --noEmit` | Pass |
+| `turbo run build --filter=@auction/staff-ui...` | Pass (4 tasks) |
+| Biome on `packages/staff-ui` and `docs` | Pass. The same 3 warnings as before, in `changes-table.contrast.test.ts` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:deps`, `lint:web-barrel-imports` | Pass |
+| LAX Admin `tsc` | Not rerun. This worktree only built staff-ui and its dependencies, so the run failed on unbuilt workspace packages. Nothing outside staff-ui imported `ROUTE_ERROR_COPY`. |
