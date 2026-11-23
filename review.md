@@ -82,3 +82,30 @@ entries, unique idx), and the default grants.
   - **placeholder:** the hatched "Works at LAX Bid placeholder", unchanged.
   - No horizontal scroll in any case.
   - Not covered by the shots: the full home page with real data, and the Bid admin "Home page" settings page.
+
+## Fixes after review
+
+Pushed to `fix/home-results-selling-sold-sale` as `ab4948bf` (after merging `origin/main`). Owner rules unchanged:
+results, cover, hang and selling still lead with the newest sale that sold; fallback chain coming-up highlights → staff
+still → placeholder.
+
+1. **Fixed (blocking, CI `test`).** `packages/db/drizzle/0409_rollback.sql` now ends with
+   `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813579200000;` before `COMMIT;`, like every other
+   rollback. `migration-0409-bid-home-setting.test.ts` asserts it.
+2. **Fixed.** The selling band's coming-up source is now only a scheduled sale: the lead when it is `scheduled`, else
+   `comingUpSaleIds[0]` (`comingUpSellingSaleId`, `build-home-sections.ts`). A live sale's lots are never captioned
+   "Coming up at LAX Bid". With only a live sale and nothing sold, the band goes to staff's still, then the placeholder.
+   New builder test: "never shows a live sale's lots as coming up".
+3. to 6. Notes and nits left as they are (not blocking).
+
+Verification (local):
+
+- `@auction/db`: full suite against Postgres 16 after `db:migrate`, `db:roles` and `verify-migration-pairs`, as CI does:
+  250 files passed, 2 skipped; 1437 tests passed, 82 skipped. The nine migration integration tests (0391 to 0408) pass.
+- `apps/web`: vitest for `lib/home-sections`, `components/sections/home`, `lib/marketing-cover`, `lib/hang`: 36 files,
+  239 tests pass. `tsc --noEmit` passes for web and db. `pnpm lint` (web) and `lint:web-guardrails` pass. `turbo build`
+  for `@auction/web` passes (35/35).
+- Screenshots (Playwright, uncommitted harness route rendering `HomeSellingBand` from `homeSellingImages` and
+  `buildSelling`, on `next dev`), light and dark at 1280px and 375px, 12 shots: a scheduled sale gives `comingUp` with the
+  caption; a live-only page gives `placeholder` (no staff still) or `staff` (with one), with no "Coming up" caption. No
+  horizontal scroll in any case. Not committed.
