@@ -196,3 +196,189 @@ migration are in order, and lint, typecheck, tests and build all pass. The block
 incremental reader's paging and watermark boundary (finding 1), which I reproduced. This reader is
 what PR 3 will apply live, so it should be fixed, together with per-`Modified_Time` idempotency
 (finding 2), before merging. Findings 3 to 6 are small and can go in the same change.
+
+## Fixes after review
+
+Fixed on `feat/zoho-catalogue-print-sync-dry-run`:
+
+- `a5f35787` merges `origin/main` at `94d7865b`. The PR conflicted with main.
+- `f3b540b5` fixes the findings.
+
+All 13 findings are addressed (the brief named 1 to 12; 13 was cheap, so it is fixed too).
+
+### Merge with main and migration number
+
+Main now has its own `0410_open_edition_collector_share` (#1589), so this PR's migration is now
+**0411**:
+
+- `0411_zoho_catalogue_sync.sql` and `0411_rollback.sql`.
+- Journal idx 403, `when` 1813752000000, after main's idx 402.
+- The rollback deletes the history row by the new `when`. Before this fix it named the old one,
+  so it would have removed the wrong row.
+- The migration test reads that value from the journal now, so a renumber cannot get it wrong
+  again.
+
+The migration had not been released, so it was amended rather than followed by a second one. It
+adds `zoho_catalogue_sync_record` (see 2 and 3) and an index on `zoho_catalogue_sync_run.started_at`
+for the purge. I tested the rollback on Postgres 16: it drops the four tables and the history row,
+and `db:migrate` plus `db:roles` then put everything back.
+
+### Findings
+
+1. **Blocking, fixed: no gap at the boundary.** The reader now uses keyed paging instead of offset
+   paging:
+   - Query: `where Modified_Time >= '<last second reached>' order by Modified_Time asc, id asc
+     limit 0, 200`, starting again from the last second of each page. That second's records come
+     back again and are dropped, keyed by `(id, Modified_Time)`.
+   - A record saved while the pass reads moves to a later time and is read again there. Nothing
+     can step past an offset any more.
+   - If more than a page shares one second, the reader reads that second by id
+     (`Modified_Time = '<s>' order by id`, offset up to 2,000), then continues with `>`.
+   - The incremental check reads from **watermark minus 5 minutes** (`CATALOGUE_WATERMARK_OVERLAP_MS`).
+   - The watermark moves only forward, to the newest `Modified_Time` actually processed. A pass that
+     stops early keeps what it processed (the old "minus 1 s" rule is gone, because the overlap
+     covers it).
+
+   New reader tests run against a fake Zoho that filters, sorts by time and then id, and pages
+   exactly like COQL:
+   - Your probe: 401 runs, record #5 saved between pages. All 401 are returned, plus #5's new
+     version.
+   - 450 records in one second, then one more: 451 returned, no duplicates.
+   - A record in the exact second the read starts from is returned.
+
+2. **Fixed: idempotency per record and `Modified_Time` across runs.** The new
+   `zoho_catalogue_sync_record` table has one row per `(mode, module, Zoho id)`. It keeps the newest
+   `Modified_Time` assessed, last seen, gone at, and the run's facts.
+   - The incremental check and both notice types skip a version already assessed. The overlap and a
+     notice for a save the check already read cost a read, not a second outcome. A newer save is
+     assessed, and the assessed time only moves forward (`GREATEST`).
+   - The nightly pass deliberately assesses every record, because LAX's side (sales, listing) can
+     drift without a Zoho edit. This is documented in `zoho.md`.
+   - Unit tests cover the overlap repeat, a newer save, a notice after a pass, and the nightly
+     re-assessment.
+
+3. **Fixed: deleted runs found deterministically.** Every pass marks the records it reads as seen.
+   After a nightly pass that read `Print_Products` to the end:
+   - Each run that was seen before but not in this pass is confirmed once with Zoho by id. At most
+     200 are checked a night; above that it logs `zoho_catalogue_deleted_backlog`.
+   - A run Zoho still has (saved mid-pass) is marked seen. Otherwise it is marked gone.
+   - A gone run is judged on **its own** listing, from the original, role, size and paper last read.
+     So a companion is judged on the companion's sales. The old fallback to the register's main run
+     is used only when no facts exist, and `detail.listingFrom` records which one was used.
+   - With sales it is a `run_deleted_with_sales` hold every night until the run is seen again (no
+     further Zoho read). Without sales it is reported once as `not_found_in_zoho`.
+   - A pass that stopped early never looks for deletions.
+   - Limitation, documented: a run deleted before the first nightly pass was never seen, so it is
+     not reported.
+
+4. **Fixed: an identity conflict is a hold.**
+   - New `HOLD_REASONS` entry `identity_code_conflict` in `@auction/artwork-register-contracts`.
+     `productHolds` raises it when `Reference_Stock_Code` differs from the code LAX issued. Its
+     message says LAX keeps the code.
+   - `assessOriginal` also maps any remaining `conflict` from `decideArtworkOutcome` to that hold,
+     never to `update`.
+   - Contract test and assessor test added. Last check labels it "Stock code changed in Zoho (LAX
+     keeps its own)".
+
+5. **Fixed: safe rollout of the required `modifiedTime` on the artworks route.**
+   - New API setting `ZOHO_ARTWORK_NOTICE_MODIFIED_TIME`, `accept_missing` (default) or `required`.
+   - With `accept_missing` (the transition window), a notice without the field is stored under the
+     old per-minute key and logs `{ alert: "zoho_artwork_notice_missing_modified_time", productId }`.
+     The secret and body are never logged.
+   - With `required`, a missing field gets `400`. An invalid or future time gets `400` in both modes.
+     A value that is present but not text is now "invalid", not "missing".
+   - `zoho.md` has the rollout steps, including your `webhook_event` query (with a 7-day window),
+     the switch, the rollback, and when the flag and the fallback can be removed.
+   - `ZohoArtworkNoticeRouting.modifiedTime` stays optional during the window. Its doc comment says
+     it becomes required once the flag is removed. This deliberately departs from your second
+     suggestion, because the transition window needs the optional field.
+   - The print-products route requires the field from day one, since no workflow sends it yet.
+   - Both modes are tested.
+
+6. **Fixed: retention.**
+   - New daily job `zoho-catalogue-retention` at 04:15 London.
+   - It deletes outcome rows older than **30 days** and pass rows older than **90 days**, in batches
+     of 5,000, at most 100 batches a run.
+   - The newest pass of each kind and its outcomes are always kept, so Last check never goes blank.
+   - The watermarks and the record ledger are bounded by the catalogue's size and never purged.
+   - `worker_app` gets DELETE on `zoho_catalogue_sync_outcome` and `zoho_catalogue_sync_run` only
+     (`WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES`). The role contract, the migration test and the
+     integration test check that state and the ledger stay undeletable.
+   - The store has a Postgres test with batch size 1. It checks what is purged and what is kept, and
+     that a second run purges nothing.
+
+7. **Fixed: labels come from the contracts.**
+   - The hold labels are a `Record<HoldReason, string>` (type-only import, so nothing reaches the
+     client bundle). All 28 reasons are labelled, including `item_type_locked`,
+     `restricted_material` and `identity_code_conflict`.
+   - Skip and create reasons have their own typed map.
+   - Unknown names fall back safely (`Object.hasOwn`).
+   - shop-admin now depends on the contracts package. The lockfile change is the 3-line importer
+     entry only.
+
+8. **Fixed.** `assessOriginal`, `assessPrintRun` and the deleted-run hold use the contracts'
+   `laxSyncIssue(holds)`.
+
+9. **Fixed: uncapped nightly figures.** `reportPass` uses the new `passFigures(runId)`. It counts
+   per module and outcome in SQL, with the oldest hold, so the old `listForRun(…, 10_000)` cap is
+   gone. There is a Postgres test.
+
+10. **Fixed: separate queue.** The incremental check, the nightly pass and the purge run on a new
+    `zoho-catalogue-sync` queue (platform-cron registry, concurrency 1, no heartbeat key because it
+    is off by default, Sentry cron monitors kept).
+    - With the mode off, nothing is scheduled and leftover repeatables are removed.
+    - The webhook worker has no catalogue jobs any more.
+    - A test confirms they are not on `webhook-events`.
+
+11. **Fixed: rate limit suited to bulk edits.** The three Zoho notice routes use
+    `ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE` (default 600, at least 60), per address and per route,
+    through the exported `registerZohoNoticeRateLimits`, which `app.ts` uses. `zoho.md` explains that
+    a mass update past the budget gets `429`, which Zoho does not retry, and that the 15-minute
+    check reads those records (now gap-free).
+
+12. **Fixed: behavioural rate-limit test.** The test calls the same `registerZohoNoticeRateLimits`
+    with an in-memory store and a budget of 2, then mounts the real Zoho routes.
+    - Each route gives 401, 401, then 429 with `Retry-After: 60`, and nothing is stored.
+    - Each route has its own budget.
+    - No test reads source text any more.
+    - Building the full `createApp` was not practical, because no api test has a container for it.
+
+13. **Fixed.** `seedGauges()` sets the last-success gauge from `lastFinishedIncrementalAt` at worker
+    start-up. Tested.
+
+### What was run (fresh Postgres 16 and Redis, on `f3b540b5`)
+
+- `db:migrate`, the worker role-contract probe seed and `db:roles`, as CI does. The 0411 rollback
+  was applied and re-migrated, and the grants were checked.
+- `packages/db`:
+  - `migration-0411-zoho-catalogue-sync` and `migrate-roles`: 78 passed.
+  - `worker-app-role` as `worker_app`: 51 passed.
+- `packages/persistence` zoho-catalogue-sync, integration included: 8 passed.
+- `packages/artwork-register-contracts`: 654 passed.
+- `packages/queues`: 77 passed.
+- `apps/worker` (`--maxWorkers=2`, with `MIGRATION_TEST_DATABASE_URL`, `DATABASE_URL_WORKER` and
+  `WORKER_ROLE_CONTRACT_REQUIRED=true`), covering `integrations/zoho`, `jobs`, `workers`,
+  `container`, `env` and `health`: 129 files, **1552 passed, none skipped**. That includes
+  `worker-store-role-contract` (349, with probes for every new store method) and the catalogue
+  integration test as `worker_app`.
+- `apps/api` (webhooks, zoho services, env, app, rate limit, container): 161 passed.
+- `apps/shop-admin` (`components/from-zoho`, `server/domain`): 857 passed.
+- `apps/shop-api` (`application/artwork-register`, `routes/admin`, `container`): 1509 passed,
+  44 skipped (Postgres-gated tests outside this change).
+- `turbo typecheck lint build` for db, persistence, queues, artwork-register-contracts, api, worker,
+  shop-api and shop-admin: 55 of 55 tasks passed.
+- `biome check` on every changed file: clean.
+- `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks`, `lint:brand-name`,
+  `lint:legal-names`, `lint:z-schema-transform`, `lint:client-boundary` and `lint:client-copy`: ok.
+  `lint:layers` also scanned a local agent worktree under `.claude/`; that is not part of the repo,
+  and there were no violations in it.
+
+### Still open
+
+- **COQL ordering.** The keyed read uses `order by Modified_Time asc, id asc`. COQL accepts several
+  order fields, but ordering by `id` has not been tried against the sandbox. The sandbox dry run
+  (steps in `zoho.md`) will show it: if Zoho refuses, the pass fails with Zoho's message, which is
+  visible.
+- **Terraform and GitHub variables.** The new API settings (`ZOHO_ARTWORK_NOTICE_MODIFIED_TIME`,
+  `ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE`) have safe defaults and are in both `.env` examples. They are
+  not wired in Terraform or GitHub variables, as for the other new settings.
