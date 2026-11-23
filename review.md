@@ -64,3 +64,37 @@ name ("Country Optional"). The PR's axe run, required and optional, is clean.
 ## What to do
 
 Fix 1 and 2. Both are small. Add the affected-products list to the PR body (3). Then this can ship.
+
+## Fixes after review
+
+On `feat/ui-field-required-marking`, now at `35d159fa`.
+
+1. **Blocking, `lint:client-boundary`:** fixed by `43573a14`.
+   - `fieldRequiredAttributes` moved to a plain module, `packages/ui/src/lax/field-required.ts`. It takes the
+     exported `FieldContextValue` type.
+   - It is no longer exported from `@auction/ui/lax`. Only `TextInput`, `TextArea` and `NativeSelect` import it.
+   - `pnpm lint:client-boundary` passes.
+2. **Blocking, Bid's register-to-bid test:** fixed by `43573a14`. "leaves validation to the form, not the
+   browser" now asserts `not.toHaveAttribute("required")` and `aria-required="true"` on "Buying as".
+3. **Should fix, the products affected:**
+   - The PR body now has a table. Bid web (public and signed-in), Bid admin, LAX Admin (`shop-admin`, also through
+     `StaffDialog`) and LAX Shop checkout are affected.
+   - lax.art and LAX Account render no lax `NativeSelect` or `TextArea`, so they are not affected. I checked this
+     in the code.
+   - Audit of optional fields: I scripted a pass over every lax `Field` that wraps a `NativeSelect` or `TextArea`
+     without `optional`. The real filters were Bid's dashboard filters: My bids, Purchases, Sold and payouts,
+     Collection, Consignments and Notifications, 12 fields in all. Each has an "any" value. `35d159fa` gives them
+     `Field optional quiet`, the kit's filter form, which draws no mark. So they are not announced as required,
+     and nothing on screen changes.
+   - The rest are required reasons, notes and choices. `client-message-field.tsx` (it says "Optional." in its
+     description) and `authorise-buyer-agent-dialog.tsx` are listed in the body for the "labels follow" step.
+
+Checks run:
+- `packages/ui`: vitest `--maxWorkers=2` passes 96 files and 863 tests. `tsc --noEmit` and the build pass.
+- `apps/web`: `tsc --noEmit` is clean. Vitest `--maxWorkers=2` passes on:
+  - every test beside a component that renders these controls, plus `sections/saleroom`: 75 files, 498 tests;
+  - `components/dashboard`: 53 files, 267 tests.
+- I stopped a local full `apps/web` run after 158 files, with no failures, because the sandbox ran out of memory.
+- `biome check` and every root `lint:*` script pass.
+- There is no visible change: attributes only, and `quiet` draws no mark. So I took no new screenshots, as the
+  review says.
