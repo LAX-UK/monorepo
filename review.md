@@ -129,3 +129,36 @@ Checks run:
   - Its ink is `#010101` in light and `#ffffff` in dark.
   - There is no horizontal scroll at 375px.
   - No visible change from the reviewed head. The captures are not committed.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `07df6e40` on `fix/web-global-error`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
+
+| Item | Evidence | Result |
+| --- | --- | --- |
+| 1. Blocking: route JS ratchet | `git diff origin/main...07df6e40 --stat` touches no budget, ratchet, baseline or `scripts/` file. Local build with CI's size settings (`ROUTE_JS_SIZE_BUILD=1`, placeholder `NEXT_PUBLIC_SENTRY_DSN_WEB`, all-zero actions key, 6 GB heap, `--concurrency=2`): 35 of 35 tasks. `node scripts/check-route-js-budget.mjs --app apps/web`: every group `ok`. Tracked routes: Home 399.6 / 407.3, Sales list 446.7 / 455.0, Sale page 485.3 / 507.5, Lot page 474.6 / 486.8, About 348.7 / 356.6, Terms 345.6 / 353.5 KB gzip. All are under the ratchet and match the fixer's numbers to within 0.1 KB. CI's `build` job, which runs `check:route-js-budget`, passed on this head. | Fixed, with no budget raised |
+| 1b. The lockup table is out of `/global-error` | In `.next/app-build-manifest.json`, none of `/global-error`'s 8 chunks contains "descriptor is missing". One chunk (`17850`, 3 KB gzip) has "London Art Exchange", but it is the legal-entity table (`registeredIn`, `tradingName`), shared by 14 entries, and not the lockup outlines. | Fixed |
+| 2. Deleting `global-error-shell.test.tsx` | The kit test still asserts the actions sit outside the live region. `packages/ui` `global-error-page.test.tsx`: 14 tests pass. | OK |
+| 3. Nit: `axe-core` devDependency | `apps/web/package.json` and `pnpm-lock.yaml` are not in the diff. Axe still runs in the kit test. | Fixed |
+| 4. CSW-40 scope | The PR body says "Bid part only" and names lax.art #1649 and Shop #1650. | Fixed |
+
+Gates run on `07df6e40`:
+- `pnpm install --frozen-lockfile`: OK.
+- vitest `--maxWorkers=2`:
+  - `apps/web` `src/app/global-error.test.tsx` and `src/components/app`: 8 tests pass.
+  - `packages/branding`: 396 tests pass, including `lax-mark.test.ts`.
+  - `packages/ui` `global-error-page.test.tsx`: 14 tests pass.
+- `tsc --noEmit` is clean in `apps/web`, `packages/ui` and `packages/branding`.
+- `pnpm lint:route-js-budget` passes. `biome check` on the 7 changed source files is clean.
+- **GitHub CI on `07df6e40` is all green.** `ci-result`, `build`, `test`, `static-checks`, web vitest 1 to 8, `browser-gates`, `art-browser-gates`, `account-browser-gates`, `ui-chromium` and the role-contract jobs all succeeded. `shop-v1-phase-smoke` was skipped because of its path filter.
+
+Screenshots are in `review-shots/final-recheck/bid-crash-{light,dark}-{375,desktop}.png`. They show the real `global-error.tsx` output, rendered with `react-dom/server` in production mode, with the self-hosted Montserrat and Outfit, in Chromium at deviceScaleFactor 2.
+- The LAX mark is drawn in ink and mist, in light and dark.
+- The h1 computes to Montserrat.
+- The two actions are "Try again" and "Go to the LAX Bid home page" (`/`), and each is 44px high.
+- At 375px the scroll width is 375, so there is no horizontal scroll, and the actions stack.
+- There is no navy anywhere on the page.
+
+Not verified: a real root-layout crash in a running Bid app. It can't be triggered without injecting a fault, which is the same limit the review and the fixer noted.
