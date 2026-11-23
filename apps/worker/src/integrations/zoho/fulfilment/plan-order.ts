@@ -250,6 +250,35 @@ export function printsSold(sales: RunSales): number {
   return sales.collector + sales.artist + sales.lax;
 }
 
+/**
+ * The group's Print_Products fields. Zoho, the catalogue master, holds `Print_Sold` there as a
+ * checkbox: ticked while any of the main run is sold, cleared when refunds leave none. The count
+ * itself is on the group's ledger (`ledgerCounts`).
+ */
+export function groupSold(sales: RunSales): ZohoFields {
+  return { Print_Sold: printsSold(sales) > 0 };
+}
+
+/**
+ * A checkbox as Zoho reads it back: true only when ticked. Zoho may answer null (or nothing) for
+ * a box never set, and may read a boolean back as text. Both read as the box's state, so an
+ * unticked box compares equal to LAX's false and is not written again.
+ */
+export function checkboxValue(value: unknown): boolean {
+  if (typeof value === "string") return value.trim().toLowerCase() === "true";
+  return value === true;
+}
+
+/** The record with each named checkbox read as a boolean; other fields are left as read. */
+export function readCheckboxes(
+  state: ZohoRecordState,
+  checkboxes: readonly string[],
+): ZohoRecordState {
+  const fields = { ...state.fields };
+  for (const field of checkboxes) fields[field] = checkboxValue(fields[field]);
+  return { id: state.id, fields };
+}
+
 export function ledgerCounts(sales: RunSales): ZohoFields {
   return {
     Assigned_To_Client: sales.collector,

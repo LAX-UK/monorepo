@@ -22,6 +22,7 @@ vi.mock("sonner", () => ({
 
 import { notify } from "@/lib/ui/notify";
 import { registerToaster, resetToastBridge } from "@/lib/ui/toast-bridge";
+import { TOAST_DURATION_MS, UNDO_TOAST_DURATION_MS } from "@auction/ui/lax/helpers";
 
 describe("notify", () => {
   beforeEach(() => {
@@ -34,16 +35,36 @@ describe("notify", () => {
   /** The library loads on the first toast; let that settle. */
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it("success merges default duration", async () => {
+  it("success uses the kit duration", async () => {
     notify.success("Done");
     await settled();
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Done", { duration: 6000 });
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Done", { duration: TOAST_DURATION_MS });
   });
 
-  it("error merges longer default duration", async () => {
+  it("error uses the kit duration", async () => {
     notify.error("Failed");
     await settled();
-    expect(mocks.toastError).toHaveBeenCalledWith("Failed", { duration: 8000 });
+    expect(mocks.toastError).toHaveBeenCalledWith("Failed", { duration: TOAST_DURATION_MS });
+  });
+
+  it("success keeps its Undo and stays long enough to reach it", async () => {
+    const onUndo = vi.fn();
+    notify.success("Prints archived", { action: { label: "Undo", onClick: onUndo } });
+    await settled();
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Prints archived", {
+      duration: UNDO_TOAST_DURATION_MS,
+      action: { label: "Undo", onClick: onUndo },
+    });
+  });
+
+  it("action raises an Undo toast at the Undo duration", async () => {
+    const onAction = vi.fn();
+    notify.action("Alert dismissed", { onAction });
+    await settled();
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Alert dismissed", {
+      duration: UNDO_TOAST_DURATION_MS,
+      action: { label: "Undo", onClick: onAction },
+    });
   });
 
   it("error forwards action and cancel buttons", async () => {
@@ -57,7 +78,7 @@ describe("notify", () => {
     await settled();
     expect(mocks.toastError).toHaveBeenCalledWith("Already registered", {
       id: "signup-email-already-registered",
-      duration: 8000,
+      duration: UNDO_TOAST_DURATION_MS,
       action: { label: "Sign in", onClick: onSignIn },
       cancel: { label: "Reset password", onClick: onReset },
     });
@@ -68,7 +89,7 @@ describe("notify", () => {
     await settled();
     expect(mocks.toastInfo).toHaveBeenCalledWith("Hello", {
       id: "x",
-      duration: 6000,
+      duration: TOAST_DURATION_MS,
       description: "d",
     });
   });
@@ -116,6 +137,6 @@ describe("notify", () => {
     await settled();
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
     registerToaster();
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Saved", { duration: 6000 });
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Saved", { duration: TOAST_DURATION_MS });
   });
 });

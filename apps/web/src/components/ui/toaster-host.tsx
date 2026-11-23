@@ -1,6 +1,7 @@
 "use client";
 
 import { CLIENT_KIT_REVIEW_PATH } from "@/lib/kit/client-kit-review";
+import { workspaceToastMobileOffset } from "@/lib/layout/bottom-chrome";
 import { isAdminPath } from "@/lib/navigation/admin-path";
 import { isClientAreaPath } from "@/lib/navigation/client-routes";
 import { registerToaster } from "@/lib/ui/toast-bridge";
@@ -41,7 +42,8 @@ export function ToasterHost() {
   usePresenceOnScreen(!hidden);
   if (hidden) return null;
   if (pathname && (isClientAreaPath(pathname) || pathname === CLIENT_KIT_REVIEW_PATH)) {
-    return <LaxToaster density="client" />;
+    // A workspace toast clears the phone tab bar, as a public one clears the docked bar.
+    return <LaxToaster density="client" mobileOffset={workspaceToastMobileOffset(pathname)} />;
   }
   // A toast that sits at the bottom clears the docked tab bar.
   return <AuctionToaster theme={resolvedTheme} mobileOffset={BOTTOM_BAR_TOAST_MOBILE_OFFSET} />;

@@ -78,6 +78,69 @@ describe("processZohoProjector", () => {
     expect(ctx.deliveryRepo?.claim).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "shop.refund.completed",
+      {
+        schemaVersion: 1,
+        refundId: "33333333-3333-4333-8333-333333333333",
+        orderId: "11111111-1111-4111-8111-111111111111",
+        status: "succeeded",
+      },
+    ],
+    [
+      "payment.refunded",
+      {
+        stripeChargeId: "ch_1",
+        amountCents: 100,
+        cumulativeRefundedCents: 100,
+        currency: "gbp",
+        sellerLegalEntityId: "55555555-5555-4555-8555-555555555555",
+        via: "stripe_webhook",
+      },
+    ],
+  ])(
+    "in dry_run, a %s never reaches CRM sync, so no deal refund field is written",
+    async (eventType, payload) => {
+      const ctx = baseCtx({
+        env: {
+          ZOHO_CRM_SYNC_MODE: "dry_run",
+          ZOHO_CRM_ENABLED_EVENT_TYPES: eventType,
+          ZOHO_CRM_CURSOR_BATCH_SIZE: 100,
+          ZOHO_CRM_TICK_TIME_BUDGET_MS: 2_000,
+        } as never,
+      });
+      const event = { id: 6, eventType, aggregateId: "agg-1", payload, schemaVersion: 1 };
+      ctx.domainEventReader.listLockedForProjector = vi.fn().mockResolvedValue([event]);
+      ctx.domainEventReader.getById = vi.fn().mockResolvedValue(event);
+      const deliveryRepo = ctx.deliveryRepo;
+      if (!deliveryRepo) throw new Error("missing deliveryRepo");
+      deliveryRepo.claim = vi.fn().mockResolvedValue([
+        {
+          id: 100,
+          consumer: "zoho",
+          eventId: 6,
+          status: "processing",
+          attempts: 1,
+          leaseExpiresAt: new Date(Date.now() + 60_000),
+          nextRetryAt: null,
+          idempotencyKey: "zoho:6",
+          providerReference: null,
+          lastError: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]);
+
+      await processZohoProjector(ctx);
+
+      expect(ctx.crmSyncService?.syncEvent).not.toHaveBeenCalled();
+      expect(ctx.deliveryRepo?.markSkipped).toHaveBeenCalledWith(
+        expect.objectContaining({ reason: "dry_run" }),
+      );
+    },
+  );
+
   it("marks dry_run deliveries skipped without calling CRM sync", async () => {
     const ctx = baseCtx();
     ctx.domainEventReader.listLockedForProjector = vi.fn().mockResolvedValue([

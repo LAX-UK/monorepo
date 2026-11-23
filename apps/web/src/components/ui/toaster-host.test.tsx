@@ -13,8 +13,12 @@ vi.mock("@auction/ui/components/sonner", () => ({
   ),
 }));
 vi.mock("@auction/ui/lax/toaster", () => ({
-  Toaster: ({ density }: { density: string }) => (
-    <div data-testid="workspace-toaster" data-density={density} />
+  Toaster: ({ density, mobileOffset }: { density: string; mobileOffset?: { bottom?: string } }) => (
+    <div
+      data-testid="workspace-toaster"
+      data-density={density}
+      data-bottom-offset={mobileOffset?.bottom ?? ""}
+    />
   ),
 }));
 
@@ -42,6 +46,14 @@ describe("ToasterHost", () => {
     const { getByTestId, queryByTestId } = render(<Toaster />);
     expect(getByTestId("workspace-toaster")).toHaveAttribute("data-density", "client");
     expect(queryByTestId("public-toaster")).toBeNull();
+  });
+
+  it("keeps a workspace toast above the phone tab bar", () => {
+    pathname.mockReturnValue("/selling/consignments");
+    const { getByTestId } = render(<Toaster />);
+    expect(getByTestId("workspace-toaster").getAttribute("data-bottom-offset")).toContain(
+      "--bottom-nav-height",
+    );
   });
 
   it("leaves admin pages to the staff toaster, so a toast shows once", () => {

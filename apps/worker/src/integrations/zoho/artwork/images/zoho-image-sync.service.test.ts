@@ -5,6 +5,7 @@ import { ZohoImageSyncService } from "./zoho-image-sync.service.js";
 import {
   type RemoteProductImage,
   ZohoImageFetchError,
+  ZohoImageScopeError,
   type ZohoProductImageGateway,
 } from "./zoho-product-image.js";
 
@@ -195,6 +196,31 @@ describe("ZohoImageSyncService live", () => {
     const report = await t.service.syncProduct("p1", "live");
     expect(report.status).toBe("unavailable");
     expect(t.store.replaceZohoImages).not.toHaveBeenCalled();
+  });
+
+  it("keeps the pictures and does not warn per Product when Zoho refuses for a missing scope", async () => {
+    const t = setup({
+      listed: new ZohoImageScopeError("ZohoCRM.modules.attachments.READ"),
+      current: [sourceFor("record_image", JPEG_A)],
+    });
+    const report = await t.service.syncProduct("p1", "live");
+    expect(report.status).toBe("unavailable");
+    expect(t.store.replaceZohoImages).not.toHaveBeenCalled();
+    expect(t.log.warn).not.toHaveBeenCalled();
+  });
+
+  it("leaves the pictures alone when one download is refused for a missing scope", async () => {
+    const t = setup({
+      listed: [remote("record_image"), remote("att1")],
+      files: {
+        record_image: JPEG_A,
+        att1: new ZohoImageScopeError("ZohoCRM.modules.attachments.READ"),
+      },
+    });
+    const report = await t.service.syncProduct("p1", "live");
+    expect(report).toMatchObject({ status: "checked", failed: 1, changed: false });
+    expect(t.store.replaceZohoImages).not.toHaveBeenCalled();
+    expect(t.log.warn).not.toHaveBeenCalled();
   });
 
   it("does nothing for a Product the register has no record of", async () => {

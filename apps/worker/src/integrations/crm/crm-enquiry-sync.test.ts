@@ -235,6 +235,7 @@ function buildService(enquiryRecord: CrmEnquiryRecord | null) {
     dealNamingReader: noDealNaming,
     shopEnquiryReader: { find: vi.fn() },
     shopRefundReader: { findById: vi.fn() },
+    paymentRefundReader: { findByPaymentId: vi.fn() },
     dealSourceReader: { isDeliveryInFlight: vi.fn().mockResolvedValue(false) },
   });
   return { service, gateway, links, findById };

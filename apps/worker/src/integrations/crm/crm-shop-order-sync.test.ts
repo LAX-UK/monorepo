@@ -44,6 +44,7 @@ function setup(options: { refund?: typeof FULL_REFUND | null; paidInFlight?: boo
     dealNamingReader: { forLotWon: vi.fn(), forShopOrder: vi.fn() },
     shopEnquiryReader: { find: vi.fn() },
     shopRefundReader,
+    paymentRefundReader: { findByPaymentId: vi.fn() },
     dealSourceReader,
   });
   return { gateway, linkRepo, service, shopRefundReader, dealSourceReader };
@@ -162,7 +163,10 @@ describe("CrmSyncService shop.refund.completed", () => {
 
     expect(result.outcome).toBe("success");
     expect(replay.outcome).toBe("success");
-    expect(gateway.updateById).not.toHaveBeenCalled();
+    // The stage and Amount are left alone: only the refund fields are written.
+    for (const [call] of gateway.updateById.mock.calls) {
+      expect(Object.keys(call.fields).sort()).toEqual(["Refund_Status", "Refunded_So_Far"]);
+    }
     expect(gateway.createRecord).toHaveBeenCalledTimes(1);
     expect(gateway.createRecord).toHaveBeenCalledWith({
       module: "Notes",
