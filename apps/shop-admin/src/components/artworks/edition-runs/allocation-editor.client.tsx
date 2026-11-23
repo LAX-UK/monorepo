@@ -22,7 +22,7 @@ const ROWS: ReadonlyArray<{ key: keyof AllocationText; label: string }> = [
 /**
  * Who holds the prints, one row per owner: a number, its share as a bar, and a live total that
  * turns to the danger colour while it is not right. Shared by a custom limited run (counts that
- * add up to the size) and an open edition (a ratio applied to every batch), so both read and
+ * add up to the size) and an open edition (a ratio new prints are shared out by), so both read and
  * behave the same.
  */
 export function AllocationRows({
@@ -50,7 +50,7 @@ export function AllocationRows({
   /** Shown under "Buyer of the original", such as "Needs a linked original". */
   buyerHint?: string | null;
   /** How each bar is named to assistive tech: "Artist: share of the run". */
-  shareOf: "run" | "ratio" | "batch";
+  shareOf: "run" | "ratio";
   disabled?: boolean;
   onChange: (counts: AllocationText) => void;
 }) {

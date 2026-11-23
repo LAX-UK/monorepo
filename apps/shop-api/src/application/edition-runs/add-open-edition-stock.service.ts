@@ -3,7 +3,9 @@ import {
   STOCK_BATCH_LIMIT,
   ShopDomainError,
   allocateOpenBatch,
-  isOpenRun,
+  apportionOpenPrints,
+  openPeriodTotals,
+  openRatioOf,
 } from "@auction/shop-domain";
 import { notFound } from "../../errors/shop-api-error.js";
 import { withAdminIdempotency } from "../admin/with-admin-idempotency.js";
@@ -19,6 +21,8 @@ export type AddStockResult = {
   firstStockRef: number;
   quantity: number;
   buyerCount: number;
+  artistCount: number;
+  laxCount: number;
   heldForBuyerCount: number;
   laxPrintsOnSale: number;
 };
@@ -39,11 +43,14 @@ export function laxStockRefs(batch: EditionStockBatch): number[] {
 }
 
 /**
- * Adds a batch of unnumbered prints to an open edition, split between the buyer of the original
- * (the collector), the artist and LAX. Until the linked original has sold, the collector's part
- * is LAX's, marked as held for them; earlier batches never move. A batch is created collector
- * first, then artist, then LAX. LAX's prints (held ones included) go on sale straight away; the
- * artist and the collector offer theirs through sale authority, as for any run.
+ * Adds a batch of unnumbered prints to an open edition. The run's ratio apportions them
+ * cumulatively: each print goes to the holder (the collector, the artist or LAX) furthest behind
+ * their share of the current ratio period, counting every batch of that period, so the running
+ * totals follow the ratio whatever the batch sizes. Until the linked original has sold, the
+ * collector's part is LAX's, marked as held for them; earlier batches never move. A batch is
+ * created collector first, then artist, then LAX. LAX's prints (held ones included) go on sale
+ * straight away; the artist and the collector offer theirs through sale authority, as for any run.
+ * The caller holds the artwork's lock, so two batches cannot read the same totals.
  */
 export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWork }) {
   const { uow } = deps;
@@ -57,23 +64,30 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
       actorSubjectId: string;
     },
   ): Promise<AddStockResult> {
-    if (!isOpenRun(input.run)) {
+    const ratio = openRatioOf(input.run);
+    if (!ratio) {
       throw new ShopDomainError("Prints can only be added to an open edition");
     }
     if (input.batch.custodyStatus === "stored" && !input.batch.storageLocation) {
       throw new ShopDomainError("Say where the printed stock is stored");
     }
-    const { buyerCount, artistCount, laxCount } = input.batch;
-    if (buyerCount + artistCount + laxCount > STOCK_BATCH_LIMIT) {
+    const { quantity } = input.batch;
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new ShopDomainError("Add at least one print");
+    }
+    if (quantity > STOCK_BATCH_LIMIT) {
       throw new ShopDomainError(`Add at most ${STOCK_BATCH_LIMIT} prints at a time`);
     }
-    const collector = buyerCount > 0 ? await tx.runs.findCollector(input.artworkId) : null;
-    const counts = allocateOpenBatch(
-      { buyer: buyerCount, artist: artistCount, lax: laxCount },
-      { known: collector !== null },
+    const ratioPeriod = await tx.runs.openRatioPeriod(input.artworkId);
+    const earlier = (await tx.runs.listStockBatches(input.artworkId)).filter(
+      (batch) => batch.ratioPeriod === ratioPeriod,
     );
+    const { parts } = apportionOpenPrints(ratio, openPeriodTotals(earlier), quantity);
+    const collector = parts.buyer > 0 ? await tx.runs.findCollector(input.artworkId) : null;
+    const counts = allocateOpenBatch(parts, { known: collector !== null });
     const batch: EditionStockBatch = await tx.runs.addStockBatch({
       artworkId: input.artworkId,
+      ratioPeriod,
       buyerCount: counts.buyer,
       artistCount: counts.artist,
       laxCount: counts.lax,
@@ -106,6 +120,8 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
         artistCount: batch.artistCount,
         laxCount: batch.laxCount,
         heldForBuyerCount: batch.heldForBuyerCount,
+        ratioPeriod: batch.ratioPeriod,
+        ratio,
         custodyStatus: batch.custodyStatus,
         storageLocation: batch.storageLocation,
       },
@@ -115,6 +131,8 @@ export function createAddOpenEditionStockService(deps: { uow: EditionRunUnitOfWo
       firstStockRef: batch.firstStockRef,
       quantity: batch.quantity,
       buyerCount: batch.buyerCount,
+      artistCount: batch.artistCount,
+      laxCount: batch.laxCount,
       heldForBuyerCount: batch.heldForBuyerCount,
       laxPrintsOnSale,
     };

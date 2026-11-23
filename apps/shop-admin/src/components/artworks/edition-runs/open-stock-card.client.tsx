@@ -48,10 +48,16 @@ const COLUMNS: readonly DataColumn<AdminStockBatch>[] = [
   },
   {
     id: "held",
-    header: "Held for the collector",
+    header: "Collector's part",
     numeric: true,
-    // LAX prints made from the buyer's part while the original had not sold: counted in LAX's.
-    cell: (row) => (row.heldForBuyerCount > 0 ? `${row.heldForBuyerCount} of LAX's` : "None"),
+    // As the batch was added: LAX prints made from the buyer's part while the original had not
+    // sold were counted in LAX's. Where they are now is in the figures above.
+    cell: (row) =>
+      row.heldForBuyerCount > 0
+        ? `${row.heldForBuyerCount} held by LAX`
+        : row.buyerCount > 0
+          ? `${row.buyerCount} to the buyer`
+          : "None",
     hideBelow: "md",
   },
   {
@@ -143,6 +149,7 @@ export function OpenStockCard({
           onOpenChange={setAdding}
           artworkId={artworkId}
           ratio={ratio}
+          periodTotals={stock.periodTotals}
           collectorKnown={stock.collectorKnown}
           linkedToOriginal={linkedToOriginal}
           nextStockRef={stock.nextStockRef}

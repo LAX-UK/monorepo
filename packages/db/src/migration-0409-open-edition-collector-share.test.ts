@@ -40,6 +40,9 @@ describe("migration 0409 open edition collector share", () => {
       '"buyer_count" integer DEFAULT 0 NOT NULL',
       '"held_for_buyer_count" integer DEFAULT 0 NOT NULL',
       '"held_for_buyer" boolean DEFAULT false NOT NULL',
+      '"open_ratio_period" integer DEFAULT 0 NOT NULL',
+      '"ratio_period" integer DEFAULT 0 NOT NULL',
+      '"collector_hold_ended_at" timestamp with time zone',
     ]) {
       expect(migration).toContain(`ADD COLUMN IF NOT EXISTS ${column}`);
     }
@@ -50,6 +53,9 @@ describe("migration 0409 open edition collector share", () => {
       "buyer_count",
       "held_for_buyer_count",
       "held_for_buyer",
+      "open_ratio_period",
+      "ratio_period",
+      "collector_hold_ended_at",
     ]) {
       expect(rollback).toContain(`DROP COLUMN IF EXISTS "${column}"`);
     }
@@ -82,7 +88,14 @@ describe("migration 0409 open edition collector share", () => {
     expect(migration.match(/\) NOT VALID[,;]/g)?.length).toBe(4);
   });
 
-  it("creates no table, so the role grants are unchanged", () => {
+  it("creates no table and grants nothing itself: the worker's column grants live in db:roles", () => {
     expect(migration).not.toMatch(/CREATE TABLE|GRANT/);
+  });
+
+  it("keeps a held print LAX's with its hold open, and an ended hold with the collector or LAX", () => {
+    expect(migration).toMatch(
+      /"held_for_buyer" = false OR \("allocation" = 'lax' AND "collector_hold_ended_at" IS NULL\)/,
+    );
+    expect(migration).toContain(`"allocation" IN ('lax', 'original_buyer_entitlement')`);
   });
 });

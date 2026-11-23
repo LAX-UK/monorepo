@@ -382,6 +382,11 @@ export const shopArtwork = pgTable(
     openRatioBuyer: integer("open_ratio_buyer"),
     openRatioArtist: integer("open_ratio_artist"),
     openRatioLax: integer("open_ratio_lax"),
+    /**
+     * Open runs: how many times the ratio has changed. Each change starts a new period, and new
+     * prints are apportioned against the batches of the current period only.
+     */
+    openRatioPeriod: integer("open_ratio_period").default(0).notNull(),
     /** Proof and companion listings: the main run they belong to. */
     mainRunArtworkId: uuid("main_run_artwork_id").references((): AnyPgColumn => shopArtwork.id, {
       onDelete: "restrict",
@@ -537,6 +542,15 @@ export const shopEdition = pgTable(
      * not sold. It stays LAX's; the mark records why LAX holds it. Only ever true on LAX prints.
      */
     heldForBuyer: boolean("held_for_buyer").default(false).notNull(),
+    /**
+     * Open editions: when the original sold and this print's hold for the collector ended. The
+     * print then went to the collector (allocation `original_buyer_entitlement`) or, already sold
+     * by LAX, stayed LAX's. Null for a print never held, and while the hold lasts.
+     */
+    collectorHoldEndedAt: timestamp("collector_hold_ended_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
     ownerPartyId: uuid("owner_party_id").references(() => shopParty.id, { onDelete: "set null" }),
     reservedUntil: timestamp("reserved_until", { mode: "date", withTimezone: true }),
     reservedByOrderId: uuid("reserved_by_order_id").references(() => shopOrder.id, {
@@ -574,7 +588,7 @@ export const shopEdition = pgTable(
     check("shop_edition_stock_ref_positive_ck", sql`${table.stockRef} > 0`),
     check(
       "shop_edition_held_for_buyer_ck",
-      sql`${table.heldForBuyer} = false OR ${table.allocation} = 'lax'`,
+      sql`(${table.heldForBuyer} = false OR (${table.allocation} = 'lax' AND ${table.collectorHoldEndedAt} IS NULL)) AND (${table.collectorHoldEndedAt} IS NULL OR ${table.allocation} IN ('lax', 'original_buyer_entitlement'))`,
     ),
   ],
 );
@@ -723,6 +737,8 @@ export const shopEditionStockBatch = pgTable(
     laxCount: integer("lax_count").notNull(),
     /** Of LAX's prints, those made from the collector's part while the original had not sold. */
     heldForBuyerCount: integer("held_for_buyer_count").default(0).notNull(),
+    /** The run's ratio period the batch was apportioned in (shop_artwork.open_ratio_period). */
+    ratioPeriod: integer("ratio_period").default(0).notNull(),
     custodyStatus: shopEditionCustodyStatusEnum("custody_status").notNull(),
     storageLocation: text("storage_location"),
     addedBySubjectId: text("added_by_subject_id").notNull(),

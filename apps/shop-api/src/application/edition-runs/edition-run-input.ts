@@ -23,10 +23,8 @@ export type NewRunCommand = {
 };
 
 export type StockBatchCommand = {
-  /** The collector's part, before it is known whether the original has sold. */
-  buyerCount: number;
-  artistCount: number;
-  laxCount: number;
+  /** How many prints; the run's ratio apportions them (apportionOpenPrints). */
+  quantity: number;
   custodyStatus: "unprinted" | "stored";
   storageLocation: string | null;
 };
@@ -132,11 +130,19 @@ export function editionFactsInput(input: AdminEditionFacts): Omit<EditionFacts, 
   };
 }
 
+/**
+ * A batch as staff asked for it: how many prints. LAX Admin from before the cumulative
+ * apportionment sent the split instead; its total is taken and apportioned like any other batch,
+ * so no batch can step off the ratio.
+ */
 export function stockBatchCommand(input: AdminStockBatchInput): StockBatchCommand {
+  const legacy = [input.buyerCount, input.artistCount, input.laxCount];
+  const quantity = input.quantity ?? legacy.reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  if (input.quantity !== undefined && legacy.some((count) => count !== undefined)) {
+    throw new ShopDomainError("Give how many prints; the run's ratio decides who holds them");
+  }
   return {
-    buyerCount: input.buyerCount ?? 0,
-    artistCount: input.artistCount,
-    laxCount: input.laxCount,
+    quantity,
     custodyStatus: input.custody,
     storageLocation: input.custody === "stored" ? input.storageLocation?.trim() || null : null,
   };

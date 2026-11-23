@@ -11,9 +11,10 @@ import {
 import {
   DEFAULT_OPEN_RATIO,
   LAX_STANDARD_ALLOCATION,
+  NO_OPEN_PRINTS,
   SHOP_EDITION_COUNT,
+  apportionOpenPrints,
   defaultCustomAllocation,
-  divideOpenBatch,
 } from "@auction/shop-domain";
 
 /*
@@ -203,11 +204,17 @@ export function openRatioTotalText(values: RunFormValues): { text: string; total
 }
 
 /**
- * How a batch of `quantity` prints divides by the ratio (largest remainder, ties to the collector,
- * then the artist, then LAX: the shop domain's divideOpenBatch).
+ * Who the next `quantity` prints go to: apportioned cumulatively with the prints already given in
+ * the run's current ratio period (`given`, none for a new run), each print to the holder furthest
+ * behind their share, ties to the collector, then the artist, then LAX. The shop domain's
+ * apportionOpenPrints, which the API uses for the batch itself.
  */
-export function proposedBatch(quantity: number, ratio: Counts): Counts {
-  return divideOpenBatch(quantity, ratio);
+export function proposedBatch(
+  quantity: number,
+  ratio: Counts,
+  given: Counts = NO_OPEN_PRINTS,
+): Counts {
+  return apportionOpenPrints(ratio, given, quantity).parts;
 }
 
 /** "OE-0001": how unnumbered open edition prints are identified. */
@@ -361,19 +368,16 @@ export function proofsKeptInput(values: RunFormValues): AdminProofsKept {
 }
 
 /**
- * The first batch of an open edition, divided by the ratio; null when none is added yet. The
- * collector's part is sent as theirs; the API holds it for LAX while the original has not sold.
+ * The first batch of an open edition: how many prints; null when none is added yet. The API
+ * apportions them by the ratio and holds the collector's part for LAX while the original has not
+ * sold.
  */
 export function firstBatchInput(values: RunFormValues): AdminStockBatchInput | null {
   if (values.template !== "open") return null;
   const quantity = wholeNumber(values.firstBatchText) ?? 0;
-  const ratio = openRatio(values);
-  if (quantity === 0 || !ratio) return null;
-  const { buyer, artist, lax } = proposedBatch(quantity, ratio);
+  if (quantity === 0 || !openRatio(values)) return null;
   return {
-    buyerCount: buyer,
-    artistCount: artist,
-    laxCount: lax,
+    quantity,
     custody: values.firstBatchCustody,
     ...(values.firstBatchCustody === "stored"
       ? { storageLocation: values.firstBatchLocation.trim() }

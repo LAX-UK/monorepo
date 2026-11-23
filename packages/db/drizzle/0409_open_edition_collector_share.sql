@@ -9,17 +9,24 @@
 --   shop_edition_stock_batch gains buyer_count (prints the collector owns) and held_for_buyer_count
 --   (LAX prints made from the collector's part while the original had not sold, counted in
 --   lax_count too).
---   shop_edition gains held_for_buyer, true only on those LAX prints.
+--   shop_edition gains held_for_buyer, true only on those LAX prints while the original is unsold,
+--   and collector_hold_ended_at, set when the original sells and the hold ends (the print is
+--   transferred to the collector, or stays LAX's because LAX had already sold it).
+--   New prints are apportioned cumulatively within a ratio period (largest shortfall): the run's
+--   open_ratio_period counts ratio changes, and each batch records the period it was apportioned
+--   in (ratio_period). Existing runs and batches are period 0, so their history counts.
 -- Additive: new columns are nullable or have a constant default (no table rewrite), the backfill
 -- touches open runs only, and the running release neither reads nor writes the new columns. No new
--- tables, so the role grants are unchanged. Checks are added NOT VALID and validated afterwards so
+-- tables; the worker's column-level SELECT grants for the Zoho mirror (migrate-roles.ts) gain the
+-- ratio and held columns and are applied by db:roles after this migration. Checks are added NOT VALID and validated afterwards so
 -- the scan does not hold the write lock.
 SET LOCAL lock_timeout = '30s';
 --> statement-breakpoint
 ALTER TABLE "shop_artwork"
   ADD COLUMN IF NOT EXISTS "open_ratio_buyer" integer,
   ADD COLUMN IF NOT EXISTS "open_ratio_artist" integer,
-  ADD COLUMN IF NOT EXISTS "open_ratio_lax" integer;
+  ADD COLUMN IF NOT EXISTS "open_ratio_lax" integer,
+  ADD COLUMN IF NOT EXISTS "open_ratio_period" integer DEFAULT 0 NOT NULL;
 --> statement-breakpoint
 UPDATE "shop_artwork"
 SET "open_ratio_buyer" = 0,
@@ -63,7 +70,8 @@ ALTER TABLE "shop_artwork" VALIDATE CONSTRAINT "shop_artwork_open_ratio_ck";
 --> statement-breakpoint
 ALTER TABLE "shop_edition_stock_batch"
   ADD COLUMN IF NOT EXISTS "buyer_count" integer DEFAULT 0 NOT NULL,
-  ADD COLUMN IF NOT EXISTS "held_for_buyer_count" integer DEFAULT 0 NOT NULL;
+  ADD COLUMN IF NOT EXISTS "held_for_buyer_count" integer DEFAULT 0 NOT NULL,
+  ADD COLUMN IF NOT EXISTS "ratio_period" integer DEFAULT 0 NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "shop_edition_stock_batch" DROP CONSTRAINT IF EXISTS "shop_edition_stock_batch_split_ck";
 --> statement-breakpoint
@@ -80,13 +88,18 @@ ALTER TABLE "shop_edition_stock_batch"
 ALTER TABLE "shop_edition_stock_batch" VALIDATE CONSTRAINT "shop_edition_stock_batch_split_ck";
 --> statement-breakpoint
 ALTER TABLE "shop_edition"
-  ADD COLUMN IF NOT EXISTS "held_for_buyer" boolean DEFAULT false NOT NULL;
+  ADD COLUMN IF NOT EXISTS "held_for_buyer" boolean DEFAULT false NOT NULL,
+  ADD COLUMN IF NOT EXISTS "collector_hold_ended_at" timestamp with time zone;
 --> statement-breakpoint
 ALTER TABLE "shop_edition" DROP CONSTRAINT IF EXISTS "shop_edition_held_for_buyer_ck";
 --> statement-breakpoint
--- Every existing print has held_for_buyer false, so the check holds and is added NOT VALID: no scan
--- of shop_edition while it is locked. New and changed rows are checked from now on.
+-- Every existing print has held_for_buyer false and no hold end, so the check holds and is added
+-- NOT VALID: no scan of shop_edition while it is locked. New and changed rows are checked from now
+-- on. A held print is LAX's and its hold has not ended; a hold that ended left the print with the
+-- collector (transferred) or with LAX (sold while held).
 ALTER TABLE "shop_edition"
   ADD CONSTRAINT "shop_edition_held_for_buyer_ck" CHECK (
-    "held_for_buyer" = false OR "allocation" = 'lax'
+    ("held_for_buyer" = false OR ("allocation" = 'lax' AND "collector_hold_ended_at" IS NULL))
+    AND ("collector_hold_ended_at" IS NULL
+      OR "allocation" IN ('lax', 'original_buyer_entitlement'))
   ) NOT VALID;

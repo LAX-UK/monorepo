@@ -101,6 +101,12 @@ export function isOpenRun(spec: EditionRunSpec): boolean {
   return mainRunOf(spec)?.type === "open";
 }
 
+/** The ratio of an open run (also as a companion's run); null for any other run. */
+export function openRatioOf(spec: EditionRunSpec): OpenRatio | null {
+  const main = mainRunOf(spec);
+  return main?.type === "open" ? main.ratio : null;
+}
+
 /** The number of prints in a limited run; null for an open run. Proofs are never part of it. */
 export function runSize(spec: EditionRunSpec): number | null {
   if (spec.type === "proof") return spec.size;
@@ -274,37 +280,101 @@ export function upgradeStoredRunSpec(spec: EditionRunSpec): EditionRunSpec {
   return legacy(spec) ?? spec;
 }
 
-/** The order rounding favours on a tie: the collector, then the artist, then LAX. */
-const RATIO_TIE_ORDER = ["buyer", "artist", "lax"] as const;
+/** The order a tie is settled in: the collector, then the artist, then LAX. */
+export const RATIO_TIE_ORDER = ["buyer", "artist", "lax"] as const;
+
+/** One holder of an open run's prints: the collector (buyer of the original), artist or LAX. */
+export type OpenHolder = (typeof RATIO_TIE_ORDER)[number];
 
 /**
- * Divides a batch of `quantity` prints by an open run's ratio. Each owner gets the whole part of
- * their share; the prints left over go one each to the largest remainders, ties going collector,
- * then artist, then LAX. The parts always add up to `quantity`. With no collector share this gives
- * exactly what the old percent split gave (a half print went to the artist).
+ * Prints given to each holder in an open run's current ratio period, as apportioned: the
+ * collector's count includes the prints LAX holds for them, and those later transferred.
  */
-export function divideOpenBatch(quantity: number, ratio: OpenRatio): RunAllocation {
+export type OpenPeriodTotals = RunAllocation;
+
+export const NO_OPEN_PRINTS: OpenPeriodTotals = { buyer: 0, artist: 0, lax: 0 };
+
+/** The result of apportioning a batch: who gets how many, and who got each print in turn. */
+export type OpenApportionment = {
+  parts: RunAllocation;
+  /** One holder per print, in the order the prints were given. */
+  sequence: OpenHolder[];
+  /** The period's totals after the batch. */
+  totals: OpenPeriodTotals;
+};
+
+/**
+ * Apportions `quantity` new prints of an open run cumulatively (owner decision 2026-11-22). Each
+ * print, one at a time, goes to the holder with the largest shortfall: share × n − prints already
+ * given, where n is the period's running total including this print and share is the holder's
+ * part over the sum of the parts. Compared exactly as integers (part × n − sum × given), ties going
+ * collector, then artist, then LAX. A print once given is never taken back, so any split of n
+ * prints into batches gives the same holders, and every running total stays less than one print
+ * from its exact share.
+ */
+export function apportionOpenPrints(
+  ratio: OpenRatio,
+  given: OpenPeriodTotals,
+  quantity: number,
+): OpenApportionment {
   assertValidOpenRatio(ratio);
   if (!isWholeNumber(quantity)) {
     throw new ShopDomainError("A batch is a whole number of prints, 0 or more");
   }
-  const total = ratio.buyer + ratio.artist + ratio.lax;
+  if (![given.buyer, given.artist, given.lax].every(isWholeNumber)) {
+    throw new ShopDomainError("The prints already given must be whole numbers, 0 or more");
+  }
+  const sum = ratio.buyer + ratio.artist + ratio.lax;
+  const totals = { ...given };
   const parts = { buyer: 0, artist: 0, lax: 0 };
-  const remainders = { buyer: 0, artist: 0, lax: 0 };
-  for (const key of RATIO_TIE_ORDER) {
-    const scaled = quantity * ratio[key];
-    parts[key] = Math.floor(scaled / total);
-    remainders[key] = scaled % total;
+  const sequence: OpenHolder[] = [];
+  let n = totals.buyer + totals.artist + totals.lax;
+  for (let i = 0; i < quantity; i += 1) {
+    n += 1;
+    let best: OpenHolder = RATIO_TIE_ORDER[0];
+    let bestShortfall = Number.NEGATIVE_INFINITY;
+    for (const holder of RATIO_TIE_ORDER) {
+      // A holder with no part never receives a print, however far behind.
+      if (ratio[holder] === 0) continue;
+      const shortfall = ratio[holder] * n - sum * totals[holder];
+      // Strictly greater: an equal shortfall keeps the earlier holder in the tie order.
+      if (shortfall > bestShortfall) {
+        best = holder;
+        bestShortfall = shortfall;
+      }
+    }
+    totals[best] += 1;
+    parts[best] += 1;
+    sequence.push(best);
   }
-  let left = quantity - parts.buyer - parts.artist - parts.lax;
-  // Stable sort: equal remainders keep the tie order.
-  const byRemainder = [...RATIO_TIE_ORDER].sort((a, b) => remainders[b] - remainders[a]);
-  for (const key of byRemainder) {
-    if (left === 0) break;
-    parts[key] += 1;
-    left -= 1;
-  }
-  return parts;
+  return { parts, sequence, totals };
+}
+
+/**
+ * The period totals a run's batches add up to: per batch, the collector's part (their own prints
+ * and those LAX holds for them), the artist's, and LAX's own (its prints less those it holds).
+ */
+export function openPeriodTotals(
+  batches: ReadonlyArray<{
+    buyerCount: number;
+    artistCount: number;
+    laxCount: number;
+    heldForBuyerCount: number;
+  }>,
+): OpenPeriodTotals {
+  return batches.reduce<OpenPeriodTotals>(
+    (sum, batch) => ({
+      buyer: sum.buyer + batch.buyerCount + batch.heldForBuyerCount,
+      artist: sum.artist + batch.artistCount,
+      lax: sum.lax + batch.laxCount - batch.heldForBuyerCount,
+    }),
+    { ...NO_OPEN_PRINTS },
+  );
+}
+
+/** Whether two open ratios are the same parts; a different ratio starts a new period. */
+export function sameOpenRatio(a: OpenRatio, b: OpenRatio): boolean {
+  return a.buyer === b.buyer && a.artist === b.artist && a.lax === b.lax;
 }
 
 /** Who a batch's prints go to once the collector is known, or not yet. */
@@ -332,6 +402,68 @@ export function allocateOpenBatch(
   return collector.known
     ? { buyer: parts.buyer, artist: parts.artist, lax: parts.lax, heldForBuyer: 0 }
     : { buyer: 0, artist: parts.artist, lax: parts.lax + parts.buyer, heldForBuyer: parts.buyer };
+}
+
+/**
+ * Listing states in which a held print counts as already sold when the original sells: sold, or
+ * committed to a buyer's order (reserved in a checkout or held for an order). Those stay LAX's.
+ */
+export const HELD_PRINT_SOLD_STATES = ["reserved", "held", "sold"] as const;
+
+export type CollectorTransferPlan = {
+  /** Held prints not yet sold: they become the collector's. */
+  transfer: string[];
+  /** Held prints LAX had already sold (or committed to an order): they stay LAX's. */
+  keptByLax: string[];
+};
+
+/**
+ * Rule for open runs when the original sells: every print still held for the collector and not
+ * yet sold transfers to the collector; every held print LAX already sold stays LAX's. Both end
+ * the hold, so a second run of the same plan finds nothing to do (idempotent). Prints that are
+ * not held are never touched.
+ */
+export function planCollectorTransfer(
+  prints: ReadonlyArray<{
+    id: string;
+    allocation: EditionAllocationKind;
+    heldForBuyer: boolean;
+    listingStatus: string;
+  }>,
+): CollectorTransferPlan {
+  const sold = new Set<string>(HELD_PRINT_SOLD_STATES);
+  const plan: CollectorTransferPlan = { transfer: [], keptByLax: [] };
+  for (const print of prints) {
+    if (!print.heldForBuyer || print.allocation !== "lax") continue;
+    (sold.has(print.listingStatus) ? plan.keptByLax : plan.transfer).push(print.id);
+  }
+  return plan;
+}
+
+/** What LAX Admin says about a print made from the collector's part of an open run. */
+export type CollectorHoldState = "held_for_collector" | "transferred_to_collector" | "kept_by_lax";
+
+export const COLLECTOR_HOLD_LABELS: Record<CollectorHoldState, string> = {
+  held_for_collector: "Held for the collector",
+  transferred_to_collector: "Transferred to the collector",
+  kept_by_lax: "Sold by LAX while held",
+};
+
+/**
+ * A print's place in the collector hold: held while the original is unsold; once it sells, the
+ * print was either transferred to the collector or kept by LAX (sold while held). Null for a
+ * print that was never held.
+ */
+export function collectorHoldState(print: {
+  allocation: EditionAllocationKind;
+  heldForBuyer: boolean;
+  collectorHoldEndedAt: Date | string | null;
+}): CollectorHoldState | null {
+  if (print.heldForBuyer) return "held_for_collector";
+  if (print.collectorHoldEndedAt === null) return null;
+  return print.allocation === "original_buyer_entitlement"
+    ? "transferred_to_collector"
+    : "kept_by_lax";
 }
 
 /**

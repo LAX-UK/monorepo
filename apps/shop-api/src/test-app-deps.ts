@@ -2,6 +2,9 @@ import { legalEntityFor } from "@auction/branding";
 import {
   DEFAULT_DELIVERY_REGIONS,
   DEFAULT_EXPORT_RESTRICTED_COUNTRIES,
+  DEFAULT_OPEN_RATIO,
+  NO_OPEN_PRINTS,
+  apportionOpenPrints,
 } from "@auction/shop-domain";
 import { createArtistApplicantService } from "./application/artist-applications/artist-applicant.service.js";
 import { createArtistApplicationRateLimiters } from "./application/artist-applications/artist-application-rate-limits.js";
@@ -644,18 +647,29 @@ export function createMinimalShopApiTestDeps(
             firstStockRef: 1,
             quantity: 0,
             buyerCount: 0,
+            artistCount: 0,
+            laxCount: 0,
             heldForBuyerCount: 0,
             laxPrintsOnSale: 0,
           }),
-          // No collector here: the collector's part is held by LAX.
-          add: async (input) => ({
-            batchId: "00000000-0000-4000-8000-000000000030",
-            firstStockRef: 1,
-            quantity: input.batch.buyerCount + input.batch.artistCount + input.batch.laxCount,
-            buyerCount: 0,
-            heldForBuyerCount: input.batch.buyerCount,
-            laxPrintsOnSale: input.batch.buyerCount + input.batch.laxCount,
-          }),
+          // No collector here: the collector's part (10 / 10 / 4 from an empty run) is held by LAX.
+          add: async (input) => {
+            const { parts } = apportionOpenPrints(
+              DEFAULT_OPEN_RATIO,
+              NO_OPEN_PRINTS,
+              input.batch.quantity,
+            );
+            return {
+              batchId: "00000000-0000-4000-8000-000000000030",
+              firstStockRef: 1,
+              quantity: input.batch.quantity,
+              buyerCount: 0,
+              artistCount: parts.artist,
+              laxCount: parts.lax + parts.buyer,
+              heldForBuyerCount: parts.buyer,
+              laxPrintsOnSale: parts.buyer + parts.lax,
+            };
+          },
         },
         listings: {
           createProofListing: async () => ({

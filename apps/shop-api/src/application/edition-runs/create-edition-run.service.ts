@@ -138,8 +138,9 @@ export function createEditionRunService(deps: {
               current.spec,
               mainRunSpec(command.run, artwork.sourceOriginalArtworkId !== null),
             );
-            // An open run's ratio governs new batches only: changing it never touches the
-            // prints already added, so it stays editable once stock is on sale.
+            // An open run's ratio governs new prints only: changing it starts a new ratio period
+            // (saveRun) and never touches the prints already added, so it stays editable once
+            // stock is on sale.
             const changed =
               !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
             let plannedCount = 0;

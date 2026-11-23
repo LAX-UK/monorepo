@@ -10,6 +10,7 @@ import {
   openRatioTotalText,
   previewSpec,
   proofsKeptInput,
+  proposedBatch,
   runFormValues,
   runSpecInput,
   validateRunForm,
@@ -106,13 +107,14 @@ describe("run form", () => {
     });
   });
 
-  it("divides an open edition's first batch by the ratio, and asks where printed stock is", () => {
+  it("sends an open edition's first batch as how many, shown apportioned by the ratio", () => {
     const values = { ...withTemplate(emptyRunForm(), "open"), firstBatchText: "20" };
-    expect(firstBatchInput(values)).toEqual({
-      buyerCount: 9,
-      artistCount: 8,
-      laxCount: 3,
-      custody: "unprinted",
+    expect(firstBatchInput(values)).toEqual({ quantity: 20, custody: "unprinted" });
+    // What the run step shows: the API apportions the same way.
+    expect(proposedBatch(20, { buyer: 10, artist: 10, lax: 4 })).toEqual({
+      buyer: 9,
+      artist: 8,
+      lax: 3,
     });
     expect(batchSummaryText({ quantity: 20, buyer: 9, artist: 8, lax: 3, firstStockRef: 1 })).toBe(
       "20 prints: 9 buyer of the original (held by LAX until the original sells), 8 artist, 3 LAX. Stock references OE-0001 to OE-0020.",
@@ -180,10 +182,11 @@ describe("run form", () => {
       type: "open",
       ratio: { buyer: 0, artist: 50, lax: 50 },
     });
-    expect(firstBatchInput({ ...stored, firstBatchText: "7" })).toMatchObject({
-      buyerCount: 0,
-      artistCount: 4,
-      laxCount: 3,
+    expect(firstBatchInput({ ...stored, firstBatchText: "7" })).toMatchObject({ quantity: 7 });
+    expect(proposedBatch(7, { buyer: 0, artist: 50, lax: 50 })).toEqual({
+      buyer: 0,
+      artist: 4,
+      lax: 3,
     });
   });
 

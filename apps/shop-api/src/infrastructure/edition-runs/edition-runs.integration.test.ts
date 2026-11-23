@@ -1,7 +1,10 @@
 import type { Database } from "@auction/db";
 import {
+  domainEvent,
+  shopAdminAudit,
   shopArtwork,
   shopEdition,
+  shopEditionStockBatch,
   shopOrder,
   shopOrderLine,
   shopOriginalSale,
@@ -30,6 +33,7 @@ import { ensureLaxShopParty } from "../ensure-lax-party.js";
 import { createDrizzleOriginalSaleWriter } from "../phase/drizzle-original-sale.writer.js";
 import { reserveEditionsForCheckoutOrder } from "../shop-checkout-reservation.js";
 import { createShopDomainEventPublisher } from "../shop-domain-event-publisher.js";
+import { transferHeldPrintsToCollector } from "./collector-transfer.js";
 import { createDrizzleEditionRunUnitOfWork } from "./drizzle-edition-run.unit-of-work.js";
 
 const ACTOR = "edition-runs-it-staff";
@@ -227,8 +231,9 @@ describe.skipIf(!hasShopIntegrationDb)("edition runs end to end", { timeout: 60_
   it("authorises unnumbered open edition prints by stock reference", async () => {
     const { authority } = setup();
     const artwork = await newArtwork("open-authority", {
-      spec: { type: "open", defaultArtistPct: 50 },
-      firstBatch: { artistCount: 4, laxCount: 0, custody: "stored", storageLocation: "Chest A" },
+      // All the artist's: the ratio apportions the batch, so 4 prints are 4 artist prints.
+      spec: { type: "open", ratio: { buyer: 0, artist: 1, lax: 0 } },
+      firstBatch: { quantity: 4, custody: "stored", storageLocation: "Chest A" },
     });
     const ownerPartyId = await artistParty(artwork.artworkId);
     const granted = await authority.grantSaleAuthority({
@@ -244,7 +249,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition runs end to end", { timeout: 60_
   it("never sells more open edition prints than are on sale, under concurrent checkouts", async () => {
     const artwork = await newArtwork("oversell", {
       spec: { type: "open", defaultArtistPct: 0 },
-      firstBatch: { artistCount: 0, laxCount: 3, custody: "stored", storageLocation: "Chest B" },
+      firstBatch: { quantity: 3, custody: "stored", storageLocation: "Chest B" },
     });
     // Only a live artwork sells; publishing itself is covered above.
     await db
@@ -354,5 +359,210 @@ describe.skipIf(!hasShopIntegrationDb)("edition runs end to end", { timeout: 60_
         and(eq(shopEdition.artworkId, run.artworkId), eq(shopEdition.ownerPartyId, buyerPartyId)),
       );
     expect(owned).toHaveLength(12);
+  });
+
+  it("transfers held prints not yet sold to the collector when the original sells, once", async () => {
+    const { artistId } = await artist("held-original");
+    const original = await newArtwork("held-the-original", null, { artistId });
+    const run = await newArtwork(
+      "held-open",
+      {
+        spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
+        firstBatch: { quantity: 10, custody: "unprinted" },
+      },
+      { artistId, sourceOriginalArtworkId: original.artworkId },
+    );
+    const prints = () =>
+      db
+        .select({
+          stockRef: shopEdition.stockRef,
+          allocation: shopEdition.allocation,
+          heldForBuyer: shopEdition.heldForBuyer,
+          ended: shopEdition.collectorHoldEndedAt,
+          ownerPartyId: shopEdition.ownerPartyId,
+          listingStatus: shopEdition.listingStatus,
+        })
+        .from(shopEdition)
+        .where(eq(shopEdition.artworkId, run.artworkId))
+        .orderBy(shopEdition.stockRef);
+    // 10 prints at 10 / 10 / 4: the collector's 4 (OE-0001 to OE-0004) held by LAX, on sale.
+    const before = await prints();
+    expect(before.filter((p) => p.heldForBuyer).map((p) => p.stockRef)).toEqual([1, 2, 3, 4]);
+    expect(
+      before.filter((p) => p.heldForBuyer).every((p) => p.listingStatus === "authorised"),
+    ).toBe(true);
+    // LAX sold OE-0001 while held, and OE-0002 is in a checkout when the original sells.
+    await db
+      .update(shopEdition)
+      .set({ listingStatus: "sold" })
+      .where(and(eq(shopEdition.artworkId, run.artworkId), eq(shopEdition.stockRef, 1)));
+    await db
+      .update(shopEdition)
+      .set({ listingStatus: "reserved" })
+      .where(and(eq(shopEdition.artworkId, run.artworkId), eq(shopEdition.stockRef, 2)));
+
+    const [buyer] = await db
+      .insert(shopParty)
+      .values({ displayName: `Collector ${integrationSuffix("c")}`, kind: "person" })
+      .returning({ id: shopParty.id });
+    const buyerPartyId = requireDefined(buyer?.id, "collector");
+    const sales = createDrizzleOriginalSaleWriter({
+      db,
+      uow: createDrizzleShopUnitOfWork(db, "off"),
+      invoiceGateway: {
+        createAndFinalizeOriginalSaleInvoice: async () => {
+          throw new Error("not used");
+        },
+      },
+      domainEventMode: "off",
+    });
+    const { originalSaleId } = await sales.createReservation({
+      artworkId: original.artworkId,
+      buyerPartyId,
+      salePricePence: 900_000,
+      actorSubjectId: ACTOR,
+    });
+    await db
+      .update(shopOriginalSale)
+      .set({ status: "invoiced" })
+      .where(eq(shopOriginalSale.id, originalSaleId));
+    await sales.completePaidAndAssign({
+      originalSaleId,
+      stripeInvoiceId: "in_held",
+      paidAt: new Date(),
+    });
+
+    const after = await prints();
+    const at = (ref: number) =>
+      requireDefined(
+        after.find((p) => p.stockRef === ref),
+        `OE-${ref}`,
+      );
+    // Sold and in a checkout: LAX's, the hold ended.
+    for (const ref of [1, 2]) {
+      expect(at(ref)).toMatchObject({ allocation: "lax", heldForBuyer: false });
+      expect(at(ref).ended).not.toBeNull();
+    }
+    // Not yet sold: the collector's, off LAX's sale for them to offer.
+    for (const ref of [3, 4]) {
+      expect(at(ref)).toMatchObject({
+        allocation: "original_buyer_entitlement",
+        heldForBuyer: false,
+        ownerPartyId: buyerPartyId,
+        listingStatus: "not_authorised",
+      });
+    }
+    // Every other print is untouched.
+    expect(after.filter((p) => p.stockRef > 4)).toEqual(before.filter((p) => p.stockRef > 4));
+    const audit = await db
+      .select({ afterJson: shopAdminAudit.afterJson })
+      .from(shopAdminAudit)
+      .where(
+        and(
+          eq(shopAdminAudit.targetId, run.artworkId),
+          eq(shopAdminAudit.action, "transfer_held_prints_to_collector"),
+        ),
+      );
+    expect(audit).toHaveLength(1);
+    expect(JSON.parse(audit[0]?.afterJson ?? "{}")).toMatchObject({
+      originalSaleId,
+      transferredStockRefs: [3, 4],
+      keptByLaxStockRefs: [1, 2],
+    });
+    const mirror = await db
+      .select({ id: domainEvent.id })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.aggregateId, run.artworkId),
+          eq(domainEvent.eventType, "shop.editions.allocated"),
+        ),
+      );
+    const mirrorBefore = mirror.length;
+    expect(mirrorBefore).toBeGreaterThan(0);
+
+    // Idempotent: again, and the sale replayed, change nothing and write nothing.
+    const again = await db.transaction((tx) =>
+      transferHeldPrintsToCollector(tx as unknown as Database, {
+        originalSaleId,
+        originalArtworkId: original.artworkId,
+        buyerPartyId,
+        runArtworkIds: [run.artworkId],
+        domainEventMode: "off",
+      }),
+    );
+    expect(again).toEqual({ runs: [] });
+    await sales.completePaidAndAssign({
+      originalSaleId,
+      stripeInvoiceId: "in_held",
+      paidAt: new Date(),
+    });
+    expect(await prints()).toEqual(after);
+
+    // From now on the collector's part is theirs as it is made.
+    const next = await setup().services.stock.add({
+      artworkId: run.artworkId,
+      batch: { quantity: 3, custodyStatus: "unprinted", storageLocation: null },
+      actorSubjectId: ACTOR,
+      idempotencyKey: key(),
+    });
+    expect(next.heldForBuyerCount).toBe(0);
+    const batches = await db
+      .select({
+        buyer: shopEditionStockBatch.buyerCount,
+        held: shopEditionStockBatch.heldForBuyerCount,
+      })
+      .from(shopEditionStockBatch)
+      .where(eq(shopEditionStockBatch.artworkId, run.artworkId));
+    expect(batches.reduce((sum, b) => sum + b.buyer + b.held, 0)).toBe(next.buyerCount + 4);
+  });
+
+  it("starts a new ratio period in Postgres when an open run's ratio changes", async () => {
+    const { services } = setup();
+    const artwork = await newArtwork("period", {
+      spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
+      firstBatch: { quantity: 7, custody: "unprinted" },
+    });
+    const period = async () => {
+      const [row] = await db
+        .select({ period: shopArtwork.openRatioPeriod })
+        .from(shopArtwork)
+        .where(eq(shopArtwork.id, artwork.artworkId));
+      return row?.period;
+    };
+    expect(await period()).toBe(0);
+    const replace = async (ratio: { buyer: number; artist: number; lax: number }) =>
+      services.runs.replace({
+        actorSubjectId: ACTOR,
+        idempotencyKey: key(),
+        artworkId: artwork.artworkId,
+        run: { type: "open", ratio },
+        proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+        expectedVersion: (await detail(artwork.artworkId)).version,
+      });
+    await replace({ buyer: 0, artist: 1, lax: 1 });
+    expect(await period()).toBe(1);
+    // The same ratio again starts nothing.
+    await replace({ buyer: 0, artist: 1, lax: 1 });
+    expect(await period()).toBe(1);
+    const next = await services.stock.add({
+      artworkId: artwork.artworkId,
+      batch: { quantity: 4, custodyStatus: "unprinted", storageLocation: null },
+      actorSubjectId: ACTOR,
+      idempotencyKey: key(),
+    });
+    // Counted from the change: 2 artist, 2 LAX, whatever the first 7 gave.
+    expect(next).toMatchObject({
+      buyerCount: 0,
+      heldForBuyerCount: 0,
+      artistCount: 2,
+      laxCount: 2,
+    });
+    const batches = await db
+      .select({ period: shopEditionStockBatch.ratioPeriod })
+      .from(shopEditionStockBatch)
+      .where(eq(shopEditionStockBatch.artworkId, artwork.artworkId))
+      .orderBy(shopEditionStockBatch.firstStockRef);
+    expect(batches.map((b) => b.period)).toEqual([0, 1]);
   });
 });

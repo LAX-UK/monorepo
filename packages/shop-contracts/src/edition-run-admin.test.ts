@@ -76,6 +76,10 @@ describe("edition run admin contracts", () => {
 
   it("bounds a stock batch and a proof listing", () => {
     const batch = TypeCompiler.Compile(AdminStockBatchBodySchema);
+    expect(batch.Check({ quantity: 10, custody: "unprinted" })).toBe(true);
+    expect(batch.Check({ quantity: 0, custody: "unprinted" })).toBe(false);
+    expect(batch.Check({ quantity: 501, custody: "unprinted" })).toBe(false);
+    // The split LAX Admin sent before the cumulative apportionment is still accepted.
     expect(batch.Check({ artistCount: 5, laxCount: 5, custody: "stored" })).toBe(true);
     expect(batch.Check({ buyerCount: 4, artistCount: 4, laxCount: 2, custody: "unprinted" })).toBe(
       true,

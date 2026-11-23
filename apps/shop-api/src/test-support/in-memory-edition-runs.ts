@@ -6,6 +6,7 @@ import {
   ShopDomainError,
   assertValidRunSpec,
   planOpenEditionBatch,
+  sameOpenRatio,
 } from "@auction/shop-domain";
 import type {
   EditionRunTx,
@@ -55,6 +56,8 @@ export function createInMemoryEditionRuns() {
   const retired = new Set<string>();
   /** Runs whose linked original has sold, and the party that bought it. */
   const collectors = new Map<string, string>();
+  /** Open runs' ratio periods; a run not listed is in period 0. */
+  const ratioPeriods = new Map<string, number>();
   let factsSaves = 0;
   let serial = 0;
 
@@ -82,7 +85,18 @@ export function createInMemoryEditionRuns() {
       },
       async saveRun(artworkId, config) {
         assertValidRunSpec(config.spec);
+        const before = runs.get(artworkId)?.spec;
+        if (
+          before?.type === "open" &&
+          config.spec.type === "open" &&
+          !sameOpenRatio(before.ratio, config.spec.ratio)
+        ) {
+          ratioPeriods.set(artworkId, (ratioPeriods.get(artworkId) ?? 0) + 1);
+        }
         runs.set(artworkId, structuredClone(config));
+      },
+      async openRatioPeriod(artworkId) {
+        return ratioPeriods.get(artworkId) ?? 0;
       },
       async listStockBatches(artworkId) {
         return batches.filter((batch) => batch.artworkId === artworkId);
@@ -138,6 +152,7 @@ export function createInMemoryEditionRuns() {
           artistCount: command.artistCount,
           laxCount: command.laxCount,
           heldForBuyerCount: command.heldForBuyerCount,
+          ratioPeriod: command.ratioPeriod,
           custodyStatus: command.custodyStatus,
           storageLocation: command.storageLocation ?? null,
           addedBySubjectId: command.addedBySubjectId,
@@ -363,6 +378,7 @@ export function createInMemoryEditionRuns() {
     exceptions,
     retired,
     collectors,
+    ratioPeriods,
     addArtwork,
     printsOf: (artworkId: string) => prints.filter((print) => print.artworkId === artworkId),
     specOf: (artworkId: string): EditionRunSpec | undefined => runs.get(artworkId)?.spec,

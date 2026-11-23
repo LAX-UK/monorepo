@@ -4,7 +4,12 @@ import {
   DEFAULT_OPEN_RATIO,
   type EditionFacts,
   type EditionRunSpec,
+  NO_OPEN_PRINTS,
+  type OpenPeriodTotals,
   type ProofsKept,
+  allocateOpenBatch,
+  apportionOpenPrints,
+  openRatioOf,
 } from "@auction/shop-domain";
 import { and, eq } from "drizzle-orm";
 import type { ImportArtworkHandler } from "../../application/handlers/import-artwork.handler.js";
@@ -90,12 +95,12 @@ type RunFixture = {
   run: EditionRunSpec;
   proofsKept?: ProofsKept;
   facts: EditionFacts;
-  /** How an open or proof run is put on sale: batches to add, in order. */
+  /**
+   * How an open run is put on sale: batches to add, in order, each apportioned by the run's ratio.
+   * These runs have no sold original, so LAX holds the collector's part.
+   */
   batches?: ReadonlyArray<{
-    artistCount: number;
-    laxCount: number;
-    /** The collector's part held by LAX: these runs have no sold original. */
-    heldForBuyerCount?: number;
+    quantity: number;
     custodyStatus: "unprinted" | "stored";
     storageLocation?: string;
   }>;
@@ -191,15 +196,9 @@ const FIXTURES: readonly RunFixture[] = [
     facts: UNSIGNED_UNNUMBERED,
     batches: [
       // 20 prints: 9 / 8 / 3, the collector's 9 held by LAX.
-      {
-        artistCount: 8,
-        laxCount: 12,
-        heldForBuyerCount: 9,
-        custodyStatus: "stored",
-        storageLocation: "Plan chest B, drawer 3",
-      },
-      // 10 prints: 4 / 4 / 2.
-      { artistCount: 4, laxCount: 6, heldForBuyerCount: 4, custodyStatus: "unprinted" },
+      { quantity: 20, custodyStatus: "stored", storageLocation: "Plan chest B, drawer 3" },
+      // 10 more, apportioned with the first 20: 4 / 4 / 2, for 13 / 12 / 5 after 30.
+      { quantity: 10, custodyStatus: "unprinted" },
     ],
   },
   {
@@ -237,7 +236,7 @@ const FIXTURES: readonly RunFixture[] = [
       run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
     },
     facts: UNSIGNED_UNNUMBERED,
-    batches: [{ artistCount: 5, laxCount: 5, custodyStatus: "unprinted" }],
+    batches: [{ quantity: 10, custodyStatus: "unprinted" }],
   },
 ];
 
@@ -322,11 +321,20 @@ export async function seedEditionRuns(
     }
     await runs.saveRun(artworkId, { spec, proofsKept: fixture.proofsKept ?? NO_PROOFS });
 
-    for (const batch of fixture.batches ?? []) {
+    const ratio = openRatioOf(spec);
+    let totals: OpenPeriodTotals = { ...NO_OPEN_PRINTS };
+    for (const { quantity, ...batch } of fixture.batches ?? []) {
+      if (!ratio) throw new Error(`${fixture.slug}: only an open run takes stock batches`);
+      const apportioned = apportionOpenPrints(ratio, totals, quantity);
+      totals = apportioned.totals;
+      const counts = allocateOpenBatch(apportioned.parts, { known: false });
       await runs.addStockBatch({
         artworkId,
-        buyerCount: 0,
-        heldForBuyerCount: 0,
+        ratioPeriod: 0,
+        buyerCount: counts.buyer,
+        artistCount: counts.artist,
+        laxCount: counts.lax,
+        heldForBuyerCount: counts.heldForBuyer,
         buyerPartyId: null,
         ...batch,
         addedBySubjectId: SEED_CONFIRMED_BY,

@@ -35,6 +35,7 @@ import {
   createDrizzleShopUnitOfWork,
   shopPhaseDbSession,
 } from "../drizzle-shop-transaction-effects.js";
+import { transferHeldPrintsToCollector } from "../edition-runs/collector-transfer.js";
 import {
   type ShopDomainEventPublisherMode,
   createShopDomainEventPublisher,
@@ -126,6 +127,16 @@ async function assignOriginalSaleInTransaction(
       );
   }
 
+  // Open editions made from this original: the prints held for the collector while it was
+  // unsold become the buyer's now, except those LAX already sold (they stay LAX's).
+  await transferHeldPrintsToCollector(tx, {
+    originalSaleId: sale.id,
+    originalArtworkId: sale.artworkId,
+    buyerPartyId: sale.buyerPartyId,
+    runArtworkIds: runsOfOriginal.map((run) => run.id),
+    domainEventMode: input.domainEventMode,
+  });
+
   await tx
     .update(shopArtwork)
     .set({ saleState: "sold", updatedAt: new Date() })
@@ -158,8 +169,6 @@ async function assignOriginalSaleInTransaction(
     .update(shopOriginalSale)
     .set({ status: "assigned", updatedAt: new Date() })
     .where(eq(shopOriginalSale.id, sale.id));
-
-  void input.domainEventMode;
 }
 
 export function createDrizzleOriginalSaleWriter(deps: {

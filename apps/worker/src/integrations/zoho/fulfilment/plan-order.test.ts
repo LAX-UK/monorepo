@@ -180,6 +180,22 @@ describe("ledgerCounts", () => {
       Print_Sold: 6,
     });
   });
+
+  it("keeps an open run's Held_For_Collector current, once the Zoho field exists", () => {
+    const sales = { collector: 0, artist: 1, lax: 3, heldForCollector: 2 };
+    expect(ledgerCounts(sales)).not.toHaveProperty("Held_For_Collector");
+    expect(ledgerCounts(sales, { collectorShare: true })).toMatchObject({
+      Assigned_To_LAX: 3,
+      Held_For_Collector: 2,
+    });
+    // A numbered run has no hold, so the field is left alone.
+    expect(
+      ledgerCounts(
+        { collector: 1, artist: 0, lax: 0, heldForCollector: null },
+        { collectorShare: true },
+      ),
+    ).not.toHaveProperty("Held_For_Collector");
+  });
 });
 
 describe("framing", () => {

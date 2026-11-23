@@ -199,6 +199,40 @@ export function openStockFacts(stock: Stock): StatItem[] {
     { id: "sold", label: "Sold", value: stock.sold },
     { id: "to-print", label: "To print", value: stock.toPrint },
     { id: "in-storage", label: "In storage", value: stock.inStorage },
+    ...collectorFacts(stock),
+  ];
+}
+
+/**
+ * The prints made from the collector's part: "Held for the collector" while the original is
+ * unsold (LAX's, which it may sell), "Transferred" to the collector once it has sold. Shown only
+ * when there are any, so a run without a collector share keeps its four figures.
+ */
+function collectorFacts(stock: Stock): StatItem[] {
+  const held = stock.heldForCollector ?? 0;
+  const transferred = stock.transferredToCollector ?? 0;
+  return [
+    ...(held > 0
+      ? [
+          {
+            id: "held-for-collector",
+            label: "Held for the collector",
+            value: held,
+            hint: "LAX's until the original sells",
+          },
+        ]
+      : []),
+    ...(transferred > 0
+      ? [
+          {
+            id: "transferred-to-collector",
+            // Short enough for a phone's two-column grid; the hint says to whom and when.
+            label: "Transferred",
+            value: transferred,
+            hint: "To the collector when the original sold",
+          },
+        ]
+      : []),
   ];
 }
 

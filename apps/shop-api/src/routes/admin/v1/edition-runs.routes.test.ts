@@ -112,13 +112,15 @@ describe("admin edition run routes", () => {
     await admin.close();
   });
 
-  it("takes an open run's ratio and a batch's collector part", async () => {
+  it("takes an open run's ratio and a batch's quantity, which the ratio apportions", async () => {
     const replace = vi.fn(async () => ({ version: "2026-10-01T10:00:00.000Z" }));
     const add = vi.fn(async () => ({
       batchId: "00000000-0000-4000-8000-000000000030",
       firstStockRef: 1,
       quantity: 20,
       buyerCount: 0,
+      artistCount: 8,
+      laxCount: 12,
       heldForBuyerCount: 9,
       laxPrintsOnSale: 12,
     }));
@@ -141,21 +143,37 @@ describe("admin edition run routes", () => {
       method: "POST",
       url: `/admin/v1/artworks/${ARTWORK}/stock-batches`,
       headers,
-      payload: { buyerCount: 9, artistCount: 8, laxCount: 3, custody: "unprinted" },
+      payload: { quantity: 20, custody: "unprinted" },
     });
     expect(batch.statusCode).toBe(200);
-    expect(batch.json()).toMatchObject({ buyerCount: 0, heldForBuyerCount: 9 });
+    expect(batch.json()).toMatchObject({ buyerCount: 0, heldForBuyerCount: 9, artistCount: 8 });
     expect(add).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        batch: {
-          buyerCount: 9,
-          artistCount: 8,
-          laxCount: 3,
-          custodyStatus: "unprinted",
-          storageLocation: null,
-        },
+        batch: { quantity: 20, custodyStatus: "unprinted", storageLocation: null },
       }),
     );
+    // LAX Admin from the release before sent the split: only its total is used.
+    const legacy = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/stock-batches`,
+      headers,
+      payload: { buyerCount: 9, artistCount: 8, laxCount: 3, custody: "unprinted" },
+    });
+    expect(legacy.statusCode).toBe(200);
+    expect(add).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        batch: { quantity: 20, custodyStatus: "unprinted", storageLocation: null },
+      }),
+    );
+    const both = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/stock-batches`,
+      headers,
+      payload: { quantity: 20, artistCount: 8, custody: "unprinted" },
+    });
+    // Refused as every rule the shop domain checks is: who holds the prints is never chosen.
+    expect(both.statusCode).toBe(409);
+    expect(both.json().message).toContain("the run's ratio decides who holds them");
     // Each kind of run reaches the service whole, not stripped to its type.
     for (const spec of [
       { type: "custom_limited", size: 10, allocation: { buyer: 0, artist: 5, lax: 5 } },

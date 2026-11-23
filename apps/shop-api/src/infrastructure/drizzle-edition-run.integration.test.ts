@@ -16,7 +16,12 @@ import { insertEditionRun } from "./insert-planned-editions.js";
 
 const NONE: ProofsKept = { ap: 0, pp: 0, hc: 0, bat: 0 };
 /** A batch with no collector's part. */
-const NO_BUYER = { buyerCount: 0, heldForBuyerCount: 0, buyerPartyId: null } as const;
+const NO_BUYER = {
+  buyerCount: 0,
+  heldForBuyerCount: 0,
+  buyerPartyId: null,
+  ratioPeriod: 0,
+} as const;
 const IMAGE = "/shop/home/artwork-warm-basket.webp";
 
 const custom = (
@@ -389,6 +394,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
         artistCount: 1,
         laxCount: 3,
         heldForBuyerCount: 2,
+        ratioPeriod: 0,
         buyerPartyId: null,
         custodyStatus: "unprinted",
         addedBySubjectId: "staff-1",
@@ -399,6 +405,7 @@ describe.skipIf(!hasShopIntegrationDb)("edition run and facts repositories", () 
         artistCount: 1,
         laxCount: 1,
         heldForBuyerCount: 0,
+        ratioPeriod: 0,
         buyerPartyId: buyerId,
         custodyStatus: "unprinted",
         addedBySubjectId: "staff-1",

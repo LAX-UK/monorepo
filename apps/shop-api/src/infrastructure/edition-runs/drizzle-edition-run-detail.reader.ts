@@ -20,7 +20,9 @@ import {
   type EditionListingStatus,
   type EditionRunSpec,
   type SetApartBlock,
+  collectorHoldState,
   describePrintException,
+  openPeriodTotals,
   returnBlock,
   runLocks,
   setApartBlock,
@@ -85,11 +87,14 @@ function specOf(row: ArtworkRow, main: ArtworkRow | null) {
 }
 
 async function readStock(db: Database, artworkId: string) {
-  const [prints, batches, [next], collector] = await Promise.all([
+  const [prints, batches, [next], collector, [period]] = await Promise.all([
     db
       .select({
         listingStatus: shopEdition.listingStatus,
         custodyStatus: shopEdition.custodyStatus,
+        allocation: shopEdition.allocation,
+        heldForBuyer: shopEdition.heldForBuyer,
+        collectorHoldEndedAt: shopEdition.collectorHoldEndedAt,
       })
       .from(shopEdition)
       .where(eq(shopEdition.artworkId, artworkId)),
@@ -107,11 +112,23 @@ async function readStock(db: Database, artworkId: string) {
       .from(shopEdition)
       .where(eq(shopEdition.artworkId, artworkId)),
     findRunCollector(db, artworkId),
+    db
+      .select({ period: shopArtwork.openRatioPeriod })
+      .from(shopArtwork)
+      .where(eq(shopArtwork.id, artworkId))
+      .limit(1),
   ]);
+  const holds = prints.map((print) => collectorHoldState(print));
+  const ratioPeriod = period?.period ?? 0;
   return {
     ...summariseOpenStock(prints),
     nextStockRef: Number(next?.last ?? 0) + 1,
     collectorKnown: collector !== null,
+    heldForCollector: holds.filter((hold) => hold === "held_for_collector").length,
+    transferredToCollector: holds.filter((hold) => hold === "transferred_to_collector").length,
+    periodTotals: openPeriodTotals(
+      batches.map(({ batch }) => batch).filter((batch) => batch.ratioPeriod === ratioPeriod),
+    ),
     batches: batches.map(({ batch, addedByName }) => ({
       batchId: batch.id,
       createdAt: batch.createdAt.toISOString(),

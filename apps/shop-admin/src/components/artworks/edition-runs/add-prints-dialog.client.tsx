@@ -1,6 +1,5 @@
 "use client";
 
-import { AllocationRows } from "@/components/artworks/edition-runs/allocation-editor.client";
 import { CustodyChoice } from "@/components/artworks/edition-runs/run-fields.client";
 import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
 import { openBuyerHint } from "@/lib/edition-run-form";
@@ -12,8 +11,8 @@ import {
   emptyStockBatchForm,
   stockBatchBody,
   stockBatchOutcome,
+  stockBatchSplitText,
   validateStockBatchForm,
-  withQuantity,
 } from "@/lib/stock-batch-form";
 import { addOpenEditionStock } from "@/server/application/edition-run-actions.server";
 import {
@@ -32,7 +31,6 @@ const FORM_ID = "add-prints";
 /** Each field's id, so the error summary links to it. */
 const FIELD_IDS: Record<StockBatchField, string> = {
   quantity: "add-prints-quantity",
-  split: "add-prints-split",
   storageLocation: "add-prints-storage",
 };
 
@@ -45,32 +43,18 @@ function errorSummary(errors: Partial<Record<StockBatchField, string>>) {
   return listed.length >= 2 ? listed : [];
 }
 
-/** "10 of 10 split" once the counts add up to how many, else what is left or over. */
-function splitTotalText(
-  values: StockBatchFormValues,
-  quantity: number | null,
-): { text: string; complete: boolean } {
-  const split = [values.buyerText, values.artistText, values.laxText]
-    .map((value) => (/^\d+$/.test(value.trim()) ? Number(value) : 0))
-    .reduce((sum, count) => sum + count, 0);
-  if (quantity === null) return { text: `${split} split`, complete: false };
-  const base = `${split} of ${quantity} split`;
-  if (split === quantity) return { text: base, complete: true };
-  return split < quantity
-    ? { text: `${base}: ${quantity - split} left`, complete: false }
-    : { text: `${base}: ${split - quantity} too many`, complete: false };
-}
-
 /**
- * "Add prints" to an open edition: how many, who holds them (buyer of the original, artist, LAX)
- * proposed from the run's ratio, whether they are already printed and, if so, where they are
- * stored. While the original has not sold, LAX holds the buyer's part for them.
+ * "Add prints" to an open edition: how many, whether they are already printed and, if so, where
+ * they are stored. Who holds them follows from the run's ratio, shared out with the prints
+ * already given in its current period, and is shown before staff confirm. While the original has
+ * not sold, LAX holds the buyer's part for them.
  */
 export function AddPrintsDialog({
   open,
   onOpenChange,
   artworkId,
   ratio,
+  periodTotals,
   collectorKnown,
   linkedToOriginal = true,
   nextStockRef,
@@ -80,22 +64,24 @@ export function AddPrintsDialog({
   onOpenChange: (open: boolean) => void;
   artworkId: string;
   ratio: OpenRatio;
+  /** Prints already given in the run's current ratio period. */
+  periodTotals: OpenRatio;
   /** The linked original has sold: the buyer's part is theirs. */
   collectorKnown: boolean;
   linkedToOriginal?: boolean;
   nextStockRef: number;
   onAdded: () => void;
 }) {
-  const [values, setValues] = useState(() => emptyStockBatchForm(ratio));
+  const [values, setValues] = useState(emptyStockBatchForm);
   const [attempted, setAttempted] = useState(false);
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const errors = attempted ? validateStockBatchForm(values) : {};
-  const outcome = stockBatchOutcome(values, nextStockRef, collectorKnown);
-  const quantity = /^\d+$/.test(values.quantityText.trim()) ? Number(values.quantityText) : null;
-  const splitTotal = splitTotalText(values, quantity);
+  const split = stockBatchSplitText(values, { ratio, periodTotals, nextStockRef, collectorKnown });
+  const outcome = stockBatchOutcome(values, { ratio, periodTotals, collectorKnown });
+  const buyerHint = openBuyerHint({ linkedToOriginal, collectorKnown });
 
   function update(patch: Partial<StockBatchFormValues>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -104,7 +90,7 @@ export function AddPrintsDialog({
   function reset(next: boolean) {
     if (saving) return;
     if (next) {
-      setValues(emptyStockBatchForm(ratio));
+      setValues(emptyStockBatchForm());
       setAttempted(false);
       setFormError(null);
       setIdempotencyKey(crypto.randomUUID());
@@ -168,7 +154,12 @@ export function AddPrintsDialog({
       >
         <FormErrorSummary focusKey={failedSubmits} errors={errorSummary(errors)} />
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
-        <Field label="How many" error={errors.quantity} id={FIELD_IDS.quantity}>
+        <Field
+          label="How many"
+          description="Who holds them follows from the run's ratio, together with the prints already added."
+          error={errors.quantity}
+          id={FIELD_IDS.quantity}
+        >
           <TextInput
             inputMode="numeric"
             autoComplete="off"
@@ -176,29 +167,21 @@ export function AddPrintsDialog({
             trailing={<span className="text-staff-muted">prints</span>}
             boxClassName="sm:max-w-40"
             className="tabular-nums"
-            onChange={(event) =>
-              setValues((current) => withQuantity(current, event.target.value, ratio))
-            }
+            onChange={(event) => update({ quantityText: event.target.value })}
           />
         </Field>
-        <AllocationRows
-          id={FIELD_IDS.split}
-          legend="Who holds them"
-          counts={{ buyer: values.buyerText, artist: values.artistText, lax: values.laxText }}
-          error={errors.split}
-          max={quantity ?? 0}
-          total={splitTotal}
-          buyerHint={openBuyerHint({ linkedToOriginal, collectorKnown })}
-          shareOf="batch"
-          onChange={(counts) =>
-            update({
-              buyerText: counts.buyer,
-              artistText: counts.artist,
-              laxText: counts.lax,
-              splitEdited: true,
-            })
-          }
-        />
+        {split ? (
+          <div
+            className="rounded-staff-md border border-staff-line bg-staff-sunken px-3 py-2"
+            aria-live="polite"
+          >
+            <p className="text-staff-sm font-medium text-staff-fg">Who holds them</p>
+            <p className="text-staff-sm text-staff-fg" data-testid="add-prints-split">
+              {split}
+            </p>
+            {buyerHint ? <p className="text-staff-xs text-staff-muted">{buyerHint}</p> : null}
+          </div>
+        ) : null}
         <CustodyChoice
           id="add-prints-custody"
           value={values.custody}

@@ -92,11 +92,10 @@ describe("prints of an original", () => {
     const base = emptyOriginalPrintsForm(true);
     const open = { ...base, run: { ...withTemplate(base.run, "open"), firstBatchText: "20" } };
     expect(originalPrintsCount(open)).toBe(20);
-    // 10 / 10 / 4: the buyer's part goes with the batch; the API holds it until the original sells.
-    expect(originalPrintsBody(open, ORIGINAL).run.firstBatch).toMatchObject({
-      buyerCount: 9,
-      artistCount: 8,
-      laxCount: 3,
+    // How many only: the API apportions 10 / 10 / 4 and holds the buyer's part until it sells.
+    expect(originalPrintsBody(open, ORIGINAL).run.firstBatch).toEqual({
+      quantity: 20,
+      custody: "unprinted",
     });
     expect(originalPrintsCount({ ...open, run: { ...open.run, firstBatchText: "" } })).toBe(0);
   });

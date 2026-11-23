@@ -183,7 +183,7 @@ export function RunFields({
           <AllocationRows
             id={runFieldId("openRatio")}
             legend="Who holds new prints"
-            description="A ratio applied to every batch of new stock. Changing it leaves prints already added as they are."
+            description="New prints are shared out by this ratio across every batch, so the running totals follow it whatever the batch sizes. Changing it starts the count again and leaves prints already added as they are."
             counts={values.openRatio}
             error={errors.openRatio}
             max={ratioTotal.total}

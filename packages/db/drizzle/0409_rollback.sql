@@ -5,10 +5,12 @@
 -- below sets the percent again from the ratio (the artist's share, the collector's part folded
 -- into LAX's: 10 / 10 / 4 reads 42 %), which also covers runs saved before that, so the previous
 -- release keeps adding stock. Collector prints already created stay the buyer's, and LAX prints
--- held for the collector stay LAX's; only the mark and the batch counts go. A batch that gave the
--- collector prints cannot satisfy the old two-way split check, so its collector count is folded
--- into its artist count first (the prints themselves keep their owner). Also removes this
--- migration's ledger row so a later deploy reapplies it; that reapply reads each run back from its
+-- held for the collector stay LAX's, and prints transferred to the collector when the original
+-- sold stay the collector's; only the marks, the ratio periods and the batch counts go. Run
+-- db:roles from the previous release afterwards so the worker's column grants match again. A
+-- batch that gave the collector prints cannot satisfy the old two-way split check, so its
+-- collector count is folded into its artist count first (the prints themselves keep their
+-- owner). Also removes this migration's ledger row so a later deploy reapplies it; that reapply reads each run back from its
 -- percent with nothing for the collector, so staff set the collector share again.
 BEGIN;
 
@@ -45,11 +47,14 @@ END $$;
 
 ALTER TABLE "shop_edition" DROP CONSTRAINT IF EXISTS "shop_edition_held_for_buyer_ck";
 
-ALTER TABLE "shop_edition" DROP COLUMN IF EXISTS "held_for_buyer";
+ALTER TABLE "shop_edition"
+  DROP COLUMN IF EXISTS "collector_hold_ended_at",
+  DROP COLUMN IF EXISTS "held_for_buyer";
 
 ALTER TABLE "shop_edition_stock_batch" DROP CONSTRAINT IF EXISTS "shop_edition_stock_batch_split_ck";
 
 ALTER TABLE "shop_edition_stock_batch"
+  DROP COLUMN IF EXISTS "ratio_period",
   DROP COLUMN IF EXISTS "held_for_buyer_count",
   DROP COLUMN IF EXISTS "buyer_count";
 
@@ -63,6 +68,7 @@ ALTER TABLE "shop_artwork"
   DROP CONSTRAINT IF EXISTS "shop_artwork_run_open_ck";
 
 ALTER TABLE "shop_artwork"
+  DROP COLUMN IF EXISTS "open_ratio_period",
   DROP COLUMN IF EXISTS "open_ratio_lax",
   DROP COLUMN IF EXISTS "open_ratio_artist",
   DROP COLUMN IF EXISTS "open_ratio_buyer";

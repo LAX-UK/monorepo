@@ -104,7 +104,7 @@ export function originalPrintsCount(values: OriginalPrintsFormValues): number | 
     }
     case "open": {
       const batch = firstBatchInput(run);
-      return batch ? (batch.buyerCount ?? 0) + batch.artistCount + batch.laxCount : 0;
+      return batch?.quantity ?? 0;
     }
   }
 }

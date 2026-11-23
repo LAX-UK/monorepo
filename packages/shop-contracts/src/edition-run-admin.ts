@@ -94,16 +94,20 @@ export const AdminStockCustodySchema = Type.Union([
   Type.Literal("stored"),
 ]);
 
-/** One addition of prints to an open edition: who holds them and whether they are printed yet. */
+/**
+ * One addition of prints to an open edition: how many, and whether they are printed yet. The run's
+ * ratio apportions them cumulatively (who holds each print is never chosen by hand).
+ */
 export const AdminStockBatchInputSchema = Type.Object(
   {
+    quantity: Type.Optional(Type.Integer({ minimum: 1, maximum: STOCK_BATCH_MAX })),
     /**
-     * The collector's part. Until the original on lax.art has sold, LAX holds these prints for
-     * them; after that they belong to the buyer of the original. Left out, none.
+     * Sent by LAX Admin before the cumulative apportionment, instead of `quantity`. Still
+     * accepted during the deploy: their total is the batch's quantity, apportioned by the ratio.
      */
     buyerCount: Type.Optional(Count(STOCK_BATCH_MAX)),
-    artistCount: Count(STOCK_BATCH_MAX),
-    laxCount: Count(STOCK_BATCH_MAX),
+    artistCount: Type.Optional(Count(STOCK_BATCH_MAX)),
+    laxCount: Type.Optional(Count(STOCK_BATCH_MAX)),
     custody: AdminStockCustodySchema,
     storageLocation: Type.Optional(
       Type.Union([Type.String({ maxLength: STOCK_LOCATION_MAX_LENGTH }), Type.Null()]),
@@ -319,6 +323,9 @@ export const AdminStockBatchResponseSchema = Type.Object({
   quantity: Type.Integer(),
   /** Prints the buyer of the original owns. */
   buyerCount: Type.Integer({ minimum: 0 }),
+  artistCount: Type.Integer({ minimum: 0 }),
+  /** Every print LAX owns, including those held for the collector. */
+  laxCount: Type.Integer({ minimum: 0 }),
   /** The collector's part LAX holds because the original had not sold. */
   heldForBuyerCount: Type.Integer({ minimum: 0 }),
   /** LAX's prints go on sale when they are added; the artist offers theirs. */
@@ -569,6 +576,15 @@ export const AdminOpenStockSchema = Type.Object({
    * holds it for them.
    */
   collectorKnown: Type.Boolean(),
+  /** Prints held for the collector now (LAX's until the original sells), sold or not. */
+  heldForCollector: Type.Integer({ minimum: 0 }),
+  /** Held prints that went to the collector when the original sold. */
+  transferredToCollector: Type.Integer({ minimum: 0 }),
+  /**
+   * Prints given to each holder in the current ratio period (the collector's include those LAX
+   * holds for them). The next batch is apportioned from these, so LAX Admin can show it first.
+   */
+  periodTotals: AdminRunAllocationSchema,
   batches: Type.Array(AdminStockBatchSchema),
 });
 export type AdminOpenStock = Static<typeof AdminOpenStockSchema>;

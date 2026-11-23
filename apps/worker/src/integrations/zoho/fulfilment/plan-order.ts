@@ -274,12 +274,20 @@ export function readCheckboxes(
   return { id: state.id, fields };
 }
 
-export function ledgerCounts(sales: RunSales): ZohoFields {
+export function ledgerCounts(
+  sales: RunSales,
+  options: { collectorShare: boolean } = { collectorShare: false },
+): ZohoFields {
+  const held = sales.heldForCollector;
   return {
     Assigned_To_Client: sales.collector,
     Assigned_To_Artist: sales.artist,
     Assigned_To_LAX: sales.lax,
     Print_Sold: printsSold(sales),
+    // A held print LAX sells counts in Assigned_To_LAX and leaves Held_For_Collector.
+    ...(options.collectorShare && held !== null && held !== undefined
+      ? { Held_For_Collector: held }
+      : {}),
   };
 }
 

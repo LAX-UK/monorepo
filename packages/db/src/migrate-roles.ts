@@ -1222,7 +1222,8 @@ export const WORKER_SHOP_ORDER_READ_COLUMNS = [
 
 /**
  * The Zoho fulfilment mirror works out a print group from these columns and no others: the prints
- * listing, the original it was made from (the same table), and how its prints are held. The tables
+ * listing, the original it was made from (the same table), an open run's ratio, and how its
+ * prints are held (with those held for the collector and not yet sold). The tables
  * stay denied to the worker as a whole; only a column-level SELECT is granted.
  */
 export const WORKER_SHOP_PRINT_GROUP_READ_COLUMNS = [
@@ -1239,9 +1240,20 @@ export const WORKER_SHOP_PRINT_GROUP_READ_COLUMNS = [
       "run_kind",
       "run_role",
       "main_run_artwork_id",
+      // Open runs: the ratio (Print_Products Open_Ratio_*), or the percent a run saved by the
+      // release before the ratio still carries.
+      "open_ratio_buyer",
+      "open_ratio_artist",
+      "open_ratio_lax",
+      "open_default_artist_pct",
     ],
   ],
-  ["shop_edition", ["artwork_id", "allocation", "proof_number"]],
+  // held_for_buyer and listing_status count the prints held for the collector and not yet sold
+  // (Edition_Ledgers Held_For_Collector).
+  [
+    "shop_edition",
+    ["artwork_id", "allocation", "proof_number", "held_for_buyer", "listing_status"],
+  ],
 ] as const;
 
 /**
@@ -1271,7 +1283,12 @@ export const WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS = [
       "framing_snapshot",
     ],
   ],
-  ["shop_edition", ["id", "artwork_id", "allocation", "proof_number"]],
+  // held_for_buyer and listing_status: an open run's prints still held for the collector, which
+  // a sale lowers (Edition_Ledgers Held_For_Collector).
+  [
+    "shop_edition",
+    ["id", "artwork_id", "allocation", "proof_number", "held_for_buyer", "listing_status"],
+  ],
   [
     "shop_artwork",
     [

@@ -11,7 +11,9 @@ import {
   ShopDomainError,
   assertLinkableToMainRun,
   assertValidRunSpec,
+  openRatioOf,
   planOpenEditionBatch,
+  sameOpenRatio,
 } from "@auction/shop-domain";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type {
@@ -86,6 +88,7 @@ function toBatch(row: typeof shopEditionStockBatch.$inferSelect): EditionStockBa
     artistCount: row.artistCount,
     laxCount: row.laxCount,
     heldForBuyerCount: row.heldForBuyerCount,
+    ratioPeriod: row.ratioPeriod,
     custodyStatus: row.custodyStatus === "stored" ? "stored" : "unprinted",
     storageLocation: row.storageLocation,
     addedBySubjectId: row.addedBySubjectId,
@@ -132,8 +135,31 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
             "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
           );
         }
-        await tx.update(shopArtwork).set(columns).where(eq(shopArtwork.id, artworkId));
+        // A different ratio on an open run starts a new ratio period: new prints are then
+        // apportioned against the batches added after the change only. Prints already made keep
+        // their holder.
+        const before = artwork.runKind === "open" ? runFromColumns(artwork, null) : null;
+        const beforeRatio = before ? openRatioOf(before.spec) : null;
+        const nextRatio = openRatioOf(spec);
+        const newPeriod =
+          beforeRatio !== null && nextRatio !== null && !sameOpenRatio(beforeRatio, nextRatio);
+        await tx
+          .update(shopArtwork)
+          .set({
+            ...columns,
+            ...(newPeriod ? { openRatioPeriod: artwork.openRatioPeriod + 1 } : {}),
+          })
+          .where(eq(shopArtwork.id, artworkId));
       });
+    },
+
+    async openRatioPeriod(artworkId: string): Promise<number> {
+      const [row] = await db
+        .select({ period: shopArtwork.openRatioPeriod })
+        .from(shopArtwork)
+        .where(eq(shopArtwork.id, artworkId))
+        .limit(1);
+      return row?.period ?? 0;
     },
 
     async listStockBatches(artworkId: string): Promise<EditionStockBatch[]> {
@@ -212,6 +238,7 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
             artistCount: command.artistCount,
             laxCount: command.laxCount,
             heldForBuyerCount: command.heldForBuyerCount,
+            ratioPeriod: command.ratioPeriod,
             custodyStatus: command.custodyStatus,
             storageLocation: command.custodyStatus === "stored" ? storageLocation : null,
             addedBySubjectId: command.addedBySubjectId,

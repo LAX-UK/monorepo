@@ -100,7 +100,7 @@ describe("Add prints", () => {
   });
   afterEach(cleanup);
 
-  function open() {
+  function open(periodTotals = { buyer: 0, artist: 0, lax: 0 }) {
     const onAdded = vi.fn();
     render(
       <AddPrintsDialog
@@ -108,6 +108,7 @@ describe("Add prints", () => {
         onOpenChange={() => undefined}
         artworkId={ARTWORK}
         ratio={{ buyer: 10, artist: 10, lax: 4 }}
+        periodTotals={periodTotals}
         collectorKnown={false}
         nextStockRef={41}
         onAdded={onAdded}
@@ -116,17 +117,26 @@ describe("Add prints", () => {
     return onAdded;
   }
 
-  it("proposes the split from the ratio and says which stock references it creates", () => {
+  it("shows who the prints go to by the ratio, and which stock references it creates", () => {
     open();
     expect(screen.getByLabelText("How many")).toHaveValue("10");
-    expect(screen.getByRole("textbox", { name: /^Buyer of the original/ })).toHaveValue("4");
+    expect(screen.getByTestId("add-prints-split")).toHaveTextContent(
+      "10 prints: 4 buyer of the original (held by LAX until the original sells), 4 artist, 2 LAX. Stock references OE-0041 to OE-0050.",
+    );
     expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
-    expect(screen.getByLabelText("Artist")).toHaveValue("4");
-    expect(screen.getByLabelText("LAX")).toHaveValue("2");
-    expect(screen.getByText("10 of 10 split")).toBeInTheDocument();
-    expect(screen.getByText(/Creates OE-0041 to OE-0050/)).toBeInTheDocument();
     expect(screen.getByText(/LAX holds the buyer's 4 prints/)).toBeInTheDocument();
+    // Who holds each print is never typed.
+    expect(screen.queryByLabelText("Artist")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add 10 prints" })).toBeInTheDocument();
+  });
+
+  it("follows the prints already given: a batch of 1 goes to whoever is behind", () => {
+    open({ buyer: 1, artist: 1, lax: 0 });
+    typeInto("How many", "1");
+    expect(screen.getByTestId("add-prints-split")).toHaveTextContent(
+      "1 print: 0 artist, 1 LAX. Stock reference OE-0041.",
+    );
+    expect(screen.getByRole("button", { name: "Add 1 print" })).toBeInTheDocument();
   });
 
   it("asks where printed stock is kept before adding it", () => {
@@ -137,34 +147,22 @@ describe("Add prints", () => {
     expect(addOpenEditionStock).not.toHaveBeenCalled();
   });
 
-  it("refuses a split that does not add up, beside the counts", () => {
-    open();
-    typeInto("LAX", "5");
-    fireEvent.click(screen.getByRole("button", { name: "Add 10 prints" }));
-    expect(
-      screen.getByText("The buyer's, artist's and LAX's prints must add up to 10"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("13 of 10 split: 3 too many")).toBeInTheDocument();
-    expect(addOpenEditionStock).not.toHaveBeenCalled();
-  });
-
   it("lists two or more errors in a summary as well, but one error only inline", () => {
     open();
-    typeInto("LAX", "5");
-    fireEvent.click(screen.getByRole("button", { name: /Add 10 prints/ }));
+    typeInto("How many", "0");
+    fireEvent.click(screen.getByRole("button", { name: "Add prints" }));
     expect(screen.queryByText("There is a problem")).not.toBeInTheDocument();
+    expect(screen.getByText("Enter how many prints, 1 to 500")).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("Already printed"));
-    fireEvent.click(screen.getByRole("button", { name: /Add 10 prints/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Add prints" }));
     expect(screen.getByText("There is a problem")).toBeInTheDocument();
-    expect(
-      screen.getAllByText("The buyer's, artist's and LAX's prints must add up to 10"),
-    ).toHaveLength(2);
+    expect(screen.getAllByText("Enter how many prints, 1 to 500")).toHaveLength(2);
     expect(screen.getAllByText("Say where the printed stock is stored")).toHaveLength(2);
     expect(addOpenEditionStock).not.toHaveBeenCalled();
   });
 
-  it("adds the batch with the split staff changed", async () => {
+  it("adds the batch by how many, and says how many LAX holds for the collector", async () => {
     addOpenEditionStock.mockResolvedValue({
       ok: true,
       data: {
@@ -172,28 +170,25 @@ describe("Add prints", () => {
         firstStockRef: 41,
         quantity: 10,
         buyerCount: 0,
-        heldForBuyerCount: 0,
-        laxPrintsOnSale: 2,
+        artistCount: 4,
+        laxCount: 6,
+        heldForBuyerCount: 4,
+        laxPrintsOnSale: 6,
       },
     });
     const onAdded = open();
-    fireEvent.change(screen.getByRole("textbox", { name: /^Buyer of the original/ }), {
-      target: { value: "0" },
-    });
-    typeInto("Artist", "8");
-    typeInto("LAX", "2");
     fireEvent.click(screen.getByLabelText("Already printed"));
     typeInto(/Storage/, "Plan chest C, drawer 1");
     fireEvent.click(screen.getByRole("button", { name: "Add 10 prints" }));
     await waitFor(() => expect(onAdded).toHaveBeenCalled());
     expect(addOpenEditionStock.mock.calls[0]?.[0].body).toEqual({
-      buyerCount: 0,
-      artistCount: 8,
-      laxCount: 2,
+      quantity: 10,
       custody: "stored",
       storageLocation: "Plan chest C, drawer 1",
     });
-    expect(toastSuccess).toHaveBeenCalledWith("Added 10 prints. 2 of LAX's on sale now.");
+    expect(toastSuccess).toHaveBeenCalledWith(
+      "Added 10 prints. 6 of LAX's on sale now, 4 held for the collector.",
+    );
   });
 });
 

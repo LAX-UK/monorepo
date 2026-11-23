@@ -328,9 +328,7 @@ describe("AddOpenEditionStock", () => {
       ...staff(),
       artworkId: "night",
       batch: {
-        buyerCount: 0,
-        artistCount: 5,
-        laxCount: 5,
+        quantity: 10,
         custodyStatus: "stored",
         storageLocation: "Plan chest C, drawer 1",
       },
@@ -345,13 +343,7 @@ describe("AddOpenEditionStock", () => {
       context.services.stock.add({
         ...staff(),
         artworkId: "night",
-        batch: {
-          buyerCount: 0,
-          artistCount: 1,
-          laxCount: 1,
-          custodyStatus: "stored",
-          storageLocation: null,
-        },
+        batch: { quantity: 2, custodyStatus: "stored", storageLocation: null },
       }),
     ).rejects.toThrow("Say where the printed stock is stored");
     await newRun(context, "limited", { spec: { type: "lax_standard" } });
@@ -359,21 +351,15 @@ describe("AddOpenEditionStock", () => {
       context.services.stock.add({
         ...staff(),
         artworkId: "limited",
-        batch: {
-          buyerCount: 0,
-          artistCount: 1,
-          laxCount: 1,
-          custodyStatus: "unprinted",
-          storageLocation: null,
-        },
+        batch: { quantity: 2, custodyStatus: "unprinted", storageLocation: null },
       }),
     ).rejects.toThrow("only be added to an open edition");
   });
 });
 
 describe("Open editions: the collector's share", () => {
-  const batch = (counts: { buyerCount: number; artistCount: number; laxCount: number }) => ({
-    ...counts,
+  const batch = (quantity: number) => ({
+    quantity,
     custodyStatus: "unprinted" as const,
     storageLocation: null,
   });
@@ -426,7 +412,7 @@ describe("Open editions: the collector's share", () => {
     const result = await context.services.stock.add({
       ...staff(),
       artworkId: "open",
-      batch: batch({ buyerCount: 9, artistCount: 8, laxCount: 3 }),
+      batch: batch(20),
     });
     expect(result).toMatchObject({
       firstStockRef: 1,
@@ -463,17 +449,20 @@ describe("Open editions: the collector's share", () => {
     await context.services.stock.add({
       ...staff(),
       artworkId: "open",
-      batch: batch({ buyerCount: 1, artistCount: 0, laxCount: 0 }),
+      batch: batch(1),
     });
     context.memory.collectors.set("open", "collector-party");
+    // Apportioned after the first print (the collector's, held): 11 more give 4 / 5 / 2.
     const result = await context.services.stock.add({
       ...staff(),
       artworkId: "open",
-      batch: batch({ buyerCount: 4, artistCount: 4, laxCount: 2 }),
+      batch: batch(11),
     });
     expect(result).toMatchObject({
       firstStockRef: 2,
       buyerCount: 4,
+      artistCount: 5,
+      laxCount: 2,
       heldForBuyerCount: 0,
       laxPrintsOnSale: 2,
     });
@@ -523,7 +512,7 @@ describe("Open editions: the collector's share", () => {
     await context.services.stock.add({
       ...staff(),
       artworkId: "open",
-      batch: batch({ buyerCount: 9, artistCount: 8, laxCount: 3 }),
+      batch: batch(20),
     });
     expect(mirrorEvents()).toEqual([
       expect.objectContaining({
@@ -550,6 +539,96 @@ describe("Open editions: the collector's share", () => {
     expect(mirrorEvents()).toHaveLength(2);
   });
 
+  it("apportions batches cumulatively, so small batches follow the ratio", async () => {
+    const context = setup();
+    await newRun(
+      context,
+      "open",
+      { spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } } },
+      { linkedOriginal: "original-1" },
+    );
+    const results = [];
+    for (const quantity of [1, 1, 1, 2, 3, 2]) {
+      results.push(
+        await context.services.stock.add({ ...staff(), artworkId: "open", batch: batch(quantity) }),
+      );
+    }
+    // C, A, L, C A, C A C, A L: collector 4, artist 4, LAX 2 after 10 prints, as one batch of 10.
+    expect(
+      results.map((r) => [r.heldForBuyerCount, r.artistCount, r.laxCount - r.heldForBuyerCount]),
+    ).toEqual([
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 1, 0],
+      [2, 1, 0],
+      [0, 1, 1],
+    ]);
+    const prints = context.memory.printsOf("open");
+    expect(prints.filter((p) => p.heldForBuyer)).toHaveLength(4);
+    expect(prints.filter((p) => p.allocation === "artist")).toHaveLength(4);
+    expect(prints.filter((p) => p.allocation === "lax" && !p.heldForBuyer)).toHaveLength(2);
+    expect(context.memory.audit.at(-1)).toMatchObject({
+      action: "add_open_edition_stock",
+      afterJson: expect.objectContaining({
+        ratioPeriod: 0,
+        ratio: { buyer: 10, artist: 10, lax: 4 },
+      }),
+    });
+  });
+
+  it("starts a new ratio period when the ratio changes, and never moves a print", async () => {
+    const context = setup();
+    await newRun(context, "open", {
+      spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
+    });
+    await context.services.stock.add({ ...staff(), artworkId: "open", batch: batch(7) });
+    const before = context.memory.printsOf("open").map((p) => ({ ...p }));
+    await context.services.runs.replace({
+      ...staff(),
+      artworkId: "open",
+      run: { type: "open", ratio: { buyer: 0, artist: 1, lax: 1 } },
+      proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+      expectedVersion: context.memory.artworks.get("open")?.updatedAt.toISOString() ?? "",
+    });
+    expect(context.memory.ratioPeriods.get("open")).toBe(1);
+    const next = await context.services.stock.add({
+      ...staff(),
+      artworkId: "open",
+      batch: batch(4),
+    });
+    // The new period counts from zero: 2 artist, 2 LAX, whatever the first 7 were.
+    expect(next).toMatchObject({
+      buyerCount: 0,
+      heldForBuyerCount: 0,
+      artistCount: 2,
+      laxCount: 2,
+    });
+    expect(context.memory.printsOf("open").slice(0, 7)).toEqual(before);
+    expect(context.memory.batches.map((b) => b.ratioPeriod)).toEqual([0, 1]);
+  });
+
+  it("keeps a run from before the collector share at collector 0", async () => {
+    const context = setup();
+    await newRun(
+      context,
+      "legacy",
+      { spec: { type: "open", defaultArtistPct: 50 } },
+      { linkedOriginal: "original-1" },
+    );
+    context.memory.collectors.set("legacy", "collector-party");
+    await context.services.stock.add({ ...staff(), artworkId: "legacy", batch: batch(9) });
+    expect(
+      context.memory.printsOf("legacy").some((p) => p.allocation === "original_buyer_entitlement"),
+    ).toBe(false);
+    expect(context.memory.batches.at(-1)).toMatchObject({
+      buyerCount: 0,
+      heldForBuyerCount: 0,
+      artistCount: 5,
+      laxCount: 4,
+    });
+  });
+
   it("refuses run fields that do not belong to the run's type", async () => {
     const context = setup();
     await expect(
@@ -573,7 +652,7 @@ describe("Open editions: the collector's share", () => {
       context.services.stock.add({
         ...staff(),
         artworkId: "open",
-        batch: batch({ buyerCount: 200, artistCount: 200, laxCount: 101 }),
+        batch: batch(501),
       }),
     ).rejects.toThrow("at most 500");
   });

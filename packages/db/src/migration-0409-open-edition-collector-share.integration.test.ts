@@ -213,5 +213,38 @@ describe.skipIf(!migrationUrl)(
       expect(await print("original_buyer_entitlement", true, 3)).toBe(false);
       expect(await print("original_buyer_entitlement", false, 4)).toBe(true);
     });
+
+    it("ends a hold only with the print transferred to the collector or kept by LAX", async () => {
+      const run = await insertArtwork(open());
+      const print = (allocation: string, held: boolean, ended: boolean, ref: number) =>
+        accepts(
+          `insert into shop_edition
+             (artwork_id, stock_ref, allocation, held_for_buyer, collector_hold_ended_at)
+           values ($1, $2, $3, $4, case when $5 then now() end)`,
+          [run, ref, allocation, held, ended],
+        );
+      expect(await print("original_buyer_entitlement", false, true, 1)).toBe(true);
+      expect(await print("lax", false, true, 2)).toBe(true);
+      // Still held once the hold ended, or an artist print with a hold: refused.
+      expect(await print("lax", true, true, 3)).toBe(false);
+      expect(await print("artist", false, true, 4)).toBe(false);
+    });
+
+    it("starts every run and batch in ratio period 0", async () => {
+      const run = await insertArtwork(open());
+      const { rows } = await client.query(
+        "select open_ratio_period from shop_artwork where id = $1",
+        [run],
+      );
+      expect(rows[0].open_ratio_period).toBe(0);
+      const batch = await client.query(
+        `insert into shop_edition_stock_batch
+           (artwork_id, first_stock_ref, quantity, artist_count, lax_count, custody_status,
+            added_by_subject_id)
+         values ($1, 1, 2, 1, 1, 'unprinted', 'probe') returning ratio_period`,
+        [run],
+      );
+      expect(batch.rows[0].ratio_period).toBe(0);
+    });
   },
 );

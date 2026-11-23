@@ -234,6 +234,13 @@ export const envSchema = z
      * for the LAX order reference; the order mirror finds its records by it.
      */
     ZOHO_FULFILMENT_ORDER_REF_FIELD: zohoApiName("LAX_Order_Ref"),
+    /**
+     * Whether the Zoho admin has added the collector share's fields (#1574 §5): Open_Ratio_Collector,
+     * Open_Ratio_Artist and Open_Ratio_LAX on Print_Products, Held_For_Collector on
+     * Edition_Ledgers. `off` neither reads nor writes them, so the print group mirror keeps working
+     * before they exist; `on` mirrors an open run's ratio and its prints held for the collector.
+     */
+    ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS: z.enum(["off", "on"]).default("off"),
     /** API name of the text field the owners add to Framing_Jobs for the framing details. */
     ZOHO_FULFILMENT_FRAMING_SPEC_FIELD: zohoApiName("LAX_Framing_Spec"),
     /**

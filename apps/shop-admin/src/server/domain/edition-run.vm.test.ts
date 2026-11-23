@@ -7,6 +7,7 @@ import {
   factsStatusLabel,
   lowStockTitle,
   mainRunLine,
+  openStockFacts,
   originalAndPrintsCreatedLine,
   printsCreatedLine,
   proofsAvailable,
@@ -139,5 +140,50 @@ describe("allocationSentence", () => {
   });
   it("says nothing without prints", () => {
     expect(allocationSentence({ buyer: 0, artist: 0, lax: 0 })).toBeNull();
+  });
+});
+
+describe("openStockFacts", () => {
+  const stock = {
+    onSale: 12,
+    reserved: 1,
+    sold: 3,
+    toPrint: 5,
+    inStorage: 10,
+    nextStockRef: 31,
+    collectorKnown: false,
+    heldForCollector: 0,
+    transferredToCollector: 0,
+    periodTotals: { buyer: 0, artist: 0, lax: 0 },
+    batches: [],
+  };
+
+  it("keeps its four figures for a run with nothing for the collector", () => {
+    expect(openStockFacts(stock).map((item) => item.id)).toEqual([
+      "on-sale",
+      "sold",
+      "to-print",
+      "in-storage",
+    ]);
+  });
+
+  it("shows the prints held for the collector while the original is unsold", () => {
+    expect(openStockFacts({ ...stock, heldForCollector: 13 }).at(-1)).toEqual({
+      id: "held-for-collector",
+      label: "Held for the collector",
+      value: 13,
+      hint: "LAX's until the original sells",
+    });
+  });
+
+  it("shows the prints transferred to the collector once it has sold", () => {
+    expect(
+      openStockFacts({ ...stock, collectorKnown: true, transferredToCollector: 11 }).at(-1),
+    ).toEqual({
+      id: "transferred-to-collector",
+      label: "Transferred",
+      value: 11,
+      hint: "To the collector when the original sold",
+    });
   });
 });
