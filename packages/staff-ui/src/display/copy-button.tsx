@@ -99,20 +99,36 @@ export function CopyButton({
 
 /**
  * A reference with its copy button: one line that shortens with the full text in a tooltip, in
- * the monospace the standard uses for IDs. For record headers, cells and menus.
+ * the monospace the standard uses for IDs (or the interface face beside a record title). For
+ * record headers, cells and menus.
  */
 export function CopyableId({
   value,
   label,
+  face = "mono",
   className,
 }: {
   value: string;
   label: string;
+  /**
+   * `mono` (the default) for cells and menus; `interface` sets the value in the interface face
+   * (Outfit) with tabular figures, for places beside Montserrat and Outfit text such as a record
+   * title, where the family uses no other face.
+   */
+  face?: "mono" | "interface";
   className?: string;
 }) {
   return (
     <span className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5", className)}>
-      <TruncatedText mode="middle" className="min-w-0 font-mono text-staff-xs text-staff-fg">
+      <TruncatedText
+        mode="middle"
+        className={cn(
+          "min-w-0",
+          face === "mono"
+            ? "font-mono text-staff-xs text-staff-fg"
+            : "font-staff text-staff-sm text-staff-muted tabular-nums",
+        )}
+      >
         {value}
       </TruncatedText>
       <CopyButton value={value} label={label} />

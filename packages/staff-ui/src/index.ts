@@ -288,7 +288,7 @@ export {
   DetailPage,
   DetailPageSkeleton,
 } from "./templates/detail-page.js";
-export type { DetailPageProps } from "./templates/detail-page.js";
+export type { DetailPageProps, DetailPageReference } from "./templates/detail-page.js";
 export { FormPage, FormPageSkeleton } from "./templates/form-page.js";
 export type { FormPageProps } from "./templates/form-page.js";
 export type { ActiveFilter, DataView, FilterOption } from "./data/toolbar.js";

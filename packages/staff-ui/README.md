@@ -140,7 +140,9 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
     read-only and no access are props of the template.
     `scripts/check-staff-list-template.mjs` fails CI for a new list page built without it.
   - `DetailPage`: breadcrumbs and the record pager, title with status, key facts and actions, a
-    summary card, an optional notice and tabs, then sections beside a rail for activity.
+    summary card, an optional notice and tabs, then sections beside a rail for activity. Its
+    `reference` (`{ value: "LAX-10432", label: "Order ID" }`) puts the record's ID beside the
+    title as a `CopyableId`, so it copies in one click (PRD-4).
   - Parts: `MetricStrip`, `AttentionStrip`, `FilterSheet`, `DisplayMenu` and
     `useColumnVisibility`, `RowActions` and `rowActionsColumn`, `AccessDeniedState`,
     `ViewOnlyBadge`, `OverflowTabs`.

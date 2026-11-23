@@ -624,7 +624,8 @@ independent and heavy.**
   copied".
 - **Kit:** `MET`. `CopyButton` (24px, ✓ for 1.5s, a polite live region saying "Order ID copied")
   and `CopyableId` (a shortened reference with its button) are exported for headers, cells and
-  menus. `KeyValueList.copyValue` uses the same button.
+  menus. `KeyValueList.copyValue` uses the same button. `DetailPage` takes `reference`
+  (`{ value, label }`) and shows it beside the title as a `CopyableId`.
 - **Sources:** [stripe-security] [vercel-geist]
 
 **PRD-5. The activity timeline is complete, newest first, and attributes every event.**
