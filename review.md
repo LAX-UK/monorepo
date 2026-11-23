@@ -100,7 +100,6 @@ Checks run:
   review says.
 
 ## Final recheck
-
 Verdict: SHIP
 
 Rechecked head `35d159fa` on `feat/ui-field-required-marking`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
