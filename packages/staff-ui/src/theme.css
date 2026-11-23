@@ -410,6 +410,15 @@
   animation: staff-row-returned 2s ease-out;
 }
 
+/* The sidebar's collapse (staff-shell.tsx). Its width switches at once and never animates (TCM-22:
+   a width transition lays the page out on every frame). After the person collapses or expands it,
+   the names that appear (group titles, page names, counts, the tool's name) fade in over the staff
+   enter token: opacity only, so it runs on the compositor. Not on the first paint, which shows the
+   nav as it is. `lax-fade-in` is the kit's overlay fade (@auction/ui lax motion.css). */
+[data-staff-nav-motion] [data-staff-nav-reveal] {
+  animation: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
+}
+
 /* A tab's selected mark (underline, border, tint) switches at once on staff pages: no colour
    transition on a tab trigger, whatever the button or trigger it is built on carries. */
 [data-staff-ui] [role="tab"] {
@@ -422,6 +431,11 @@
   [data-staff-returned] {
     animation: none !important;
     background-color: var(--lax-selected);
+  }
+
+  /* The nav's names appear at once. */
+  [data-staff-nav-motion] [data-staff-nav-reveal] {
+    animation: none;
   }
 
   [data-staff-ui] *,

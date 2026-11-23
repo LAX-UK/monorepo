@@ -33,7 +33,6 @@ const KNOWN_LITERALS = [
   "forms/file-dropzone.tsx",
   "shell/nav-scroll-area.tsx",
   "shell/sidebar-nav.tsx",
-  "shell/staff-shell.tsx",
   "theme.css",
 ];
 
@@ -49,6 +48,18 @@ describe("staff kit motion (docs/design/motion.md, MO11)", () => {
 
   it("switches a tab's selected mark at once: no colour transition on a staff tab trigger", () => {
     expect(theme).toMatch(/\[data-staff-ui\] \[role="tab"\] \{\s*transition: none;\s*\}/);
+  });
+
+  it("collapses the sidebar without animating its width: the names that appear fade, opacity only (TCM-22)", () => {
+    const shell = readFileSync(path.join(here, "shell/staff-shell.tsx"), "utf8");
+    expect(shell).not.toMatch(/transition-\[width\]|transition:\s*width/);
+    expect(theme).toMatch(
+      /\[data-staff-nav-motion\] \[data-staff-nav-reveal\] \{\s*animation: lax-fade-in var\(--lax-motion-enter\) var\(--lax-ease-out\);\s*\}/,
+    );
+    const reduced = theme.slice(theme.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(
+      /\[data-staff-nav-motion\] \[data-staff-nav-reveal\] \{\s*animation: none;\s*\}/,
+    );
   });
 
   it("adds no new literal duration; motion runs on the --lax-motion-* tokens", () => {
