@@ -1,0 +1,40 @@
+import { PhoneNumberField } from "@/components/forms/phone-number-field";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+const value = { country: "GB", number: "12" } as const;
+
+describe("PhoneNumberField error", () => {
+  it("links the error to the number input and announces it by default", () => {
+    render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        value={value}
+        onChange={() => {}}
+        error="Enter a valid phone number"
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Phone number (optional)" });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Enter a valid phone number");
+    expect(screen.getByRole("alert")).toHaveAttribute("id", "phone-error");
+  });
+
+  it("does not announce the error itself under an error summary", () => {
+    render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        description="For sale-day calls"
+        value={value}
+        onChange={() => {}}
+        error="Enter a valid phone number"
+        announceError={false}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Phone number (optional)" });
+    expect(input).toHaveAttribute("aria-describedby", "phone-hint phone-error");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

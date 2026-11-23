@@ -28,6 +28,11 @@ export type PhoneNumberFieldProps = {
   /** Auth sign-in: floating label + unified underline row matching password field. */
   variant?: "default" | "auth";
   "aria-describedby"?: string;
+  /**
+   * Whether the error announces itself (`role="alert"`). Pass `false` when the form has an
+   * error summary, which is then the only alert; the error stays linked to the input.
+   */
+  announceError?: boolean;
 };
 
 export function PhoneNumberField({
@@ -42,15 +47,22 @@ export function PhoneNumberField({
   error,
   variant = "default",
   "aria-describedby": ariaDescribedBy,
+  announceError = true,
 }: PhoneNumberFieldProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  const describedBy = [ariaDescribedBy, description ? `${id ?? "phone"}-hint` : null]
-    .filter(Boolean)
-    .join(" ");
 
   const displayError = error ?? localError;
   const numberId = useMemo(() => id ?? "phone-number", [id]);
+  const errorId = `${numberId}-error`;
+  const describedBy = [
+    ariaDescribedBy,
+    description ? `${numberId}-hint` : null,
+    displayError ? errorId : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const errorRole = announceError ? ("alert" as const) : undefined;
   const countryId = `${numberId}-country`;
   // Auth row always shows the dial-code picker — keep the label shrunken above the row
   // so it never collides with "+44".
@@ -177,7 +189,7 @@ export function PhoneNumberField({
           <div className="flex items-end gap-2 pt-5 pb-2">{phoneRow}</div>
         </div>
         {displayError ? (
-          <p className="mt-1 font-footer-links text-xs text-error" role="alert">
+          <p id={errorId} className="mt-1 font-footer-links text-xs text-error" role={errorRole}>
             {displayError}
           </p>
         ) : null}
@@ -207,7 +219,7 @@ export function PhoneNumberField({
         {phoneRow}
       </div>
       {displayError ? (
-        <p className="font-body text-sm text-destructive" role="alert">
+        <p id={errorId} className="font-body text-sm text-destructive" role={errorRole}>
           {displayError}
         </p>
       ) : null}

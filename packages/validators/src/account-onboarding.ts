@@ -72,30 +72,30 @@ export const accountOnboardingBodySchema = z
     };
   });
 
-export const accountOnboardingClientFormSchema = z
-  .object({
-    firstName: z
-      .string()
-      .min(1, "First name is required")
-      .max(100)
-      .transform((s) => s.trim()),
-    lastName: z
-      .string()
-      .min(1, "Last name is required")
-      .max(100)
-      .transform((s) => s.trim()),
-    persona: signupPersonaSchema,
-    acceptTerms: z.boolean().refine((v) => v === true, {
-      message: "You must accept the Conditions of Business",
-    }),
-    phone: phoneInputSchema.optional(),
-  })
-  .superRefine((data, ctx) => {
-    const r = resolvePhoneFromBody(data);
+export const accountOnboardingClientFormSchema = z.object({
+  firstName: z
+    .string()
+    .min(1, "First name is required")
+    .max(100)
+    .transform((s) => s.trim()),
+  lastName: z
+    .string()
+    .min(1, "Last name is required")
+    .max(100)
+    .transform((s) => s.trim()),
+  persona: signupPersonaSchema,
+  acceptTerms: z.boolean().refine((v) => v === true, {
+    message: "You must accept the Conditions of Business",
+  }),
+  // Checked on the field, not the object: an object-level refinement only runs once every
+  // other field is valid, so a bad number would stay out of the form's error summary.
+  phone: phoneInputSchema.optional().superRefine((phone, ctx) => {
+    const r = resolvePhoneFromBody({ phone });
     if (!r.ok) {
-      ctx.addIssue({ code: "custom", message: r.message, path: r.path });
+      ctx.addIssue({ code: "custom", message: r.message, path: r.path.slice(1) });
     }
-  });
+  }),
+});
 
 export function isAccountOnboardingComplete(input: {
   termsAcceptedAt: Date | string | null | undefined;
