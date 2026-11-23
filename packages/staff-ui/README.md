@@ -149,6 +149,10 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   - Parts: `MetricStrip`, `AttentionStrip`, `FilterSheet`, `DisplayMenu` and
     `useColumnVisibility`, `RowActions` and `rowActionsColumn`, `AccessDeniedState`,
     `ViewOnlyBadge`, `OverflowTabs`.
+  - `RouteErrorState` for every staff `error.tsx`: the nav label as the title ("Payments could
+    not load", from `loadFailedTitle`, which is also the `ListPage` error default), one
+    sentence, "Back to overview", then "Try again" as the primary action, last, and a `report`
+    hook so the error is always reported.
   - `FormPage` takes the same `access` (`full`, `read-only`, `denied`), or `editRequires`, as
     `DetailPage`. Read-only shows "View only", drops the primary action and renders the form as a
     `StaffReadOnly` view. Inside any read-only view a `StaffButton` marked `edits` (Save, Upload,

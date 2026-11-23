@@ -455,7 +455,9 @@ for previous and next.**
 - **Check:** force each state, including by filtering to nothing. The card's border and toolbar
   stay in place and nothing jumps.
 - **Kit:** `MET` (`Skeleton` rows, refetch opacity, `EmptyState`, `NoResultsState`,
-  `ErrorState`).
+  `ErrorState`). A failed list and a failed route use one wording, "<Nav label> could not load"
+  (`loadFailedTitle`); a route's `error.tsx` uses `RouteErrorState` ("Back to overview", then
+  "Try again", and a `report` hook).
 - **Sources:** [carbon-empty] [carbon-dt] [nng-progress]
 
 **TBL-12. Columns can be shown or hidden per list, and the choice is remembered.**
