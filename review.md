@@ -111,3 +111,94 @@ The other changes look correct:
 
 Fix findings 1 and 2 in the kit, with tests and a fresh tablet screenshot of a focused row and an active row. Findings
 3 and 4 can come in a follow-up if they are tracked.
+
+## Fixes after review
+
+Commit `4f25e496` on `fix/staff-ui-list-kit-parts`. It is a normal commit on top of `bf3bdb31`. It adds no new tokens,
+colours or components. The ring and the bar are the kit's existing `--lax-focus` 2px ring and the 2px
+`--color-staff-ink` bar, drawn again where the sticky cells covered them.
+
+### Blocking
+
+1. **The sticky default hid part of the row focus ring.** Fixed in the kit.
+   - A new `staff-sticky-cell` utility in `packages/staff-ui/src/theme.css` replaces the old class string for sticky
+     body cells. When its row is `:focus-visible`, every sticky cell draws the top and bottom edges of the ring as
+     inset shadows in `--lax-focus` at `--lax-focus-width`. The leading cell also draws the left edge.
+   - `DataTable` marks the cells with `data-staff-sticky`:
+     - With selection: the select cell is `lead`, and the identifier is `edge`.
+     - Without selection: the identifier is `lead edge`.
+     - The empty select stub for a row that cannot be selected is also `lead`.
+   - The hairline (`edge`) is now part of the same shadow stack, and the ring is painted above it.
+2. **The active row's ink bar disappeared under the sticky cells.** Fixed in the same utility.
+   `tr[data-active] > [data-staff-sticky~="lead"]` draws `inset 2px 0 0 var(--color-staff-ink)`, the same bar the row
+   draws. The row keeps its own shadow, so lists that opt out are unchanged.
+   - Tests: `list-page.test.tsx` checks that the active row's select cell is `lead` and its identifier is `edge`, that
+     the identifier is `lead edge` without selection, that other cells are not sticky, and that the opt-out leaves no
+     `data-staff-sticky`. jsdom applies no CSS, so a new `data/sticky-cell.test.ts` checks the `theme.css` rule
+     itself: the ring's top, bottom and left edges, the ink bar on the lead cell, the hairline on the edge cell, and
+     the paint order.
+
+### Should fix
+
+3. **The pager existed twice.** Bid now uses the kit's pager, and its duplicates are deleted.
+   - Removed from Bid: `ListRecordPagerModel` and `listRecordPager` in `apps/web/src/lib/admin/list-record.ts`, and
+     `loadListRecordPager` in `list-record-pager.server.ts`, with their test (the kit's `list-record.test.ts` covers
+     them).
+   - The 8 record layouts and pages (artists, categories, event RSVPs, legal entities, lots, sales, submissions,
+     venues) now import `loadListRecordPager` from `@auction/staff-ui`. The 8 detail shells import the model type from
+     it too.
+   - `apps/web/src/components/admin/staff/list-record-pager.tsx` is now only Bid's binding. It renders the kit's
+     `ListRecordPager` with `next/link` and `router.push`. The detail shells are client components, and the kit
+     component needs the app's `Link` and `navigate`.
+   - Kept in Bid: `requestListQuery` (it reads Next's request headers), plus `listQueryOf` and `panelParamRedirect`.
+     Those two drop Bid-specific params (`period`) and have no LAX caller yet. Moving them is left for LAX's
+     1.4 PR 5, when the first LAX caller lands.
+4. **The ⌘K button's name did not contain its visible text.** Fixed.
+   - The visible text is now the honest copy: "Search pages…", or "Search pages and records…" when the app passes
+     `search`. The accessible name is the same words without the ellipsis.
+   - `staff-shell.test.tsx` asserts the name and the visible text in both cases. The e2e locators
+     (`name: "Search pages and records"` in both apps' `overlay-motion` specs) still match.
+
+### Nits
+
+5. **Wrap width.** Fixed: the new README lines and the NAV-4 lines are rewrapped to the files' 100 columns. TBL-3
+   also gains one sentence saying the sticky cells repaint the focus ring and the active bar.
+6. **`csvExportChoices` was public.** Fixed: it is no longer exported from the package root. The tests import it
+   from the module, and no app used it.
+
+### Screenshots
+
+These were taken with Playwright at 2x in `screenshots-pr1609-fixes/`. I used a temporary client route, which was
+not committed, in each app: LAX Admin (`apps/shop-admin`, `next dev`) and Bid admin (`apps/web`, `next dev`). It
+rendered the real `StaffShell` and a `ListPage` with 11 fixed-width columns, selection, `rowHref` and
+`activeRowId`. The table was scrolled 260px sideways, and row 2 was focused by keyboard (focus on row 1, then Arrow
+Down). Dark mode came from the theme cookie (`lax_staff_theme` in LAX, `lax_theme` in Bid).
+
+- 1280px and 820px, light and dark, both apps: the first column sticks with its hairline.
+  - The focused row's ring is complete: the left edge is on the select cell, and the top and bottom edges run
+    unbroken across the sticky cells and the scrolled cells.
+  - The active row shows its ink bar at the left edge.
+  - Computed styles agree: the lead cell has `inset 2px 0 0`, `inset 0 2px 0` and `inset 0 -2px 0` in
+    `rgb(24, 26, 26)` (light) or `rgb(237, 237, 235)` (dark). The edge cell has the top and bottom edges plus the
+    `-1px` hairline. The active lead cell has the 2px bar.
+- 375px, light and dark, both apps: the list stacks into cards, so no cells stick. The page does not scroll sideways.
+  The top bar reads "Search pages…".
+- No console errors.
+
+### Checks (head `4f25e496`)
+
+| Check | Result |
+|---|---|
+| staff-ui `vitest run --maxWorkers=2` | Pass: 93 files, 755 tests |
+| staff-ui `tsc --noEmit` and `turbo build` | Pass |
+| LAX Admin `tsc --noEmit` | Pass |
+| LAX Admin `vitest run --maxWorkers=2` | Pass: 182 files, 1983 tests |
+| LAX Admin `turbo run build` | Pass |
+| Bid `tsc --noEmit` | Pass |
+| Bid `vitest run --maxWorkers=2` (whole app) | Pass: 1574 files, 10530 tests, 10 skipped |
+| Bid `turbo run build --filter=@auction/web` | Pass, 35/35 tasks |
+| Biome on the whole repo | Pass. Only the 3 existing warnings in `changes-table.contrast.test.ts` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks`, `lint:lib-admin-boundaries`, `lint:layers`, `lint:client-copy` | All exit 0 |
+
+The first `tsc` run in LAX Admin failed on `.next/types` that `next dev` had generated for the temporary route. After
+I deleted the generated `.next`, it passed. The PR's CI on `4f25e496` had not finished when this was written.
