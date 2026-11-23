@@ -70,3 +70,47 @@ After the fix, re-run the light door shots and correct the PR's evidence text.
 
 - In dark, links and the ring stay #f2f1df while text becomes #ededeb, as the PR notes. That belongs to TCM-31 (§3.2 PR 7). Fine to defer.
 - The new theme-contract test pins the declarations, but it doesn't guard the logo-colour invariant. Add an assertion that `.lax-logo-ink` has a non-text-ink colour in both schemes, so this regression can't come back.
+
+## Fixes after review
+
+Head after fixes: `f9820060` on `fix/art-lax-palette-aliases`. Two normal commits on top of `bd84cee1`, no force push:
+- `2604aa5f`: merges `origin/main` (#1627 has merged). It merged cleanly, and the #1627 files (`packages/marketing-ui/src/marketing-header.css`, `lax-logo-colour.test.ts`, `marketing-product-door.tsx`) are main's version, unchanged by the merge. The PR's diff against `main` is again only `apps/art/src/app/base.css`, `apps/art/src/app/footer.css` and `scripts/ci/verify-art-theme.test.mjs`, plus the fix below.
+- `f9820060`: the fix.
+
+1. **Blocker, the door lockups in light: fixed.** `.lax-logo-ink` now has a light-mode rule in `packages/marketing-ui/src/marketing-header.css`: `color: #1c170d`. That's the doors' established lockup ink, so nothing changes visibly. Dark keeps `html.dark .lax-logo-ink { color: var(--brand-light-cream) }` from #1627. The lockups no longer inherit `currentColor` from the card text, so the `--lax-fg` alias can't recolour them.
+   - Why not obsidian or `--color-brand-900`: those would be a visible change, and that needs the owner's sign-off (the review's option 2). No brand primitive equals #1c170d, so the value is pinned in the rule and the comment says why.
+   - Only lax.art and Shop render product doors. On `main` both currently paint them #1c170d in light, so this rule changes nothing on `main` either.
+   - The same commit is on #1635, so whichever merges second merges it cleanly.
+2. **Nit, guard the invariant: done.** `packages/marketing-ui/src/lax-logo-colour.test.ts` has a new test, "pins the product doors' lockups in light too, so they never take the text ink". It requires the `.lax-logo-ink` light rule and fails if that rule reads `--color-on-surface` or `currentColor`.
+3. **Nit, dark links and ring vs text:** left for TCM-31 (§3.2 PR 7), as the review says.
+4. **The PR body's evidence line** ("the product-door lockups have 0 changed pixels") is now true in both schemes. See the measurement below.
+
+### Measured after the fix
+
+`next build` + `next start` of lax.art at the new head, with Playwright on Chromium, home page, reduced motion:
+
+| Scheme | Width | `.lax-logo-ink` (both doors) | Body text | Header/footer `.lax-logo` |
+|---|---|---|---|---|
+| light | 375 | rgb(28, 23, 13) | rgb(24, 26, 26) | rgb(0, 0, 0) |
+| light | 1280 | rgb(28, 23, 13) | rgb(24, 26, 26) | rgb(0, 0, 0) |
+| dark | 375 | rgb(242, 241, 223) | rgb(237, 237, 235) | rgb(242, 241, 223) |
+| dark | 1280 | rgb(242, 241, 223) | rgb(237, 237, 235) | rgb(242, 241, 223) |
+
+- The door lockups are the base's rgb(28, 23, 13) in light, and the light cream in dark. Body text takes the intended `--lax-fg` alias.
+- The lax.art logo is unchanged. On the hero (the `on-dark` header tone) it stays white, as before.
+- Screenshots: `review-shots/fix-light-375.png`, `fix-dark-375.png` (full page), `fix-light-1280.png` and `fix-dark-1280.png`.
+
+### Gates after the fixes
+
+| Check | Result |
+|---|---|
+| `packages/marketing-ui`: `vitest run --maxWorkers=2` | 114 files, 724 tests pass |
+| `packages/marketing-ui`: `tsc --noEmit` | clean |
+| `node --test scripts/ci/verify-art-theme.test.mjs` | 6 pass |
+| `apps/art`: `vitest run --maxWorkers=2` | 113 files, 867 tests pass |
+| `apps/art`: `tsc --noEmit` | clean |
+| `turbo build --filter=@auction/art...` (`next build` included) | 18 of 18 tasks pass |
+| `lint:ui-guardrails`, `lint:brand-name`, `lint:deps`, `lint:compositor` | pass |
+| `biome check` (pre-commit) on the changed files | clean |
+
+Lenis, fonts, layout and the lax.art logo are untouched.
