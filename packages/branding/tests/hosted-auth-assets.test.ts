@@ -1,6 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  ACCOUNT_CTA_ON_DARK,
+  PRODUCT_ACCENTS,
+  PRODUCT_ACCENTS_ON_DARK,
+} from "../src/brand-identity.js";
 import { legalOperatorSentence } from "../src/legal-entity.js";
 
 /**
@@ -70,5 +75,28 @@ describe("hosted auth fonts", () => {
 
   it.each(filesIn(copies))("keeps %s byte-identical to packages/branding", (file) => {
     expect(bytes(new URL(file, copies)).equals(bytes(new URL(file, source)))).toBe(true);
+  });
+});
+
+describe("hosted auth accents", () => {
+  it("copies the accent primitives exactly (brand-primitives.css)", async () => {
+    const { HOSTED_AUTH_TOKENS: t } = await import("../../auth/src/hosted-auth/tokens.js");
+    expect({
+      accent: t.accent,
+      accentOnDark: t.accentOnDark,
+      ctaOnDark: t.ctaOnDark,
+      productBid: t.productBid,
+      productBidOnDark: t.productBidOnDark,
+      productShop: t.productShop,
+      productShopOnDark: t.productShopOnDark,
+    }).toEqual({
+      accent: PRODUCT_ACCENTS.account,
+      accentOnDark: PRODUCT_ACCENTS_ON_DARK.account,
+      ctaOnDark: ACCOUNT_CTA_ON_DARK,
+      productBid: PRODUCT_ACCENTS.bid,
+      productBidOnDark: PRODUCT_ACCENTS_ON_DARK.bid,
+      productShop: PRODUCT_ACCENTS.shop,
+      productShopOnDark: PRODUCT_ACCENTS_ON_DARK.shop,
+    });
   });
 });

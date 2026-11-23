@@ -59,8 +59,7 @@ export function HeaderMegaNav({
       {...(onOpenChange ? { onOpenChange } : {})}
       renderTriggerBadge={(section) =>
         section.id === "auctions" && liveStreamActive ? (
-          <span className="relative ml-1.5 flex h-1.5 w-1.5 shrink-0">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-live-red opacity-75" />
+          <span className="lax-live-dot-pulse relative ml-1.5 flex h-1.5 w-1.5 shrink-0">
             <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-live-red" />
           </span>
         ) : null

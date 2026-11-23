@@ -968,11 +968,15 @@ export interface IAccountingBooksStatusStore {
   /**
    * Issued Books documents of the checked kinds in these modes: those a notice asked about first,
    * then never read, then read longest ago, skipping those read since `readSince`.
+   *
+   * `legalEntity` narrows the list to one Books account, so a caller can give each account its own
+   * page and cap instead of letting a backlog in one fill a shared page (the nightly check does).
    */
   listDue(
     modes: readonly TargetMode[],
     readSince: Date,
     limit: number,
+    legalEntity?: LegalEntity,
   ): Promise<BooksStatusDueList>;
   /** One document, when it is an issued Books document of a checked kind. */
   findDue(documentId: string): Promise<BooksStatusDue | null>;

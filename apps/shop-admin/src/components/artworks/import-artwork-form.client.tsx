@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFailureNotice } from "@/components/action-failure-notice.client";
 import {
   EditorialCheckbox,
   EditorialTextField,
@@ -22,9 +23,8 @@ import {
   seoFieldsFormValues,
 } from "@/lib/seo-fields-form";
 import { importArtwork } from "@/server/application/admin-catalogue-actions.server";
-import { FormActions, FormErrorSummary, Notice, StaffButton } from "@auction/staff-ui";
+import { FormActions, FormErrorSummary, StaffButton } from "@auction/staff-ui";
 import { Upload } from "@auction/staff-ui/icons";
-import Link from "next/link";
 import { useState } from "react";
 
 /** The order problems are listed in: the page's own order, top to bottom. */
@@ -207,22 +207,11 @@ export function ImportArtworkForm() {
         description="How the artwork appears in search results. Leave blank to keep what an earlier import set."
       />
 
-      {mutation.message ? (
-        <Notice
-          tone="danger"
-          alert
-          title={mutation.message}
-          {...(mutation.stepUpRequired
-            ? {
-                actions: (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href={mutation.stepUpHref}>Sign in again</Link>
-                  </StaffButton>
-                ),
-              }
-            : {})}
-        />
-      ) : null}
+      <ActionFailureNotice
+        failure={
+          mutation.message ? { text: mutation.message, stepUp: mutation.stepUpRequired } : null
+        }
+      />
 
       <FormActions>
         <StaffButton

@@ -90,7 +90,7 @@ function ProductLine({
   if (!summary) {
     return (
       <div className={LINE} aria-hidden="true">
-        <span className="block h-4 w-32 max-w-full animate-pulse rounded bg-surface-container" />
+        <span className="lax-skeleton block h-4 w-32 max-w-full rounded bg-surface-container" />
       </div>
     );
   }

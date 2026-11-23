@@ -193,11 +193,14 @@
   --section-spacing-loose: 7.5rem;
   --art-page-gutter: 1rem;
   --motion-duration-sm: var(--lax-motion-enter);
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
   --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
 }
 
 /* Header: a 56px row on phones, a 72px row from 768px, plus the 36px LAX top bar from 1024px
