@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFailureNotice } from "@/components/action-failure-notice.client";
 import { useStaffCatalogueImage } from "@/components/artworks/staff-catalogue-image-provider.client";
 import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
 import {
@@ -25,7 +26,6 @@ import {
   type EntityOption,
   EntityPicker,
   FormActions,
-  Notice,
   SortableList,
   StaffButton,
   StatusBadge,
@@ -33,7 +33,6 @@ import {
   useBeforeUnloadGuard,
 } from "@auction/staff-ui";
 import { Save } from "@auction/staff-ui/icons";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Row = AdminHomeFeatureRow<AdminHomeFeatureSlot>;
@@ -263,24 +262,7 @@ export function HomeFeatureList({
         />
       )}
 
-      {notice ? (
-        <Notice
-          tone="danger"
-          alert
-          title={notice.text}
-          {...(notice.stepUp
-            ? {
-                actions: (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href="/api/auth/login?returnTo=%2Feditorial%2Ffeatured">
-                      Sign in again
-                    </Link>
-                  </StaffButton>
-                ),
-              }
-            : {})}
-        />
-      ) : null}
+      <ActionFailureNotice failure={notice} />
 
       {actions ? (
         <FormActions
