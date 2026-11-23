@@ -1,0 +1,140 @@
+Verdict: FIX FIRST
+
+# Review: PR #1665, "one name for creating an account, and Close for close buttons (CSW-111, CSW-74)"
+
+Reviewed head `f13ade73` (merge-base `8b8c310a`). It merges cleanly onto current `origin/main` (`c57ff8ea`). The five commits on main since the merge-base add no new account-creation or close wording.
+
+## Summary
+
+The 22 changed files are correct. They change words and accessible names only, and the screenshots show no restyle. The `styles.ts` change is a CSS comment, and the compiled stylesheet is identical. Unit tests, typecheck, biome and CI all pass, and no e2e spec or test still points at an old string.
+
+The PR says it applies "Create account" everywhere and "Close" to close buttons across the products. A repo-wide sweep found one user-facing miss for each row. Both are on lax.art, and lax.art is one of the apps CSW-111 names:
+
+1. `apps/art/src/components/artist-application/application-status-views.tsx:252`: the "Sign in to apply" state still has a **"Create an account"** link styled as a button, next to "Sign in". This is the same action and the same component type as the enquiry card the PR fixed (CSW-111).
+2. `apps/art/src/components/artist-application/application-work-step.client.tsx:295`: an X icon button on a failed upload is named **"Dismiss the message about {file}"** (CSW-74). The fix plan says "Close everywhere", and the PR changed every other customer-facing "Dismiss…" name.
+
+Both are one-line fixes. With them in, this is SHIP.
+
+## Findings
+
+### Blocking
+
+- **B1. lax.art "Create an account" (CSW-111 miss).** `apps/art/src/components/artist-application/application-status-views.tsx:252`. The words are `<ArtStatusStateLink href={registerHref}>Create an account</ArtStatusStateLink>`. Change them to `Create account`. No test or e2e spec names the old string (`git grep "Create an account" pr1665 -- apps/art` finds only this line). The description "Creating an account takes a minute." is prose and can stay.
+- **B2. lax.art upload "Dismiss the message about …" (CSW-74 miss).** `apps/art/src/components/artist-application/application-work-step.client.tsx:295`. This is an icon-only X (`MarketingCloseIcon`, `size-11`, so the 44px target is fine). Several uploads can fail at once, so keep the file name in the label and change only the verb: `` aria-label={`Close the message about ${upload.name}`} ``. That matches how Bid already names close buttons with context, for example `welcome-card.tsx:67` "Close the welcome to {org}". If you would rather use a bare "Close" as the PR does elsewhere, the rows become ambiguous, so the contextual form is better here.
+
+### Non-blocking
+
+- **N1. Hosted sign-up heading vs button.** `packages/auth/src/hosted-auth/copy.ts:19`. The `titles.signUp` heading is still "Create your LAX Account", above a "Create account" button. A heading that names the identity is fine, and CSW-111 cites only the button (`copy.ts:42`), so this is consistent enough. Listed for the record.
+- **N2. The new hosted test is weak on the sign-up side.** `packages/auth/src/hosted-auth-html.test.ts:600-602`. `expect(signUp).toContain("Create account")` would pass on any page with "Create account" anywhere in it. Asserting the button markup (`data-loading-label="Creating account…"` or the `<button …>Create account` span) would pin it.
+- **N3. Negative assertions now check a different string.** `apps/auth/src/container/create-auth-app.test.ts:277`, `mount-hosted-auth-pages.test.ts:311,326`, `hosted-confirm-its-you.better-auth.test.ts:236`. These tests now say "Confirm it's you / staff never offer **Create account**". That is correct: they guard against the sign-up link appearing. The old "Sign up" assertions would now pass vacuously, so updating them was the right call.
+- **N4. Email `access-invite` uses lower-case "LAX account".** `packages/email/src/templates/access-invite.tsx:45`: "Create your LAX account with this email address…". The button reads "Create account and accept", which matches CSW-111. The lower-case "account" in the body is a "LAX Account" naming issue (CSW-112 territory), not CSW-111.
+- **N5. Shop close controls are under 44px tall (pre-existing, not introduced).** `.shop-notice__dismiss` measures 45.6×29 px after the change (59.3×29 before) at 375px. The basket cancel notice's text button (`text-sm underline`, no padding) is smaller still. The owner rule is ≥44px. This PR only changed the words, so this is a follow-up, not a defect of this PR.
+- **N6. Deliberate exclusions, which I agree with:**
+  - The phone menu X keeps "Close menu" (`packages/marketing-ui/src/header/marketing-mobile-nav-drawer.tsx:90`, `marketing-phone-menu.tsx:122`), to avoid two buttons named "Close" in one dialog.
+  - Header toggles "Open menu" / "Close menu" are left as they are.
+  - The signed-in toast's missing close button is left for the overlays group. It is a new element, and adding it would be a visible change.
+  - Staff screens are out of scope.
+
+  Because of these, CSW-74 is only partly closed. The PR body says so, so the tracker should keep CSW-74 open for the signed-in toast.
+- **N7. Sonner toasts' close button.** `packages/ui/src/lax/toaster.tsx:32` has `closeButton` on, and its accessible name comes from Sonner's default ("Close toast"). That is close enough to "Close". It could be set explicitly later if the copy list must be exact.
+- **N8. Pre-existing, outside these rows: a Bid sales-calendar "Register" button links to account creation.** `apps/web/src/components/sections/sales/sales-calendar-grid-card.tsx:24-27` has the label "Register", `ariaLabel` "Register to bid" and `href: "/register"`. `/register` is the "Create account" page (`apps/web/src/app/(task)/register/page.tsx:6`). The button says register-to-bid but leads to account creation. Worth its own ticket.
+
+## Consistency sweep
+
+I swept `apps/*` and `packages/*` on `pr1665`, including `packages/email/src/templates/*` (react-email). The repo has no `.mjml`, `.hbs` or `.txt` email bodies. Searches covered account-creation and close-label variants in strings, JSX text and aria-labels, excluding tests, `dist` and staff/admin unless noted.
+
+### Account creation (CSW-111)
+
+| Product / surface | String | Where | Status |
+|---|---|---|---|
+| Hosted sign-in, link under form | "Create account" (was "Sign up") | `packages/auth/src/hosted-auth/pages/login.ts:37` | Fixed by PR |
+| Hosted sign-up, submit button | "Create account" / "Creating account…" (was "Create LAX Account") | `packages/auth/src/hosted-auth/copy.ts:42-43` | Fixed by PR |
+| Hosted sign-up, page heading | "Create your LAX Account" | `copy.ts:19` | Heading, legitimately different (N1) |
+| Hosted error page title | "We can't create an account that way" | `packages/auth/src/hosted-auth/error-page.ts:120` | Prose, fine |
+| Hosted browser message | "Unable to create your account. Try again later." | `packages/auth/src/hosted-auth/browser/messages.ts:3` | Error prose, fine |
+| Bid marketing prompt CTA | "Create account" (was "Sign up") | `apps/web/src/components/marketing/marketing-prompt-dialog.tsx:30` | Fixed by PR |
+| Bid "How to buy" step title | "Create account" (was "Register your account") | `apps/web/src/components/marketing/buy-journey-content.tsx:37` | Fixed by PR |
+| Bid "How to buy" step body | "Create an account before bidding…" | `buy-journey-content.tsx:41` | Prose, fine |
+| Bid /buy page description | "Create an account to register and start bidding…" | `apps/web/src/app/(marketing)/buy/page.tsx:64` | Prose, fine |
+| Bid footer, /register title, task header | "Create account" | `footer-account-links.ts:25`, `(task)/register/page.tsx:6`, `task-route-header-title.tsx:9` | Already consistent |
+| Bid org invitation accept | "Create account" button; "Sign in or create an account…" description | `(client)/organisations/invitations/accept/[token]/page.tsx:69,87` | Consistent / prose |
+| Bid organisations page | "Open an account, answer an invitation or register an organisation." | `(client)/organisations/page.tsx:50` | Description prose, fine |
+| Bid sale cards "Register" | "Register" / "Register to bid" | `sales-calendar-grid-card.tsx:24`, `bid-dialog-notice.tsx:42`, `sale-registration.policy.tsx:64`, `needs-you-view.ts:302` | Different action (register to bid). See N8 for the calendar card's href |
+| Bid newsletter / saleroom "Join …" | "Join the list…", "Join us at the physical saleroom", "Join {org}" | `home-copy.ts:4`, `sale-type-presentation.ts:105`, `invitation-link.vm.ts:38` | Different actions |
+| Bid admin "sign-up link" copy | staff invitation descriptions | `admin/…` | Staff, out of scope |
+| LAX Shop footer | "Create account" | `apps/shop/src/lib/shop-footer.vm.ts:30` | Already consistent |
+| Shop help-centre seed | "How do I create an account?" | `apps/shop-api/src/infrastructure/seed/help-centre-seed.ts:203` | FAQ question prose, fine |
+| lax.art enquiry confirmation | "Create account" (was "Create an account") | `apps/art/src/lib/enquiry/enquiry-confirmation.vm.ts:92` | Fixed by PR |
+| lax.art footer, mobile auth, /register title | "Create account" | `art-footer-account-state.ts:44`, `art-mobile-auth-section.tsx:84`, `app/register/page.tsx:6` | Already consistent |
+| **lax.art artist application, signed-out state** | **"Create an account"** (button-styled link) | `apps/art/src/components/artist-application/application-status-views.tsx:252` | **Miss (B1)** |
+| LAX Account | none found | `apps/account` | n/a |
+| Event RSVP | "Create account" | `apps/event/src/rsvp-form.ts:246` | Already consistent |
+| Shared marketing-ui account entry | `createAccountLabel = "Create account"` | `packages/marketing-ui/src/marketing-account-entry.tsx:80` | Already consistent |
+| Legal privacy notice | "Create an account and administer a direct purchase" | `packages/marketing-ui/src/legal/london-art-exchange/privacy.ts:110` | Legal text, leave |
+| Email: access invite | "Create account and accept" button; "Create your LAX account…" body | `packages/email/src/templates/access-invite.tsx:45,48` | Button consistent; body casing is N4 |
+| Email: activation / welcome | "Activate account", "Your LAX Account is ready" | `account-activation.tsx`, `welcome.tsx` | Different actions, fine |
+| Email: invite | "Accept invitation" | `invite.tsx:34` | Different action |
+| Email: sale registration / KYC | "registered to bid", register-for-a-sale CTA | `sale-registration-decision-notice.tsx`, `kyc-approved.tsx` | Different action (register to bid) |
+
+### Close labels (CSW-74)
+
+| Product / surface | String | Where | Status |
+|---|---|---|---|
+| Bid account toast | "Close" (was "Dismiss") | `apps/web/src/components/layout/account-switcher/account-toast.tsx:84` | Fixed by PR |
+| Bid account notice | "Close" (was "Dismiss") | `account-notice.tsx:51` | Fixed by PR |
+| Bid email status banner | "Close" (was "Dismiss email status message") | `apps/web/src/components/layout/email-status-banner.tsx:99` | Fixed by PR |
+| Bid PWA install prompt | "Close" (was "Dismiss install prompt") | `apps/web/src/components/pwa/pwa-install-prompt.tsx:94` | Fixed by PR |
+| Bid marketing query toast | default "Close" (was "Dismiss") | `marketing-query-toast.tsx:26`; no caller overrides `dismissLabel` | Fixed by PR |
+| Bid org welcome card | "Close the welcome to {org}" | `apps/web/src/components/organisation-home/welcome-card.tsx:67` | Uses "Close" plus context, fine |
+| Bid iOS install sheet | "Got it" | `apps/web/src/components/pwa/ios-install-sheet.tsx:45` | Acknowledgement at the end of instructions. The sheet keeps its own "Close" X. Legitimately different |
+| Bid acting-as tooltip | "Got it" | `apps/web/src/components/layout/acting-as-tooltip.tsx:70` | Acknowledgement, legitimately different |
+| Bid lot condition report | "Hide condition report for this lot" | `lot-condition-report-card.tsx:122` | Hide/restore toggle, different action |
+| LAX Shop notice (shared) | default "Close" (was "Dismiss") | `apps/shop/src/components/shop-notice.tsx:22`; no caller overrides `dismissLabel` | Fixed by PR |
+| Shop basket cancel notice | "Close" (was "Dismiss") | `apps/shop/src/components/basket/shop-basket-cancel-notice.client.tsx:32` | Fixed by PR |
+| LAX Account complete-account banner | "Close" (was "Dismiss") | `apps/account/src/components/complete-account-banner.client.tsx:37` | Fixed by PR |
+| **lax.art artist application upload error** | **"Dismiss the message about {file}"** | `apps/art/src/components/artist-application/application-work-step.client.tsx:295` | **Miss (B2)** |
+| Shared marketing menus | "Close menu" | `marketing-mobile-nav-drawer.tsx:90`, `marketing-phone-menu.tsx:122` | Deliberately kept (N6) |
+| Shared cover film | "Close film" | `packages/marketing-ui/src/cover/cover-film.tsx:66` | "Close" plus context, fine |
+| Shared cookies dialog | "Close" | `packages/marketing-ui/src/essential-cookies-dialog.tsx:55` | Consistent |
+| Signed-in toast | no close button | `packages/marketing-ui/src/marketing-signed-in-toast.tsx` | Deferred to overlays group (N6) |
+| `@auction/ui` dialog, sheet, bottom sheet, picker | "Close" | `packages/ui/src/components/ui/{dialog,sheet,bottom-sheet,detached-picker-shell}.tsx`, `packages/ui/src/lax/dialog.tsx:126` | Consistent |
+| `@auction/ui` search palette | "Close search" | `packages/ui/src/lax/search-palette.tsx:149` | "Close" plus context, fine |
+| Sonner toasts | library default "Close toast" | `packages/ui/src/lax/toaster.tsx:32` | Fine (N7) |
+| Staff: shop-admin / Bid admin / staff-ui | "Dismiss", "Dismiss {file}", "Close panel", "Close filters"… | `apps/shop-admin/**`, `apps/web/src/components/admin/**`, `packages/staff-ui/**` | Staff, out of scope per PR |
+| Email | no close or dismiss controls | `packages/email/src/templates/*` | n/a |
+
+## Gates
+
+| Command (on `pr1665`) | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` then `pnpm turbo run build` for the dependencies of the affected apps | 36/36 tasks OK |
+| `packages/auth`: `vitest run` | 66 files, 678 tests passed |
+| `apps/auth`: `vitest run` | 137 files passed (27 skipped, need DB); 1,687 passed / 188 skipped |
+| `apps/shop`: `vitest run` | 129 files, 803 tests passed |
+| `apps/art`: `vitest run` | 113 files, 869 tests passed |
+| `apps/account`: `vitest run` | 122 files, 1,082 tests passed |
+| `apps/web`: `vitest run src/components/layout src/components/marketing src/components/pwa src/lib/marketing` | 156 files, 963 passed / 10 skipped |
+| `pnpm typecheck` in `packages/auth`, `apps/auth`, `apps/shop`, `apps/art`, `apps/account`, `apps/web` | All exit 0 |
+| `biome check` on the 22 changed files | Clean, no fixes |
+| `pnpm lint:client-copy`, `pnpm lint:brand-name` | Pass |
+| Old strings in e2e or tests (`Sign up`, `Create LAX Account`, `Create an account`, `Register your account`, `Dismiss…`) | No stale selectors. The remaining `name: "Dismiss"` hits are staff-admin tests, plus a mocked dialog in `marketing-prompt-orchestrator.test.tsx:44` that renders its own "Dismiss" button, so neither is affected |
+| `git merge-tree origin/main pr1665` | Clean |
+| GitHub CI on `f13ade73` | All completed check runs succeeded, including `ci-result`, `build`, `test`, web vitest 1–8, `browser-gates`, `art-browser-gates`, `account-browser-gates` and `shop-v1-phase-smoke` (4 jobs) |
+
+## Screenshots
+
+All shots are in `review-shots/`, taken with Chromium + Playwright at deviceScaleFactor 2. "375" is 375×812 and "desktop" is 1440×900, in both light and dark (`colorScheme`).
+
+- **Hosted sign-in.** `hosted-login-{before,after}-{light,dark}-{375,desktop}.png`. These are the real `buildHostedLoginHtml` output (Shop client), served with the real `/hosted-auth.css`, fonts, lockups and art through `mountHostedAuthAssets`. Before is `origin/main` and after is `pr1665`. The only difference is "Sign up" → "Create account" in the footer link, which keeps the same teal link style and underline. The link's hit box stays 44px tall (95.6×44 after, 45×44 before). There is no other layout shift, and at 375px it does not wrap.
+- **Hosted sign-up.** `hosted-signup-{before,after}-…png`. The button reads "Create LAX Account" before and "Create account" after, at the same size: 343×44 at 375px and 448×44 on desktop.
+- **Shop notices.** `shop-notice-{before,after}-{light,dark}-{375,desktop}.png`. This is the real `ShopNotice` component in all four tones, rendered with `react-dom/server` and the compiled Shop stylesheet (`base.css`, `commerce.css`, `elements.css`, `state.css` through `@tailwindcss/postcss`). Both shots use the same `origin/main` CSS, so only the label differs. The basket cancel notice markup is mirrored from its source with the label read from each ref. The only difference is "Dismiss" → "Close". See N5 for the pre-existing 29px height.
+- **`styles.ts`.** The diff touches only a CSS comment. On a PR-built page the hosted stylesheet has the same rules, and the screenshots show no visual change apart from the words.
+
+## Not verified
+
+- **Bid and LAX Account icon close buttons were not screenshotted.** That covers the account toast, account notice, email status banner, PWA install prompt, query toast and complete-account banner. They need a running Bid or Account app with a session or a trigger. The change to them is an `aria-label` on an icon-only button with no visible text, and the unit tests pin it (`account-notice.test.tsx`, for example).
+- **Bid "How to buy" step and marketing prompt CTA were not screenshotted.** They need the Bid web app running. "Create account" is shorter than "Register your account" and two words longer than "Sign up". Wrapping in the prompt dialog's button at 375px was not checked.
+- **lax.art enquiry confirmation card was not screenshotted.** The e2e spec is updated, and `art-browser-gates` passed in CI.
+- **Fonts in the Shop notice shots.** The app loads Montserrat and Outfit through `next/font`, which did not load in the static render, so the text uses a fallback face. The same fallback is used before and after.
+- **Playwright e2e suites were not run locally.** CI's browser gates passed.
+- **Full `apps/web` vitest was not run locally.** I ran only the affected folders; CI's 8 web vitest shards passed.
