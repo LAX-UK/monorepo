@@ -5,5 +5,6 @@ BEGIN;
 
 SET LOCAL lock_timeout = '5s';
 DROP TABLE IF EXISTS "bid_home_setting";
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813579200000;
 
 COMMIT;

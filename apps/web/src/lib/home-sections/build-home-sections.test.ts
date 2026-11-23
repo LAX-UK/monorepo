@@ -2,6 +2,7 @@ import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import {
   type HomeSectionsSource,
   buildHomeSections,
+  homeSellingImages,
   homeSellingNeedsStaffImage,
   visibleHomeSections,
 } from "@/lib/home-sections/build-home-sections";
@@ -172,6 +173,32 @@ describe("the selling band and the results band", () => {
       source: "comingUp",
       imageUrls: ["/n2.jpg", "/n1.jpg"],
       caption: "Coming up at LAX Bid",
+    });
+  });
+
+  it("never shows a live sale's lots as coming up: with only a live sale, staff's still is used", () => {
+    const live = hangSale({
+      id: "live",
+      status: "active",
+      startTime: new Date("2026-11-01T10:00:00.000Z"),
+      endTime: new Date("2026-11-04T10:00:00.000Z"),
+    });
+    const lots = [
+      hangLot({ id: "l1", saleId: "live", lotNumber: 1, status: "active", images: ["/l1.jpg"] }),
+    ];
+    const input = source({
+      sales: [live, winter],
+      soldCounts: { winter: 0 },
+      lotsBySale: new Map([["live", lots]]),
+    });
+    input.rows = [saleListRow(live, lots, 1), finalRow(winter, 0)];
+    expect(input.state.liveSaleIds).toEqual(["live"]);
+    expect(input.state.comingUpSaleIds).toEqual([]);
+    expect(homeSellingImages(input).source).toBe("placeholder");
+    expect(homeSellingNeedsStaffImage(input)).toBe(true);
+    expect(homeSellingImages({ ...input, sellingStaffImage: "uploads/home.jpg" })).toMatchObject({
+      source: "staff",
+      imageUrls: ["uploads/home.jpg"],
     });
   });
 

@@ -41,9 +41,12 @@ describe("migration 0409 Bid home setting", () => {
     expect(migrateRoles).not.toContain('"bid_home_setting"');
   });
 
-  it("is undone by dropping only the table", () => {
+  it("is undone by dropping only the table and its migration-history row", () => {
     expect(rollback).toMatch(/DROP TABLE IF EXISTS "bid_home_setting"/);
     expect(rollback.match(/DROP TABLE/g)).toHaveLength(1);
+    expect(rollback).toContain(
+      "DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813579200000;",
+    );
     expect(rollback).toMatch(/^BEGIN;/m);
     expect(rollback).toMatch(/COMMIT;/);
   });

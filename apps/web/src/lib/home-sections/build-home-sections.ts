@@ -84,22 +84,25 @@ function lotsOf(source: HomeSectionsSource, id: string): readonly Lot[] {
   return source.lotsBySale.get(id) ?? rowOf(source, id)?.lots ?? [];
 }
 
-/** The sale that is live or coming up and leads the page, or the next one when none leads. */
-function leadUpcomingSaleId(source: HomeSectionsSource): string | undefined {
+/**
+ * The sale coming up whose highlights the selling band may show: the lead when it is scheduled,
+ * else the next scheduled one. Never a live sale: the band captions these "Coming up at LAX Bid".
+ */
+function comingUpSellingSaleId(source: HomeSectionsSource): string | undefined {
   const lead = rowOf(source, source.state.leadSaleId)?.sale;
-  if (lead && (lead.status === "active" || lead.status === "scheduled")) return lead.id;
-  return source.state.liveSaleIds[0] ?? source.state.comingUpSaleIds[0];
+  if (lead?.status === "scheduled") return lead.id;
+  return source.state.comingUpSaleIds[0];
 }
 
 /**
  * The selling band's pictures: works sold in the newest sale with results, topped up from the
- * next ones; then the highlights of the sale live or coming up; then staff's still; then none.
+ * next ones; then the highlights of the sale coming up; then staff's still; then none.
  */
 export function homeSellingImages(source: HomeSectionsSource): HomeSellingImages {
   const soldBySale = source.state.resultsBandSaleIds.map((id) =>
     soldOrder(lotsOf(source, id)).map((lot) => lot.images[0]),
   );
-  const upcomingId = leadUpcomingSaleId(source);
+  const upcomingId = comingUpSellingSaleId(source);
   const upcoming = upcomingId ? rowOf(source, upcomingId)?.sale : undefined;
   const comingUp = upcoming
     ? catalogueOrder(
