@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchChipLabel } from "../data/search-chip.js";
 import type { DataColumn } from "../data/types.js";
 
@@ -268,6 +268,81 @@ describe("ListPage", () => {
     expect(screen.getAllByRole("button", { name: "New payment link" })).toHaveLength(1);
     rerender(page({ primaryAction: create, empty: { title: "No payments yet", action: create } }));
     expect(screen.getAllByRole("button", { name: "New payment link" })).toHaveLength(1);
+  });
+
+  describe("on a table wider than its card (tablets)", () => {
+    let restore: () => void = () => {};
+    beforeEach(() => {
+      const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
+      const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+        configurable: true,
+        get() {
+          return this.tagName === "TABLE" ? 1200 : 0;
+        },
+      });
+      Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+        configurable: true,
+        get: () => 800,
+      });
+      restore = () => {
+        if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollWidth", scroll);
+        if (client) Object.defineProperty(HTMLElement.prototype, "clientWidth", client);
+      };
+    });
+    afterEach(() => restore());
+
+    const firstHeader = () => screen.getAllByRole("columnheader")[0];
+
+    it("keeps the identifying column in view by default", () => {
+      render(page());
+      expect(firstHeader()).toHaveClass("sticky", "left-0");
+    });
+
+    it("lets a list opt out", () => {
+      render(
+        page({ table: { columns, data: rows, getRowId: (r) => r.id, stickyFirstColumn: false } }),
+      );
+      expect(firstHeader()).not.toHaveClass("sticky");
+      expect(document.querySelector("[data-staff-sticky]")).toBeNull();
+    });
+
+    // The sticky cells' opaque fill covers the row's inset focus ring and the active row's ink
+    // bar, so they repaint both (`staff-sticky-cell` in theme.css, checked in sticky-cell.test).
+    const cellsOf = (row: HTMLElement) => Array.from(row.querySelectorAll("td"));
+
+    it("marks the selection cell as the leading sticky cell and the identifier as its edge", () => {
+      render(
+        page({
+          table: {
+            columns,
+            data: rows,
+            getRowId: (r) => r.id,
+            selectedIds: new Set<string>(),
+            onSelectedIdsChange: () => {},
+            activeRowId: "p2",
+          },
+        }),
+      );
+      const active = screen.getAllByRole("row").find((row) => row.hasAttribute("data-active"));
+      if (!active) throw new Error("no active row");
+      const [select, identifier, amount] = cellsOf(active);
+      expect(select).toHaveClass("staff-sticky-cell", "left-0");
+      expect(select).toHaveAttribute("data-staff-sticky", "lead");
+      expect(identifier).toHaveClass("staff-sticky-cell", "left-11");
+      expect(identifier).toHaveAttribute("data-staff-sticky", "edge");
+      expect(amount).not.toHaveAttribute("data-staff-sticky");
+      expect(amount).not.toHaveClass("staff-sticky-cell");
+    });
+
+    it("makes the identifier both lead and edge without selection", () => {
+      render(page());
+      const [, firstBodyRow] = screen.getAllByRole("row");
+      if (!firstBodyRow) throw new Error("no body row");
+      const [identifier] = cellsOf(firstBodyRow);
+      expect(identifier).toHaveClass("staff-sticky-cell", "left-0");
+      expect(identifier).toHaveAttribute("data-staff-sticky", "lead edge");
+    });
   });
 
   it("replaces the rows with an error and a retry, keeping the frame", () => {

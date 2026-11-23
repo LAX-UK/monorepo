@@ -1,6 +1,6 @@
 import { listQueryFromRecord, parseListState } from "@auction/staff-ui";
 import { describe, expect, it } from "vitest";
-import { listQueryOf, listRecordPager, panelParamRedirect } from "./list-record";
+import { listQueryOf, panelParamRedirect } from "./list-record";
 
 describe("listQueryOf", () => {
   it("keeps the list's view, search, filters, sort and page", () => {
@@ -40,31 +40,5 @@ describe("panelParamRedirect", () => {
   it("does nothing without the panel param", () => {
     expect(panelParamRedirect({ q: "spring" }, "sale", href)).toBeNull();
     expect(panelParamRedirect({ sale: " " }, "sale", href)).toBeNull();
-  });
-});
-
-describe("listRecordPager", () => {
-  const href = (id: string) => `/admin/lots/${id}`;
-
-  it("places the record in the list, with its neighbours", () => {
-    expect(listRecordPager(["a", "b", "c"], "b", href, "q=rain")).toEqual({
-      position: 2,
-      total: 3,
-      previousHref: "/admin/lots/a",
-      nextHref: "/admin/lots/c",
-      listQuery: "q=rain",
-    });
-  });
-
-  it("has no neighbour past either end", () => {
-    expect(listRecordPager(["a", "b"], "a", href, "")).toMatchObject({
-      position: 1,
-      previousHref: null,
-      nextHref: "/admin/lots/b",
-    });
-  });
-
-  it("shows no pager for a record that is not in the list", () => {
-    expect(listRecordPager(["a"], "z", href, "q=rain")).toBeNull();
   });
 });

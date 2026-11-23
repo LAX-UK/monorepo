@@ -92,13 +92,15 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
 
 - **Shell**: `StaffShell` (grouped, collapsible nav; top bar with ⌘K; product switcher; account
   menu; the keyboard-shortcut registry), `PageHeader`, `StaffBreadcrumbs`, `RecordPager` ("‹ 3 of
-  50 ›" with J and K), `OverflowMenu` (disabled reasons and shortcuts per action; steps aside
-  while table rows are selected), `CommandPalette`, `AccountMenu`, `useStaffShortcut`,
-  `ShortcutsDialog`.
+  50 ›" with J and K) and `ListRecordPager` (the same from `listRecordPager` /
+  `loadListRecordPager`, given the list's ordered ids), `OverflowMenu` (disabled reasons and
+  shortcuts per action; steps aside while table rows are selected), `CommandPalette`,
+  `AccountMenu`, `useStaffShortcut`, `ShortcutsDialog`.
 - **Data**: `DataTable` (typed columns; a default sort that only toggles; selection from the
   whole checkbox cell, Shift+click ranges and "Select all N matching"; bulk-action bar; keyboard
-  rows; sticky header and optional sticky first column; truncation with a full-value tooltip;
-  loading/empty/error; stacked list below 768px), `DataTableToolbar`, `DataViews` (built-in and
+  rows; sticky header and a sticky first column, on by default in `ListPage`, that keeps the
+  row's focus ring and active bar; truncation with a full-value tooltip; loading/empty/error;
+  stacked list below 768px), `DataTableToolbar`, `DataViews` (built-in and
   saved views), `TableSearch`, `FilterMenu`, `ActiveFilterChips`, `DensityToggle`,
   `TablePagination`, `ListPageSkeleton`, `DateRangeFilter` (presets plus two date fields, whole
   London days as `YYYY-MM-DD`), and `parseListState` / `listStateHref` / `updateListState` (view,
@@ -139,8 +141,10 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
     pagination. Only the search gets a row of its own: without it, Filter, period and Display join
     the tabs, or a slim row with `resultCount`. The four blocks sit 24px apart and share radius, hairline and fill; from 768px
     the toolbar and the column headers stick under the top bar. Export goes in `exportAction`,
-    built from the same query as the rows. Loading, empty, no results, error with retry,
-    read-only and no access are props of the template.
+    built from the same query as the rows: `CsvExportMenu`, which says how many rows each
+    choice exports and, given `matching`, exports the current filters rather than the page.
+    Loading, empty, no results, error with retry, read-only and no access are props of the
+    template.
     `scripts/check-staff-list-template.mjs` fails CI for a new list page built without it.
   - `DetailPage`: breadcrumbs and the record pager, title with status, key facts and actions, a
     summary card, an optional notice and tabs, then sections beside a rail for activity. Its

@@ -2,7 +2,7 @@ import { LotDetailShell } from "@/components/admin/lot-detail/lot-detail-shell";
 import { adminLotHref } from "@/lib/admin/catalog-route-helpers";
 import { computeLotDetailReadiness } from "@/lib/admin/compute-lot-detail-readiness";
 import { loadLotConnectRequired } from "@/lib/admin/connect-readiness";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { loadAdminLotDetail } from "@/lib/admin/load-lot-detail";
 import { loadLotsListIds } from "@/lib/admin/lots/load-lots-list-page";
 import { loadLotSellerProceeds } from "@/lib/admin/seller-proceeds/load-lot-seller-proceeds";
@@ -19,6 +19,7 @@ import {
   SALES_ACCESS,
   WITHDRAWAL_DECISION_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
 import type { ReactNode } from "react";
 

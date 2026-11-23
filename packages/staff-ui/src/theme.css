@@ -304,6 +304,37 @@
   @apply lax-overlay-selected;
 }
 
+/* A sticky body cell in the data table. It needs an opaque fill to cover the cells scrolling under
+   it, and that fill also covers what the row paints on itself, so the cell repaints it: the edges
+   of the row's inset focus ring, the active row's ink bar on the leading cell, and the hairline on
+   the trailing cell. `data-staff-sticky="lead"` marks the leftmost cell, `"edge"` the last sticky
+   one, and `"lead edge"` a cell that is both. */
+@utility staff-sticky-cell {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--color-staff-surface);
+  background-image: inherit;
+  --staff-sticky-ring: 0 0 #0000;
+  --staff-sticky-lead: 0 0 #0000;
+  --staff-sticky-edge: 0 0 #0000;
+  box-shadow: var(--staff-sticky-ring), var(--staff-sticky-lead), var(--staff-sticky-edge);
+  &[data-staff-sticky~="edge"] {
+    --staff-sticky-edge: inset -1px 0 0 var(--color-staff-line);
+  }
+  tr[data-active] > &[data-staff-sticky~="lead"] {
+    --staff-sticky-lead: inset 2px 0 0 var(--color-staff-ink);
+  }
+  tr:focus-visible > & {
+    --staff-sticky-ring: inset 0 var(--lax-focus-width) 0 var(--lax-focus), inset 0
+      calc(var(--lax-focus-width) * -1) 0 var(--lax-focus);
+  }
+  tr:focus-visible > &[data-staff-sticky~="lead"] {
+    --staff-sticky-ring: inset var(--lax-focus-width) 0 0 var(--lax-focus), inset 0
+      var(--lax-focus-width) 0 var(--lax-focus), inset 0 calc(var(--lax-focus-width) * -1) 0
+      var(--lax-focus);
+  }
+}
+
 @utility staff-target {
   @apply lax-target;
 }

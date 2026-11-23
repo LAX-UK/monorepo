@@ -7,10 +7,10 @@ import { StaffDetailTabs } from "@/components/admin/staff/staff-detail-tabs";
 import { usePinPageAction } from "@/components/admin/staff/use-pin-page-action";
 import { buildLegalEntityDetailTabSpecs } from "@/lib/admin/catalog/detail-tab-compat";
 import { formatLegalEntityKindSubkind } from "@/lib/admin/legal-entity-list-presenter";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import type { AdminLegalEntityDetailBundle } from "@/lib/admin/load-admin-legal-entity-detail";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { stripeRequirementsAttentionCountForEntity } from "@/lib/admin/stripe-connect-staff-presenter";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,

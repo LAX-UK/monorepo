@@ -24,7 +24,6 @@ import {
   saleDetailCanPublish,
 } from "@/lib/admin/compute-sale-detail-readiness";
 import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { saleSetupResumeHref } from "@/lib/admin/sale-setup";
 import { buildSaleDetailNav } from "@/lib/admin/sales/build-sale-detail-nav";
 import { isSaleLiveish, venueOneLiner } from "@/lib/admin/sales/sale-detail-helpers";
@@ -38,6 +37,7 @@ import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
 import { SALEROOM_ACCESS, SALES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
 import { salePath } from "@/lib/seo/url";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,

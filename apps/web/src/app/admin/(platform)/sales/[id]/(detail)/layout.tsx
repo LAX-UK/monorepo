@@ -7,7 +7,7 @@ import {
   loadSaleSellersWithoutPayouts,
 } from "@/lib/admin/connect-readiness";
 import { countSaleOverviewAttentionRows } from "@/lib/admin/detail-board/merge-sale-overview-attention";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import {
   loadAdminSaleDetail,
   loadAdminSalePendingRegistrationCount,
@@ -22,6 +22,7 @@ import { getAtgSaleSellingSummary } from "@/lib/data/http/atg.server";
 import { getServerSaleDocuments } from "@/lib/data/http/sale-documents.server";
 import { buildSaleOverviewAttentionRows } from "@/lib/data/view-models/sale-overview.vm";
 import { SALES_ACCESS, SALE_CATALOG_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
 import type { ReactNode } from "react";
