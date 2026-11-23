@@ -73,7 +73,7 @@ describe("KycVerificationLauncher", () => {
       expect(notifyWarning).toHaveBeenCalledWith(
         "Verification paused",
         expect.objectContaining({
-          description: expect.stringMatching(/verification was canceled/i),
+          description: expect.stringMatching(/verification was cancelled/i),
         }),
       );
     });
