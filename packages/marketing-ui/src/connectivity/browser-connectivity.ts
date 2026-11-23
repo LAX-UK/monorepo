@@ -1,4 +1,4 @@
-/** Whether the visitor can reach LAX Bid, as the offline banner and live views read it. */
+/** Whether the visitor can reach the product's own server, as the offline banner and live views read it. */
 export type BrowserConnectivityPort = {
   isOnline(): boolean;
   subscribe(listener: (online: boolean) => void): () => void;
@@ -29,8 +29,6 @@ export type VerifiedConnectivityOptions = {
 export const CONNECTIVITY_DEBOUNCE_MS = 2_500;
 export const CONNECTIVITY_RETRY_DELAYS_MS = [5_000, 10_000, 20_000, 30_000] as const;
 export const CONNECTIVITY_PROBE_TIMEOUT_MS = 5_000;
-/** Static, uncached and served by this app on every host. */
-export const CONNECTIVITY_PROBE_PATH = "/api/health";
 
 /**
  * Online unless our own server cannot be reached. An "offline" hint starts a check after a short

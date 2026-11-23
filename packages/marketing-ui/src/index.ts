@@ -782,6 +782,16 @@ export {
   signedInFirstName,
 } from "./marketing-signed-in-toast.js";
 export {
+  MarketingConnectivityBanner,
+  type MarketingConnectivityBannerProps,
+} from "./connectivity/marketing-connectivity-banner.js";
+export {
+  MARKETING_OFFLINE_BANNER_MESSAGE,
+  MarketingOfflineBanner,
+  type MarketingOfflineBannerProps,
+} from "./connectivity/marketing-offline-banner.js";
+export { useBrowserOnline } from "./connectivity/use-browser-online.js";
+export {
   LAX_THEME_COOKIE,
   LAX_THEME_COOKIE_MAX_AGE_SEC,
   LAX_THEME_INIT_SNIPPET,

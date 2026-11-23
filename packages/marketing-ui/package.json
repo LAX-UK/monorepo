@@ -61,6 +61,18 @@
       "types": "./dist/catalog-view/use-catalog-view.d.ts",
       "default": "./dist/catalog-view/use-catalog-view.js"
     },
+    "./connectivity/marketing-connectivity-banner": {
+      "types": "./dist/connectivity/marketing-connectivity-banner.d.ts",
+      "default": "./dist/connectivity/marketing-connectivity-banner.js"
+    },
+    "./connectivity/marketing-offline-banner": {
+      "types": "./dist/connectivity/marketing-offline-banner.d.ts",
+      "default": "./dist/connectivity/marketing-offline-banner.js"
+    },
+    "./connectivity/use-browser-online": {
+      "types": "./dist/connectivity/use-browser-online.d.ts",
+      "default": "./dist/connectivity/use-browser-online.js"
+    },
     "./cover/cover-clock": {
       "types": "./dist/cover/cover-clock.d.ts",
       "default": "./dist/cover/cover-clock.js"
@@ -400,7 +412,6 @@
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "@testing-library/jest-dom": "^6.6.3",
-    "axe-core": "4.11.4",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",

@@ -1,8 +1,8 @@
 "use client";
 
-import { cn } from "@auction/ui/lib/utils";
+import { cn } from "@auction/ui";
 
-type Props = {
+export type MarketingConnectivityBannerProps = {
   tone: "error" | "warning";
   message: string;
   testId: string;
@@ -44,10 +44,14 @@ function measureBanner(el: HTMLDivElement | null) {
 /**
  * Shared a11y shell for the browser-offline and live-connectivity banners: fixed where the visible
  * header ends (the header offset less the banner it includes), overlaying the page (no space in
- * the flow) while its measured height joins the header offsets. Staff pages, which have no
- * marketing header, set `--connectivity-banner-top` (the staff top bar).
+ * the flow) while its measured height joins the header offsets. Pages with no marketing header
+ * set `--connectivity-banner-top`: staff pages to the staff top bar, LAX Account to 0.
  */
-export function ConnectivityBannerShell({ tone, message, testId }: Props) {
+export function MarketingConnectivityBanner({
+  tone,
+  message,
+  testId,
+}: MarketingConnectivityBannerProps) {
   return (
     <div
       // biome-ignore lint/a11y/useSemanticElements: status banner; output is for form results

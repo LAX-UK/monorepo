@@ -151,8 +151,17 @@ html.dark {
     color-scheme: dark;
   }
 
+  /*
+   * LAX Account has no fixed header, so the offline banner sits at the very top and the page moves
+   * down by its published height instead of sliding beneath it.
+   */
+  :root {
+    --connectivity-banner-top: 0px;
+  }
+
   body {
     font-family: var(--font-body);
+    padding-top: var(--connectivity-banner-height, 0px);
   }
 
   /* The menu sheet, the avatar menu and the skeletons animate; people who ask for less motion get none. */
