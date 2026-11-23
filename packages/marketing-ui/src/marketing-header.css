@@ -181,12 +181,17 @@
 /* The wordmark is an inline SVG that paints with currentColor, so its tone is set here: the
    brand's own logo colours, obsidian in light and light cream in dark. They are brand primitives,
    not the page's text ink, so a change to the text colour never recolours the logo. A lockup
-   that otherwise takes its card's text colour (the product doors) adds .lax-logo-ink to keep the
-   light cream in dark. */
+   that otherwise takes its card's text colour (the product doors) adds .lax-logo-ink. In light it
+   keeps the doors' established lockup ink, #1c170d, pinned here so it no longer follows the
+   text colour; in dark it takes the light cream. */
 .lax-logo {
   display: block;
   line-height: 0;
   color: var(--color-brand-900);
+}
+
+.lax-logo-ink {
+  color: #1c170d;
 }
 
 html.dark .lax-logo,
