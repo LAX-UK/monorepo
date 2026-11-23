@@ -1,18 +1,8 @@
 {
   "entries": [
     {
-      "file": "apps/art/src/components/artist-application/application-work-step.client.tsx",
-      "rule": "transition:width",
-      "count": 1
-    },
-    {
       "file": "apps/event/public/event-page.css",
       "rule": "keyframes:box-shadow",
-      "count": 1
-    },
-    {
-      "file": "apps/shop-admin/src/components/artworks/artwork-media-field.client.tsx",
-      "rule": "transition:width",
       "count": 1
     },
     {
@@ -31,18 +21,8 @@
       "count": 1
     },
     {
-      "file": "apps/web/src/components/marketing/marketing-load-more.tsx",
-      "rule": "transition:width",
-      "count": 1
-    },
-    {
       "file": "apps/web/src/components/onboarding/buyer-onboarding-shell.tsx",
       "rule": "transition:box-shadow",
-      "count": 1
-    },
-    {
-      "file": "apps/web/src/components/private-sales/enquiry-upload-field.tsx",
-      "rule": "transition:width",
       "count": 1
     },
     {
@@ -68,11 +48,6 @@
     {
       "file": "packages/auth/src/hosted-auth/styles.ts",
       "rule": "transition:box-shadow",
-      "count": 1
-    },
-    {
-      "file": "packages/marketing-ui/src/marketing-horizontal-rail.tsx",
-      "rule": "transition:width",
       "count": 1
     },
     {

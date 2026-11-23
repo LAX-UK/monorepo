@@ -25,6 +25,26 @@ describe("ProgressBar", () => {
     });
   });
 
+  it("without a label, only shows the value beside it: hidden from assistive tech, fill still slides", () => {
+    const { container } = render(<ProgressBar value={42} max={100} className="mt-1.5 h-1" />);
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    const track = container.querySelector("[data-progress-bar]") as HTMLElement;
+    expect(track).toHaveAttribute("aria-hidden", "true");
+    expect(track).not.toHaveAttribute("aria-valuenow");
+    expect(track).toHaveClass("mt-1.5", "h-1", "bg-staff-sunken");
+    const fill = track.firstElementChild as HTMLElement;
+    expect(fill).toHaveClass(
+      "bg-staff-ink",
+      "transition-transform",
+      "motion-reduce:transition-none",
+    );
+    expect(fill.className).not.toMatch(/transition-\[width\]/);
+    expect(fill.style.width).toBe("");
+    expect(fill).toHaveStyle({
+      transform: "translateX(calc(max(42%, var(--lax-progress-min, 0px)) - 100%))",
+    });
+  });
+
   it("is neutral by default and takes the warning or danger fill when asked", () => {
     const { rerender } = render(<ProgressBar value={1} max={4} label="Time used" />);
     const fill = () => screen.getByRole("progressbar").firstElementChild;
