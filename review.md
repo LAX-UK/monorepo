@@ -160,3 +160,50 @@ All 8 combinations (light/dark × 375/1280) measured the same. The 16 files are 
 | `lint:deps`, `lint:ui-guardrails`, `lint:test-mocks`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:web-barrel-imports`, `lint:client-boundary` | all pass |
 
 CI on `830a33f4` had not reported when I wrote this. The non-blocking notes 3–7 needed no change.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `830a33f4` on `fix/web-task-primary-size`. I did not change the branch. It still merges cleanly onto `origin/main` (`b4a4533e`).
+
+### Blocking finding 1 (undeclared `axe-core`): fixed
+
+- `apps/web/package.json` declares `"axe-core": "4.11.4"` in `devDependencies`, and `pnpm-lock.yaml` has the matching 3-line importer entry. `pnpm install --frozen-lockfile` is clean.
+- `pnpm lint:deps` exits 0 locally.
+- **GitHub CI on `830a33f4` is green.** `static-checks` and the required `ci-result` pass. So do `build`, `browser-gates`, `account-browser-gates`, web vitest 1–8/8, api and shop-api vitest, ui-chromium, all 5 docker-images jobs, and the identity and role contract checks. `shop-v1-phase-smoke` and `art-browser-gates` were skipped by path filters. Nothing failed or is pending.
+
+### Non-blocking finding 2 (surfaces beyond the CSW-25 row): explicitly listed as intended
+
+- The PR body now has "Surfaces changed beyond the CSW-25 row (intended)", which names `/auth/activate` (`ActivateAccountButton`) and `/auth/activate/set-password` (`AuthSubmitButton`) and gives the reason they were kept.
+- The 16 before and after shots are committed in `docs/pr-screenshots/pr-1664/` (light and dark, 375 and 1280). That follows the existing `docs/pr-screenshots/pr-*` convention. I opened `set-password-375-light-after.png`, and it shows the 44px "Save password" button.
+- Nit, not blocking: in the PR body, the two `/auth/activate/set-password` table rows are written as broken links (`[](`` … ``)`) rather than `![](…)`, so those four images don't render inline. The `/auth/activate` rows render, and the files themselves are present.
+
+### My own screenshots and measurements
+
+I ran `next start` on my production build of this head, against a local mock API that answers 401. I used Chromium, read `getComputedStyle` and `getBoundingClientRect` on `main .bg-cta-bg`, and checked for sideways scroll.
+
+| Page | Label | Light 375 / 1280 | Dark 375 / 1280 | Width 375 / 1280 |
+|---|---|---|---|---|
+| `/auth/activate?token=…` | Continue | 44px, Outfit 14/500 | 44px, Outfit 14/500 | 293 / 438 |
+| `/account-suspended` | Contact support | 44px, Outfit 14/500 | 44px, Outfit 14/500 | 327 / 387.11 |
+| `/verify-email` (signed out) | Return to sign in | 44px, Outfit 14/500 | 44px, Outfit 14/500 | 293 / 438 |
+
+- **Fills and labels:** light is fill `rgb(0,0,0)` with label `rgb(242,241,223)`; dark is fill `rgb(246,244,238)` with label `rgb(0,0,0)`. These match the first review.
+- **Sideways scroll:** none at 375 on any page.
+- **Visual check:** the 375 dark `/account-suspended` shot shows "Contact support" and "Sign out" at the same height, and the 1280 light `/auth/activate` shot shows a full-width 44px primary.
+
+### Gates on `830a33f4`
+
+| Check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile --prefer-offline` | ok |
+| `pnpm turbo run build --filter='@auction/web...'` | 35/35 succeed |
+| `cd apps/web && npx tsc --noEmit` | exit 0 |
+| `cd apps/web && npx vitest run --maxWorkers=2 src/components/auth "src/app/(task)" src/app/account-suspended "src/app/(marketing)/unsubscribe"` | 12 files, 48 tests pass |
+| `biome check` on the 8 changed `apps/web` files | clean |
+| `lint:deps`, `lint:ui-guardrails`, `lint:test-mocks`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:web-barrel-imports`, `lint:client-boundary` | all exit 0 |
+
+### Still not verified
+
+These are the same gaps as the first review. I used no real API, I didn't render the unsubscribe success state or the staff and `VerifyPendingActions` branches of verify-email, and I compared hosted sign-in from source only. The change is limited to the button's size, face and weight, so these gaps don't block it.
