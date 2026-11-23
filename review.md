@@ -150,3 +150,86 @@ Verdict: FIX FIRST
   - `editor-{light,dark}-{1280,375}.png`
 - No horizontal page scroll in any of the 16. No console errors.
 - In the full-page editor shots, the sticky save bar is drawn over the middle of the page. That's how full-page capture draws a fixed bar, not a layout bug.
+
+## Final recheck
+
+Verdict: SHIP
+
+I rechecked head `52b80f8a`, which was unchanged after a fresh fetch, against current `origin/main` at
+`e6d97e6c`. `git merge-tree --write-tree origin/main 52b80f8a` is clean (`c7338884`). I read the fix
+diff (`e5f8740b..52b80f8a`), ran the gates myself, and took my own screenshots. I changed nothing on
+the PR branch and posted nothing.
+
+### Blocker 1 (legacy slot text): fixed
+
+- `cover-slot-panel.tsx`: `legacy = !draft && saved?.source === "legacy"`. "No picture yet" now
+  needs `showUpload && !canEdit && !legacy`.
+- The Notice body is the "Choose a picture here …" text for editors only. View-only staff read
+  "The old picture is used as it is, without a focal point or text settings."
+- My harness (view-only, legacy default slot, light and dark, 1280 and 375) shows the Notice title
+  and the read-only body. It does not show "No picture yet" or "Choose a picture", and all three
+  previews show the old picture. The test "tells view-only staff the old picture is shown, not that
+  there is none" checks the same.
+- An empty, non-legacy slot still says "No picture yet", muted, with no upload control.
+
+### Long and empty values: handled
+
+- **Long** (299-character alt, 160-character subtitle): both are read-only `TEXTAREA`s with
+  `readonly`, not `disabled`. Measured `clientHeight / scrollHeight`:
+  - Alt: 76/76 at 1280 and 176/176 at 375.
+  - Subtitle: 76/76 at 1280 and 96/96 at 375.
+
+  The whole value is shown and wraps, and `clientWidth` equals `scrollWidth`. The short default
+  values are one or two lines (36 or 56px), so the boxes don't take more space than they need.
+- **Empty** (alt, subtitle and deadline all empty): no textbox. There are three muted em dashes,
+  read as "None". There is no red "Describe the picture for screen readers." and no
+  `aria-invalid`.
+- **Editor**: Alt is now a kit `TextArea`. Enter is blocked and pasted line breaks become spaces.
+  `maxlength` stays 300 for alt and 160 for subtitle. Upload instead, Remove and the calendar are
+  present and enabled. Save and Discard are disabled only while the form is clean.
+
+### Screenshots (mine, not committed)
+
+- The real `SaleCoverTab` (with the real panel, home controls, featured lots and previews) and
+  the PR's fixtures, in a Vite page. apps/web `globals.css` is compiled with the app's own
+  `@tailwindcss/postcss` (597 KB), inside `data-staff-ui` / `data-staff-product="bid"`, with
+  `.light` or `.dark` on `<html>`.
+- Stubbed: the server action, `next/navigation`, `next/image`, `MediaImage`, `resolveMediaSrc`,
+  `measurePicture`, `FormDirtyGuard`, `notify` and `StaffSingleImage`.
+- 24 shots: view-only, legacy, long, empty, empty slot and editor, each in light and dark at 1280
+  and 375.
+  - No console errors.
+  - No horizontal page scroll in any view-only shot.
+  - No disabled control in read-only, and no button except the slot tabs.
+  - Dark mode keeps values at full contrast. The empty marks are muted in both themes.
+- The editor at 1280 measured 8px of horizontal overflow. The cause is the sticky save bar's
+  `-mx-4` against my harness's own `p-4` wrapper. That bar is in `sale-cover-tab.tsx`, which this
+  PR does not touch, and the PR's own editor shots in a real-width container show no overflow. It
+  is a harness artifact, not a finding.
+
+### Gates (on `52b80f8a`)
+
+- Package builds (`turbo run build --filter=@auction/web^...`, concurrency 2): 33 of 33.
+- `vitest run --maxWorkers=2 src/components/admin/sale-cover src/components/admin/sale-detail`:
+  11 files, 129 passed.
+- `tsc -p apps/web/tsconfig.json --noEmit`: clean. `biome check` on `sale-cover/`: clean.
+- `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`,
+  `lint:staff-list-template`, `lint:datetime` and `lint:brand-name`: all exit 0.
+- **CI on `52b80f8a`:** 38 check runs, 35 `success` and 3 `skipped` (`art-browser-gates`,
+  `account-browser-gates` and `shop-v1-phase-smoke`, all path filters). `ci-result`, `build`,
+  `static-checks`, `browser-gates`, `ui-chromium` and web vitest 1-8 all passed. Green.
+
+### Still open (not blocking)
+
+- In read-only, a field's `<label for>` points at an id that is not in the page when the value
+  is drawn as text: the empty `NoValue` for Alt text, Subtitle and Consignment deadline. "This
+  cover shows", "Text tone" and "Text side" already did this before this PR. So "None" is not
+  named by its label for assistive tech. It is the same kit-level read-only gap as `ChoiceRow`.
+  It belongs to the 1.7 kit follow-up (a read-only value with `aria-labelledby`), not to this PR.
+- `readOnlyTextClass` relies on `field-sizing: content`. In a browser without it, the read-only
+  box stays at `rows={1}` and scrolls, so a long value shows one line until it is scrolled. The PR
+  states this fallback. Chromium-based staff browsers are fine.
+- Carried over: the two wordings for an empty slot ("No picture yet" and the tab's "Not set
+  yet"), the `canEdit` prop mixed with the read-only context (plan 1.7.5), the missing
+  `ViewOnlyBadge` in the header, and the preview and featured-lots empty texts that still give
+  instructions.
