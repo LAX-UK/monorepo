@@ -552,3 +552,101 @@ Green.
 - The nits above: the `zoho.md:247` wording, and the empty `holds` on the fallback
   `identity_code_conflict`.
 - The new API settings are still not wired in Terraform or GitHub variables (defaults are safe).
+
+## Fixes after final recheck
+
+Fixed on the PR branch in `9f826e1a` (on top of `f3b540b5`). `git merge-tree` with current
+`origin/main` (`e6d97e6c`) is clean. No migration: the new ledger read uses the record table's
+primary key `(mode, module, zoho_record_id)`.
+
+### Blocker 1: same-second path paged by offset (fixed)
+
+- The reader now uses keyset paging over `(Modified_Time, id)` for every page, and never uses an
+  offset (`zoho-catalogue-master-reader.ts:94-117`, `catalogue-coql.ts:67-77`). The first page is
+  `Modified_Time >= '<from>'`. Every later page reads strictly after the last row returned:
+  `(Modified_Time > '<t>' or (Modified_Time = '<t>' and id > '<id>')) order by Modified_Time asc,
+  id asc limit 0, 200`. The cursor comes from the raw row, so a row the mapper drops still moves
+  it. A page that would not move the cursor forward throws `zoho_catalogue_read_cannot_advance`
+  rather than looping.
+- `catalogueModifiedAtQuery` (the offset query inside one second) is removed, and so are the
+  2,000-per-second limit and the dedupe set. Keys only go up, so no version can be returned twice.
+- Tests (`zoho-catalogue-master-reader.test.ts`) use a fake COQL that handles the `>=` start and the
+  keyset filter, sorts by time and then by id as a number, and pages:
+  - 2,450 records in one second plus one later: all 2,451 are read, in 13 queries, each `limit 0, 200`.
+  - 600 records in one second. After page 1, one record already read is saved. After page 2,
+    another is deleted. All 600 are read, including `…0200` and `…0400` (the first records after
+    each boundary), and the saved one is read again at its new time.
+  - 1,000 records in one second, then 300 more. Before every later page, two new records are
+    inserted, one already-read record in the shared second is saved, and one not-yet-read record is
+    saved past the cursor. Every original record, every inserted record and every final version is
+    read, and no version is returned twice.
+  - A page that does not move the cursor throws.
+  - I checked the tests against the old reader by adding the old query shapes to the fake. The three
+    paging tests fail there (`…0201` missed, and `cannot_advance` over 2,000 in one second). They
+    pass with the fix.
+- Docs: the "No gap at the boundary" paragraph in `docs/integrations/zoho.md` now describes the
+  keyset query.
+
+### Blocker 2: deletion detection starved once 200 runs are gone (fixed)
+
+- `notSeenSince(mode, module, since, { gone, afterId, limit })` now returns one page, ordered by
+  `zoho_record_id`, after a cursor. It filters `gone_at is null` (not yet confirmed) or
+  `gone_at is not null` (already gone), so the two sets are separate
+  (`drizzle-zoho-catalogue-sync.store.ts:441-470`, interface `ZohoCatalogueUnseenPage`).
+- `findDeletedRuns` (`catalogue-sync-service.ts:367-436`) works in two phases:
+  1. **Unconfirmed runs.** It pages through them by id cursor and confirms each with Zoho, at most
+     `DELETED_RUN_CHECK_LIMIT` (200) Zoho reads per pass. A confirmed run always leaves the set:
+     it is marked gone, or it is marked seen if Zoho still has it. So a backlog drains over the
+     following nights, and runs already gone never take a place in the set. Each page's
+     `markGone` and outcomes are written in a `finally`, so a credit-floor stop keeps what was
+     already confirmed. `zoho_catalogue_deleted_backlog` fires only when the cap was reached with
+     runs left. Its message now says the next passes confirm the rest.
+  2. **Runs already gone.** These need no Zoho read. They are paged by id over the whole set and
+     judged again, and only holds are reported, as before. Runs marked gone in phase 1 of the same
+     pass are skipped, so they are not reported twice.
+- Tests (`catalogue-sync-service.test.ts`, "more than a pass's worth of deletions"):
+  - 250 runs gone long ago (all with lower ids) plus one run newly missing: on the first night,
+    Zoho is asked about only the new run, and it is marked gone and reported once. This is the
+    scenario S4 tested.
+  - 450 runs missing at once, plus one with a lower id than all of them deleted before the second
+    night. Over three nights, Zoho is asked at most 200 times a night. All 451 are asked exactly
+    once, reported once and marked gone. The backlog alert fires on nights 1 and 2 and not on night 3.
+  - Store integration test (Postgres): paging by cursor with `limit 2` over 4 gone and 3
+    unconfirmed records returns each set in id order, with no overlap and nothing missed.
+  - The worker role-contract probe for `notSeenSince` was updated to the new signature and passes
+    as `worker_app`.
+
+### Still open (not blocking), taken
+
+- `zoho.md:247` now says that `productId` is always required, and that `modifiedTime` is required
+  only with `ZOHO_ARTWORK_NOTICE_MODIFIED_TIME=required` (the default `accept_missing` accepts a
+  notice without it). An invalid or future time is a 400 in both modes.
+- The fallback `identity_code_conflict` hold in `assess-original.ts` now carries one hold per
+  conflicting LAX-owned field (`stockCode` maps to `Reference_Stock_Code`, `waitsFor: zoho_edit`,
+  with a message) and a `laxSyncIssue` line, so PR 3 has something to write. The field holds catch
+  every LAX-owned change Zoho can make today, so the new test
+  (`assess-original-conflict.test.ts`) turns `productHolds` off to reach the fallback. It fails on
+  `f3b540b5` and passes now.
+
+### Still open (not taken)
+
+- COQL `id > '<x>'` and the grouped `or` / `and` have not been tried against the sandbox. COQL
+  documents both bigint comparison and bracketed criteria, but the sandbox dry run is the proof. If
+  Zoho refuses the query, the pass fails loudly with Zoho's message. It does not skip anything.
+- The new API settings are still not wired in Terraform or GitHub variables. The defaults are safe.
+  I left this alone because it is not clearly a code fix.
+
+### Gates (on `9f826e1a`, Postgres 16 on a private port)
+
+- `db:migrate`, the worker role-contract probe seed and `db:roles`: ok.
+- Tests, `--maxWorkers=2`, with `DATABASE_URL_WORKER` as `worker_app` and
+  `WORKER_ROLE_CONTRACT_REQUIRED=true`:
+  - worker `integrations/zoho`, `jobs`, `workers`, `container` (with the store role contract),
+    `env` and `health`: 130 files, 1558 passed.
+  - persistence `zoho-catalogue-sync` (integration included): 9 passed.
+- `turbo typecheck` for worker, persistence, api, shop-api and shop-admin: 40 of 40 tasks.
+- `turbo build` for worker, api, shop-api and shop-admin: 39 of 39 tasks.
+- `biome check` on the 13 changed files: clean. `lint:deps`, `lint:layers`, `lint:datetime`,
+  `lint:test-mocks`, `lint:brand-name`, `lint:legal-names`, `lint:z-schema-transform`,
+  `lint:client-boundary` and `lint:client-copy`: all exit 0.
+- CI on `9f826e1a` had not finished when this was written.
