@@ -98,3 +98,55 @@ Verdict: FIX FIRST
     - On the merged tree, staff-ui has 89 files and 744 tests passing, and tsc passes. The harness shows the navy drawer bar and the LAX controls together.
     - `next build` for `apps/web` (Bid) passes on the merged tree.
     - Merge #1614 first: it is ready, and this PR needs finding 1 fixed. Then rebase this PR onto it.
+
+## Fixes after review
+
+Pushed to `fix/staff-ui-colour-bridge` as `ddaa24f1`, on top of `14e20bbe`. No rebase and no force push. #1614 has not merged yet; this branch still merges cleanly with it and with `main`, so `main` was not merged in.
+
+1. **Blocker 1 is fixed.**
+   - `--color-on-error` is now `var(--lax-on-ink)` in both lists, as suggested. `--color-error` stays `var(--lax-danger)`, so `text-error` on the surface is unchanged.
+   - Both values come from the shared LAX palette. There is no new colour and no visual redesign: the label is the same ink that `on-success` and `on-primary` already use.
+   - Measured in Chromium (computed colours, each app compiled from its real `globals.css`), the same in LAX Admin and Bid admin:
+
+     | Pair | Light | Dark |
+     |---|---|---|
+     | `bg-error` / `text-on-error` | 6.57:1 (#ffffff on #b42318) | **6.12:1** (#111313 on #ef6a5e), was 3.05:1 |
+     | `bg-primary` / `text-on-primary` | 17.48:1 | 15.90:1 |
+     | `bg-success` / `text-on-success` | 6.58:1 | 10.65:1 |
+     | `text-error` on the surface | 6.57:1 | 5.74:1 |
+     | muted text on `surface-container` | 5.90:1 | 7.49:1 |
+
+   - New token tests:
+     - Each fill and `on-` pair (`primary`, `error`, `success`) is at least 4.5:1 in light and in dark, resolved through `lax-system.css`.
+     - `text-error` on the surface is AA in both themes.
+     - Checked against the old mapping: with `--lax-on-danger` the error pair test fails, and with `--lax-on-ink` it passes.
+2. **Finding 2: the PR body is corrected, and the bridge comment says the same.** The body now says exactly what the bridge reaches:
+   - **LAX Admin:** everything, through `<body data-staff-ui>`.
+   - **Bid admin:** only `[data-staff-ui]` subtrees. That is the shell and every kit layer that spreads the staff layer props, named one by one.
+   - **Not reached in Bid admin:** a bare `@auction/ui` `SelectContent`, `PopoverContent` or `DropdownMenuContent` portalled to `<body>` by Bid admin code keeps Bid's public palette. This is latent, because there is no such call site today.
+
+   The `theme.css` comment adds that app-owned portals must spread `useStaffLayer()`, which #1614 exports. The optional guardrail lint was not added.
+3. **Finding 7, first nit, is fixed.** A marker comment, `/* staff-colour-bridge: … */`, sits right above the scoped `[data-staff-ui]` block.
+   - `block()` now finds the selector after that marker, so it no longer takes the first `[data-staff-ui] {` in the file.
+   - A test checks that the block starts on the line right after the marker.
+   - The second nit (`input-border`) needed no change: both mappings resolve to the same value.
+4. **Gates on `ddaa24f1`. All passed.**
+   - `packages/staff-ui`:
+     - `vitest run --maxWorkers=2`: 88 files, 742 tests.
+     - `tsc --noEmit` and `build`.
+   - `biome check` for staff-ui and shop-admin. The only warnings are 3 that already exist in `changes-table.contrast.test.ts`.
+   - `apps/shop-admin`:
+     - `tsc --noEmit`
+     - `vitest run --maxWorkers=2`: 182 files, 1985 tests.
+     - `next build`
+   - `apps/web`:
+     - `tsc --noEmit`
+     - admin `vitest run --maxWorkers=2`: 448 files, 3267 tests.
+   - Lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-list-template`, `lint:staff-route-composition`, `lint:datetime` and `lint:brand-name`.
+5. **Screenshots (scratch only, not committed).**
+   - Setup: Playwright against a page that renders the shared controls with each app's compiled CSS, Bid admin as a `[data-staff-ui]` subtree and LAX Admin with `<body data-staff-ui>`.
+   - Coverage: light and dark, 1280px and 375px, before and after the fix.
+   - Results:
+     - the dark destructive fill now has the ink label
+     - no horizontal scroll at 375px
+     - no console errors
