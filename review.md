@@ -202,3 +202,79 @@ Down). Dark mode came from the theme cookie (`lax_staff_theme` in LAX, `lax_them
 
 The first `tsc` run in LAX Admin failed on `.next/types` that `next dev` had generated for the temporary route. After
 I deleted the generated `.next`, it passed. The PR's CI on `4f25e496` had not finished when this was written.
+
+## Final recheck
+
+I rechecked head `4f25e496` on 2026-11-23 against findings 1 to 6. I did not change the PR branch.
+
+**Outcome: ready to merge.**
+
+- Both blocking findings and both should-fix findings are fixed and tested.
+- The two nits are fixed.
+- CI is green.
+- Every check I ran myself passes.
+
+### Findings, rechecked
+
+| # | Finding | State at `4f25e496` | Evidence |
+| --- | --- | --- | --- |
+| 1 | Sticky cells hid part of the row focus ring (blocking) | Fixed | `staff-sticky-cell` in `theme.css` repaints the ring's top and bottom edges on every sticky cell, and its left edge on the `lead` cell. `list-page.test.tsx` checks the `data-staff-sticky` marking; `data/sticky-cell.test.ts` checks the CSS rule. |
+| 2 | The active row's ink bar disappeared under the sticky cells (blocking) | Fixed | `tr[data-active] > [data-staff-sticky~="lead"]` draws `inset 2px 0 0 var(--color-staff-ink)`. Tested the same way. Lists that opt out keep the row's own bar. |
+| 3 | The pager existed twice | Fixed | Bid's model and loader are deleted. The 8 record pages use `loadListRecordPager` from `@auction/staff-ui`. `components/admin/staff/list-record-pager.tsx` is now only the `next/link` binding. Moving `listQueryOf` and `panelParamRedirect` is deferred to 1.4 PR 5, as allowed. |
+| 4 | ⌘K name did not contain its visible text | Fixed | The visible text is "Search pages…" or "Search pages and records…". The name is the same words without the ellipsis. Tested in `staff-shell.test.tsx`. |
+| 5, 6 | Nits (wrap width, public `csvExportChoices`) | Fixed | Rewrapped to 100 columns. `csvExportChoices` is no longer exported from the package root. |
+
+### Screenshots (taken by me)
+
+I added a temporary client route, not committed and since removed, to each app:
+
+- LAX Admin: `apps/shop-admin`, `next dev`.
+- Bid admin: `apps/web`, `next dev`.
+
+Each route rendered the kit's real `StaffShell` and a `ListPage` with:
+
+- 11 columns at fixed widths;
+- selection;
+- `rowHref`;
+- `activeRowId` set to row 3.
+
+For each shot, I scrolled the table sideways where it overflowed and focused row 2 by keyboard (focus on row 1, then
+Arrow Down). Dark mode came from the theme cookie: `lax_staff_theme` in LAX Admin, `lax_theme` in Bid. I took each
+app in light and dark at 1280, 820 and 375px. The 820px, 375px and dark 1280px shots are in
+`screenshots-pr1609-final/`, at 1x.
+
+- **Focus ring.** In both apps and both themes, the focused row's ring is unbroken. Its left edge sits on the select
+  cell, and its top and bottom edges run across the sticky select and identifier cells into the scrolled cells.
+  Computed `box-shadow` on the focused row agrees:
+  - `lead`: `inset 2px 0 0`, `inset 0 2px 0` and `inset 0 -2px 0`, in `rgb(24, 26, 26)` (light) or
+    `rgb(237, 237, 235)` (dark);
+  - `edge`: the top and bottom edges plus the `-1px` hairline.
+- **Active-row ink bar.** In both apps and both themes, row 3 shows its 2px ink bar at the left edge, on top of the
+  sticky select cell. The computed `box-shadow` of the active `lead` cell includes `inset 2px 0 0` in the ink colour.
+- **375px.** In both apps and both themes, the list stacks into cards, so no cells stick. The page does not scroll
+  sideways (`scrollWidth` ≤ viewport), and the top bar reads "Search pages…".
+- **Console.** There were no console errors, except one hydration warning on the first, cold-compile load of the
+  harness in LAX Admin (light, 375px). It did not repeat on the next five loads, and it comes from the harness rather
+  than the kit.
+- One gap: in some shots the table was not yet scrolled when the script ran, because of a timing race in my harness.
+  The ring and bar checks do not depend on the scroll position. The LAX Admin shots at 820px and the dark 1280px shots
+  of both apps were scrolled 260px.
+
+One observation outside this PR's scope: in the stacked card layout at 375px, the active row shows only the selected
+overlay and no ink bar. That was already so before this PR, which does not touch the card layout.
+
+### Checks (run by me at `4f25e496`, after building the workspace packages)
+
+| Check | Result |
+| --- | --- |
+| staff-ui `vitest run --maxWorkers=2` | 93 files, 755 tests passed |
+| staff-ui `tsc --noEmit`, `build`, `biome check` | pass. Biome shows the 3 warnings already on `main` |
+| LAX Admin `tsc --noEmit` | pass |
+| LAX Admin `vitest run --maxWorkers=2` | 182 files, 1983 tests passed |
+| LAX Admin `turbo run build` | pass, 15/15 |
+| Bid `tsc --noEmit` | pass |
+| Bid `vitest run --maxWorkers=2` (whole app) | 1574 files, 10530 tests passed, 10 skipped |
+| Bid `turbo run build --filter=@auction/web` | pass, 35/35 |
+| Biome, whole repo | 17969 files, no fixes. Only the 3 warnings already on `main` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks`, `lint:lib-admin-boundaries`, `lint:layers`, `lint:client-copy` | all exit 0 |
+| CI on `4f25e496` | green: `ci-result`, `test`, `build`, `static-checks`, `browser-gates`, `ui-chromium`, and all web, api and shop-api vitest shards pass |
