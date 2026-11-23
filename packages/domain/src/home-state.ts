@@ -58,6 +58,12 @@ export type HomeSaleFacts = {
   status: "draft" | "scheduled" | "active" | "ended" | "cancelled";
   startTime: Date;
   endTime: Date;
+  /**
+   * For an ended sale: how many lots sold once its results are final, or null while they are
+   * still being settled. Left out when the caller does not know, and the sale is then treated as
+   * having results.
+   */
+  soldLotCount?: number | null | undefined;
 };
 
 export type HomeBidderApproval = "approved" | "pending" | "declined";
@@ -106,7 +112,11 @@ export type HomeStateResult = {
   liveSaleIds: readonly string[];
   /** Scheduled sales at any distance, soonest first. */
   comingUpSaleIds: readonly string[];
-  /** Sales ended within the results-band window, newest first. */
+  /**
+   * Sales ended within the results-band window that sold at least one lot, newest first. A sale
+   * that sold nothing, or whose results are not final yet, is skipped, so the first id is always
+   * a sale with results to show.
+   */
   resultsBandSaleIds: readonly string[];
   viewerSwaps: HomeViewerSwaps;
 };
@@ -172,6 +182,12 @@ export function defaultLiveTab(
   return tabSaleIds[0] ?? null;
 }
 
+/** Whether an ended sale has sold lots to show; a sale whose count is unknown is kept. */
+export function homeSaleHasSoldLots(sale: Pick<HomeSaleFacts, "soldLotCount">): boolean {
+  if (sale.soldLotCount === undefined) return true;
+  return sale.soldLotCount !== null && sale.soldLotCount > 0;
+}
+
 export function resolveHomeState(input: HomeStateInput): HomeStateResult {
   const w = input.windows ?? HOME_STATE_WINDOWS;
   const nowMs = input.now.getTime();
@@ -191,6 +207,7 @@ export function resolveHomeState(input: HomeStateInput): HomeStateResult {
   );
   const recent = ended.filter((s) => ageMs(s) <= w.recentResultsDays * DAY_MS);
   const band = ended.filter((s) => ageMs(s) <= w.resultsBandDays * DAY_MS);
+  const bandWithResults = band.filter(homeSaleHasSoldLots);
 
   let state: HomeState;
   let lead: HomeSaleFacts | null;
@@ -209,7 +226,7 @@ export function resolveHomeState(input: HomeStateInput): HomeStateResult {
     lead = recent[0];
   } else {
     state = "betweenSeasons";
-    lead = band[0] ?? null;
+    lead = bandWithResults[0] ?? band[0] ?? null;
   }
 
   return {
@@ -218,7 +235,7 @@ export function resolveHomeState(input: HomeStateInput): HomeStateResult {
     sections: HOME_SECTION_ORDER[state],
     liveSaleIds: bySoonestClose(live).map((s) => s.id),
     comingUpSaleIds: scheduled.map((s) => s.id),
-    resultsBandSaleIds: band.map((s) => s.id),
+    resultsBandSaleIds: bandWithResults.map((s) => s.id),
     viewerSwaps: resolveHomeViewerSwaps(input.viewer),
   };
 }

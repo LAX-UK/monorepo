@@ -9,6 +9,7 @@ import {
 } from "@auction/domain";
 import type {
   HomePinnedSale,
+  IBidHomeSettings,
   ICoverAnalysisReader,
   ISaleCoverRepository,
   SaleHomeState,
@@ -70,7 +71,12 @@ type Dependencies = {
   /** Pictures' stored sizes; a cover must be a processed picture in LAX storage. */
   media: Pick<IMediaAssetEnricher, "lookupByKeys">;
   analyses: ICoverAnalysisReader;
+  /** Staff choices for the home page that belong to no sale. */
+  homeSettings: IBidHomeSettings;
 };
+
+/** Staff's still picture beside "Thinking of selling?", shown when nothing else can fill it. */
+export type HomeSellingImageView = { imageKey: string | null };
 
 /**
  * Staff choices for the home cover: the named cover slots (with the size floors and the
@@ -214,6 +220,27 @@ export class SaleCoverService {
     }
     await this.deps.covers.replaceHomePins(body.saleIds);
     return ok([...body.saleIds]);
+  }
+
+  /** The still picture staff set for the home selling band, or none. */
+  async homeSellingImage(): Promise<HomeSellingImageView> {
+    return { imageKey: await this.deps.homeSettings.sellingImageKey() };
+  }
+
+  /**
+   * Sets the home selling band's still picture, or clears it with null. The picture must be one
+   * uploaded to LAX storage and processed, like a cover picture.
+   */
+  async setHomeSellingImage(
+    imageKey: string | null,
+    actorUserId: string,
+  ): Promise<Result<HomeSellingImageView, SaleCoverError>> {
+    if (imageKey !== null) {
+      const size = await this.storedSize(imageKey);
+      if (size.isErr()) return err(size.error);
+    }
+    await this.deps.homeSettings.setSellingImageKey(imageKey, actorUserId);
+    return ok({ imageKey });
   }
 
   /** Finds the stored picture behind a source and its pixel size, or says why it cannot be used. */

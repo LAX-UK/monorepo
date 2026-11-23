@@ -5,6 +5,7 @@ import {
   type HomeSaleFacts,
   type HomeViewer,
   defaultLiveTab,
+  homeSaleHasSoldLots,
   homeStates,
   liveTabSaleIds,
   pruneEmptyHomeSections,
@@ -169,6 +170,59 @@ describe("between seasons", () => {
 
   it("has no lead when every sale is older than the band", () => {
     expect(resolve([ended("a", 400 * DAY)]).leadSaleId).toBeNull();
+  });
+});
+
+describe("results band: the newest sale with something sold", () => {
+  const sold = (id: string, endedAgo: number, soldLotCount: number | null) => ({
+    ...ended(id, endedAgo),
+    soldLotCount,
+  });
+
+  it("skips a newer sale that sold nothing", () => {
+    const r = resolve([sold("winter", 12 * DAY, 0), sold("autumn", 40 * DAY, 5)]);
+    expect(r.resultsBandSaleIds).toEqual(["autumn"]);
+  });
+
+  it("skips a sale whose results are not final yet", () => {
+    const r = resolve([sold("settling", 5 * DAY, null), sold("autumn", 40 * DAY, 3)]);
+    expect(r.resultsBandSaleIds).toEqual(["autumn"]);
+  });
+
+  it("keeps the newest-first order among sales with results", () => {
+    const r = resolve([
+      sold("a", 200 * DAY, 2),
+      sold("b", 100 * DAY, 0),
+      sold("c", 120 * DAY, 4),
+      sold("d", 400 * DAY, 9),
+    ]);
+    expect(r.resultsBandSaleIds).toEqual(["c", "a"]);
+  });
+
+  it("keeps a sale whose count the caller did not give", () => {
+    expect(resolve([ended("a", 100 * DAY)]).resultsBandSaleIds).toEqual(["a"]);
+  });
+
+  it("is empty when no sale in the window sold anything", () => {
+    expect(resolve([sold("a", 100 * DAY, 0)]).resultsBandSaleIds).toEqual([]);
+  });
+
+  it("leads between seasons with the newest sale that sold, else the newest at all", () => {
+    expect(resolve([sold("a", 100 * DAY, 0), sold("b", 150 * DAY, 2)]).leadSaleId).toBe("b");
+    expect(resolve([sold("a", 100 * DAY, 0)]).leadSaleId).toBe("a");
+  });
+
+  it("does not change which state applies or its lead", () => {
+    const r = resolve([sold("winter", 12 * DAY, 0), sold("autumn", 40 * DAY, 5)]);
+    expect(r.state).toBe("recentResults");
+    expect(r.leadSaleId).toBe("winter");
+  });
+
+  it("reads a count as having results only when it is above zero", () => {
+    expect(homeSaleHasSoldLots({ soldLotCount: 1 })).toBe(true);
+    expect(homeSaleHasSoldLots({})).toBe(true);
+    expect(homeSaleHasSoldLots({ soldLotCount: 0 })).toBe(false);
+    expect(homeSaleHasSoldLots({ soldLotCount: null })).toBe(false);
   });
 });
 

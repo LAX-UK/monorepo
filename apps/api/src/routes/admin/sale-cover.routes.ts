@@ -2,6 +2,7 @@ import {
   replaceHomePinsBodySchema,
   saleCoverSlotParamsSchema,
   saleHomeParamsSchema,
+  setHomeSellingImageBodySchema,
   setSaleCoverSlotBodySchema,
   updateSaleHomeBodySchema,
 } from "@auction/validators";
@@ -17,7 +18,13 @@ import type { AdminHono } from "./_shared.js";
 
 type SaleCover = Pick<
   SaleCoverService,
-  "getView" | "setSlot" | "clearSlot" | "updateHome" | "replaceHomePins"
+  | "getView"
+  | "setSlot"
+  | "clearSlot"
+  | "updateHome"
+  | "replaceHomePins"
+  | "homeSellingImage"
+  | "setHomeSellingImage"
 >;
 
 function failure(c: Context, error: SaleCoverError) {
@@ -33,7 +40,8 @@ function failure(c: Context, error: SaleCoverError) {
 
 /**
  * Staff choices for the home cover of a sale: the named cover slots, the featured lots, the
- * subtitle, the consignment deadline and the sales pinned to the home page. Reading needs access
+ * subtitle, the consignment deadline, the sales pinned to the home page and the still picture
+ * beside "Thinking of selling?". Reading needs access
  * to sales; changing anything needs the same right as editing a sale.
  */
 export function attachAdminSaleCoverRoutes(platform: AdminHono, cover: SaleCover): void {
@@ -101,6 +109,27 @@ export function attachAdminSaleCoverRoutes(platform: AdminHono, cover: SaleCover
       const result = await cover.replaceHomePins(c.req.valid("json"));
       return result.match(
         (saleIds) => c.json({ data: { saleIds } }),
+        (error) => failure(c, error),
+      );
+    },
+  );
+
+  platform.get("/home-selling-image", requireSalesRead, async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json({ data: await cover.homeSellingImage() });
+  });
+
+  platform.put(
+    "/home-selling-image",
+    requireSalesAccess,
+    zValidator("json", setHomeSellingImageBodySchema),
+    async (c) => {
+      const result = await cover.setHomeSellingImage(
+        c.req.valid("json").imageKey,
+        c.get("userId") as string,
+      );
+      return result.match(
+        (view) => c.json({ data: view }),
         (error) => failure(c, error),
       );
     },

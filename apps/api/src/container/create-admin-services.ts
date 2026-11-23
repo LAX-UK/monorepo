@@ -224,6 +224,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     mediaUrlResolver,
     mediaAssetEnricher,
     saleCoverRepository: repos.saleCoverRepository,
+    bidHomeSettings: repos.bidHomeSettings,
     coverAnalysisReader: repos.coverAnalysisReader,
     amlService,
     amlScreeningReader,
