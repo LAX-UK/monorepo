@@ -2,6 +2,7 @@ import type { GalleryImage } from "@auction/types";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GalleryLightbox } from "./gallery-lightbox";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 
 type LightboxMockProps = {
   render?: unknown;
@@ -103,5 +104,21 @@ describe("GalleryLightbox", () => {
     const props = lightboxMock.mock.calls[0]?.[0] as { slides: { src: string }[] };
     expect(props.slides[0]?.src).toBe("https://cdn.example.com/uploads/lots/a.jpg");
     expect(props.slides[1]?.src).toBe("https://cdn.example.com/b.jpg");
+  });
+
+  it("draws the shared opaque backdrop, so the page never shows through", () => {
+    render(
+      <GalleryLightbox
+        images={images}
+        index={0}
+        open
+        onIndexChange={() => {}}
+        onClose={() => {}}
+      />,
+    );
+
+    const props = lightboxMock.mock.calls[0]?.[0] as { styles?: unknown };
+    expect(props.styles).toBe(LIGHTBOX_STYLES);
+    expect(LIGHTBOX_STYLES.container.backgroundColor).toBe("rgb(0 0 0)");
   });
 });

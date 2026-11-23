@@ -11,10 +11,13 @@
  *   - Set `color-scheme` on the root for its theme switch. Every colour is a `light-dark()` pair,
  *     so one declaration serves both schemes and follows the scheme the product sets.
  *   - Set `data-lax-density="staff"` or `"client"` on the shell (see "Density" below).
+ *   - For a part that keeps one scheme whatever the page theme (a placeholder inside the black
+ *     image viewer), set `data-lax-scheme="dark"` or `"light"` on it (see "Fixed scheme" below).
  *
  * Product accents are not here: each product keeps its own (navy is Bid only).
  */
 
+[data-lax-scheme],
 :root {
   /* Surfaces. The page steps from the canvas (staff page) or the gallery-white page (client page)
      through the surface (cards, tables) to the raised layer (menus, dialogs). The sidebar sits a
@@ -164,6 +167,20 @@
   --lax-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --lax-ease-emphasize: cubic-bezier(0.16, 1, 0.3, 1);
   --lax-ease-pulse: cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+/*
+ * Fixed scheme. The tokens above are declared again on any `[data-lax-scheme]` element, so their
+ * `light-dark()` pairs resolve against that element's own `color-scheme`. Setting the scheme alone
+ * is not enough: a token declared only on the root has already been resolved there (Lightning CSS
+ * turns `light-dark()` into variables that are read where the token is declared).
+ */
+[data-lax-scheme="dark"] {
+  color-scheme: dark;
+}
+
+[data-lax-scheme="light"] {
+  color-scheme: light;
 }
 
 /*

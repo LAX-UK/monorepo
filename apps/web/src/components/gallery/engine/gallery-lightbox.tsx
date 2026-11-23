@@ -11,6 +11,7 @@ import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import { lightboxRender } from "./lightbox-render";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import "yet-another-react-lightbox/plugins/counter.css";
@@ -88,9 +89,7 @@ export function GalleryLightbox({
       on={{ view: ({ index: i }) => onIndexChange(i) }}
       carousel={{ finite: images.length <= 1 }}
       zoom={{ maxZoomPixelRatio: 3 }}
-      styles={{
-        container: { backgroundColor: "rgb(0 0 0 / 0.92)" },
-      }}
+      styles={LIGHTBOX_STYLES}
       controller={{ closeOnBackdropClick: true }}
     />
   );

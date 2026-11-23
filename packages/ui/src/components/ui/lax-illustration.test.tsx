@@ -54,4 +54,22 @@ describe("MediaPlaceholder", () => {
     render(<MediaPlaceholder title="The Blue Hour" />);
     expect(screen.getByRole("img", { name: "The Blue Hour placeholder" })).toBeInTheDocument();
   });
+
+  it("draws the dark tone dark whatever the page theme", () => {
+    render(<MediaPlaceholder label="Lot artwork" tone="dark" />);
+    const mat = screen.getByRole("img", { name: "Lot artwork placeholder" });
+    // The fixed dark scope resolves the lax `light-dark()` tokens to their dark side.
+    expect(mat).toHaveAttribute("data-lax-scheme", "dark");
+    expect(mat).toHaveClass("bg-(--lax-sunken)");
+    expect(mat.querySelector("svg")).toHaveClass("text-(--lax-line)");
+    expect(screen.getByText("Lot artwork")).toHaveClass("text-(--lax-muted)");
+  });
+
+  it.each(["light", "auto"] as const)("leaves the %s tone on the page theme", (tone) => {
+    render(<MediaPlaceholder label="Lot artwork" tone={tone} />);
+    const mat = screen.getByRole("img", { name: "Lot artwork placeholder" });
+    expect(mat).not.toHaveAttribute("data-lax-scheme");
+    expect(mat).toHaveClass("bg-surface-container");
+    expect(screen.getByText("Lot artwork")).toHaveClass("text-on-surface-variant");
+  });
 });

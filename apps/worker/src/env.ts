@@ -295,6 +295,13 @@ export const envSchema = z
     ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED: z.string().default(""),
     ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED: z.string().default(""),
     ZOHO_CRM_DEAL_STAGE_SHOP_PAID: z.string().default(""),
+    /**
+     * API name of the Deals picklist field (None, Partly refunded, Fully refunded) the worker keeps
+     * current on every Bid and Shop refund. See docs/integrations/zoho.md.
+     */
+    ZOHO_CRM_DEAL_REFUND_STATUS_FIELD: zohoApiName("Refund_Status"),
+    /** API name of the Deals currency field (GBP) holding what LAX has refunded on the deal so far. */
+    ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD: zohoApiName("Refunded_So_Far"),
     SHOP_ZOHO_CATALOGUE_SYNC_ENABLED: z
       .preprocess((val) => val === "true" || val === true, z.boolean())
       .default(false),
@@ -704,6 +711,14 @@ export const envSchema = z
         message:
           "WEBHOOK_EVENTS_PROCESS must be true when ZOHO_ARTWORK_SYNC_MODE is not off, so the notices are processed",
         path: ["WEBHOOK_EVENTS_PROCESS"],
+      });
+    }
+    if (e.ZOHO_CRM_DEAL_REFUND_STATUS_FIELD === e.ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ZOHO_CRM_DEAL_REFUND_STATUS_FIELD and ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD must name different Deal fields",
+        path: ["ZOHO_CRM_DEAL_REFUNDED_SO_FAR_FIELD"],
       });
     }
     if (e.ZOHO_CRM_SYNC_MODE !== "off") {

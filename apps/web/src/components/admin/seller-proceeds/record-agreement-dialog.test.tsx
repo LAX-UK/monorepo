@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const refresh = vi.fn();
 const toastSuccess = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
-vi.mock("sonner", () => ({ toast: { success: (m: string) => toastSuccess(m), error: vi.fn() } }));
+vi.mock("@/lib/ui/notify", () => ({
+  notify: { success: (m: string) => toastSuccess(m), error: vi.fn() },
+}));
 vi.mock("@/lib/admin/seller-proceeds/record-agreement.actions", () => ({
   recordSignedAgreementAction: vi.fn(),
 }));
