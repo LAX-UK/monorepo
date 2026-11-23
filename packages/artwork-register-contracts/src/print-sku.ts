@@ -93,3 +93,19 @@ export function formatEditionLabel(editionNumber: number, runSize: number): stri
   const two = (n: number) => String(n).padStart(2, "0");
   return `ED ${two(editionNumber)}/${two(runSize)}`;
 }
+
+/**
+ * The edition identifier for any run size: `ED ##/TOTAL`, the same as `formatEditionLabel` up to
+ * 99 (`ED 07/25`). Above 99 both numbers are padded to the digits of the run size, so the label
+ * keeps one width across the run (`ED 007/120`, `ED 120/120`). Null when either is not a whole
+ * number from 1, or the number is past the run size.
+ *
+ * `formatEditionLabel` keeps returning null above 99 until its callers move to this form.
+ */
+export function formatEditionIdentifier(editionNumber: number, runSize: number): string | null {
+  const whole = (n: number) => Number.isSafeInteger(n) && n >= 1;
+  if (!whole(editionNumber) || !whole(runSize) || editionNumber > runSize) return null;
+  const width = Math.max(2, String(runSize).length);
+  const pad = (n: number) => String(n).padStart(width, "0");
+  return `ED ${pad(editionNumber)}/${pad(runSize)}`;
+}
