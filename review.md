@@ -99,3 +99,52 @@ Head after fixes: `20b1b7ee` on `feat/ui-progress-bar` (one normal commit on top
 | `turbo build`: ui, staff-ui, and every dependency of shop-admin and web | pass |
 | `biome check` on ui `src/lax` and staff-ui `src` | no errors (3 warnings, already present) |
 | `lint:compositor`, `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:bid-public-kit`, `lint:web-guardrails`, `lint:staff-legacy-shell` | pass |
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Head rechecked: `20b1b7ee` on `feat/ui-progress-bar`, unchanged since "Fixes after review". I didn't change the branch. I rechecked it in a detached scratch worktree.
+
+**Why FIX FIRST:** all four notes are fixed, and CI is green. The one blocking finding from the review is still open: the PR covers only part of plan §3.4 PR 3.
+- On this head, the five app bars still animate `width`, and so do the staff sidebar collapse and the mega-menu (`grid-template-rows`). `scripts/compositor-allowlist.json` still exempts them.
+- On `main`, `phase-4-fix-plan.md` line 585 still reads "`ProgressBar`, adopted by upload and progress bars. The staff sidebar and mega-menu use opacity and transform (TCM-22)", with no kit/apps split.
+- The PR title still claims TCM-22.
+
+It ships once either:
+- **(a)** this PR, or stacked PRs merged with it, adopts the bar in the app sites and moves the sidebar and mega-menu; or
+- **(b)** the owner splits PR 3 in the plan, and this PR is retitled "TCM-22, part 1: kit", with TCM-22 kept open.
+
+The code itself is ready.
+
+### The four notes, verified
+
+1. **Low-percentage sliver: fixed.** I rendered the real staff `ProgressBar`, built from this head with `renderToStaticMarkup`, with shop-admin's real compiled CSS: Tailwind 4 `globals.css` from this head, plus `@source` for the markup. I measured it in Chromium at 375px and DPR 2, in light and dark. These are the visible fill widths on a 104 × 6px track:
+
+   | Percent | 0 | 1 | 2 | 3 | 6 | 12 | 37 | 100 |
+   |---|---|---|---|---|---|---|---|---|
+   | Visible fill (px) | 0 | 6 | 6 | 6 | 6.24 | 12.48 | 38.48 | 104 |
+
+   - This matches the table in "Fixes after review" exactly. From 1% to 3% the bar draws a round 6px dot. An empty bar is empty, and at or above the track's height nothing changes.
+   - The compiled CSS has `.[container-type:size] { container-type: size }` and `--lax-progress-min: 100cqh` inside `@supports (width:1cqh)`.
+   - The `UploadQueue` shape (`h-1 w-auto flex-1` inside a flex row) still gets its full width under size containment: 264 × 4px, with 5.28px visible at 2%.
+   - Screenshots: `review-shots/recheck-1644-light-375.png` and `recheck-1644-dark-375.png`.
+2. **Safari isolation: fixed in code.** The track has `isolate`, and the computed `isolation` is `isolate` on every bar. I still couldn't test Safari here, so check the upload bars on test in Safari.
+3. **Export order: fixed.** `packages/ui/src/lax/index.ts` lines 65–68 read `Meter`, `MeterProps`, `ProgressBar`, `ProgressBarProps`.
+4. **Docs line: fixed.** `docs/design/motion.md` line 52 is "Progress bars (TCM-22)". It names the kit `ProgressBar`, its four users, `translateX` over `--lax-motion-enter` on `--lax-ease-out`, never `width`, the minimum fill and reduced motion.
+
+- **Motion:** `transition-property` is `transform, translate, scale, rotate` at 0.15s, the staff enter token. `width` is never transitioned. `motion-reduce:transition-none` is still on the fill.
+
+### CI and gates
+
+| Check | Result |
+|---|---|
+| GitHub checks on `20b1b7ee` | 38 runs, all successful (`ci-result`, `build`, `test`, all `web vitest` shards, `browser-gates`, `art-browser-gates` and `account-browser-gates` included), except one matrix job that was skipped (`shop-v1-phase-smoke`) |
+| `packages/ui` `progress-bar.test.tsx` (local) | 8 pass |
+| `packages/staff-ui` `src/display`, `upload-queue` (local) | 28 files, 195 tests pass |
+| `turbo build --filter=@auction/staff-ui...` (local) | 4 of 4 pass |
+| `git merge-tree` with `origin/main` | clean |
+
+### Interaction with #1641
+
+#1641's motion-literal scan used to flag this PR's doc comment ("…the LAX ease-out…"). That's fixed on #1641's side (`3e72a901`, which ignores comments). With it merged with this head, the scan passes 4 of 4. Merge order no longer matters for that test.
