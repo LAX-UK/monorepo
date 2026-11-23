@@ -36,7 +36,11 @@ export function NativeSelect<T extends string>({
   const describedBy = props["aria-describedby"] ?? field?.describedBy;
   return (
     <div
-      className={cn(fieldBox, "lax-target relative h-lax-control-md px-0 text-lax-14", className)}
+      className={cn(
+        fieldBox,
+        "lax-target relative h-lax-control-md px-0 text-lax-field",
+        className,
+      )}
     >
       <select
         id={id ?? field?.controlId}

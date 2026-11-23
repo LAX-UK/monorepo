@@ -127,6 +127,17 @@
   --color-lax-live-dot: var(--lax-live-dot);
 }
 
+/*
+ * Text inside a field (`text-lax-field`): 14px, and 16px on phones and touch screens outside
+ * staff density, so iOS never zooms the page on focus (lax-system.css, "Field text"). Inline, so
+ * the utility reads the token on the field itself and follows the density of the region it sits
+ * in, not the value resolved on the root.
+ */
+@theme inline {
+  --text-lax-field: var(--lax-field-text, var(--lax-text-14));
+  --text-lax-field--line-height: var(--lax-field-text-line, var(--lax-text-14--line));
+}
+
 /* Icons: one stroke weight, whatever size an icon is drawn at. Portalled layers (menus, tooltips,
    dialogs, toasts) carry `data-lax-ui` so this reaches them outside the shell. */
 [data-lax-ui] svg.lucide {
