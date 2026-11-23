@@ -89,3 +89,22 @@ Head after fixes: `6b74235d` on `fix/staff-toast-copy-names-object`. Two normal 
   - The toasts appear only after an authenticated staff save against a back end, and there isn't one here.
   - The new unit test is the evidence for the copy.
 - **Merge notes:** this now merges cleanly with `main`. The one-line overlap with #1631 in `help-confirm-dialogs.client.tsx` (the reorder toast) remains, as the PR body says.
+
+## Final recheck
+Verdict: FIX FIRST
+
+Rechecked on 23 Nov 2026 at head `6b74235d` (`fix/staff-toast-copy-names-object`), against current `main` (`dde38e4e`). Nothing on the PR branch was changed.
+
+- **New blocker: it no longer merges with `main`.** #1631 (`65a6de63`) merged after the fixes. `git merge-tree` now reports `CONFLICT (content)` in `apps/shop-admin/src/components/help/help-confirm-dialogs.client.tsx`.
+  - #1631 rewrote `useHelpReorder` to use `action.run(() => …, \`Moved ${direction}\`, …)`.
+  - This PR's side still has the old `toast.success(...)` body.
+  - This is the one-line overlap the PR body predicted.
+  - **Fix:** merge `origin/main` (no rebase, no force push). Keep #1631's version of `useHelpReorder`, and change only its success string from `` `Moved ${direction}` `` to `` `${categoryId ? "Question" : "Category"} moved ${direction}` ``. In #1631's version `categoryId` is a local, not `input.categoryId`.
+  - Then re-run the shop-admin suite and `tsc`.
+- **Everything else from the review is fixed and verified:**
+  - **Retry refund:** the diff against `main` in `order-actions.client.tsx` is the one string, `` `Refund of ${label} sent again` ``.
+  - **Editorial name:** `name.trim()` is used, with "Changes saved" as the fallback.
+  - **Lot form test:** `use-lot-form-submit.toast.test.ts` asserts "Blue study saved" and "Lot saved".
+  - The diff is 15 files, copy and one test only. No layout, colour or motion change, so screenshots, contrast and Lenis aren't affected. Lenis is untouched.
+- **CI on `6b74235d`:** green. All 38 checks succeeded or were skipped by path filter, including `ci-result`, `build`, `static-checks`, the 8 web vitest shards and `browser-gates`. But that run predates #1631, so it doesn't cover the conflict.
+- Once the merge above is pushed and CI is green, this is SHIP.
