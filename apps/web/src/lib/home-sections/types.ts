@@ -1,5 +1,5 @@
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
-import type { DepartmentDisplayStyle, HomeSectionId } from "@auction/domain";
+import type { DepartmentDisplayStyle, HomeSectionId, HomeSellingSource } from "@auction/domain";
 import type { LotStatus } from "@auction/types";
 
 export type HomeLink = { href: string; label: string };
@@ -111,8 +111,12 @@ export type HomeArtistCard = {
 export type HomeSelling = {
   /** "Consignments for Spring Modern British close Fri 15 Jan"; null when no deadline is set. */
   deadlineNote: string | null;
-  /** Two works from recent results shown beside the copy. */
+  /** Up to two pictures shown beside the copy; empty shows the placeholder. */
   imageUrls: string[];
+  /** Where the pictures come from: sold works, the sale coming up, staff's still, or none. */
+  source: HomeSellingSource;
+  /** A line under the pictures naming where they come from; null when none is needed. */
+  caption: string | null;
 };
 
 export type HomePressItem = {

@@ -11,18 +11,25 @@ import type {
 } from "@/components/sections/home/get-home-data.types";
 import { getHomeExtras } from "@/components/sections/home/get-home-extras";
 import { getHomeHangSales } from "@/components/sections/home/get-home-hang";
-import { fetchHomeSales } from "@/components/sections/home/home-fetchers";
+import {
+  fetchHomeSales,
+  fetchHomeSellingStaffImage,
+} from "@/components/sections/home/home-fetchers";
 import { cachedResolveArtistNames } from "@/lib/data/artist-names.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
 import { buildHomeHang, hangSaleIds, planHomeHang } from "@/lib/hang/home-hang";
 import { buildLiveNow } from "@/lib/hang/live-now";
-import { buildHomeSections } from "@/lib/home-sections/build-home-sections";
+import {
+  type HomeSectionsSource,
+  buildHomeSections,
+  homeSellingNeedsStaffImage,
+} from "@/lib/home-sections/build-home-sections";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import type { SaleListRow } from "@/lib/sale-list-row";
-import { liveTabSaleIds, resolveHomeState } from "@auction/domain";
+import { type HomeSaleFacts, liveTabSaleIds, resolveHomeState } from "@auction/domain";
 import { HANG_MAX_WORKS } from "@auction/marketing-ui/hang/hang-layout";
 import type { Lot } from "@auction/types";
 import { cache } from "react";
@@ -37,6 +44,17 @@ import { HOME_UPCOMING_LIMIT } from "@/components/sections/home/get-home-data.co
 
 /** Lots a home section may show: on sale, coming up or sold. Withdrawn and draft lots never. */
 const HOME_LOT_STATUSES: ReadonlySet<Lot["status"]> = new Set(["active", "scheduled", "ended"]);
+
+/** What the home state needs to know about a sale, with how many of its lots sold. */
+function homeSaleFacts(row: SaleListRow): HomeSaleFacts {
+  if (row.sale.status !== "ended") return row.sale;
+  const summary = row.resultsSummary;
+  return {
+    ...row.sale,
+    // Final figures give the count; a sale still settling has no results to show yet.
+    soldLotCount: summary?.state === "final" ? summary.soldCount : summary ? null : undefined,
+  };
+}
 
 function showable(lots: readonly Lot[] | undefined): Lot[] {
   return (lots ?? []).filter((lot) => HOME_LOT_STATUSES.has(lot.status));
@@ -85,7 +103,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const rows = [...salesRows, ...endedRows];
   const allSales = rows.map((row) => row.sale);
   const homeState = resolveHomeState({
-    sales: allSales,
+    sales: rows.map(homeSaleFacts),
     now: new Date(),
     pinnedSaleIds: homePinnedSaleIds(allSales),
   });
@@ -95,6 +113,10 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const resultsSaleId = homeState.sections.includes("recentResults")
     ? homeState.resultsBandSaleIds[0]
     : undefined;
+  // The selling band shows works sold in the newest sale with results.
+  const sellingSaleId = homeState.sections.includes("selling")
+    ? homeState.resultsBandSaleIds[0]
+    : undefined;
   const loaded = await getHomeHangSales(
     [
       ...new Set([
@@ -102,6 +124,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
         ...hangSaleIds(homeState),
         ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
         ...(resultsSaleId ? [resultsSaleId] : []),
+        ...(sellingSaleId ? [sellingSaleId] : []),
       ]),
     ],
     rows,
@@ -150,7 +173,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     topLotArtistId,
   ]);
 
-  const sections = buildHomeSections({
+  const sectionsSource: HomeSectionsSource = {
     state: homeState,
     now,
     rows,
@@ -158,7 +181,13 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     placed: { rail: allocated.rail, results: allocated.results },
     artistNames,
     ...extras,
-  });
+  };
+  // Staff's still is read only when no sold work or coming-up highlight can fill the band.
+  const sections = buildHomeSections(
+    homeSellingNeedsStaffImage(sectionsSource)
+      ? { ...sectionsSource, sellingStaffImage: await fetchHomeSellingStaffImage() }
+      : sectionsSource,
+  );
 
   const rail = sections.inThisSale ?? sections.highlightsFromNextSale ?? sections.topLotsOfSale;
   const jsonLdListFallback: HomeJsonLdListEntry[] =

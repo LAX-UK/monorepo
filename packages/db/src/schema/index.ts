@@ -93,6 +93,7 @@ export * from "./artwork-register.js";
 export * from "./artwork-location.js";
 export * from "./consignor-agreement.js";
 export * from "./bid-catalogue-setting.js";
+export * from "./bid-home-setting.js";
 export * from "./zoho-artwork-sync.js";
 export * from "./zoho-sync-health.js";
 export * from "./zoho-books-connection.js";

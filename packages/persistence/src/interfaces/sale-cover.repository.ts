@@ -43,3 +43,11 @@ export interface ISaleCoverRepository {
   /** Replaces the home pins: the given sales hold places 1, 2, 3 in order; all others are unpinned. */
   replaceHomePins(saleIds: readonly string[]): Promise<void>;
 }
+
+/** Staff choices for the home page that belong to no sale. An absent setting is unset. */
+export interface IBidHomeSettings {
+  /** The storage key of staff's still picture for the selling band, or null when none is set. */
+  sellingImageKey(): Promise<string | null>;
+  /** Sets the selling band's still picture, or clears it with null. */
+  setSellingImageKey(key: string | null, actorUserId: string): Promise<void>;
+}

@@ -10,7 +10,11 @@ import type {
   IDeliveryPaidWithInvoiceReader,
   ILotFulfilmentRepository,
 } from "@auction/persistence/interfaces";
-import type { ICoverAnalysisReader, ISaleCoverRepository } from "@auction/persistence/interfaces";
+import type {
+  IBidHomeSettings,
+  ICoverAnalysisReader,
+  ISaleCoverRepository,
+} from "@auction/persistence/interfaces";
 import type {
   IAdminDisputeCaseEnrichmentReader,
   IDisputeAllocationQueueReader,
@@ -173,6 +177,7 @@ export type CreateAdminRouteServicesInput = {
   mediaUrlResolver: MediaUrlResolver;
   mediaAssetEnricher: MediaAssetEnricher;
   saleCoverRepository: ISaleCoverRepository;
+  bidHomeSettings: IBidHomeSettings;
   coverAnalysisReader: ICoverAnalysisReader;
   amlService: AmlService;
   amlScreeningReader: IWatchlistScreeningReader;
@@ -287,6 +292,7 @@ export function createAdminRouteServices(
     mediaUrlResolver: input.mediaUrlResolver,
     mediaAssetEnricher: input.mediaAssetEnricher,
     saleCoverRepository: input.saleCoverRepository,
+    bidHomeSettings: input.bidHomeSettings,
     coverAnalysisReader: input.coverAnalysisReader,
   });
 

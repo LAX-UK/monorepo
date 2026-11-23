@@ -12,6 +12,7 @@ import type {
   IAtgLinkReader,
   IAtgSaleSettingsWriter,
   IAttentionFeedReader,
+  IBidHomeSettings,
   ICategoryRepository,
   IConditionReportRequestRepository,
   ICoverAnalysisReader,
@@ -68,6 +69,7 @@ import {
   DrizzleAtgLinkReader,
   DrizzleAtgSaleSettingsWriter,
   DrizzleAttentionFeedReader,
+  DrizzleBidHomeSettings,
   DrizzleBidInvoiceRepository,
   DrizzleCategoryRepository,
   DrizzleConditionReportRequestRepository,
@@ -171,6 +173,8 @@ export type CatalogRepositories = {
   mediaAssetReader: IMediaAssetReader;
   coverAnalysisReader: ICoverAnalysisReader;
   saleCoverRepository: ISaleCoverRepository;
+  /** Staff choices for the home page that belong to no sale. */
+  bidHomeSettings: IBidHomeSettings;
   qrCodeScanPersister: IQrCodeScanPersister;
   saleroomOnBlockReader: ISaleroomOnBlockReader;
   platformCatalogLegalEntityReader: IPlatformCatalogLegalEntityReader;
@@ -229,6 +233,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
   const mediaAssetReader = new DrizzleMediaAssetReader(db);
   const coverAnalysisReader = new DrizzleCoverAnalysisReader(db);
   const saleCoverRepository = new DrizzleSaleCoverRepository(db);
+  const bidHomeSettings = new DrizzleBidHomeSettings(db);
   const qrCodeScanPersister = new DrizzleQrCodeScanPersister(db);
   const saleroomOnBlockReader = new DrizzleSaleroomOnBlockReader(db);
   const platformCatalogLegalEntityReader = new DrizzlePlatformCatalogLegalEntityReader(db);
@@ -286,6 +291,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     mediaAssetReader,
     coverAnalysisReader,
     saleCoverRepository,
+    bidHomeSettings,
     qrCodeScanPersister,
     saleroomOnBlockReader,
     platformCatalogLegalEntityReader,

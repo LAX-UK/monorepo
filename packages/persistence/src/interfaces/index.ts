@@ -819,6 +819,7 @@ export type { IMediaAssetReader, MediaAssetRecord } from "./media-asset.reader.j
 export type { CoverAnalysisRecord, ICoverAnalysisReader } from "./cover-analysis.reader.js";
 export type {
   HomePinnedSale,
+  IBidHomeSettings,
   ISaleCoverRepository,
   SaleCoverState,
   SaleHomePatch,
