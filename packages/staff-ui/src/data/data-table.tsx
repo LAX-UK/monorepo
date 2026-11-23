@@ -79,7 +79,10 @@ export type DataTableProps<T> = {
    * scrolls with the page.
    */
   stickyHeader?: boolean;
-  /** Keeps the identifying column in view while a wide table scrolls sideways. */
+  /**
+   * Keeps the identifying column in view while a wide table scrolls sideways (tablets, MOB-3).
+   * `ListPage` turns it on unless a list opts out; a table elsewhere keeps it off by default.
+   */
   stickyFirstColumn?: boolean;
   /** First load: skeleton rows of the final height, so nothing shifts when data arrives. */
   loading?: boolean;
@@ -628,12 +631,18 @@ export function DataTable<T>({
   const stickyHeadCell = headerSticks
     ? "sticky top-[calc(var(--staff-sticky-top,0px)+var(--staff-table-toolbar-height,0px))] z-10 bg-staff-surface shadow-[inset_0_-1px_0_var(--color-staff-line)]"
     : "";
-  // Sticky cells need an opaque fill; they inherit the row's hover and selected overlays.
-  const stickyBodyCell = "sticky z-[1] bg-staff-surface [background-image:inherit]";
+  // Sticky cells need an opaque fill; they inherit the row's hover and selected overlays, and
+  // repaint the row's focus ring and active ink bar, which the fill covers (`staff-sticky-cell`).
   const stickyEdge = "shadow-[inset_-1px_0_0_var(--color-staff-line)]";
-  const firstSticky = (offset: "left-0" | "left-11") =>
-    firstColumnSticks ? cn(stickyBodyCell, offset, stickyEdge) : "";
-  const selectSticky = firstColumnSticks ? cn(stickyBodyCell, "left-0") : "";
+  type StickyCell = { className?: string; "data-staff-sticky"?: "lead" | "edge" | "lead edge" };
+  const stickySelectCell: StickyCell = firstColumnSticks
+    ? { className: "staff-sticky-cell left-0", "data-staff-sticky": "lead" }
+    : {};
+  const stickyFirstCell: StickyCell = firstColumnSticks
+    ? selectable
+      ? { className: "staff-sticky-cell left-11", "data-staff-sticky": "edge" }
+      : { className: "staff-sticky-cell left-0", "data-staff-sticky": "lead edge" }
+    : {};
 
   let scopeAction: React.ReactNode = null;
   if (selectAllMatching && allMatching) {
@@ -896,9 +905,10 @@ export function DataTable<T>({
                                   rowSelectable(row) ? (
                                     <td
                                       {...selectCellProps(index)}
+                                      data-staff-sticky={stickySelectCell["data-staff-sticky"]}
                                       className={cn(
                                         "cursor-pointer pl-4 [&>button]:flex",
-                                        selectSticky,
+                                        stickySelectCell.className,
                                       )}
                                     >
                                       <StaffCheckbox
@@ -910,7 +920,11 @@ export function DataTable<T>({
                                     </td>
                                   ) : (
                                     // Keeps the column's width so the cells below stay aligned.
-                                    <td aria-hidden className={cn("pl-4", selectSticky)} />
+                                    <td
+                                      aria-hidden
+                                      data-staff-sticky={stickySelectCell["data-staff-sticky"]}
+                                      className={cn("pl-4", stickySelectCell.className)}
+                                    />
                                   )
                                 ) : null}
                                 {tableColumns.map((column, columnIndex) => {
@@ -921,6 +935,12 @@ export function DataTable<T>({
                                   return (
                                     <td
                                       key={column.id}
+                                      {...(columnIndex === 0
+                                        ? {
+                                            "data-staff-sticky":
+                                              stickyFirstCell["data-staff-sticky"],
+                                          }
+                                        : {})}
                                       className={cn(
                                         "px-3 text-staff-fg",
                                         truncate === false && "whitespace-nowrap",
@@ -928,8 +948,7 @@ export function DataTable<T>({
                                         columnIndex === 0 && !selectable && "pl-4",
                                         columnIndex === tableColumns.length - 1 && "pr-4",
                                         column.hideBelow && hideBelowClass[column.hideBelow],
-                                        columnIndex === 0 &&
-                                          firstSticky(selectable ? "left-11" : "left-0"),
+                                        columnIndex === 0 && stickyFirstCell.className,
                                       )}
                                     >
                                       {truncate === false || empty ? (

@@ -84,12 +84,18 @@ const product = { id: "lax-admin" as const, name: "LAX Admin", description: "Sho
 function renderShell(
   pathname = "/orders/123",
   navigate = vi.fn(),
-  current: {
-    id: "lax-admin" | "bid-admin";
-    name: string;
-    description: string;
-    href: string;
-  } = product,
+  {
+    search,
+    current = product,
+  }: {
+    search?: React.ComponentProps<typeof StaffShell>["search"];
+    current?: {
+      id: "lax-admin" | "bid-admin";
+      name: string;
+      description: string;
+      href: string;
+    };
+  } = {},
 ) {
   render(
     <StaffShell
@@ -113,6 +119,7 @@ function renderShell(
       Link={PlainLink}
       navigate={navigate}
       account={<span>Account</span>}
+      {...(search ? { search } : {})}
     >
       <p>Page body</p>
     </StaffShell>,
@@ -171,13 +178,34 @@ describe("StaffShell", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     const dialog = screen.getByRole("dialog");
-    expect(
-      within(dialog).getByRole("textbox", { name: "Search pages and records" }),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: "Search pages" })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("option", { name: /Staff/ }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/staff"));
     fireEvent.keyDown(window, { key: "K", ctrlKey: true });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("promises records only when the app searches them", () => {
+    renderShell("/orders/123", vi.fn(), { search: async () => [] });
+    expect(screen.getByRole("button", { name: "Search pages and records" })).toHaveTextContent(
+      "Search pages and records…",
+    );
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("textbox", { name: "Search pages and records" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says pages, not records, when there is no record search", () => {
+    renderShell();
+    const trigger = screen.getByRole("button", { name: "Search pages" });
+    // Label in Name: the visible text is the name, plus an ellipsis.
+    expect(trigger).toHaveTextContent("Search pages…");
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(
+      within(screen.getByRole("dialog")).getByRole("textbox", { name: "Search pages" }),
+    ).toBeInTheDocument();
   });
 
   it("opens the nav drawer from the menu button on small screens", () => {
@@ -188,7 +216,7 @@ describe("StaffShell", () => {
 
   it("carries Bid's product into the phone drawer, so its active-nav bar is navy there too", () => {
     const bid = { id: "bid-admin" as const, name: "Bid admin", description: "Bid", href: "/admin" };
-    renderShell("/orders/123", vi.fn(), bid);
+    renderShell("/orders/123", vi.fn(), { current: bid });
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
     const drawer = screen.getByTestId("drawer");
     expect(drawer).toHaveAttribute("data-staff-ui", "");

@@ -134,8 +134,9 @@ with the rest left to each page, counts as `MET`.
   - Esc returns focus to where it was.
   - The palette footer teaches ↑↓, ↵ and esc.
 - **Kit:** `PARTIAL`. The palette, record search, grouping, hint, footer and focus return all
-  exist. There is no "recent records" group and no exact-ID boost, so the app's search function
-  has to rank results.
+  exist. Without a record `search` the palette and the top-bar field say "Search pages", so they
+  never promise records they cannot find. There is no "recent records" group and no exact-ID
+  boost, so the app's search function has to rank results.
 - **Sources:** [linear-nav] [intercom-cmdk]
 
 **NAV-5. Breadcrumbs appear on every page below a list level.**
@@ -166,8 +167,10 @@ previous or next record in that list.**
 - **Kit:** `MET`. `RecordPager` shows "‹ 3 of 50 ›", binds J and K through the shortcut registry, and
   disables the button at either end. `recordPosition(ids, currentId)` works out the position.
   `recordHrefInList` puts the list's query on the record's URL (`?list=`), `listQueryFromRecord`
-  reads it back, and `RecordPager` `listQuery` keeps it on the previous and next records. Loading
-  the list's ordered ids for that query is `APP`.
+  reads it back, and `RecordPager` `listQuery` keeps it on the previous and next records.
+  `listRecordPager` / `loadListRecordPager` build the pager from the list's ordered ids, and
+  `ListRecordPager` draws it with the app's link and navigation. Loading those ids for the query
+  is `APP`.
 - **Sources:** [intercom-cmdk] [linear-nav]
 
 **NAV-7. Back always does what people expect.**
@@ -282,6 +285,8 @@ table scrolls horizontally.**
   clips with `overflow: clip`, which is not a scroll container, so `position: sticky` works against
   the page. When the columns are wider than the card, the table scrolls sideways instead and
   `stickyFirstColumn` keeps the identifier (and the selection column) in view with a hairline.
+  `ListPage` turns `stickyFirstColumn` on by default; a list opts out with `false`. The sticky
+  cells repaint the row's focus ring and the active row's bar, so neither hides under them.
 - **Sources:** [carbon-dt] [wcag-focus-obscured]
 
 **TBL-4. Sorting shows its state and announces it.**
@@ -556,8 +561,11 @@ facts underneath.**
   the result to the export control, and the export provider applies every filter the list does.
   The control goes in `ListPage` `exportAction`, first among the header's secondary actions.
 - **Check:** filter, export, and the CSV matches the list's count.
-- **Kit:** `PARTIAL`. `ListPage` `exportAction` places it. Building the filters from the list's
-  query is `APP` (Bid Payments and Payouts follow it).
+- **Kit:** `PARTIAL`. `ListPage` `exportAction` places it. `CsvExportMenu` is the one control:
+  each choice says how many rows it exports, and with `matching` (a list paged on the server) the
+  first choice exports every row the current filters match, not the page on screen (`filtered`),
+  then the whole list; `exporting` shows it busy. Building the filters from the list's query is
+  `APP` (Bid Payments and Payouts follow it).
 - **Sources:** [stripe-export]
 
 ---

@@ -9,6 +9,8 @@ export * from "./family-names.js";
 export * from "./gallery-contact.js";
 export * from "./structured-data.js";
 export * from "./favicons.js";
+export * from "./page-metadata.js";
+export * from "./og-image.js";
 export * from "./tokens.js";
 export * from "./lax-system.js";
 export * from "./lax-logo-path.js";
