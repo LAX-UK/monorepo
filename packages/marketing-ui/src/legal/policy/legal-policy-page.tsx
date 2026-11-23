@@ -1,6 +1,6 @@
 import { type LaxOperatedProduct, legalEntityFor, legalOperatorSentence } from "@auction/branding";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { TextWithEmails } from "../../email-text.js";
 import { formatLegalDate } from "../legal-date.js";
 import { LegalDocument, LegalNotice, LegalPlaceholder, LegalSection } from "../legal-document.js";
@@ -56,6 +56,7 @@ function PolicyText({ text }: { text: LegalPolicyText }) {
 }
 
 function PolicyBlock({ block }: { block: LegalPolicyBlock }): ReactNode {
+  const captionId = `${useId()}-caption`;
   switch (block.type) {
     case "paragraph":
       return (
@@ -75,9 +76,18 @@ function PolicyBlock({ block }: { block: LegalPolicyBlock }): ReactNode {
     }
     case "table":
       return (
-        <div className="lax-legal__table-wrap">
+        // A wide table scrolls sideways on a phone: the wrapper takes focus so a keyboard can
+        // scroll it, and is a region named by the caption (CSW-84).
+        <section
+          className="lax-legal__table-wrap"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll container must take focus so a keyboard can scroll it.
+          tabIndex={0}
+          aria-labelledby={captionId}
+        >
           <table className="lax-legal__table">
-            <caption className="sr-only">{block.caption}</caption>
+            <caption id={captionId} className="sr-only">
+              {block.caption}
+            </caption>
             <thead>
               <tr>
                 {block.columns.map((column) => (
@@ -108,7 +118,7 @@ function PolicyBlock({ block }: { block: LegalPolicyBlock }): ReactNode {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       );
     case "panel":
       return (

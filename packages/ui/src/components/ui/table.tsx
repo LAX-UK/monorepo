@@ -6,13 +6,48 @@ type TableProps = React.HTMLAttributes<HTMLTableElement> & {
   scrollContainer?: boolean;
 };
 
+/** The caption's id, so the scroll region can take the caption as its name. */
+const CaptionIdContext = React.createContext<string | undefined>(undefined);
+
+function hasCaption(children: React.ReactNode): boolean {
+  return React.Children.toArray(children).some(
+    (child) => React.isValidElement(child) && child.type === TableCaption,
+  );
+}
+
+/**
+ * A table in a scroll container that a keyboard can reach (CSW-84): the wrapper is focusable, so
+ * arrow keys scroll a wide table sideways in every browser, Safari included, and it is a named
+ * region, read by the table's caption or its `aria-label`.
+ */
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, scrollContainer = true, ...props }, ref) => {
+  ({ className, scrollContainer = true, children, ...props }, ref) => {
+    const captionId = `${React.useId()}-caption`;
     const table = (
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props}>
+        {children}
+      </table>
     );
     if (!scrollContainer) return table;
-    return <div className="relative w-full overflow-auto">{table}</div>;
+    const name = hasCaption(children)
+      ? { "aria-labelledby": captionId }
+      : props["aria-label"]
+        ? { "aria-label": props["aria-label"] }
+        : null;
+    // A named section is a region landmark; without a name it would be an anonymous one.
+    const Wrapper = name ? "section" : "div";
+    return (
+      <CaptionIdContext.Provider value={captionId}>
+        <Wrapper
+          // A scroll container takes focus so a keyboard can scroll it.
+          tabIndex={0}
+          {...name}
+          className="relative w-full overflow-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {table}
+        </Wrapper>
+      </CaptionIdContext.Provider>
+    );
   },
 );
 Table.displayName = "Table";
@@ -101,9 +136,17 @@ TableCell.displayName = "TableCell";
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   React.HTMLAttributes<HTMLTableCaptionElement>
->(({ className, ...props }, ref) => (
-  <caption ref={ref} className={cn("mt-4 text-sm text-on-surface-variant", className)} {...props} />
-));
+>(({ className, ...props }, ref) => {
+  const captionId = React.useContext(CaptionIdContext);
+  return (
+    <caption
+      ref={ref}
+      id={captionId}
+      className={cn("mt-4 text-sm text-on-surface-variant", className)}
+      {...props}
+    />
+  );
+});
 TableCaption.displayName = "TableCaption";
 
 export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };

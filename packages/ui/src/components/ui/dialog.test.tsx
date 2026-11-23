@@ -30,3 +30,15 @@ describe("DialogContent on a phone", () => {
     expect(className).not.toContain("w-[calc(100%-2rem)]");
   });
 });
+
+describe("DialogContent close button (CSW-70)", () => {
+  it("is a 44px target, named Close, centred where the 16px icon sat", () => {
+    open();
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(close.className).toContain("size-11");
+    expect(close.className).toContain("top-0.5");
+    expect(close.className).toContain("right-0.5");
+    expect(close.className).toMatch(/(^|\s)flex(\s|$)/);
+    expect(close.querySelector("svg")?.getAttribute("class")).toContain("size-4");
+  });
+});

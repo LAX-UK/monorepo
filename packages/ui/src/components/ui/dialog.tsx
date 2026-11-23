@@ -47,9 +47,10 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
+      {/* A 44px target (CSW-70) centred where the 16px icon always sat, 24px in from the corner. */}
       <DialogPrimitive.Close
         className={cn(
-          "absolute top-4 right-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none disabled:pointer-events-none",
+          "absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none disabled:pointer-events-none",
           closeClassName,
         )}
       >
