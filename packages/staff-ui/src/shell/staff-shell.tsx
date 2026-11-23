@@ -15,7 +15,7 @@ import { confirmDiscardChanges } from "../forms/unsaved-changes.js";
 import { STAFF_LAYER, cn } from "../lib/cn.js";
 import { StaffButton } from "../primitives/button.js";
 import { StaffTooltip } from "../primitives/menu.js";
-import { CommandPalette, useCommandPaletteShortcut } from "./command-palette.js";
+import { CommandPalette, commandSearchCopy, useCommandPaletteShortcut } from "./command-palette.js";
 import { STAFF_NAV_COOKIE } from "./nav-cookie.js";
 import { NavScrollArea } from "./nav-scroll-area.js";
 import { ProductMark, ProductSwitcher } from "./product-switcher.js";
@@ -199,7 +199,7 @@ export function StaffShell({
                   <button
                     type="button"
                     onClick={() => setPaletteOpen(true)}
-                    aria-label="Search pages and records"
+                    aria-label={commandSearchCopy(Boolean(search)).label}
                     aria-keyshortcuts="Meta+K Control+K"
                     className={cn(
                       "staff-focus staff-target flex h-control-sm min-w-0 flex-1 items-center gap-2 rounded-staff-sm border border-staff-line bg-staff-surface px-2.5 text-left text-staff-sm text-staff-subtle shadow-staff-xs transition-colors md:max-w-sm",

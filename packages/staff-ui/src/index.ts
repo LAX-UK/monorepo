@@ -273,7 +273,7 @@ export {
   useStaffCan,
 } from "./access/staff-access.js";
 export type { StaffAccess, StaffPermission } from "./access/staff-access.js";
-export { CsvExportMenu } from "./data/csv-export-menu.js";
+export { CsvExportMenu, csvExportChoices } from "./data/csv-export-menu.js";
 export type { CsvExportScope } from "./data/csv-export-menu.js";
 export { StaffChip } from "./display/staff-chip.js";
 export { StaffAvatar } from "./display/staff-avatar.js";
@@ -362,6 +362,9 @@ export { buildStaffProducts } from "./shell/staff-products.js";
 export { CommandPalette } from "./shell/command-palette.js";
 export { StaffBreadcrumbs } from "./shell/breadcrumbs.js";
 export { RecordPager, recordPosition } from "./shell/record-pager.js";
+export { ListRecordPager } from "./shell/list-record-pager.js";
+export { listRecordPager, loadListRecordPager } from "./data/list-record.js";
+export type { ListRecordPagerModel } from "./data/list-record.js";
 export type { RecordPosition } from "./shell/record-pager.js";
 export { useStaffShortcuts } from "./shell/shortcuts.js";
 export { MetaItem, PageHeader, STAFF_PAGE_TITLE_CLASS } from "./shell/page-header.js";

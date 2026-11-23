@@ -79,7 +79,10 @@ export type DataTableProps<T> = {
    * scrolls with the page.
    */
   stickyHeader?: boolean;
-  /** Keeps the identifying column in view while a wide table scrolls sideways. */
+  /**
+   * Keeps the identifying column in view while a wide table scrolls sideways (tablets, MOB-3).
+   * `ListPage` turns it on unless a list opts out; a table elsewhere keeps it off by default.
+   */
   stickyFirstColumn?: boolean;
   /** First load: skeleton rows of the final height, so nothing shifts when data arrives. */
   loading?: boolean;

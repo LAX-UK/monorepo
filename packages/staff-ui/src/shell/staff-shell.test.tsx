@@ -69,7 +69,11 @@ const { PlainLink } = await import("@auction/ui/lax");
 
 const product = { id: "lax-admin" as const, name: "LAX Admin", description: "Shop", href: "/" };
 
-function renderShell(pathname = "/orders/123", navigate = vi.fn()) {
+function renderShell(
+  pathname = "/orders/123",
+  navigate = vi.fn(),
+  search?: React.ComponentProps<typeof StaffShell>["search"],
+) {
   render(
     <StaffShell
       product={product}
@@ -92,6 +96,7 @@ function renderShell(pathname = "/orders/123", navigate = vi.fn()) {
       Link={PlainLink}
       navigate={navigate}
       account={<span>Account</span>}
+      {...(search ? { search } : {})}
     >
       <p>Page body</p>
     </StaffShell>,
@@ -150,13 +155,30 @@ describe("StaffShell", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     const dialog = screen.getByRole("dialog");
-    expect(
-      within(dialog).getByRole("textbox", { name: "Search pages and records" }),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: "Search pages" })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("option", { name: /Staff/ }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/staff"));
     fireEvent.keyDown(window, { key: "K", ctrlKey: true });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("promises records only when the app searches them", () => {
+    renderShell("/orders/123", vi.fn(), async () => []);
+    expect(screen.getByRole("button", { name: "Search pages and records" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByRole("textbox", { name: "Search pages and records" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says pages, not records, when there is no record search", () => {
+    renderShell();
+    expect(screen.getByRole("button", { name: "Search pages" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    expect(
+      within(screen.getByRole("dialog")).getByRole("textbox", { name: "Search pages" }),
+    ).toBeInTheDocument();
   });
 
   it("opens the nav drawer from the menu button on small screens", () => {
