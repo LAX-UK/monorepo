@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { fieldRequiredAttributes } from "./field-required.js";
 import { useField, useReadOnlyView } from "./field.js";
 import { fieldBox, readOnlyBox } from "./styles.js";
 
@@ -48,7 +49,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           disabled={disabled ?? field?.disabled}
           aria-invalid={isInvalid || undefined}
           {...(describedBy ? { "aria-describedby": describedBy } : {})}
-          {...(field?.required && props.required === undefined ? { "aria-required": true } : {})}
+          {...fieldRequiredAttributes(field, props.required)}
           className={cn(bareInput, readOnly && "placeholder:opacity-0", className)}
           {...props}
           readOnly={readOnly}
@@ -83,6 +84,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
           disabled={disabled ?? field?.disabled}
           aria-invalid={isInvalid || undefined}
           {...(describedBy ? { "aria-describedby": describedBy } : {})}
+          {...fieldRequiredAttributes(field, props.required)}
           className={cn(
             "min-h-[76px] w-full resize-y bg-transparent px-3 py-2 outline-none placeholder:text-lax-subtle disabled:cursor-not-allowed",
             readOnly && "resize-none placeholder:opacity-0",
