@@ -150,3 +150,141 @@ shop-api and packages are untouched, so I did not run their full suites. CI ran 
   - Editors: 14 both notices plus the danger notice.
 - Horizontal overflow was 0 px in every capture. At 375px the dialogs sit 16 px from each edge and their footers stack.
 - Both themes read correctly: warning Notice (amber), danger Notice (red), and the primary "Sign in again" in ink or near-white.
+
+## Fixes after review
+
+- Fix commit: `6b9e7ba0` on `fix/lax-admin-refund-step-up` (on top of `a64577c7`). Pushed as a normal commit. The PR body and the PR itself were not edited, and nothing was posted.
+- Design followed: FBK-7 and FRM-12. I searched `docs/` and `packages/` for an approved "Confirm it's you" design with an in-page modal plus a small issuer confirm window (popup). There is none. FBK-7's kit note says the code is entered on the hosted sign-in page, which returns the person to the page, and the action does not resume by itself. `apps/auth` has no popup or `postMessage` confirm flow; its only confirm is the full-page hosted "Confirm it's you" behind `prompt=login`. So this is the redirect-and-resume fallback, with the in-page kit dialog in front of it.
+
+### Finding 1 (blocker): fixed
+
+- `signInAgainHref` moved to `components/step-up-reauth.client.ts`. It is now `/api/auth/login?reauth=1&returnTo=<path + query>`. The query string is kept (nit in finding 2), and the value still goes through `safeReturnTo` on the server.
+- `/api/auth/login` with `reauth=1` calls `startStaffLogin({ reauth: true })`. That sends `prompt=login` and `max_age=0` through `buildAuthorizeUrl` (which already supported `maxAge`), and stores `reauthRequestedAt` (epoch seconds) in the httpOnly pending cookie. Any other `reauth` value is an ordinary sign-in with no `prompt` and no `max_age`.
+- Callback: `completeStaffLogin` checks a reauth with `isFreshReauthentication`. The ID token's `auth_time` must be a number at or after `reauthRequestedAt − 30 s`, where the 30 s allows for Identity's clock running behind. A stale or missing one throws `StaffLoginError("reauth_not_fresh")` before the shop-api token exchange or any session write. The callback then:
+  - keeps the existing session cookie and record, unchanged;
+  - redirects to `/login?error=reauth_not_fresh&returnTo=<page>`. The page says "We could not confirm your sign-in". Its only button is "Sign out and sign in again", which is the existing `switch-account` POST: it clears the session, then signs in with `prompt=login`. There is no plain "Sign in again" button there, because that would bring back the same old sign-in.
+  - A fresh reauth saves the new session and deletes the one it confirmed.
+- I checked that a real fresh sign-in gives a new `auth_time`. Issuer `auth_time` is `session.createdAt` (`oidc-session-claims.ts:37`). The takeover store writes `createdAt: now` for the new record and carries over only `signedInAt`, the absolute-limit clock (`drizzle-session-takeover.store.ts:117,135`).
+- Browser loop guard, like Bid's `REAUTH_LOOP_GUARD_KEY`:
+  - `startStepUpReauth` writes `lax-admin:step-up-reauth-at` to sessionStorage, then navigates.
+  - `useAdminAction` passes `recentStepUpReauth` to the kit `useStaffStepUp({ alreadyReauthenticated })`. So a second `step_up_required` within 10 minutes opens the dialog with `STAFF_STEP_UP_FAILED` inline, instead of the same prompt again.
+  - The 10 minutes match the pending login cookie, so a slow sign-in with a code still counts, and it stays inside the 15-minute step-up window.
+  - The stamp is cleared when a step-up action succeeds.
+  - Editors' `ActionFailureNotice` shows a danger Notice with the same `STAFF_STEP_UP_FAILED` title and detail, and no "Sign in again" button.
+  - Blocked storage is ignored. The guard then just doesn't apply; the server stays fail-closed.
+- Resume: `RefundDialog` passes `keepDraft` to `useAdminAction`. Just before leaving, it stores the item, amount, reason and note under `lax-admin:step-up-draft:refund:<orderId>`.
+  - On return to that order, the draft is read once and removed. It is checked field by field: the reason must be in the list, the amount must be a positive integer, and the note is capped.
+  - The dialog then reopens with the info Notice "Your refund is as you left it. Nothing has been sent. Check it, then refund again."
+  - It is never submitted by itself, and a new idempotency key is used.
+  - A draft older than 10 minutes is dropped.
+  - Retry refund has no form to keep. The six editors' forms are not kept (see open items).
+- Server enforcement is unchanged and not loosened: `requireRecentAuthentication` on the shop-api routes, the BFF's `forward-admin-request` step-up check, and the 900 s window.
+
+### Finding 2: suggested PR body (not posted)
+
+I did not edit the PR. Here is an accurate body to paste:
+
+```markdown
+## Summary
+
+- **Plan PR:** UX audit phase 4, group 1.1 PR 3 ("LAX Admin: RefundDialog and Retry refund on `useAdminAction` with `stepUpAction`. Editors use `StepUpNotice`"). It builds on the kit part in #1607.
+- **Audit rows:** STF-3 and STF-4 †. The † re-auth path is fixed here (see "Sign in again"); the plan's "Verify on test" check against real Identity still needs doing before STF-4 is closed.
+- What changed and why:
+  - `useAdminAction` wires step-up through the kit `useStaffStepUp`, deleting LAX's own copy of the "Confirm it's you" dialog state (plan group 1.1).
+  - **RefundDialog** (STF-3) runs on `useAdminAction` with `stepUpAction` "refund £X". A refund that needs a recent sign-in opens the kit "Confirm it's you" dialog ("To refund £420.00, sign in again"); Cancel keeps the form as typed. Other failures stay in the dialog as a danger notice. `StaffMutationError` lost its only user and is deleted.
+  - **Retry refund** (STF-4) asks first with the kit `ConfirmActionDialog` ("Retry refund of £40.00?"; the same refund is reused, so the customer is never paid twice). A step-up opens the same kit dialog; a failure stays inside the confirm.
+  - **Editors** (STF-4): merchandise product, editorial, home placements, featured list, home cover and import artwork render one `ActionFailureNotice`: the kit `StepUpNotice` for a step-up, else the same danger notice as before. Two hard-coded return paths now use the current page.
+  - **"Sign in again" is a real fresh sign-in.** It goes to `/api/auth/login?reauth=1&returnTo=<page and query>`, which asks Identity for `prompt=login` and `max_age=0`. The callback accepts it only when the new `auth_time` is after the request; a stale one keeps the old session and shows "We could not confirm your sign-in" with "Sign out and sign in again". A fresh one replaces the old session.
+  - **No loop.** A sessionStorage stamp set before leaving is passed to the kit as `alreadyReauthenticated`, so if the server still asks within 10 minutes, the dialog (or the editors' notice) says "We could not confirm your sign-in. Sign out, sign back in, then try the action again."
+  - **Refund resumes.** Signing in again is a full-page sign-in on Identity. Before leaving, the refund's item, amount, reason and note are kept in this tab; back on the order, the dialog reopens with them and says nothing has been sent. It is never sent by itself. Editors' forms are not kept: after signing in, staff repeat the save.
+  - shop-api logs the staff subject and route when it refuses a step-up (`shop_admin_step_up_refused`); no token or claims. The check is unchanged.
+- User or operational impact:
+  - Refund and Retry refund behave like Refund outside LAX, Mark payout paid and Bid refunds. Cancel keeps what was typed; "Sign in again" leaves the page and comes back to it, with the refund form restored.
+  - Retry refund gains a level-1 confirm. Editors show the kit's step-up notice.
+
+## Test evidence
+
+- `apps/shop-admin` `vitest run --maxWorkers=2`: 187 files, 2,012 tests pass. New: login route (`reauth=1` → `prompt=login`, `max_age=0`; ordinary login has neither), callback (stale reauth refused, session kept; fresh reauth replaces it), a round trip from the browser href through login, the authorize URL, the callback and the saved session to the BFF step-up check (fresh → retry forwarded; stale → refused, no loop), the loop guard and draft helpers, and RefundDialog restore and "could not confirm".
+- `tsc --noEmit` and `next build` for `apps/shop-admin`; shop-api step-up tests and `tsc`; biome; root guardrails: all pass.
+- Screenshots in `docs/pr-screenshots/pr-1620/` (light and dark, 1280 and 375).
+- Not run: Playwright E2E against real Identity (needs the signed-in test stack). STF-4 † stays open until that check.
+```
+
+### Finding 6: done, small
+
+- `requireRecentAuthentication` (`apps/shop-api/src/plugins/shop-admin-auth.ts`) logs `warn {subject, route} shop_admin_step_up_refused` just before it throws. It carries the staff subject and the route pattern, with no `auth_time`, token or claims. The decision and the error are unchanged.
+- No audit row was added. There is no audit port at that point (it is a plugin helper, before any handler), so this stays a log line.
+
+### Nits
+
+- Finding 2's nit: `returnTo` now keeps the query string.
+- Finding 11 (`failure` side channel in `useAdminAction`) is unchanged.
+
+### Tests added or changed
+
+- `app/api/auth/login/route.test.ts` (new, 4 tests):
+  - `GET ?reauth=1&returnTo=/orders/x?tab=refunds` gives a 307 to Identity's authorize URL, with `prompt=login` and `max_age=0`, and the pending cookie holds `returnTo` with its query plus `reauthRequestedAt`.
+  - An ordinary login has neither `prompt` nor `max_age`.
+  - `reauth=yes` is ordinary.
+  - An off-site `returnTo` becomes `/overview`.
+- `app/api/auth/callback/route.test.ts` (+2):
+  - A stale reauth is refused: `/login?error=reauth_not_fresh&returnTo=…`, with the session cookie untouched and nothing deleted.
+  - A fresh reauth swaps the session and deletes the old one.
+- `app/api/auth/step-up-reauth.round-trip.test.ts` (new, 4 tests): the real `startStepUpReauth` href → login route → authorize URL → callback → real `completeStaffLogin`, with Identity faked only at the token endpoint and the ID token check → memory session store → real `forwardAdminRequest` step-up check.
+  - Before: the refund is refused.
+  - Fresh `auth_time`: redirect to `/orders/x?tab=refunds`, the new session's `authTime` is the new one, the old session is gone, and the retry is forwarded.
+  - Stale `auth_time`: refused, the old session is kept, the retry is still refused, and `recentStepUpReauth()` is true, so the kit shows the failed state.
+  - Missing `auth_time`: refused.
+- `components/step-up-reauth.client.test.ts` (new, 4 tests): the href, the stamp and its window, take-once drafts and their expiry, and blocked storage.
+- `orders/refund-dialog.component.test.tsx` (+3):
+  - Sign in again keeps the draft, and on return the dialog reopens with amount and note and nothing is sent; a second visit starts empty.
+  - A second `step_up_required` after signing in shows "We could not confirm your sign-in".
+  - A successful refund clears the guard.
+- `action-failure-notice.client.test.tsx` (+1, 1 updated): the href now has `reauth=1`, and the notice shows the failed wording after a recent reauth.
+- `login-error.vm.test.ts` (+1): the `reauth_not_fresh` view.
+- shop-api `plugins/shop-admin-auth.test.ts` (+2): a refusal logs the subject and route without the token, and a recent sign-in logs nothing.
+
+### Gates on `6b9e7ba0`
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | Pass |
+| `pnpm turbo run build --filter=@auction/shop-admin^...` (and `@auction/shop-api^...`) | Pass |
+| `apps/shop-admin` `vitest run --maxWorkers=2`, full suite | 187 files, 2,012 tests pass. This includes `admin-proxy-policy.test.ts` and `forward-admin-mutation.test.ts`. |
+| `apps/shop-admin` `tsc --noEmit` | Pass |
+| `apps/shop-admin` `next build` (`--max-old-space-size=6144`) | Pass. The only warnings are pre-existing ones in `root-error-panel.client.tsx` and `global-error.tsx`. |
+| `apps/shop-api` vitest: `src/plugins`, `admin-auth.routes.test.ts`, `step-up-paths.guard.test.ts` | 6 files, 69 tests pass |
+| `apps/shop-api` `tsc --noEmit` | Pass |
+| `biome check` on the 21 changed or added files | No errors |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:datetime`, `lint:brand-name` | All pass |
+
+- I did not run the full shop-api suite. Only its step-up and plugin tests are affected.
+- CI on `6b9e7ba0` had not reported when I wrote this.
+
+### Screenshots
+
+- Method:
+  - A temporary Vite page, deleted before the build and the commit.
+  - It rendered the real `RefundDialog`, `RetryRefundButton` and `ActionFailureNotice` inside `LaxStaffAccessProvider`, with the app's `globals.css` compiled by Tailwind.
+  - The server actions were stubbed to answer `step_up_required`. `next/navigation` was stubbed.
+  - `/api/auth/login` was intercepted with a 204, so the click was recorded and not followed.
+  - Chromium via Playwright, light and dark, 1280×812 and 375×812.
+- Committed in `docs/pr-screenshots/pr-1620/`, 6 states × 4 variants:
+  - 01 refund step-up dialog
+  - 02 refund "could not confirm" after a reauth
+  - 03 refund restored after return
+  - 04 retry refund "could not confirm"
+  - 05 editor "could not confirm" notice
+  - 06 editor step-up notice
+- Measured in the harness:
+  - Clicking "Sign in again" went to `/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3F…`. It wrote the stamp and the draft `{"target":"","amountPence":42000,"reason":"damaged_in_transit","note":""}`.
+  - The restored dialog showed 420.00, "Damaged in transit" and the note.
+  - Horizontal overflow was 0 px in all 24 captures, with no page errors.
+
+### Still open
+
+- The popup confirm window ("small issuer confirm window") is not built. There is no approved doc for it in the repo, and `apps/auth` has no popup or `postMessage` confirm flow. It needs issuer work first: a confirm page that can run in a popup, then report back to its opener on the LAX Admin origin. Until then, "Sign in again" is a full-page round trip with the refund draft restored.
+- Editors' forms (six) are not kept across the sign-in. Staff repeat the save. Editors aren't on the step-up list; their `step_up_required` comes from a session that can't be renewed (finding 5), and the guard now says "could not confirm" when signing in didn't help.
+- STF-4 † still needs the plan's "Verify on test" check against real Identity: that `prompt=login` plus `max_age=0` really shows the hosted "Confirm it's you", and that the new `auth_time` passes shop-api.
+- Finding 6: there is still no audit row, only a log line.
+- Finding 7 (future-skew leeway on the server step-up checks) is unchanged. The new callback check allows 30 s for Identity running behind, but the shop-api and BFF checks still refuse any future `auth_time`.
