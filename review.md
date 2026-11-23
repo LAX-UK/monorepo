@@ -108,3 +108,33 @@ Rechecked on 23 Nov 2026 at head `6b74235d` (`fix/staff-toast-copy-names-object`
   - The diff is 15 files, copy and one test only. No layout, colour or motion change, so screenshots, contrast and Lenis aren't affected. Lenis is untouched.
 - **CI on `6b74235d`:** green. All 38 checks succeeded or were skipped by path filter, including `ci-result`, `build`, `static-checks`, the 8 web vitest shards and `browser-gates`. But that run predates #1631, so it doesn't cover the conflict.
 - Once the merge above is pushed and CI is green, this is SHIP.
+
+## Conflict resolution
+
+Done on 23 Nov 2026. `origin/main` (`8b8c310a`) was merged into `fix/staff-toast-copy-names-object` as merge commit `a13858ec`, and pushed. There was no rebase and no force push.
+
+- **The one conflict:** `apps/shop-admin/src/components/help/help-confirm-dialogs.client.tsx`, in `useHelpReorder`.
+  - I kept #1631's version of the hook as it is: `useAdminAction`, `action.run(...)`, the step-up dialog, and the local `categoryId`.
+  - The only change on top of it is this PR's success string. It was `` `Moved ${direction}` ``. It is now `` `${categoryId ? "Question" : "Category"} moved ${direction}` ``, using #1631's local `categoryId`, not `input.categoryId`.
+  - Before taking #1631's side, I checked this PR's own diff of that file. The toast string was its only change there, so nothing else was dropped.
+- **Everything else merged cleanly.** That includes `help-article-editor.client.tsx` and `order-actions.client.tsx`.
+- `git merge-tree` against current `origin/main` now reports no conflict.
+
+### Gates after the merge (at `a13858ec`)
+
+| Check | Result |
+|---|---|
+| `apps/shop-admin`: `vitest run --maxWorkers=2`, full suite | 195 files, 2,078 tests pass |
+| `apps/web`: `vitest run --maxWorkers=2` over lot-form, sale-form, category-form, artist-form, venue-form, event-rsvps, seller-proceeds, categories, artists, lots and sales | 36 files, 193 tests pass |
+| `tsc --noEmit`: `apps/shop-admin`, `apps/web` | clean |
+| `turbo build --filter=@auction/shop-admin --filter=@auction/web` (both `next build`s) | pass |
+| `biome check` on the 15 changed files | clean |
+| `lint:ui-guardrails`, `lint:client-copy`, `lint:brand-name`, `lint:staff-legacy-shell`, `lint:web-guardrails`, `lint:test-mocks`, `lint:deps`, `lint:client-boundary`, `lint:admin-capability-drift` | pass |
+
+### The other recheck items still hold
+
+- **Retry refund:** the diff against `main` in `order-actions.client.tsx` is still the one string, `` `Refund of ${label} sent again` ``.
+- **Editorial name:** still uses `name.trim()`, with "Changes saved" as the fallback.
+- **Lot form test:** `use-lot-form-submit.toast.test.ts` still asserts "Blue study saved" and "Lot saved", and it passes.
+- **Scope:** the diff against `main` is still 15 files, copy and one test only. There is no layout, colour, motion or Lenis change, so screenshots and contrast aren't affected.
+- **What's left:** CI on `a13858ec`. Once it is green, this is SHIP.
