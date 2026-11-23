@@ -69,3 +69,30 @@ Reviewed head `da3205da` (one commit) against design `docs/design/zoho-catalogue
 ## Summary
 
 The contract set is complete for PR 1's row, well typed, pure and well tested. Finding 1 is a correctness issue in a contract the later PRs apply as is: it would hold every existing original once `Collection_Code` exists. Fix it, with findings 2 to 6, before merging.
+
+## Fixes after review
+
+Fixed on `feat/zoho-catalogue-master-contracts` in `62ffa216`, on top of a merge of current `main` (`e8286f40`, clean; it brings in the design doc so this PR can update it).
+
+1. **`Collection_Code` lock (blocking): fixed.** `stockCodePartHolds` now compares `Collection_Code` with the collection segment of the stock code already issued (`parseStockCode(applied.stockCode).second`), falling back to the applied value only when the code cannot be parsed. Blank is "not filled in yet" and never a hold; the segment itself is fine; only a different value is `stock_code_part_locked`, with "Change Collection_Code to GAC". Once a code is issued the registry is not checked again (no double hold). New tests on the legacy original `LAX-ORI-MP-GAC-24-0001`: blank (applied null or `GAC`) holds nothing, the backfill to `GAC` holds nothing, a stale applied value is ignored in favour of the segment, and any other value is held with `laxValue` `GAC`. The design's 1.1 `Collection_Code` row, the 3.1 rule and the section 6 validation-rule checklist now say the same (blank or the segment allowed).
+2. **`collection_code_missing` before the switch: fixed.** Gated on `laxIssuesStockCodes`; test added.
+3. **`Artists.Artist_Code1` / `Artist_Code2`: fixed.** New `Artists` module in the matrix: `Artist_Code1` LAX-owned, `Artist_Code2` LAX-owned and `retired: true`; no Zoho writer. Test added.
+4. **OBJ code wording: fixed.** The comment now says "A new convention, approved 2026-11-23 (design 10.3 / 9.6)". The design records the approval: 9.6 is closed as approved by the owner on 2026-11-23, the 10.3 heading and text, the 1.2 `Reference_Stock_Code` row and the PR 1 / 10.4 rows no longer say "needs approval".
+5. **Edition form above 99: fixed.** `formatEditionIdentifier` (and `editionQrContent`) now say the form above 99 is an "assumed default pending owner answer (design 9.10)", so no label or QR may use it until the owners confirm.
+6. **Blank `Restricted_Material`: fixed.** Own message: "Restricted_Material is blank. Choose a Restricted_Material value (None if none)." The clearance message stays for real values. Test asserts the message.
+7. **Original with no `Artist`: fixed.** The `unknown_code` message now says the original has no Artist ("Choose the artist first"), or that the artist has no code in the LAX artist registry yet, instead of blaming the collection. Tests added.
+8. **Untrimmed codes: fixed.** `Collection_Code`, `Maker_Code` and `Restricted_Material` are trimmed before every comparison. Tests with `" GAC "`, `"ACME "` and `" None"`.
+9. **Two holds on one field: fixed.** A blanked `Linked_Original_Artwork` gives only `original_link_missing`; a blanked `Main_Print_Run` on a companion gives only `companion_main_run_missing`. Tests added.
+10. **`frame_in_use` detail: fixed.** `zohoValue` is now `"<frame> removed"` (one hold per frame still, since the key includes it), `laxValue` the frame, and the message names the actual uses ("an open basket", "a reservation", "an unsold edition authorised with it"). Tests added.
+11. **Unconfirmed API names: fixed.** `apiNameUnconfirmed` on `Products.Record_Image`, `Products.Proposed_Consignor` (*(confirm name)* in the design) and `Print_Products.Name`, with `unconfirmedZohoApiNames(module)` for PR 2's reader. Test added.
+12. **Two concerns in one file: fixed.** The Zoho module matrix and the 1.7 LAX-side table moved to `zoho-field-ownership.ts`, matching `zoho-field-ownership.test.ts`. `field-ownership.ts` is back to exactly its `main` content; `index.ts` exports both and `managed-in-zoho.ts` imports the new file.
+
+### Gates after the fixes
+
+| Gate | Result |
+| --- | --- |
+| `vitest run --maxWorkers=2` (package) | 28 files, 652 tests passed |
+| `biome check .` (package) | clean, 64 files |
+| `tsc --noEmit` and `build` (package) | clean; test files also type-check under a temporary tests-included config |
+| `turbo run typecheck --filter=...@auction/artwork-register-contracts` | 60/60 passed |
+| `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps`, `lint:z-schema-transform` | pass |
