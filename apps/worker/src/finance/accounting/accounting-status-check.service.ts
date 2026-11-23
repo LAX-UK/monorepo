@@ -4,6 +4,7 @@ import {
   DEFAULT_STATUS_CHECK_ALLOWANCE,
   type DocumentStatusPort,
   type DocumentStatusReaders,
+  LEGAL_ENTITIES,
   type LegalEntity,
   NO_LAX_PAYMENTS,
   type StatusCheckAllowance,
@@ -11,6 +12,7 @@ import {
   type TargetMode,
   booksPaymentTaskReference,
   decideBooksStatus,
+  fairAccountTurns,
 } from "@auction/accounting-domain";
 import type { Database } from "@auction/db";
 import type { UnappliedMoney } from "@auction/domain";
@@ -124,7 +126,13 @@ export class AccountingStatusCheck {
     return this.noticeReaders.byMode;
   }
 
-  /** One nightly run, recorded as a run so a missed night can be told. */
+  /**
+   * One nightly run, recorded as a run so a missed night can be told.
+   *
+   * Each Books account gets its own page of due documents and its own `maxCalls` share, and the
+   * reads are taken from the accounts in turn, so a backlog in one account neither fills the page
+   * nor spends the reads of the other: an account at its cap is dropped, and the rest carry on.
+   */
   async runNightly(): Promise<StatusCheckResult> {
     const startedAt = this.deps.now();
     const runId = await this.deps.store.startRun(startedAt);
@@ -133,32 +141,45 @@ export class AccountingStatusCheck {
     let tasks = 0;
     let rehearsed = 0;
     let outcome: BooksStatusRunOutcome = "completed";
-    // This run's own share: it ends with the run, so the next night starts afresh.
+    // This run's own share, per account: it ends with the run, so the next night starts afresh.
     const readers = this.readersWithin(this.allowance);
+    /** Reads taken by each account this run, and the accounts that have no more to give. */
+    const reads = new Map<LegalEntity, number>();
+    const spent = new Set<LegalEntity>();
     try {
       const modes = Object.keys(this.deps.statusesByMode) as TargetMode[];
-      const due = await this.deps.store.listDue(
-        modes,
-        new Date(startedAt.getTime() - STATUS_READ_AGAIN_AFTER_MS),
-        // One read per document, never more than the share allows; one more is listed to tell
-        // that some were left for tomorrow.
-        this.allowance.maxCalls + 1,
+      const readSince = new Date(startedAt.getTime() - STATUS_READ_AGAIN_AFTER_MS);
+      const queues = await Promise.all(
+        LEGAL_ENTITIES.map(async (entity) => ({
+          entity,
+          // One read per document, never more than the account's share allows; one more is listed
+          // to tell that some were left for tomorrow.
+          due: await this.deps.store.listDue(modes, readSince, this.allowance.maxCalls + 1, entity),
+        })),
       );
-      if (due.unreadable.length > 0) {
-        this.deps.log.warn({ documentIds: due.unreadable }, "accounting_status_unreadable");
+      const unreadable = queues.flatMap((queue) => queue.due.unreadable);
+      if (unreadable.length > 0) {
+        this.deps.log.warn({ documentIds: unreadable }, "accounting_status_unreadable");
       }
-      let reads = 0;
-      for (const item of due.documents) {
-        if (reads >= this.allowance.maxCalls) {
+      for (const { item } of fairAccountTurns(
+        queues.map((queue) => ({ entity: queue.entity, items: queue.due.documents })),
+      )) {
+        // Counted on the document's own account, never the queue it came from.
+        const account = item.stored.legalEntity;
+        if (spent.has(account)) continue;
+        if ((reads.get(account) ?? 0) >= this.allowance.maxCalls) {
+          spent.add(account);
           outcome = "budget_spent";
-          break;
+          continue;
         }
         const result = await this.check(item, readers);
         if (result.kind === "skipped") continue;
-        reads += 1;
+        reads.set(account, (reads.get(account) ?? 0) + 1);
         if (result.kind === "budget_spent") {
+          // This account's share or its day's budget is gone; the other account still has its own.
+          spent.add(account);
           outcome = "budget_spent";
-          break;
+          continue;
         }
         if (result.kind === "rehearsal") rehearsed += 1;
         if (result.kind === "recorded") {
@@ -178,7 +199,18 @@ export class AccountingStatusCheck {
       throw error;
     }
     await this.deps.store.finishRun(runId, outcome, { checked, changed, tasks }, this.deps.now());
-    this.deps.log.info({ outcome, checked, changed, tasks }, "accounting_status_check_finished");
+    this.deps.log.info(
+      {
+        outcome,
+        checked,
+        changed,
+        tasks,
+        // Per account, so a run that stopped on one account's cap can be told from a quiet night.
+        reads: Object.fromEntries(reads),
+        ...(spent.size > 0 ? { accountsAtCap: [...spent].sort() } : {}),
+      },
+      "accounting_status_check_finished",
+    );
     return { outcome, checked, changed, tasks };
   }
 

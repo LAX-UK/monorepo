@@ -78,6 +78,7 @@ export class DrizzleAccountingBooksStatusStore implements IAccountingBooksStatus
     modes: readonly TargetMode[],
     readSince: Date,
     limit: number,
+    legalEntity?: LegalEntity,
   ): Promise<BooksStatusDueList> {
     if (modes.length === 0 || limit <= 0) return { documents: [], unreadable: [] };
     const rows = await this.db
@@ -88,6 +89,8 @@ export class DrizzleAccountingBooksStatusStore implements IAccountingBooksStatus
         and(
           ISSUED_BOOKS,
           inArray(d.targetMode, [...modes]),
+          // One Books account's own page, so another account's backlog cannot fill it.
+          ...(legalEntity ? [eq(d.legalEntity, legalEntity)] : []),
           or(isNull(s.checkedAt), lt(s.checkedAt, readSince), isNotNull(s.recheckRequestedAt)),
         ),
       )
