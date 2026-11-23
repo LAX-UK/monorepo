@@ -1,0 +1,79 @@
+import { escapeCoqlString, formatCoqlTime } from "../artwork/coql.js";
+
+/** Zoho's largest COQL page. The first full pass is sized against it (design 2.5). */
+export const CATALOGUE_COQL_PAGE_SIZE = 200;
+
+const PRINT_RUN_FIELDS = [
+  "id",
+  "Name",
+  "Linked_Original_Artwork",
+  "Run_Role",
+  "Main_Print_Run",
+  "Edition_Type",
+  "Total_Edition_Quantity",
+  "Collector_Allocation",
+  "Artist_Allocation",
+  "LAX_Allocation",
+  "Open_Ratio_Collector",
+  "Open_Ratio_Artist",
+  "Open_Ratio_LAX",
+  "Print_Size",
+  "Print_Paper",
+  "Frames_Offered",
+  "Base_Price",
+  "Print_Group_ID",
+  "LAX_Run_Ref",
+  "Modified_Time",
+].join(", ");
+
+const SIBLING_FIELDS = ["id", "Run_Role", "Print_Size", "Print_Paper"].join(", ");
+
+/** The originals' fields: what the artwork sync reads, and `Collection_Code` (design 10.4). */
+const ORIGINAL_FIELDS = [
+  "id",
+  "Product_Name",
+  "Reference_Stock_Code",
+  "Collection_Code",
+  "Artist",
+  "Medium",
+  "Dimensions",
+  "Status",
+  "Year",
+  "Unit_Price",
+  "Modified_Time",
+].join(", ");
+
+export type CatalogueModuleName = "Products" | "Print_Products";
+
+const FIELDS: Record<CatalogueModuleName, string> = {
+  Products: ORIGINAL_FIELDS,
+  Print_Products: PRINT_RUN_FIELDS,
+};
+
+/** Records changed after a time, oldest first; without a time, every record (a full pass). */
+export function catalogueModifiedSinceQuery(
+  module: CatalogueModuleName,
+  since: Date | null,
+  offset: number,
+  pageSize: number = CATALOGUE_COQL_PAGE_SIZE,
+): string {
+  const after = formatCoqlTime(since ?? new Date(0));
+  return `select ${FIELDS[module]} from ${module} where Modified_Time > '${after}' order by Modified_Time limit ${offset}, ${pageSize}`;
+}
+
+export function catalogueRecordByIdQuery(module: CatalogueModuleName, id: string): string {
+  return `select ${FIELDS[module]} from ${module} where id = '${escapeCoqlString(id)}' limit 1`;
+}
+
+/** Every run of one original: the sibling checks (one main run, one size and paper each). */
+export function runsOfOriginalQuery(originalId: string): string {
+  return `select ${SIBLING_FIELDS} from Print_Products where Linked_Original_Artwork = '${escapeCoqlString(originalId)}' limit 0, ${CATALOGUE_COQL_PAGE_SIZE}`;
+}
+
+/**
+ * The cheapest read of `Print_Products`: one id. The scope check runs it before a pass so a
+ * token without the module's scope stops the pass once, named, instead of failing every page.
+ */
+export function printProductsScopeProbeQuery(): string {
+  return "select id from Print_Products where id is not null limit 0, 1";
+}

@@ -12,5 +12,7 @@ export type WebhookEventStoredPayload = {
     /** Zoho artwork notices: the Product that changed and when Zoho says it did. */
     productId?: string;
     modifiedTime?: string;
+    /** Zoho print run notices: the `Print_Products` record that changed. */
+    recordId?: string;
   };
 };

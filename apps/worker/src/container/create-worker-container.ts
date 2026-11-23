@@ -111,6 +111,7 @@ import { createZohoArtworkLocation } from "./create-zoho-artwork-location.js";
 import { createZohoArtworkSyncRuntime } from "./create-zoho-artwork-sync.js";
 import { createZohoArtworkWriteback } from "./create-zoho-artwork-writeback.js";
 import { createZohoCampaignsSuppressionRuntime } from "./create-zoho-campaigns-suppression.js";
+import { createZohoCatalogueSyncRuntime } from "./create-zoho-catalogue-sync.js";
 import { createZohoFulfilmentMirror } from "./create-zoho-fulfilment-mirror.js";
 import { createZohoQcReady } from "./create-zoho-qc-ready.js";
 import { createZohoStatusNightly } from "./create-zoho-status-nightly.js";
@@ -398,6 +399,7 @@ export function createWorkerContainer(): WorkerContainer {
     .catch((error: unknown) => log.warn({ err: error }, "zoho_sync_modes_report_failed"));
   const zohoScopeHealth = new ZohoScopeHealth({ log });
   const zohoArtworkSync = createZohoArtworkSyncRuntime({ env, db, log, zohoScopeHealth });
+  const zohoCatalogueSync = createZohoCatalogueSyncRuntime({ env, db, log, zohoScopeHealth });
   const zohoArtworkWriteback = createZohoArtworkWriteback({ env, db, log });
   const zohoArtworkListing = createZohoArtworkListing({ env, db, log });
   const zohoArtworkLocation = createZohoArtworkLocation({ env, db, log });
@@ -418,7 +420,20 @@ export function createWorkerContainer(): WorkerContainer {
     env,
     log,
     webhookEvents: new DrizzleWebhookEventRepository(db),
-    processZohoArtworkNotice: zohoArtworkSync.jobs.processNotice,
+    processZohoArtworkNotice: async (notice) => {
+      await zohoArtworkSync.jobs.processNotice(notice);
+      if (!zohoCatalogueSync.schedule) return;
+      // The catalogue dry run reads the same Product; it never fails the artwork notice.
+      try {
+        await zohoCatalogueSync.jobs.processOriginalNotice(notice);
+      } catch (error) {
+        log.warn(
+          { err: error, productId: notice.productId },
+          "zoho catalogue original notice failed",
+        );
+      }
+    },
+    processZohoPrintProductNotice: zohoCatalogueSync.jobs.processPrintNotice,
     ...(zohoQcReady
       ? {
           processZohoQcNotice: async (notice) => {
@@ -456,6 +471,12 @@ export function createWorkerContainer(): WorkerContainer {
     webhookProcessorDeps,
     ...(zohoArtworkSync.scheduleNightly
       ? { runZohoArtworkNightlyCheck: zohoArtworkSync.jobs.runNightlyCheck }
+      : {}),
+    ...(zohoCatalogueSync.schedule
+      ? {
+          runZohoCatalogueIncrementalCheck: zohoCatalogueSync.jobs.runIncrementalCheck,
+          runZohoCatalogueNightlyCheck: zohoCatalogueSync.jobs.runNightlyCheck,
+        }
       : {}),
     ...(zohoCampaignsSuppression
       ? { runZohoCampaignsSuppressionSync: zohoCampaignsSuppression }

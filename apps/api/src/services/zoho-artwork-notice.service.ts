@@ -6,6 +6,7 @@ import {
   zohoArtworkNoticeEventKey,
 } from "@auction/queues";
 import { sharedSecretMatches } from "../lib/shared-secret.js";
+import { readNoticeModifiedTime } from "./zoho-notice-time.js";
 
 export type ZohoArtworkNoticeResponse = {
   status: 202 | 400 | 401 | 503;
@@ -17,7 +18,7 @@ const ZOHO_ID = /^\d{5,25}$/;
 
 type ParsedNotice = ZohoArtworkNoticeRouting | null;
 
-function parseNotice(rawBody: string): ParsedNotice {
+function parseNotice(rawBody: string, now: Date): ParsedNotice {
   let json: unknown;
   try {
     json = JSON.parse(rawBody);
@@ -30,13 +31,10 @@ function parseNotice(rawBody: string): ParsedNotice {
     typeof record.productId === "number" ? String(record.productId) : record.productId;
   if (typeof productId !== "string" || !ZOHO_ID.test(productId.trim())) return null;
 
-  const routing: ZohoArtworkNoticeRouting = { productId: productId.trim() };
-  if (typeof record.modifiedTime === "string") {
-    const when = new Date(record.modifiedTime);
-    // Stored as one spelling, so the same change keyed twice is recognised however Zoho wrote it.
-    if (!Number.isNaN(when.getTime())) routing.modifiedTime = when.toISOString();
-  }
-  return routing;
+  // Required, so two saves in the same minute are two notices; a future time is refused.
+  const modifiedTime = readNoticeModifiedTime(record.modifiedTime, now);
+  if (!modifiedTime.ok) return null;
+  return { productId: productId.trim(), modifiedTime: modifiedTime.iso };
 }
 
 /**
@@ -60,8 +58,16 @@ export class ZohoArtworkNoticeService {
     if (!this.secret) return { status: 503, body: { error: "Zoho notices are not configured" } };
     if (!sharedSecretMatches(providedSecret, this.secret)) return { status: 401, body: null };
 
-    const routing = parseNotice(rawBody);
-    if (!routing) return { status: 400, body: { error: "Expected a JSON body with a productId" } };
+    const routing = parseNotice(rawBody, this.now());
+    if (!routing) {
+      return {
+        status: 400,
+        body: {
+          error:
+            "Expected a JSON body with a productId and a modifiedTime that is not in the future",
+        },
+      };
+    }
 
     const eventKey = zohoArtworkNoticeEventKey(routing, this.now());
     const { claimed } = await this.webhookEvents.tryClaimEvent({

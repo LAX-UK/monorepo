@@ -50,6 +50,7 @@ import {
   DrizzleUnsoldLotFollowUpRepository,
   DrizzleWebhookEventRepository,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueSyncStore,
   DrizzleZohoListingLock,
   DrizzleZohoListingRunStore,
   DrizzleZohoListingSourceReader,
@@ -124,6 +125,7 @@ const STORES: Record<string, Store> = {
   BidAlertInAppTopics,
   DrizzleAtgSyncStore,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueSyncStore,
   DrizzleZohoListingSourceReader,
   DrizzleZohoListingRunStore,
   DrizzleZohoLocationSourceReader,
@@ -296,6 +298,43 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     ],
     today,
   ],
+  // The catalogue sync's tables check their module, mode and kind, so each call gets real values.
+  "DrizzleZohoCatalogueSyncStore.get": () => ["Print_Products", "dry_run"],
+  "DrizzleZohoCatalogueSyncStore.advance": () => ["Print_Products", "dry_run", today, today],
+  "DrizzleZohoCatalogueSyncStore.record": () => [
+    "role-contract",
+    "dry_run",
+    [
+      {
+        module: "Print_Products",
+        zohoRecordId: "role-contract",
+        code: null,
+        title: null,
+        outcome: "skipped",
+        reason: null,
+        holds: [],
+        detail: {},
+        zohoModifiedAt: null,
+      },
+    ],
+    today,
+  ],
+  "DrizzleZohoCatalogueSyncStore.startRun": () => [
+    { runId: "role-contract", kind: "nightly", mode: "dry_run", startedAt: today },
+  ],
+  "DrizzleZohoCatalogueSyncStore.finishRun": () => [
+    "role-contract",
+    {
+      status: "finished",
+      finishedAt: today,
+      readProducts: 0,
+      readPrintProducts: 0,
+      creditsRemaining: null,
+      detail: {},
+    },
+  ],
+  "DrizzleZohoCatalogueSyncStore.lastFinishedIncrementalAt": () => ["dry_run"],
+  "DrizzleZohoCatalogueSyncStore.latestRun": () => ["nightly"],
   "DrizzleZohoListingRunStore.record": () => [
     {
       runId: NIL,

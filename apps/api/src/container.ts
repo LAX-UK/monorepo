@@ -782,6 +782,7 @@ export function createContainer(env: Env): Container {
     postmarkWebhookService: userMisc.postmarkWebhookService,
     zohoArtworkNoticeService: cron.zohoArtworkNoticeService,
     zohoQcNoticeService: cron.zohoQcNoticeService,
+    zohoPrintProductNoticeService: cron.zohoPrintProductNoticeService,
     accountDeletionEligibilityService: cron.accountDeletionEligibilityService,
     subjectExportService: createBidSubjectExportService({
       db,

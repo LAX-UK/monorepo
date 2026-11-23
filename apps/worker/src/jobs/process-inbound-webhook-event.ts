@@ -6,6 +6,7 @@ import {
   ZOHO_ARTWORK_WEBHOOK_SOURCE,
   ZOHO_BOOKS_NOTICE_MODULES,
   ZOHO_BOOKS_WEBHOOK_SOURCE,
+  ZOHO_PRINT_PRODUCT_WEBHOOK_SOURCE,
   ZOHO_QC_MODULES,
   ZOHO_QC_WEBHOOK_SOURCE,
   type ZohoBooksNoticeModule,
@@ -32,6 +33,11 @@ export type ProcessInboundWebhookDeps = {
   }) => Promise<void>;
   /** Reads the Zoho Product a notice names and brings it into the artwork register. */
   processZohoArtworkNotice?: (input: { productId: string; eventKey: string }) => Promise<void>;
+  /**
+   * Reads the Zoho print run (`Print_Products`) a notice names and reports what the catalogue
+   * sync would do; ignores it while `ZOHO_PRINT_CATALOGUE_MODE` is off.
+   */
+  processZohoPrintProductNotice?: (input: { recordId: string; eventKey: string }) => Promise<void>;
   /** Reads the Zoho job record a quality check notice names and moves its LAX print on. */
   processZohoQcNotice?: (input: {
     module: ZohoQcModule;
@@ -102,6 +108,21 @@ async function dispatchZohoArtworkNotice(
   await deps.processZohoArtworkNotice({ productId, eventKey: row.eventKey });
 }
 
+async function dispatchZohoPrintProductNotice(
+  deps: ProcessInboundWebhookDeps,
+  row: WebhookEventDrainRow,
+  stored: WebhookEventStoredPayload,
+): Promise<void> {
+  const recordId = stored.routing.recordId;
+  if (typeof recordId !== "string" || recordId === "") {
+    throw new Error("zoho print notice missing recordId routing");
+  }
+  if (!deps.processZohoPrintProductNotice) {
+    throw new WebhookEventDeferred("zoho print notice processor not configured");
+  }
+  await deps.processZohoPrintProductNotice({ recordId, eventKey: row.eventKey });
+}
+
 async function dispatchZohoBooksNotice(
   deps: ProcessInboundWebhookDeps,
   row: WebhookEventDrainRow,
@@ -163,6 +184,7 @@ const SOURCE_HANDLERS: Readonly<Record<string, WebhookSourceHandler>> = {
   xero: dispatchXeroInvoiceWebhook,
   [ZOHO_ARTWORK_WEBHOOK_SOURCE]: dispatchZohoArtworkNotice,
   [ZOHO_BOOKS_WEBHOOK_SOURCE]: dispatchZohoBooksNotice,
+  [ZOHO_PRINT_PRODUCT_WEBHOOK_SOURCE]: dispatchZohoPrintProductNotice,
   [ZOHO_QC_WEBHOOK_SOURCE]: dispatchZohoQcNotice,
 };
 

@@ -1463,6 +1463,24 @@ export type {
 } from "./zoho-artwork-sync.js";
 
 export type {
+  IZohoCatalogueSyncReport,
+  IZohoCatalogueSyncRunReader,
+  IZohoCatalogueSyncWatermark,
+  ZohoCatalogueHoldRow,
+  ZohoCatalogueModule,
+  ZohoCatalogueOutcome,
+  ZohoCatalogueOutcomeInput,
+  ZohoCatalogueOutcomeKind,
+  ZohoCatalogueRunEnd,
+  ZohoCatalogueRunKind,
+  ZohoCatalogueRunStart,
+  ZohoCatalogueRunStatus,
+  ZohoCatalogueRunSummary,
+  ZohoCatalogueSummary,
+  ZohoCatalogueSyncMode,
+} from "./zoho-catalogue-sync.js";
+
+export type {
   DeliveryLedgerStatus,
   IZohoMirrorLedgerReader,
   ZohoMirrorLedger,

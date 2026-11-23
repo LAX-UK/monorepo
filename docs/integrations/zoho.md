@@ -211,7 +211,7 @@ Zoho CRM **Products** is the catalogue; the artwork register in LAX mirrors it. 
 
 Changes arrive two ways and are processed identically:
 
-1. **Notice with a shared secret.** A Zoho workflow rule posts to `POST /webhooks/zoho/artworks` when a Product is created or edited. The API checks the shared secret (`X-LAX-Webhook-Secret`, compared in constant time), stores the notice in `webhook_event` (source `zoho_artwork`, idempotent on Product id and modified time), queues it on the `webhook-events` queue and answers `202`. The worker then reads that Product from Zoho (COQL) and processes it.
+1. **Notice with a shared secret.** A Zoho workflow rule posts to `POST /webhooks/zoho/artworks` when a Product is created or edited. The API checks the shared secret (`X-LAX-Webhook-Secret`, compared in constant time), stores the notice in `webhook_event` (source `zoho_artwork`, idempotent on Product id and modified time), queues it on the `webhook-events` queue and answers `202`. The worker then reads that Product from Zoho (COQL) and processes it. `modifiedTime` is **required** (a notice without one, or with one more than five minutes ahead of the API's clock, is refused with `400` and stores nothing), so two saves in the same minute are two notices; the route is rate limited per client address like the other inbound webhooks.
 2. **Nightly check** (02:30 Europe/London, same queue). Reads every Product with `Modified_Time` after the stored watermark. With no watermark it reads all Products: that first pass is the import report. The watermark only moves after a whole pass finishes, and is kept per mode, so switching `dry_run` to `live` starts a fresh full pass.
 
 | Variable | App | Purpose |
@@ -238,7 +238,7 @@ where run_id = 'nightly:dry_run:2026-11-03' group by 1, 2 order by 3 desc;
 3. Headers: `X-LAX-Webhook-Secret` = the value of `ZOHO_ARTWORK_WEBHOOK_SECRET`.
 4. Body type `Raw`, content type `application/json`:
    `{"productId":"${Products.Product Id}","modifiedTime":"${Products.Modified Time}"}`
-   (insert both with the merge-field picker so the exact tokens are used; `modifiedTime` is optional, `productId` is required).
+   (insert both with the merge-field picker so the exact tokens are used; both are required: a notice without `modifiedTime` is refused with `400`).
 5. Save and activate. Test by editing a Product and checking `webhook_event` for a `zoho_artwork` row.
 
 Roll out in this order: sandbox org with `dry_run`; review the first nightly report; then production with `dry_run`; switch to `live` only after the report is approved.
@@ -386,7 +386,7 @@ Staff fulfil print orders in LAX Admin (pick, confirm, allocate the edition numb
 
 - *Print Product Groups.* The print group mirror (`print-group-mirror.ts`) creates or updates the group's `Print_Products` record, keyed on `Print_Group_ID` (the original's stock code as `LAX-PRT-…`), with `Total_Edition_Quantity`, `Collector_Allocation`, `Artist_Allocation`, `LAX_Allocation`, `Edition_Type` and `Linked_Original_Artwork` from the main-run listing (`plan-print-group.ts`). It creates or updates the group's one `Edition_Ledgers` record (`LAX_Mirror_Key`, `Linked_Print_Product_Group`, `Total_Edition`), and then issues the group's `LAX-PRT` row in the artwork register, keyed to the `Print_Products` record id. When one of those fields in Zoho differs from LAX, LAX overwrites it on the next event; fields LAX does not fill, and fields for which LAX has no value, are left as Zoho holds them.
 - *Print SKUs.* The order mirror creates or updates `Print_SKUs` records (table below), keyed on `SKU`, which LAX builds from the listing and the print sold: `LAX-PRT-{group}-{SIZE}-{PAPER}-{FRAME}-{ALLOC}` (`buildPrintSku` in `@auction/artwork-register-contracts`). LAX Shop uses the same SKU.
-- *The other way.* No LAX code reads `Print_Products`, `Edition_Ledgers` or `Print_SKUs` into LAX, except to find the record to update. The inbound artwork sync reads `Products` only, and the Status writeback leaves a print group alone (`print_group_not_a_product`).
+- *The other way.* No LAX code reads `Print_Products`, `Edition_Ledgers` or `Print_SKUs` into LAX, except to find the record to update, and the catalogue-master dry run below, which reads `Print_Products` and only reports. The inbound artwork sync reads `Products` only, and the Status writeback leaves a print group alone (`print_group_not_a_product`).
 
 **Owner decision (2026-11-19): Zoho becomes master for prints.** Print groups, the SKUs a group may be sold as, and the edition size move to Zoho; LAX keeps edition numbers, stock, orders and the `LAX_*` fields. The design and migration are in [Zoho CRM as catalogue master](../design/zoho-catalogue-master.md). Until that work ships, this section describes the code as it is, and the behaviour is unchanged.
 
@@ -434,6 +434,48 @@ Also mark `Print_SKUs.SKU` unique (the mirror finds SKUs by it and upserts on it
 | `ZOHO_FULFILMENT_DISPATCH_PRINTS_FIELD` | worker | API name of the prints field above. Default `LAX_Prints`. |
 
 Roll out: add the fields in the sandbox; sandbox `dry_run` and read the logged writes for a few orders, including a refunded and a framed one; sandbox `live` (the org check refuses anything but `ZOHO_CRM_EXPECTED_ORG_TYPE`); production fields, `dry_run`, then `live` with the owner's go.
+
+## Catalogue master: inbound print sync (dry run)
+
+Design: [Zoho CRM as catalogue master](../design/zoho-catalogue-master.md), PR 2 of section 8. Zoho becomes the master for print runs (`Print_Products`) and the originals' identity conventions; until the migration and flip (PR 3) this sync **only reports**. In `dry_run` it reads Zoho and LAX and records what LAX would do. **It writes nothing to Zoho, to the artwork register or to LAX Shop**: no stock code is issued, no `Print_Group_ID`, `LAX_Run_Ref`, `LAX_Sync_State` or `LAX_Sync_Issue` is written, and no listing or ledger is made. Today's outbound print group mirror (above) is unchanged.
+
+| Variable | App | Purpose |
+|----------|-----|---------|
+| `ZOHO_PRINT_CATALOGUE_MODE` | worker | `off` (default) \| `dry_run` \| `live`. `off` consumes print notices and never calls Zoho. `dry_run` reports. **`live` is not available yet**: it runs exactly as `dry_run` and the worker logs so at start-up; the live path has no code until PR 3. Not `off` requires the three OAuth values and `WEBHOOK_EVENTS_PROCESS=true`. |
+| `ZOHO_PRINT_CATALOGUE_ALLOWLIST` | worker | Comma-separated `Print_Products` record ids, the canary of the later live switch (design 4.3 step 9). In dry run each reported run says whether it is on the list (`detail.allowlisted`). |
+| `ZOHO_CRM_DAILY_CREDIT_ALLOWANCE` | worker | The org's daily Zoho CRM API credit allowance (default `50000`; set the org's real figure from Zoho's Developer Space). |
+| `ZOHO_CATALOGUE_CREDIT_FLOOR_PERCENT` | worker | The credit floor as a share of that allowance (default `20`). |
+| `ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET` | api | The print notice's own shared secret, 32+ characters, not the artworks one. Unset, `POST /webhooks/zoho/print-products` answers `503` and stores nothing. |
+
+**Three ways in, one path per record.**
+
+1. **Notice.** A Zoho workflow rule `LAX print notice` (module `Print_Products`, `Created or Edited`, condition excluding the integration user) posts `{"recordId":"${Print_Products.Id}","modifiedTime":"${Print_Products.Modified Time}"}` to `POST /webhooks/zoho/print-products` with `X-LAX-Webhook-Secret` = `ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET`. Both fields are required; a `modifiedTime` more than five minutes ahead of the API's clock is refused with `400`; the route is rate limited per client address. Stored in `webhook_event` (source `zoho_print_product`, idempotent on record id and modified time) and queued. Artwork notices (`zoho_artwork`) are also read by the catalogue dry run, after the artwork sync has handled them; a failure there never fails the artwork notice.
+2. **Incremental check, every 15 minutes** (`zoho-catalogue-incremental-check`, webhook queue). Per module (`Products`, `Print_Products`), COQL `Modified_Time > watermark`, oldest first, pages of 200. The watermark (`zoho_catalogue_sync_state`, one row per module and mode) moves to the newest time read once a module is read to the end; a pass that stops early moves it to one second before the newest time read, so records sharing that time are read again. It waits for the first nightly pass to set the watermarks, so the first full read runs at night.
+3. **Nightly full pass, 02:30 Europe/London** (`zoho-catalogue-nightly-check`). Reads every record of both modules, then sets the watermarks.
+
+**Before a pass** it reads one `Print_Products` id. If Zoho refuses for a missing scope or permission, the pass stops as `scope_missing` and the scope (`ZohoCRM.modules.custom.READ`) is reported through scope health (log `{ alert: "zoho_scope_missing" }`, `auction_worker_zoho_missing_scope`, `zoho.missingScopes` in the worker's readiness). A later success clears it.
+
+**Credit floor.** The gateway's last `X-API-CREDITS-REMAINING` is checked before and after each page. Below `allowance × percent` (default 10,000 of 50,000) the pass stops as `stopped_credit_floor` and logs `{ alert: "zoho_catalogue_credit_floor" }`; notices are still handled.
+
+**What it reports.** One row per record in `zoho_catalogue_sync_outcome` (`run_id` `incremental:dry_run:<minute>`, `nightly:dry_run:<date>` or `notice:<event key>`), with the `module`, the `code` the record has or would get, the `outcome`, a `reason`, every hold (field, reason, Zoho value, LAX value, `waits_for`, message) and a `detail`:
+
+- **Print runs** (`assessPrintRun`): `hold` when any rule of design 3.1 holds the record (`printRunHolds` from `@auction/artwork-register-contracts`; `detail.laxSyncIssue` is what `LAX_Sync_Issue` would say); `create` on a run's first import (a main run without its register row, a companion without `LAX_Run_Ref`), with `detail.wouldIssue`: the `Print_Group_ID` (main), the `LAX_Run_Ref`, the `Edition_Ledgers` key (`group:` or `run:`), the register row and whether an existing LAX Shop listing would be linked; `update` with each Zoho-owned field that differs from the LAX Shop listing (name, edition type, numbered plan, size, paper, base price); `unchanged`; `skipped` (`invalid_modified_time`, `original_stock_code_unusable`, `not_found_in_zoho`). A run deleted in Zoho with sales in LAX is a `run_deleted_with_sales` hold. LAX's side is read from the register and, by column grant (`WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS`), the LAX Shop listing (plan, size, paper, price, price floor) and its paid, unreleased prints (first sale, highest number, prints per holder). LAX Shop keeps no list of offered frames or open-ratio parts yet, so the frame-in-use holds and open-ratio comparisons arrive with PR 3.
+- **Originals** (`assessOriginal`, the owners' conventions, design 10.4): the sync reads `Collection_Code`. A new Product with a **blank** `Reference_Stock_Code` is a `create` with `reason = would_issue_stock_code` and the code LAX **would issue** (`nextStockCode` from the artist's registry code, `Collection_Code` and the registration year, after the highest number in the register and any this pass would already issue), instead of the artwork sync's `missing_stock_code`. A **typed** code on a new Product is a `stock_code_typed` hold. No or an unregistered `Collection_Code`, an artist the registry does not know, and a change of `Artist` or `Collection_Code` after the code is issued are holds. Originals already in the register are compared as the artwork sync does. Until the registries are stored (PR 3 backfills them), the registry is derived from the codes already in the register. The artwork sync itself is unchanged.
+
+**Last check.** Each incremental and nightly pass has a row in `zoho_catalogue_sync_run` (status `finished`, `stopped_credit_floor`, `scope_missing` or `failed`, records read per module, credits left). LAX Admin's From Zoho › Last check shows the newest of each, under "Print runs and originals from Zoho": the counts per outcome, why records would be held or left out, and the codes LAX would issue. A failed pass is also a failed job on the `webhook-events` queue.
+
+**Alerts** (worker log, for the integration owner, and metrics): after each nightly pass `{ alert: "zoho_catalogue_nightly" }` with holds per module, the oldest held change and drift (`update` outcomes) per module, at warn level when any is not zero; `{ alert: "zoho_catalogue_reconcile_lag" }` when no 15-minute check has finished for over an hour; `{ alert: "zoho_catalogue_credit_floor" }`. Gauges: `auction_worker_zoho_catalogue_holds{module}`, `auction_worker_zoho_catalogue_oldest_hold_age_seconds`, `auction_worker_zoho_catalogue_drift{module}`, `auction_worker_zoho_catalogue_last_incremental_success_timestamp_seconds`, `auction_worker_zoho_catalogue_credit_floor_stopped`.
+
+**Grants.** `worker_app` gets INSERT, SELECT, UPDATE on the three `zoho_catalogue_sync_*` tables (never DELETE) and column SELECT on the listing columns above; `shop_app` reads the outcomes and passes for Last check; the Bid API is denied all three (migration 0410).
+
+**Turning on the dry run in the sandbox** (`laxintegrationtest`, the test environment):
+
+1. Zoho admin creates the `Print_Products` and `Products` fields of design section 6 in the sandbox, at least `Run_Role`, `Main_Print_Run`, `Open_Ratio_*`, `Print_Size`, `Print_Paper`, `Frames_Offered`, `Base_Price`, `LAX_Run_Ref` and `Collection_Code` (the COQL reads them; a missing field fails the pass as `failed` with Zoho's message).
+2. Confirm the refresh token has `ZohoCRM.modules.custom.READ` and `ZohoCRM.coql.READ` (the first pass reports `scope_missing` otherwise).
+3. Set a 32+ character `ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET` on the API, and create the `LAX print notice` workflow rule above with it.
+4. Set `ZOHO_PRINT_CATALOGUE_MODE=dry_run` on the worker (with `WEBHOOK_EVENTS_PROCESS=true`), optionally `ZOHO_PRINT_CATALOGUE_ALLOWLIST`, and the org's `ZOHO_CRM_DAILY_CREDIT_ALLOWANCE`. Restart the worker.
+5. Seed in Zoho: an original whose Product is in the register, its main run and a companion run in another size; a run with a broken plan (to see a hold); an original with a blank `Reference_Stock_Code` and a `Collection_Code` (to see the code LAX would issue). Edit a run to send a notice, or wait for the nightly pass at 02:30.
+6. Read From Zoho › Last check, or `select module, outcome, reason, code from zoho_catalogue_sync_outcome where run_id like 'nightly:dry_run:%' order by recorded_at desc;`. Nothing in Zoho or LAX changes.
 
 ## Switching a write-back to live without losing changes
 

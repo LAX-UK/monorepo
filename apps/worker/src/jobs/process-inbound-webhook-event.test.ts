@@ -194,6 +194,59 @@ describe("processInboundWebhookEvent", () => {
     });
   });
 
+  describe("Zoho print run notices", () => {
+    const events = (routing: Record<string, unknown>) => ({
+      recoverStaleClaims: vi.fn(),
+      tryClaimForProcessing: vi.fn().mockResolvedValue({
+        claimed: true,
+        row: {
+          source: "zoho_print_product",
+          eventKey: "zp-1",
+          payload: { body: routing, routing },
+        },
+      }),
+      markProcessed: vi.fn(),
+      markFailed: vi.fn(),
+      releaseClaim: vi.fn(),
+    });
+    const base = {
+      env: { WEBHOOK_EVENTS_PROCESS: true } as never,
+      log: { debug: vi.fn(), info: vi.fn() } as never,
+    };
+    const routing = { recordId: "4600000000000000201", modifiedTime: "2026-11-23T09:00:00.000Z" };
+
+    it("hands the record and the notice key to the catalogue sync", async () => {
+      const processZohoPrintProductNotice = vi.fn().mockResolvedValue(undefined);
+      const webhookEvents = events(routing);
+      await processInboundWebhookEvent(
+        { ...base, webhookEvents: webhookEvents as never, processZohoPrintProductNotice },
+        "zp-1",
+      );
+      expect(processZohoPrintProductNotice).toHaveBeenCalledWith({
+        recordId: "4600000000000000201",
+        eventKey: "zp-1",
+      });
+      expect(webhookEvents.markProcessed).toHaveBeenCalledWith("zp-1");
+    });
+
+    it("fails a notice naming no record", async () => {
+      const bad = events({ modifiedTime: "2026-11-23T09:00:00.000Z" });
+      await expect(
+        processInboundWebhookEvent(
+          { ...base, webhookEvents: bad as never, processZohoPrintProductNotice: vi.fn() },
+          "zp-1",
+        ),
+      ).rejects.toThrow("missing recordId");
+    });
+
+    it("holds a notice back, not processed, where no catalogue sync is wired", async () => {
+      const webhookEvents = events(routing);
+      await processInboundWebhookEvent({ ...base, webhookEvents: webhookEvents as never }, "zp-1");
+      expect(webhookEvents.markProcessed).not.toHaveBeenCalled();
+      expect(webhookEvents.releaseClaim).toHaveBeenCalledWith("zp-1");
+    });
+  });
+
   describe("Zoho Books notices", () => {
     function booksEvents(routing: Record<string, unknown>) {
       return {

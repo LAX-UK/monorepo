@@ -174,6 +174,13 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
 ] as const;
 export const API_DENY_TABLES = [
   /**
+   * The Zoho catalogue sync's report (0410): written by the worker, read by LAX Admin (shop_app).
+   * The Bid API's notice routes store notices in webhook_event and nothing here.
+   */
+  "zoho_catalogue_sync_state",
+  "zoho_catalogue_sync_outcome",
+  "zoho_catalogue_sync_run",
+  /**
    * Consignor agreements (0407): only LAX Admin (shop_app) records what a consignor agreed and who
    * consigned each original. The Bid API reads neither, and they are the only record of it.
    */
@@ -677,6 +684,9 @@ export const SHOP_ARTWORK_REGISTER_READ_TABLES = [
   "zoho_artwork_sync_outcome",
   "zoho_listing_sync_run",
   "zoho_sync_health",
+  /** The catalogue sync's dry-run report and its passes (0410), for Last check. */
+  "zoho_catalogue_sync_outcome",
+  "zoho_catalogue_sync_run",
 ] as const;
 export const SHOP_ARTWORK_REGISTER_CONFLICT_TABLES = ["artwork_register_conflict"] as const;
 /**
@@ -997,6 +1007,16 @@ export const WORKER_ZOHO_ARTWORK_SYNC_TABLES = [
   "zoho_sync_health",
 ] as const;
 /**
+ * The Zoho catalogue sync (0410): the worker keeps its watermarks per module, its per-record
+ * results and its passes (INSERT, SELECT, UPDATE; never DELETE). LAX Admin reads the results and
+ * the passes for Last check (SHOP_ARTWORK_REGISTER_READ_TABLES); the Bid API is denied.
+ */
+export const WORKER_ZOHO_CATALOGUE_SYNC_TABLES = [
+  "zoho_catalogue_sync_state",
+  "zoho_catalogue_sync_outcome",
+  "zoho_catalogue_sync_run",
+] as const;
+/**
  * Zoho Books connections (sealed OAuth tokens). Only the worker, the process that calls Books, is
  * granted anything, and only by column: it reads the token columns, creates a connection and updates
  * the token and status columns. It never deletes, truncates or rewrites `id`, `organization_id` or
@@ -1242,6 +1262,35 @@ export const WORKER_SHOP_PRINT_GROUP_READ_COLUMNS = [
     ],
   ],
   ["shop_edition", ["artwork_id", "allocation", "proof_number"]],
+] as const;
+
+/**
+ * The Zoho catalogue sync's dry run compares a print run in Zoho with its LAX Shop listing: the
+ * listing's plan and specification, its price and the artist's price floor (`Base_Price` and
+ * `LAX_Price_Floor` in Zoho). Read only, by column; the prints sold come from the fulfilment
+ * columns below. The tables stay denied to the worker as a whole.
+ */
+export const WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS = [
+  [
+    "shop_artwork",
+    [
+      "id",
+      "title",
+      "source_original_artwork_id",
+      "zoho_product_id",
+      "run_kind",
+      "run_role",
+      "run_size",
+      "alloc_buyer",
+      "alloc_artist",
+      "alloc_lax",
+      "main_run_artwork_id",
+      "print_size",
+      "print_paper",
+      "print_price_pence",
+      "print_price_floor_pence",
+    ],
+  ],
 ] as const;
 
 /**
@@ -2036,6 +2085,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of WORKER_ZOHO_ARTWORK_SYNC_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
         }
+        for (const tableName of WORKER_ZOHO_CATALOGUE_SYNC_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
+        }
         for (const tableName of WORKER_ZOHO_BOOKS_TABLES) {
           // Start from nothing so a table-level grant from an earlier run is removed, then grant by column.
           await revokeIfExists(client, "worker_app", tableName);
@@ -2124,6 +2176,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
         for (const [tableName, columns] of WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS) {
+          await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
+        }
+        for (const [tableName, columns] of WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
 

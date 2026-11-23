@@ -213,6 +213,15 @@ const envSchema = z
     /** Shared secret of the Zoho workflow that posts quality check notices; unset, the route answers 503. */
     ZOHO_QC_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /**
+     * Shared secret of the Zoho workflow that posts print run notices (`LAX print notice`,
+     * `POST /webhooks/zoho/print-products`). Its own secret, not the artworks one; unset, the route
+     * answers 503 and nothing is stored.
+     */
+    ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32).optional(),
+    ),
+    /**
      * Zoho Books organisation settings (the worker's JSON). Read here only to link an issued
      * document to Books on Finance › Accounting; unset, the page shows Books numbers without links.
      */

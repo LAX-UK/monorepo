@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { Registry, collectDefaultMetrics } from "prom-client";
 import type { WorkerContainer } from "./container/create-worker-container.js";
+import { bindZohoCatalogueMetrics } from "./integrations/zoho/catalogue/catalogue-sync-metrics.js";
 import { bindZohoScopeMetrics } from "./integrations/zoho/zoho-scope-health.js";
 import { bindDeliveryMetrics } from "./lib/delivery-metrics.js";
 import { bindMoneyPathMetrics } from "./lib/money-path-metrics.js";
@@ -25,6 +26,7 @@ export function createMetricsRegistry(container: WorkerContainer): Registry {
   bindReofferSweepMetrics(metrics);
   bindNotificationOutboxWakeMetrics(metrics);
   bindZohoScopeMetrics(metrics);
+  bindZohoCatalogueMetrics(metrics);
   return metrics;
 }
 

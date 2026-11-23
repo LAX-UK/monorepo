@@ -323,7 +323,10 @@ export type ContainerAdminSlice = Pick<ContainerAdminServices, "admin">;
 
 export type ContainerCronSlice = Pick<
   ContainerCronServices,
-  "accountDeletionEligibilityService" | "zohoArtworkNoticeService" | "zohoQcNoticeService"
+  | "accountDeletionEligibilityService"
+  | "zohoArtworkNoticeService"
+  | "zohoQcNoticeService"
+  | "zohoPrintProductNoticeService"
 >;
 
 /** "Download my data" readers for LAX Bid. */
@@ -641,10 +644,10 @@ export type ContainerPostmarkWebhookRoutesSlice = Pick<Container, "env" | "postm
 /** Postmark inbound webhook: senders' replies to enquiry emails. */
 export type ContainerPostmarkInboundRoutesSlice = Pick<Container, "env" | "enquiryInboundReplies">;
 
-/** Zoho workflow notices for artwork Products. */
+/** Zoho workflow notices for artwork Products, print runs and quality checks. */
 export type ContainerZohoWebhookRoutesSlice = Pick<
   Container,
-  "zohoArtworkNoticeService" | "zohoQcNoticeService"
+  "zohoArtworkNoticeService" | "zohoQcNoticeService" | "zohoPrintProductNoticeService"
 >;
 
 /** Aggregated third-party webhook routes (`routes/webhooks/index.ts`). */
