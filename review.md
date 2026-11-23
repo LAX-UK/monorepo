@@ -148,3 +148,111 @@ The code itself is ready.
 ### Interaction with #1641
 
 #1641's motion-literal scan used to flag this PR's doc comment ("…the LAX ease-out…"). That's fixed on #1641's side (`3e72a901`, which ignores comments). With it merged with this head, the scan passes 4 of 4. Merge order no longer matters for that test.
+
+## Fixes after final recheck
+
+Head after fixes: `97a37652` on `feat/ui-progress-bar`. Four normal commits on top of `20b1b7ee`, with no force push. This takes option **(a)**: the PR now covers all of plan §3.4 PR 3, "`ProgressBar`, adopted by upload and progress bars. The staff sidebar and mega-menu use opacity and transform (TCM-22)". All 11 TCM-22 evidence sites are now off layout animation.
+
+### Commits
+
+1. **`06a3c711` feat: the kit ProgressBar draws the app upload, load-more and rail bars (TCM-22).** It covers five bars:
+   - lax.art application uploads (`application-work-step.client.tsx`)
+   - LAX Admin artwork media uploads (`artwork-media-field.client.tsx`)
+   - Bid enquiry uploads (`enquiry-upload-field.tsx`)
+   - Bid load-more (`marketing-load-more.tsx`)
+   - the marketing rail scroll bar (`marketing-horizontal-rail.tsx`)
+
+   Each bar passes its old track and fill classes (height, colour, square or round corners, width), so it looks the same at rest. It keeps its own minimum: the enquiry bar starts at 6%, the rail at 8%. All five only repeat a value already in words, so they stay unnamed and `aria-hidden`, as before.
+   - LAX Admin may not import `@auction/ui` (`lint:staff-legacy-shell`). So the staff `ProgressBar`'s `label` is now optional, and without it the bar is hidden from assistive tech.
+   - Five allowlist entries are removed. `apps/shop-admin/src/motion-staff.test.ts` `KNOWN_LITERALS` is now empty: the media field's `duration-150` was the last one.
+   - The enquiry chip's two wrapper `<span>`s become `<div>`s, so the kit's `<div>` bar is valid HTML there. They were already `block`, so the layout doesn't change.
+2. **`0a813306` fix(staff-ui): the sidebar collapses without animating its width (TCM-22).**
+   - `transition-[width] duration-200` is gone, so the column's `w-60` / `w-14` switches at once.
+   - After the first toggle, the shell marks the column `data-staff-nav-motion`. Then the names that mount when the nav expands fade in, opacity only, over `--lax-motion-enter` (staff 150ms). This is `[data-staff-nav-motion] [data-staff-nav-reveal] { animation: lax-fade-in … }` in `packages/staff-ui/src/theme.css`, using the kit's own keyframe. The names are group titles, page names, count pills, the tool's name and its chevron.
+   - Nothing fades on first paint, and nothing fades in the phone drawer. Under reduced motion it's `animation: none`.
+   - The toggle keeps its name, `aria-expanded`, focus and cookie.
+   - The allowlist entry is removed, and `shell/staff-shell.tsx` leaves the staff `KNOWN_LITERALS`.
+   - There's no transform on the sidebar. Staff motion is fade only (motion.md: "Staff: … no slide"), and a transform can't reproduce a width change without moving the page.
+3. **`901538df` fix(marketing-ui): the mega-menu opens with opacity and transform only (TCM-22).**
+   - `.header-megamenu` no longer has `display: grid` / `grid-template-rows: 0fr → 1fr` (320ms). It also loses the `> div { min-height: 0 }` helper.
+   - The shelf has its content's height from the first frame. It opens and closes with its existing opacity fade and 4px `translateY`. When closed it is absolute, inert, `aria-hidden` and `pointer-events: none`, so its height moves nothing.
+   - Reduced motion is unchanged.
+   - The compositor check didn't know grid track sizes, which is why the shelf was never on the allowlist. `grid-template-rows` / `grid-template-columns` are now in `BANNED_PROPERTIES`, with a rule test. Nothing else in the repo uses them, so this tightens the check and widens nothing.
+4. **`97a37652` docs(design): motion doc and screenshots for the rest of TCM-22.**
+   - `docs/design/motion.md`:
+     - "Compositor only" now lists grid tracks.
+     - The progress-bar line now names all eleven bars.
+     - There are new lines for the staff sidebar and the mega-menu.
+   - Screenshots are in `docs/design/ux-audit-2026-11-18/screenshots/pr1644/`, with a README.
+
+`scripts/compositor-allowlist.json` goes from 22 to 16 entries. The 6 TCM-22 entries are gone and nothing was added. Every `transition:width` entry is gone; the 16 left are `box-shadow`, `max-width` and `keyframes:box-shadow` from other audit rows.
+
+### Tests added or updated
+
+- `packages/staff-ui`:
+  - `progress-bar.test.tsx` has a new test: an unlabelled bar is hidden, has no value, transforms and doesn't use width.
+  - `staff-shell.test.tsx` has a new test:
+    - It collapses with Enter and expands with Space, and focus stays on the toggle.
+    - `aria-expanded` and the cookie are correct.
+    - The class switches between `w-60` and `w-14` with no transition class.
+    - There's no motion marker before a toggle, and the right names are marked after it.
+  - `motion-staff.test.ts`: a new test reads `theme.css` for the fade rule and its reduced-motion `none`, and checks that `staff-shell.tsx` has no width transition.
+- `packages/marketing-ui`:
+  - `marketing-header-mega-nav.test.tsx` has a new test:
+    - It opens and closes from the keyboard, checking `data-open`, `aria-hidden` and `inert`.
+    - In the stylesheet, `.header-megamenu` transitions only `transform` and `opacity`, there's no `grid-template-rows` anywhere, and the reduced-motion rule is `transition: none; transform: none`.
+  - `marketing-horizontal-rail.test.tsx`: a new test checks the kit bar, hidden, the transform at 8% and no width.
+- New tests for the app bars, each checking the same classes as before, the transform not the width, `motion-reduce:transition-none`, and that the bar is hidden while the value is in words:
+  - `apps/web` `marketing-load-more.test.tsx`: 4 tests
+  - `apps/web` `enquiry-upload-field.test.tsx`: 4 tests, including that the 6% start is kept
+  - `apps/shop-admin` `artwork-media-field.client.test.tsx`: 2 tests, driving a real file pick with the upload stubbed at 42%
+  - `apps/art` `application-work-step.client.test.tsx`: 4 tests
+- `scripts/compositor-rule.test.mjs` has a new test that grid track transitions are flagged. Against the old `marketing-header.css`, the rule reports `transition:grid-template-rows` at line 95.
+
+### Gates (on `97a37652`)
+
+| Check | Result |
+|---|---|
+| `@auction/ui` vitest (`--maxWorkers=2`) | 91 files, 838 tests pass |
+| `@auction/staff-ui` vitest | 97 files, 832 tests pass |
+| `@auction/marketing-ui` vitest | 111 files, 709 tests pass |
+| LAX Admin (`apps/shop-admin`) vitest | 184 files, 2011 tests pass |
+| lax.art (`apps/art`) vitest | 115 files, 873 tests pass |
+| Bid web (`apps/web`) vitest, full suite | 1583 files, 10573 tests pass, 10 skipped |
+| Shop (`apps/shop`) and Account (`apps/account`) vitest, which use marketing-ui | 130 files, 805 tests pass; 122 files, 1081 tests pass |
+| `tsc --noEmit`: ui, staff-ui, marketing-ui, shop-admin, art, web, shop, account | pass, all 8 |
+| `turbo build` for web, art, shop-admin, shop and account, with all dependencies | 42 of 42 tasks succeed |
+| `biome check .` | no errors (3 warnings, the same ones as before) |
+| `lint:compositor` | pass, 18 of 18 rule tests (1 new) |
+| `lint:ui-guardrails`, `lint:web-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:staff-legacy-shell`, `lint:bid-public-kit`, `lint:web-barrel-imports`, `lint:datetime`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:z-schema-transform`, `lint:test-mocks`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:seller-commission`, `lint:lib-admin-boundaries`, `lint:web-hop-links`, `lint:admin-capability-drift`, `lint:e2e-portfolio`, `lint:e2e-tags`, `lint:route-js-budget`, `ci:shop-architecture` | all pass |
+| `check-route-js-budget.mjs --allow-no-sentry` (local build, no Sentry DSN) | no failures. One warning for `/account/selling/application`, which isn't enforced and isn't a route this PR touches. Every Bid ratchet route is under its ratchet. Baselines were not changed. |
+
+### Screenshots (`docs/design/ux-audit-2026-11-18/screenshots/pr1644/`)
+
+These are harness renders, not live routes: the apps need back ends that aren't available here.
+- The real components are bundled with esbuild, with only `next/link` and the upload network stubbed.
+- Each app's real Tailwind 4 stylesheet is compiled from its `globals.css` or `base.css`.
+- "before" swaps in the files from `20b1b7ee`, stylesheets included.
+- Captured in Chromium at DPR 1, light and dark, at 375px. The shelf and shell are also at 1440px.
+
+| Shot | Before vs after at rest |
+|---|---|
+| Mega-menu open (1440), staff shell expanded (1440, 375) and collapsed (1440) | pixel-identical, light and dark |
+| LAX Admin uploads at 42%, 2% and 100% (375) | 28 px differ, all antialiasing at fill ends |
+| lax.art uploads at 37%, 2% and checking (375) | about 410 px differ, almost all the four spinning upload icons at another angle, plus two 1px fill ends |
+| Bid enquiry uploads, load-more 12/40 and 1/100, rail (375) | 50 px differ. One is visible: at 1/100 the load-more fill is a 5px square instead of a 2.3px sliver, from the kit's started-bar minimum (`max(p%, track height)`, accepted in "Fixes after review" note 1). Everything else is 1px fill ends. |
+
+No page scrolls sideways at 375.
+
+Frame-by-frame samples are in `motion-samples.json`:
+- **Sidebar Expand.** Before, the width animates 56 → 240px over about 190ms. After, it's 240px on frame one and "Orders" fades from opacity 0 to 1 in about 135ms. Under reduced motion it's instant both before and after.
+- **Mega-menu open.** Before, the height animates 49 → 175px. After, it's 177px from frame one and only opacity and transform move.
+- **Progress fills.** Before, `width` at 150ms or 300ms. After, `transform` at 200ms, and `none` under reduced motion.
+
+### Not done, and why
+
+- **Low-percent bars.** At 1–2% on a square bar, such as Bid's load-more on a big sale or lax.art's uploads, the kit's minimum draws a square as tall as the bar where `width` drew a thinner sliver. I kept the kit's single rule rather than add a per-caller opt-out. Say if square bars should drop the minimum.
+- **Timings.** They now follow the tokens: enquiry 150 → 200ms, load-more 300 → 200ms, rail 150 → 200ms, LAX Admin uploads 150 → 150ms (staff). Only the movement shows it.
+- **Staff collapse.** Collapsing is now instant. Only the names that appear on expand fade. Staff motion is fade only, so there's no slide.
+- **Live routes, Safari and the route JS check.** The apps' back ends aren't available here, and neither is Safari. Check the upload bars and the shelf on test, in Safari too. The route JS check was measured without a Sentry DSN, so CI's **Route JS: base vs head** table is the authority.
+- **Plan and audit docs.** I didn't change the plan or audit rows. TCM-22 is ready to close once this merges.
