@@ -177,7 +177,7 @@ first, as a code-only PR, and then each app adopts it in its own PR.
   half of IDS-31.
 - **Fix:** Add one kit `RouteErrorState`:
   - The nav label as the title.
-  - "Try again" as the primary action, then "Back to overview".
+  - "Back to overview", then "Try again" as the primary action, last (STF-10; the kit puts the primary action last).
   - A report hook.
 
   Both apps' `error.tsx` files use it. LAX gets `app/error.tsx` and an inline-styled `app/global-error.tsx`. LAX

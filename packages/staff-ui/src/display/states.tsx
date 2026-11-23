@@ -130,7 +130,11 @@ export function AccessDeniedState({
 
 const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
 
-/** A resource opens the sentence, so it takes a capital even when passed in lower case. */
+/**
+ * A resource opens the sentence, so it takes a capital even when passed in lower case. Only the
+ * first character changes: enough for nav labels, but a name that starts in lower case on purpose
+ * ("eBay listings") would read "EBay listings", so pass such a name already as it should read.
+ */
 function sentenceStart(text: string): string {
   return text.charAt(0).toLocaleUpperCase("en-GB") + text.slice(1);
 }

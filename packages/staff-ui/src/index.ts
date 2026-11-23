@@ -137,7 +137,7 @@ export {
   ViewOnlyBadge,
 } from "./display/states.js";
 export { loadFailedTitle } from "./display/load-failed.js";
-export { ROUTE_ERROR_COPY, RouteErrorState } from "./display/route-error-state.js";
+export { RouteErrorState } from "./display/route-error-state.js";
 export type { RouteErrorStateProps } from "./display/route-error-state.js";
 export { METRIC_STRIP_MAX, MetricStrip } from "./display/metric-strip.js";
 export {

@@ -61,6 +61,35 @@ describe("RouteErrorState", () => {
     expect(report).toHaveBeenCalledWith(failure);
   });
 
+  it("reports once when the caller passes a new inline function on every render", () => {
+    const sent: unknown[] = [];
+    const view = (error: Error) => (
+      <RouteErrorState
+        error={error}
+        reset={vi.fn()}
+        report={(reported) => sent.push(reported)}
+        backHref="/admin"
+      />
+    );
+    const { rerender } = render(view(failure));
+    rerender(view(failure));
+    rerender(view(failure));
+    expect(sent).toEqual([failure]);
+    // A new error is reported, once, through the latest callback.
+    const next = new Error("again");
+    rerender(view(next));
+    rerender(view(next));
+    expect(sent).toEqual([failure, next]);
+  });
+
+  it("wraps a long development message instead of widening the page", () => {
+    const token = "x".repeat(300);
+    render(
+      <RouteErrorState error={failure} reset={vi.fn()} backHref="/admin" description={token} />,
+    );
+    expect(screen.getByText(token)).toHaveClass("[overflow-wrap:anywhere]");
+  });
+
   it("can sit under a page heading and take another sentence", () => {
     render(
       <RouteErrorState
