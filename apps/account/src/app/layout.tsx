@@ -1,5 +1,6 @@
 import { laxFaviconMetadataIcons } from "@auction/branding";
 import { BOTTOM_BAR_TOAST_MOBILE_OFFSET } from "@auction/marketing-ui/bottom-bar/bottom-toast-offset";
+import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { Toaster } from "@auction/ui/lax";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
+        <MarketingOfflineBanner probePath="/health/live" />
         {children}
         <Toaster density="client" mobileOffset={BOTTOM_BAR_TOAST_MOBILE_OFFSET} />
       </body>

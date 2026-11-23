@@ -61,6 +61,18 @@
       "types": "./dist/catalog-view/use-catalog-view.d.ts",
       "default": "./dist/catalog-view/use-catalog-view.js"
     },
+    "./connectivity/marketing-connectivity-banner": {
+      "types": "./dist/connectivity/marketing-connectivity-banner.d.ts",
+      "default": "./dist/connectivity/marketing-connectivity-banner.js"
+    },
+    "./connectivity/marketing-offline-banner": {
+      "types": "./dist/connectivity/marketing-offline-banner.d.ts",
+      "default": "./dist/connectivity/marketing-offline-banner.js"
+    },
+    "./connectivity/use-browser-online": {
+      "types": "./dist/connectivity/use-browser-online.d.ts",
+      "default": "./dist/connectivity/use-browser-online.js"
+    },
     "./cover/cover-clock": {
       "types": "./dist/cover/cover-clock.d.ts",
       "default": "./dist/cover/cover-clock.js"
@@ -380,6 +392,7 @@
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

@@ -16,6 +16,7 @@ import { artSiteJsonLd } from "@/lib/seo/art-structured-data";
 import { artGuestViewerState } from "@/lib/viewer/art-viewer-destinations.server";
 import { laxFaviconMetadataIcons } from "@auction/branding";
 import { EssentialCookiesDialog, MarketingBottomBarSpace } from "@auction/marketing-ui";
+import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { CatalogueImageProvider } from "@auction/shop-portal/react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <a href="#main-content" className="art-skip-link">
                 Skip to content
               </a>
+              <MarketingOfflineBanner probePath="/health/live" />
               <ArtViewerHeader
                 productLinks={chrome.productLinks}
                 familyLinks={chrome.familyLinks}

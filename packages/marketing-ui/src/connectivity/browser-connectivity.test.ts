@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type NetworkHint, createVerifiedConnectivityPort } from "./browser-connectivity";
-import { createHealthProbe } from "./browser-connectivity.client";
+import { createHealthProbe } from "./browser-connectivity.client.js";
+import { type NetworkHint, createVerifiedConnectivityPort } from "./browser-connectivity.js";
 
 function fakeHint(initiallyOnline: boolean) {
   let listener: ((online: boolean) => void) | null = null;
@@ -99,11 +99,11 @@ describe("createVerifiedConnectivityPort", () => {
 });
 
 describe("createHealthProbe", () => {
-  it("asks our health route without caching", async () => {
+  it("asks the product health route without caching", async () => {
     const fetchImpl = vi.fn(async () => new Response("{}"));
-    await expect(createHealthProbe(fetchImpl)()).resolves.toBe(true);
+    await expect(createHealthProbe(fetchImpl, "/health/live")()).resolves.toBe(true);
     expect(fetchImpl).toHaveBeenCalledWith(
-      "/api/health",
+      "/health/live",
       expect.objectContaining({ cache: "no-store", method: "GET" }),
     );
   });
@@ -112,6 +112,6 @@ describe("createHealthProbe", () => {
     const fetchImpl = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    await expect(createHealthProbe(fetchImpl)()).resolves.toBe(false);
+    await expect(createHealthProbe(fetchImpl, "/health/live")()).resolves.toBe(false);
   });
 });

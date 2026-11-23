@@ -766,3 +766,13 @@ export {
   SIGNED_IN_TOAST_MS,
   signedInFirstName,
 } from "./marketing-signed-in-toast.js";
+export {
+  MarketingConnectivityBanner,
+  type MarketingConnectivityBannerProps,
+} from "./connectivity/marketing-connectivity-banner.js";
+export {
+  MARKETING_OFFLINE_BANNER_MESSAGE,
+  MarketingOfflineBanner,
+  type MarketingOfflineBannerProps,
+} from "./connectivity/marketing-offline-banner.js";
+export { useBrowserOnline } from "./connectivity/use-browser-online.js";
