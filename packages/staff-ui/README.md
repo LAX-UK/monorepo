@@ -199,7 +199,13 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   `useStaffStepUp` (the `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.
 - **Formatting**: `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime` (with a BST or GMT
   label where the moment matters), `formatStaffRelative`, `formatStaffMoney` (minus sign, ISO code
-  for other currencies), all in London time.
+  for other currencies), all in London time. `formatStaffMoneyRange` writes a range the same way
+  ("£2,000.00 – £3,000.00", the ISO code once after the range). `formatStaffRoles` joins a
+  person's roles ("Cataloguer and Fulfilment") and falls back to their platform role.
+- **Shared status tones**: `STAFF_STATUS_TONES` and `staffStatusTone(family, status)` give
+  payment, refund and publishing states one tone in both tools (CRF-7). Draft, refunded and
+  cancelled are neutral; red is for failures. Each app's status map keeps its own labels and
+  reads its tones from here.
 - **Forms**: `Field` (label, hint, inline error, wired by context), `TextInput`, `TextArea`,
   `MoneyInput` (pounds on screen, pence in data), `DateInput` and `DateTimeInput` (typed dates,
   an optional calendar, a 24-hour clock and a fixed London zone label), `useUnsavedChanges`,

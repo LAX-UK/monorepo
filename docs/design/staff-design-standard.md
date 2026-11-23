@@ -199,7 +199,8 @@ previous or next record in that list.**
 - **Why:** staff who move between Bid and LAX Admin build muscle memory.
 - **Check:** a user with one tool sees no switcher choices. Their role label shows in the account
   menu.
-- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`).
+- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`). `formatStaffRoles` builds
+  the role label and falls back to the platform role.
 - **Sources:** [vercel-geist]
 
 ---
@@ -493,7 +494,8 @@ for previous and next.**
   Amounts sit in `numeric` columns (right-aligned, tabular figures), via `StaffMoney` or
   `formatStaffMoney`.
 - **Kit:** `MET`. `StaffDate`, `StaffMoney`, `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime(value, { zoneLabel })` (adds
-  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies) and `RelativeTime`
+  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies), `formatStaffMoneyRange`
+  (both ends as `formatStaffMoney` writes them, the ISO code once) and `RelativeTime`
   (exact time in a tooltip and in `<time datetime>`), all in London time. Numeric columns use
   `tabular-nums` and right alignment.
 - **Sources:** [primer-dt] [govuk-dates]
@@ -1152,6 +1154,9 @@ invalid (for fields).**
     `apps/web/src/lib/admin/staff-kit-status.ts`, over the shared status registry: payment,
     fulfilment, payout, dispute, AML, source of funds, legal entity and the rest); pages never
     choose a tone themselves.
+  - Payment, refund and publishing states mean the same thing in both tools, so their tones come
+    from one kit map (`STAFF_STATUS_TONES`, `staffStatusTone(family, status)`): draft, refunded
+    and cancelled are neutral, and red is for failures.
   - Tone meanings:
 
     | Tone | Meaning |
