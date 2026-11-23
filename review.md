@@ -65,3 +65,37 @@ To ship, do one of these:
 Screenshots (`review-shots/`): a harness renders the old and new markup of each changed loader, live dot and bar with each app's real compiled CSS (Bid, Account, Shop, lax.art, and shop-admin for the staff kit). It runs at 375px and DPR 2, in light and dark, with reduced motion off and on. It also samples the computed animation and transition of every element about 900ms in.
 
 Two limits on that evidence. These are harness renders, not live routes: the apps need back ends that aren't available here. And `animate-ping` is no longer in the merged CSS, so the "before" mega-nav dot draws without its ring.
+
+## Fixes after review
+
+Head after fixes: `20b1b7ee` on `feat/ui-progress-bar` (one normal commit on top of `95e61886`, no force push). Notes 1–4 are fixed. The blocking scope question (adopt in the five app bars, sidebar and mega-menu, or split the plan row) is not addressed here; it still needs (a) or (b).
+
+1. **Note 1, the low-percentage sliver.** Under the track's height, the translated fill was clipped on both sides into a lens, where `width` drew a small pill. Now a bar that has started shows at least as much fill as the track is tall. The fill's transform is `translateX(calc(max(p%, var(--lax-progress-min, 0px)) - 100%))`. The track is a size container (`[container-type:size]`), and the fill sets `--lax-progress-min: 100cqh` only under `@supports (width: 1cqh)`. Browsers without container units keep the plain translate. At 0% the fill is `translateX(-100%)`, so an empty bar stays empty. At or above the track's height, nothing changes.
+   - Measured in Chromium with shop-admin's compiled CSS. These are visible fill widths on a 104px, 6px-tall staff track:
+
+     | Percent | 0 | 1 | 2 | 3 | 6 | 12 | 37 | 100 |
+     |---|---|---|---|---|---|---|---|---|
+     | Visible fill (px) | 0 | 6 | 6 | 6 | 6.24 | 12.48 | 38.48 | 104 |
+
+     From 1% to 3%, the after column draws a round 6px dot. The before column draws a 1–3px sliver, thinner than the bar is tall.
+2. **Note 2, Safari clipping.** The track now sets `isolation: isolate` (Tailwind's `isolate`). Computed `isolation: isolate` is confirmed in Chromium. I couldn't test Safari here, so check the upload bars in Safari on test.
+3. **Note 3, `index.ts` order.** The order is now `Meter`, `MeterProps`, `ProgressBar`, `ProgressBarProps`.
+4. **Note 4, docs.** `docs/design/motion.md` has a new "Progress bars (TCM-22)" line in "What moves". It names the kit `ProgressBar`, its users, the transform, the tokens, the minimum fill and reduced motion.
+- **Reduced motion is still honoured.** Under `reduce`, `transition-property` is `none`. Under `no-preference` it's `transform, translate, scale, rotate` over 0.15s, the staff enter token. `width` is never transitioned.
+- **No new visual design.** Colours, height and radius are unchanged, and so is every bar at or above its own height. At 375px there's no horizontal overflow.
+- **Tests.**
+  - `progress-bar.test.tsx` has a new test: a started bar uses the minimum, an empty one doesn't, and the track is an isolated size container. The transform assertions now expect the `max()` form.
+  - The staff `progress-bar.test.tsx` was updated the same way.
+- **Screenshots** (`review-shots/`): `fix-progress-light-375.png` and `fix-progress-dark-375.png`. Both are 375px at DPR 2, and show the staff `ProgressBar` before (width) and after at 0–100%, plus the full-width kit bar.
+
+### Gates after the fixes
+
+| Check | Result |
+|---|---|
+| `@auction/ui` vitest (`--maxWorkers=2`) | 91 files, 838 tests pass |
+| `@auction/staff-ui` vitest | 97 files, 829 tests pass |
+| Bid web `data-request-view.test.tsx` (reads `data-tone`) | 31 tests pass |
+| `tsc --noEmit`: ui, staff-ui, shop-admin | pass |
+| `turbo build`: ui, staff-ui, and every dependency of shop-admin and web | pass |
+| `biome check` on ui `src/lax` and staff-ui `src` | no errors (3 warnings, already present) |
+| `lint:compositor`, `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:bid-public-kit`, `lint:web-guardrails`, `lint:staff-legacy-shell` | pass |
