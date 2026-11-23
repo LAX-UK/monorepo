@@ -3,8 +3,10 @@ import {
   formatStaffDate,
   formatStaffDateTime,
   formatStaffMoney,
+  formatStaffMoneyRange,
   formatStaffNumber,
   formatStaffRelative,
+  formatStaffRoles,
   formatStaffTime,
   londonZoneLabel,
   staffShortDateFormat,
@@ -98,5 +100,57 @@ describe("formatStaffNumber", () => {
       );
     }
     expect(formatStaffNumber(1250)).toBe("1,250");
+  });
+});
+
+describe("formatStaffMoneyRange", () => {
+  it("writes both ends as formatStaffMoney does, with a spaced en dash", () => {
+    expect(formatStaffMoneyRange(200000, 300000)).toBe("£2,000.00 – £3,000.00");
+  });
+
+  it("shows pence the same way as a single amount, so a range never drops them", () => {
+    expect(formatStaffMoneyRange(50, 125050)).toBe("£0.50 – £1,250.50");
+    expect(formatStaffMoneyRange(200000, 300000)).toContain(formatStaffMoney(200000));
+  });
+
+  it("gives another currency's ISO code once, after the range", () => {
+    expect(formatStaffMoneyRange(100000, 200000, "eur")).toBe("€1,000.00 – €2,000.00 EUR");
+  });
+
+  it("shows one amount when both ends are equal", () => {
+    expect(formatStaffMoneyRange(150000, 150000)).toBe("£1,500.00");
+    expect(formatStaffMoneyRange(150000, 150000, "USD")).toBe("US$1,500.00 USD");
+  });
+
+  it("puts ends given high first in order", () => {
+    expect(formatStaffMoneyRange(300000, 200000)).toBe("£2,000.00 – £3,000.00");
+  });
+
+  it("keeps the true minus on a negative end", () => {
+    expect(formatStaffMoneyRange(-2000, 1000)).toBe("−£20.00 – £10.00");
+  });
+});
+
+describe("formatStaffRoles", () => {
+  it("joins roles as a sentence would, in the order given", () => {
+    expect(formatStaffRoles(["Cataloguer", "Fulfilment"], "Admin")).toBe(
+      "Cataloguer and Fulfilment",
+    );
+    expect(formatStaffRoles(["Finance", "Sales", "Support"], "Admin")).toBe(
+      "Finance, Sales and Support",
+    );
+  });
+
+  it("shows one role on its own", () => {
+    expect(formatStaffRoles(["Catalogue editor"], "Staff")).toBe("Catalogue editor");
+  });
+
+  it("drops repeats and blanks", () => {
+    expect(formatStaffRoles(["Editor", " Editor ", ""], "Staff")).toBe("Editor");
+  });
+
+  it("falls back to the platform role, never 'No staff role'", () => {
+    expect(formatStaffRoles([], "Admin")).toBe("Admin");
+    expect(formatStaffRoles(["  "], "Admin")).toBe("Admin");
   });
 });
