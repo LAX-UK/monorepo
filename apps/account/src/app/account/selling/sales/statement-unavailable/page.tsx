@@ -31,6 +31,7 @@ export default async function SalesStatementUnavailablePage({
       />
       <SellingLoadError
         title="We couldn't prepare your sales statement"
+        description="Nothing has changed. Try again in a moment."
         retryHref={salesStatementCsvHref(period)}
       />
     </AccountShell>

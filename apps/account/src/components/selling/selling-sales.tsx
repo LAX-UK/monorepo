@@ -186,9 +186,10 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
         <PeriodSelector current={page.period} />
         {page.rows.length > 0 ? (
           <Button asChild variant="outline" className="self-start sm:self-auto">
-            <a href={csvHref} download>
-              Download CSV
-            </a>
+            {/* No `download` attribute: a failed export redirects to a page, which a download
+                link would save as a file instead of showing. The route's Content-Disposition
+                still saves a good CSV under its own name. */}
+            <a href={csvHref}>Download CSV</a>
           </Button>
         ) : null}
       </div>
