@@ -72,8 +72,8 @@ describe("buildShopFooterVm", () => {
     expect(vm.columns[3]?.links).toEqual([
       { label: "Legal and policies", href: "https://art.example/legal" },
       { label: "Terms", href: "/terms" },
-      { label: "Privacy", href: "/privacy" },
-      { label: "Cookies", href: "/cookies" },
+      { label: "Privacy notice", href: "/privacy" },
+      { label: "Cookie notice", href: "/cookies" },
       { label: "Cookie settings", href: "#cookie-settings" },
     ]);
     const hrefs = vm.columns.flatMap((column) => column.links.map((link) => link.href));

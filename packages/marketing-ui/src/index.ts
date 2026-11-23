@@ -705,6 +705,14 @@ export {
   LegalSection,
   type LegalSectionProps,
 } from "./legal/legal-document.js";
+export { formatLegalDate } from "./legal/legal-date.js";
+export {
+  LEGAL_DOCUMENT_NAMES,
+  type LegalDocumentKind,
+  type LegalDocumentNames,
+  legalDocumentNameInSentence,
+  legalDocumentNamesFor,
+} from "./legal/legal-document-names.js";
 export { LegalEntityDetails, type LegalEntityDetailsProps } from "./legal/legal-entity-details.js";
 export { LegalHub, type LegalHubLink, type LegalHubProps } from "./legal/legal-hub.js";
 export { LegalToc, type LegalTocItem, type LegalTocProps } from "./legal/legal-toc.js";

@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const PRIVACY_POLICY: LegalPolicyDocument<"privacy"> = {
   slug: "privacy",
-  title: "Privacy Notice",
+  title: "Privacy notice",
   summary:
     "What personal data we hold, why we hold it, how long we keep it and the rights you can exercise.",
   sections: [

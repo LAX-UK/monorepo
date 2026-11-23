@@ -112,8 +112,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <MarketingBottomBarSpace />
             <EssentialCookiesDialog
               productName="LAX Shop"
-              cookiePolicyHref={
-                linkablePolicies.includes("cookies") ? SHOP_POLICY_PATHS.cookies : undefined
+              cookieDocument={
+                linkablePolicies.includes("cookies")
+                  ? { href: SHOP_POLICY_PATHS.cookies, product: "shop" }
+                  : undefined
               }
               Link={Link}
             />

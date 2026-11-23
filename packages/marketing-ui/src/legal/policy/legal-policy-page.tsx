@@ -1,8 +1,8 @@
 import { type LaxOperatedProduct, legalEntityFor, legalOperatorSentence } from "@auction/branding";
-import { formatLegalDocumentDate } from "@auction/identity-contracts/legal-documents";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { TextWithEmails } from "../../email-text.js";
+import { formatLegalDate } from "../legal-date.js";
 import { LegalDocument, LegalNotice, LegalPlaceholder, LegalSection } from "../legal-document.js";
 import { LegalEntityDetails } from "../legal-entity-details.js";
 import { LegalHub, type LegalHubLink } from "../legal-hub.js";
@@ -18,9 +18,9 @@ import {
 /** Long pages get "On this page"; short ones are read top to bottom. */
 const TOC_MIN_SECTIONS = 4;
 
-/** "17 June 2026": the shared policy-date style, so a policy page never abbreviates a month. */
+/** "12 Aug 2026": a policy's date as its page shows it, for lists that name the same date. */
 export function formatLegalPolicyDate(isoDate: string): string {
-  return formatLegalDocumentDate(isoDate);
+  return formatLegalDate(isoDate);
 }
 
 function PolicyText({ text }: { text: LegalPolicyText }) {
@@ -172,11 +172,7 @@ export function LegalPolicyPage({
     <LegalHub label={hubLabel} links={hubLinks}>
       <LegalDocument
         title={document.title}
-        lastUpdated={{
-          label: formatLegalPolicyDate(release.lastUpdated),
-          iso: release.lastUpdated,
-          ...(release.dateLabel ? { prefix: release.dateLabel } : {}),
-        }}
+        lastUpdated={release.lastUpdated}
         version={release.version}
         notice={
           draft ? (

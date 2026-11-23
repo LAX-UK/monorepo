@@ -96,8 +96,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ) : (
                 <EssentialCookiesDialog
                   productName="lax.art"
-                  cookiePolicyHref={
-                    chrome.linkablePolicies.includes("cookies") ? "/legal/cookies" : undefined
+                  cookieDocument={
+                    chrome.linkablePolicies.includes("cookies")
+                      ? { href: "/legal/cookies", product: "art" }
+                      : undefined
                   }
                   Link={Link}
                 />

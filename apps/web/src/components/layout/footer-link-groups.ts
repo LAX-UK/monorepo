@@ -57,7 +57,7 @@ export function buildBidFooterColumns(
       links: crossProductLinks.map((link) => ({ href: link.href, label: link.label })),
     });
   }
-  const legal = buildFooterLegalColumn({
+  const legal = buildFooterLegalColumn("bid", {
     index: "/legal",
     terms: "/terms",
     privacy: "/privacy",

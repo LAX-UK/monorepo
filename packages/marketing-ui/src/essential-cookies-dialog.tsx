@@ -1,14 +1,22 @@
 "use client";
 
+import type { LaxOperatedProduct } from "@auction/branding";
 import { Button, Dialog, TextLink } from "@auction/ui/lax";
 import { type ElementType, useEffect, useState } from "react";
 import { COOKIE_SETTINGS_HASH } from "./footer-legal-column.js";
+import {
+  legalDocumentNameInSentence,
+  legalDocumentNamesFor,
+} from "./legal/legal-document-names.js";
 
 export type EssentialCookiesDialogProps = {
   /** How the product names itself, for example "LAX Shop". */
   productName: string;
-  /** The cookie policy, when this product publishes it. */
-  cookiePolicyHref?: string | undefined;
+  /**
+   * The cookie document, when this product publishes it: where it is, and the product whose
+   * company publishes it, which names it ("cookie notice" or "cookie policy").
+   */
+  cookieDocument?: { href: string; product: LaxOperatedProduct } | undefined;
   /** The product's link component; a plain anchor when left out. */
   Link?: ElementType;
 };
@@ -20,7 +28,7 @@ export type EssentialCookiesDialogProps = {
  */
 export function EssentialCookiesDialog({
   productName,
-  cookiePolicyHref,
+  cookieDocument,
   Link,
 }: EssentialCookiesDialogProps) {
   const [open, setOpen] = useState(false);
@@ -51,11 +59,12 @@ export function EssentialCookiesDialog({
       <p className="text-lax-ui text-lax-muted">
         These cookies keep you signed in and remember your choices, such as your theme. We don’t use
         analytics or advertising cookies here.
-        {cookiePolicyHref ? (
+        {cookieDocument ? (
           <>
             {" "}
-            <TextLink href={cookiePolicyHref} {...(Link ? { Link } : {})}>
-              Read the cookie policy
+            <TextLink href={cookieDocument.href} {...(Link ? { Link } : {})}>
+              Read the{" "}
+              {legalDocumentNameInSentence(legalDocumentNamesFor(cookieDocument.product).cookies)}
             </TextLink>
           </>
         ) : null}

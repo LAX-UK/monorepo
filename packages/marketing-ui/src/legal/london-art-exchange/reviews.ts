@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const REVIEWS_POLICY: LegalPolicyDocument<"reviews"> = {
   slug: "reviews",
-  title: "Consumer Reviews Policy",
+  title: "Consumer reviews policy",
   summary: "How customer reviews are collected, verified and published.",
   sections: [
     {

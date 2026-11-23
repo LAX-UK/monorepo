@@ -50,6 +50,41 @@ describe("London Art Exchange Ltd policies", () => {
     }
   });
 
+  it("write every title and heading in sentence case, keeping acronyms and defined terms", () => {
+    // Capitalised in the body because the terms define them (clause 2.4) or name themselves so.
+    const definedTerms = /\b(Terms|Consumers?|Business Customers?)\b/g;
+    const acronyms = /\b(AML|ADR)\b/g;
+    for (const policy of Object.values(LAX_ART_POLICIES)) {
+      const headings = [
+        policy.document.title,
+        ...policy.document.sections.map((section) => section.heading),
+      ];
+      for (const heading of headings) {
+        const rest = heading
+          .replace(definedTerms, "")
+          .replace(acronyms, "")
+          .replace(/^(\d+\. )?\S/, "");
+        expect(rest, `${policy.slug}: ${heading}`).not.toMatch(/\b[A-Z]/);
+      }
+    }
+    expect(LAX_ART_POLICIES.terms.document.title).toBe("Website and gallery sale terms");
+    expect(LAX_ART_POLICIES.privacy.document.title).toBe("Privacy notice");
+  });
+
+  it("keep the defined terms capitalised where the body uses them", () => {
+    const headings = LAX_ART_POLICIES.terms.document.sections.map((section) => section.heading);
+    expect(headings).toContain("20. Liability to Consumers");
+    expect(headings).toContain("21. Business Customers");
+    const terms = legalPolicyTexts(LAX_ART_POLICIES.terms.document).join("\n");
+    expect(terms).toContain("you are a Consumer. If not, you are a Business Customer.");
+  });
+
+  it("name terms, privacy and cookies as every link to them does", () => {
+    expect(LAX_ART_POLICIES.terms.label).toBe("Terms");
+    expect(LAX_ART_POLICIES.privacy.label).toBe("Privacy notice");
+    expect(LAX_ART_POLICIES.cookies.label).toBe("Cookie notice");
+  });
+
   it("name the company and its registration as published", () => {
     const terms = legalPolicyTexts(LAX_ART_POLICIES.terms.document).join("\n");
     expect(terms).toContain(

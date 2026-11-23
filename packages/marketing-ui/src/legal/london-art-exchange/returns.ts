@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const RETURNS_POLICY: LegalPolicyDocument<"returns"> = {
   slug: "returns",
-  title: "Returns and Cancellation Policy",
+  title: "Returns and cancellation policy",
   summary:
     "The 14-day distance cancellation right, safe-return requirements and the model cancellation form.",
   sections: [
