@@ -288,3 +288,89 @@ The Postgres integration test, run as `worker_app`, now proves the real advisory
 - Head after the fixes: `821ec03f`. It still merges cleanly into `origin/main` (`8b8c310a`).
 - Not done here: the sandbox steps, as before. The runbook in `docs/integrations/zoho.md` and `.env.example` are updated for the running-worker check, the journal, the lock and the new skip reason.
 
+
+## Final recheck
+Verdict: FIX FIRST
+
+Rechecked head `821ec03f` on 23 Nov 2026, against `origin/main` `1edf444b`. This recheck did not change the PR branch. I read the code for each finding, not only the notes above.
+
+The three blockers are fixed, with tests, and my own tests confirm it. One new adversarial test fails: a narrow gap left in the fix for finding 4. The rule for this recheck is that every adversarial test must pass, so the verdict is FIX FIRST. The fix is small, and nothing else stands in the way.
+
+### Findings, checked in the code
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 1 | Revert after a partial apply | OK. `restorationsOf` reads the journal, not the report lines, so a run whose later step failed still counts. The PR's test and my F4 (register link throws after the Zoho write, then retry, then revert) restore 40 / 0 / 28 / 12 and the ledger's 40, with `checkMismatches` 0. |
+| 2 | "Before" values durable before any Zoho write | OK. `journal()` awaits `journalPlanned`, which writes through the pool with no transaction around it, so it commits before `send()` runs. My Postgres test P3 reads the journal from a second connection at the moment of the Zoho call: the four rows are there, `planned`, with Zoho's values before the write. A failed settle is logged only, and the row stays `planned`. |
+| 2a | `planned` semantics | OK. The revert reads Zoho. If Zoho holds the "before" value, nothing is written (`already_restored`). If it holds the blank, the value is restored. If it holds a third value, the field is `zoho_edited_since_apply`: the dry run lists it and the apply overwrites it. That matches design 4.3 (Zoho edits are listed, then overwritten), and the re-mirror writes these numbered fields from LAX anyway. A `failed` row with a third value is left alone (`never_written`). |
+| 3 | Guard reads the running worker | OK. `cutoverGuard` reads only `zoho_catalogue_cutover_worker` rows seen in the last 5 minutes. The scripts never pass their own env to it. No fresh row means refused. Apply needs every fresh instance in `shadow`. Revert needs every fresh instance `live` and none with the catalogue `live`. The worker reports from the projector loop's heartbeat, once a minute. |
+| 7 | Lock | OK. `pg_try_advisory_lock(hashtext('zoho_catalogue_cutover'))` is a session lock on its own pool connection. It is unlocked in `finally`, and the connection is destroyed on error. The key string is used nowhere else in the repo. The other session keys are different strings or large bigints. |
+| 4 | Stale values on a second cycle | Mostly. The clean second cycle restores 41. **Gap:** see "What remains". |
+| 5 | `Frames_Offered` rule | OK. `listingFrameSkuCode` and `catalogueFrameSkuCode` in contracts are used by both `plan-order.ts` and `framesOfListing`. Blocked lines carry `detail.actions`. |
+| 6 | Reuse PR 2's reader | OK. `toMigrationZohoRun` spreads `toCataloguePrintRun`, and the fields are built from `CATALOGUE_PRINT_RUN_FIELDS`. |
+| 8 | `lax_only` run with an existing ledger | OK. On create, the ledger is planned against `line.ledger`. |
+| 9 | `matched` with writes | OK. `matchedWithLaxRefresh` is counted, and `verified` is false while it is above 0. |
+| 10 | Shadow skip reason | OK. `shadow_zoho_master` is used by the mirror, the badge and the contract test. |
+
+### My adversarial tests
+
+These are in `review-pr1646/final-recheck.adversarial.test.ts` (unit tests, using the PR's fakes) and `review-pr1646/final-recheck.adversarial.integration.test.ts` (Postgres, as `worker_app`). Copy them into `apps/worker/src/integrations/zoho/catalogue/migration/` to run them.
+
+| Test | Result |
+| --- | --- |
+| F1 Every Zoho write (update, create, ledger) comes after its journal rows, which are `planned` and hold the "before" values | pass |
+| F2 Crash just after `journalPlanned` (journal committed, Zoho never called, nothing more reaches the DB); then revert | pass: no write to the run, `to_restore` 0, Zoho unchanged |
+| F3 Zoho write lands, then the settle and the report line fail and the process dies; then revert | pass: 5 restored, exact values, check 0 |
+| F4 Partial apply (register throws after the Zoho write), retry, revert | pass |
+| F5 Staff edit after a `planned` row whose write never left | pass: listed as `zoho_edited_since_apply`, as designed |
+| F6 Staff edit after a refused write | pass: left alone, check ignores it |
+| F7 Second cycle, run and ledger at 41 | pass |
+| F8 Revert twice | pass: no writes, `already_restored` 5 |
+| **F9 A revert that ends `failed` (one re-mirror refused), then a new apply, then a revert** | **fail: restores 40 (the first cycle's value), not 41** |
+| F10 Lock held: apply and revert refused | pass: no Zoho writes, no journal rows, no register link |
+| F11 Guard: missing, stale (5 min + 1 ms), mixed shadow and live, `dry_run`, `off`; revert cases | pass |
+| F12 Worker modes: only fulfilment `live` with group `dry_run` reports `shadow`; the defaults report `off` | pass |
+| P1 Postgres: no report, stale shadow report, then shadow and live instances together | pass: refused, nothing written or journalled |
+| P2 Postgres: lock held by another connection | pass: refused, no writes, no journal rows. Freed when that session ends, and released after the apply |
+| P3 Postgres: journal committed and visible to another connection at send time; crash; revert | pass: revert writes nothing to the run |
+
+Result: 14 of 15 pass. F9 fails.
+
+### What remains (why FIX FIRST)
+
+- **Finding 4, one gap.** `journalOfCurrentCycle` ends a cycle only at a revert apply with status `finished`. A revert apply ends `failed` whenever any re-mirror or restore line has an error, even when every restore landed. If the operator then applies again and reverts, the new revert reads both cycles. It restores, and checks against, the first cycle's values (F9: 40, not 41). In production the re-mirror then writes LAX's counts over the main runs. So the likely result is a false `checkMismatches`, not lost data. It is still the stale-value problem finding 4 was about.
+- **Fix:** end the cycle at the last revert apply whose restore step completed without error, whatever happened to the re-mirror. For example, record `restoreErrors` in the summary and match on `finished`, or on `failed` with `restoreErrors = 0`. Alternatively, refuse a new apply while the latest revert apply is `failed`. Add F9 to the PR's suite. Either way, the runbook should say to run a failed revert again until it finishes.
+- Not a blocker: `persistence` `consignor-agreement.integration.test.ts` ("one of two replaces … win") failed once in the full run and passed 3 of 3 on its own. It is a race test this PR does not touch.
+
+### Migration, grants and probes (run here, local Postgres 16 on a scratch port)
+
+- **Numbering:** `origin/main` still ends at `0411_zoho_catalogue_sync` (idx 403, when `1813752000000`), with no 0412. The PR's `0412` is idx 404, when `1813838400000`, and is last. `git merge-tree` against `1edf444b`: clean.
+- **Fresh database:** `db:migrate`, the worker probe seed and `db:roles`: OK.
+- **Rollback round-trip on a second fresh database:** before, 4 tables and 1 journal row. `0412_rollback.sql` dropped all four and deleted the row, and left the `zoho_catalogue_sync*` tables. Re-migrate and `db:roles` restored 4 tables, with the same grants.
+- **psql probes on both databases:**
+  - `worker_app`: SELECT, INSERT and UPDATE succeed on all four tables. DELETE and TRUNCATE are denied.
+  - `shop_app` and `api_app`: SELECT, INSERT, UPDATE and DELETE are denied on all four.
+  - `worker_app` can read `shop_framing_option` (id, frame, status), `shop_framing_edition_offer` and `proofs_kept_*` by column. `select *` on `shop_framing_option` is denied.
+  - Check constraints refuse a ledger row with no ref and an unknown group mode.
+  - `worker_app` can take the cut-over advisory lock.
+- **`verify-migration-pairs.mjs`:** "Verified 21 executable migration pairs".
+
+### Commands run (all at `821ec03f`)
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile`; `turbo run build --filter=@auction/worker... --filter=@auction/shop-api...` | OK, 33 of 33 tasks |
+| `tsc --noEmit`: worker, artwork-register-contracts, persistence, types, db, shop-api | clean |
+| `biome check` on the 63 changed TS/JSON files | clean |
+| `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks` | pass |
+| worker `vitest --maxWorkers=2 src/integrations/zoho src/scripts src/container`, with Postgres as `worker_app` | 100 files, 1,361 pass. Includes `catalogue-migration.integration` (4), `worker-store-role-contract` (362, "not proven" 0 of 351) and `worker-role-contract` (154, 0 of 151) |
+| worker `src/projectors src/lib` | 252 pass |
+| artwork-register-contracts | 684 pass |
+| types | 340 pass |
+| persistence | 1,187 pass, 1 flaky (see above) |
+| shop-api `application/zoho-mirror` | 64 pass |
+| db: `migration-0412` and the `worker_app`, `shop_app` and `api_app` role contracts | 112 pass |
+
+### CI
+
+All 41 check runs on `821ec03f` have finished, and all are green. `build` passed at 21:32 and `browser-gates` at 21:36 UTC. `ci-result` passed, and `art-browser-gates` was skipped (path filter).
