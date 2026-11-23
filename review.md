@@ -95,7 +95,7 @@ Verdict: FIX FIRST
     - The real app needs the API and auth stack, so I rendered the real `SaleCoverTab`, with the real `CoverSlotPanel`, `HomeControls`, `FeaturedLotsEditor` and `CoverPreviews` and the PR's test fixtures, in a Vite page.
     - Styling: apps/web's `globals.css`, compiled with the app's own `@tailwindcss/postcss` (597 KB), inside a `data-staff-ui` / `data-staff-product="bid"` wrapper, with `.dark` / `.light` on `<html>`.
     - Stubbed: the server action, `next/navigation`, `next/image`, `FormDirtyGuard`, `notify` and `StaffSingleImage` (a labelled placeholder, on the editor-only path). Media keys resolve to one generated picture.
-    - States: editor, view-only, view-only empty slot, view-only long values, view-only empty values, view-only legacy slot, and editor empty. Each in light and dark at 1280 and 375: 28 shots in `(scratch, not committed)`.
+    - States: editor, view-only, view-only empty slot, view-only long values, view-only empty values, view-only legacy slot, and editor empty. Each in light and dark at 1280 and 375: 28 shots, kept in scratch and not committed.
     - Results:
       - No horizontal page scroll in any shot.
       - Read-only has no disabled control and no button except the slot tabs.
