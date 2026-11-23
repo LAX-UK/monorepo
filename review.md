@@ -79,3 +79,23 @@ No blockers and no bugs. The move is clean, and the banner behaves the same in a
 - `pnpm install --frozen-lockfile`: PASS.
 - PR CI: all 41 checks pass, including `browser-gates` (Bid), `art-browser-gates`, `account-browser-gates`, `static-checks`, `build`, `test` and every vitest shard.
 - Owner rules: one LAX identity, no accent or font change, the lax.art logo is not touched, and the design is kept. PASS.
+
+## Conflict resolution
+
+After today's merges, `main` (`15093299`) conflicted with the PR. I merged `origin/main` into `feat/marketing-ui-offline-banner`: no rebase, no force push. The new head is `f73bd202`. Every conflict was additive, so the resolution keeps both sides:
+
+- `apps/art/src/app/layout.tsx` and `apps/shop/src/app/layout.tsx`: this PR imports `MarketingOfflineBanner`; `main` (#1633) imports `MarketingThemeScript` and, in Shop, `LAX_THEME_COOKIE` / `parseLaxTheme` from the kit's theme module. Both imports stay. Both layouts still mount `<MarketingThemeScript />` in the head and `<MarketingOfflineBanner probePath="/health/live" />` in the body.
+- `packages/marketing-ui/src/index.ts`: this PR's connectivity exports and `main`'s theme exports both stay, each in its own `export {}` block.
+- `packages/marketing-ui/package.json` (merged automatically, but not valid): both sides added `"axe-core": "4.11.4"` to devDependencies, so the key appeared twice and biome reported `noDuplicateObjectKeys`. I kept one entry, in alphabetical order. Both sides' subpath exports (`./connectivity/*`, `./theme/*`) are present. `pnpm install --frozen-lockfile` passes against the merged lockfile.
+
+Checks after the merge:
+
+- tsc (`turbo typecheck` for marketing-ui, web, art, shop and account, 41 tasks): pass.
+- Tests, `--maxWorkers=2`:
+  - marketing-ui: 116 files, 736 tests, pass.
+  - Bid web (realtime, connection, pwa, session-free cache): 42 tests, pass.
+  - lax.art (layout and app): 129 tests, pass.
+  - Account (app): 50 tests, pass.
+  - Shop (app and theme): 23 tests, pass. On the first run, one unrelated test (`checkout-return-origin.test.ts`, Stripe return URLs) failed; it passed alone and on two full reruns.
+- Lints: `biome check .`, the `turbo lint` for the same five packages, `lint:client-boundary`, `lint:deps`, `lint:ui-guardrails` and `lint:web-guardrails`: pass.
+- Build (`turbo build` for the same five packages, 41 tasks): pass.
