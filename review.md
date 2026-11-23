@@ -83,3 +83,34 @@ Evidence from the job log:
 Cause: a short Ubuntu apt mirror outage on the GitHub runner. The PR did not cause it, `main` did not cause it, and it is not a flaky test, so no test fix applies. I merged `origin/main` into the branch (no rebase) to start CI again; the new head is `4ebd0683`. The merge had one conflict, in `apps/web/src/components/admin/seller-proceeds/lot-seller-proceeds-section.tsx`. `main` (#1639) keeps a refused "Mark as settled outside LAX" in the dialog; this PR sends `step_up_required` to the kit "Confirm it's you" dialog. The resolution keeps both: `stepUp.handle(result, "mark this sale as settled outside LAX")` runs first, and any other refusal goes into the dialog's notice. Server-side step-up enforcement is unchanged; this is only the client's display. A new test in `lot-seller-proceeds-section.test.tsx` checks that a `step_up_required` refusal opens Confirm it's you with no notice, toast or refresh. After the merge, `@auction/web` typecheck, biome, and the seller-proceeds, step-up, staff and exports tests (13 files, 54 tests, plus the new one) pass locally.
 
 Possible follow-up, not done here: the `--with-deps` apt step has no timeout of its own, so a hung mirror uses up the whole 30-minute job. A `timeout-minutes` on that step, or apt `Acquire::Retries` and `Acquire::http(s)::Timeout` settings, would make it fail fast. The same step is in 11 workflows, so that belongs in its own PR.
+
+## CI note: web vitest (6/8), run 45230001340
+
+**Not flaky. The PR's merge with `main` caused it, and it's fixed on the PR branch.**
+
+- **Failure:** `src/components/admin/category-detail/use-category-actions.test.tsx`, all 5 tests in the file. At head `4ebd0683`, every test failed with:
+
+  ```
+  [vitest] No "recentReauthAttempt" export is defined on the "@/lib/auth/step-up/use-step-up-coordinator" mock.
+   ❯ useAdminStepUp src/lib/auth/step-up/staff-step-up.client.ts:27
+   ❯ useStaffConfirm src/components/admin/staff/use-staff-confirm.tsx:65
+   ❯ useCategoryActions src/components/admin/category-detail/use-category-actions.tsx:40
+  ```
+
+- **Cause:** #1639 (now on `main`) added this test with a module mock that returns only `redirectToHostedReauth`.
+  - This PR's `useAdminStepUp` also reads `recentReauthAttempt` from that module, for the two-minute loop guard.
+  - This PR had already added the export to every other mock of the module. This file arrived only with the merge of `main` in `4ebd0683`, so it was missed.
+  - Each run fails the same way, so it isn't flaky.
+- **Fix:** commit `54ca3f70` on `fix/bid-admin-step-up-dialog`, a normal commit with no force push. It touches only the test file:
+  - The mock now returns `recentReauthAttempt: () => false`, like the other mocks this PR updated.
+  - **New test:** "opens Confirm it's you when the API wants a fresh sign-in to delete". When Delete category answers `step_up_required`, the kit "Confirm it’s you" dialog opens, with no toast, no navigation and no refresh. It also checks that the delete action was called with the category id.
+  - **Mutation check:** with `stepUp.handle` disabled in `use-staff-confirm.tsx`, the new test fails. The file was restored afterwards.
+  - **Server-side step-up enforcement is untouched.** No API, middleware or `DANGEROUS_STAFF_ACTIONS` change. Category routes aren't in the dangerous-action registry; this only pins what the client shows.
+- **Checked:** the merged tree (`54ca3f70` with `main` at `dde38e4e`) has no other test that mocks `use-step-up-coordinator` without `recentReauthAttempt` while rendering `useAdminStepUp`. (`hosted-login-sync.test.tsx` mocks it, but only uses `clearHostedReauthLoopGuard`.) No reference to the deleted `handleStaffStepUp` remains either.
+- **Local gates at `54ca3f70`:**
+  - `use-category-actions.test.tsx`: 7 of 7 pass.
+  - `apps/web` `tsc --noEmit`: clean.
+  - `biome check`: clean.
+  - The full `apps/web` suite (`vitest run --maxWorkers=4`): 1,581 of 1,582 files and 10,586 tests pass.
+  - The one failure was a 5-second timeout in `schedule-times-section.test.tsx` ("explains an empty search"). It's unrelated to this PR, which doesn't touch the sale form. It ran while two `next build`s shared the machine, and it passes on its own (11 of 11). It passed on every CI shard of this PR's earlier heads, and #1640's description reports the same load-only timeout. So no flake fix is needed for this CI failure. If it ever times out in CI, it deserves its own small PR from `main`.
+- `git merge-tree` of the new head with `main` (`dde38e4e`) is clean. CI re-runs on the push of `54ca3f70`.
