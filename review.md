@@ -69,3 +69,17 @@ The 15 guardrail lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:s
 - The re-auth guard isn't cleared after a successful action. Someone who abandons the sign-in page and retries within 2 minutes sees "could not confirm" straight away. It's harmless but slightly confusing.
 - `export-jobs-provider.tsx`: a client-workspace export that got `step_up_required` would now show "Export failed". That's probably unreachable for clients, but it's a behaviour change worth a sentence.
 - Restore the original PR description from the edit history so the record shows the full evidence.
+
+## CI note
+
+`account-browser-gates` in run 45158639585 (job 137638198778, head `1f14029d`) did not fail on a test. It was **cancelled** by the job's 30-minute `timeout-minutes` while still in the "Install pinned Chromium" step (`playwright install chromium --with-deps`), from 10:44:35 to 11:13:48 UTC. No migration, build or Playwright test ran.
+
+Evidence from the job log:
+
+- The Playwright browser cache missed (`Cache not found for input keys: playwright-chromium-…`), so the step ran `apt-get update` for the system dependencies.
+- `azure.archive.ubuntu.com` returned `Ign:` for every `noble*` index. The fallback `archive.ubuntu.com` returned the `noble-security` InRelease, and then the log has nothing more until `##[error]The operation was canceled.` about 29 minutes later. apt hung on the Ubuntu mirrors.
+- #1630 and #1636 both hit the same hang in the same window (10:14 to 11:14 UTC), and they touch unrelated code. Later runs of the same workflow pass, with the same lockfile and the same step: for example 45208741332, 45213132616, 45214073634 and the merge-group runs for #1639, #1645 and #1633.
+
+Cause: a short Ubuntu apt mirror outage on the GitHub runner. The PR did not cause it, `main` did not cause it, and it is not a flaky test, so no test fix applies. I merged `origin/main` into the branch (no rebase) to start CI again; the new head is `4ebd0683`. The merge had one conflict, in `apps/web/src/components/admin/seller-proceeds/lot-seller-proceeds-section.tsx`. `main` (#1639) keeps a refused "Mark as settled outside LAX" in the dialog; this PR sends `step_up_required` to the kit "Confirm it's you" dialog. The resolution keeps both: `stepUp.handle(result, "mark this sale as settled outside LAX")` runs first, and any other refusal goes into the dialog's notice. Server-side step-up enforcement is unchanged; this is only the client's display. A new test in `lot-seller-proceeds-section.test.tsx` checks that a `step_up_required` refusal opens Confirm it's you with no notice, toast or refresh. After the merge, `@auction/web` typecheck, biome, and the seller-proceeds, step-up, staff and exports tests (13 files, 54 tests, plus the new one) pass locally.
+
+Possible follow-up, not done here: the `--with-deps` apt step has no timeout of its own, so a hung mirror uses up the whole 30-minute job. A `timeout-minutes` on that step, or apt `Acquire::Retries` and `Acquire::http(s)::Timeout` settings, would make it fail fast. The same step is in 11 workflows, so that belongs in its own PR.
