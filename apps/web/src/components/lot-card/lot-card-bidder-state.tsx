@@ -89,10 +89,7 @@ export function LotCardBidderState({
       {...(loading ? { "aria-busy": true } : {})}
     >
       {loading ? (
-        <span
-          aria-hidden
-          className="h-3 w-24 rounded bg-lax-neutral-bg motion-safe:animate-pulse"
-        />
+        <span aria-hidden className="lax-skeleton h-3 w-24 rounded bg-lax-neutral-bg" />
       ) : line ? (
         <span className={cn("inline-flex min-w-0 items-center gap-1.5", TONE_TEXT[line.tone])}>
           {Shape ? <Shape aria-hidden className="size-4 shrink-0" /> : null}

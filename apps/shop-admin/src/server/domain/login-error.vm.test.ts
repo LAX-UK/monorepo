@@ -26,6 +26,15 @@ describe("shopAdminLoginErrorView", () => {
     }
   });
 
+  it("offers only signing out and in again when a step-up sign-in came back stale", () => {
+    const view = shopAdminLoginErrorView("reauth_not_fresh");
+    expect(view.code).toBe("reauth_not_fresh");
+    expect(view.title).toBe("We could not confirm your sign-in");
+    expect(view.showRetrySignIn).toBe(false);
+    expect(view.showUseDifferentAccount).toBe(true);
+    expect(view.switchAccountLabel).toBe("Sign out and sign in again");
+  });
+
   it("does not echo unknown reason values back to the page", () => {
     expect(shopAdminLoginErrorView("<script>").code).toBe("unknown");
   });

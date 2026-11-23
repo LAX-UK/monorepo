@@ -16,6 +16,7 @@ import { notify } from "@/lib/ui/notify";
 import {
   EnumSelect,
   Field,
+  FormErrorSummary,
   Notice,
   type OverflowAction,
   StaffButton,
@@ -57,6 +58,10 @@ const ROLE_OPTIONS = [
   { value: "staff", label: "Staff", description: "Uses the staff tools with the role below." },
 ] as const satisfies readonly { value: UserRole; label: string; description: string }[];
 
+/** The role dialog's field ids, so its error summary can link to them. */
+const ROLE_FIELD_ID = "person-role-role";
+const STAFF_ROLE_FIELD_ID = "person-role-staff-role";
+
 function RoleDialog({
   target,
   onClose,
@@ -70,6 +75,8 @@ function RoleDialog({
   const [staffRole, setStaffRole] = useState<UserStaffRole | null>(target?.staffRole ?? null);
   const [staffRoleError, setStaffRoleError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  /** Counts failed saves, so the error summary takes focus once per attempt. */
+  const [failedSaves, setFailedSaves] = useState(0);
   const [busy, startTransition] = useTransition();
   const stepUp = useAdminStepUp();
 
@@ -77,6 +84,7 @@ function RoleDialog({
     if (!target) return;
     if (role === "staff" && !staffRole) {
       setStaffRoleError("Choose a staff role.");
+      setFailedSaves((count) => count + 1);
       return;
     }
     setFailure(null);
@@ -117,12 +125,20 @@ function RoleDialog({
       }
     >
       <div className="flex flex-col gap-4">
+        <FormErrorSummary
+          errors={
+            role === "staff" && staffRoleError
+              ? [{ fieldId: STAFF_ROLE_FIELD_ID, message: staffRoleError }]
+              : []
+          }
+          focusKey={failedSaves}
+        />
         {failure ? (
           <Notice tone="danger" alert title="That did not go through">
             {failure}
           </Notice>
         ) : null}
-        <Field label="Role" disabled={busy}>
+        <Field label="Role" disabled={busy} id={ROLE_FIELD_ID}>
           <EnumSelect<UserRole>
             value={role}
             onValueChange={(next) => {
@@ -138,6 +154,7 @@ function RoleDialog({
             description="Decides which staff tools and actions they can use."
             error={staffRoleError}
             disabled={busy}
+            id={STAFF_ROLE_FIELD_ID}
           >
             <EnumSelect<UserStaffRole>
               value={staffRole}

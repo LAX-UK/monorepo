@@ -2815,6 +2815,13 @@
       "when": 1813665600000,
       "tag": "0410_open_edition_collector_share",
       "breakpoints": true
+    },
+    {
+      "idx": 403,
+      "version": "7",
+      "when": 1813752000000,
+      "tag": "0411_zoho_catalogue_sync",
+      "breakpoints": true
     }
   ]
 }

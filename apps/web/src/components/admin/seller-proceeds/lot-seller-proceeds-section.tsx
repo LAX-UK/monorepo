@@ -55,6 +55,8 @@ export function LotSellerProceedsSection({
   agreementDocumentHref?: string | null;
 }) {
   const [settling, setSettling] = useState(false);
+  /** Why marking it settled did not go through, kept in the dialog until the next try. */
+  const [settleFailure, setSettleFailure] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [saving, startSaving] = useTransition();
   const stepUp = useAdminStepUp();
@@ -144,7 +146,9 @@ export function LotSellerProceedsSection({
         <ConfirmActionDialog
           open={settling}
           onOpenChange={(open) => {
-            if (!saving) setSettling(open);
+            if (saving) return;
+            setSettling(open);
+            setSettleFailure(null);
           }}
           title="Mark this ATG sale as settled outside LAX?"
           description="Do this once the seller has been paid by hand under the ATG settlement runbook. LAX will not pay this sale."
@@ -156,7 +160,8 @@ export function LotSellerProceedsSection({
             description: "Kept in the audit log.",
             minLength: 10,
           }}
-          onConfirm={({ reason }) =>
+          onConfirm={({ reason }) => {
+            setSettleFailure(null);
             startSaving(async () => {
               const result = await markSettledOutsideAction({ lotId, reason });
               if (result.ok) {
@@ -164,16 +169,20 @@ export function LotSellerProceedsSection({
                 setSettling(false);
                 router.refresh();
               } else if (!stepUp.handle(result, "mark this sale as settled outside LAX")) {
-                notify.error(result.error);
-                // Someone marked it first: close and show their mark.
-                if (result.status === 409) {
-                  setSettling(false);
-                  router.refresh();
-                }
+                // The failure stays in the dialog, with what was typed, to fix or cancel.
+                setSettleFailure(result.error);
+                // Someone marked it first: the page behind shows their mark.
+                if (result.status === 409) router.refresh();
               }
-            })
-          }
-        />
+            });
+          }}
+        >
+          {settleFailure ? (
+            <Notice tone="danger" alert title="That did not go through">
+              {settleFailure}
+            </Notice>
+          ) : null}
+        </ConfirmActionDialog>
       ) : null}
       {stepUp.dialog}
     </Section>

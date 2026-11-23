@@ -607,6 +607,10 @@
       "types": "./dist/lib/money.d.ts",
       "default": "./dist/lib/money.js"
     },
+    "./lib/read-css-color": {
+      "types": "./dist/lib/read-css-color.d.ts",
+      "default": "./dist/lib/read-css-color.js"
+    },
     "./lib/read-cookie": {
       "types": "./dist/lib/read-cookie.d.ts",
       "default": "./dist/lib/read-cookie.js"

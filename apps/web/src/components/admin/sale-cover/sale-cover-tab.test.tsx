@@ -316,22 +316,38 @@ describe("SaleCoverTab", () => {
   });
 
   describe("old cover list", () => {
+    const legacyView = coverView({
+      slots: {
+        default: {
+          source: "legacy",
+          legacyKey: "old/a.jpg",
+          issues: [],
+          analysis: { status: "pending", value: null },
+        },
+      },
+    });
+
     it("explains a slot that still holds a picture from the old list", () => {
-      render_({
-        view: coverView({
-          slots: {
-            default: {
-              source: "legacy",
-              legacyKey: "old/a.jpg",
-              issues: [],
-              analysis: { status: "pending", value: null },
-            },
-          },
-        }),
-      });
+      render_({ view: legacyView });
       expect(
         screen.getByText("This slot still shows a picture from the old cover list"),
       ).toBeInTheDocument();
+      expect(screen.getByText(/Choose a picture here/)).toBeInTheDocument();
+      expect(screen.getAllByTestId("preview-legacy")).toHaveLength(3);
+    });
+
+    it("tells view-only staff the old picture is shown, not that there is none", () => {
+      render_({ view: legacyView, canEdit: false });
+      expect(
+        screen.getByText("This slot still shows a picture from the old cover list"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "The old picture is used as it is, without a focal point or text settings.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("No picture yet", { selector: "p" })).toBeNull();
+      expect(screen.queryByText(/Choose a picture/)).toBeNull();
       expect(screen.getAllByTestId("preview-legacy")).toHaveLength(3);
     });
   });
@@ -487,6 +503,83 @@ describe("SaleCoverTab", () => {
       expect(screen.queryByRole("combobox", { name: "Add a lot" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Move .* down/ })).not.toBeInTheDocument();
       expect(screen.getByTestId("preview-desktop")).toBeInTheDocument();
+    });
+
+    it("shows the slot's values as read-only text, not greyed controls (STF-69)", () => {
+      render_({ view, canEdit: false });
+      for (const name of ["Use a lot photo", "Upload instead", "Remove"]) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+      const subtitle = screen.getByRole("textbox", { name: /Subtitle/ });
+      expect(subtitle).toHaveValue("Shown under the title");
+      expect(subtitle).toHaveAttribute("readonly");
+      expect(subtitle).not.toBeDisabled();
+      expect(screen.getByRole("textbox", { name: /Alt text/ })).toHaveAttribute("readonly");
+      expect(screen.queryByRole("button", { name: "Choose from a calendar" })).toBeNull();
+    });
+
+    it("says an empty slot has no picture yet, without an upload", () => {
+      render_({ view: coverView({ slots: {} }), canEdit: false });
+      expect(screen.getByText("No picture yet", { selector: "p" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Use a lot photo" })).not.toBeInTheDocument();
+    });
+
+    it("shows a long alt text and subtitle in full, in boxes that wrap", () => {
+      const alt =
+        `A wide estuary at dusk, ${"blue and white brushstrokes of evening water, ".repeat(6)}`
+          .slice(0, 300)
+          .trim();
+      const subtitle = `British and European paintings, ${"works on paper and prints, ".repeat(6)}`
+        .slice(0, 160)
+        .trim();
+      render_({
+        view: coverView({
+          slots: { default: slotView("default", storedSlot({ alt })) },
+          home: { ...view.home, subtitle },
+        }),
+        canEdit: false,
+      });
+      for (const [name, value] of [
+        [/Alt text/, alt],
+        [/Subtitle/, subtitle],
+      ] as const) {
+        const box = screen.getByRole("textbox", { name });
+        expect(box.tagName).toBe("TEXTAREA");
+        expect(box).toHaveValue(value);
+        expect(box).toHaveAttribute("readonly");
+        expect(box).not.toBeDisabled();
+        expect(box).toHaveClass("field-sizing-content", "resize-none");
+      }
+    });
+
+    it("shows empty values as the kit's empty mark, with no instruction to fix them", () => {
+      render_({
+        view: coverView({
+          slots: { default: slotView("default", storedSlot({ alt: "" })) },
+          home: { ...view.home, subtitle: null, consignmentDeadline: null },
+        }),
+        canEdit: false,
+      });
+      expect(screen.queryByRole("textbox", { name: /Subtitle/ })).toBeNull();
+      expect(screen.queryByRole("textbox", { name: /Alt text/ })).toBeNull();
+      expect(screen.queryByRole("textbox", { name: /Consignment deadline/ })).toBeNull();
+      expect(screen.getAllByText("None")).toHaveLength(3);
+      expect(screen.queryByText("Describe the picture for screen readers.")).toBeNull();
+    });
+  });
+
+  describe("editor", () => {
+    it("keeps the picture actions and an alt text box that stays one paragraph", () => {
+      render_({ view: coverView({ slots: { default: slotView("default", storedSlot()) } }) });
+      expect(screen.getByRole("button", { name: "Upload instead" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+      const alt = screen.getByRole("textbox", { name: /Alt text/ });
+      expect(alt).not.toHaveAttribute("readonly");
+      expect(alt).toHaveAttribute("maxlength", "300");
+      fireEvent.change(alt, { target: { value: "Evening\n water" } });
+      expect(alt).toHaveValue("Evening water");
+      expect(guard()).toBe("true");
+      expect(screen.getByRole("textbox", { name: /Subtitle/ })).toHaveAttribute("maxlength", "160");
     });
   });
 });

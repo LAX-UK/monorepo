@@ -8,11 +8,11 @@ import {
   venueEditHref,
 } from "@/components/admin/venue-detail/venue-detail-types";
 import { useVenueActions } from "@/components/admin/venues/use-venue-actions";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { useViewerCapabilities } from "@/lib/auth/capabilities/viewer-capabilities-context";
 import { VENUES_ACCESS } from "@/lib/navigation/staff-nav-access";
 import type { VenueDetail } from "@/lib/services/interfaces/admin-venue-service";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,

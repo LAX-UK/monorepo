@@ -111,7 +111,7 @@ function QuickLookImageStrip({
     return (
       <div
         className={cn(
-          "h-12 animate-pulse rounded-md bg-surface-container-high motion-reduce:animate-none",
+          "lax-skeleton h-12 rounded-md bg-surface-container-high",
           inDock ? "mx-3 mb-2" : "mt-3",
         )}
         aria-hidden
@@ -331,10 +331,7 @@ export function QuickLookMetaPanel({
         {vm.medium ? (
           <p className="line-clamp-2 font-body text-sm text-on-surface-variant">{vm.medium}</p>
         ) : enriching ? (
-          <div
-            className="h-4 w-2/3 animate-pulse rounded bg-surface-container-high motion-reduce:animate-none"
-            aria-hidden
-          />
+          <div className="lax-skeleton h-4 w-2/3 rounded bg-surface-container-high" aria-hidden />
         ) : null}
 
         {vm.dimensions ? (
