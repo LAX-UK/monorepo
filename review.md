@@ -400,3 +400,81 @@ Pushed to `zoho-catalogue-master-migration` as `213bdf4d` (normal commit on top 
 | Reviewer's `final-recheck.adversarial.test.ts` (copied in, not committed) | 12 of 12, F9 included |
 | Reviewer's `final-recheck.adversarial.integration.test.ts` (copied in, not committed) | 3 of 3 |
 | Throwaway Postgres check of the new SQL (as `worker_app`): `restoreErrors` 1 or only `error` leaves the cycle open; `restoreErrors` 0 closes it; `latestRun(..., { ran: true })` skips a refused run | pass |
+
+## Final recheck 2
+Verdict: SHIP
+
+Rechecked head `213bdf4d` on 23 Nov 2026 (confirmed with `git ls-remote`: `refs/pull/1646/head` is still `213bdf4d`), against `origin/main` `d44b4c2d`. This recheck did not change the PR branch. I read the diff `821ec03f..213bdf4d` line by line (7 files: the two services, the in-memory fixture, the store, the report interface, the tests and `docs/integrations/zoho.md`).
+
+The revert-cycle gap from "## Final recheck" is closed. All of my adversarial tests pass, the reviewer's earlier ones (F1 to F12, P1 to P3) still pass, nothing else regressed, the migration is still numbered last, and CI is green.
+
+### The fix, checked in the code
+
+- **One rule, in two places that agree.** `revertRestoreCompleted` (worker) says a revert apply put everything back when it is `finished`, or `failed` with `summary.restoreErrors === 0`. The store's `journalOfCurrentCycle` SQL uses the same test: `status = 'finished'`, or `status = 'failed'` with `jsonb_typeof(summary -> 'restoreErrors') = 'number'` and the value 0. The in-memory fixture calls `revertRestoreCompleted`. A revert that is still `running`, was `refused`, was abandoned (its summary is overwritten with only `error`) or threw before step 1 ended (no `restoreErrors`) never closes a cycle.
+- **`restoreErrors` is recorded when it matters.** It is set right after step 1 (the count of put-back lines with an error) and goes into the summary on both the normal finish and the `catch` path. So a re-mirror that throws after a clean put-back still records `restoreErrors: 0`.
+- **A new apply waits.** `applyLocked` calls `unfinishedRevert()` after the guard, still holding the lock and before any journal row or Zoho write. It reads `latestRun("revert_apply", { ran: true })`, which skips `refused` runs in both the SQL (`ne(status, 'refused')`) and the fixture. Dry-run reverts are a different step, so they never count. A revert left `running` by a dead process is marked `failed` by `abandonRunning` first, and is then refused as unfinished.
+- **Together these make the cycle end at the last revert.** An apply cannot start after a revert that did not put everything back, so the last completed revert before the latest apply is always the last revert before it. `journalOfCurrentCycle` therefore always reads only the newest cycle's journal.
+
+### My adversarial tests (all pass)
+
+Files: `review-pr1646/recheck2.adversarial.test.ts` (unit tests, using the PR's fakes, with **one clock shared by the apply and the revert**, so run start times are strictly ordered as in production) and `review-pr1646/recheck2.adversarial.integration.test.ts` (Postgres, as `worker_app`, against the store's real SQL; it truncates the three report tables, so run it on its own on a scratch database). Copy them into `apps/worker/src/integrations/zoho/catalogue/migration/` to run them.
+
+| Test | Result |
+| --- | --- |
+| G1 Revert with a put-back error (`restoreErrors` 1), then apply: refused, no Zoho writes, no journal rows. Clean re-revert, apply, count moved to 41, revert | pass: 41 restored, `checkMismatches` 0 |
+| G2 The reviewer's F9, with one shared clock: revert `failed` only in the re-mirror, then a new cycle | pass: 41 |
+| G3 Two clean reverts in a row, then a new cycle | pass: the second revert reports `already_restored`, and the new cycle restores 41 |
+| G4 Clean revert, then a later revert with a put-back error: the latest revert is the one that counts | pass: apply refused, then allowed after a clean re-run |
+| G5 Revert throws while reading Zoho in step 1 (no `restoreErrors` recorded) | pass: apply refused ("status failed"), then allowed after a clean re-run |
+| G6 Clean put-back, then the re-mirror *throws* (the `catch` path) | pass: `failed` with `restoreErrors` 0, cycle closed, next cycle restores 41 |
+| G7 A revert left `running` (dead process), then apply | pass: marked `failed`, apply refused, and the message names the run |
+| G8 Revert and apply run concurrently (revert paused inside its re-mirror) | pass: apply refused by the lock, no writes, no journal rows; the revert then finishes |
+| G9 A guard-refused revert after a clean one | pass: ignored, the apply runs |
+| G10 A revert with a put-back error, then a dry-run revert | pass: the dry run does not count, and the apply stays refused |
+| S1 (SQL) `restoreErrors` 1 does not close the cycle; a later clean revert does | pass |
+| S2 (SQL) `failed` with only `error`, `restoreErrors` as the string `"0"`, or a `refused` run with 0: none closes the cycle. `failed` with the number 0 does | pass |
+| S3 (SQL) A revert still `running` does not close the cycle | pass |
+| S4 (SQL) `latestRun({ ran: true })` skips a refused revert; without the option, the refused one is returned | pass |
+| S5 (SQL) Reverts after the latest apply do not move the cycle (a re-run reads the same cycle) | pass |
+| Reviewer's `final-recheck.adversarial.test.ts` (F1 to F12) | 12 of 12 |
+| Reviewer's `final-recheck.adversarial.integration.test.ts` (P1 to P3) | 3 of 3 |
+
+**Mutation checks** (local and temporary, reverted afterwards). Disabling the `unfinishedRevert()` call fails G1, G4, G5, G7, G10 and the PR's "keeps the cycle open" test. Making `revertRestoreCompleted` accept only `finished` fails G2, G6 and the PR's F9 test. So both halves of the fix are load-bearing, and the tests can catch a regression in either.
+
+**F9 in the PR's suite:** `catalogue-migration-service.test.ts` › "the cut-over under failure" › "a revert that put everything back but ended failed (a re-mirror refused) closes the cycle…" exists and passes, as does "a revert whose put-back write failed keeps the cycle open…".
+
+Non-blocking notes:
+- In the PR's unit tests, the apply and the revert each use their own `ticking()` clock, both starting at `NOW`. So run start times can tie or interleave in a way production cannot. The tests still pass, and G2 repeats F9 with one shared clock, so nothing is hidden. A shared clock would make the tests more faithful.
+- `catalogue-migration.integration.test.ts` reads the cycle across the whole shared database. It failed once when I ran my truncating scratch integration file in parallel with it. It passes alone (twice) and in the full suite without that file. This was caused by my scratch file, not the PR. CI runs it without such a neighbour.
+
+### Runbook
+
+`docs/integrations/zoho.md` matches the code. The apply paragraph lists the new refusal. The revert section defines the cycle as running "since the last revert apply that put everything back". A new paragraph explains `restoreErrors` (0 closes the cycle even when the revert ends `failed`; above 0, or a revert that died, keeps it open, and the apply is refused). It also says a guard- or lock-refused revert does not count, and that re-running is safe (`already_restored`). Step 5 and the rollback both say to run a failed revert apply again until it finishes.
+
+### Migration numbering
+
+- `origin/main` `d44b4c2d`: its newest migration is still `0411_zoho_catalogue_sync` (journal idx 403, when `1813752000000`), with 403 entries. The 6 commits since `c57ff8ea` touch no file under `packages/db/drizzle`.
+- PR: `0412_zoho_catalogue_migration` is idx 404, when `1813838400000`, and is last. `git merge-tree --write-tree origin/main 213bdf4d`: clean.
+- Fresh local Postgres 16 (scratch port 55437): `db:migrate`, `seed-worker-role-contract-probes.ts` and `db:roles`: OK.
+- Rollback round-trip on a second fresh database: before, 4 tables and 404 journal rows. `0412_rollback.sql` dropped all 4 tables and the journal row, left the `zoho_catalogue_sync*` tables, and took the count to 403. Re-migrate and `db:roles` brought back 4 tables and 404 rows. `worker_app` has INSERT and UPDATE but no DELETE. `shop_app` and `api_app` have no SELECT.
+- `scripts/ci/verify-migration-pairs.mjs`: "Verified 21 executable migration pairs."
+
+### Commands run (all at `213bdf4d`)
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile`; `turbo run build --filter=@auction/worker... --filter=@auction/shop-api...` | 33 of 33 |
+| `tsc --noEmit`: worker, persistence, artwork-register-contracts, types, db, shop-api | clean |
+| `biome check` on the 62 changed TS/JSON files (vs `origin/main`) | clean |
+| `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks` | pass |
+| worker `vitest --maxWorkers=2 src/integrations/zoho src/scripts src/container`, with Postgres as `worker_app` and `WORKER_ROLE_CONTRACT_REQUIRED=true` | 100 PR files and 1,363 tests pass, plus my and the reviewer's unit scratch files (22). Includes `catalogue-migration.integration`, `worker-store-role-contract` and `worker-role-contract` |
+| worker `src/projectors src/lib` | 252 pass (2 skipped) |
+| artwork-register-contracts | 684 pass |
+| types | 340 pass |
+| persistence (fresh database, `--no-file-parallelism`) | 1,169 pass, 19 skipped, 0 fail. With `--maxWorkers=2` on a shared database, the artwork-register and stock-location integration files collide over truncates. This is caused by the test harness, not the PR |
+| shop-api `application/zoho-mirror` | 64 pass |
+| db: `migration-0412`, plus the `worker_app`, `shop_app` and `api_app` role contracts (with all role URLs) | 112 pass |
+
+### CI
+
+All 41 check runs on `213bdf4d` have completed: 40 `success` and `art-browser-gates` `skipped` (path filter). `build` passed at 22:27, `browser-gates` at 22:32 and `ci-result` at 22:28 UTC. The legacy combined-status API has no statuses, so it reads "pending" with a count of 0; the checks are all in check runs.
