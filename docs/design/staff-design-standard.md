@@ -1406,8 +1406,9 @@ badge text.**
 - **Check:** as a view-only role, there are no disabled inputs, all values can be selected and
   copied, and the header says View only.
 - **Kit:** `MET`. Read-only field styling, `KeyValueList`, and `ViewOnlyBadge`, which
-  `access="read-only"` on `ListPage` and `DetailPage` shows in the header while dropping the
-  primary action and row selection.
+  `access="read-only"` on `ListPage`, `DetailPage` and `FormPage` shows in the header while
+  dropping the primary action and row selection. `FormPage` read-only renders the form as a
+  `StaffReadOnly` view, and inside any read-only view a `StaffButton` marked `edits` is left out.
 - **Sources:** [carbon-readonly]
 
 **PRM-4. Actions check permissions on the server. The UI only mirrors those rules.**
@@ -1577,7 +1578,8 @@ and above get the full table layout and the panel.
 **Check:** open the live console at 375px. You see the Notice and a read-only view, not a broken
 layout.
 
-**Kit:** `APP`.
+**Kit:** `MET`. `NeedsWiderScreen` (`tool`, an optional `description` and `narrow` view) shows the
+Notice below 1024px and the tool from 1024px. Choosing which tools use it is `APP`.
 
 **Sources:** [polaris-index-table]
 
