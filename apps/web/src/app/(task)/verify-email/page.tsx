@@ -1,4 +1,5 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { VerifyEmailSuccessRedirect } from "@/components/auth/verify-email-success-redirect";
 import { VerifyPendingActions } from "@/components/auth/verify-pending-actions";
 import {
@@ -98,7 +99,7 @@ export default async function VerifyEmailPage({
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+              <Button asChild {...TASK_PRIMARY_BUTTON}>
                 <Link href="/login">Return to sign in</Link>
               </Button>
             )}
@@ -125,7 +126,7 @@ export default async function VerifyEmailPage({
                 {...(queryNext ? { next: queryNext } : {})}
               />
             ) : (
-              <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+              <Button asChild {...TASK_PRIMARY_BUTTON}>
                 <Link href="/login">Return to sign in</Link>
               </Button>
             )}
@@ -153,7 +154,7 @@ export default async function VerifyEmailPage({
             Email verified — your {LAX_PRODUCT_NAMES.account} is secured.
           </p>
           <VerifyEmailSuccessRedirect href={destination.href} />
-          <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+          <Button asChild {...TASK_PRIMARY_BUTTON}>
             <Link href={destination.href} prefetch>
               {destination.label}
             </Link>
