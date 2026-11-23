@@ -301,35 +301,45 @@ export function FramingTaskControl({
 }
 
 /**
- * Puts a failed refund back in the queue to be sent to the customer's card. The same refund is
- * reused, so retrying twice never refunds twice.
+ * Puts a failed refund back in the queue to be sent to the customer's card, once confirmed. The
+ * same refund is reused, so retrying twice never refunds twice. A request that needs a recent
+ * sign-in opens the kit's "Confirm it's you" dialog.
  */
 export function RetryRefundButton({ refundId, label }: { refundId: string; label: string }) {
-  const mutation = useAdminMutation();
+  const action = useAdminAction();
+  const [confirming, setConfirming] = useState(false);
   return (
-    <div className="flex flex-col items-end gap-1">
+    <>
       <StaffButton
         size="sm"
         variant="secondary"
         requires="refund.write"
         icon={<RotateCw aria-hidden />}
-        loading={mutation.pending}
         aria-label={`Retry refund of ${label}`}
-        onClick={() =>
-          mutation.run(
-            () => retryOrderRefund({ refundId, idempotencyKey: mutation.idempotencyKey }),
-            "Refund sent again",
-          )
-        }
+        onClick={() => setConfirming(true)}
       >
         Retry refund
       </StaffButton>
-      {mutation.message ? (
-        <p role="alert" className="text-staff-xs text-staff-danger">
-          {mutation.message}
-        </p>
-      ) : null}
-    </div>
+      <ConfirmActionDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Retry refund of ${label}?`}
+        description="The same refund is sent to the customer's card again, so it is never paid twice."
+        confirmLabel={`Retry refund of ${label}`}
+        loading={action.pending}
+        onConfirm={async () => {
+          const ok = await action.run(
+            () => retryOrderRefund({ refundId, idempotencyKey: action.idempotencyKey }),
+            "Refund sent again",
+            `retry the refund of ${label}`,
+          );
+          if (ok) setConfirming(false);
+        }}
+      >
+        {action.error}
+      </ConfirmActionDialog>
+      {action.stepUpDialog}
+    </>
   );
 }
 

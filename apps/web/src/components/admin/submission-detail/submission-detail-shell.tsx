@@ -7,12 +7,12 @@ import { submissionDetailTabHref } from "@/components/admin/submission-detail/su
 import { MoveConsignmentDialog } from "@/components/admin/submissions/move-consignment-dialog";
 import { SubmissionReassignDialog } from "@/components/admin/submissions/submission-reassign-dialog";
 import { useSubmissionActions } from "@/components/admin/submissions/use-submission-actions";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { buildSubmissionHeaderBadges } from "@/lib/admin/submissions/submission-header-badges";
 import { useViewerCapabilities } from "@/lib/auth/capabilities/viewer-capabilities-context";
 import { SUBMISSIONS_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { consignmentStatusMovable, evaluateSubmissionQuality } from "@auction/domain";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,
