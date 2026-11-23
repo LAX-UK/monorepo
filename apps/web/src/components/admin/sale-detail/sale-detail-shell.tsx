@@ -285,6 +285,7 @@ export function SaleDetailShell({
             onSave={adminUpdateSaleTitleFieldAction.bind(null, saleId)}
           />
         }
+        reference={{ value: saleId, label: "Sale ID" }}
         status={
           <>
             <StatusBadge tone={status.tone} live={status.live ?? false}>

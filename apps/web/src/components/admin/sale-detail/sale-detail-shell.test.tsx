@@ -83,6 +83,14 @@ function renderShell(status: SaleStatus, summary: ReturnType<typeof selling> | n
 
 const badge = () => document.querySelector("[data-selling-platform]");
 
+describe("SaleDetailShell reference", () => {
+  it("puts the sale ID beside the title, copyable in one click", () => {
+    renderShell("draft", null);
+    expect(screen.getByText("sale_1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy sale ID" })).toBeInTheDocument();
+  });
+});
+
 describe("SaleDetailShell selling badge", () => {
   it.each([
     ["draft", {}, null],
