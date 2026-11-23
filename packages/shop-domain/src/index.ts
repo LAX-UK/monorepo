@@ -36,6 +36,7 @@ export {
   type OpenHolder,
   type OpenPeriodTotals,
   type OpenApportionment,
+  HELD_PRINT_COMMITTED_STATES,
   HELD_PRINT_SOLD_STATES,
   planCollectorTransfer,
   type CollectorTransferPlan,

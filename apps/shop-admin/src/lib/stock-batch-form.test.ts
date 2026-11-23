@@ -3,6 +3,7 @@ import {
   addPrintsLabel,
   emptyStockBatchForm,
   stockBatchBody,
+  stockBatchBuyerPart,
   stockBatchOutcome,
   stockBatchSplitText,
   validateStockBatchForm,
@@ -85,14 +86,17 @@ describe("add prints", () => {
       storageLocation: " Plan chest C ",
     };
     expect(stockBatchOutcome(values, context())).toBe(
-      "LAX prints go on sale now; the artist's go on sale when they offer them. The original has not sold, so LAX holds the buyer's 4 prints and sells them with its own until it does.",
+      "LAX prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.",
     );
     expect(stockBatchOutcome(values, context({ collectorKnown: true }))).toBe(
-      "LAX prints go on sale now; the artist's go on sale when they offer them. The buyer of the original offers theirs.",
+      "LAX prints go on sale now; the artist and the buyer of the original offer theirs.",
     );
     expect(stockBatchOutcome(emptyStockBatchForm(), context({ ratio: MIGRATED }))).toBe(
       "LAX prints go on sale now; the artist's go on sale when they offer them.",
     );
+    expect(stockBatchBuyerPart(values, context())).toBe(4);
+    expect(stockBatchBuyerPart(values, context({ ratio: MIGRATED }))).toBe(0);
+    expect(stockBatchBuyerPart({ ...values, quantityText: "" }, context())).toBe(0);
     expect(addPrintsLabel(values)).toBe("Add 10 prints");
     expect(stockBatchBody(values)).toEqual({
       quantity: 10,

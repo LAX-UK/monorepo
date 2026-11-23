@@ -82,25 +82,33 @@ export function stockBatchSplitText(
   });
 }
 
+/** How many of the batch's prints are the buyer of the original's part (0 while not a batch). */
+export function stockBatchBuyerPart(
+  values: StockBatchFormValues,
+  context: { ratio: OpenRatio; periodTotals: OpenRatio },
+): number {
+  const quantity = batchQuantity(values);
+  return quantity === null ? 0 : proposedBatch(quantity, context.ratio, context.periodTotals).buyer;
+}
+
 /**
- * "LAX prints go on sale now; the artist's go on sale when they offer them." With a collector's
- * part it also says who gets it: the buyer of the original once the original has sold, or LAX,
- * holding it for them, until then.
+ * "LAX prints go on sale now; the artist's go on sale when they offer them." With a part for the
+ * buyer of the original it also says what happens to it: they offer theirs once the original has
+ * sold; until then LAX sells the prints it holds for them with its own. The split above already
+ * says they are held until the original sells, so this does not repeat it.
  */
 export function stockBatchOutcome(
   values: StockBatchFormValues,
   context: { ratio: OpenRatio; periodTotals: OpenRatio; collectorKnown: boolean },
 ): string | null {
-  const quantity = batchQuantity(values);
-  if (quantity === null) return null;
-  const buyer = proposedBatch(quantity, context.ratio, context.periodTotals).buyer;
-  const collector =
-    buyer === 0
-      ? ""
-      : context.collectorKnown
-        ? " The buyer of the original offers theirs."
-        : ` The original has not sold, so LAX holds the buyer's ${buyer === 1 ? "print" : `${buyer} prints`} and sells them with its own until it does.`;
-  return `LAX prints go on sale now; the artist's go on sale when they offer them.${collector}`;
+  if (batchQuantity(values) === null) return null;
+  const buyer = stockBatchBuyerPart(values, context);
+  if (buyer === 0) {
+    return "LAX prints go on sale now; the artist's go on sale when they offer them.";
+  }
+  return context.collectorKnown
+    ? "LAX prints go on sale now; the artist and the buyer of the original offer theirs."
+    : "LAX prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them.";
 }
 
 /** "Add 10 prints", the dialog's confirm button. */

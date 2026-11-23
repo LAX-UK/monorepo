@@ -134,9 +134,12 @@ describe("open edition: who holds new prints", () => {
     expect(
       screen.getByText("The buyer of the original gets no prints from new batches"),
     ).toBeInTheDocument();
+    // Nothing is held for a part of 0, so the row says nothing about holding.
+    expect(screen.queryByText("Held by LAX until the original sells")).toBeNull();
     fireEvent.change(ratioInput(/^Buyer of the original/), { target: { value: "10" } });
     expect(
       screen.queryByText("The buyer of the original gets no prints from new batches"),
     ).toBeNull();
+    expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
   });
 });

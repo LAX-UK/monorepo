@@ -262,8 +262,13 @@ export type RunFormContext = {
   collectorKnown?: boolean;
 };
 
-/** The buyer row's hint on an open edition: what happens to the collector's part. */
-export function openBuyerHint(context: RunFormContext): string | null {
+/**
+ * The buyer row's hint on an open edition: what happens to the part for the buyer of the
+ * original. None when that part is 0 (a run from before the collector share reads 0 / 50 / 50),
+ * because nothing is held.
+ */
+export function openBuyerHint(context: RunFormContext, buyerPart?: number): string | null {
+  if (buyerPart === 0) return null;
   if (!context.linkedToOriginal) return "No linked original: LAX holds these prints";
   return context.collectorKnown ? null : "Held by LAX until the original sells";
 }

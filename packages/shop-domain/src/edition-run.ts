@@ -404,24 +404,33 @@ export function allocateOpenBatch(
     : { buyer: 0, artist: parts.artist, lax: parts.lax + parts.buyer, heldForBuyer: parts.buyer };
 }
 
+/** The listing state in which a held print counts as sold when its hold ends: it stays LAX's. */
+export const HELD_PRINT_SOLD_STATES = ["sold"] as const;
+
 /**
- * Listing states in which a held print counts as already sold when the original sells: sold, or
- * committed to a buyer's order (reserved in a checkout or held for an order). Those stay LAX's.
+ * Listing states in which a held print is committed to a buyer's order but not paid for: reserved
+ * in a checkout, or held for an order. It is not sold, so when the original sells it keeps its
+ * hold until the order settles: paid, it stays LAX's; released (expired or cancelled), it
+ * transfers to the collector.
  */
-export const HELD_PRINT_SOLD_STATES = ["reserved", "held", "sold"] as const;
+export const HELD_PRINT_COMMITTED_STATES = ["reserved", "held"] as const;
 
 export type CollectorTransferPlan = {
-  /** Held prints not yet sold: they become the collector's. */
+  /** Held prints not sold or committed to an order: they become the collector's. */
   transfer: string[];
-  /** Held prints LAX had already sold (or committed to an order): they stay LAX's. */
+  /** Held prints LAX sold: they stay LAX's. */
   keptByLax: string[];
+  /** Held prints in an unpaid order: they stay held until that order is paid or released. */
+  awaitingOrder: string[];
 };
 
 /**
- * Rule for open runs when the original sells: every print still held for the collector and not
- * yet sold transfers to the collector; every held print LAX already sold stays LAX's. Both end
- * the hold, so a second run of the same plan finds nothing to do (idempotent). Prints that are
- * not held are never touched.
+ * Rule for open runs once the original has sold: every print still held for the collector and
+ * not sold transfers to the collector; every held print LAX sold stays LAX's; a held print in an
+ * unpaid checkout or order hold is not sold yet, so it stays held and is settled again when that
+ * order is paid or released. Transferring or keeping ends the hold, so applying the plan and
+ * planning again only finds the prints still awaiting an order (idempotent). Prints that are not
+ * held are never touched.
  */
 export function planCollectorTransfer(
   prints: ReadonlyArray<{
@@ -432,10 +441,13 @@ export function planCollectorTransfer(
   }>,
 ): CollectorTransferPlan {
   const sold = new Set<string>(HELD_PRINT_SOLD_STATES);
-  const plan: CollectorTransferPlan = { transfer: [], keptByLax: [] };
+  const committed = new Set<string>(HELD_PRINT_COMMITTED_STATES);
+  const plan: CollectorTransferPlan = { transfer: [], keptByLax: [], awaitingOrder: [] };
   for (const print of prints) {
     if (!print.heldForBuyer || print.allocation !== "lax") continue;
-    (sold.has(print.listingStatus) ? plan.keptByLax : plan.transfer).push(print.id);
+    if (sold.has(print.listingStatus)) plan.keptByLax.push(print.id);
+    else if (committed.has(print.listingStatus)) plan.awaitingOrder.push(print.id);
+    else plan.transfer.push(print.id);
   }
   return plan;
 }

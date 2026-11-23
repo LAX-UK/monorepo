@@ -4,6 +4,8 @@ import { AddPrintsDialog } from "@/components/artworks/edition-runs/add-prints-d
 import { stockRefLabel } from "@/lib/edition-run-form";
 import {
   LOW_STOCK_HINT,
+  batchHeldText,
+  batchSplitInFull,
   lowStockTitle,
   openRatioText,
   openStockFacts,
@@ -21,7 +23,7 @@ import {
 } from "@auction/staff-ui";
 import { Plus } from "@auction/staff-ui/icons";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 function refsText(batch: AdminStockBatch): string {
   const last = batch.firstStockRef + batch.quantity - 1;
@@ -30,49 +32,63 @@ function refsText(batch: AdminStockBatch): string {
     : `${stockRefLabel(batch.firstStockRef)} to ${stockRefLabel(last)}`;
 }
 
-const COLUMNS: readonly DataColumn<AdminStockBatch>[] = [
-  {
-    id: "added",
-    header: "Added",
-    cell: (row) => formatStaffDate(row.createdAt),
-    mobile: "title",
-  },
-  { id: "prints", header: "Prints", numeric: true, cell: (row) => row.quantity, mobile: "badge" },
-  { id: "refs", header: "Stock refs", cell: refsText, mobile: "meta" },
-  {
-    id: "split",
-    header: "Buyer / Artist / LAX",
-    numeric: true,
-    cell: (row) => `${row.buyerCount} / ${row.artistCount} / ${row.laxCount}`,
-    mobile: "meta",
-  },
-  {
-    id: "held",
-    header: "Collector's part",
-    numeric: true,
-    // As the batch was added: LAX prints made from the buyer's part while the original had not
-    // sold were counted in LAX's. Where they are now is in the figures above.
-    cell: (row) =>
-      row.heldForBuyerCount > 0
-        ? `${row.heldForBuyerCount} held by LAX`
-        : row.buyerCount > 0
-          ? `${row.buyerCount} to the buyer`
-          : "None",
-    hideBelow: "md",
-  },
-  {
-    id: "state",
-    header: "State",
-    cell: (row) =>
-      row.custody === "stored"
-        ? row.storageLocation
-          ? `Already printed · ${row.storageLocation}`
-          : "Already printed"
-        : "Printed to order",
-    mobile: "meta",
-  },
-  { id: "by", header: "By", cell: (row) => row.addedByName ?? "LAX staff", hideBelow: "md" },
-];
+function batchColumns(collectorKnown: boolean): readonly DataColumn<AdminStockBatch>[] {
+  return [
+    {
+      id: "added",
+      header: "Added",
+      // A short date: fixed, so the stock references and state get the room.
+      width: "104px",
+      cell: (row) => formatStaffDate(row.createdAt),
+      mobile: "title",
+    },
+    {
+      id: "prints",
+      header: "Prints",
+      numeric: true,
+      width: "72px",
+      cell: (row) => row.quantity,
+      mobile: "badge",
+    },
+    { id: "refs", header: "Stock refs", cell: refsText, mobile: "meta" },
+    {
+      id: "split",
+      // Short, so it fits the numeric column; each cell reads the order in full. A batch made
+      // while the original was unsold says, under the split, how many LAX held for the buyer of
+      // the original (counted in LAX's figure).
+      header: "Split",
+      numeric: true,
+      cell: (row) => {
+        const held = batchHeldText(row, collectorKnown);
+        return (
+          <span title="Buyer of the original / Artist / LAX">
+            <span aria-hidden="true">{`${row.buyerCount} / ${row.artistCount} / ${row.laxCount}`}</span>
+            <span className="sr-only">{batchSplitInFull(row)}</span>
+            {held ? (
+              <span className="block text-staff-xs text-staff-muted">
+                <span className="sr-only">; </span>
+                {held}
+              </span>
+            ) : null}
+          </span>
+        );
+      },
+      mobile: "meta",
+    },
+    {
+      id: "state",
+      header: "State",
+      cell: (row) =>
+        row.custody === "stored"
+          ? row.storageLocation
+            ? `Already printed · ${row.storageLocation}`
+            : "Already printed"
+          : "Printed to order",
+      mobile: "meta",
+    },
+    { id: "by", header: "By", cell: (row) => row.addedByName ?? "LAX staff", hideBelow: "md" },
+  ];
+}
 
 /**
  * An open edition's stock, for staff only: counts by state, the batches added, and "Add prints".
@@ -97,6 +113,7 @@ export function OpenStockCard({
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const low = lowStockTitle(stock);
+  const columns = useMemo(() => batchColumns(stock.collectorKnown), [stock.collectorKnown]);
   const addButton = canWrite ? (
     <StaffButton
       variant="primary"
@@ -126,7 +143,7 @@ export function OpenStockCard({
         <DataTable<AdminStockBatch>
           embedded
           label="Stock batches"
-          columns={COLUMNS}
+          columns={columns}
           data={stock.batches}
           getRowId={(row) => row.batchId}
           density="compact"

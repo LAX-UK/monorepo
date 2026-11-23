@@ -41,17 +41,28 @@ original sells, and Zoho gets the ratio and the held count in their own fields.
    other prints. LAX may sell them while held (proceeds to LAX). Once the original is sold, new
    collector prints are the buyer's as they are made, never put on sale by LAX.
    - **When the original sells** (`assignOriginalSaleInTransaction`, the step that gives the buyer
-     their numbered prints), in the same transaction and with the prints locked
-     (`collector-transfer.ts`, decided by `planCollectorTransfer` in the shop domain):
-     - every held print **not yet sold** transfers to the collector: allocation
+     their numbered prints), in the same transaction (`collector-transfer.ts`, decided by
+     `planCollectorTransfer` in the shop domain):
+     - the sale first locks the original's and its runs' `shop_artwork` rows, in id order: the
+       lock Add prints takes on a run and Create prints takes on the original before they make
+       prints. A batch added at the same moment either commits first, and its held prints are
+       transferred with the others, or waits and finds the sale assigned, and gives the collector
+       their part directly. Then the held prints are locked;
+     - every held print **not sold and not in an order** transfers to the collector: allocation
        `original_buyer_entitlement`, owner the buyer, `not_authorised` (the collector offers it
        through sale authority), hold ended (`collector_hold_ended_at`);
-     - every held print **already sold**, or committed to a buyer's order (reserved in a checkout
-       or held for an order), stays LAX's, hold ended;
-     - one audit row per run (`transfer_held_prints_to_collector`, with the stock references
-       transferred and kept) and `shop.editions.allocated` so Zoho's counts follow;
-     - idempotent: only prints still marked held are read and both outcomes clear the mark, so a
-       replayed sale or a second run changes nothing.
+     - every held print **sold** stays LAX's, hold ended;
+     - a held print **in an unpaid order** (reserved in a checkout, or held for an order) is not
+       sold, so it stays held. When that order is released (the checkout expires, is cancelled or
+       fails; the hold is released or expires) it transfers to the collector; when it is paid it
+       stays LAX's. `settleCollectorHoldsForPrints` does this in the release and payment
+       transactions, after the print's state changes;
+     - one audit row per run each time prints move (`transfer_held_prints_to_collector`, with the
+       stock references transferred, kept and still awaiting an order) and
+       `shop.editions.allocated` so Zoho's counts follow;
+     - idempotent: only prints still marked held are read; transferring or keeping clears the
+       mark and a print still in its order is left as it was, so a replayed sale, a second run or
+       a second release changes and audits nothing.
    - LAX Admin's stock card shows "Held for the collector" (LAX's until the original sells) and,
      after the sale, "Transferred to the collector".
 4. **One mapping to the SKU.** `packages/artwork-register-contracts` owns

@@ -123,8 +123,11 @@ describe("Add prints", () => {
     expect(screen.getByTestId("add-prints-split")).toHaveTextContent(
       "10 prints: 4 buyer of the original (held by LAX until the original sells), 4 artist, 2 LAX. Stock references OE-0041 to OE-0050.",
     );
-    expect(screen.getByText("Held by LAX until the original sells")).toBeInTheDocument();
-    expect(screen.getByText(/LAX holds the buyer's 4 prints/)).toBeInTheDocument();
+    // Said once, in the split: no hint or footer repeats it.
+    expect(screen.getAllByText(/until the original sells/)).toHaveLength(1);
+    expect(
+      screen.getByText(/LAX prints go on sale now, those held for the buyer of the original/),
+    ).toBeInTheDocument();
     // Who holds each print is never typed.
     expect(screen.queryByLabelText("Artist")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add 10 prints" })).toBeInTheDocument();
@@ -187,7 +190,7 @@ describe("Add prints", () => {
       storageLocation: "Plan chest C, drawer 1",
     });
     expect(toastSuccess).toHaveBeenCalledWith(
-      "Added 10 prints. 6 of LAX's on sale now, 4 held for the collector.",
+      "Added 10 prints. 6 of LAX's on sale now, 4 held for the buyer of the original.",
     );
   });
 });

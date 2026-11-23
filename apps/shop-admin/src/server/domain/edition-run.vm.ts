@@ -5,6 +5,7 @@ import type {
   AdminEditionRunSpec,
   AdminProofType,
   AdminRunPrint,
+  AdminStockBatch,
 } from "@auction/shop-contracts";
 import {
   type EditionRunSpec,
@@ -59,7 +60,7 @@ function count(value: number, one: string, many: string): string {
 export function openRatioText(ratio: { buyer: number; artist: number; lax: number }): string {
   const total = ratio.buyer + ratio.artist + ratio.lax;
   const every = total === 1 ? "every new print" : `every ${total} new prints`;
-  return `${ratio.buyer} buyer, ${ratio.artist} artist, ${ratio.lax} LAX in ${every}`;
+  return `${ratio.buyer} buyer of the original, ${ratio.artist} artist, ${ratio.lax} LAX in ${every}`;
 }
 
 function mainSummary(spec: MainSpec): string {
@@ -229,11 +230,31 @@ function collectorFacts(stock: Stock): StatItem[] {
             // Short enough for a phone's two-column grid; the hint says to whom and when.
             label: "Transferred",
             value: transferred,
-            hint: "To the collector when the original sold",
+            hint: "To the buyer of the original when it sold",
           },
         ]
       : []),
   ];
+}
+
+/** "4 buyer of the original, 4 artist, 2 LAX": the split read in full, for screen readers. */
+export function batchSplitInFull(
+  batch: Pick<AdminStockBatch, "buyerCount" | "artistCount" | "laxCount">,
+): string {
+  return `${batch.buyerCount} buyer of the original, ${batch.artistCount} artist, ${batch.laxCount} LAX`;
+}
+
+/**
+ * The LAX prints a batch made from the buyer of the original's part while the original had not
+ * sold: "4 held by LAX", or once it has sold "4 held at the time" (history: where those prints
+ * are now is in the figures above). Null for a batch that held none.
+ */
+export function batchHeldText(
+  batch: Pick<AdminStockBatch, "heldForBuyerCount">,
+  collectorKnown: boolean,
+): string | null {
+  if (batch.heldForBuyerCount === 0) return null;
+  return `${batch.heldForBuyerCount} ${collectorKnown ? "held at the time" : "held by LAX"}`;
 }
 
 /** "2 prints on sale", shown while 3 or fewer are on sale; null otherwise. */

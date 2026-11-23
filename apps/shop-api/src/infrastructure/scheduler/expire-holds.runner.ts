@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
 import { shopEdition, shopStockHold } from "@auction/db/schema";
 import { and, eq, lte } from "drizzle-orm";
+import { settleCollectorHoldsForPrints } from "../edition-runs/collector-transfer.js";
 import { insertShopAdminAudit } from "../shop-admin-audit.js";
 import {
   type ShopDomainEventPublisherMode,
@@ -49,6 +50,14 @@ export function createExpireHoldsRunner(
             .update(shopEdition)
             .set({ listingStatus })
             .where(eq(shopEdition.id, hold.editionId));
+          // A print held for an open run's collector, on hold when the original sold, goes to
+          // the collector now.
+          await settleCollectorHoldsForPrints(tx as Database, {
+            editionIds: [hold.editionId],
+            actorSubjectId: "system:shop-scheduler",
+            capability: "stock_hold.write",
+            events,
+          });
         }
         await insertShopAdminAudit(tx as Database, {
           actorSubjectId: "system:shop-scheduler",

@@ -188,15 +188,15 @@ export function RunFields({
             error={errors.openRatio}
             max={ratioTotal.total}
             total={{ text: ratioTotal.text, complete: ratio !== null }}
-            buyerHint={openBuyerHint({ linkedToOriginal, collectorKnown })}
+            buyerHint={openBuyerHint({ linkedToOriginal, collectorKnown }, ratio?.buyer)}
             shareOf="ratio"
             disabled={disabled}
             onChange={(openRatio) => onChange({ openRatio })}
           />
           {noCollectorShare ? (
             <Notice tone="info" title="The buyer of the original gets no prints from new batches">
-              This run was set up with no collector share. Set a number for the buyer of the
-              original to give them prints from the next batch.
+              This run was set up with no share for the buyer of the original. Set their number to
+              give them prints from the next batch.
             </Notice>
           ) : null}
           {showFirstBatch ? (

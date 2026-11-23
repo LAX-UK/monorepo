@@ -504,7 +504,7 @@ describe("open edition collector transfer", () => {
     ...overrides,
   });
 
-  it("transfers held prints not yet sold and leaves held prints already sold with LAX", () => {
+  it("transfers held prints not yet sold, keeps sold ones with LAX, and waits on unpaid orders", () => {
     const plan = planCollectorTransfer([
       print("on-sale"),
       print("not-offered", { listingStatus: "not_authorised" }),
@@ -515,7 +515,21 @@ describe("open edition collector transfer", () => {
     ]);
     expect(plan).toEqual({
       transfer: ["on-sale", "not-offered", "withdrawn"],
-      keptByLax: ["sold", "in-checkout", "held-for-order"],
+      keptByLax: ["sold"],
+      awaitingOrder: ["in-checkout", "held-for-order"],
+    });
+  });
+
+  it("settles a print that waited on its order: released, it transfers; paid, it stays LAX's", () => {
+    expect(planCollectorTransfer([print("released", { listingStatus: "authorised" })])).toEqual({
+      transfer: ["released"],
+      keptByLax: [],
+      awaitingOrder: [],
+    });
+    expect(planCollectorTransfer([print("paid", { listingStatus: "sold" })])).toEqual({
+      transfer: [],
+      keptByLax: ["paid"],
+      awaitingOrder: [],
     });
   });
 
@@ -526,21 +540,31 @@ describe("open edition collector transfer", () => {
         print("artist", { heldForBuyer: false, allocation: "artist" }),
         print("collector", { heldForBuyer: false, allocation: "original_buyer_entitlement" }),
       ]),
-    ).toEqual({ transfer: [], keptByLax: [] });
+    ).toEqual({ transfer: [], keptByLax: [], awaitingOrder: [] });
   });
 
-  it("is idempotent: once applied, a second plan finds nothing", () => {
-    const prints = [print("a"), print("b", { listingStatus: "sold" }), print("c")];
+  it("is idempotent: once applied, a second plan finds only the prints still in an order", () => {
+    const prints = [
+      print("a"),
+      print("b", { listingStatus: "sold" }),
+      print("c"),
+      print("d", { listingStatus: "reserved" }),
+    ];
     const first = planCollectorTransfer(prints);
     const applied = prints.map((row) => ({
       ...row,
-      heldForBuyer: false,
+      heldForBuyer: first.awaitingOrder.includes(row.id),
       allocation: first.transfer.includes(row.id)
         ? ("original_buyer_entitlement" as const)
         : row.allocation,
     }));
     expect(first.transfer).toEqual(["a", "c"]);
-    expect(planCollectorTransfer(applied)).toEqual({ transfer: [], keptByLax: [] });
+    expect(first.awaitingOrder).toEqual(["d"]);
+    expect(planCollectorTransfer(applied)).toEqual({
+      transfer: [],
+      keptByLax: [],
+      awaitingOrder: ["d"],
+    });
   });
 
   it("names the print's place in the hold", () => {

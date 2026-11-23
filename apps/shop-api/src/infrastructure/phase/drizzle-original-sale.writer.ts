@@ -69,6 +69,23 @@ async function assignOriginalSaleInTransaction(
   }
   assertOriginalSaleCanAssign(sale.status);
 
+  // Lock the original and the runs made from it before anything reads their prints: the same
+  // shop_artwork row lock Add prints takes on a run and Create prints takes on the original before
+  // they create prints, in id order like every multi-artwork lock. A batch added at the same moment
+  // then either commits first (and its held prints are read below, in a later statement) or waits
+  // and finds this sale assigned (and gives the collector their prints directly).
+  await tx
+    .select({ id: shopArtwork.id })
+    .from(shopArtwork)
+    .where(
+      or(
+        eq(shopArtwork.id, sale.artworkId),
+        eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId),
+      ),
+    )
+    .orderBy(asc(shopArtwork.id))
+    .for("update");
+
   const [artwork] = await tx
     .select({
       id: shopArtwork.id,
@@ -99,7 +116,11 @@ async function assignOriginalSaleInTransaction(
   const runsOfOriginal = await tx
     .select({ id: shopArtwork.id })
     .from(shopArtwork)
-    .where(eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId));
+    .where(eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId))
+    .orderBy(asc(shopArtwork.id))
+    // A new statement, so a run that Create prints committed while this waited for the original
+    // is read (and locked) too.
+    .for("update");
   const buyerEntitlements = await tx
     .select({ id: shopEdition.id })
     .from(shopEdition)

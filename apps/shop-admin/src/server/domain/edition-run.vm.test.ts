@@ -2,6 +2,8 @@ import type { AdminEditionRunSpec } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
 import {
   allocationSentence,
+  batchHeldText,
+  batchSplitInFull,
   bulkFactsSummary,
   factsLockedBody,
   factsStatusLabel,
@@ -176,6 +178,16 @@ describe("openStockFacts", () => {
     });
   });
 
+  it("reads a batch's split in full and its part for the buyer of the original", () => {
+    expect(batchSplitInFull({ buyerCount: 0, artistCount: 4, laxCount: 6 })).toBe(
+      "0 buyer of the original, 4 artist, 6 LAX",
+    );
+    expect(batchHeldText({ heldForBuyerCount: 4 }, false)).toBe("4 held by LAX");
+    // Once the original has sold, a held part is history: where the prints are now is above.
+    expect(batchHeldText({ heldForBuyerCount: 4 }, true)).toBe("4 held at the time");
+    expect(batchHeldText({ heldForBuyerCount: 0 }, true)).toBeNull();
+  });
+
   it("shows the prints transferred to the collector once it has sold", () => {
     expect(
       openStockFacts({ ...stock, collectorKnown: true, transferredToCollector: 11 }).at(-1),
@@ -183,7 +195,7 @@ describe("openStockFacts", () => {
       id: "transferred-to-collector",
       label: "Transferred",
       value: 11,
-      hint: "To the collector when the original sold",
+      hint: "To the buyer of the original when it sold",
     });
   });
 });

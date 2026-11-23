@@ -10,6 +10,7 @@ import {
   addPrintsLabel,
   emptyStockBatchForm,
   stockBatchBody,
+  stockBatchBuyerPart,
   stockBatchOutcome,
   stockBatchSplitText,
   validateStockBatchForm,
@@ -81,7 +82,12 @@ export function AddPrintsDialog({
   const errors = attempted ? validateStockBatchForm(values) : {};
   const split = stockBatchSplitText(values, { ratio, periodTotals, nextStockRef, collectorKnown });
   const outcome = stockBatchOutcome(values, { ratio, periodTotals, collectorKnown });
-  const buyerHint = openBuyerHint({ linkedToOriginal, collectorKnown });
+  // The split already says the buyer of the original's part is held, so the hint is only for a
+  // run with no linked original, and only when the batch has a part for the buyer.
+  const buyerHint =
+    !linkedToOriginal && stockBatchBuyerPart(values, { ratio, periodTotals }) > 0
+      ? openBuyerHint({ linkedToOriginal, collectorKnown })
+      : null;
 
   function update(patch: Partial<StockBatchFormValues>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -117,7 +123,8 @@ export function AddPrintsDialog({
       return;
     }
     const { quantity, laxPrintsOnSale, heldForBuyerCount } = result.data;
-    const held = heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the collector` : "";
+    const held =
+      heldForBuyerCount > 0 ? `, ${heldForBuyerCount} held for the buyer of the original` : "";
     toast.success(
       `Added ${quantity === 1 ? "1 print" : `${quantity} prints`}. ${laxPrintsOnSale} of LAX's on sale now${held}.`,
     );
