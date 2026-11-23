@@ -374,3 +374,29 @@ Result: 14 of 15 pass. F9 fails.
 ### CI
 
 All 41 check runs on `821ec03f` have finished, and all are green. `build` passed at 21:32 and `browser-gates` at 21:36 UTC. `ci-result` passed, and `art-browser-gates` was skipped (path filter).
+
+## Fixes after final recheck
+
+Pushed to `zoho-catalogue-master-migration` as `213bdf4d` (normal commit on top of `821ec03f`). This fixes the one gap under "What remains".
+
+- **The cycle ends when the put-back completes.** The revert apply now records `restoreErrors` in its run summary: the number of step 1 put-back writes that Zoho refused or that threw. It is also recorded when a later step throws after step 1 has run. `journalOfCurrentCycle` (store SQL and in-memory fixture) ends a cycle at the last revert apply that is either `finished`, or `failed` with `restoreErrors` = 0 (a JSON number). A failed revert with restore errors does not end a cycle. Neither does one that died or was abandoned, since its summary has no `restoreErrors`. The rule is in one place in the worker, `revertRestoreCompleted`, and the SQL mirrors it.
+- **A new apply waits for an unfinished revert.** While it holds the lock and after the guard check, `migrate --apply` reads the latest revert apply that ran. It uses `latestRun("revert_apply", { ran: true })`, which skips refused runs. If that revert did not complete its put-back, the apply is refused and writes nothing: no Zoho writes and no journal rows. The message names the run and its restore-error count, and says to run `zoho:catalogue-master-revert --apply` again until it finishes. A revert refused by the guard or the lock counts for nothing either way.
+- **Tests** (`catalogue-migration-service.test.ts`, "the cut-over under failure"):
+  - The reviewer's F9 scenario: a revert that ends `failed` because one re-mirror was refused, with `restoreErrors` 0, then a new apply and a revert. The second revert restores 41, not 40, and `checkMismatches` is 0.
+  - A put-back write that throws gives `restoreErrors` 1. The next apply is refused and writes nothing. It is still refused after a guard-refused revert. The revert run again finishes, the values from before the apply are back, and the apply then runs.
+- **Runbook** (`docs/integrations/zoho.md`): a failed revert apply is run again until it finishes. The doc explains what `restoreErrors` 0 means and that the apply refuses while the last revert's put-back has errors. This is covered in the revert section, the apply section, step 5 and the rollback.
+- **Migration numbering:** unchanged. `origin/main` (`1edf444b`) still ends at 0411, 0412 is last, and `git merge-tree` is clean.
+
+### Checks run (at `213bdf4d`)
+
+| Check | Result |
+| --- | --- |
+| `turbo run build --filter=@auction/worker... --filter=@auction/shop-api...` | 33 of 33 |
+| `tsc --noEmit` worker, persistence | clean |
+| `biome check` on the changed files | clean |
+| `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks` | pass |
+| worker `vitest --maxWorkers=2 src/integrations/zoho src/scripts src/container` | 92 files, 815 pass (integration files skipped without a DB, then run below) |
+| Local Postgres 16, fresh DB, `db:migrate`, probe seed, `db:roles`; as `worker_app`: `catalogue-migration.integration`, `worker-store-role-contract`, `worker-role-contract` | 520 pass |
+| Reviewer's `final-recheck.adversarial.test.ts` (copied in, not committed) | 12 of 12, F9 included |
+| Reviewer's `final-recheck.adversarial.integration.test.ts` (copied in, not committed) | 3 of 3 |
+| Throwaway Postgres check of the new SQL (as `worker_app`): `restoreErrors` 1 or only `error` leaves the cycle open; `restoreErrors` 0 closes it; `latestRun(..., { ran: true })` skips a refused run | pass |
