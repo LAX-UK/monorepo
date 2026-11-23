@@ -98,3 +98,26 @@ Checks run:
 - `biome check` and every root `lint:*` script pass.
 - There is no visible change: attributes only, and `quiet` draws no mark. So I took no new screenshots, as the
   review says.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `35d159fa` on `feat/ui-field-required-marking`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
+
+| Item | Evidence | Result |
+| --- | --- | --- |
+| 1. Blocking: `lint:client-boundary` | `pnpm lint:client-boundary` exits 0. `fieldRequiredAttributes` is in a plain `packages/ui/src/lax/field-required.ts`, which imports only the `FieldContextValue` *type* from `field.tsx`. `git grep` shows it is not exported from `lax/index.ts` or from the `package.json` exports. CI `static-checks` passed on this head. | Fixed |
+| 2. Blocking: Bid register-to-bid vitest | `saleroom-register-to-bid.test.tsx` now asserts `not.toHaveAttribute("required")` and `aria-required="true"` on "Buying as". Locally, `apps/web` vitest `--maxWorkers=2` on `src/components/sections/saleroom` and `src/components/dashboard` passed 84 files and 436 tests. CI web vitest shards 1 to 8 all passed, including 8/8, which failed before. | Fixed |
+| 3. Should fix: products listed in the PR body | The body has a "Products affected (design rule 1)" table. It lists LAX Bid public and signed-in, LAX Bid admin, LAX Admin (`shop-admin`, including `StaffDialog`) and LAX Shop checkout, and says lax.art and LAX Account are not affected. A "labels follow" list names `authorise-buyer-agent-dialog.tsx`, `client-message-field.tsx`, Account's address form, Bid telephone booking and the marketing form field's "(optional)". | Fixed |
+| 3b. Optional filters announced as required | The 12 filter `Field`s (My bids 3, Purchases 2, Sold and payouts 2, Collection 1, Consignments 2, Notifications 2) are now `optional quiet`. `quiet` already existed on main ("drops the visible Optional mark: for filters"). I rendered the same `Field`+`NativeSelect` with and without `optional quiet`. The markup differs only in the removed `aria-required="true"`, and no built Bid stylesheet selects on `aria-required`. | Fixed, no visible change |
+
+Gates run on `35d159fa`:
+- `pnpm install --frozen-lockfile`: OK. `@auction/ui` build: OK.
+- `packages/ui` vitest `--maxWorkers=2 src/lax`: 39 files, 421 tests pass, including `field-required.test.tsx` with its axe case.
+- `tsc --noEmit` is clean in `apps/web` and `packages/ui`.
+- **GitHub CI on `35d159fa` is all green.** `ci-result`, `static-checks`, `build`, `test`, web vitest 1 to 8, `browser-gates`, `art-browser-gates`, `account-browser-gates` and `ui-chromium` all succeeded.
+
+Screenshots are in `review-shots/final-recheck/filters-after-{light,dark}-{375,desktop}.png`. They show the real kit `Field`/`NativeSelect`/`TextArea`, with a quiet-optional "Status" filter, a required "Reason" and an optional "Country", styled with Bid's compiled CSS. I took the same four shots with the old markup (a required "Status" carrying `aria-required`), and each pair is **byte-identical**. That confirms the filter change is not visible. The "Optional" tag still shows on a normal optional field.
+
+Residual, as the PR says: the products' own "(optional)" label text is for the "labels follow" step.
