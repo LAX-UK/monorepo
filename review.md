@@ -90,3 +90,20 @@ Token pairs, worked out by hand:
 ## Merge notes
 
 - Merges cleanly with current `main`, which now includes #1621, #1622 and #1624.
+
+## Conflict resolution
+
+#1624, the base of this stack, was squash-merged into `main` as 1b997fdf. I merged `origin/main` (5e92f591) into `fix/web-lax-palette-aliases`, producing merge commit 84a781e0. There was no rebase and no force push.
+
+- **Conflicts:** none. Git merged without any conflicts.
+- **#1624's files:** `packages/ui/src/lib/read-css-color*`, `apps/web/src/lib/connect/use-connect-appearance.ts`, the Account payout card and the shop-portal payout panel. Each one now matches `main` byte for byte, so it is main's version.
+- **What the PR now changes:** `git diff origin/main` shows only the PR's own 5 files:
+  - `apps/web/src/app/globals.css`
+  - `apps/web/src/styles/tokens-dark.css`
+  - `apps/web/src/app/lax-system-tokens.test.ts`
+  - `bid-header-lockup.tsx`
+  - `site-header.test.tsx`
+- **Checks after the merge**, all passing:
+  - `apps/web`, affected tests: `vitest run --maxWorkers=2 src/app/lax-system-tokens.test.ts src/components/layout src/lib/connect src/components/connect` ran 72 files and 467 tests.
+  - `apps/web`: `tsc --noEmit`, `next build` and `check-colour-utilities`.
+  - Guardrails: `lint:ui-guardrails`, `lint:compositor`, `lint:brand-name`, `lint:bid-public-kit`, `lint:web-guardrails`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:client-copy` and `ci:shop-architecture`.
