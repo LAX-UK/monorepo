@@ -102,3 +102,26 @@ Head after fixes: `3e72a901` on `feat/ui-motion-token-map`. One normal commit on
 | `git merge-tree` with `origin/main` | clean |
 
 Lenis, colours, fonts and the logo are untouched.
+
+## Final recheck
+Verdict: SHIP
+
+Rechecked on 23 Nov 2026 at head `3e72a901` (`feat/ui-motion-token-map`), merged locally with current `main` (`dde38e4e`). Nothing on the PR branch was changed.
+
+- **Blocker (the literal scan matched prose): fixed.** Since `f79cee7b`, the only commit is `3e72a901`, and it touches only `packages/ui/src/lax/motion-literals.test.ts` and `docs/design/motion.md`.
+  - The scan now strips `/* … */` and `// …` comments; the `(^|[^:])` guard leaves URLs alone.
+  - The new negative case covers #1644's comment, a `//` line, a URL and a real class beside a comment.
+  - No component or CSS changed, so the review's compiled-CSS evidence (one intended easing change, durations unchanged, no colour, radius, shadow or font change) and the PR's 0-pixel screenshot pairs still stand.
+- **Nit (test path): fixed.** It uses `import.meta.dirname`.
+- **Note (staff hover duration): documented** in `docs/design/motion.md`. Behaviour is unchanged.
+- **Merged with current `main` (which now includes #1623's `packages/ui` additions and a `theme.css` change):**
+  - The auto-merge is clean.
+  - `motion-literals.test.ts`: 4 of 4 pass.
+  - The full `packages/ui` suite: 96 files, 863 tests pass.
+  - `tsc --noEmit` is clean.
+  - So nothing that landed on `main` since the review trips the new scan.
+- **Owner rules:** Lenis untouched; no file under `packages/marketing-ui/src/motion/` changes. Motion stays CSS-only. No colour changes, so contrast is unchanged.
+- **CI:** all 38 checks on `3e72a901` succeeded or were skipped by path filter. That includes `ci-result`, `build`, `test`, `static-checks`, `ui-chromium`, the 8 web vitest shards and all three browser-gate jobs.
+- **Mergeable:** `git merge-tree` with `dde38e4e` is clean. The PR's recorded base is still `e6d97e6c`, but GitHub's merge-ref CI ran green.
+
+Non-blocking follow-ups, unchanged: the `@auction/staff-ui` and `@auction/marketing-ui` literals (TCM-20 stays open until they land), and the staff-scope hover default decision.
