@@ -1,8 +1,9 @@
 import { VenueDetailShell } from "@/components/admin/venue-detail/venue-detail-shell";
 import { loadVenuesListIds } from "@/lib/admin/catalog/load-venues-list-page";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { loadAdminVenueDetail } from "@/lib/admin/load-venue-detail";
 import { venueHref } from "@/lib/admin/venues/venues-staff-list.vm";
+import { loadListRecordPager } from "@auction/staff-ui";
 import type { ReactNode } from "react";
 
 type Props = {
