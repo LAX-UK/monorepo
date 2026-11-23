@@ -5,7 +5,9 @@ export type StaffLoginFailureCode =
   | "token_exchange_failed"
   | "identity_unavailable"
   | "invalid_id_token"
-  | "session_unavailable";
+  | "session_unavailable"
+  /** A step-up's fresh sign-in came back with an earlier sign-in time. */
+  | "reauth_not_fresh";
 
 export class StaffLoginError extends Error {
   constructor(

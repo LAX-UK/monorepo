@@ -99,6 +99,13 @@ export function mountHostedAuthAssets(app: Hono): void {
       });
     });
   }
+  // Browsers and crawlers ask for /favicon.ico on their own; answer with the branding icon.
+  app.get("/favicon.ico", (c) => {
+    c.header("Cache-Control", cache);
+    return c.body(new Uint8Array(readHostedFaviconBytes("favicon.ico")), 200, {
+      "Content-Type": hostedFaviconContentType("favicon.ico"),
+    });
+  });
   for (const [path, body] of scripts) {
     app.get(path, (c) => {
       c.header("Cache-Control", cache);

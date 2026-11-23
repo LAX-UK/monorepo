@@ -1,7 +1,7 @@
 /*
  * A record opened from a list remembers that list: its URL carries the list's query (`?list=`),
- * so the record page pages through the same rows (RecordPager) and an old panel link to the list
- * lands on the record instead. Plain functions, safe on the server and in the browser.
+ * so the record page pages through the same rows (the kit's `ListRecordPager`) and an old panel
+ * link to the list lands on the record instead. Plain functions, safe on the server and in the browser.
  */
 import { recordHrefInList } from "@auction/staff-ui";
 
@@ -39,34 +39,4 @@ export function panelParamRedirect(
   const id = (typeof raw === "string" ? raw : raw?.[0])?.trim();
   if (!id) return null;
   return recordHrefInList(recordHref(id), listQueryOf(search, [param]));
-}
-
-/** "‹ 3 of 50 ›" on a record page: its place in the list it was opened from. */
-export type ListRecordPagerModel = {
-  position: number;
-  total: number;
-  previousHref: string | null;
-  nextHref: string | null;
-  /** The list's query; the pager keeps it on the previous and next records. */
-  listQuery: string;
-};
-
-/** The record's place among the list's rows, or null when it is not among them. */
-export function listRecordPager(
-  ids: readonly string[],
-  currentId: string,
-  recordHref: (id: string) => string,
-  listQuery: string,
-): ListRecordPagerModel | null {
-  const index = ids.indexOf(currentId);
-  if (index < 0) return null;
-  const previous = ids[index - 1];
-  const next = ids[index + 1];
-  return {
-    position: index + 1,
-    total: ids.length,
-    previousHref: previous ? recordHref(previous) : null,
-    nextHref: next ? recordHref(next) : null,
-    listQuery,
-  };
 }

@@ -13,6 +13,7 @@ import {
   STALE_SUBMISSION_DRAFT_REMINDERS_QUEUE_NAME,
   STRIPE_REFUND_RECONCILE_QUEUE_NAME,
   WATCHED_LOT_REMINDERS_QUEUE_NAME,
+  ZOHO_CATALOGUE_SYNC_QUEUE_NAME,
   ZOHO_LISTING_SALE_START_QUEUE_NAME,
 } from "../queue-names-platform-cron.js";
 import type { QueueDefinition } from "../types.js";
@@ -295,5 +296,26 @@ export const PLATFORM_CRON_QUEUE_REGISTRY = {
     },
     description:
       "Refresh the Zoho listing of lots whose sale has just started; a failed run is made up for by the next",
+  },
+  [ZOHO_CATALOGUE_SYNC_QUEUE_NAME]: {
+    producers: ["worker"],
+    consumer: "worker",
+    criticality: "background",
+    pauseOrder: null,
+    // Off by default (ZOHO_PRINT_CATALOGUE_MODE), so readiness does not wait for it; the passes
+    // have Sentry cron monitors and the reconcile-lag alert instead.
+    heartbeatKey: null,
+    dlq: false,
+    showInUi: true,
+    allowUiRetries: false,
+    repeatable: true,
+    defaultJobOptions: {
+      attempts: 1,
+      backoff: { type: "exponential", delay: 60_000 },
+      removeOnComplete: 50,
+      removeOnFail: 100,
+    },
+    description:
+      "Zoho catalogue sync: the 15-minute check, the nightly pass and the retention purge; a failed run is made up for by the next",
   },
 } as const satisfies Record<string, QueueDefinition>;

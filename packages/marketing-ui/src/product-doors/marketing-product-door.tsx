@@ -85,7 +85,7 @@ export function MarketingProductDoor({ door, sizes }: MarketingProductDoorProps)
         />
       </MarketingCardMedia>
       <div className="flex flex-1 flex-col pt-5 md:pt-6">
-        <span aria-hidden className="flex h-9 items-center md:h-10">
+        <span aria-hidden className="lax-logo-ink flex h-9 items-center md:h-10">
           <LaxLockup kind={brand.lockup} className="block h-full w-auto" />
         </span>
         <h3 className="m-0 mt-4 font-headline text-2xl font-medium leading-[1.25] text-balance md:text-[1.75rem]">

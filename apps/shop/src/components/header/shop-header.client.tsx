@@ -8,7 +8,6 @@ import { ShopHeaderBasketLink } from "@/components/header/shop-header-basket-lin
 import { ShopHeaderSearch } from "@/components/header/shop-header-search.client";
 import { shopMegaMenuSectionActive } from "@/components/header/shop-mega-menu-active";
 import { ShopMegaMenu } from "@/components/header/shop-mega-menu.client";
-import { ShopThemeToggle } from "@/components/header/shop-theme-toggle";
 import { SHOP_PHONE_MENU_COPY } from "@/content/header-copy";
 import { shopStorefrontLoginHref } from "@/lib/shop-viewer-state";
 import { FOCUS_RING, MARKETING_PAGE_GUTTER_X } from "@auction/branding";
@@ -27,6 +26,7 @@ import {
   headerChromeIconClass,
   useHeaderChrome,
 } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { cn } from "@auction/ui";
 import { TooltipProvider } from "@auction/ui/components/tooltip";
 import Link from "next/link";
@@ -157,7 +157,7 @@ export function ShopHeaderClient({
                     productAction={
                       <div className="flex items-center gap-1 lg:gap-3">
                         <div className="hidden lg:flex">
-                          <ShopThemeToggle headerTone={headerTone} />
+                          <MarketingThemeToggle headerTone={headerTone} />
                         </div>
                         <ShopHeaderBasketLink
                           itemCount={basketCount}
@@ -220,7 +220,7 @@ export function ShopHeaderClient({
                   <span className="font-label text-sm font-semibold text-on-surface-variant">
                     Theme
                   </span>
-                  <ShopThemeToggle />
+                  <MarketingThemeToggle />
                 </>
               }
             />

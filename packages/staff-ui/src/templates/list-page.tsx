@@ -388,6 +388,7 @@ export function ListPage<T>({
       ) : null}
       <DataTable
         {...tableProps}
+        stickyFirstColumn={tableProps.stickyFirstColumn ?? true}
         label={label ?? title}
         columns={columns}
         density={density}

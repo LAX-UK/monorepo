@@ -73,8 +73,19 @@ class InMemoryStatusStore implements IAccountingBooksStatusStore {
       checkedAt: this.checkedAt.get(stored.id) ?? null,
     };
   }
-  async listDue(_modes: unknown, _since: Date, limit: number): Promise<BooksStatusDueList> {
-    const all = this.issued().filter((d) => d.kind !== "contact" && d.record.status === "issued");
+  async listDue(
+    _modes: unknown,
+    _since: Date,
+    limit: number,
+    legalEntity?: string,
+  ): Promise<BooksStatusDueList> {
+    const all = this.issued().filter(
+      (d) =>
+        d.kind !== "contact" &&
+        d.record.status === "issued" &&
+        // The nightly run pages one account at a time, like the Drizzle store.
+        (legalEntity === undefined || d.legalEntity === legalEntity),
+    );
     const first = [
       ...all.filter((d) => this.rechecks.has(d.id)),
       ...all.filter((d) => !this.rechecks.has(d.id)),
@@ -426,6 +437,151 @@ describe("the nightly Books status check, against the Books fake", () => {
     const { check, store } = await setUp({ statuses });
     await expect(check.runNightly()).rejects.toThrow("boom");
     expect(store.runs[0]?.outcome).toBe("failed");
+  });
+});
+
+/**
+ * A store for the per-account scheduling tests: each Books account (legal entity) has its own
+ * queue, and `listDue` hands back that account's own page only, exactly as the Drizzle store does
+ * when given a legal entity. It never mixes one account's documents into another's page.
+ */
+class PerAccountStore implements IAccountingBooksStatusStore {
+  readonly reads: string[] = [];
+  readonly snapshots = new Map<string, BooksStatusSnapshot>();
+  readonly runs: { id: string; outcome?: BooksStatusRunOutcome }[] = [];
+
+  constructor(private readonly byEntity: Map<string, BooksStatusDue[]>) {}
+
+  async listDue(
+    _modes: unknown,
+    _since: Date,
+    limit: number,
+    legalEntity?: string,
+  ): Promise<BooksStatusDueList> {
+    // The nightly run always names one account; a page that mixed accounts would be the bug.
+    if (!legalEntity) throw new Error("listDue must be called per account");
+    const queue = this.byEntity.get(legalEntity) ?? [];
+    return { documents: queue.slice(0, limit), unreadable: [] };
+  }
+  async findDue() {
+    return null;
+  }
+  async laxPaymentsFor() {
+    return NO_LAX_PAYMENTS;
+  }
+  async lockForRecord(_tx: unknown, documentId: string) {
+    return this.snapshots.get(documentId) ?? null;
+  }
+  async record(_tx: unknown, documentId: string, decision: BooksStatusDecision) {
+    this.reads.push(documentId);
+    this.snapshots.set(documentId, decision.snapshot);
+  }
+  async requestRecheck() {
+    return [];
+  }
+  async startRun() {
+    const id = `run-${this.runs.length + 1}`;
+    this.runs.push({ id });
+    return id;
+  }
+  async finishRun(id: string, outcome: BooksStatusRunOutcome) {
+    const run = this.runs.find((r) => r.id === id);
+    if (run) run.outcome = outcome;
+  }
+  async lastFinishedRunAt() {
+    return null;
+  }
+  async firstStartedRunAt() {
+    return null;
+  }
+}
+
+describe("the nightly check is fair between Books accounts", () => {
+  const BID = "london_auction_xchange";
+  const ART = "london_art_exchange";
+
+  /** Clones a real issued invoice into an account's document with its own id and Books id. */
+  function cloneInto(
+    template: StoredAccountingDocument,
+    legalEntity: string,
+    index: number,
+  ): BooksStatusDue {
+    if (template.record.status !== "issued") throw new Error("template must be issued");
+    const id = `${legalEntity}-${index}`;
+    const stored = {
+      ...template,
+      id,
+      legalEntity,
+      reference: `${template.reference}-${legalEntity}-${index}`,
+      record: {
+        ...template.record,
+        issued: { ...template.record.issued, providerId: `${legalEntity}-books-${index}` },
+      },
+    } as StoredAccountingDocument;
+    return { stored, previous: null, checkedAt: null };
+  }
+
+  /** A check whose readers never cap themselves, so the per-account cap is the only limit. */
+  async function fairSetUp(counts: { bid: number; art: number }, maxCalls: number) {
+    const books = await issuedBooks();
+    const template = books.invoice.stored;
+    const byEntity = new Map<string, BooksStatusDue[]>([
+      [BID, Array.from({ length: counts.bid }, (_, i) => cloneInto(template, BID, i))],
+      [ART, Array.from({ length: counts.art }, (_, i) => cloneInto(template, ART, i))],
+    ]);
+    const store = new PerAccountStore(byEntity);
+    const reads: string[] = [];
+    const port: DocumentStatusPort = {
+      readStatus: async (_d, issued) => {
+        reads.push(issued.providerId);
+        return read({ state: "open", payments: [] });
+      },
+    };
+    const check = new AccountingStatusCheck({
+      store,
+      statusesByMode: { dry_run: readersOf(port) },
+      organisationIds: { london_auction_xchange: BID_ORG_ID },
+      tasks: { open: async () => {} },
+      alerts: { raise: vi.fn() },
+      transactions: { runInTransaction: async (fn) => fn({} as never) },
+      log,
+      now: () => new Date("2031-03-10T02:15:00Z"),
+      allowance: { maxCalls, keepFree: 0 },
+    });
+    return { check, store, reads };
+  }
+
+  it("reads one account's backlog without touching the other's share", async () => {
+    // Bid has far more than its cap; Art has a handful. Art must still be read in full.
+    const { check, store, reads } = await fairSetUp({ bid: 20, art: 3 }, 5);
+    const result = await check.runNightly();
+    const bidReads = store.reads.filter((id) => id.startsWith(BID));
+    const artReads = store.reads.filter((id) => id.startsWith(ART));
+    // Bid stops at its own cap; Art, well under its cap, is read in full regardless of Bid's glut.
+    expect(bidReads).toHaveLength(5);
+    expect(artReads).toHaveLength(3);
+    expect(reads).toHaveLength(8);
+    // Bid did not spend Art's share: the run is budget_spent (Bid hit its cap) but Art finished.
+    expect(result.outcome).toBe("budget_spent");
+  });
+
+  it("serves the quiet account before the busy account's backlog, turn by turn", async () => {
+    const { check, store } = await fairSetUp({ bid: 10, art: 2 }, 10);
+    await check.runNightly();
+    // Art's two reads land in the first turns, not after Bid's ten.
+    const firstArtAt = store.reads.findIndex((id) => id.startsWith(ART));
+    expect(firstArtAt).toBeLessThanOrEqual(1);
+    const lastArtAt = store.reads.map((id) => id.startsWith(ART)).lastIndexOf(true);
+    expect(lastArtAt).toBeLessThanOrEqual(3);
+    expect(store.reads).toHaveLength(12);
+  });
+
+  it("a busy account at its cap never blocks the other, even listed second", async () => {
+    // Art empty, Bid huge: Bid is capped and the run still completes without starving anyone.
+    const { check, store, reads } = await fairSetUp({ bid: 50, art: 0 }, 4);
+    await check.runNightly();
+    expect(reads).toHaveLength(4);
+    expect(store.reads.every((id) => id.startsWith(BID))).toBe(true);
   });
 });
 

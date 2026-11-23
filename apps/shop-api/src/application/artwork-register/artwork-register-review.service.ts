@@ -13,6 +13,7 @@ import {
   ADMIN_REGISTER_PAGE_SIZE,
   type AdminAuctionOfferAssessment,
   type AdminCatalogueChange,
+  type AdminCatalogueCheckRun,
   type AdminRegisterAllItem,
   type AdminRegisterAllList,
   type AdminRegisterArtworkSummary,
@@ -33,6 +34,7 @@ import type {
   ArtworkRegisterOverview,
   ArtworkRegisterQueue,
   ArtworkRegisterRecords,
+  CatalogueRunReader,
   ConflictResolver,
   ListingRunReader,
   RegisterConflictRecord,
@@ -43,6 +45,7 @@ import type {
   RegisterOverviewRow,
   RegisterQueueFilter,
   SyncRunReader,
+  ZohoCatalogueRunSummary,
 } from "../ports/artwork-register-review.ports.js";
 import type { LaxArtListingReader } from "../ports/offer-on-lax-art.ports.js";
 import type { StaffNameReader } from "../ports/staff-name.reader.js";
@@ -72,6 +75,8 @@ export type ArtworkRegisterReviewDeps = {
   runs: SyncRunReader;
   /** The LAX listing LAX keeps on Zoho Products. */
   listingRuns: ListingRunReader;
+  /** The catalogue-master sync's passes (dry run); absent where it is not wired. */
+  catalogueRuns?: CatalogueRunReader;
   staffNames: StaffNameReader;
   /** Artworks Zoho says are sold that are still for sale; they wait in the same queue as conflicts. */
   soldAttention?: { countOpen(): Promise<number> };
@@ -273,15 +278,18 @@ export class ArtworkRegisterReviewService {
   }
 
   async lastCheck(): Promise<AdminRegisterLastCheck> {
-    const [run, counts, listing] = await Promise.all([
+    const [run, counts, listing, catalogue] = await Promise.all([
       this.deps.runs.latestNightlyRun(),
       this.counts(),
       this.listingCheck(),
+      this.catalogueCheck(),
     ]);
-    if (!run) return { counts, run: null, listing };
+    const withCatalogue = catalogue ? { catalogue } : {};
+    if (!run) return { counts, run: null, listing, ...withCatalogue };
     return {
       counts,
       listing,
+      ...withCatalogue,
       run: {
         mode: run.mode,
         finishedAt: run.finishedAt.toISOString(),
@@ -291,6 +299,16 @@ export class ArtworkRegisterReviewService {
         gaps: run.gaps,
       },
     };
+  }
+
+  private async catalogueCheck(): Promise<AdminRegisterLastCheck["catalogue"]> {
+    const reader = this.deps.catalogueRuns;
+    if (!reader) return undefined;
+    const [incremental, nightly] = await Promise.all([
+      reader.latestRun("incremental"),
+      reader.latestRun("nightly"),
+    ]);
+    return { incremental: presentCatalogueRun(incremental), nightly: presentCatalogueRun(nightly) };
   }
 
   private async listingCheck(): Promise<AdminRegisterLastCheck["listing"]> {
@@ -418,4 +436,22 @@ export class ArtworkRegisterReviewService {
     ]);
     return { new: created, decisions: conflicts + sold };
   }
+}
+
+function presentCatalogueRun(run: ZohoCatalogueRunSummary | null): AdminCatalogueCheckRun | null {
+  if (!run) return null;
+  return {
+    kind: run.kind,
+    mode: run.mode,
+    status: run.status,
+    startedAt: run.startedAt.toISOString(),
+    finishedAt: run.finishedAt?.toISOString() ?? null,
+    readProducts: run.readProducts,
+    readPrintProducts: run.readPrintProducts,
+    creditsRemaining: run.creditsRemaining,
+    outcomes: run.byOutcome,
+    reasons: run.reasons,
+    wouldIssue: run.wouldIssue,
+    oldestHoldAt: run.oldestHoldAt?.toISOString() ?? null,
+  };
 }
