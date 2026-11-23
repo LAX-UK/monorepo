@@ -249,7 +249,7 @@ export function ApplicationSignInView({
           <ArtStatusStateLink href={loginHref} priority="primary">
             Sign in
           </ArtStatusStateLink>
-          <ArtStatusStateLink href={registerHref}>Create an account</ArtStatusStateLink>
+          <ArtStatusStateLink href={registerHref}>Create account</ArtStatusStateLink>
         </>
       }
     />

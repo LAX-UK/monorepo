@@ -598,7 +598,9 @@ describe("create-account naming (CSW-111)", () => {
     expect(login).toMatch(/Don&#39;t have a LAX Account\? <a [^>]*>Create account<\/a>/);
     expect(login).not.toContain(">Sign up<");
     const signUp = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
-    expect(signUp).toContain("Create account");
+    expect(signUp).toMatch(
+      /<button [^>]*data-loading-label="Creating account…"[^>]*>Create account<\/button>/,
+    );
     expect(signUp).not.toContain("Create LAX Account");
   });
 });

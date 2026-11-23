@@ -292,7 +292,7 @@ export function ApplicationWorkStep({
                   variant="ghost"
                   size="icon"
                   className="size-11 shrink-0"
-                  aria-label={`Dismiss the message about ${upload.name}`}
+                  aria-label={`Close the message about ${upload.name}`}
                   onClick={() => dismiss(upload.id)}
                 >
                   <MarketingCloseIcon className="size-4" />

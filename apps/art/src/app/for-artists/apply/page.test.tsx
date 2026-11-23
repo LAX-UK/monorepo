@@ -20,4 +20,10 @@ describe("for-artists/apply, signed out", () => {
     expect(html).toMatch(/<h2[^>]*>Sign in to apply<\/h2>/);
     expect(html).toContain('data-layout="page"');
   });
+
+  it("names the account action 'Create account' (CSW-111)", async () => {
+    const html = renderToStaticMarkup(await ArtistApplyPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toMatch(/<a [^>]*>Create account<\/a>/);
+    expect(html).not.toContain("Create an account<");
+  });
 });
