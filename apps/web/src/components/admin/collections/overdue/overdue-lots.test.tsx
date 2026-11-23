@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   extend: vi.fn(),
   waive: vi.fn(),
   refresh: vi.fn(),
-  stepUp: vi.fn(() => false),
   toast: vi.fn(),
 }));
 
@@ -19,14 +18,12 @@ vi.mock("@/lib/actions/admin/admin-collection-overdue", () => ({
   waiveLotStorageAction: mocks.waive,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: mocks.stepUp }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: mocks.toast, error: vi.fn() } }));
 
 const { OverdueLots } = await import("./overdue-lots");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.stepUp.mockReturnValue(false);
 });
 
 const row = (name: string) => screen.getByRole("listitem", { name });
@@ -268,15 +265,15 @@ describe("Waive charges", () => {
     expect(await within(dialog).findByText("These charges are already waived.")).toBeTruthy();
   });
 
-  it("sends a stale sign-in to sign in again, without an error", async () => {
+  it("asks to confirm it's them for a stale sign-in, without an error", async () => {
     mocks.waive.mockResolvedValue({ ok: false, error: "step up", errorCode: "step_up_required" });
-    mocks.stepUp.mockReturnValue(true);
     const dialog = openWaive();
     fireEvent.change(within(dialog).getByRole("textbox", { name: /^Reason/ }), {
       target: { value: "Goodwill" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Waive charges" }));
-    await waitFor(() => expect(mocks.stepUp).toHaveBeenCalled());
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(stepUp).toHaveTextContent("To waive these storage charges, sign in again.");
     expect(within(dialog).queryByText("Nothing was changed")).toBeNull();
   });
 });

@@ -7,9 +7,10 @@ import {
   patchDataRequestAction,
 } from "@/lib/actions/admin/admin-data-requests";
 import { isStaleDataRequest } from "@/lib/admin/data-requests/data-request-errors";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import type { DataRequestRecord } from "@auction/identity-contracts/data-requests";
+import { isStaffStepUpRequired } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -34,13 +35,20 @@ export type WriteResult = ActionResult<DataRequestRecord>;
  * A failed write as the page shows it: the sentence, and whether the record changed under the
  * editor, with the name of the person who changed it when the server found one.
  */
-export type WriteFailure = { message: string; stale: boolean; editor?: string };
+export type WriteFailure = {
+  message: string;
+  stale: boolean;
+  /** The API asked for a fresh sign-in; the "Confirm it's you" dialog says so instead. */
+  stepUp?: true;
+  editor?: string;
+};
 
 export function failureOf(result: Extract<WriteResult, { ok: false }>): WriteFailure {
   const editor = result.meta?.editor;
   return {
     message: result.error,
     stale: isStaleDataRequest(result.errorCode),
+    ...(isStaffStepUpRequired(result) ? { stepUp: true as const } : {}),
     ...(typeof editor === "string" && editor ? { editor } : {}),
   };
 }
@@ -58,6 +66,7 @@ export function useDataRequestWrites(
   const router = useRouter();
   const version = useRef(loadedVersion);
   const [busy, setBusy] = useState(false);
+  const stepUp = useAdminStepUp();
 
   // A reload hands the page the record's real version.
   useEffect(() => {
@@ -65,7 +74,10 @@ export function useDataRequestWrites(
   }, [loadedVersion]);
 
   const run = useCallback(
-    async (call: (version: number) => Promise<WriteResult>): Promise<WriteResult> => {
+    async (
+      call: (version: number) => Promise<WriteResult>,
+      stepUpAction?: string,
+    ): Promise<WriteResult> => {
       setBusy(true);
       try {
         const result = await call(version.current);
@@ -73,14 +85,14 @@ export function useDataRequestWrites(
           version.current = result.data.version;
           router.refresh();
         }
-        // A stale sign-in sends the person to sign in again; they repeat the change by hand.
-        if (!result.ok) handleStaffStepUp(result);
+        // A stale sign-in asks the person to confirm it's them; they repeat the change after.
+        if (!result.ok) stepUp.handle(result, stepUpAction);
         return result;
       } finally {
         setBusy(false);
       }
     },
-    [router],
+    [router, stepUp.handle],
   );
 
   return {
@@ -91,8 +103,10 @@ export function useDataRequestWrites(
     extend: (body: Record<string, unknown>) =>
       run((v) => api.extend(reference, { ...body, version: v })),
     close: (body: Record<string, unknown>) =>
-      run((v) => api.close(reference, { ...body, version: v })),
+      run((v) => api.close(reference, { ...body, version: v }), "close this request"),
     continueManually: () => run(() => api.continueManually(reference)),
+    /** Render once on the page: the "Confirm it's you" dialog a write may open. */
+    stepUpDialog: stepUp.dialog,
   };
 }
 

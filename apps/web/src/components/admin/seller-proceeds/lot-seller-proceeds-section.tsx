@@ -6,7 +6,7 @@ import {
 } from "@/lib/admin/seller-proceeds/lot-seller-proceeds.vm";
 import { markSettledOutsideAction } from "@/lib/admin/seller-proceeds/record-agreement.actions";
 import type { RecordAgreementContext } from "@/lib/admin/seller-proceeds/record-agreement.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ConfirmActionDialog,
@@ -59,6 +59,7 @@ export function LotSellerProceedsSection({
   const [settleFailure, setSettleFailure] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [saving, startSaving] = useTransition();
+  const stepUp = useAdminStepUp();
   const router = useRouter();
 
   if (state.kind === "none") return null;
@@ -167,7 +168,7 @@ export function LotSellerProceedsSection({
                 notify.success("Marked as settled outside LAX.");
                 setSettling(false);
                 router.refresh();
-              } else if (!handleStaffStepUp(result)) {
+              } else if (!stepUp.handle(result, "mark this sale as settled outside LAX")) {
                 // The failure stays in the dialog, with what was typed, to fix or cancel.
                 setSettleFailure(result.error);
                 // Someone marked it first: the page behind shows their mark.
@@ -183,6 +184,7 @@ export function LotSellerProceedsSection({
           ) : null}
         </ConfirmActionDialog>
       ) : null}
+      {stepUp.dialog}
     </Section>
   );
 }

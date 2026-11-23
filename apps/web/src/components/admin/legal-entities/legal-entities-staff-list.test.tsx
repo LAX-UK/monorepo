@@ -25,6 +25,7 @@ vi.mock("@/lib/legal-entity/acting-context.actions", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 function entity(id: string, name: string, stripeDueCount = 0): LegalEntitiesStaffRow {
