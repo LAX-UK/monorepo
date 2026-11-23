@@ -27,15 +27,24 @@ export const HOSTED_AUTH_TOKENS = {
   productShopOnDark: "#d6a8d4",
   white: "#ffffff",
   lightCream: "#f2f1df",
+  /** Brand ink (`--brand-ink`): links, which stay neutral and underlined. */
   ink: "#191919",
-  textSecondary: "#474747",
+  /**
+   * Text, muted text and status colours: the LAX system's role tokens (`--lax-fg`, `--lax-muted`,
+   * `--lax-danger`, `--lax-danger-fg`, `--lax-success-fg` in lax-system.css), as LAX Account
+   * aliases them. `packages/branding/tests/hosted-auth-palette.test.ts` keeps them equal.
+   */
+  text: "#181a1a",
+  textSecondary: "#5b5e5e",
   pageBg: "#ffffff",
   surface: "#ffffff",
   border: "#e6e8eb",
   red: "#e83030",
-  /** Darker red and green for text on white: the brand values fall under 4.5:1 there. */
-  errorOnLight: "#b3261e",
-  successOnLight: "#1a7f37",
+  errorOnLight: "#b42318",
+  successOnLight: "#1b6b2f",
+  /** On dark, error is the danger text tone, readable on the dark surfaces and error tints. */
+  errorOnDark: "#f6a49c",
+  successOnDark: "#86d59a",
   /**
    * Form-control edges, LAX Account's `--color-control-border`: 3.45:1 on white and 3.6:1 on the
    * dark surface, so fields and the divider clear WCAG 1.4.11.
@@ -47,7 +56,8 @@ export const HOSTED_AUTH_TOKENS = {
   darkSurfaceContainer: "#333534",
   darkPageBg: "#121414",
   darkSurface: "#1a1c1c",
-  darkTextSecondary: "#c9c5bc",
+  darkText: "#ededeb",
+  darkTextSecondary: "#a4a7a7",
   darkBorder: "#333534",
   companyName: "London Art Exchange",
   /** Titles only. */
