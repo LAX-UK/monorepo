@@ -105,3 +105,30 @@ Checks run on `2ce39e74`:
   - Nothing else in the layout changed.
   - The captures are not committed.
 - The PR body is updated.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `2ce39e74` on `fix/hosted-error-pages-support`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
+
+| Item | Evidence | Result |
+| --- | --- | --- |
+| 1. Blocking: 4 `@auction/auth-app` tests | `account-action.routes.test.ts` and `link-endpoints-closed.test.ts` expect the curly forms. Locally, `apps/auth` vitest `--maxWorkers=2` passed 137 files and 1,687 tests, with 27 files and 188 tests skipped because they need a DB, the same as main. `packages/auth` passed 66 files and 696 tests. CI `test` passed on this head. | Fixed |
+| 2. Contact support goes to the originating product | `hostedContactUrl(flow.product, capabilities)` in `view.ts` sends Shop and Shop Admin to `shopOrigin/contact`, lax.art to `artOrigin/contact`, and Bid, Account and unknown clients to `bidOrigin/contact`. The targets exist: `apps/art/src/app/contact/page.tsx` is lax.art's page, and `apps/shop/next.config.ts` redirects `/contact` to `/help#contact`. All three Contact links read the one `config.contactUrl`: the error pages (`error-page.ts:25`), two-step help (`pages/two-factor-help.ts:25`) and the runtime link (`browser/runtime-controller.ts:197`). `view.test.ts` covers six client IDs. In rendered pages, the Shop 404 gives `https://shop.lax.test/contact`, the lax.art "That account doesn’t match" page gives `https://lax.art.test/contact`, and the Account 500 gives `https://lax.bid.test/contact`. | Fixed |
+| 3. Nit: `rel="noopener"` | Neither Contact link has a `rel` attribute, checked in the rendered DOM. | Fixed |
+| 4. Nit: other straight apostrophes | Left for the apostrophe-lint PR, as agreed. | Deferred, fine |
+
+Gates run on `2ce39e74`:
+- `pnpm install --frozen-lockfile`: OK.
+- The dependency build for `@auction/auth-app` passed.
+- `typecheck` passes in `packages/auth` (server and browser) and in `apps/auth`.
+- `biome check` on the 8 changed files is clean.
+- **GitHub CI on `2ce39e74` is all green.** `ci-result`, `test`, `build`, web vitest 1 to 8, `browser-gates`, `account-browser-gates` and `shop-v1-phase-smoke` (4 parts) all succeeded.
+
+Screenshots are in `review-shots/final-recheck/{shop-404,art-mismatch,account-500}-{light,dark}-375.png`. They show the real `buildHostedErrorHtml` and `buildHostedLinkErrorHtml` output, served with the real `HOSTED_AUTH_STYLES`, fonts, lockups and gallery image, with no failed requests, in Chromium at deviceScaleFactor 2.
+- There is a teal "Start again" and an outlined "Contact support" under it, each 44px high and full width.
+- The h1 is Montserrat, and the apostrophes are curly.
+- At 375px and 1280px the scroll width equals the viewport, so there is no horizontal scroll.
+- Light and dark both hold.
+- I also took 1280px shots. They are about 2 MB each because of the gallery art, so they are not committed.
