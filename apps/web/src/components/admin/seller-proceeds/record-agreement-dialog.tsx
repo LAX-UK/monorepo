@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin/seller-proceeds/record-agreement.vm";
 import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
+import { notify } from "@/lib/ui/notify";
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import {
   DateInput,
@@ -36,7 +37,6 @@ import {
 } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
-import { toast } from "sonner";
 
 type Phase = "editing" | "uploading" | "recording";
 
@@ -167,7 +167,7 @@ export function RecordAgreementDialog({
     const result = await record({ lotId: context.lotId, ...draft, replace });
     setPhase("editing");
     if (result.ok) {
-      toast.success(recordedToast(context.lot, result.data?.sale ?? null));
+      notify.success(recordedToast(context.lot, result.data?.sale ?? null));
       onOpenChange(false);
       onRecorded?.();
       router.refresh();

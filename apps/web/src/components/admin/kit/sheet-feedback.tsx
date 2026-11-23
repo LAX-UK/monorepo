@@ -1,12 +1,12 @@
 "use client";
 
+import { notify } from "@/lib/ui/notify";
 import { Button } from "@auction/ui/lax/button";
 import { PlainLink } from "@auction/ui/lax/link";
 import { MetricCell, MetricCellSkeleton } from "@auction/ui/lax/metric-cell";
 import { Notice } from "@auction/ui/lax/notice";
 import { Gavel, Wallet } from "lucide-react";
 import { useEffect } from "react";
-import { toast } from "sonner";
 import { SheetSection } from "./sheet-frame";
 
 export function SheetNotices() {
@@ -98,7 +98,7 @@ export function SheetFigures() {
  */
 export function SheetToasts() {
   useEffect(() => {
-    toast.success("Lena Fischer is now a buyer agent", {
+    notify.success("Lena Fischer is now a buyer agent", {
       description: "Northbank Gallery",
       duration: Number.POSITIVE_INFINITY,
       action: { label: "Undo", onClick: () => undefined },
@@ -111,7 +111,7 @@ export function SheetToasts() {
       description="Raised, hairline, 8px radius and shadow md, bottom right, with at most one ink action. A toast confirms; it is never used for an error that needs action."
     >
       {() => (
-        <Button onClick={() => toast("Settings saved")} size="sm">
+        <Button onClick={() => notify.success("Settings saved")} size="sm">
           Show a toast
         </Button>
       )}
