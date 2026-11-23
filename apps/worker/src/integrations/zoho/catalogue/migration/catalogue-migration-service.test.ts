@@ -401,7 +401,7 @@ describe("CatalogueRevertService (before the flip)", () => {
   function revertSetup() {
     const base = setup();
     const groups = {
-      deliver: vi.fn(async () => ({
+      deliver: vi.fn(async (_artworkId: string) => ({
         outcome: "skipped" as const,
         reason: GROUP_MIRROR_SKIP.alreadyInSync,
       })),

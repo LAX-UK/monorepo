@@ -58,7 +58,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       order: randomUUID(),
       line: randomUUID(),
     };
-    const mine = new Set([shop.numbered, shop.open, shop.companion, shop.fresh]);
+    const mine = new Set<string>([shop.numbered, shop.open, shop.companion, shop.fresh]);
     const consumer = `catalogue_migration_test_${tag}`;
     const T = new Date("2026-11-23T09:00:00.000Z");
     let owner: pg.Pool;

@@ -24,7 +24,8 @@ export class FakeZohoCrm implements CrmCoqlQuery, Pick<CrmGateway, "upsert" | "u
     Print_SKUs: [],
   };
   readonly writes: { module: string; action: "insert" | "update"; id: string; fields: Row }[] = [];
-  private nextId = 9_100_000_000;
+  /** New ids are unique per fake, so records made in a shared test database never collide. */
+  private nextId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
   private readonly failNext = new Set<string>();
 
   /** Adds a record as Zoho holds it; returns its id. */
