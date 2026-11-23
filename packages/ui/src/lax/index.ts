@@ -33,10 +33,12 @@ export type { FieldProps } from "./field.js";
 export { ErrorSummary } from "./error-summary.js";
 export type { ErrorSummaryItem, ErrorSummaryProps } from "./error-summary.js";
 export { TextArea, TextInput } from "./input.js";
+export { MoneyInput } from "./money-input.js";
 export { TokenInput } from "./token-input.js";
 export { splitTokens } from "./token-split.js";
 export type { TokenInputProps } from "./token-input.js";
 export type { TextAreaProps, TextInputProps } from "./input.js";
+export type { MoneyInputProps } from "./money-input.js";
 export { NativeSelect } from "./native-select.js";
 export type { NativeSelectOption, NativeSelectProps } from "./native-select.js";
 export {

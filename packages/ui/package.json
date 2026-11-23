@@ -535,6 +535,10 @@
       "types": "./dist/lax/menu.d.ts",
       "default": "./dist/lax/menu.js"
     },
+    "./lax/money-input": {
+      "types": "./dist/lax/money-input.d.ts",
+      "default": "./dist/lax/money-input.js"
+    },
     "./lax/meter": {
       "types": "./dist/lax/meter.d.ts",
       "default": "./dist/lax/meter.js"

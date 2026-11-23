@@ -22,6 +22,17 @@ export function parsePoundsToPence(input: string): ParsedPence {
   return { ok: true, pence };
 }
 
+/**
+ * Pounds from what a person typed ("£10,000.50" → 10000.5): `null` when empty, `NaN` when it does
+ * not read as an amount. The same strict reading as `parsePoundsToPence`, so "5,000" is five
+ * thousand pounds and never five.
+ */
+export function parsePounds(input: string): number | null {
+  const parsed = parsePoundsToPence(input);
+  if (parsed.ok) return parsed.pence / 100;
+  return parsed.reason === "empty" ? null : Number.NaN;
+}
+
 const POUNDS = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
