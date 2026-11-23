@@ -11,7 +11,8 @@ import { Count, Field, TextInput, useReturnFocus } from "@auction/ui/lax";
 import { ListFilter, X } from "lucide-react";
 import * as React from "react";
 import { type EntityOption, EntityPicker } from "../forms/entity-picker.js";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import { ChoiceRow, StaffCheckbox, StaffRadio, StaffRadioGroup } from "../primitives/choice.js";
 import { useStaffShortcut } from "../shell/shortcuts.js";
@@ -132,6 +133,7 @@ export function FilterSheet({
   /** Overrides the current London day for date presets, for tests. */
   today?: string;
 }) {
+  const staffLayer = useStaffLayer();
   const [open, setOpen] = React.useState(false);
   const filterButtonRef = React.useRef<HTMLButtonElement>(null);
   const returnFocus = useReturnFocus(open, () => filterButtonRef.current);
@@ -179,7 +181,7 @@ export function FilterSheet({
       </StaffButton>
       <Sheet open={open} onOpenChange={openSheet}>
         <SheetContent
-          {...STAFF_LAYER}
+          {...staffLayer}
           side="right"
           overlayClassName="bg-staff-scrim"
           onCloseAutoFocus={returnFocus}

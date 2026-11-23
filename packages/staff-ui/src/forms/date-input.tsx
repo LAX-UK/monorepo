@@ -6,8 +6,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/
 import { TextInput, type TextInputProps, useField } from "@auction/ui/lax";
 import { CalendarDays } from "lucide-react";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
 import { STAFF_TIME_ZONE } from "../lib/format.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import {
   dateToDay,
@@ -103,6 +104,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
     },
     ref,
   ) => {
+    const staffLayer = useStaffLayer();
     const field = useField();
     // Read the clock once, so a re-render never changes the example and renders stay pure.
     const [mountedAt] = React.useState(() => now ?? new Date());
@@ -161,7 +163,7 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(
                 </StaffButton>
               </PopoverTrigger>
               <PopoverContent
-                {...STAFF_LAYER}
+                {...staffLayer}
                 align="end"
                 sideOffset={8}
                 className="w-auto rounded-staff-md border border-staff-line bg-staff-raised p-3 text-staff-fg shadow-staff-md"

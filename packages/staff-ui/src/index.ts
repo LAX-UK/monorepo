@@ -1,6 +1,13 @@
 // Tokens
 export * from "./tokens.js";
 export { cn } from "./lib/cn.js";
+export {
+  StaffProductProvider,
+  staffProductAccent,
+  useStaffLayer,
+  useStaffProduct,
+} from "./lib/staff-layer.js";
+export type { StaffLayerAttributes, StaffProductAccent } from "./lib/staff-layer.js";
 export { formatGbp, formatPenceAsPounds, parsePoundsToPence, readCookie } from "@auction/ui";
 export type { ParsedPence } from "@auction/ui";
 export { formatBpsAsPercent, formatStaffPercent } from "./lib/percent.js";

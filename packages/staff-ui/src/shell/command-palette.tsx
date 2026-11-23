@@ -18,7 +18,7 @@ import { Kbd, useReturnFocus } from "@auction/ui/lax";
 import { CornerDownLeft, LoaderCircle } from "lucide-react";
 import * as React from "react";
 import { staffCommandClass, staffCommandItemClass } from "../forms/command-styles.js";
-import { STAFF_LAYER } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import type { StaffCommand, StaffCommandSearch } from "./types.js";
 
 /** Opens on ⌘K (Ctrl+K on Windows and Linux) from anywhere in the shell. */
@@ -64,6 +64,7 @@ export function CommandPalette({
   navigate: (href: string) => void;
   placeholder?: string;
 }) {
+  const staffLayer = useStaffLayer();
   const [query, setQuery] = React.useState("");
   const returnFocus = useReturnFocus(open);
   const [results, setResults] = React.useState<readonly StaffCommand[]>([]);
@@ -109,7 +110,7 @@ export function CommandPalette({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         overlayClassName="bg-staff-scrim"
         closeClassName="hidden"
         onCloseAutoFocus={returnFocus}

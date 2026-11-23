@@ -28,6 +28,16 @@ describe("FileDropzone", () => {
     expect(onFiles).toHaveBeenCalledWith([jpeg, jpeg]);
   });
 
+  it("draws the held-over state in ink, not the product accent, which marks identity only", () => {
+    const { container } = render(<FileDropzone label="Upload" onFiles={vi.fn()} />);
+    const zone = container.querySelector("label") as HTMLLabelElement;
+    fireEvent.dragOver(zone);
+    expect(zone.className).toContain("data-[dragging]:border-staff-ink");
+    expect(zone.className).not.toContain("staff-accent");
+    expect(zone.querySelector("svg")?.getAttribute("class")).toContain("text-staff-fg");
+    expect(zone.querySelector("svg")?.getAttribute("class")).not.toContain("staff-accent");
+  });
+
   it("takes dropped files", () => {
     const onFiles = vi.fn();
     const { container } = render(
