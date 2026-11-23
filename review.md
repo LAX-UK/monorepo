@@ -182,3 +182,62 @@ Commit `08779b12` on `feat/open-edition-collector-share` (after merging `origin/
 - Whether existing open runs should count their history (as built) or start a fresh period at deploy (point 6).
 - Turning on `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS` after the #1574 §5 fields exist in the sandbox, then in production.
 - `Total_Edition_Quantity` is still written for open groups (the count of prints). #1574 says it should be blank for `Open`. This was not in this round's decisions, so it is left for the catalogue migration.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+Rechecked PR head `08779b12` against the revised design in #1574 (`docs/zoho-catalogue-master` at `dc81da5b`, §1.3 and §1.4) and the owner decisions of 2026-11-22. It merges cleanly onto today's `origin/main` (`4e15f051`), and `0409` is still the next free migration. I did not change the PR branch.
+
+### Owner decisions, one by one
+
+| Decision | Status |
+| --- | --- |
+| Default ratio 10 / 10 / 4, editable per run | Met. `DEFAULT_OPEN_RATIO = LAX_STANDARD_ALLOCATION`; the run form edits it through the same `AllocationRows` as a custom limited run. |
+| Cumulative largest-shortfall apportionment; ties collector → artist → LAX; never take back; running totals within one print, within one ratio period | Met. `apportionOpenPrints` (`packages/shop-domain/src/edition-run.ts`) compares `part × n − sum × given` exactly, uses a strict `>` over `RATIO_TIE_ORDER`, skips part-0 holders, and only ever adds. `openPeriodTotals` rebuilds totals from stored batches; `saveRun` bumps `open_ratio_period` only on a different ratio. I re-derived 10 / 10 / 4 by hand: print 10 goes to LAX (shortfalls 4 / 4 / 16), so the PR's note that #1574's letter string is wrong is correct (its totals 4/4/2 at n = 10 agree with the PR). |
+| Held for the collector while the original is unsold | Met, except for the race in finding 1. `allocateOpenBatch` makes the collector's part LAX prints with `held_for_buyer` until `findRunCollector` sees an `assigned` original sale. |
+| Unsold held prints transfer to the collector on sale, atomically, audited and idempotent; sold ones stay LAX's | Mostly met. `transferHeldPrintsToCollector` runs inside `assignOriginalSaleInTransaction`, locks held prints `FOR UPDATE`, writes one `shop_admin_audit` row per run and `shop.editions.allocated`, and reads only prints still marked held, so a replay is a no-op. Two gaps: findings 1 and 2. |
+| Zoho `Open_Ratio_*` and `Edition_Ledgers.Held_For_Collector` | Met, behind `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS` (default `off`, so COQL does not ask for fields Zoho does not have yet). The print group mirror writes the ratio, with the percent fallback for legacy rows (collector 0). The ledger counts held prints not yet `sold`, from both the group mirror and the order mirror. |
+| `*_Allocation` numbered-only | Met for writes: open runs send `null`, which `differingFields` skips and `withValues` drops, so nothing is written or blanked. Old values on existing open groups stay until the catalogue migration (#1574 §4.2), as the PR says. |
+| Existing runs collector 0 | Met. The 0409 backfill is `0 / pct / 100 − pct`; nothing moves. Period 0 history counts, which is the documented choice still open for the owner. |
+| Migration journal and grants | Met. Journal `idx 401`, `when 1813579200000`, after 0408. `db:verify-migration-pair 0409_open_edition_collector_share` passes. Live probes after `db:roles`: `worker_app` can read `shop_artwork.open_ratio_*`, `open_default_artist_pct` and `shop_edition.held_for_buyer`, `listing_status`, and still cannot read `collector_hold_ended_at` or any whole Shop table. `shop_app` can read and update the new columns and insert batches and audit rows; `api_app` has no access to any of them, as on `main`. One thing to know for operations: the 0409 rollback drops the new columns, so after a rollback and re-apply, `db:roles` must run again. I hit exactly this when the 0409 round-trip test ran on the shared database before the worker role contract (4 contract failures, all green after `db:roles`). |
+| Staff UI matches the limited-edition fields, light / dark / 375 px | Met, with nits 4 and 5. Screenshots below. |
+
+### Blocking findings
+
+1. **A batch added while the original's sale is being assigned leaves its collector prints held forever.**
+   - Where: `add-open-edition-stock.service.ts:86` (`findRunCollector` reads the sale status, no lock on the sale) and `drizzle-original-sale.writer.ts:99` (`runsOfOriginal` is read without `FOR UPDATE`).
+   - Adding a batch locks the run's `shop_artwork` row (`drizzle-edition-print.store.ts:91`). Assigning the sale never takes that lock: it locks only the held prints that already exist, and it updates the original's row, not the run's. Both run at READ COMMITTED.
+   - Interleaving:
+     1. Batch tx locks the run and calls `findRunCollector`. The sale is not `assigned` yet, so it returns null.
+     2. Sale tx reads the held prints `FOR UPDATE`. The batch's rows are not inserted yet, so it cannot see them. It transfers the prints it can see, sets the sale `assigned` and commits. Nothing blocks it.
+     3. The batch tx inserts its collector part as `held_for_buyer = true` LAX prints and commits.
+   - Result: the sale is assigned, but these prints stay held. Nothing ends the hold later, because the transfer runs only when the sale is assigned. The collector never gets them, `Held_For_Collector` never reaches 0, and LAX keeps selling them as its own. This breaks the owner's "transfer atomically on sale" rule. The window is small (staff adding prints in the same moment the sale is assigned), but the damage is permanent and silent.
+   - **Fix:** in `assignOriginalSaleInTransaction`, read `runsOfOriginal` with `.for("update")` before the held-print select. The batch path already takes the same row lock first, so the two then run one after the other. If the batch goes first, the sale's held-print select (a new statement, so a new snapshot) sees its rows. If the sale goes first, `findRunCollector` sees `assigned` and gives the prints straight to the buyer. The lock order is the same in both paths (run row, then edition rows), so there is no new deadlock. Add an integration test that holds the batch transaction open between `findCollector` and the insert while the sale is assigned.
+
+### Non-blocking findings
+
+2. **A held print in an abandoned checkout is lost to the collector.** `HELD_PRINT_SOLD_STATES` (`edition-run.ts:411`) treats `reserved` and `held` (in an order, not paid) as sold. The transfer clears their mark and they stay LAX's. If that checkout expires or the order is cancelled, the print goes back on sale as LAX's own. The owner rule is "unsold held prints transfer; sold ones stay LAX's", and such a print was never sold. Keeping it LAX's avoids changing a line in someone's checkout, which is reasonable, but it is a choice the owner has not made. Either get the owner to agree and write it in the design doc, or leave `reserved` / `held` prints marked held and transfer them when the reservation is released.
+3. **`Total_Edition_Quantity` is still written for open groups.** #1574 §1.3 says it is blank for `Open`. The PR leaves this to the catalogue migration, as it already says. No action in this PR, but it should be tracked.
+4. **The stock table header is too wide.** In a 736 px card at 1280 px, "Buyer / Artist / LAX" measures 115 px in a 100 px column and runs into "Collector's part" (`open-stock-card.client.tsx:44`). Shorten it, for example to "Split" with the order in the cell's `aria-label`, or let the column grow. Also, after the sale, the "Collector's part" cell still says "4 held by LAX" for a batch whose prints were transferred. That is correct as history but easy to misread. "4 held at the time" or a tooltip would be clearer.
+5. **The copy repeats itself and mixes names.** In Add prints, "held by LAX until the original sells" appears three times: in the split text, in the hint and in the footer paragraph. The hint also shows for a legacy 0 / 50 / 50 ratio, where nothing is held. The dialog and run form say "buyer of the original", while the stock table says both "Buyer" and "Collector's part". The limited-run rows use "Buyer of the original", so keep that, and use "collector" only in the "Held for the collector" label the design names.
+
+### Checks (PR head `08779b12`; throwaway Postgres 16 on 55432, `db:migrate` + `db:roles`, role logins for `shop_app` / `api_app` / `worker_app`)
+
+| Check | Result |
+| --- | --- |
+| `turbo build` shop-admin (`next build`), shop-api, worker | pass (37/37) |
+| `tsc --noEmit`: shop-domain, shop-contracts, db, artwork-register-contracts, shop-api, shop-admin, worker | pass |
+| `biome check` on the 81 changed TS / JSON files | pass |
+| `lint:layers`, `lint:deps`, `lint:admin-capability-drift`, `lint:ui-guardrails`, `lint:client-boundary` | pass |
+| shop-domain / shop-contracts / artwork-register-contracts `vitest --maxWorkers=2` | 1396 / 131 / 340 pass |
+| db `vitest`: `migration-0409*`, `migration-journal`, `migrate-roles`, role contracts (worker, api, shop) | 187 of 191 passed in the first run. The 4 failures were all in `worker-app-role.contract.test.ts`, caused by the 0409 round-trip test dropping the granted columns on the shared database. After `db:roles`, that file passes 49/49. |
+| `db:verify-migration-pair 0409_open_edition_collector_share` | pass |
+| shop-api `vitest --maxWorkers=2` (full, DB integration) | 3780 of 3781 pass. 1 timeout in `admin-editorial-links.routes.test.ts` (18 s, under load). It is unrelated to this PR and passes 31/31 on its own. `edition-runs.integration.test.ts` (transfer, replay, period) and `drizzle-edition-run.integration.test.ts` pass. |
+| worker `vitest --maxWorkers=2` | 3010 pass, 10 skipped. 1 file fails: `crm-deal-naming-reader.integration.test.ts` (`shop_order_line_target_xor`), the same failure as on `main` in every earlier round. Both fulfilment reader integration tests pass as `worker_app`. |
+| shop-admin `vitest --maxWorkers=2` | 183 files, 2004 tests pass |
+| Playwright on a temporary, uncommitted preview page (`next dev`): open run (default, errors, unlinked, legacy 0 / 50 / 50 locked editor), custom limited with error for comparison, stock card held and after the sale, Add prints (default, after 1 / 1 / 0, original sold, legacy ratio, storage error); 1280 px and 375 px, light and dark (48 screenshots) | No horizontal page or dialog overflow, no page errors. The open ratio rows match the limited allocation rows in labels, input widths, bars, error outlines and the total line, in both themes. At 375 px the bars wrap under each row. The "Held for the collector" tile shows before the sale and "Transferred" after. Header overlap: see finding 4. Screenshots not committed. |
+
+### What has to happen before merge
+
+Finding 1: lock the runs of the original in the sale assignment, and add the concurrency test. Findings 2 to 5 can follow, but finding 2 needs the owner's yes or a change.
