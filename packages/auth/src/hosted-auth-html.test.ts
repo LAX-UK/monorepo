@@ -544,6 +544,14 @@ describe("hosted colour rule", () => {
     expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #000000");
     expect(HOSTED_AUTH_STYLES).toContain("--color-ring: #f2f1df");
     expect(HOSTED_AUTH_STYLES).toContain("--color-link: #191919");
+    // Text, muted text and status colours are the LAX system's, as on LAX Account (TCM-4, TCM-5).
+    expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface: #181a1a");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface: #ededeb");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface-variant: #5b5e5e");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-on-surface-variant: #a4a7a7");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-error: #b42318");
+    expect(HOSTED_AUTH_STYLES).toContain("--color-error: #f6a49c");
+    expect(HOSTED_AUTH_STYLES).not.toMatch(/#ffb4ab|#56d364|#b3261e|#1a7f37/i);
   });
 
   it("looks the same for Bid except for the destination line", () => {
