@@ -4,6 +4,7 @@ import type { PortalPayeeConnectSurface } from "@auction/shop-contracts";
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { readCssColor } from "@auction/ui/lib/read-css-color";
 // `/pure` loads Stripe's script only when payout setup opens. The bare entry injects it as soon as
 // the module is evaluated, and this panel is re-exported from the `react` barrel every lax.art
 // page imports, so every page would fetch connect-js.stripe.com and hold its `load` event on it.
@@ -28,11 +29,6 @@ export type PayoutAccountPanelProps = {
     surface: PortalPayeeConnectSurface,
   ) => Promise<PayoutAccountSessionResult>;
 };
-
-function cssVar(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || fallback;
-}
 
 export function PayoutAccountPanel({
   viewModel,
@@ -63,9 +59,9 @@ export function PayoutAccountPanel({
           appearance: {
             overlays: "dialog",
             variables: {
-              colorPrimary: cssVar("--color-primary", "#000000"),
-              colorText: cssVar("--color-on-surface", "#1a1614"),
-              colorDanger: cssVar("--color-error", "#b3261e"),
+              colorPrimary: readCssColor("--color-primary", "#000000"),
+              colorText: readCssColor("--color-on-surface", "#1a1614"),
+              colorDanger: readCssColor("--color-error", "#b3261e"),
               fontFamily: "var(--font-body, system-ui, sans-serif)",
               borderRadius: "8px",
             },
