@@ -334,3 +334,44 @@ Head rechecked: `97a37652` on `feat/ui-progress-bar`. I didn't change the branch
    - All of that is now in the PR. Update the body (and the screenshots note: they are now committed under `docs/design/ux-audit-2026-11-18/screenshots/pr1644/`), so the record matches and TCM-22 closes when this merges.
 2. **Owner call, already raised.** At 1–2% on a square bar (Bid load-more on a big sale, lax.art uploads), the kit's minimum draws a square as tall as the bar, where `width` drew a thinner sliver. I'm fine with one rule. Say so if square bars should drop the minimum.
 3. **Not verifiable here.** I couldn't test Safari, the live routes, or the route-JS table with a Sentry DSN. Check the upload bars, the shelf and the sidebar on test, Safari included, and read CI's **Route JS: base vs head** table.
+
+## Conflict resolution
+
+Verdict: SHIP (unchanged)
+
+Today's merges into `main` made the PR conflict with it. I merged `origin/main` (`4355e597`) **into** `feat/ui-progress-bar` with a normal merge commit, `bbb7964a`. I didn't rebase or force push. The new head is `bbb7964a`.
+
+### The conflict
+
+There was one conflict, in `packages/ui/package.json` `exports`. Both sides added a subpath next to `./lax/menu`: this PR added `./lax/progress-bar` and `main` added `./lax/money-input`. I kept both entries. Everything else auto-merged:
+- `packages/ui/src/lax/index.ts`: the `ProgressBar` and `MoneyInput` exports are both present.
+- `docs/design/motion.md`: main's editorial tokens, the MO13 token-level reduced-motion note and the TCM-20 default-transition note sit beside this PR's text.
+- `packages/marketing-ui/src/marketing-header.css`.
+
+`scripts/compositor-allowlist.json` was untouched by `main`, so the PR's version stands: 16 entries, none for TCM-22.
+
+### Does SHIP still hold? Yes
+
+- `main`'s motion changes are compatible with the bar:
+  - main makes every movement token `0ms` under reduced motion (MO13). The bar already reads `--lax-motion-enter` / `--lax-ease-out` and adds `motion-reduce:transition-none`, so reduced motion is still honoured twice over.
+  - main adds a `duration-lax-enter` utility and a `motion-literals` ratchet test. The bar's `duration-[var(--lax-motion-enter)]` names a token, not a number, and the new ratchet passes. Moving to the shorter utility would be a tidy-up, not a fix (non-blocking).
+- On the merged tree, `grep` still finds no `transition-[width]`, `transition: width` or animated `grid-template-*` in `apps/` or `packages/`.
+- None of the three earlier non-blocking notes change (PR body wording, the owner's call on the square minimum, Safari and live-route checks on test).
+
+### Gates on the merged head `bbb7964a` (all `--maxWorkers=2`)
+
+| Check | Result |
+|---|---|
+| `turbo build`, all 37 `packages/*` | 37/37 succeed |
+| `turbo build`, web, art and shop-admin with their dependencies | 40/40 succeed |
+| `turbo typecheck`: ui, staff-ui, marketing-ui, web, art, shop-admin and their dependencies | 42/42 succeed |
+| `@auction/ui` vitest | 98 files, 892 tests pass, including main's new `motion-literals.test.ts` |
+| `@auction/staff-ui` vitest | 97 files, 832 tests pass |
+| `@auction/marketing-ui` vitest | 119 files, 774 tests pass |
+| lax.art (`apps/art`) vitest | 114 files, 873 tests pass |
+| LAX Admin (`apps/shop-admin`) vitest | 196 files, 2080 tests pass |
+| Bid web vitest: `src/components/marketing`, `src/components/private-sales`, `src/components/admin`, `src/app/admin` | 200 files, 1606 tests pass, 10 skipped |
+| `biome check` on the PR's 31 changed code and JSON files | clean |
+| `lint:compositor`, `lint:ui-guardrails`, `lint:web-guardrails`, `lint:staff-legacy-shell`, `lint:bid-public-kit`, `lint:brand-name`, `lint:datetime`, `lint:client-copy`, `lint:test-mocks`, `lint:deps` | all pass |
+
+CI on `bbb7964a` had not reported when I wrote this.
