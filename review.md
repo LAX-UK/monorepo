@@ -84,3 +84,48 @@ The captures were taken in the review sandbox and are not committed.
 ## What to do
 
 Fix 1, so that the crash page carries the mark's paths only, and get CI green. Then this can ship.
+
+## Fixes after review
+
+On `fix/web-global-error`, now at `07df6e40`.
+
+1. **Blocking, the route JS ratchet:** fixed by reducing the JS. No baseline or budget changed.
+   - `@auction/branding` has a new `lockup/lax-mark.ts` with `LAX_MARK`, `LAX_MARK_INK` and `LAX_MARK_MIST`. It
+     imports only `lax-mark-paths.ts`.
+   - `laxLockup` and `laxLockupColors` read the same colours, and `tests/lax-mark.test.ts` keeps the frame, paths and
+     colours equal to `laxLockup("mark")`.
+   - `GlobalErrorPage` now uses these values, not `laxLockup` or `laxLockupColors`.
+   - In a build with CI's size settings (`ROUTE_JS_SIZE_BUILD=1`, the placeholder Sentry DSN and the actions key),
+     the lockup outlines are only in an async chunk. They are no longer in `/global-error`'s manifest entry.
+   - `check-route-js-budget --app apps/web` passes in every group:
+
+     | Route | gzip | Ratchet | CI before |
+     | --- | --- | --- | --- |
+     | Home | 399.6 KB | 407.3 KB | 414.8 KB |
+     | Sales list | 446.8 KB | 455.0 KB | |
+     | Lot page | 474.5 KB | 486.8 KB | |
+     | About | 348.7 KB | 356.6 KB | |
+     | Terms | 345.6 KB | 353.5 KB | |
+     | Sale page | 485.3 KB | 507.5 KB | |
+
+     These are local numbers. CI's own measurement on the new head is the one that counts.
+2. Deleting `global-error-shell.test.tsx`: no change needed.
+3. **Nit, `axe-core`:** dropped. The kit's `global-error-page.test.tsx` already runs axe on the whole rendered page,
+   so Bid's duplicate axe case is removed with it. `apps/web/package.json` and `pnpm-lock.yaml` now match main.
+4. **CSW-40 scope:** the PR body now says it covers Bid only and does not close CSW-40 in full.
+
+Checks run:
+- Builds and types:
+  - `pnpm turbo run build --filter=@auction/web...`: 35 of 35 tasks pass.
+  - `tsc --noEmit` is clean in `apps/web`, `packages/ui` and `packages/branding`.
+  - `pnpm install --frozen-lockfile` passes.
+- Tests, vitest `--maxWorkers=2`:
+  - `apps/web` `src/app` and `src/components/app`: 53 files, 313 tests.
+  - `packages/ui`: 95 files, 859 tests.
+  - `packages/branding`: 18 files, 396 tests.
+- Lint: `biome check` and every root `lint:*` script pass, `lint:route-js-budget` included.
+- Screenshots in Chromium at 1280px and 375px, light and dark:
+  - The mark uses the same four paths and the same `viewBox` (`0 6.9 586.3 280.9`).
+  - Its ink is `#010101` in light and `#ffffff` in dark.
+  - There is no horizontal scroll at 375px.
+  - No visible change from the reviewed head. The captures are not committed.
