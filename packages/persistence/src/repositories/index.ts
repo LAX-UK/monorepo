@@ -14,6 +14,7 @@ export * from "./bid-alerts/index.js";
 export * from "./artwork-register/index.js";
 export * from "./zoho-artwork-sync/index.js";
 export * from "./zoho-catalogue-sync/index.js";
+export * from "./zoho-catalogue-migration/index.js";
 export * from "./zoho-mirror/index.js";
 export * from "./zoho-sync-health/index.js";
 export { DrizzleWebhookEventRepository } from "./drizzle-webhook-event.repository.js";

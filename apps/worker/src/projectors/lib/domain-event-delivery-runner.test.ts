@@ -49,6 +49,8 @@ function mockRepo(): IDomainEventDeliveryRepository {
     getById: vi.fn(),
     listDeadLettered: vi.fn(),
     oldestPendingAt: vi.fn().mockResolvedValue(null),
+    closeOpenForEventTypes: vi.fn().mockResolvedValue(0),
+    countOpenForEventTypes: vi.fn().mockResolvedValue(0),
   };
 }
 

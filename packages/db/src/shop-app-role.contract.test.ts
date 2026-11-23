@@ -170,6 +170,23 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
     });
   });
 
+  it("has no access to the Zoho catalogue cut-over report, which only the worker's scripts keep (0412)", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [
+          "zoho_catalogue_migration_run",
+          "zoho_catalogue_migration_outcome",
+          "zoho_catalogue_migration_journal",
+          "zoho_catalogue_cutover_worker",
+        ],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      expectTablePrivileges(rows, () => false);
+    });
+  });
+
   it("has no access to Bid delivery quotes or the reason staff decline one with (0406)", async () => {
     await withShopClient(async (client) => {
       for (const privilege of ["SELECT", "INSERT", "UPDATE"]) {
