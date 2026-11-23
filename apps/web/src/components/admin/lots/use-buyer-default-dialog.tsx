@@ -6,7 +6,7 @@ import {
   adminStartReofferResultAction,
 } from "@/lib/actions/admin/admin-reoffers";
 import { NO_NEXT_BIDDER_COPY } from "@/lib/admin/reoffer/reoffer-copy";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ChoiceFieldset,
@@ -18,7 +18,6 @@ import {
   StaffRadioGroup,
   formatStaffDateTime,
   formatStaffMoney,
-  useStaffStepUp,
 } from "@auction/staff-ui";
 import type { ReofferPreview } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -197,7 +196,7 @@ export function useBuyerDefaultDialog() {
   const [preview, setPreview] = useState<{ lotId: string; state: NextBidderState } | null>(null);
   const openFor = useRef<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
   const nextBidder: NextBidderState =
     target && preview?.lotId === target.id ? preview.state : { status: "loading" };
 

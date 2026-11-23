@@ -7,7 +7,7 @@ import {
   sofDecideAction,
   sofTriageAction,
 } from "@/lib/actions/compliance";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import { Field, Notice, Section, StaffButton, TextArea } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
@@ -139,6 +139,7 @@ export function ComplianceDecideForm({
   const router = useRouter();
   const confirm = useStaffConfirm();
   const [pending, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
   const [notes, setNotes] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -190,7 +191,7 @@ export function ComplianceDecideForm({
         router.refresh();
         return;
       }
-      if (handleStaffStepUp(r)) return;
+      if (stepUp.handle(r, "record this decision")) return;
       setFailure(r.error);
     });
   };
@@ -242,6 +243,7 @@ export function ComplianceDecideForm({
         </div>
       </div>
       {confirm.dialog}
+      {stepUp.dialog}
     </Section>
   );
 }

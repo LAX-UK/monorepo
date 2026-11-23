@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   schedule: vi.fn(),
   edit: vi.fn(),
   refresh: vi.fn(),
-  stepUp: vi.fn(() => false),
 }));
 
 vi.mock("@/lib/actions/admin/admin-collection-storage", () => ({
@@ -22,13 +21,11 @@ vi.mock("@/lib/actions/admin/admin-collection-storage", () => ({
   setStorageChargingAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: mocks.stepUp }));
 
 const { StorageTermsSheet } = await import("./storage-terms-sheet");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.stepUp.mockReturnValue(false);
 });
 
 function open(over: Partial<Parameters<typeof StorageTermsSheet>[0]> = {}) {
@@ -308,14 +305,15 @@ describe("Schedule a change", () => {
     await waitFor(() => expect(props.onClose).toHaveBeenCalled());
   });
 
-  it("does not resend when the sign-in must be confirmed again", async () => {
-    mocks.stepUp.mockReturnValue(true);
+  it("asks to confirm it's them, and does not resend, when the sign-in is stale", async () => {
     mocks.schedule.mockResolvedValue({ ok: false, error: "step_up_required" });
     const { sheet, props } = open();
     setStart(sheet, "1 Dec 2026");
     type(sheet, "Reason", "Rates");
     fireEvent.click(within(sheet).getByRole("button", { name: "Schedule change" }));
-    await waitFor(() => expect(mocks.stepUp).toHaveBeenCalled());
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(stepUp).toHaveTextContent("To save the storage terms, sign in again.");
+    expect(mocks.schedule).toHaveBeenCalledTimes(1);
     expect(props.onSaved).not.toHaveBeenCalled();
     expect(within(sheet).queryByText("The change wasn't saved")).toBeNull();
   });

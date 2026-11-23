@@ -15,6 +15,7 @@ vi.mock("@/lib/ui/notify", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 const venue: VenueActionTarget = { id: "v1", name: "Barnes Gallery", archived: false };

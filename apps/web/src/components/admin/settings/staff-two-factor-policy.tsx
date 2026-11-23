@@ -1,6 +1,6 @@
 "use client";
 
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { setStaffTwoFactorPolicyAction } from "@/lib/security/two-factor-policy.actions";
 import { notify } from "@/lib/ui/notify";
 import {
@@ -37,6 +37,7 @@ export function StaffTwoFactorPolicy({
   const [asking, setAsking] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
   const notEnrolled = Math.max(members - enrolled, 0);
 
   const save = (next: boolean) => {
@@ -45,7 +46,7 @@ export function StaffTwoFactorPolicy({
       const result = await setStaffTwoFactorPolicyAction(next);
       setAsking(null);
       if (!result.ok) {
-        if (handleStaffStepUp(result)) return;
+        if (stepUp.handle(result, "change the two-step verification policy")) return;
         setError(result.error);
         return;
       }
@@ -126,6 +127,7 @@ export function StaffTwoFactorPolicy({
           if (asking !== null) save(asking);
         }}
       />
+      {stepUp.dialog}
     </Section>
   );
 }

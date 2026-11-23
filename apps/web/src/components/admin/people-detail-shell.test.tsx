@@ -49,7 +49,10 @@ vi.mock("@/lib/legal-entity/acting-context.actions", () => ({
 vi.mock("@/lib/ui/notify", () => ({
   notify: { success: vi.fn(), error: vi.fn(), action: vi.fn() },
 }));
-vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({ redirectToHostedReauth: vi.fn() }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
+}));
 
 const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
 

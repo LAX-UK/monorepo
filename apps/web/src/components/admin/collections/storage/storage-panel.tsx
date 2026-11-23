@@ -50,8 +50,9 @@ export function StoragePanel({ storage: initial, canChange }: Props) {
 
   async function cancelChange(reason: string) {
     if (!scheduled) return;
-    const outcome = await change.run(() =>
-      cancelStorageTermsAction(venueId, scheduled.id, { reason }),
+    const outcome = await change.run(
+      () => cancelStorageTermsAction(venueId, scheduled.id, { reason }),
+      "cancel these storage terms",
     );
     if (outcome.ok) {
       saved(outcome.settings);
@@ -64,10 +65,12 @@ export function StoragePanel({ storage: initial, canChange }: Props) {
   }
 
   async function switchCharging(raiseInvoices: boolean, reason: string) {
-    const outcome = await change.run(() =>
-      setStorageChargingAction(venueId, { raiseInvoices, reason }),
+    const outcome = await change.run(
+      () => setStorageChargingAction(venueId, { raiseInvoices, reason }),
+      "change storage charging",
     );
-    setSwitchTo(null);
+    // A step-up keeps the confirm open under "Confirm it's you", so Cancel returns to it.
+    if (outcome.ok || outcome.failure) setSwitchTo(null);
     if (outcome.ok) {
       saved(outcome.settings);
       notify.success(raiseInvoices ? C.toasts.chargingOn : C.toasts.chargingOff);
@@ -194,6 +197,7 @@ export function StoragePanel({ storage: initial, canChange }: Props) {
         onConfirm={({ reason }) => void switchCharging(switchTo === true, reason)}
       />
       {sheetView}
+      {change.stepUpDialog}
     </div>
   );
 }

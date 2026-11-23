@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   charging: vi.fn(),
   refresh: vi.fn(),
   success: vi.fn(),
-  stepUp: vi.fn(() => false),
 }));
 
 vi.mock("@/lib/actions/admin/admin-collection-storage", () => ({
@@ -26,7 +25,6 @@ vi.mock("@/lib/actions/admin/admin-collection-storage", () => ({
   setStorageChargingAction: mocks.charging,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: mocks.stepUp }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: mocks.success, error: vi.fn() } }));
 
 const { StoragePanel } = await import("./storage-panel");
@@ -35,7 +33,6 @@ const ok = (data: StaffStorageSettings) => ({ ok: true, data });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.stepUp.mockReturnValue(false);
 });
 
 const renderPanel = (storage: StaffStorageSettings, canChange = true) =>

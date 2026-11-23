@@ -5,15 +5,9 @@ import {
   adminRefundPaymentResultAction,
 } from "@/lib/actions/admin";
 import type { PaymentsStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import {
-  ConfirmActionDialog,
-  KeyValueList,
-  Notice,
-  type OverflowAction,
-  useStaffStepUp,
-} from "@auction/staff-ui";
+import { ConfirmActionDialog, KeyValueList, Notice, type OverflowAction } from "@auction/staff-ui";
 import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
@@ -48,7 +42,7 @@ export function usePaymentMoneyActions({ canWritePayments }: { canWritePayments:
     setPendingState(next);
   }, []);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const actionsFor = useCallback(
     (payment: PaymentsStaffRow): OverflowAction[] => {

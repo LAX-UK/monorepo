@@ -10,7 +10,7 @@ import {
   staffRoleEndsAtFromLastDay,
   staffRoleName,
 } from "@/lib/admin/people/staff-roles.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   DateInput,
@@ -66,6 +66,7 @@ export function AddStaffRoleDialog<R extends string>({
   const [attempts, setAttempts] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
   const remote = product.product !== "bid";
 
   const endsAt = staffRoleEndsAtFromLastDay(lastDay);
@@ -117,10 +118,7 @@ export function AddStaffRoleDialog<R extends string>({
         router.refresh();
         return;
       }
-      if (handleStaffStepUp(result)) {
-        close();
-        return;
-      }
+      if (stepUp.handle(result, "add this role")) return;
       setFailure(result.error);
     });
   }
@@ -203,6 +201,7 @@ export function AddStaffRoleDialog<R extends string>({
           />
         </Field>
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

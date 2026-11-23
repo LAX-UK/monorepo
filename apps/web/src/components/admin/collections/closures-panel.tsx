@@ -196,14 +196,18 @@ function RemoveExceptionFlow({
       }),
     [venueId, exception.id],
   );
-  const change = useCollectionChange(send, (result) => {
-    onClose();
-    notify.success(
-      result.cancelled > 0
-        ? `Removed. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
-        : "Removed.",
-    );
-  });
+  const change = useCollectionChange(
+    send,
+    (result) => {
+      onClose();
+      notify.success(
+        result.cancelled > 0
+          ? `Removed. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
+          : "Removed.",
+      );
+    },
+    "remove this change to the hours",
+  );
   const days = formatExceptionDays(exception);
   const showConfirm = change.affected === null;
 
@@ -247,6 +251,7 @@ function RemoveExceptionFlow({
         onConfirm={(choice) => void change.confirm(choice)}
         onCancel={onClose}
       />
+      {change.stepUpDialog}
     </>
   );
 }

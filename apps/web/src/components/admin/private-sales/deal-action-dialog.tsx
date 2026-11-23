@@ -3,7 +3,7 @@
 import { dealMoveAction } from "@/lib/actions/admin/admin-private-sales";
 import { isStaleDeal } from "@/lib/admin/private-sales/private-sale-errors";
 import { DEAL_ACTION_COPY } from "@/lib/admin/private-sales/private-sales.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { DealBlocker, DealRecord } from "@/lib/data/http/admin-private-sales.schema";
 import type { ActionResult } from "@/lib/forms/form-result";
 import { Field, MoneyInput, Notice, StaffButton, StaffDialog, TextArea } from "@auction/staff-ui";
@@ -56,6 +56,7 @@ export function DealActionDialog({
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const stepUp = useAdminStepUp();
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +91,7 @@ export function DealActionDialog({
       return;
     }
     if (result.ok) return;
-    if (handleStaffStepUp(result)) return;
+    if (stepUp.handle(result, copy.confirm.toLowerCase())) return;
     setFailure(failureOf(result));
   }
 
@@ -180,6 +181,7 @@ export function DealActionDialog({
           </p>
         ) : null}
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

@@ -11,7 +11,7 @@ import {
 } from "@/lib/actions/admin";
 import { type EmailChangeAccess, emailChangeBlockedReason } from "@/lib/admin/staff-email-change";
 import { staffRoleFilterOptions } from "@/lib/admin/staff-role-presenter";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   EnumSelect,
@@ -71,6 +71,7 @@ function RoleDialog({
   const [staffRoleError, setStaffRoleError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
 
   const save = () => {
     if (!target) return;
@@ -90,10 +91,7 @@ function RoleDialog({
         router.refresh();
         return;
       }
-      if (handleStaffStepUp(result)) {
-        onClose();
-        return;
-      }
+      if (stepUp.handle(result, "change this role")) return;
       setFailure(result.error);
     });
   };
@@ -153,6 +151,7 @@ function RoleDialog({
           </Field>
         ) : null}
       </div>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

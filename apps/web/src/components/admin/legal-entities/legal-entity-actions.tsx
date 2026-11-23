@@ -1,16 +1,10 @@
 "use client";
 
 import type { LegalEntitiesStaffRow } from "@/lib/admin/people/legal-entities-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { notify } from "@/lib/ui/notify";
-import {
-  ConfirmActionDialog,
-  KeyValueList,
-  Notice,
-  type OverflowAction,
-  useStaffStepUp,
-} from "@auction/staff-ui";
+import { ConfirmActionDialog, KeyValueList, Notice, type OverflowAction } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -43,7 +37,7 @@ export function useLegalEntityActions() {
   const [pending, setPendingState] = useState<ImpersonationTarget | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const impersonate = useCallback((entity: ImpersonationTarget) => {
     setFailure(null);

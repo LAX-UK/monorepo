@@ -1,9 +1,9 @@
 import { BidStaffAccessProvider } from "@/components/admin/access/bid-staff-access-provider";
+import { AdminExportShellClient } from "@/components/admin/admin-export-shell-client";
 import { AdminShellHeaderActions } from "@/components/admin/admin-shell-header-actions";
 import { ImpersonationBanner } from "@/components/admin/impersonation-banner";
 import { ImpersonationEndWarningListener } from "@/components/admin/impersonation-end-warning-listener";
 import { PlatformStaffContextBanners } from "@/components/admin/platform-staff-context-banners";
-import { ExportShellClient } from "@/components/exports/export-shell-client";
 import { sessionUserToShellRole } from "@/components/layout/app-shell-nav";
 import { WelcomeBackToast } from "@/components/marketing/welcome-back-toast";
 import { FinanceShell } from "@/components/shell/finance-shell";
@@ -146,7 +146,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <BidStaffAccessProvider platformRole={userRole} staffRoles={staffRoles}>
-      <ExportShellClient>
+      <AdminExportShellClient>
         <AdminNuqsAdapter>
           <div
             className={
@@ -195,7 +195,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             )}
           </div>
         </AdminNuqsAdapter>
-      </ExportShellClient>
+      </AdminExportShellClient>
     </BidStaffAccessProvider>
   );
 }

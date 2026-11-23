@@ -10,7 +10,7 @@ import {
 } from "@/components/admin/invite-platform-access-picker";
 import { adminCreateInvitationResultAction } from "@/lib/actions/admin/admin-invitations";
 import { MAX_INVITE_BATCH } from "@/lib/admin/parse-invite-email-list";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ChoiceRow,
@@ -67,6 +67,7 @@ export function InvitePeopleDialog({
   defaultRole = "client",
 }: InvitePeopleDialogProps) {
   const router = useRouter();
+  const stepUp = useAdminStepUp();
   const ids = useId();
   const formId = `${ids}-form`;
   const recipientsId = `${ids}-recipients`;
@@ -153,7 +154,7 @@ export function InvitePeopleDialog({
           ...(role === "staff" ? { grants: draftGrants(grants) } : {}),
         });
         if (result.ok) sentTo.add(email);
-        else if (handleStaffStepUp(result)) {
+        else if (stepUp.handle(result, "send invitations")) {
           // Nothing else is sent until the person has signed in again; the rest stay listed.
           stepUpStopped = true;
           break;
@@ -295,6 +296,7 @@ export function InvitePeopleDialog({
         </form>
       </StaffDialog>
       <UnsavedChangesDialog guard={guard} />
+      {stepUp.dialog}
     </>
   );
 }

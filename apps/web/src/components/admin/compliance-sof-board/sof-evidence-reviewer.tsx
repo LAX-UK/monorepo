@@ -12,7 +12,7 @@ import {
 } from "@/lib/admin/compliance/sof-review-note-draft";
 import { SOF_EVIDENCE_CHECKLIST } from "@/lib/admin/sof-evidence-checklist";
 import { apiBaseUrl } from "@/lib/auth/api-base";
-import { handleStaffStepUp, isStaffStepUpRequired } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { AdminSourceOfFundsDetail } from "@/lib/data/http/compliance.server";
 import type { AdminSofTableRow } from "@/lib/data/view-models/admin-sof-table.vm";
 import { summarizeEvidenceSufficiency } from "@/lib/data/view-models/admin-sof-timeline.vm";
@@ -29,6 +29,7 @@ import {
   StatusBadge,
   TextArea,
   cn,
+  isStaffStepUpRequired,
 } from "@auction/staff-ui";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -72,6 +73,7 @@ export function SofEvidenceReviewer({ caseId, row, detail, readOnly = false }: P
   const [error, setError] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
   const [downloadPending, startDownload] = useTransition();
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const [pendingDoc, setPendingDoc] = useState<Doc | null>(null);
@@ -131,7 +133,7 @@ export function SofEvidenceReviewer({ caseId, row, detail, readOnly = false }: P
       if (!result.ok) {
         // Park the notes first: the sign-in round trip reloads the page.
         if (isStaffStepUpRequired(result)) stashSofReviewNote(selected.id, note);
-        if (handleStaffStepUp(result)) return;
+        if (stepUp.handle(result, "save this review")) return;
         setError(result.error);
         return;
       }
@@ -364,6 +366,7 @@ export function SofEvidenceReviewer({ caseId, row, detail, readOnly = false }: P
         tone="danger"
         onConfirm={confirmDiscardAndSelect}
       />
+      {stepUp.dialog}
     </Section>
   );
 }

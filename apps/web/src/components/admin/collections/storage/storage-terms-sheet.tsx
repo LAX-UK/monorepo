@@ -120,10 +120,12 @@ export function StorageTermsSheet({ onClose, venueId, today, inForce, editing, o
       return;
     }
     const body = bodyFromDraft(draft);
-    const outcome = await change.run(() =>
-      editing
-        ? editStorageTermsAction(venueId, editing.id, body)
-        : scheduleStorageTermsAction(venueId, body),
+    const outcome = await change.run(
+      () =>
+        editing
+          ? editStorageTermsAction(venueId, editing.id, body)
+          : scheduleStorageTermsAction(venueId, body),
+      "save the storage terms",
     );
     if (outcome.ok) {
       onSaved(outcome.settings);
@@ -333,6 +335,7 @@ export function StorageTermsSheet({ onClose, venueId, today, inForce, editing, o
           {`${C.previewTitle}: ${spokenPreview}`}
         </output>
       </form>
+      {change.stepUpDialog}
     </DetailPanel>
   );
 }

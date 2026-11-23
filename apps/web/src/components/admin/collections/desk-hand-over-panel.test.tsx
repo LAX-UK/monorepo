@@ -21,9 +21,6 @@ vi.mock("@/lib/actions/admin/admin-collection-desk", () => ({
 vi.mock("@/lib/actions/admin/admin-lot-fulfilment", () => ({
   adminLotFulfilmentReleaseResultAction: (...a: unknown[]) => release(...a),
 }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  handleStaffStepUp: (failure: { errorCode?: string }) => failure.errorCode === "step_up_required",
-}));
 
 const toastUndo = vi.fn();
 const toastError = vi.fn();
@@ -139,6 +136,53 @@ describe("the hand-over panel", () => {
     expect(toastUndo.mock.calls[0]?.[0]).toMatchObject({
       title: "Coastal Notation and Lowland Storm collected by Charlotte Hayes",
     });
+  });
+
+  it("asks staff to confirm it's them when the hand-over needs a recent sign-in, and keeps the panel", async () => {
+    handOver.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      errorCode: "step_up_required",
+      status: 403,
+    });
+    const onClose = draw();
+    fireEvent.click(screen.getByRole("checkbox", { name: /I checked photo ID/ }));
+    await chooseIdType("Passport");
+    fireEvent.click(confirm());
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(dialog).toHaveTextContent("To hand these works over, sign in again.");
+    expect(within(dialog).getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    // The panel is still there under the dialog (hidden from assistive tech while it is open).
+    expect(
+      screen.getByRole("checkbox", { name: /I checked photo ID/, hidden: true }),
+    ).toBeChecked();
+    expect(toastError).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Confirm it’s you" })).toBeNull(),
+    );
+    expect(screen.getByRole("checkbox", { name: /I checked photo ID/ })).toBeChecked();
+  });
+
+  it("asks to confirm it's them for an Undo from the toast after the panel has closed", async () => {
+    handOver.mockResolvedValue({ ok: true, data: deskBooking({ status: "collected" }) });
+    undo.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      errorCode: "step_up_required",
+      status: 403,
+    });
+    const { rerender } = render(<DeskHandOverPanel booking={deskBooking()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /I checked photo ID/ }));
+    await chooseIdType("Passport");
+    fireEvent.click(confirm());
+    await waitFor(() => expect(toastUndo).toHaveBeenCalled());
+    rerender(<DeskHandOverPanel booking={null} onClose={vi.fn()} />);
+    (toastUndo.mock.calls[0]?.[0] as { onUndo: () => void }).onUndo();
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(dialog).toHaveTextContent("To undo this hand-over, sign in again.");
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("shows a toast, not a hidden message, when the undo from the toast is refused", async () => {

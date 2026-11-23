@@ -24,7 +24,6 @@ vi.mock("@/lib/actions/admin/admin-collections", () => ({
 vi.mock("@/lib/admin/pickers/staff-entity-search", () => ({
   searchLegalEntityOptions: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: () => false }));
 
 const { DeskDay } = await import("./desk-day");
 const { DeskList } = await import("./desk-list");

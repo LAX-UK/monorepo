@@ -8,17 +8,12 @@ import { SofEvidenceReviewer } from "./sof-evidence-reviewer";
 
 const refresh = vi.fn();
 const review = vi.fn();
-const stepUp = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("@/lib/actions/compliance", () => ({
   reviewSofDocumentAction: (...args: unknown[]) => review(...args),
   downloadSofDocumentAction: vi.fn(),
-}));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  isStaffStepUpRequired: (f: { errorCode?: string }) => f?.errorCode === "step_up_required",
-  handleStaffStepUp: (f: unknown) => stepUp(f),
 }));
 
 const DOC = {
@@ -41,22 +36,22 @@ const notes = () => screen.getByRole("textbox") as HTMLTextAreaElement;
 
 describe("SofEvidenceReviewer and a stale sign-in", () => {
   beforeEach(() => {
-    for (const fn of [refresh, review, stepUp]) fn.mockReset();
+    for (const fn of [refresh, review]) fn.mockReset();
     window.sessionStorage.clear();
   });
 
-  it("parks the notes, then sends the reviewer to sign in again", async () => {
+  it("parks the notes, then asks the reviewer to confirm it's them", async () => {
     review.mockResolvedValue({
       ok: false,
       error: "Recent sign-in required",
       errorCode: "step_up_required",
     });
-    stepUp.mockReturnValue(true);
     render(<SofEvidenceReviewer caseId="c1" row={row} detail={detail} />);
     fireEvent.change(notes(), { target: { value: "Statement matches the declared source." } });
     fireEvent.click(screen.getByRole("button", { name: "Save review" }));
 
-    await waitFor(() => expect(stepUp).toHaveBeenCalled());
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(dialog).toHaveTextContent("To save this review, sign in again.");
     expect(readSofReviewNote(DOC_ID)).toBe("Statement matches the declared source.");
     expect(screen.queryByText("The review was not saved")).toBeNull();
   });
@@ -79,7 +74,6 @@ describe("SofEvidenceReviewer and a stale sign-in", () => {
 
   it("shows an ordinary failure and keeps nothing parked", async () => {
     review.mockResolvedValue({ ok: false, error: "Review save failed" });
-    stepUp.mockReturnValue(false);
     render(<SofEvidenceReviewer caseId="c1" row={row} detail={detail} />);
     fireEvent.change(notes(), { target: { value: "n" } });
     fireEvent.click(screen.getByRole("button", { name: "Save review" }));

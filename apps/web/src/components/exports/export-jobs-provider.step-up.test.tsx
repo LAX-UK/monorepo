@@ -25,9 +25,6 @@ vi.mock("@/lib/exports/export-api", () => {
     triggerExportDownload: vi.fn(),
   };
 });
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  handleStaffStepUp: (code: unknown) => stepUp(code),
-}));
 vi.mock("@/lib/ui/notify", () => ({
   notify: {
     loading: vi.fn(),
@@ -55,7 +52,7 @@ function Starter({ onDone }: { onDone: (outcome: "resolved" | "threw") => void }
 function run() {
   const onDone = vi.fn();
   render(
-    <ExportJobsProvider>
+    <ExportJobsProvider onStepUpRequired={(code) => stepUp(code)}>
       <Starter onDone={onDone} />
     </ExportJobsProvider>,
   );
@@ -69,7 +66,7 @@ describe("starting an export with a stale sign-in", () => {
     notifyError.mockReset();
   });
 
-  it("sends staff to sign in again instead of showing a failure", async () => {
+  it("hands a staff step-up to Bid admin instead of showing a failure", async () => {
     createExport.mockRejectedValue(
       new ExportApiError("Recent sign-in required", "step_up_required"),
     );

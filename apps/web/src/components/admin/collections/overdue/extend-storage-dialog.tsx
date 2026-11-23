@@ -80,8 +80,9 @@ export function ExtendStorageDialog({ venueId, lotId, lotLine, maxDays, onClose,
       if (found.length === 1) document.getElementById(fieldId(found[0] as ExtendField))?.focus();
       return;
     }
-    const outcome = await change.run(() =>
-      extendLotStorageAction(venueId, lotId, { days, reason: draft.reason.trim() }),
+    const outcome = await change.run(
+      () => extendLotStorageAction(venueId, lotId, { days, reason: draft.reason.trim() }),
+      "extend free storage",
     );
     if (outcome.ok) {
       onSaved(outcome.lots);
@@ -182,6 +183,7 @@ export function ExtendStorageDialog({ venueId, lotId, lotLine, maxDays, onClose,
           </Notice>
         ) : null}
       </form>
+      {change.stepUpDialog}
     </StaffDialog>
   );
 }

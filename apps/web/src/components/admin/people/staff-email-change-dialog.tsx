@@ -18,7 +18,7 @@ import {
   toEmailChangeBody,
   validateEmailChange,
 } from "@/lib/admin/staff-email-change";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   ChoiceFieldset,
   ChoiceRow,
@@ -92,6 +92,7 @@ export function StaffEmailChangeDialog({ target, blockedReason = null, onClose }
   const [refused, setRefused] = useState<string | null>(null);
   const [started, setStarted] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
 
   const targetId = target?.id ?? null;
   const loadKyc = useCallback(() => {
@@ -152,10 +153,7 @@ export function StaffEmailChangeDialog({ target, blockedReason = null, onClose }
         router.refresh();
         return;
       }
-      if (handleStaffStepUp(result)) {
-        onClose();
-        return;
-      }
+      if (stepUp.handle(result, "change this email address")) return;
       if (result.status === 403) {
         setRefused(result.error);
         return;
@@ -358,6 +356,7 @@ export function StaffEmailChangeDialog({ target, blockedReason = null, onClose }
           </Field>
         </form>
       ) : null}
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

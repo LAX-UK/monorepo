@@ -23,7 +23,10 @@ vi.mock("@/lib/actions/admin/admin-staff-roles", () => ({
   adminRemoveLaxAdminRoleAction: (...args: unknown[]) => laxRemoveAction(...args),
 }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: notifySuccess, error: vi.fn() } }));
-vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({ redirectToHostedReauth: vi.fn() }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
+}));
 
 // The kit's select positions its list slowly in jsdom; this stand-in keeps its choose contract.
 vi.mock("@auction/staff-ui", async (importOriginal) => {

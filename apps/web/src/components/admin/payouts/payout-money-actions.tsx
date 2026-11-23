@@ -11,7 +11,7 @@ import {
 } from "@/lib/actions/admin/admin-payouts";
 import { payoutReversalConfirmationPhrase } from "@/lib/admin/finance/payout-settlement.vm";
 import { type PayoutsStaffRow, parseSignedPounds } from "@/lib/admin/finance/payouts-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ChoiceRow,
@@ -23,7 +23,6 @@ import {
   StaffCheckbox,
   TextInput,
   formatStaffMoney,
-  useStaffStepUp,
 } from "@auction/staff-ui";
 import { PAYOUT_ACTION_REASON_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -74,7 +73,7 @@ export function usePayoutMoneyActions({
   const [amountText, setAmountText] = useState("");
   const [noLiveTransfer, setNoLiveTransfer] = useState(false);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const open = useCallback((kind: NonNullable<Pending>["kind"], payout: PayoutsStaffRow) => {
     setFailure(null);

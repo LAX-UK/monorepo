@@ -66,16 +66,20 @@ export function HoursRulesForm({ settings, canChange }: Props) {
       }),
     [settings.venueId, draft, saved.version],
   );
-  const change = useCollectionChange(send, (result) => {
-    setSaved(result.settings);
-    setDraft(draftFromSettings(result.settings));
-    setAttempted(false);
-    notify.success(
-      result.cancelled > 0
-        ? `Saved. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
-        : "Collection settings saved.",
-    );
-  });
+  const change = useCollectionChange(
+    send,
+    (result) => {
+      setSaved(result.settings);
+      setDraft(draftFromSettings(result.settings));
+      setAttempted(false);
+      notify.success(
+        result.cancelled > 0
+          ? `Saved. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
+          : "Collection settings saved.",
+      );
+    },
+    "save the opening hours and rules",
+  );
 
   const set = <K extends keyof SettingsDraft>(key: K, value: SettingsDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -368,6 +372,7 @@ export function HoursRulesForm({ settings, canChange }: Props) {
         onConfirm={(choice) => void change.confirm(choice)}
         onCancel={change.dismissAffected}
       />
+      {change.stepUpDialog}
     </form>
   );
 }

@@ -19,6 +19,8 @@ export function DataRequestWriteFailure({
   onReload: () => void;
   className?: string;
 }) {
+  // A fresh sign-in is asked for in the "Confirm it's you" dialog, not here as well.
+  if (failure.stepUp) return null;
   return failure.stale ? (
     <Notice
       tone="warning"

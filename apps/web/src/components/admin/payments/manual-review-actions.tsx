@@ -5,15 +5,9 @@ import {
   releaseManualReviewPaymentResultAction,
 } from "@/lib/actions/admin/admin-manual-review";
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import {
-  ConfirmActionDialog,
-  KeyValueList,
-  Notice,
-  type OverflowAction,
-  useStaffStepUp,
-} from "@auction/staff-ui";
+import { ConfirmActionDialog, KeyValueList, Notice, type OverflowAction } from "@auction/staff-ui";
 import { ADMIN_REFUND_BUYER_REASON_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
@@ -49,7 +43,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
   const [pending, setPendingState] = useState<Pending>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const open = useCallback((kind: "release" | "refund", row: ManualReviewStaffRow) => {
     setFailure(null);

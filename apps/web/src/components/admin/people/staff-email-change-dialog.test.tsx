@@ -5,15 +5,11 @@ import { type EmailChangeTarget, StaffEmailChangeDialog } from "./staff-email-ch
 const refresh = vi.fn();
 const startAction = vi.fn();
 const kycAction = vi.fn();
-const stepUp = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/admin", () => ({
   adminStartEmailChangeResultAction: (...args: unknown[]) => startAction(...args),
   adminEmailChangeKycRecordResultAction: (...args: unknown[]) => kycAction(...args),
-}));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  handleStaffStepUp: (failure: unknown) => stepUp(failure),
 }));
 
 const ada: EmailChangeTarget = {
@@ -49,8 +45,7 @@ function fill(label: RegExp | string, value: string) {
 
 describe("StaffEmailChangeDialog", () => {
   beforeEach(() => {
-    for (const fn of [refresh, startAction, kycAction, stepUp]) fn.mockReset();
-    stepUp.mockReturnValue(false);
+    for (const fn of [refresh, startAction, kycAction]) fn.mockReset();
   });
 
   it("renders nothing while no one is chosen", () => {
@@ -168,8 +163,7 @@ describe("StaffEmailChangeDialog", () => {
     expect(screen.getByLabelText("New email address")).toHaveValue("ada.new@example.com");
   });
 
-  it("hands a stale sign-in to step-up and closes", async () => {
-    stepUp.mockReturnValue(true);
+  it("asks to confirm it's them for a stale sign-in and keeps the form", async () => {
     startAction.mockResolvedValue({
       ok: false,
       error: "Recent sign-in required",
@@ -177,7 +171,10 @@ describe("StaffEmailChangeDialog", () => {
     });
     const { onClose } = open();
     await submitIdCheck();
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(dialog).toHaveTextContent("To change this email address, sign in again.");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("New email address")).toHaveValue("ada.new@example.com");
   });
 
   it("switches to the no-access message when the API refuses", async () => {

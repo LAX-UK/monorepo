@@ -17,6 +17,7 @@ vi.mock("@/lib/actions/admin/admin-invitations", async (importOriginal) => {
 vi.mock("@/components/admin/invite-people-dialog", () => ({ InvitePeopleDialog: () => null }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 function invitation(id: string, email: string, resendBlocked: string | null = null) {

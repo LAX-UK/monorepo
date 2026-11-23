@@ -29,7 +29,10 @@ vi.mock("@/lib/actions/admin/field-updates", () => ({
 vi.mock("@/lib/ui/notify", () => ({
   notify: { success: vi.fn(), error: vi.fn(), action: vi.fn() },
 }));
-vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({ redirectToHostedReauth: vi.fn() }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
+}));
 
 const ready: CatalogReadinessResult = { items: [], completeCount: 4, totalCount: 4, percent: 100 };
 const blocked: CatalogReadinessResult = {

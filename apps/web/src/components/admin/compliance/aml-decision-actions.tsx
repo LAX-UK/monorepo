@@ -8,7 +8,7 @@ import {
   type AmlStaffRow,
   amlStageAccess,
 } from "@/lib/admin/compliance/aml-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ConfirmActionDialog,
@@ -16,7 +16,6 @@ import {
   Notice,
   type OverflowAction,
   TextArea,
-  useStaffStepUp,
 } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
@@ -87,7 +86,7 @@ export function useAmlDecisionActions(capabilities: AmlCapabilities) {
     setPendingState(next);
   }, []);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const actionsFor = useCallback(
     (screening: AmlStaffRow): OverflowAction[] => {

@@ -28,6 +28,7 @@ vi.mock("@/lib/actions/admin/admin-payouts", () => ({
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 vi.mock("@/components/exports/export-button", () => ({ ExportButton: () => null }));
 

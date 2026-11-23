@@ -15,7 +15,6 @@ vi.mock("@/lib/actions/admin/admin-collections", () => ({
   removeCollectionExceptionAction: mocks.remove,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: () => false }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: mocks.success, error: vi.fn() } }));
 
 const { ClosuresPanel } = await import("./closures-panel");

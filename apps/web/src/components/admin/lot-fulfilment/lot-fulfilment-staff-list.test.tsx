@@ -23,6 +23,7 @@ vi.mock("@/lib/actions/admin", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 function lot(id: string, title: string, step: string): LotFulfilmentStaffRow {

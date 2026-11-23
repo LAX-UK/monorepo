@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   refresh: vi.fn(),
-  stepUp: vi.fn(),
   success: vi.fn(),
 }));
 
@@ -13,12 +12,6 @@ vi.mock("@/lib/actions/admin/admin-collections", () => ({
   saveCollectionSettingsAction: mocks.save,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  handleStaffStepUp: (failure: { errorCode?: string }) => {
-    mocks.stepUp(failure);
-    return failure.errorCode === "step_up_required";
-  },
-}));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: mocks.success, error: vi.fn() } }));
 
 const { HoursRulesForm } = await import("./hours-rules-form");
@@ -224,7 +217,7 @@ describe("HoursRulesForm", () => {
     expect(screen.getByText("We couldn't reach the settings.")).toBeTruthy();
   });
 
-  it("hands a stale sign-in to the step-up flow without showing an error", async () => {
+  it("asks to confirm it's them for a stale sign-in, without showing an error", async () => {
     mocks.save.mockResolvedValue({
       ok: false,
       error: "Recent sign-in required",
@@ -233,8 +226,10 @@ describe("HoursRulesForm", () => {
     renderForm();
     fireEvent.change(closesOnMonday(), { target: { value: "17:00" } });
     fireEvent.click(saveButton());
-    await waitFor(() => expect(mocks.stepUp).toHaveBeenCalled());
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(dialog).toHaveTextContent("To save the opening hours and rules, sign in again.");
     expect(screen.queryByText("The settings weren't saved")).toBeNull();
+    expect(closesOnMonday().value).toBe("17:00");
   });
 
   it("discards edits back to what was saved", () => {

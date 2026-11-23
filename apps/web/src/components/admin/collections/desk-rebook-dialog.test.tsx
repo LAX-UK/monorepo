@@ -16,7 +16,6 @@ vi.mock("@/lib/actions/admin/admin-collection-desk", () => ({
   rebookCollectionAction: (...a: unknown[]) => rebook(...a),
   loadDeskDayAction: (...a: unknown[]) => loadDay(...a),
 }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: () => false }));
 
 const { DeskRebookDialog } = await import("./desk-rebook-dialog");
 

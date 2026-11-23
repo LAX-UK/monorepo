@@ -1,6 +1,6 @@
 "use client";
 
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import type { StaffAffectedBooking, StaffCollectionChangeResult } from "@auction/types";
 import type { AffectedBookingsChoice, AffectedBookingsChoiceValue } from "@auction/validators";
@@ -22,13 +22,17 @@ export type ChangeFailure = {
  * booked visits outside what the place offers. The first attempt is sent without a choice. If
  * the API answers with the bookings it would touch, they are held here for the person to see and
  * decide on; the change is then sent again with their choice. Nothing is ever cancelled unless
- * the person chose it. A stale sign-in sends the person to sign in again.
+ * the person chose it. A stale sign-in opens "Confirm it's you" (render `stepUpDialog`), and the
+ * person's change stays on the page.
  */
 export function useCollectionChange(
   send: (choice: AffectedBookingsChoice | undefined) => Promise<ChangeResult>,
   onDone: (result: StaffCollectionChangeResult) => void,
+  /** What the step-up dialog names, as a verb phrase: "save the opening hours". */
+  stepUpAction?: string,
 ) {
   const router = useRouter();
+  const stepUp = useAdminStepUp();
   const [busy, setBusy] = useState(false);
   const [affected, setAffected] = useState<StaffAffectedBooking[] | null>(null);
   const [failure, setFailure] = useState<ChangeFailure | null>(null);
@@ -46,7 +50,7 @@ export function useCollectionChange(
           return;
         }
         if (result.ok) return;
-        if (handleStaffStepUp(result)) return;
+        if (stepUp.handle(result, stepUpAction)) return;
         if (result.errorCode === "bookings_affected") {
           const list = result.meta?.affected;
           setAffected(Array.isArray(list) ? (list as StaffAffectedBooking[]) : []);
@@ -58,7 +62,7 @@ export function useCollectionChange(
         setBusy(false);
       }
     },
-    [send, onDone, router],
+    [send, onDone, router, stepUp.handle, stepUpAction],
   );
 
   return {
@@ -72,5 +76,6 @@ export function useCollectionChange(
     dismissAffected: () => setAffected(null),
     clearFailure: () => setFailure(null),
     reload: () => router.refresh(),
+    stepUpDialog: stepUp.dialog,
   };
 }

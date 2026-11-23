@@ -8,6 +8,7 @@ import { DeliveryQuoteDialog } from "./delivery-quote-dialog";
 const reauth = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: reauth,
+  recentReauthAttempt: () => false,
 }));
 
 type Send = (input: unknown) => Promise<ActionResult<{ lotId: string }>>;

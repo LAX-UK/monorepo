@@ -16,7 +16,7 @@ import {
   quoteExpectation,
   quoteFormValues,
 } from "@/lib/admin/deliveries/delivery-quote-form";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { DeliveryView } from "@/lib/data/http/admin-deliveries.schema";
 import type { ActionResult } from "@/lib/forms/form-result";
 import {
@@ -28,7 +28,6 @@ import {
   StaffDialog,
   TextArea,
   formatStaffMoney,
-  useStaffStepUp,
 } from "@auction/staff-ui";
 import { Send } from "@auction/staff-ui/icons";
 import { useId, useRef, useState } from "react";
@@ -94,7 +93,7 @@ function QuoteDialogSession({ row, action, open, onOpenChange, send, onOutcome }
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const lot = deliveryLotTitle(row.lot);
   const buyer = deliveryBuyerLine(row.buyer);

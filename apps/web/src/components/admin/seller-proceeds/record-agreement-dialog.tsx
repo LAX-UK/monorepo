@@ -14,7 +14,7 @@ import {
   previewRecordedAgreement,
   recordedToast,
 } from "@/lib/admin/seller-proceeds/record-agreement.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import { notify } from "@/lib/ui/notify";
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
@@ -88,6 +88,7 @@ export function RecordAgreementDialog({
   onRecorded,
 }: Props) {
   const router = useRouter();
+  const stepUp = useAdminStepUp();
   const ids = { commission: useId(), signedOn: useId(), document: useId(), reason: useId() };
   const [draft, setDraft] = useState<RecordAgreementDraft>({
     commissionPercent: "",
@@ -173,7 +174,7 @@ export function RecordAgreementDialog({
       router.refresh();
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (stepUp.handle(result, "record the signed agreement")) return;
     const fields = Object.fromEntries(
       Object.entries(result.fieldErrors ?? {}).map(([field, list]) => [field, list?.[0]]),
     ) as SignedAgreementErrors;
@@ -316,6 +317,7 @@ export function RecordAgreementDialog({
           </section>
         ) : null}
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

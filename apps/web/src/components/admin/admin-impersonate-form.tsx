@@ -1,7 +1,7 @@
 "use client";
 
 import { searchLegalEntityOptions } from "@/lib/admin/pickers/staff-entity-search";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { notify } from "@/lib/ui/notify";
 import {
@@ -55,6 +55,7 @@ export function AdminImpersonateForm({
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
 
   const start = () => {
     if (!entity) return;
@@ -63,7 +64,7 @@ export function AdminImpersonateForm({
       const result = await startAdminImpersonationAfterLookup(entity.id);
       if (!result.ok) {
         setConfirming(false);
-        if (handleStaffStepUp(result)) return;
+        if (stepUp.handle(result, "start a support session")) return;
         setFailure(impersonationErrorMessage(result));
         return;
       }
@@ -133,6 +134,7 @@ export function AdminImpersonateForm({
         loading={pending}
         onConfirm={start}
       />
+      {stepUp.dialog}
     </form>
   );
 }

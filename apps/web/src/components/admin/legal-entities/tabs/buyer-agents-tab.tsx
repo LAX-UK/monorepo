@@ -3,7 +3,7 @@
 import { AuthoriseBuyerAgentDialog } from "@/components/admin/legal-entities/buyer-agents/authorise-buyer-agent-dialog";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
 import { adminRevokeBuyerAgentAuthorisationAction } from "@/lib/admin/legal-entities/buyer-agent-authorisation.actions";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   authorisationState,
   authorisationStatePresentation,
@@ -52,6 +52,7 @@ export function LegalEntityBuyerAgentsTab({ entityId, entityName, overview, canM
   const [authorising, setAuthorising] = useState(false);
   const [revoking, setRevoking] = useState<BuyerAgentAuthorisationView | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
 
   const columns = useMemo<DataColumn<BuyerAgentAuthorisationView>[]>(
     () => [
@@ -220,7 +221,7 @@ export function LegalEntityBuyerAgentsTab({ entityId, entityName, overview, canM
                 reason,
               );
               if (!result.ok) {
-                if (handleStaffStepUp(result)) return;
+                if (stepUp.handle(result, "revoke this authorisation")) return;
                 notify.error("Could not revoke", { description: result.error });
                 return;
               }
@@ -231,6 +232,7 @@ export function LegalEntityBuyerAgentsTab({ entityId, entityName, overview, canM
           }}
         />
       ) : null}
+      {stepUp.dialog}
     </>
   );
 }

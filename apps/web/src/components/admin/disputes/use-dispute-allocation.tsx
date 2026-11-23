@@ -8,9 +8,9 @@ import {
   checkAllocation,
   splitInProportion,
 } from "@/lib/admin/finance/dispute-allocation";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import { ConfirmActionDialog, Notice, formatStaffMoney, useStaffStepUp } from "@auction/staff-ui";
+import { ConfirmActionDialog, Notice, formatStaffMoney } from "@auction/staff-ui";
 import type { DisputeDeskCase } from "@auction/types";
 import { ADMIN_DISPUTE_ALLOCATION_NOTE_MIN } from "@auction/validators";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,7 @@ export function useDisputeAllocation(found: DisputeDeskCase) {
   const [confirming, setConfirming] = useState<{ key: string } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const check = useMemo(
     () => checkAllocation(found.invoices, shares, found.amountPence),
