@@ -101,7 +101,17 @@ Verdict: FIX FIRST
 
 ## Fixes after review
 
-Pushed to `fix/staff-ui-colour-bridge` as `ddaa24f1`, on top of `14e20bbe`. No rebase and no force push. #1614 has not merged yet; this branch still merges cleanly with it and with `main`, so `main` was not merged in.
+Pushed to `fix/staff-ui-colour-bridge` as `ddaa24f1`, on top of `14e20bbe`. No rebase and no force push.
+
+**#1614 merged during this run, so `origin/main` was merged into the branch as `dc2c4a8d`.**
+- The merge had no conflicts.
+- Gates re-run on the merged tree, all passing:
+  - staff-ui: vitest (91 files, 788 tests), `tsc --noEmit` and `build`.
+  - shop-admin: tsc, vitest (183 files, 2007 tests) and `next build`.
+  - web: tsc, and admin vitest (448 files, 3267 tests).
+  - The guardrail lints.
+- Contrast on the merged tree is the same as in the table below.
+- `useStaffLayer()`, which the bridge comment names, now exists on the branch.
 
 1. **Blocker 1 is fixed.**
    - `--color-on-error` is now `var(--lax-on-ink)` in both lists, as suggested. `--color-error` stays `var(--lax-danger)`, so `text-error` on the surface is unchanged.
