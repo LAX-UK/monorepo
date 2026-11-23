@@ -7,10 +7,10 @@ import { StaffDetailTabs } from "@/components/admin/staff/staff-detail-tabs";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
 import { usePinPageAction } from "@/components/admin/staff/use-pin-page-action";
 import { adminUpdateArtistNameFieldAction } from "@/lib/actions/admin/field-updates";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import { formatArtistLifespan } from "@/lib/artists/lifespan-presenter";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,

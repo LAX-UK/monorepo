@@ -304,6 +304,44 @@ describe("ListPage", () => {
         page({ table: { columns, data: rows, getRowId: (r) => r.id, stickyFirstColumn: false } }),
       );
       expect(firstHeader()).not.toHaveClass("sticky");
+      expect(document.querySelector("[data-staff-sticky]")).toBeNull();
+    });
+
+    // The sticky cells' opaque fill covers the row's inset focus ring and the active row's ink
+    // bar, so they repaint both (`staff-sticky-cell` in theme.css, checked in sticky-cell.test).
+    const cellsOf = (row: HTMLElement) => Array.from(row.querySelectorAll("td"));
+
+    it("marks the selection cell as the leading sticky cell and the identifier as its edge", () => {
+      render(
+        page({
+          table: {
+            columns,
+            data: rows,
+            getRowId: (r) => r.id,
+            selectedIds: new Set<string>(),
+            onSelectedIdsChange: () => {},
+            activeRowId: "p2",
+          },
+        }),
+      );
+      const active = screen.getAllByRole("row").find((row) => row.hasAttribute("data-active"));
+      if (!active) throw new Error("no active row");
+      const [select, identifier, amount] = cellsOf(active);
+      expect(select).toHaveClass("staff-sticky-cell", "left-0");
+      expect(select).toHaveAttribute("data-staff-sticky", "lead");
+      expect(identifier).toHaveClass("staff-sticky-cell", "left-11");
+      expect(identifier).toHaveAttribute("data-staff-sticky", "edge");
+      expect(amount).not.toHaveAttribute("data-staff-sticky");
+      expect(amount).not.toHaveClass("staff-sticky-cell");
+    });
+
+    it("makes the identifier both lead and edge without selection", () => {
+      render(page());
+      const [, firstBodyRow] = screen.getAllByRole("row");
+      if (!firstBodyRow) throw new Error("no body row");
+      const [identifier] = cellsOf(firstBodyRow);
+      expect(identifier).toHaveClass("staff-sticky-cell", "left-0");
+      expect(identifier).toHaveAttribute("data-staff-sticky", "lead edge");
     });
   });
 

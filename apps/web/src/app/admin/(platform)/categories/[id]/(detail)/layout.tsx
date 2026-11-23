@@ -6,8 +6,9 @@ import {
 import { CategoryDetailShell } from "@/components/admin/category-detail/category-detail-shell";
 import { adminCategoryHref } from "@/lib/admin/categories/categories-staff-list.vm";
 import { loadCategoriesListIds } from "@/lib/admin/categories/load-categories-list-page";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { loadAdminCategoryDetail, loadAdminCategoryTree } from "@/lib/admin/load-category-detail";
+import { loadListRecordPager } from "@auction/staff-ui";
 import type { ReactNode } from "react";
 
 type Props = {

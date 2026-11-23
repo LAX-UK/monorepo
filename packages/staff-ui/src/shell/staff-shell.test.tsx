@@ -164,7 +164,9 @@ describe("StaffShell", () => {
 
   it("promises records only when the app searches them", () => {
     renderShell("/orders/123", vi.fn(), async () => []);
-    expect(screen.getByRole("button", { name: "Search pages and records" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search pages and records" })).toHaveTextContent(
+      "Search pages and records…",
+    );
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     const dialog = screen.getByRole("dialog");
     expect(
@@ -174,7 +176,9 @@ describe("StaffShell", () => {
 
   it("says pages, not records, when there is no record search", () => {
     renderShell();
-    expect(screen.getByRole("button", { name: "Search pages" })).toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Search pages" });
+    // Label in Name: the visible text is the name, plus an ellipsis.
+    expect(trigger).toHaveTextContent("Search pages…");
     fireEvent.keyDown(window, { key: "k", metaKey: true });
     expect(
       within(screen.getByRole("dialog")).getByRole("textbox", { name: "Search pages" }),

@@ -135,8 +135,8 @@ with the rest left to each page, counts as `MET`.
   - The palette footer teaches ↑↓, ↵ and esc.
 - **Kit:** `PARTIAL`. The palette, record search, grouping, hint, footer and focus return all
   exist. Without a record `search` the palette and the top-bar field say "Search pages", so they
-  never promise records they cannot find. There is no "recent records" group and no exact-ID boost, so the app's search function
-  has to rank results.
+  never promise records they cannot find. There is no "recent records" group and no exact-ID
+  boost, so the app's search function has to rank results.
 - **Sources:** [linear-nav] [intercom-cmdk]
 
 **NAV-5. Breadcrumbs appear on every page below a list level.**
@@ -284,7 +284,8 @@ table scrolls horizontally.**
   clips with `overflow: clip`, which is not a scroll container, so `position: sticky` works against
   the page. When the columns are wider than the card, the table scrolls sideways instead and
   `stickyFirstColumn` keeps the identifier (and the selection column) in view with a hairline.
-  `ListPage` turns `stickyFirstColumn` on by default; a list opts out with `false`.
+  `ListPage` turns `stickyFirstColumn` on by default; a list opts out with `false`. The sticky
+  cells repaint the row's focus ring and the active row's bar, so neither hides under them.
 - **Sources:** [carbon-dt] [wcag-focus-obscured]
 
 **TBL-4. Sorting shows its state and announces it.**

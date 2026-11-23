@@ -6,9 +6,9 @@ import { OnsiteEventRefreshOnReturn } from "@/components/admin/event-rsvps/onsit
 import { eventRsvpHref } from "@/lib/admin/events/event-rsvps-staff-list.vm";
 import { loadAdminEventRsvpDetailPage } from "@/lib/admin/events/load-event-rsvp-detail-page";
 import { loadEventRsvpsListIds } from "@/lib/admin/events/load-event-rsvps-hub-page";
-import { loadListRecordPager } from "@/lib/admin/list-record-pager.server";
 import { getAdminOnsiteEventDetail } from "@/lib/data/http/onsite-event.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { listQueryFromRecord } from "@auction/staff-ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

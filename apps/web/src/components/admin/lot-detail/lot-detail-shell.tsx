@@ -15,7 +15,6 @@ import {
 } from "@/lib/admin/catalog-readiness";
 import { adminSaleDetailTabHref } from "@/lib/admin/catalog-route-helpers";
 import { computeLotDetailReadiness } from "@/lib/admin/compute-lot-detail-readiness";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import type { AdminLotDetailBundle } from "@/lib/admin/load-lot-detail";
 import { type LaxArtReturnView, laxArtReturnTarget } from "@/lib/admin/lots/lax-art-return";
 import { lotDetailNotice, lotEditLink } from "@/lib/admin/lots/lot-detail-page.vm";
@@ -31,6 +30,7 @@ import { LOTS_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { lotAuctionTypeLabel } from "@/lib/presenters/lot-auction-type/lot-auction-type-registry";
 import { lotPath } from "@/lib/seo/url";
 import { notify } from "@/lib/ui/notify";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,

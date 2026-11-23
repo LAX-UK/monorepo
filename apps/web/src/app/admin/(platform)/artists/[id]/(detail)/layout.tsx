@@ -2,7 +2,7 @@ import { ArtistDetailShell } from "@/components/admin/artist-detail/artist-detai
 import { adminArtistHref } from "@/lib/admin/artists/artists-staff-list.vm";
 import { loadAdminArtistDetailContext } from "@/lib/admin/artists/load-artist-detail-context";
 import { loadArtistsListIds } from "@/lib/admin/catalog/load-artists-list-page";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { getAdminArtistDeleteEligibility } from "@/lib/data/http/admin.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import {
@@ -11,6 +11,7 @@ import {
   ARTIST_WRITE_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import { artistPath } from "@/lib/seo/url";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";

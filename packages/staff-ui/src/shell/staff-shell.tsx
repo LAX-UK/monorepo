@@ -90,6 +90,7 @@ export function StaffShell({
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
+  const searchCopy = commandSearchCopy(Boolean(search));
   const returnDrawerFocus = useReturnFocus(drawerOpen);
   const togglePalette = React.useCallback(() => setPaletteOpen((open) => !open), []);
   useCommandPaletteShortcut(togglePalette);
@@ -196,10 +197,12 @@ export function StaffShell({
                     <Menu aria-hidden />
                   </StaffButton>
                   <ProductMark product={product} className="lg:hidden" />
+                  {/* The name is the visible text without its ellipsis, so a speech user can say
+                      what they see (Label in Name). */}
                   <button
                     type="button"
                     onClick={() => setPaletteOpen(true)}
-                    aria-label={commandSearchCopy(Boolean(search)).label}
+                    aria-label={searchCopy.label}
                     aria-keyshortcuts="Meta+K Control+K"
                     className={cn(
                       "staff-focus staff-target flex h-control-sm min-w-0 flex-1 items-center gap-2 rounded-staff-sm border border-staff-line bg-staff-surface px-2.5 text-left text-staff-sm text-staff-subtle shadow-staff-xs transition-colors md:max-w-sm",
@@ -207,7 +210,7 @@ export function StaffShell({
                     )}
                   >
                     <Search aria-hidden className="size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">Search or jump to…</span>
+                    <span className="min-w-0 flex-1 truncate">{searchCopy.placeholder}</span>
                     <span className="hidden items-center gap-0.5 sm:flex">
                       <Kbd>⌘</Kbd>
                       <Kbd>K</Kbd>

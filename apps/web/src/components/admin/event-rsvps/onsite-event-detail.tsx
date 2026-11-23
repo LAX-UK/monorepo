@@ -3,9 +3,9 @@
 import { OnsiteEventGuestList } from "@/components/admin/event-rsvps/onsite-event-guest-list";
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
 import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { browserApiBase, browserFetch } from "@/lib/data/http/hc-browser";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   type KeyValueItem,
