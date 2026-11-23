@@ -287,7 +287,6 @@ Revised on branch `docs/zoho-catalogue-master` (commit `dc81da5b`), with the own
 | R10. Smaller gaps | `Total_Edition` labelled "as applied by LAX"; `Print_Sold` usage stated; PR 6 moved to `docs/design/id-conventions-outside-catalogue.md`. **Clock change: no change needed.** The nightly job runs at 02:30 Europe/London (`zoho-artwork-sync.job.ts:10-11`); the London spring change skips 01:00–02:00 and the autumn change repeats it, so 02:30 occurs exactly once on both nights (noted in 2.5). |
 
 ## Final recheck
-
 Verdict: CHANGES RECOMMENDED
 
 Rechecked on 2026-11-23: `docs/design/zoho-catalogue-master.md` at `dc81da5b` (branch
