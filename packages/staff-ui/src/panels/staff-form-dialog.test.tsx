@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { StaffFormDialog } from "./staff-form-dialog.js";
 
-function renderForm(pending = false) {
+function renderForm(pending = false, submitDisabled?: boolean) {
   const onSubmit = vi.fn();
   const onOpenChange = vi.fn();
   render(
@@ -13,6 +13,7 @@ function renderForm(pending = false) {
       submitLabel="Decline and email the buyer"
       tone="danger"
       pending={pending}
+      {...(submitDisabled === undefined ? {} : { submitDisabled })}
       onSubmit={onSubmit}
     >
       <label>
@@ -40,5 +41,14 @@ describe("StaffFormDialog", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("refuses to submit while submitDisabled, from the button and from Enter in a field", () => {
+    const { onSubmit } = renderForm(false, true);
+    const submit = screen.getByRole("button", { name: "Decline and email the buyer" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    fireEvent.submit(screen.getByRole("form", { name: "Can't deliver Lot 42?" }));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
