@@ -1,0 +1,40 @@
+// What readCssColor (#1624) hands Stripe with base and head CSS, light and dark, in Chromium.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+const src = fs
+  .readFileSync(
+    "/home/user/monorepo/.claude/worktrees/agent-a8f336d6e92ff2533/packages/ui/src/lib/read-css-color.ts",
+    "utf8",
+  )
+  .replace(/export /g, "")
+  .replace(/\(name: `--\$\{string\}`, fallback: string\): string/, "(name, fallback)")
+  .replace(/\(value: string\): string \| null/, "(value)");
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  for (const side of ["base", "head"])
+    for (const dark of [false, true]) {
+      const css = fs.readFileSync(path.join(dir, side + ".css"), "utf8");
+      await p.setContent(
+        `<!doctype html><html class="${dark ? "dark" : ""}"><head><style>${css}</style></head><body></body></html>`,
+      );
+      const r = await p.evaluate((code) => {
+        // biome-ignore lint: review script
+        eval(code + ";window.r=readCssColor;");
+        return [
+          "--color-product-accent",
+          "--color-on-surface",
+          "--color-surface",
+          "--color-error",
+        ].map((n) => [
+          n,
+          getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+          window.r(n, "FALLBACK"),
+        ]);
+      }, src);
+      console.log(side, dark ? "dark" : "light", JSON.stringify(r));
+    }
+  await b.close();
+})();

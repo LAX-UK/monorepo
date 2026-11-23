@@ -1,0 +1,2787 @@
+{
+  "light": {
+    "total": 337,
+    "changed": [
+      {
+        "name": "--color-error",
+        "base": "rgb(186, 26, 26)",
+        "head": "rgb(180, 35, 24)"
+      },
+      {
+        "name": "--color-logo-ink",
+        "base": "(absent)",
+        "head": "rgb(24, 26, 26)"
+      },
+      {
+        "name": "--color-on-secondary-container",
+        "base": "rgb(28, 23, 13)",
+        "head": "rgb(24, 26, 26)"
+      },
+      {
+        "name": "--color-on-surface",
+        "base": "rgb(28, 23, 13)",
+        "head": "rgb(24, 26, 26)"
+      },
+      {
+        "name": "--color-on-surface-variant",
+        "base": "rgb(71, 71, 71)",
+        "head": "rgb(91, 94, 94)"
+      },
+      {
+        "name": "--color-popover-foreground",
+        "base": "rgb(28, 23, 13)",
+        "head": "rgb(24, 26, 26)"
+      },
+      {
+        "name": "--color-product-art",
+        "base": "rgb(28, 23, 13)",
+        "head": "rgb(24, 26, 26)"
+      },
+      {
+        "name": "--color-success",
+        "base": "rgb(31, 122, 53)",
+        "head": "rgb(27, 107, 47)"
+      }
+    ],
+    "head": {
+      "--container-md": {
+        "raw": "28rem",
+        "color": null
+      },
+      "--text-lax-ui--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--status-info-ink-on-dark": {
+        "raw": "#9dbcf7",
+        "color": "rgb(157, 188, 247)"
+      },
+      "--tw-inset-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--color-control-border": {
+        "raw": "gray",
+        "color": "rgb(128, 128, 128)"
+      },
+      "--aspect-video": {
+        "raw": "16 / 9",
+        "color": null
+      },
+      "--color-outline": {
+        "raw": "color-mix(in srgb, #b8b9c0 70%, white)",
+        "color": "color(srgb 0.805098 0.807843 0.827059)"
+      },
+      "--lax-canvas": {
+        "raw": "light-dark(#f7f7f6,#111313)",
+        "color": "rgb(247, 247, 246)"
+      },
+      "--lax-motion-media": {
+        "raw": ".7s",
+        "color": null
+      },
+      "--lax-danger-dot": {
+        "raw": "light-dark(#d93a2b,#f0675b)",
+        "color": "rgb(217, 58, 43)"
+      },
+      "--font-headline": {
+        "raw": "",
+        "color": null
+      },
+      "--spacing-lax-control-xs": {
+        "raw": "24px",
+        "color": null
+      },
+      "--text-lax-14--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--text-lax-16": {
+        "raw": "16px",
+        "color": null
+      },
+      "--color-lax-subtle": {
+        "raw": "light-dark(#666969,#8c8f8f)",
+        "color": "rgb(102, 105, 105)"
+      },
+      "--lax-success-bg": {
+        "raw": "light-dark(#eaf5ec,#40b26229)",
+        "color": "rgb(234, 245, 236)"
+      },
+      "--font-body": {
+        "raw": "",
+        "color": null
+      },
+      "--lax-motion-pulse": {
+        "raw": "1.6s",
+        "color": null
+      },
+      "--brand-light-gray": {
+        "raw": "#b8b9c0",
+        "color": "rgb(184, 185, 192)"
+      },
+      "--lax-neutral-fg": {
+        "raw": "light-dark(#454848,#c4c7c7)",
+        "color": "rgb(69, 72, 72)"
+      },
+      "--tw-outline-style": {
+        "raw": "solid",
+        "color": null
+      },
+      "--tw-inset-ring-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--lax-danger-solid-hover": {
+        "raw": "light-dark(#931c13,#a93125)",
+        "color": "rgb(147, 28, 19)"
+      },
+      "--text-base--line-height": {
+        "raw": "calc(1.5 / 1)",
+        "color": null
+      },
+      "--color-on-error": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--color-input-border": {
+        "raw": "gray",
+        "color": "rgb(128, 128, 128)"
+      },
+      "--color-on-surface-variant": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(91, 94, 94)"
+      },
+      "--lax-text-16": {
+        "raw": "16px",
+        "color": null
+      },
+      "--font-mono": {
+        "raw": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+        "color": null
+      },
+      "--brand-field-edge": {
+        "raw": "gray",
+        "color": "rgb(128, 128, 128)"
+      },
+      "--lax-pressed": {
+        "raw": "light-dark(#10121214,#ffffff17)",
+        "color": "rgba(16, 18, 18, 0.08)"
+      },
+      "--tracking-wider": {
+        "raw": ".05em",
+        "color": null
+      },
+      "--lax-muted": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(91, 94, 94)"
+      },
+      "--color-danger-on-surface": {
+        "raw": "#a8261b",
+        "color": "rgb(168, 38, 27)"
+      },
+      "--color-lax-info-dot": {
+        "raw": "light-dark(#2f62cf,#6f9bf2)",
+        "color": "rgb(47, 98, 207)"
+      },
+      "--text-lax-28--line-height": {
+        "raw": "36px",
+        "color": null
+      },
+      "--color-product-accent": {
+        "raw": "#0f766e",
+        "color": "rgb(15, 118, 110)"
+      },
+      "--color-surface-container-high": {
+        "raw": "#e8e8e8",
+        "color": "rgb(232, 232, 232)"
+      },
+      "--tw-inset-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-lax-13": {
+        "raw": "13px",
+        "color": null
+      },
+      "--color-primary-container": {
+        "raw": "#e8e8e8",
+        "color": "rgb(232, 232, 232)"
+      },
+      "--tw-gradient-from": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--color-white": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-control-lg": {
+        "raw": "44px",
+        "color": null
+      },
+      "--color-lax-neutral-bg": {
+        "raw": "light-dark(#f0f0ef,#282b2b)",
+        "color": "rgb(240, 240, 239)"
+      },
+      "--lax-control-sm": {
+        "raw": "32px",
+        "color": null
+      },
+      "--tw-gradient-to": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--tw-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--color-popover": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--color-lax-selected": {
+        "raw": "light-dark(#1012120f,#ffffff13)",
+        "color": "rgba(16, 18, 18, 0.06)"
+      },
+      "--radius-sm": {
+        "raw": ".25rem",
+        "color": null
+      },
+      "--color-lax-control-edge-hover": {
+        "raw": "light-dark(#6f7272,#878b8b)",
+        "color": "rgb(111, 114, 114)"
+      },
+      "--lax-text-18": {
+        "raw": "18px",
+        "color": null
+      },
+      "--text-lax-20": {
+        "raw": "20px",
+        "color": null
+      },
+      "--color-lax-danger-solid-pressed": {
+        "raw": "light-dark(#7a170f,#8f271e)",
+        "color": "rgb(122, 23, 15)"
+      },
+      "--lax-live-dot": {
+        "raw": "light-dark(#e83030,#ff5a4f)",
+        "color": "rgb(232, 48, 48)"
+      },
+      "--color-on-error-container": {
+        "raw": "#410002",
+        "color": "rgb(65, 0, 2)"
+      },
+      "--font-weight-bold": {
+        "raw": "700",
+        "color": null
+      },
+      "--lax-accepted-fg": {
+        "raw": "light-dark(#5b3fa6,#c9bbf6)",
+        "color": "rgb(91, 63, 166)"
+      },
+      "--lax-warning-fg": {
+        "raw": "light-dark(#7d4a00,#f2c46d)",
+        "color": "rgb(125, 74, 0)"
+      },
+      "--lax-radius-menu": {
+        "raw": "8px",
+        "color": null
+      },
+      "--lax-shadow-md": {
+        "raw": "0 2px 4px -1px light-dark(#1012120f,#0000004d), 0 8px 24px -4px light-dark(#1012121f,#00000080)",
+        "color": null
+      },
+      "--tw-gradient-via-position": {
+        "raw": "50%",
+        "color": null
+      },
+      "--lax-motion-exit": {
+        "raw": ".14s",
+        "color": null
+      },
+      "--color-accent-brand": {
+        "raw": "#0f766e",
+        "color": "rgb(15, 118, 110)"
+      },
+      "--color-lax-plate": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--text-xs--line-height": {
+        "raw": "calc(1 / .75)",
+        "color": null
+      },
+      "--tw-space-x-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-warning-bg": {
+        "raw": "light-dark(#fdf3dc,#e8a63029)",
+        "color": "rgb(253, 243, 220)"
+      },
+      "--lax-control-md": {
+        "raw": "36px",
+        "color": null
+      },
+      "--tw-gradient-to-position": {
+        "raw": "100%",
+        "color": null
+      },
+      "--default-transition-duration": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--animate-pulse": {
+        "raw": "pulse 2s cubic-bezier(.4, 0, .6, 1) infinite",
+        "color": null
+      },
+      "--brand-light-cream": {
+        "raw": "#f2f1df",
+        "color": "rgb(242, 241, 223)"
+      },
+      "--color-info": {
+        "raw": "#3a70e2",
+        "color": "rgb(58, 112, 226)"
+      },
+      "--radius-md": {
+        "raw": ".375rem",
+        "color": null
+      },
+      "--radius-2xl": {
+        "raw": "1rem",
+        "color": null
+      },
+      "--text-lax-20--line-height": {
+        "raw": "28px",
+        "color": null
+      },
+      "--lax-danger-solid-pressed": {
+        "raw": "light-dark(#7a170f,#8f271e)",
+        "color": "rgb(122, 23, 15)"
+      },
+      "--lax-text-14--line": {
+        "raw": "20px",
+        "color": null
+      },
+      "--text-xl": {
+        "raw": "1.25rem",
+        "color": null
+      },
+      "--radius-lg": {
+        "raw": ".5rem",
+        "color": null
+      },
+      "--container-xs": {
+        "raw": "20rem",
+        "color": null
+      },
+      "--lax-text-14": {
+        "raw": "14px",
+        "color": null
+      },
+      "--color-lax-thumb": {
+        "raw": "light-dark(#fff,#ededeb)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-accepted-bg": {
+        "raw": "light-dark(#f1eefb,#9678f029)",
+        "color": "rgb(241, 238, 251)"
+      },
+      "--color-lax-control-edge": {
+        "raw": "light-dark(#8a8d8d,#6e7272)",
+        "color": "rgb(138, 141, 141)"
+      },
+      "--color-lax-scrim": {
+        "raw": "light-dark(#11131352,#0009)",
+        "color": "rgba(17, 19, 19, 0.32)"
+      },
+      "--font-label": {
+        "raw": "",
+        "color": null
+      },
+      "--color-lax-on-danger": {
+        "raw": "light-dark(#fff,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--color-border-hairline": {
+        "raw": "color-mix(in srgb, #b8b9c0 60%, white)",
+        "color": "color(srgb 0.832941 0.835294 0.851765)"
+      },
+      "--status-danger-ink-on-dark": {
+        "raw": "#f6a49c",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--leading-relaxed": {
+        "raw": "1.625",
+        "color": null
+      },
+      "--radius-lax-menu": {
+        "raw": "8px",
+        "color": null
+      },
+      "--color-lax-danger-fg": {
+        "raw": "light-dark(#a8261b,#f6a49c)",
+        "color": "rgb(168, 38, 27)"
+      },
+      "--spacing-lax-control-lg": {
+        "raw": "44px",
+        "color": null
+      },
+      "--leading-snug": {
+        "raw": "1.375",
+        "color": null
+      },
+      "--lax-side": {
+        "raw": "light-dark(#f7f7f6,#0e1010)",
+        "color": "rgb(247, 247, 246)"
+      },
+      "--color-secondary-container": {
+        "raw": "#f3f3f3",
+        "color": "rgb(243, 243, 243)"
+      },
+      "--lax-ease-pulse": {
+        "raw": "cubic-bezier(.4, 0, .6, 1)",
+        "color": null
+      },
+      "--font-lax-display": {
+        "raw": "",
+        "color": null
+      },
+      "--default-transition-timing-function": {
+        "raw": "cubic-bezier(.4, 0, .2, 1)",
+        "color": null
+      },
+      "--lax-ease-emphasize": {
+        "raw": "cubic-bezier(.16, 1, .3, 1)",
+        "color": null
+      },
+      "--color-logo-ink": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-motion-enter": {
+        "raw": ".2s",
+        "color": null
+      },
+      "--spacing-lax-control-md": {
+        "raw": "36px",
+        "color": null
+      },
+      "--lax-text-18--line": {
+        "raw": "24px",
+        "color": null
+      },
+      "--radius-lax-card": {
+        "raw": "12px",
+        "color": null
+      },
+      "--text-2xl--line-height": {
+        "raw": "calc(2 / 1.5)",
+        "color": null
+      },
+      "--lax-neutral-dot": {
+        "raw": "light-dark(#8d9090,#858888)",
+        "color": "rgb(141, 144, 144)"
+      },
+      "--spacing": {
+        "raw": ".25rem",
+        "color": null
+      },
+      "--tw-translate-z": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-paper": {
+        "raw": "light-dark(#f6f4ee,#1a1b1a)",
+        "color": "rgb(246, 244, 238)"
+      },
+      "--tw-gradient-via": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--color-lax-ink-pressed": {
+        "raw": "light-dark(#000,#d6d6d4)",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--tw-scale-y": {
+        "raw": "1",
+        "color": null
+      },
+      "--brand-work-lift-on-dark": {
+        "raw": "drop-shadow(0 1px 1px #00000073) drop-shadow(0 10px 18px #0000008c)",
+        "color": null
+      },
+      "--text-xl--line-height": {
+        "raw": "calc(1.75 / 1.25)",
+        "color": null
+      },
+      "--brand-midnight": {
+        "raw": "#091f5b",
+        "color": "rgb(9, 31, 91)"
+      },
+      "--color-lax-success-fg": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(27, 107, 47)"
+      },
+      "--lax-disabled-bg": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(243, 243, 242)"
+      },
+      "--color-lax-disabled-fg": {
+        "raw": "light-dark(#7f8282,#7a7d7d)",
+        "color": "rgb(127, 130, 130)"
+      },
+      "--container-3xl": {
+        "raw": "48rem",
+        "color": null
+      },
+      "--text-sm": {
+        "raw": ".875rem",
+        "color": null
+      },
+      "--tw-translate-y": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-info-fg": {
+        "raw": "light-dark(#2550b4,#9dbcf7)",
+        "color": "rgb(37, 80, 180)"
+      },
+      "--text-lax-14": {
+        "raw": "14px",
+        "color": null
+      },
+      "--ease-out": {
+        "raw": "cubic-bezier(0, 0, .2, 1)",
+        "color": null
+      },
+      "--lax-control-edge-hover": {
+        "raw": "light-dark(#6f7272,#878b8b)",
+        "color": "rgb(111, 114, 114)"
+      },
+      "--color-lax-danger-dot": {
+        "raw": "light-dark(#d93a2b,#f0675b)",
+        "color": "rgb(217, 58, 43)"
+      },
+      "--lax-warning-dot": {
+        "raw": "light-dark(#d98e0b,#e8a630)",
+        "color": "rgb(217, 142, 11)"
+      },
+      "--text-lax-13--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--font-primary": {
+        "raw": "Montserrat, Helvetica, Arial, sans-serif",
+        "color": null
+      },
+      "--color-popover-foreground": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-motion-fade": {
+        "raw": ".12s",
+        "color": null
+      },
+      "--lax-accepted-dot": {
+        "raw": "light-dark(#7253cc,#a28af0)",
+        "color": "rgb(114, 83, 204)"
+      },
+      "--tw-content": {
+        "raw": "\"\"",
+        "color": null
+      },
+      "--lax-success-dot": {
+        "raw": "light-dark(#2a9148,#4fbf6c)",
+        "color": "rgb(42, 145, 72)"
+      },
+      "--color-footer-bg": {
+        "raw": "#ededef",
+        "color": "rgb(237, 237, 239)"
+      },
+      "--lax-danger-fg": {
+        "raw": "light-dark(#a8261b,#f6a49c)",
+        "color": "rgb(168, 38, 27)"
+      },
+      "--color-surface": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--leading-tight": {
+        "raw": "1.25",
+        "color": null
+      },
+      "--lax-text-28--line": {
+        "raw": "36px",
+        "color": null
+      },
+      "--color-on-surface": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--radius-lax-badge": {
+        "raw": "4px",
+        "color": null
+      },
+      "--color-lax-info-fg": {
+        "raw": "light-dark(#2550b4,#9dbcf7)",
+        "color": "rgb(37, 80, 180)"
+      },
+      "--color-ring": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--tw-border-style": {
+        "raw": "solid",
+        "color": null
+      },
+      "--status-info-ink": {
+        "raw": "#2550b4",
+        "color": "rgb(37, 80, 180)"
+      },
+      "--color-lax-danger-bg": {
+        "raw": "light-dark(#fcecea,#f0524629)",
+        "color": "rgb(252, 236, 234)"
+      },
+      "--color-error": {
+        "raw": "light-dark(#b42318,#ef6a5e)",
+        "color": "rgb(180, 35, 24)"
+      },
+      "--lax-ease-out": {
+        "raw": "cubic-bezier(.2, 0, 0, 1)",
+        "color": null
+      },
+      "--text-lax-16--line-height": {
+        "raw": "24px",
+        "color": null
+      },
+      "--text-lax-2xs": {
+        "raw": "11px",
+        "color": null
+      },
+      "--lax-line-hover": {
+        "raw": "light-dark(#b3b5b4,#535757)",
+        "color": "rgb(179, 181, 180)"
+      },
+      "--tw-translate-x": {
+        "raw": "0",
+        "color": null
+      },
+      "--color-lax-warning-fg": {
+        "raw": "light-dark(#7d4a00,#f2c46d)",
+        "color": "rgb(125, 74, 0)"
+      },
+      "--color-black": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--color-lax-danger-solid-hover": {
+        "raw": "light-dark(#931c13,#a93125)",
+        "color": "rgb(147, 28, 19)"
+      },
+      "--lax-surface": {
+        "raw": "light-dark(#fff,#181a1a)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-ink-hover": {
+        "raw": "light-dark(#323535,#fff)",
+        "color": "rgb(50, 53, 53)"
+      },
+      "--lax-danger-solid": {
+        "raw": "light-dark(#b42318,#c13a2e)",
+        "color": "rgb(180, 35, 24)"
+      },
+      "--lax-info-bg": {
+        "raw": "light-dark(#edf2fd,#5b8def29)",
+        "color": "rgb(237, 242, 253)"
+      },
+      "--color-lax-warning-dot": {
+        "raw": "light-dark(#d98e0b,#e8a630)",
+        "color": "rgb(217, 142, 11)"
+      },
+      "--lax-scrim": {
+        "raw": "light-dark(#11131352,#0009)",
+        "color": "rgba(17, 19, 19, 0.32)"
+      },
+      "--color-product-account": {
+        "raw": "#0f766e",
+        "color": "rgb(15, 118, 110)"
+      },
+      "--lax-thumb": {
+        "raw": "light-dark(#fff,#ededeb)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--tw-space-y-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--color-surface-container-lowest": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--container-xl": {
+        "raw": "36rem",
+        "color": null
+      },
+      "--text-4xl--line-height": {
+        "raw": "calc(2.5 / 2.25)",
+        "color": null
+      },
+      "--spacing-lax-control-sm": {
+        "raw": "32px",
+        "color": null
+      },
+      "--color-product-art": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-hover": {
+        "raw": "light-dark(#1012120b,#ffffff0e)",
+        "color": "rgba(16, 18, 18, 0.043)"
+      },
+      "--brand-ink": {
+        "raw": "#191919",
+        "color": "rgb(25, 25, 25)"
+      },
+      "--lax-disabled-fg": {
+        "raw": "light-dark(#7f8282,#7a7d7d)",
+        "color": "rgb(127, 130, 130)"
+      },
+      "--color-link": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--tracking-tight": {
+        "raw": "-.025em",
+        "color": null
+      },
+      "--brand-field-edge-on-dark": {
+        "raw": "#858585",
+        "color": "rgb(133, 133, 133)"
+      },
+      "--lax-bottom-bar-space": {
+        "raw": "0px",
+        "color": null
+      },
+      "--tw-ring-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-2xl": {
+        "raw": "1.5rem",
+        "color": null
+      },
+      "--brand-paper-on-dark": {
+        "raw": "#1a1b1a",
+        "color": "rgb(26, 27, 26)"
+      },
+      "--lax-ink-pressed": {
+        "raw": "light-dark(#000,#d6d6d4)",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--lax-shadow-lg": {
+        "raw": "0 4px 12px -4px light-dark(#10121214,#00000059), 0 24px 64px -12px light-dark(#1012123d,#0009)",
+        "color": null
+      },
+      "--tw-drop-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--lax-motion-page-in": {
+        "raw": ".2s",
+        "color": null
+      },
+      "--color-lax-hover": {
+        "raw": "light-dark(#1012120b,#ffffff0e)",
+        "color": "rgba(16, 18, 18, 0.043)"
+      },
+      "--lax-text-12--line": {
+        "raw": "16px",
+        "color": null
+      },
+      "--text-lg": {
+        "raw": "1.125rem",
+        "color": null
+      },
+      "--color-lax-muted": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(91, 94, 94)"
+      },
+      "--color-outline-variant": {
+        "raw": "color-mix(in srgb, #b8b9c0 50%, white)",
+        "color": "color(srgb 0.860784 0.862745 0.876471)"
+      },
+      "--color-success-container": {
+        "raw": "oklch(94% .06 145)",
+        "color": "oklch(0.94 0.06 145)"
+      },
+      "--text-lax-28": {
+        "raw": "28px",
+        "color": null
+      },
+      "--lax-disabled-border": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(229, 229, 227)"
+      },
+      "--lax-ink": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-focus": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-text-24--line": {
+        "raw": "32px",
+        "color": null
+      },
+      "--color-lax-success-bg": {
+        "raw": "light-dark(#eaf5ec,#40b26229)",
+        "color": "rgb(234, 245, 236)"
+      },
+      "--leading-normal": {
+        "raw": "1.5",
+        "color": null
+      },
+      "--lax-radius-pill": {
+        "raw": "9999px",
+        "color": null
+      },
+      "--lax-radius-card": {
+        "raw": "12px",
+        "color": null
+      },
+      "--text-lax-24--line-height": {
+        "raw": "32px",
+        "color": null
+      },
+      "--text-lax-12--line-height": {
+        "raw": "16px",
+        "color": null
+      },
+      "--lax-raised": {
+        "raw": "light-dark(#fff,#202323)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--color-lax-info-bg": {
+        "raw": "light-dark(#edf2fd,#5b8def29)",
+        "color": "rgb(237, 242, 253)"
+      },
+      "--font-secondary": {
+        "raw": "Outfit, Montserrat, Helvetica, Arial, sans-serif",
+        "color": null
+      },
+      "--lax-neutral-bg": {
+        "raw": "light-dark(#f0f0ef,#282b2b)",
+        "color": "rgb(240, 240, 239)"
+      },
+      "--brand-paper": {
+        "raw": "#f6f4ee",
+        "color": "rgb(246, 244, 238)"
+      },
+      "--color-cta-on": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-motion-press": {
+        "raw": ".1s",
+        "color": null
+      },
+      "--lax-line-strong": {
+        "raw": "light-dark(#d0d0ce,#3d4141)",
+        "color": "rgb(208, 208, 206)"
+      },
+      "--color-lax-line-strong": {
+        "raw": "light-dark(#d0d0ce,#3d4141)",
+        "color": "rgb(208, 208, 206)"
+      },
+      "--lax-text-20--line": {
+        "raw": "28px",
+        "color": null
+      },
+      "--color-surface-container": {
+        "raw": "#eee",
+        "color": "rgb(238, 238, 238)"
+      },
+      "--lax-success-fg": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(27, 107, 47)"
+      },
+      "--color-info-on-surface": {
+        "raw": "#2550b4",
+        "color": "rgb(37, 80, 180)"
+      },
+      "--color-info-container": {
+        "raw": "#e4f2ff",
+        "color": "rgb(228, 242, 255)"
+      },
+      "--blur-xl": {
+        "raw": "24px",
+        "color": null
+      },
+      "--tw-ring-offset-color": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--text-lg--line-height": {
+        "raw": "calc(1.75 / 1.125)",
+        "color": null
+      },
+      "--status-danger-ink": {
+        "raw": "#a8261b",
+        "color": "rgb(168, 38, 27)"
+      },
+      "--status-warning-ink": {
+        "raw": "#7d4a00",
+        "color": "rgb(125, 74, 0)"
+      },
+      "--lax-on-ink": {
+        "raw": "light-dark(#fff,#111313)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-text-13": {
+        "raw": "13px",
+        "color": null
+      },
+      "--font-sans": {
+        "raw": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "color": null
+      },
+      "--tw-scale-z": {
+        "raw": "1",
+        "color": null
+      },
+      "--color-on-secondary-container": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--color-warning-container": {
+        "raw": "oklch(94% .06 85)",
+        "color": "oklch(0.94 0.06 85)"
+      },
+      "--lax-motion-hover": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--color-background": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--brand-work-mat-edge-on-dark": {
+        "raw": "#2f302f",
+        "color": "rgb(47, 48, 47)"
+      },
+      "--lax-motion-morph": {
+        "raw": ".36s",
+        "color": null
+      },
+      "--container-sm": {
+        "raw": "24rem",
+        "color": null
+      },
+      "--tw-ring-offset-width": {
+        "raw": "0px",
+        "color": null
+      },
+      "--lax-subtle": {
+        "raw": "light-dark(#666969,#8c8f8f)",
+        "color": "rgb(102, 105, 105)"
+      },
+      "--text-lax-12": {
+        "raw": "12px",
+        "color": null
+      },
+      "--color-lax-line-subtle": {
+        "raw": "light-dark(#eeeeec,#222525)",
+        "color": "rgb(238, 238, 236)"
+      },
+      "--tw-scroll-snap-strictness": {
+        "raw": "proximity",
+        "color": null
+      },
+      "--lax-motion-skeleton-delay": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--default-font-family": {
+        "raw": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "color": null
+      },
+      "--container-lg": {
+        "raw": "32rem",
+        "color": null
+      },
+      "--status-warning-ink-on-dark": {
+        "raw": "#f2c46d",
+        "color": "rgb(242, 196, 109)"
+      },
+      "--color-lax-danger": {
+        "raw": "light-dark(#b42318,#ef6a5e)",
+        "color": "rgb(180, 35, 24)"
+      },
+      "--color-danger": {
+        "raw": "oklch(55% .2 25)",
+        "color": "oklch(0.55 0.2 25)"
+      },
+      "--color-on-primary": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--brand-obsidian": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--color-lax-line": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(229, 229, 227)"
+      },
+      "--color-page-bg": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--tw-gradient-from-position": {
+        "raw": "0%",
+        "color": null
+      },
+      "--lax-text-14--paragraph": {
+        "raw": "24px",
+        "color": null
+      },
+      "--lax-danger": {
+        "raw": "light-dark(#b42318,#ef6a5e)",
+        "color": "rgb(180, 35, 24)"
+      },
+      "--tw-ring-offset-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--lax-motion-panel-exit": {
+        "raw": ".18s",
+        "color": null
+      },
+      "--lax-motion-panel": {
+        "raw": ".26s",
+        "color": null
+      },
+      "--lax-radius-badge": {
+        "raw": "4px",
+        "color": null
+      },
+      "--lax-control-edge": {
+        "raw": "light-dark(#8a8d8d,#6e7272)",
+        "color": "rgb(138, 141, 141)"
+      },
+      "--color-surface-container-low": {
+        "raw": "#f3f3f3",
+        "color": "rgb(243, 243, 243)"
+      },
+      "--color-lax-paper": {
+        "raw": "light-dark(#f6f4ee,#1a1b1a)",
+        "color": "rgb(246, 244, 238)"
+      },
+      "--color-lax-raised": {
+        "raw": "light-dark(#fff,#202323)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-text-20": {
+        "raw": "20px",
+        "color": null
+      },
+      "--lax-text-13--line": {
+        "raw": "20px",
+        "color": null
+      },
+      "--color-lax-neutral-fg": {
+        "raw": "light-dark(#454848,#c4c7c7)",
+        "color": "rgb(69, 72, 72)"
+      },
+      "--color-cta-bg-hover": {
+        "raw": "color-mix(in srgb, #0f766e 88%, black)",
+        "color": "color(srgb 0.0517647 0.407216 0.379608)"
+      },
+      "--lax-ease-in": {
+        "raw": "cubic-bezier(.3, 0, 1, 1)",
+        "color": null
+      },
+      "--lax-selected": {
+        "raw": "light-dark(#1012120f,#ffffff13)",
+        "color": "rgba(16, 18, 18, 0.06)"
+      },
+      "--color-lax-ink": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--text-lax-24": {
+        "raw": "24px",
+        "color": null
+      },
+      "--lax-page": {
+        "raw": "light-dark(#fff,#121414)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--container-5xl": {
+        "raw": "64rem",
+        "color": null
+      },
+      "--lax-radius-control": {
+        "raw": "6px",
+        "color": null
+      },
+      "--radius-lax-control": {
+        "raw": "6px",
+        "color": null
+      },
+      "--color-lax-on-ink": {
+        "raw": "light-dark(#fff,#111313)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-motion-page-out": {
+        "raw": ".14s",
+        "color": null
+      },
+      "--color-warning": {
+        "raw": "oklch(48% .14 55)",
+        "color": "oklch(0.48 0.14 55)"
+      },
+      "--color-product-shop": {
+        "raw": "#5a2a5c",
+        "color": "rgb(90, 42, 92)"
+      },
+      "--color-cta-bg-pressed": {
+        "raw": "color-mix(in srgb, #0f766e 78%, black)",
+        "color": "color(srgb 0.0458824 0.360941 0.336471)"
+      },
+      "--color-warning-on-surface": {
+        "raw": "#7d4a00",
+        "color": "rgb(125, 74, 0)"
+      },
+      "--color-success": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(27, 107, 47)"
+      },
+      "--tracking-wide": {
+        "raw": ".025em",
+        "color": null
+      },
+      "--font-weight-semibold": {
+        "raw": "600",
+        "color": null
+      },
+      "--lax-shadow-xs": {
+        "raw": "0 1px 1px light-dark(#1012120d,#0000004d)",
+        "color": null
+      },
+      "--color-lax-ink-hover": {
+        "raw": "light-dark(#323535,#fff)",
+        "color": "rgb(50, 53, 53)"
+      },
+      "--text-lax-ui": {
+        "raw": "13px",
+        "color": null
+      },
+      "--lax-info-dot": {
+        "raw": "light-dark(#2f62cf,#6f9bf2)",
+        "color": "rgb(47, 98, 207)"
+      },
+      "--color-lax-warning-bg": {
+        "raw": "light-dark(#fdf3dc,#e8a63029)",
+        "color": "rgb(253, 243, 220)"
+      },
+      "--blur-md": {
+        "raw": "12px",
+        "color": null
+      },
+      "--lax-line-subtle": {
+        "raw": "light-dark(#eeeeec,#222525)",
+        "color": "rgb(238, 238, 236)"
+      },
+      "--lax-text-24": {
+        "raw": "24px",
+        "color": null
+      },
+      "--animate-spin": {
+        "raw": "spin 1s linear infinite",
+        "color": null
+      },
+      "--color-lax-danger-solid": {
+        "raw": "light-dark(#b42318,#c13a2e)",
+        "color": "rgb(180, 35, 24)"
+      },
+      "--color-lax-line-hover": {
+        "raw": "light-dark(#b3b5b4,#535757)",
+        "color": "rgb(179, 181, 180)"
+      },
+      "--color-error-container": {
+        "raw": "#ffdad6",
+        "color": "rgb(255, 218, 214)"
+      },
+      "--lax-on-danger": {
+        "raw": "light-dark(#fff,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--text-lax-2xs--line-height": {
+        "raw": "16px",
+        "color": null
+      },
+      "--text-label-caps-tracking": {
+        "raw": ".22em",
+        "color": null
+      },
+      "--color-lax-surface": {
+        "raw": "light-dark(#fff,#181a1a)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-line": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(229, 229, 227)"
+      },
+      "--text-4xl": {
+        "raw": "2.25rem",
+        "color": null
+      },
+      "--color-lax-success-dot": {
+        "raw": "light-dark(#2a9148,#4fbf6c)",
+        "color": "rgb(42, 145, 72)"
+      },
+      "--tw-divide-y-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--tracking-normal": {
+        "raw": "0em",
+        "color": null
+      },
+      "--color-danger-container": {
+        "raw": "oklch(94% .04 25)",
+        "color": "oklch(0.94 0.04 25)"
+      },
+      "--lax-focus-offset": {
+        "raw": "2px",
+        "color": null
+      },
+      "--container-2xl": {
+        "raw": "42rem",
+        "color": null
+      },
+      "--color-on-success-container": {
+        "raw": "#0b3d1a",
+        "color": "rgb(11, 61, 26)"
+      },
+      "--tw-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-sm--line-height": {
+        "raw": "calc(1.25 / .875)",
+        "color": null
+      },
+      "--lax-danger-bg": {
+        "raw": "light-dark(#fcecea,#f0524629)",
+        "color": "rgb(252, 236, 234)"
+      },
+      "--color-primary": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--brand-accent-gold": {
+        "raw": "#d4af37",
+        "color": "rgb(212, 175, 55)"
+      },
+      "--text-3xl--line-height": {
+        "raw": "calc(2.25 / 1.875)",
+        "color": null
+      },
+      "--text-3xl": {
+        "raw": "1.875rem",
+        "color": null
+      },
+      "--text-xs": {
+        "raw": ".75rem",
+        "color": null
+      },
+      "--color-lax-pressed": {
+        "raw": "light-dark(#10121214,#ffffff17)",
+        "color": "rgba(16, 18, 18, 0.08)"
+      },
+      "--tracking-widest": {
+        "raw": ".1em",
+        "color": null
+      },
+      "--lax-fg": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--font-weight-medium": {
+        "raw": "500",
+        "color": null
+      },
+      "--font-weight-normal": {
+        "raw": "400",
+        "color": null
+      },
+      "--tw-scale-x": {
+        "raw": "1",
+        "color": null
+      },
+      "--lax-focus-width": {
+        "raw": "2px",
+        "color": null
+      },
+      "--lax-text-16--line": {
+        "raw": "24px",
+        "color": null
+      },
+      "--color-product-bid": {
+        "raw": "#091f5b",
+        "color": "rgb(9, 31, 91)"
+      },
+      "--lax-motion-lift": {
+        "raw": ".3s",
+        "color": null
+      },
+      "--font-lax": {
+        "raw": "",
+        "color": null
+      },
+      "--brand-midnight-on-dark": {
+        "raw": "#a5b7e9",
+        "color": "rgb(165, 183, 233)"
+      },
+      "--lax-text-28": {
+        "raw": "28px",
+        "color": null
+      },
+      "--color-lax-fg": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--radius-xl": {
+        "raw": ".75rem",
+        "color": null
+      },
+      "--lax-sunken": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(243, 243, 242)"
+      },
+      "--color-cta-bg": {
+        "raw": "#0f766e",
+        "color": "rgb(15, 118, 110)"
+      },
+      "--color-lax-sunken": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(243, 243, 242)"
+      },
+      "--lax-text-12": {
+        "raw": "12px",
+        "color": null
+      },
+      "--color-lax-focus": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--text-base": {
+        "raw": "1rem",
+        "color": null
+      },
+      "--blur-sm": {
+        "raw": "8px",
+        "color": null
+      },
+      "--default-mono-font-family": {
+        "raw": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+        "color": null
+      }
+    }
+  },
+  "dark": {
+    "total": 337,
+    "changed": [
+      {
+        "name": "--color-error",
+        "base": "rgb(255, 180, 171)",
+        "head": "rgb(246, 164, 156)"
+      },
+      {
+        "name": "--color-logo-ink",
+        "base": "(absent)",
+        "head": "rgb(242, 241, 223)"
+      },
+      {
+        "name": "--color-on-surface",
+        "base": "rgb(242, 241, 223)",
+        "head": "rgb(237, 237, 235)"
+      },
+      {
+        "name": "--color-on-surface-variant",
+        "base": "rgb(201, 197, 188)",
+        "head": "rgb(164, 167, 167)"
+      },
+      {
+        "name": "--color-popover-foreground",
+        "base": "rgb(242, 241, 223)",
+        "head": "rgb(237, 237, 235)"
+      },
+      {
+        "name": "--color-product-art",
+        "base": "rgb(242, 241, 223)",
+        "head": "rgb(237, 237, 235)"
+      },
+      {
+        "name": "--color-success",
+        "base": "rgb(86, 211, 100)",
+        "head": "rgb(134, 213, 154)"
+      }
+    ],
+    "head": {
+      "--container-md": {
+        "raw": "28rem",
+        "color": null
+      },
+      "--text-lax-ui--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--status-info-ink-on-dark": {
+        "raw": "#9dbcf7",
+        "color": "rgb(157, 188, 247)"
+      },
+      "--tw-inset-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--color-control-border": {
+        "raw": "#858585",
+        "color": "rgb(133, 133, 133)"
+      },
+      "--aspect-video": {
+        "raw": "16 / 9",
+        "color": null
+      },
+      "--color-outline": {
+        "raw": "#2e2e2e",
+        "color": "rgb(46, 46, 46)"
+      },
+      "--lax-canvas": {
+        "raw": "light-dark(#f7f7f6,#111313)",
+        "color": "rgb(17, 19, 19)"
+      },
+      "--lax-motion-media": {
+        "raw": ".7s",
+        "color": null
+      },
+      "--lax-danger-dot": {
+        "raw": "light-dark(#d93a2b,#f0675b)",
+        "color": "rgb(240, 103, 91)"
+      },
+      "--font-headline": {
+        "raw": "",
+        "color": null
+      },
+      "--spacing-lax-control-xs": {
+        "raw": "24px",
+        "color": null
+      },
+      "--text-lax-14--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--text-lax-16": {
+        "raw": "16px",
+        "color": null
+      },
+      "--color-lax-subtle": {
+        "raw": "light-dark(#666969,#8c8f8f)",
+        "color": "rgb(140, 143, 143)"
+      },
+      "--lax-success-bg": {
+        "raw": "light-dark(#eaf5ec,#40b26229)",
+        "color": "rgba(64, 178, 98, 0.16)"
+      },
+      "--font-body": {
+        "raw": "",
+        "color": null
+      },
+      "--lax-motion-pulse": {
+        "raw": "1.6s",
+        "color": null
+      },
+      "--brand-light-gray": {
+        "raw": "#b8b9c0",
+        "color": "rgb(184, 185, 192)"
+      },
+      "--lax-neutral-fg": {
+        "raw": "light-dark(#454848,#c4c7c7)",
+        "color": "rgb(196, 199, 199)"
+      },
+      "--tw-outline-style": {
+        "raw": "solid",
+        "color": null
+      },
+      "--tw-inset-ring-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--lax-danger-solid-hover": {
+        "raw": "light-dark(#931c13,#a93125)",
+        "color": "rgb(169, 49, 37)"
+      },
+      "--text-base--line-height": {
+        "raw": "calc(1.5 / 1)",
+        "color": null
+      },
+      "--color-on-error": {
+        "raw": "#690005",
+        "color": "rgb(105, 0, 5)"
+      },
+      "--color-input-border": {
+        "raw": "#858585",
+        "color": "rgb(133, 133, 133)"
+      },
+      "--color-on-surface-variant": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(164, 167, 167)"
+      },
+      "--lax-text-16": {
+        "raw": "16px",
+        "color": null
+      },
+      "--font-mono": {
+        "raw": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+        "color": null
+      },
+      "--brand-field-edge": {
+        "raw": "gray",
+        "color": "rgb(128, 128, 128)"
+      },
+      "--lax-pressed": {
+        "raw": "light-dark(#10121214,#ffffff17)",
+        "color": "rgba(255, 255, 255, 0.09)"
+      },
+      "--tracking-wider": {
+        "raw": ".05em",
+        "color": null
+      },
+      "--lax-muted": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(164, 167, 167)"
+      },
+      "--color-danger-on-surface": {
+        "raw": "#f6a49c",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--color-lax-info-dot": {
+        "raw": "light-dark(#2f62cf,#6f9bf2)",
+        "color": "rgb(111, 155, 242)"
+      },
+      "--text-lax-28--line-height": {
+        "raw": "36px",
+        "color": null
+      },
+      "--color-product-accent": {
+        "raw": "#2dd4bf",
+        "color": "rgb(45, 212, 191)"
+      },
+      "--color-surface-container-high": {
+        "raw": "#383a39",
+        "color": "rgb(56, 58, 57)"
+      },
+      "--tw-inset-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-lax-13": {
+        "raw": "13px",
+        "color": null
+      },
+      "--color-primary-container": {
+        "raw": "#383a39",
+        "color": "rgb(56, 58, 57)"
+      },
+      "--tw-gradient-from": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--color-white": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-control-lg": {
+        "raw": "44px",
+        "color": null
+      },
+      "--color-lax-neutral-bg": {
+        "raw": "light-dark(#f0f0ef,#282b2b)",
+        "color": "rgb(40, 43, 43)"
+      },
+      "--lax-control-sm": {
+        "raw": "32px",
+        "color": null
+      },
+      "--tw-gradient-to": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--tw-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--color-popover": {
+        "raw": "#1a1c1c",
+        "color": "rgb(26, 28, 28)"
+      },
+      "--color-lax-selected": {
+        "raw": "light-dark(#1012120f,#ffffff13)",
+        "color": "rgba(255, 255, 255, 0.075)"
+      },
+      "--radius-sm": {
+        "raw": ".25rem",
+        "color": null
+      },
+      "--color-lax-control-edge-hover": {
+        "raw": "light-dark(#6f7272,#878b8b)",
+        "color": "rgb(135, 139, 139)"
+      },
+      "--lax-text-18": {
+        "raw": "18px",
+        "color": null
+      },
+      "--text-lax-20": {
+        "raw": "20px",
+        "color": null
+      },
+      "--color-lax-danger-solid-pressed": {
+        "raw": "light-dark(#7a170f,#8f271e)",
+        "color": "rgb(143, 39, 30)"
+      },
+      "--lax-live-dot": {
+        "raw": "light-dark(#e83030,#ff5a4f)",
+        "color": "rgb(255, 90, 79)"
+      },
+      "--color-on-error-container": {
+        "raw": "#ffdad6",
+        "color": "rgb(255, 218, 214)"
+      },
+      "--font-weight-bold": {
+        "raw": "700",
+        "color": null
+      },
+      "--lax-accepted-fg": {
+        "raw": "light-dark(#5b3fa6,#c9bbf6)",
+        "color": "rgb(201, 187, 246)"
+      },
+      "--lax-warning-fg": {
+        "raw": "light-dark(#7d4a00,#f2c46d)",
+        "color": "rgb(242, 196, 109)"
+      },
+      "--lax-radius-menu": {
+        "raw": "8px",
+        "color": null
+      },
+      "--lax-shadow-md": {
+        "raw": "0 2px 4px -1px light-dark(#1012120f,#0000004d), 0 8px 24px -4px light-dark(#1012121f,#00000080)",
+        "color": null
+      },
+      "--tw-gradient-via-position": {
+        "raw": "50%",
+        "color": null
+      },
+      "--lax-motion-exit": {
+        "raw": ".14s",
+        "color": null
+      },
+      "--color-accent-brand": {
+        "raw": "#2dd4bf",
+        "color": "rgb(45, 212, 191)"
+      },
+      "--color-lax-plate": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--text-xs--line-height": {
+        "raw": "calc(1 / .75)",
+        "color": null
+      },
+      "--tw-space-x-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-warning-bg": {
+        "raw": "light-dark(#fdf3dc,#e8a63029)",
+        "color": "rgba(232, 166, 48, 0.16)"
+      },
+      "--lax-control-md": {
+        "raw": "36px",
+        "color": null
+      },
+      "--tw-gradient-to-position": {
+        "raw": "100%",
+        "color": null
+      },
+      "--default-transition-duration": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--animate-pulse": {
+        "raw": "pulse 2s cubic-bezier(.4, 0, .6, 1) infinite",
+        "color": null
+      },
+      "--brand-light-cream": {
+        "raw": "#f2f1df",
+        "color": "rgb(242, 241, 223)"
+      },
+      "--color-info": {
+        "raw": "#6f9ef0",
+        "color": "rgb(111, 158, 240)"
+      },
+      "--radius-md": {
+        "raw": ".375rem",
+        "color": null
+      },
+      "--radius-2xl": {
+        "raw": "1rem",
+        "color": null
+      },
+      "--text-lax-20--line-height": {
+        "raw": "28px",
+        "color": null
+      },
+      "--lax-danger-solid-pressed": {
+        "raw": "light-dark(#7a170f,#8f271e)",
+        "color": "rgb(143, 39, 30)"
+      },
+      "--lax-text-14--line": {
+        "raw": "20px",
+        "color": null
+      },
+      "--text-xl": {
+        "raw": "1.25rem",
+        "color": null
+      },
+      "--radius-lg": {
+        "raw": ".5rem",
+        "color": null
+      },
+      "--container-xs": {
+        "raw": "20rem",
+        "color": null
+      },
+      "--lax-text-14": {
+        "raw": "14px",
+        "color": null
+      },
+      "--color-lax-thumb": {
+        "raw": "light-dark(#fff,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--lax-accepted-bg": {
+        "raw": "light-dark(#f1eefb,#9678f029)",
+        "color": "rgba(150, 120, 240, 0.16)"
+      },
+      "--color-lax-control-edge": {
+        "raw": "light-dark(#8a8d8d,#6e7272)",
+        "color": "rgb(110, 114, 114)"
+      },
+      "--color-lax-scrim": {
+        "raw": "light-dark(#11131352,#0009)",
+        "color": "rgba(0, 0, 0, 0.6)"
+      },
+      "--font-label": {
+        "raw": "",
+        "color": null
+      },
+      "--color-lax-on-danger": {
+        "raw": "light-dark(#fff,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--color-border-hairline": {
+        "raw": "#5c5a5466",
+        "color": "rgba(92, 90, 84, 0.4)"
+      },
+      "--status-danger-ink-on-dark": {
+        "raw": "#f6a49c",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--leading-relaxed": {
+        "raw": "1.625",
+        "color": null
+      },
+      "--radius-lax-menu": {
+        "raw": "8px",
+        "color": null
+      },
+      "--color-lax-danger-fg": {
+        "raw": "light-dark(#a8261b,#f6a49c)",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--spacing-lax-control-lg": {
+        "raw": "44px",
+        "color": null
+      },
+      "--leading-snug": {
+        "raw": "1.375",
+        "color": null
+      },
+      "--lax-side": {
+        "raw": "light-dark(#f7f7f6,#0e1010)",
+        "color": "rgb(14, 16, 16)"
+      },
+      "--color-secondary-container": {
+        "raw": "#333534",
+        "color": "rgb(51, 53, 52)"
+      },
+      "--lax-ease-pulse": {
+        "raw": "cubic-bezier(.4, 0, .6, 1)",
+        "color": null
+      },
+      "--font-lax-display": {
+        "raw": "",
+        "color": null
+      },
+      "--default-transition-timing-function": {
+        "raw": "cubic-bezier(.4, 0, .2, 1)",
+        "color": null
+      },
+      "--lax-ease-emphasize": {
+        "raw": "cubic-bezier(.16, 1, .3, 1)",
+        "color": null
+      },
+      "--color-logo-ink": {
+        "raw": "#f2f1df",
+        "color": "rgb(242, 241, 223)"
+      },
+      "--lax-motion-enter": {
+        "raw": ".2s",
+        "color": null
+      },
+      "--spacing-lax-control-md": {
+        "raw": "36px",
+        "color": null
+      },
+      "--lax-text-18--line": {
+        "raw": "24px",
+        "color": null
+      },
+      "--radius-lax-card": {
+        "raw": "12px",
+        "color": null
+      },
+      "--text-2xl--line-height": {
+        "raw": "calc(2 / 1.5)",
+        "color": null
+      },
+      "--lax-neutral-dot": {
+        "raw": "light-dark(#8d9090,#858888)",
+        "color": "rgb(133, 136, 136)"
+      },
+      "--spacing": {
+        "raw": ".25rem",
+        "color": null
+      },
+      "--tw-translate-z": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-paper": {
+        "raw": "light-dark(#f6f4ee,#1a1b1a)",
+        "color": "rgb(26, 27, 26)"
+      },
+      "--tw-gradient-via": {
+        "raw": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0)"
+      },
+      "--color-lax-ink-pressed": {
+        "raw": "light-dark(#000,#d6d6d4)",
+        "color": "rgb(214, 214, 212)"
+      },
+      "--tw-scale-y": {
+        "raw": "1",
+        "color": null
+      },
+      "--brand-work-lift-on-dark": {
+        "raw": "drop-shadow(0 1px 1px #00000073) drop-shadow(0 10px 18px #0000008c)",
+        "color": null
+      },
+      "--text-xl--line-height": {
+        "raw": "calc(1.75 / 1.25)",
+        "color": null
+      },
+      "--brand-midnight": {
+        "raw": "#091f5b",
+        "color": "rgb(9, 31, 91)"
+      },
+      "--color-lax-success-fg": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(134, 213, 154)"
+      },
+      "--lax-disabled-bg": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(20, 22, 22)"
+      },
+      "--color-lax-disabled-fg": {
+        "raw": "light-dark(#7f8282,#7a7d7d)",
+        "color": "rgb(122, 125, 125)"
+      },
+      "--container-3xl": {
+        "raw": "48rem",
+        "color": null
+      },
+      "--text-sm": {
+        "raw": ".875rem",
+        "color": null
+      },
+      "--tw-translate-y": {
+        "raw": "0",
+        "color": null
+      },
+      "--lax-info-fg": {
+        "raw": "light-dark(#2550b4,#9dbcf7)",
+        "color": "rgb(157, 188, 247)"
+      },
+      "--text-lax-14": {
+        "raw": "14px",
+        "color": null
+      },
+      "--ease-out": {
+        "raw": "cubic-bezier(0, 0, .2, 1)",
+        "color": null
+      },
+      "--lax-control-edge-hover": {
+        "raw": "light-dark(#6f7272,#878b8b)",
+        "color": "rgb(135, 139, 139)"
+      },
+      "--color-lax-danger-dot": {
+        "raw": "light-dark(#d93a2b,#f0675b)",
+        "color": "rgb(240, 103, 91)"
+      },
+      "--lax-warning-dot": {
+        "raw": "light-dark(#d98e0b,#e8a630)",
+        "color": "rgb(232, 166, 48)"
+      },
+      "--text-lax-13--line-height": {
+        "raw": "20px",
+        "color": null
+      },
+      "--font-primary": {
+        "raw": "Montserrat, Helvetica, Arial, sans-serif",
+        "color": null
+      },
+      "--color-popover-foreground": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--lax-motion-fade": {
+        "raw": ".12s",
+        "color": null
+      },
+      "--lax-accepted-dot": {
+        "raw": "light-dark(#7253cc,#a28af0)",
+        "color": "rgb(162, 138, 240)"
+      },
+      "--tw-content": {
+        "raw": "\"\"",
+        "color": null
+      },
+      "--lax-success-dot": {
+        "raw": "light-dark(#2a9148,#4fbf6c)",
+        "color": "rgb(79, 191, 108)"
+      },
+      "--color-footer-bg": {
+        "raw": "#0d0f0f",
+        "color": "rgb(13, 15, 15)"
+      },
+      "--lax-danger-fg": {
+        "raw": "light-dark(#a8261b,#f6a49c)",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--color-surface": {
+        "raw": "#1a1c1c",
+        "color": "rgb(26, 28, 28)"
+      },
+      "--leading-tight": {
+        "raw": "1.25",
+        "color": null
+      },
+      "--lax-text-28--line": {
+        "raw": "36px",
+        "color": null
+      },
+      "--color-on-surface": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--radius-lax-badge": {
+        "raw": "4px",
+        "color": null
+      },
+      "--color-lax-info-fg": {
+        "raw": "light-dark(#2550b4,#9dbcf7)",
+        "color": "rgb(157, 188, 247)"
+      },
+      "--color-ring": {
+        "raw": "#f2f1df",
+        "color": "rgb(242, 241, 223)"
+      },
+      "--tw-border-style": {
+        "raw": "solid",
+        "color": null
+      },
+      "--status-info-ink": {
+        "raw": "#2550b4",
+        "color": "rgb(37, 80, 180)"
+      },
+      "--color-lax-danger-bg": {
+        "raw": "light-dark(#fcecea,#f0524629)",
+        "color": "rgba(240, 82, 70, 0.16)"
+      },
+      "--color-error": {
+        "raw": "light-dark(#a8261b,#f6a49c)",
+        "color": "rgb(246, 164, 156)"
+      },
+      "--lax-ease-out": {
+        "raw": "cubic-bezier(.2, 0, 0, 1)",
+        "color": null
+      },
+      "--text-lax-16--line-height": {
+        "raw": "24px",
+        "color": null
+      },
+      "--text-lax-2xs": {
+        "raw": "11px",
+        "color": null
+      },
+      "--lax-line-hover": {
+        "raw": "light-dark(#b3b5b4,#535757)",
+        "color": "rgb(83, 87, 87)"
+      },
+      "--tw-translate-x": {
+        "raw": "0",
+        "color": null
+      },
+      "--color-lax-warning-fg": {
+        "raw": "light-dark(#7d4a00,#f2c46d)",
+        "color": "rgb(242, 196, 109)"
+      },
+      "--color-black": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--color-lax-danger-solid-hover": {
+        "raw": "light-dark(#931c13,#a93125)",
+        "color": "rgb(169, 49, 37)"
+      },
+      "--lax-surface": {
+        "raw": "light-dark(#fff,#181a1a)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-ink-hover": {
+        "raw": "light-dark(#323535,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--lax-danger-solid": {
+        "raw": "light-dark(#b42318,#c13a2e)",
+        "color": "rgb(193, 58, 46)"
+      },
+      "--lax-info-bg": {
+        "raw": "light-dark(#edf2fd,#5b8def29)",
+        "color": "rgba(91, 141, 239, 0.16)"
+      },
+      "--color-lax-warning-dot": {
+        "raw": "light-dark(#d98e0b,#e8a630)",
+        "color": "rgb(232, 166, 48)"
+      },
+      "--lax-scrim": {
+        "raw": "light-dark(#11131352,#0009)",
+        "color": "rgba(0, 0, 0, 0.6)"
+      },
+      "--color-product-account": {
+        "raw": "#2dd4bf",
+        "color": "rgb(45, 212, 191)"
+      },
+      "--lax-thumb": {
+        "raw": "light-dark(#fff,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--tw-space-y-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--color-surface-container-lowest": {
+        "raw": "#0f1111",
+        "color": "rgb(15, 17, 17)"
+      },
+      "--container-xl": {
+        "raw": "36rem",
+        "color": null
+      },
+      "--text-4xl--line-height": {
+        "raw": "calc(2.5 / 2.25)",
+        "color": null
+      },
+      "--spacing-lax-control-sm": {
+        "raw": "32px",
+        "color": null
+      },
+      "--color-product-art": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--lax-hover": {
+        "raw": "light-dark(#1012120b,#ffffff0e)",
+        "color": "rgba(255, 255, 255, 0.055)"
+      },
+      "--brand-ink": {
+        "raw": "#191919",
+        "color": "rgb(25, 25, 25)"
+      },
+      "--lax-disabled-fg": {
+        "raw": "light-dark(#7f8282,#7a7d7d)",
+        "color": "rgb(122, 125, 125)"
+      },
+      "--color-link": {
+        "raw": "#f2f1df",
+        "color": "rgb(242, 241, 223)"
+      },
+      "--tracking-tight": {
+        "raw": "-.025em",
+        "color": null
+      },
+      "--brand-field-edge-on-dark": {
+        "raw": "#858585",
+        "color": "rgb(133, 133, 133)"
+      },
+      "--lax-bottom-bar-space": {
+        "raw": "0px",
+        "color": null
+      },
+      "--tw-ring-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-2xl": {
+        "raw": "1.5rem",
+        "color": null
+      },
+      "--brand-paper-on-dark": {
+        "raw": "#1a1b1a",
+        "color": "rgb(26, 27, 26)"
+      },
+      "--lax-ink-pressed": {
+        "raw": "light-dark(#000,#d6d6d4)",
+        "color": "rgb(214, 214, 212)"
+      },
+      "--lax-shadow-lg": {
+        "raw": "0 4px 12px -4px light-dark(#10121214,#00000059), 0 24px 64px -12px light-dark(#1012123d,#0009)",
+        "color": null
+      },
+      "--tw-drop-shadow-alpha": {
+        "raw": "100%",
+        "color": null
+      },
+      "--lax-motion-page-in": {
+        "raw": ".2s",
+        "color": null
+      },
+      "--color-lax-hover": {
+        "raw": "light-dark(#1012120b,#ffffff0e)",
+        "color": "rgba(255, 255, 255, 0.055)"
+      },
+      "--lax-text-12--line": {
+        "raw": "16px",
+        "color": null
+      },
+      "--text-lg": {
+        "raw": "1.125rem",
+        "color": null
+      },
+      "--color-lax-muted": {
+        "raw": "light-dark(#5b5e5e,#a4a7a7)",
+        "color": "rgb(164, 167, 167)"
+      },
+      "--color-outline-variant": {
+        "raw": "#5c5a54",
+        "color": "rgb(92, 90, 84)"
+      },
+      "--color-success-container": {
+        "raw": "oklch(28% .06 145)",
+        "color": "oklch(0.28 0.06 145)"
+      },
+      "--text-lax-28": {
+        "raw": "28px",
+        "color": null
+      },
+      "--lax-disabled-border": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(43, 46, 46)"
+      },
+      "--lax-ink": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--lax-focus": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--lax-text-24--line": {
+        "raw": "32px",
+        "color": null
+      },
+      "--color-lax-success-bg": {
+        "raw": "light-dark(#eaf5ec,#40b26229)",
+        "color": "rgba(64, 178, 98, 0.16)"
+      },
+      "--leading-normal": {
+        "raw": "1.5",
+        "color": null
+      },
+      "--lax-radius-pill": {
+        "raw": "9999px",
+        "color": null
+      },
+      "--lax-radius-card": {
+        "raw": "12px",
+        "color": null
+      },
+      "--text-lax-24--line-height": {
+        "raw": "32px",
+        "color": null
+      },
+      "--text-lax-12--line-height": {
+        "raw": "16px",
+        "color": null
+      },
+      "--lax-raised": {
+        "raw": "light-dark(#fff,#202323)",
+        "color": "rgb(32, 35, 35)"
+      },
+      "--color-lax-info-bg": {
+        "raw": "light-dark(#edf2fd,#5b8def29)",
+        "color": "rgba(91, 141, 239, 0.16)"
+      },
+      "--font-secondary": {
+        "raw": "Outfit, Montserrat, Helvetica, Arial, sans-serif",
+        "color": null
+      },
+      "--lax-neutral-bg": {
+        "raw": "light-dark(#f0f0ef,#282b2b)",
+        "color": "rgb(40, 43, 43)"
+      },
+      "--brand-paper": {
+        "raw": "#f6f4ee",
+        "color": "rgb(246, 244, 238)"
+      },
+      "--color-cta-on": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--lax-motion-press": {
+        "raw": ".1s",
+        "color": null
+      },
+      "--lax-line-strong": {
+        "raw": "light-dark(#d0d0ce,#3d4141)",
+        "color": "rgb(61, 65, 65)"
+      },
+      "--color-lax-line-strong": {
+        "raw": "light-dark(#d0d0ce,#3d4141)",
+        "color": "rgb(61, 65, 65)"
+      },
+      "--lax-text-20--line": {
+        "raw": "28px",
+        "color": null
+      },
+      "--color-surface-container": {
+        "raw": "#333534",
+        "color": "rgb(51, 53, 52)"
+      },
+      "--lax-success-fg": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(134, 213, 154)"
+      },
+      "--color-info-on-surface": {
+        "raw": "#9dbcf7",
+        "color": "rgb(157, 188, 247)"
+      },
+      "--color-info-container": {
+        "raw": "#1a2740",
+        "color": "rgb(26, 39, 64)"
+      },
+      "--blur-xl": {
+        "raw": "24px",
+        "color": null
+      },
+      "--tw-ring-offset-color": {
+        "raw": "#fff",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--text-lg--line-height": {
+        "raw": "calc(1.75 / 1.125)",
+        "color": null
+      },
+      "--status-danger-ink": {
+        "raw": "#a8261b",
+        "color": "rgb(168, 38, 27)"
+      },
+      "--status-warning-ink": {
+        "raw": "#7d4a00",
+        "color": "rgb(125, 74, 0)"
+      },
+      "--lax-on-ink": {
+        "raw": "light-dark(#fff,#111313)",
+        "color": "rgb(17, 19, 19)"
+      },
+      "--lax-text-13": {
+        "raw": "13px",
+        "color": null
+      },
+      "--font-sans": {
+        "raw": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "color": null
+      },
+      "--tw-scale-z": {
+        "raw": "1",
+        "color": null
+      },
+      "--color-on-secondary-container": {
+        "raw": "#e8e7e7",
+        "color": "rgb(232, 231, 231)"
+      },
+      "--color-warning-container": {
+        "raw": "oklch(28% .06 85)",
+        "color": "oklch(0.28 0.06 85)"
+      },
+      "--lax-motion-hover": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--color-background": {
+        "raw": "#121414",
+        "color": "rgb(18, 20, 20)"
+      },
+      "--brand-work-mat-edge-on-dark": {
+        "raw": "#2f302f",
+        "color": "rgb(47, 48, 47)"
+      },
+      "--lax-motion-morph": {
+        "raw": ".36s",
+        "color": null
+      },
+      "--container-sm": {
+        "raw": "24rem",
+        "color": null
+      },
+      "--tw-ring-offset-width": {
+        "raw": "0px",
+        "color": null
+      },
+      "--lax-subtle": {
+        "raw": "light-dark(#666969,#8c8f8f)",
+        "color": "rgb(140, 143, 143)"
+      },
+      "--text-lax-12": {
+        "raw": "12px",
+        "color": null
+      },
+      "--color-lax-line-subtle": {
+        "raw": "light-dark(#eeeeec,#222525)",
+        "color": "rgb(34, 37, 37)"
+      },
+      "--tw-scroll-snap-strictness": {
+        "raw": "proximity",
+        "color": null
+      },
+      "--lax-motion-skeleton-delay": {
+        "raw": ".15s",
+        "color": null
+      },
+      "--default-font-family": {
+        "raw": "ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "color": null
+      },
+      "--container-lg": {
+        "raw": "32rem",
+        "color": null
+      },
+      "--status-warning-ink-on-dark": {
+        "raw": "#f2c46d",
+        "color": "rgb(242, 196, 109)"
+      },
+      "--color-lax-danger": {
+        "raw": "light-dark(#b42318,#ef6a5e)",
+        "color": "rgb(239, 106, 94)"
+      },
+      "--color-danger": {
+        "raw": "oklch(72% .14 25)",
+        "color": "oklch(0.72 0.14 25)"
+      },
+      "--color-on-primary": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--brand-obsidian": {
+        "raw": "#000",
+        "color": "rgb(0, 0, 0)"
+      },
+      "--color-lax-line": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(43, 46, 46)"
+      },
+      "--color-page-bg": {
+        "raw": "#121414",
+        "color": "rgb(18, 20, 20)"
+      },
+      "--tw-gradient-from-position": {
+        "raw": "0%",
+        "color": null
+      },
+      "--lax-text-14--paragraph": {
+        "raw": "24px",
+        "color": null
+      },
+      "--lax-danger": {
+        "raw": "light-dark(#b42318,#ef6a5e)",
+        "color": "rgb(239, 106, 94)"
+      },
+      "--tw-ring-offset-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--lax-motion-panel-exit": {
+        "raw": ".18s",
+        "color": null
+      },
+      "--lax-motion-panel": {
+        "raw": ".26s",
+        "color": null
+      },
+      "--lax-radius-badge": {
+        "raw": "4px",
+        "color": null
+      },
+      "--lax-control-edge": {
+        "raw": "light-dark(#8a8d8d,#6e7272)",
+        "color": "rgb(110, 114, 114)"
+      },
+      "--color-surface-container-low": {
+        "raw": "#2d2f2e",
+        "color": "rgb(45, 47, 46)"
+      },
+      "--color-lax-paper": {
+        "raw": "light-dark(#f6f4ee,#1a1b1a)",
+        "color": "rgb(26, 27, 26)"
+      },
+      "--color-lax-raised": {
+        "raw": "light-dark(#fff,#202323)",
+        "color": "rgb(32, 35, 35)"
+      },
+      "--lax-text-20": {
+        "raw": "20px",
+        "color": null
+      },
+      "--lax-text-13--line": {
+        "raw": "20px",
+        "color": null
+      },
+      "--color-lax-neutral-fg": {
+        "raw": "light-dark(#454848,#c4c7c7)",
+        "color": "rgb(196, 199, 199)"
+      },
+      "--color-cta-bg-hover": {
+        "raw": "color-mix(in srgb, #14b8a6 88%, black)",
+        "color": "color(srgb 0.0690196 0.63498 0.572863)"
+      },
+      "--lax-ease-in": {
+        "raw": "cubic-bezier(.3, 0, 1, 1)",
+        "color": null
+      },
+      "--lax-selected": {
+        "raw": "light-dark(#1012120f,#ffffff13)",
+        "color": "rgba(255, 255, 255, 0.075)"
+      },
+      "--color-lax-ink": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--text-lax-24": {
+        "raw": "24px",
+        "color": null
+      },
+      "--lax-page": {
+        "raw": "light-dark(#fff,#121414)",
+        "color": "rgb(18, 20, 20)"
+      },
+      "--container-5xl": {
+        "raw": "64rem",
+        "color": null
+      },
+      "--lax-radius-control": {
+        "raw": "6px",
+        "color": null
+      },
+      "--radius-lax-control": {
+        "raw": "6px",
+        "color": null
+      },
+      "--color-lax-on-ink": {
+        "raw": "light-dark(#fff,#111313)",
+        "color": "rgb(17, 19, 19)"
+      },
+      "--lax-motion-page-out": {
+        "raw": ".14s",
+        "color": null
+      },
+      "--color-warning": {
+        "raw": "oklch(78% .12 85)",
+        "color": "oklch(0.78 0.12 85)"
+      },
+      "--color-product-shop": {
+        "raw": "#d6a8d4",
+        "color": "rgb(214, 168, 212)"
+      },
+      "--color-cta-bg-pressed": {
+        "raw": "color-mix(in srgb, #14b8a6 78%, black)",
+        "color": "color(srgb 0.0611765 0.562824 0.507765)"
+      },
+      "--color-warning-on-surface": {
+        "raw": "#f2c46d",
+        "color": "rgb(242, 196, 109)"
+      },
+      "--color-success": {
+        "raw": "light-dark(#1b6b2f,#86d59a)",
+        "color": "rgb(134, 213, 154)"
+      },
+      "--tracking-wide": {
+        "raw": ".025em",
+        "color": null
+      },
+      "--font-weight-semibold": {
+        "raw": "600",
+        "color": null
+      },
+      "--lax-shadow-xs": {
+        "raw": "0 1px 1px light-dark(#1012120d,#0000004d)",
+        "color": null
+      },
+      "--color-lax-ink-hover": {
+        "raw": "light-dark(#323535,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--text-lax-ui": {
+        "raw": "13px",
+        "color": null
+      },
+      "--lax-info-dot": {
+        "raw": "light-dark(#2f62cf,#6f9bf2)",
+        "color": "rgb(111, 155, 242)"
+      },
+      "--color-lax-warning-bg": {
+        "raw": "light-dark(#fdf3dc,#e8a63029)",
+        "color": "rgba(232, 166, 48, 0.16)"
+      },
+      "--blur-md": {
+        "raw": "12px",
+        "color": null
+      },
+      "--lax-line-subtle": {
+        "raw": "light-dark(#eeeeec,#222525)",
+        "color": "rgb(34, 37, 37)"
+      },
+      "--lax-text-24": {
+        "raw": "24px",
+        "color": null
+      },
+      "--animate-spin": {
+        "raw": "spin 1s linear infinite",
+        "color": null
+      },
+      "--color-lax-danger-solid": {
+        "raw": "light-dark(#b42318,#c13a2e)",
+        "color": "rgb(193, 58, 46)"
+      },
+      "--color-lax-line-hover": {
+        "raw": "light-dark(#b3b5b4,#535757)",
+        "color": "rgb(83, 87, 87)"
+      },
+      "--color-error-container": {
+        "raw": "#93000a",
+        "color": "rgb(147, 0, 10)"
+      },
+      "--lax-on-danger": {
+        "raw": "light-dark(#fff,#fff)",
+        "color": "rgb(255, 255, 255)"
+      },
+      "--text-lax-2xs--line-height": {
+        "raw": "16px",
+        "color": null
+      },
+      "--text-label-caps-tracking": {
+        "raw": ".22em",
+        "color": null
+      },
+      "--color-lax-surface": {
+        "raw": "light-dark(#fff,#181a1a)",
+        "color": "rgb(24, 26, 26)"
+      },
+      "--lax-line": {
+        "raw": "light-dark(#e5e5e3,#2b2e2e)",
+        "color": "rgb(43, 46, 46)"
+      },
+      "--text-4xl": {
+        "raw": "2.25rem",
+        "color": null
+      },
+      "--color-lax-success-dot": {
+        "raw": "light-dark(#2a9148,#4fbf6c)",
+        "color": "rgb(79, 191, 108)"
+      },
+      "--tw-divide-y-reverse": {
+        "raw": "0",
+        "color": null
+      },
+      "--tracking-normal": {
+        "raw": "0em",
+        "color": null
+      },
+      "--color-danger-container": {
+        "raw": "oklch(28% .08 25)",
+        "color": "oklch(0.28 0.08 25)"
+      },
+      "--lax-focus-offset": {
+        "raw": "2px",
+        "color": null
+      },
+      "--container-2xl": {
+        "raw": "42rem",
+        "color": null
+      },
+      "--color-on-success-container": {
+        "raw": "#c8efd4",
+        "color": "rgb(200, 239, 212)"
+      },
+      "--tw-shadow": {
+        "raw": "0 0 #0000",
+        "color": null
+      },
+      "--text-sm--line-height": {
+        "raw": "calc(1.25 / .875)",
+        "color": null
+      },
+      "--lax-danger-bg": {
+        "raw": "light-dark(#fcecea,#f0524629)",
+        "color": "rgba(240, 82, 70, 0.16)"
+      },
+      "--color-primary": {
+        "raw": "#f6f4ee",
+        "color": "rgb(246, 244, 238)"
+      },
+      "--brand-accent-gold": {
+        "raw": "#d4af37",
+        "color": "rgb(212, 175, 55)"
+      },
+      "--text-3xl--line-height": {
+        "raw": "calc(2.25 / 1.875)",
+        "color": null
+      },
+      "--text-3xl": {
+        "raw": "1.875rem",
+        "color": null
+      },
+      "--text-xs": {
+        "raw": ".75rem",
+        "color": null
+      },
+      "--color-lax-pressed": {
+        "raw": "light-dark(#10121214,#ffffff17)",
+        "color": "rgba(255, 255, 255, 0.09)"
+      },
+      "--tracking-widest": {
+        "raw": ".1em",
+        "color": null
+      },
+      "--lax-fg": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--font-weight-medium": {
+        "raw": "500",
+        "color": null
+      },
+      "--font-weight-normal": {
+        "raw": "400",
+        "color": null
+      },
+      "--tw-scale-x": {
+        "raw": "1",
+        "color": null
+      },
+      "--lax-focus-width": {
+        "raw": "2px",
+        "color": null
+      },
+      "--lax-text-16--line": {
+        "raw": "24px",
+        "color": null
+      },
+      "--color-product-bid": {
+        "raw": "#a5b7e9",
+        "color": "rgb(165, 183, 233)"
+      },
+      "--lax-motion-lift": {
+        "raw": ".3s",
+        "color": null
+      },
+      "--font-lax": {
+        "raw": "",
+        "color": null
+      },
+      "--brand-midnight-on-dark": {
+        "raw": "#a5b7e9",
+        "color": "rgb(165, 183, 233)"
+      },
+      "--lax-text-28": {
+        "raw": "28px",
+        "color": null
+      },
+      "--color-lax-fg": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--radius-xl": {
+        "raw": ".75rem",
+        "color": null
+      },
+      "--lax-sunken": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(20, 22, 22)"
+      },
+      "--color-cta-bg": {
+        "raw": "#14b8a6",
+        "color": "rgb(20, 184, 166)"
+      },
+      "--color-lax-sunken": {
+        "raw": "light-dark(#f3f3f2,#141616)",
+        "color": "rgb(20, 22, 22)"
+      },
+      "--lax-text-12": {
+        "raw": "12px",
+        "color": null
+      },
+      "--color-lax-focus": {
+        "raw": "light-dark(#181a1a,#ededeb)",
+        "color": "rgb(237, 237, 235)"
+      },
+      "--text-base": {
+        "raw": "1rem",
+        "color": null
+      },
+      "--blur-sm": {
+        "raw": "8px",
+        "color": null
+      },
+      "--default-mono-font-family": {
+        "raw": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+        "color": null
+      }
+    }
+  }
+}

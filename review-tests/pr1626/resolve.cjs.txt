@@ -1,0 +1,67 @@
+// Resolve every custom property on :root in light and dark, base vs head, in Chromium.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+
+async function resolveAll(page, cssFile, dark) {
+  const css = fs.readFileSync(path.join(dir, cssFile), "utf8");
+  await page.setContent(
+    `<!doctype html><html class="${dark ? "dark" : ""}"><head><style>${css}</style></head><body></body></html>`,
+  );
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const cs = getComputedStyle(root);
+    const names = [];
+    for (let i = 0; i < cs.length; i++) if (cs[i].startsWith("--")) names.push(cs[i]);
+    const probe = document.createElement("span");
+    document.body.append(probe);
+    const out = {};
+    for (const n of names) {
+      const raw = cs.getPropertyValue(n).trim();
+      probe.style.color = "rgb(1, 2, 3)";
+      probe.style.color = `var(${n})`;
+      const c = getComputedStyle(probe).color;
+      // When the var is not a valid colour, color becomes inherited (body colour). Detect by re-checking with a different parent.
+      probe.style.color = "";
+      out[n] = { raw, color: c };
+    }
+    // Validate colour: compare with a sentinel inherited colour
+    document.body.style.color = "rgb(7, 8, 9)";
+    for (const n of names) {
+      probe.style.color = `var(${n})`;
+      const c = getComputedStyle(probe).color;
+      if (c === "rgb(7, 8, 9)") out[n].color = null;
+      else out[n].color = c;
+    }
+    return out;
+  });
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const result = {};
+  for (const scheme of ["light", "dark"]) {
+    const base = await resolveAll(page, "base.css", scheme === "dark");
+    const head = await resolveAll(page, "head.css", scheme === "dark");
+    const names = [...new Set([...Object.keys(base), ...Object.keys(head)])].sort();
+    const changed = [];
+    for (const n of names) {
+      const b = base[n],
+        h = head[n];
+      const bv = b ? (b.color ?? b.raw) : "(absent)";
+      const hv = h ? (h.color ?? h.raw) : "(absent)";
+      if (bv !== hv) changed.push({ name: n, base: bv, head: hv });
+    }
+    result[scheme] = { total: names.length, changed, head };
+  }
+  fs.writeFileSync(path.join(dir, "resolved.json"), JSON.stringify(result, null, 1));
+  for (const s of ["light", "dark"]) {
+    console.log(
+      `== ${s}: ${result[s].total} custom properties, ${result[s].changed.length} changed`,
+    );
+    for (const c of result[s].changed) console.log(`  ${c.name}: ${c.base} -> ${c.head}`);
+  }
+  await browser.close();
+})();

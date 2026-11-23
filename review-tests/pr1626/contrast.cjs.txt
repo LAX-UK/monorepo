@@ -1,0 +1,112 @@
+// WCAG contrast of every changed text token against every Account background token, base vs head.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+
+const FG = [
+  "--color-on-surface",
+  "--color-on-surface-variant",
+  "--color-popover-foreground",
+  "--color-product-art",
+  "--color-on-secondary-container",
+  "--color-success",
+  "--color-error",
+  "--color-logo-ink",
+  "--color-on-error",
+  "--color-on-error-container",
+  "--color-on-success-container",
+  "--color-link",
+];
+const BG = [
+  "--color-page-bg",
+  "--color-footer-bg",
+  "--color-background",
+  "--color-surface",
+  "--color-popover",
+  "--color-surface-container-lowest",
+  "--color-surface-container-low",
+  "--color-surface-container",
+  "--color-surface-container-high",
+  "--color-secondary-container",
+  "--color-primary-container",
+  "--color-error-container",
+  "--color-success-container",
+  "--color-error",
+  "--color-danger-container",
+];
+
+async function colours(page, cssFile, dark) {
+  const css = fs.readFileSync(path.join(dir, cssFile), "utf8");
+  await page.setContent(
+    `<!doctype html><html class="${dark ? "dark" : ""}"><head><style>${css}</style></head><body></body></html>`,
+  );
+  return page.evaluate(
+    (names) => {
+      const probe = document.createElement("span");
+      document.body.append(probe);
+      const out = {};
+      for (const n of names) {
+        probe.style.color = `var(${n})`;
+        // Convert any colour space to sRGB via canvas
+        const c = getComputedStyle(probe).color;
+        const cv = document.createElement("canvas");
+        cv.width = cv.height = 1;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, 1, 1);
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        out[n] = { css: c, rgb: [d[0], d[1], d[2]] };
+      }
+      return out;
+    },
+    [...new Set([...FG, ...BG])],
+  );
+}
+const lin = (v) => {
+  v /= 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const ratio = (a, b) => {
+  const [x, y] = [L(a), L(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+const hex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const rows = [];
+  for (const scheme of ["light", "dark"]) {
+    const b = await colours(page, "base.css", scheme === "dark");
+    const h = await colours(page, "head.css", scheme === "dark");
+    for (const fg of FG)
+      for (const bg of BG) {
+        if (fg === bg) continue;
+        if (bg === "--color-error" && fg !== "--color-on-error") continue;
+        rows.push({
+          scheme,
+          fg,
+          bg,
+          fgBase: hex(b[fg].rgb),
+          fgHead: hex(h[fg].rgb),
+          bgHex: hex(h[bg].rgb),
+          bgBase: hex(b[bg].rgb),
+          base: +ratio(b[fg].rgb, b[bg].rgb).toFixed(2),
+          head: +ratio(h[fg].rgb, h[bg].rgb).toFixed(2),
+        });
+      }
+  }
+  fs.writeFileSync(path.join(dir, "contrast.json"), JSON.stringify(rows, null, 1));
+  for (const r of rows) {
+    const flag = r.head < 4.5 ? (r.base < 4.5 ? "  (<4.5 both)" : "  <<< REGRESSION <4.5") : "";
+    if (r.base !== r.head || flag)
+      console.log(
+        `${r.scheme} ${r.fg.replace("--color-", "")} on ${r.bg.replace("--color-", "")} [${r.fgHead}/${r.bgHex}]: ${r.base} -> ${r.head}${flag}`,
+      );
+  }
+  await browser.close();
+})();

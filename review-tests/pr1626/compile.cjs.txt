@@ -1,0 +1,20 @@
+const path = require("path");
+const fs = require("fs");
+const root = "/home/user/monorepo/.claude/worktrees/agent-a8f336d6e92ff2533";
+const postcss = require("module").createRequire(root + "/apps/account/package.json")("postcss");
+const tw = require("module").createRequire(root + "/apps/account/package.json")(
+  "@tailwindcss/postcss",
+);
+(async () => {
+  for (const [name, file] of [
+    ["base", "globals.base.css"],
+    ["head", "globals.css"],
+  ]) {
+    const from = path.join(root, "apps/account/src/app", file);
+    const res = await postcss([
+      tw({ base: path.join(root, "apps/account"), optimize: true }),
+    ]).process(fs.readFileSync(from, "utf8"), { from });
+    fs.writeFileSync(path.join(process.argv[2], name + ".css"), res.css);
+    console.log(name, res.css.length);
+  }
+})();

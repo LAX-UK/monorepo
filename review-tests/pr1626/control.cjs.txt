@@ -1,0 +1,73 @@
+// Specimen screenshots base vs head, light/dark, 375 and 1280; lockup colours; pixel diff counts.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+const out = process.argv[2];
+fs.mkdirSync(out, { recursive: true });
+const body = fs.readFileSync(path.join(dir, "specimen.html"), "utf8");
+
+(async () => {
+  const browser = await chromium.launch();
+  const report = [];
+  for (const scheme of ["light", "dark"])
+    for (const width of [375, 1280]) {
+      const bufs = {};
+      for (const side of ["base", "head"]) {
+        const css =
+          fs.readFileSync(path.join(dir, `${side === "head" ? "head" : "base"}.css`), "utf8") +
+          (side === "base"
+            ? fs.readFileSync(path.join(dir, `override-${scheme}.css`), "utf8")
+            : "");
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+          deviceScaleFactor: 1,
+        });
+        await page.setContent(
+          `<!doctype html><html lang="en" class="${scheme === "dark" ? "dark" : ""}"><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body class="min-h-screen bg-page-bg font-body text-on-surface antialiased">${body}</body></html>`,
+        );
+        const info = await page.evaluate(() => {
+          const locks = [...document.querySelectorAll("svg.lax-lockup")];
+          const ink = locks.map((s) => getComputedStyle(s.querySelector("path")).fill);
+          const sw = document.documentElement.scrollWidth;
+          return { ink, scrollWidth: sw };
+        });
+        const file = path.join(out, `control-${side}-${scheme}-${width}.png`);
+        bufs[side] = await page.screenshot({ path: file, fullPage: true });
+        report.push({ side, scheme, width, ...info });
+        await page.close();
+      }
+      // pixel diff via canvas in a page
+      const page = await browser.newPage();
+      const diff = await page.evaluate(
+        async ([a, b]) => {
+          const load = (s) =>
+            new Promise((r) => {
+              const i = new Image();
+              i.onload = () => r(i);
+              i.src = "data:image/png;base64," + s;
+            });
+          const [ia, ib] = await Promise.all([load(a), load(b)]);
+          const w = Math.min(ia.width, ib.width),
+            h = Math.min(ia.height, ib.height);
+          const c = (img) => {
+            const cv = new OffscreenCanvas(w, h);
+            const x = cv.getContext("2d");
+            x.drawImage(img, 0, 0);
+            return x.getImageData(0, 0, w, h).data;
+          };
+          const da = c(ia),
+            db = c(ib);
+          let n = 0;
+          for (let i = 0; i < da.length; i += 4)
+            if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) n++;
+          return { n, w, h, sameSize: ia.width === ib.width && ia.height === ib.height };
+        },
+        [bufs.base.toString("base64"), bufs.head.toString("base64")],
+      );
+      report.push({ diff: `${scheme} ${width}`, ...diff });
+      await page.close();
+    }
+  console.log(JSON.stringify(report, null, 1));
+  await browser.close();
+})();

@@ -1,0 +1,133 @@
+// Component-state pairs: destructive button hover/active, secondary hover/active, status badges, alerts.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+// [label, fg expr, bg expr, optional underlying bg for translucent fills]
+const PAIRS = [
+  [
+    "wizard done: success on success/15 over surface",
+    "var(--color-success)",
+    "color-mix(in oklab,var(--color-success) 15%,var(--color-surface))",
+  ],
+  [
+    "footer link on-surface/90 on footer-bg",
+    "color-mix(in oklab,var(--color-on-surface) 90%,var(--color-footer-bg))",
+    "var(--color-footer-bg)",
+  ],
+  ["muted on footer-bg", "var(--color-on-surface-variant)", "var(--color-footer-bg)"],
+  ["destructive button rest", "var(--color-on-error)", "var(--color-error)"],
+  [
+    "destructive button hover",
+    "var(--color-on-error)",
+    "color-mix(in srgb,var(--color-error) 85%,var(--color-on-error))",
+  ],
+  [
+    "destructive button active",
+    "var(--color-on-error)",
+    "color-mix(in srgb,var(--color-error) 72%,var(--color-on-error))",
+  ],
+  [
+    "secondary button hover",
+    "var(--color-on-secondary-container)",
+    "color-mix(in srgb,var(--color-secondary-container) 88%,var(--color-on-secondary-container))",
+  ],
+  [
+    "secondary button active",
+    "var(--color-on-secondary-container)",
+    "color-mix(in srgb,var(--color-secondary-container) 78%,var(--color-on-secondary-container))",
+  ],
+  ["error on error-container", "var(--color-error)", "var(--color-error-container)"],
+  [
+    "badge info: on-surface on info-container",
+    "var(--color-on-surface)",
+    "var(--color-info-container)",
+  ],
+  [
+    "badge warning: on-surface on warning-container",
+    "var(--color-on-surface)",
+    "var(--color-warning-container)",
+  ],
+  [
+    "badge neutral: on-surface-variant on surface-container-high",
+    "var(--color-on-surface-variant)",
+    "var(--color-surface-container-high)",
+  ],
+  [
+    "alert warning: on-surface on warning-container/30 over surface",
+    "var(--color-on-surface)",
+    "color-mix(in oklab,var(--color-warning-container) 30%,var(--color-surface))",
+  ],
+  [
+    "alert success: on-surface on success-container/25 over surface",
+    "var(--color-on-surface)",
+    "color-mix(in oklab,var(--color-success-container) 25%,var(--color-surface))",
+  ],
+  ["alert destructive: error on surface", "var(--color-error)", "var(--color-surface)"],
+  [
+    "alert destructive border error/50 vs surface (non-text)",
+    "color-mix(in oklab,var(--color-error) 50%,var(--color-surface))",
+    "var(--color-surface)",
+  ],
+  [
+    "muted /70 on surface",
+    "color-mix(in oklab,var(--color-on-surface-variant) 70%,var(--color-surface))",
+    "var(--color-surface)",
+  ],
+  [
+    "works bar bg-on-surface-variant vs surface (non-text)",
+    "var(--color-on-surface-variant)",
+    "var(--color-surface)",
+  ],
+  ["link on surface", "var(--color-link)", "var(--color-surface)"],
+  ["body text vs link (dark: link stays cream)", "var(--color-on-surface)", "var(--color-link)"],
+];
+async function run(page, file, dark) {
+  const css = fs.readFileSync(path.join(dir, file), "utf8");
+  await page.setContent(
+    `<!doctype html><html class="${dark ? "dark" : ""}"><head><style>${css}</style></head><body></body></html>`,
+  );
+  return page.evaluate((pairs) => {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 1;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    const p = document.createElement("span");
+    document.body.append(p);
+    const rgb = (expr) => {
+      p.style.color = expr;
+      const c = getComputedStyle(p).color;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    return pairs.map(([l, f, b]) => [l, rgb(f), rgb(b)]);
+  }, PAIRS);
+}
+const lin = (v) => {
+  v /= 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const ratio = (a, b) => {
+  const [x, y] = [L(a), L(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+const hex = (c) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  for (const scheme of ["light", "dark"]) {
+    const b = await run(page, "base.css", scheme === "dark");
+    const h = await run(page, "head.css", scheme === "dark");
+    for (let i = 0; i < PAIRS.length; i++) {
+      const rb = ratio(b[i][1], b[i][2]).toFixed(2),
+        rh = ratio(h[i][1], h[i][2]).toFixed(2);
+      console.log(
+        `| ${scheme} | ${PAIRS[i][0]} | ${hex(h[i][1])} on ${hex(h[i][2])} | ${rb} | ${rh} |`,
+      );
+    }
+  }
+  await browser.close();
+})();

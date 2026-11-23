@@ -1,0 +1,48 @@
+// light-dark() follows color-scheme only: check the class-driven theme (stored choice against the
+// OS setting, and the header toggle at runtime) on the real head build.
+const { chromium } = require("playwright");
+(async () => {
+  const browser = await chromium.launch();
+  const read = (page) =>
+    page.evaluate(() => {
+      const p = document.createElement("span");
+      document.body.append(p);
+      const v = (n) => {
+        p.style.color = `var(${n})`;
+        return getComputedStyle(p).color;
+      };
+      const r = {
+        cls: document.documentElement.className.includes("dark") ? "dark" : "light",
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+        onSurface: v("--color-on-surface"),
+        muted: v("--color-on-surface-variant"),
+        error: v("--color-error"),
+        success: v("--color-success"),
+        surface: v("--color-surface"),
+        lockup: getComputedStyle(document.querySelector("svg.lax-lockup path")).fill,
+      };
+      p.remove();
+      return r;
+    });
+  for (const [os, stored] of [
+    ["dark", "light"],
+    ["light", "dark"],
+    ["dark", null],
+    ["light", null],
+  ]) {
+    const ctx = await browser.newContext({ colorScheme: os });
+    if (stored)
+      await ctx.addInitScript((s) => localStorage.setItem("lax-account-theme", s), stored);
+    const page = await ctx.newPage();
+    await page.goto("http://localhost:3947/?error=access_denied", { waitUntil: "networkidle" });
+    console.log(`OS=${os} stored=${stored}`, JSON.stringify(await read(page)));
+    const toggle = page.getByRole("button", { name: /theme|dark|light/i }).first();
+    if (await toggle.count()) {
+      await toggle.click();
+      await page.waitForTimeout(300);
+      console.log("  after toggle", JSON.stringify(await read(page)));
+    } else console.log("  no toggle found");
+    await ctx.close();
+  }
+  await browser.close();
+})();

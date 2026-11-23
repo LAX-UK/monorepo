@@ -1,0 +1,53 @@
+// Real Account pages from `next start` (head build). "base" swaps the app stylesheet for the base
+// branch's compiled globals.css; "head" serves the real Next-built stylesheet.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+const dir = __dirname;
+const out = process.argv[2];
+const APP_CSS = /a6829988a9f227fc\.css$/;
+const PAGES = [
+  ["signin-error", "http://localhost:3947/?error=access_denied"],
+  ["not-found", "http://localhost:3947/nope-xyz"],
+];
+(async () => {
+  const browser = await chromium.launch();
+  const report = [];
+  for (const [name, url] of PAGES)
+    for (const scheme of ["light", "dark"])
+      for (const width of [375, 1280]) {
+        const shots = {};
+        for (const side of ["base", "head"]) {
+          const ctx = await browser.newContext({
+            viewport: { width, height: 900 },
+            deviceScaleFactor: 1,
+            colorScheme: scheme,
+          });
+          const page = await ctx.newPage();
+          if (side === "base")
+            await page.route(APP_CSS, (r) =>
+              r.fulfill({
+                contentType: "text/css",
+                body: fs.readFileSync(path.join(dir, "base.css"), "utf8"),
+              }),
+            );
+          await page.goto(url, { waitUntil: "networkidle" });
+          await page.evaluate(() => document.fonts.ready);
+          const info = await page.evaluate(() => ({
+            htmlClass: document.documentElement.className.includes("dark") ? "dark" : "light",
+            colorScheme: getComputedStyle(document.documentElement).colorScheme,
+            lockups: [...document.querySelectorAll("svg.lax-lockup")].map(
+              (s) => getComputedStyle(s.querySelector("path")).fill,
+            ),
+            bodyColor: getComputedStyle(document.body).color,
+            scrollWidth: document.documentElement.scrollWidth,
+          }));
+          const file = path.join(out, `${name}-${side}-${scheme}-${width}.png`);
+          shots[side] = await page.screenshot({ path: file, fullPage: width === 375 });
+          report.push({ name, side, scheme, width, ...info });
+          await ctx.close();
+        }
+      }
+  console.log(JSON.stringify(report));
+  await browser.close();
+})();

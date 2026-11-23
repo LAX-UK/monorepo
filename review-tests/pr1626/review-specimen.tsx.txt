@@ -1,0 +1,75 @@
+// Temporary review script (not committed): renders a specimen of Account's real components to HTML.
+import { writeFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LaxLockup } from "../../packages/marketing-ui/src/lax-lockup";
+import { Alert, AlertDescription } from "../../packages/ui/src/components/ui/alert";
+import { Button } from "../../packages/ui/src/components/ui/button";
+import { Input } from "../../packages/ui/src/components/ui/input";
+import { CARD, CARD_PADDING, CARD_TITLE, SECTION_TITLE } from "./src/components/account-ui";
+import { SellingStatus } from "./src/components/selling/selling-parts";
+
+const html = renderToStaticMarkup(
+  <div className="min-h-screen bg-page-bg font-body text-on-surface p-4 sm:p-8">
+    <header className="flex items-center gap-4 pb-6">
+      <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto sm:h-10" />
+      <span className="text-xs text-on-surface-variant">header lockup (text-logo-ink)</span>
+    </header>
+    <h1 className={SECTION_TITLE}>Account specimen</h1>
+    <p className="mt-2 text-on-surface">Body text in --color-on-surface on the page.</p>
+    <p className="text-sm text-on-surface-variant">Muted text in --color-on-surface-variant.</p>
+    <p className="text-sm">
+      A{" "}
+      <a className="underline text-link" href="#x">
+        link in --color-link
+      </a>{" "}
+      in a sentence.
+    </p>
+    <p className="text-sm text-error">Error text: enter a valid IBAN.</p>
+    <p className="text-sm text-success">Success text: payout account verified.</p>
+    <div className={`${CARD} ${CARD_PADDING} mt-4 space-y-3`}>
+      <h2 className={CARD_TITLE}>Card title</h2>
+      <p className="text-sm text-on-surface-variant">Muted text on a card surface.</p>
+      <Input placeholder="Email address" aria-label="Email" />
+      <div className="flex flex-wrap gap-2">
+        <SellingStatus label="Paid" tone="success" />
+        <SellingStatus label="Pending" tone="info" />
+        <SellingStatus label="Action needed" tone="warning" />
+        <SellingStatus label="Draft" tone="neutral" />
+        <SellingStatus label="Failed" tone="danger" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button>Primary</Button>
+        <Button variant="destructive">Delete</Button>
+        <Button variant="secondary">Secondary</Button>
+        <Button variant="outline">Outline</Button>
+      </div>
+    </div>
+    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="rounded-2xl bg-surface-container-high p-4 text-sm text-on-surface-variant">
+        Muted on surface-container-high
+      </div>
+      <div className="rounded-2xl bg-surface-container-high p-4 text-sm text-success">
+        Success on surface-container-high
+      </div>
+      <div className="rounded-2xl bg-error-container p-4 text-sm text-error">
+        Error on error-container
+      </div>
+      <div className="rounded-2xl bg-success-container p-4 text-sm text-on-success-container">
+        On-success-container
+      </div>
+    </div>
+    <div className="mt-4 space-y-2">
+      <Alert variant="destructive">
+        <AlertDescription>Destructive alert.</AlertDescription>
+      </Alert>
+      <Alert variant="success">
+        <AlertDescription>Success alert.</AlertDescription>
+      </Alert>
+    </div>
+    <footer className="mt-6 flex items-center gap-4 bg-footer-bg p-4">
+      <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto" />
+      <span className="text-xs text-on-surface-variant">footer lockup</span>
+    </footer>
+  </div>,
+);
+writeFileSync(process.argv[2] as string, html);
