@@ -418,3 +418,33 @@ limit only on `/webhooks/zoho/qc` (`app.ts:209`); `30 2 * * *` Europe/London
 Out of date: `Print_Products.Print_Sold` (F3). The "five" "Edit in Zoho" buttons: four buttons or menu
 items in `apps/shop-admin` plus two lock-message labels in `lock-messages.ts:49-50`. PR 4 should rename
 all of them.
+
+## Changes after final recheck
+
+Pushed to `docs/zoho-catalogue-master` as `deaee2ce` (after merging `origin/main`). Docs only; no owner
+decision changed.
+
+- **F1.** The 10 / 10 / 4 example in 1.3 now lists the largest-shortfall sequence
+  `C A L C A C A C A L C A C A L C A C A C A L C A` (four `L`, ten `C`, ten `A`), recomputed with
+  the exact-integer rule and ties collector → artist → LAX. The stated running totals (1/0/0, 1/1/0,
+  1/1/1, 2/2/1, 4/4/2, 10/10/4) and the two-thirds bound are unchanged, so test plan item 1 can pass.
+- **F2.** 4.3 step 3 now puts the outbound `group` trigger into `dry_run` (shadow) at the freeze; it
+  stays there through apply, verify, canary and the shadow period (step 11 and 4.4 updated). The order
+  mirror stays live. Steps 7 to 10 say what happens to edits on runs off the allow-list: they stay
+  `Waiting for LAX`, are reported as `dry_run` outcomes, are neither applied nor overwritten, and are
+  applied at step 10 (the contradictory "stay under the freeze" sentence is gone). The step 5–9
+  rollback is now an explicit one-off full re-mirror (replay of the `group` trigger, shipped with the
+  revert script, `--dry-run` first) with a check against the pre-apply values, not "the next mirror
+  run". Section 6 adds a sandbox check of whether validation rules fire on API writes, and what the
+  revert does if they do. Integration and sandbox tests cover the shadow, off-list edits and the
+  re-mirror.
+- **F3.** `Print_Products.Print_Sold` is described as on `main` since #1588: a checkbox ticked while
+  any print of the run is sold; totals come from `Edition_Ledgers.Print_Sold`. Companion runs get
+  their own checkbox from their own count (PR 3); today only the main run is ticked. The section 6
+  checklist now says checkbox on `Print_Products`, number on `Edition_Ledgers`.
+- **F4.** `LAX_Run_Ref` is written once on first import and never re-derived, and `Print_Size` /
+  `Print_Paper` are locked once it is filled (function-based validation rule in section 6, hold as
+  backstop in 3.1; another size or paper is a new companion run). Rows 1.3 updated; unit tests cover
+  the lock and that the reference and `run:{LAX_Run_Ref}` ledger key never move.
+- **Nits taken:** "owners' rule 6" in 9.9 and 10.2; `OpenSplit` cited as `edition-run.ts:28`. The
+  integration-profile and `print_frame` nits are left for the PR author.
