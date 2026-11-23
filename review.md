@@ -50,3 +50,17 @@ The apps need the auth and API services, so I built a small harness.
 - `apps/web`: `tsc --noEmit` PASS, `vitest run --maxWorkers=2 src/components/layout src/components/marketing/consent` PASS (62 files, 361 tests), `next build` PASS (with `--max-old-space-size=6144`).
 - Guardrails, all PASS: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-hop-links`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:test-mocks`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `ci:shop-architecture`, `lint:lib-admin-boundaries`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:z-schema-transform`, `lint:seller-commission`, `lint:admin-capability-drift`, `ci:lax-ecosystem`, `ci:identity-boundary`, and `biome check .`.
 - PR CI on `37fe6825`: 40 of 41 check runs pass, including `static-checks`, `build`, `test`, every `web vitest` shard, `browser-gates`, `art-browser-gates` and `ci-result`. `account-browser-gates` was **cancelled** after 30 minutes, which is why GitHub shows the PR as "unstable". This PR touches no LAX Account file, and the same job passed on #1629 at the same time. Re-run it before merging.
+
+## CI note
+
+`account-browser-gates` in run 45153952203 (job 137622502185, head `37fe6825`) did not fail on a test. It was **cancelled** by the job's 30-minute `timeout-minutes` while still in the "Install pinned Chromium" step (`playwright install chromium --with-deps`), from 10:14:31 to 10:44:02 UTC. No migration, build or Playwright test ran.
+
+Evidence from the job log:
+
+- The Playwright browser cache missed (`Cache not found for input keys: playwright-chromium-…`), so the step ran `apt-get update` for the system dependencies.
+- `azure.archive.ubuntu.com` returned `Ign:` for every `noble*` index. The fallback `archive.ubuntu.com` returned the `noble-security` InRelease, and then the log has nothing more until `##[error]The operation was canceled.` about 29 minutes later. apt hung on the Ubuntu mirrors.
+- #1630 and #1636 both hit the same hang in the same window (10:14 to 11:14 UTC), and they touch unrelated code. Later runs of the same workflow pass, with the same lockfile and the same step: for example 45208741332, 45213132616, 45214073634 and the merge-group runs for #1639, #1645 and #1633.
+
+Cause: a short Ubuntu apt mirror outage on the GitHub runner. The PR did not cause it, `main` did not cause it, and it is not a flaky test, so no test fix applies. I merged `origin/main` into the branch (no rebase) to start CI again; the new head is `409f8835`. The merge from `main` was clean. After it, marketing-ui typecheck and its 731 tests pass locally.
+
+Possible follow-up, not done here: the `--with-deps` apt step has no timeout of its own, so a hung mirror uses up the whole 30-minute job. A `timeout-minutes` on that step, or apt `Acquire::Retries` and `Acquire::http(s)::Timeout` settings, would make it fail fast. The same step is in 11 workflows, so that belongs in its own PR.
