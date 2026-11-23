@@ -298,3 +298,11 @@ describe("the brand primitives' status inks are the LAX status palette", () => {
     expect(brand.get(`--status-${tone}-ink-on-dark`)).toBe(pair?.[2]);
   });
 });
+
+describe("fixed scheme scope", () => {
+  it("declares every token again on [data-lax-scheme], with its own colour scheme", () => {
+    expect(css).toMatch(/\[data-lax-scheme\],\s*:root\s*\{/);
+    expect(css).toMatch(/\[data-lax-scheme="dark"\]\s*\{\s*color-scheme:\s*dark;\s*\}/);
+    expect(css).toMatch(/\[data-lax-scheme="light"\]\s*\{\s*color-scheme:\s*light;\s*\}/);
+  });
+});
