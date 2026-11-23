@@ -1,4 +1,4 @@
-Verdict: FIX FIRST
+Verdict: SHIP
 
 # Review: PR #1620, refunds and editors ask to confirm it's you with the kit step-up (STF-3, STF-4)
 
@@ -288,3 +288,118 @@ I did not edit the PR. Here is an accurate body to paste:
 - STF-4 † still needs the plan's "Verify on test" check against real Identity: that `prompt=login` plus `max_age=0` really shows the hosted "Confirm it's you", and that the new `auth_time` passes shop-api.
 - Finding 6: there is still no audit row, only a log line.
 - Finding 7 (future-skew leeway on the server step-up checks) is unchanged. The new callback check allows 30 s for Identity running behind, but the shop-api and BFF checks still refuse any future `auth_time`.
+
+## Final recheck
+Verdict: SHIP
+
+- Head rechecked: `6b9e7ba0` on `fix/lax-admin-refund-step-up`. It is the latest head and has the fix commit on top of `a64577c7`. Nothing on the PR branch was changed, and nothing was posted.
+- I checked every claim in "Fixes after review" against the code and ran my own tests. The finding 1 blocker is fixed, server enforcement is unchanged and fails closed, and CI is green. What remains open is not blocking (see the end of this section).
+
+### 1. "Sign in again" now asks for a fresh issuer sign-in and returns without a loop: verified
+
+- Code path:
+  - `startStepUpReauth` writes the loop-guard stamp, then goes to `/api/auth/login?reauth=1&returnTo=<path+query>` (`components/step-up-reauth.client.ts`).
+  - The login route sets `reauth` only for the exact value `1` and passes `startStaffLogin({ reauth: true })`. That puts `prompt=login` and `max_age=0` on the authorize URL through `buildAuthorizeUrl`, and `reauthRequestedAt` in the httpOnly pending cookie.
+  - In the callback, `completeStaffLogin` verifies the ID token first: signature, issuer, audience and nonce. Then `isFreshReauthentication` needs a finite numeric `auth_time` that is at least `reauthRequestedAt − 30 s`. That check runs before the shop-api token exchange and before any session is saved.
+  - A fresh sign-in saves a new session, deletes the old one, and redirects to `safeReturnTo(returnTo)`.
+  - A stale or missing `auth_time`, or a garbage `reauthRequestedAt`, throws `reauth_not_fresh`. The old session is kept, and the redirect goes to `/login?error=reauth_not_fresh&returnTo=<safeReturnTo>`.
+  - That page does not auto-redirect, because an error is present. It offers only "Sign out and sign in again": the origin-checked `switch-account` POST, which deletes the session and signs in with `prompt=login`. It has no plain "Sign in again" link back into a silent sign-in.
+- Issuer side: Better Auth's OIDC provider honours `prompt=login` and `max_age` (`apps/auth/src/services/oidc-login-prompt.ts`). `auth_time` is `session.createdAt` (`oidc-session-claims.ts:37`), and a new sign-in writes `createdAt: now` (`drizzle-session-takeover.store.ts:117`). So a real fresh sign-in gives a new `auth_time`.
+- **My test, with a fake issuer on a real HTTP server**: `review-tests/zz-review1620-fake-issuer.round-trip.test.ts`, 15/15 pass. I ran it inside `apps/shop-admin` and then deleted it there.
+  - The fake issuer is a local `node:http` server. It has an authorize endpoint that validates `client_id`, `redirect_uri`, `response_type` and S256, a token endpoint with Basic client auth, PKCE verification and single-use codes, RS256-signed ID tokens, and JWKS.
+  - Everything in LAX Admin is real:
+    - `startStepUpReauth`
+    - the login and callback route handlers
+    - `startStaffLogin` and `completeStaffLogin`
+    - `createFetchTokenEndpoint`
+    - `verifyIdentityToken`, with a real JWKS fetch and signature check
+    - the memory session store
+    - the BFF `forwardAdminRequest` step-up check
+  - Only `next/headers` cookies and the container lookup are stubbed. A small "browser" follows the 30x hops and throws if there are more than 12.
+  - The fake issuer starts a new session only when it sees `prompt=login` or `max_age=0`. An `ignorePrompt` switch makes it model a silent issuer.
+  - Fresh path: the hops are exactly `/api/auth/login` → issuer `/authorize` → `/api/auth/callback` → `/orders/o-1042?tab=refunds`. The issuer received one authorize request, with `prompt=login` and `max_age=0`. The new session holds the issuer's new `auth_time`, the old session is deleted, and the pending cookie is cleared. The refund through the BFF was refused before and is forwarded after. There is no loop.
+  - Silent issuer: 3 hops end on `/login?error=reauth_not_fresh&returnTo=/orders/o-1042`. The old session is kept, and the refund is still refused. `recentStepUpReauth()` is true, so the kit shows "We could not confirm your sign-in" instead of the same prompt. The `/login` view has `showRetrySignIn=false` and offers "Sign out and sign in again".
+  - An ordinary login (`reauth` absent, `0`, `true` or `yes`) sends no `prompt` and no `max_age`.
+  - **No open redirect.** These `returnTo` values all land on `/overview` on the admin origin, on both the fresh and the stale path. The stale path also puts a sanitised `returnTo` on `/login`:
+    - `https://evil.example/steal`
+    - `//evil.example/steal`
+    - `/\evil.example/steal`
+    - `\\evil.example`
+    - `javascript:alert(1)`
+    - ` //evil.example`
+    - `/<TAB>/evil.example`
+    - `http:evil.example`
+    - an empty value
+  - `/%0d%0aLocation:…` stays a literal same-origin path, and no header is injected.
+  - A tampered pending cookie can't redirect off-site either. With an off-site `returnTo` and a garbage `reauthRequestedAt`, the callback refuses as `reauth_not_fresh` and sends the person to `/overview`. With `reauthRequestedAt` removed, it becomes an ordinary sign-in that saves the old `auth_time`, so the BFF still refuses the refund.
+- Committed tests from the PR that I re-ran: `login/route.test.ts`, `callback/route.test.ts`, `step-up-reauth.round-trip.test.ts`, `step-up-reauth.client.test.ts`, `refund-dialog.component.test.tsx` and `action-failure-notice.client.test.tsx`. All pass.
+
+### 2. Server-side step-up is unchanged and fails closed: verified
+
+- In `git diff 58fb1d22..6b9e7ba0`, the only server-side change in `apps/shop-api` and `packages/` is the new log line in `requireRecentAuthentication`. Its condition, its error and the 900 s window are untouched. `forward-admin-request.ts`, `admin-proxy-policy.ts` and `SHOP_ADMIN_STEP_UP_PATHS` are untouched too.
+- `isRecentStaffAuthentication` and the BFF's `assertRecentAuthentication` both refuse a null, non-finite, zero, future or older-than-window `auth_time`.
+- **My test**: `review-tests/zz-review1620-step-up-refusal.test.ts`, 12/12 pass. It runs Fastify `inject` against the real `createShopApiApp` and covers `POST /admin/v1/refunds` and `/admin/v1/refunds/retry`.
+  - `auth_time` was missing, now − 901 s, now + 30 s, `"abc"`, `0` or `null`.
+  - Every case returns 403 `shop.step_up_required`, and neither `requestRefund` nor `retryRefund` runs.
+  - The client's `x-auth-time` header and `auth_time` in the body are ignored.
+- I also re-ran `admin-auth.routes.test.ts`, `src/plugins` and `step-up-paths.guard.test.ts`. All pass. One `admin-auth` case timed out once with 2 workers under shared CPU load. It passed with 1 worker, and the test is not touched by the PR.
+
+### 3. Refusal logging: verified, and no secrets leak
+
+- The fix adds a log line, not an audit row: `warn {subject, route} "shop_admin_step_up_refused"`, written just before the throw.
+- My test captures every `request.log` call. On each refusal there is exactly one such line, with `args[0]` equal to `{subject:"finance-subject", route:"/admin/v1/refunds[/retry]"}`.
+- The warn and error lines (this one plus the error handler's `shop_api_client_error {code,statusCode,msg}`) contain no bearer token, no `auth_time` key and no `auth_time` value. The 403 body has no token either.
+- Fastify's own "request completed" info line is passed the raw reply object, and pino's serializers reduce it before writing. That is pre-existing behaviour, not this PR's.
+- There is still no audit row, as the fix notes say. That is acceptable: FBK-7 doesn't ask for one.
+
+### 4. Screenshots: my own harness
+
+- Method:
+  - A temporary Vite page under `apps/shop-admin`, deleted afterwards.
+  - It rendered the real `RefundDialog`, `RetryRefundButton` and `ActionFailureNotice` inside `LaxStaffAccessProvider`, with the app's `globals.css` compiled by Tailwind.
+  - The server actions were stubbed to `step_up_required`, and `next/navigation` was stubbed.
+  - `/api/auth/login` was intercepted so the click was recorded, not followed.
+  - Captured with Playwright Chromium at deviceScaleFactor 1, light and dark, at 1280 and 375 px.
+- Files are in `screenshots/final-recheck/`, 7 states × 4 variants, with `log.txt`:
+  - `01-refund-step-up-*`: the kit "Confirm it's you" dialog ("To refund £420.00, sign in again…").
+  - `02-refund-could-not-confirm-*`: after a recent reauth, the dialog shows a danger notice "We could not confirm your sign-in. Sign out, sign back in, then try the action again."
+  - `03-refund-restored-*`: back from sign-in, the dialog reopens with £420.00, "Damaged in transit" and the note, plus the info notice "Your refund is as you left it. Nothing has been sent."
+  - `04-retry-confirm-*`: the level-1 confirm "Retry refund of £40.00?".
+  - `05-retry-step-up-*`: the step-up after confirming a retry.
+  - `06-editor-step-up-notice-*`: the editor's kit `StepUpNotice` (amber, with "Sign in again") above the danger notice.
+  - `07-editor-could-not-confirm-*`: the editor after a recent reauth, a danger notice with no button.
+- Measured in the harness:
+  - "Sign in again" went to `/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3F…` and kept the query.
+  - It stored the stamp and the draft `{target:"",amountPence:42000,reason,note}`.
+  - There were 0 page errors, and horizontal overflow was 0 px in all 28 captures.
+  - At 375 px the dialogs sit 16 px from each edge and their footers stack. Both themes read correctly.
+
+### 5. CI on `6b9e7ba0`: green
+
+- 41 check runs: 40 succeeded and 1 was skipped (`art-browser-gates`, a path filter). Those include `ci-result`, `test`, `build`, `static-checks`, `browser-gates`, `account-browser-gates`, `shop-api vitest` 1–4, `web vitest` 1–8, `api vitest` 1–2, `shop-v1-phase-smoke` (admin-routes, integration, contracts, shop-build), `identity boundary conformance`, `identity-portability` and `auth-role-contract`.
+
+### Gates I ran on `6b9e7ba0`
+
+| Gate | Result |
+|---|---|
+| `pnpm install --frozen-lockfile`; `turbo build --filter=@auction/shop-admin^... --filter=@auction/shop-api^...` | Pass |
+| `apps/shop-admin` `vitest run --maxWorkers=2`, full suite, with my fake-issuer test | 188 files, 2,027 tests pass (2,012 from the PR plus my 15) |
+| `apps/shop-admin` `tsc --noEmit`, with my test present | Pass |
+| `apps/shop-api`: my refusal test, `admin-auth.routes`, `src/plugins`, `step-up-paths.guard` | Pass (see section 2 on the one load timeout) |
+| `apps/shop-api` `tsc --noEmit` | Pass |
+| `biome check` on the PR's 31 changed TS/TSX files | No errors |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:datetime`, `lint:brand-name`, `lint:test-mocks` | All pass |
+
+- I did not run `next build` again. CI `build` is green on this head, and the fix commit changes no build config.
+
+### Not blocking
+
+- In the "could not confirm" state, the kit dialog (capture 02) still shows a primary "Sign in again" button under a notice that says "Sign out, sign back in". That button now forces `prompt=login`, so it is a real fresh sign-in and not a loop. But the words don't match. Wording it "Sign out and sign in again", or pointing it at `switch-account`, would be clearer. This is a kit behaviour (`useStaffStepUp` failed state), so it can be done later.
+- The loop-guard stamp lasts 10 minutes in the tab and is cleared only when a step-up action succeeds. Suppose a staff member signs in again for a refund, doesn't retry it, and within 10 minutes an editor save hits `step_up_required` from a session that can't be renewed. The editor then shows "could not confirm", with no button, instead of the `StepUpNotice`. This is rare, and it fails safe.
+- A crafted `returnTo=/api/auth/login?reauth=1…` link would prompt for sign-in again after each sign-in. That is a self-inflicted nuisance on the same origin, not a security issue. Normal use never produces it, because the href is built from `window.location`.
+- Still open from "Fixes after review", and accepted:
+  - STF-4 † needs the plan's "Verify on test" check against real Identity.
+  - The popup confirm is not built.
+  - Editors' forms are not kept across the sign-in.
+  - There is no audit row, only a log line.
+  - The future-skew leeway on the server checks is unchanged.

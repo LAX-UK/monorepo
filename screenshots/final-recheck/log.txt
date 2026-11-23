@@ -1,0 +1,76 @@
+01-refund-step-up-light-1280.png overflowX=0
+  dialogs: ["Confirm it’s youTo refund £420.00, sign in again. You will come back to this page to finish.Actions like this need a sign-in from the last 15 minutes.CancelSign in againClose"]
+  sign-in-again -> http://127.0.0.1:5621/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3Fview%3Drefund%26theme%3Dlight%26tab%3Drefunds
+  storage after click: {"lax-admin:step-up-draft:refund:o-1042":"{\"at\":1795430469870,\"draft\":{\"target\":\"\",\"amountPence\":42000,\"reason\":\"customer_request\",\"note\":\"\"}}","lax-admin:step-up-reauth-at":"1795430469870"}
+  pageerrors: 0
+02-refund-could-not-confirm-light-1280.png overflowX=0
+  text: Confirm it’s you To refund £420.00, sign in again. You will come back to this page to finish. We could not confirm your sign-in Sign out, sign back in, then try the action again. Actions like this need a sign-in from the last 15 minutes. Cancel Sign in again
+  pageerrors: 0
+03-refund-restored-light-1280.png overflowX=0
+  text: Refund order LAX-1042 The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed. Your refund is as you left it Nothing has been sent. Check it, then refund again. Refund The whole order, or one item on it. Whole order Amount Up to
+  pageerrors: 0
+04-retry-confirm-light-1280.png overflowX=0
+05-retry-step-up-light-1280.png overflowX=0
+  pageerrors: 0
+06-editor-step-up-notice-light-1280.png overflowX=0
+  pageerrors: 0
+07-editor-could-not-confirm-light-1280.png overflowX=0
+  text: Order LAX-1042 We could not confirm your sign-in Sign out, sign back in, then try the action again. Could not save the home cover. Try again.
+  pageerrors: 0
+01-refund-step-up-light-375.png overflowX=0
+  dialogs: ["Confirm it’s youTo refund £420.00, sign in again. You will come back to this page to finish.Actions like this need a sign-in from the last 15 minutes.CancelSign in againClose"]
+  sign-in-again -> http://127.0.0.1:5621/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3Fview%3Drefund%26theme%3Dlight%26tab%3Drefunds
+  storage after click: {"lax-admin:step-up-draft:refund:o-1042":"{\"at\":1795430495566,\"draft\":{\"target\":\"\",\"amountPence\":42000,\"reason\":\"customer_request\",\"note\":\"\"}}","lax-admin:step-up-reauth-at":"1795430495566"}
+  pageerrors: 0
+02-refund-could-not-confirm-light-375.png overflowX=0
+  text: Confirm it’s you To refund £420.00, sign in again. You will come back to this page to finish. We could not confirm your sign-in Sign out, sign back in, then try the action again. Actions like this need a sign-in from the last 15 minutes. Cancel Sign in again
+  pageerrors: 0
+03-refund-restored-light-375.png overflowX=0
+  text: Refund order LAX-1042 The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed. Your refund is as you left it Nothing has been sent. Check it, then refund again. Refund The whole order, or one item on it. Whole order Amount Up to
+  pageerrors: 0
+04-retry-confirm-light-375.png overflowX=0
+05-retry-step-up-light-375.png overflowX=0
+  pageerrors: 0
+06-editor-step-up-notice-light-375.png overflowX=0
+  pageerrors: 0
+07-editor-could-not-confirm-light-375.png overflowX=0
+  text: Order LAX-1042 We could not confirm your sign-in Sign out, sign back in, then try the action again. Could not save the home cover. Try again.
+  pageerrors: 0
+01-refund-step-up-dark-1280.png overflowX=0
+  dialogs: ["Confirm it’s youTo refund £420.00, sign in again. You will come back to this page to finish.Actions like this need a sign-in from the last 15 minutes.CancelSign in againClose"]
+  sign-in-again -> http://127.0.0.1:5621/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3Fview%3Drefund%26theme%3Ddark%26tab%3Drefunds
+  storage after click: {"lax-admin:step-up-draft:refund:o-1042":"{\"at\":1795430517287,\"draft\":{\"target\":\"\",\"amountPence\":42000,\"reason\":\"customer_request\",\"note\":\"\"}}","lax-admin:step-up-reauth-at":"1795430517287"}
+  pageerrors: 0
+02-refund-could-not-confirm-dark-1280.png overflowX=0
+  text: Confirm it’s you To refund £420.00, sign in again. You will come back to this page to finish. We could not confirm your sign-in Sign out, sign back in, then try the action again. Actions like this need a sign-in from the last 15 minutes. Cancel Sign in again
+  pageerrors: 0
+03-refund-restored-dark-1280.png overflowX=0
+  text: Refund order LAX-1042 The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed. Your refund is as you left it Nothing has been sent. Check it, then refund again. Refund The whole order, or one item on it. Whole order Amount Up to
+  pageerrors: 0
+04-retry-confirm-dark-1280.png overflowX=0
+05-retry-step-up-dark-1280.png overflowX=0
+  pageerrors: 0
+06-editor-step-up-notice-dark-1280.png overflowX=0
+  pageerrors: 0
+07-editor-could-not-confirm-dark-1280.png overflowX=0
+  text: Order LAX-1042 We could not confirm your sign-in Sign out, sign back in, then try the action again. Could not save the home cover. Try again.
+  pageerrors: 0
+01-refund-step-up-dark-375.png overflowX=0
+  dialogs: ["Confirm it’s youTo refund £420.00, sign in again. You will come back to this page to finish.Actions like this need a sign-in from the last 15 minutes.CancelSign in againClose"]
+  sign-in-again -> http://127.0.0.1:5621/api/auth/login?reauth=1&returnTo=%2Forders%2Fo-1042%3Fview%3Drefund%26theme%3Ddark%26tab%3Drefunds
+  storage after click: {"lax-admin:step-up-draft:refund:o-1042":"{\"at\":1795430535584,\"draft\":{\"target\":\"\",\"amountPence\":42000,\"reason\":\"customer_request\",\"note\":\"\"}}","lax-admin:step-up-reauth-at":"1795430535584"}
+  pageerrors: 0
+02-refund-could-not-confirm-dark-375.png overflowX=0
+  text: Confirm it’s you To refund £420.00, sign in again. You will come back to this page to finish. We could not confirm your sign-in Sign out, sign back in, then try the action again. Actions like this need a sign-in from the last 15 minutes. Cancel Sign in again
+  pageerrors: 0
+03-refund-restored-dark-375.png overflowX=0
+  text: Refund order LAX-1042 The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed. Your refund is as you left it Nothing has been sent. Check it, then refund again. Refund The whole order, or one item on it. Whole order Amount Up to
+  pageerrors: 0
+04-retry-confirm-dark-375.png overflowX=0
+05-retry-step-up-dark-375.png overflowX=0
+  pageerrors: 0
+06-editor-step-up-notice-dark-375.png overflowX=0
+  pageerrors: 0
+07-editor-could-not-confirm-dark-375.png overflowX=0
+  text: Order LAX-1042 We could not confirm your sign-in Sign out, sign back in, then try the action again. Could not save the home cover. Try again.
+  pageerrors: 0
