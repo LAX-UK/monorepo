@@ -1,7 +1,6 @@
 "use client";
 
 import { checkResolver, summaryOf } from "@/components/sales/sales-form";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { conflictField, validateStockAdjustment, validateVariant } from "@/lib/merchandise-form";
 import {
@@ -14,6 +13,7 @@ import {
   Field,
   FormErrorSummary,
   MoneyInput,
+  StaffFormDialog,
   TextInput,
   formatPenceAsPounds,
 } from "@auction/staff-ui";

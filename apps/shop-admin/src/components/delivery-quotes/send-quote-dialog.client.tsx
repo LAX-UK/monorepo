@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import {
   QUOTE_CARRIER_MAX_LENGTH,
@@ -15,7 +14,14 @@ import {
 import type { sendDeliveryQuote } from "@/server/application/delivery-quote-actions.server";
 import type { AdminDeliveryQuote } from "@auction/shop-contracts";
 import type { DeliveryQuoteInputField } from "@auction/shop-domain";
-import { Field, FormErrorSummary, MoneyInput, Notice, TextInput } from "@auction/staff-ui";
+import {
+  Field,
+  FormErrorSummary,
+  MoneyInput,
+  Notice,
+  StaffFormDialog,
+  TextInput,
+} from "@auction/staff-ui";
 import { useId, useState } from "react";
 
 /**

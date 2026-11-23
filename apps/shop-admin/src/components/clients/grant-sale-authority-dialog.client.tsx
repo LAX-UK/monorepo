@@ -1,7 +1,6 @@
 "use client";
 
 import { ArtworkPicker, PartyPicker } from "@/components/pickers/record-pickers.client";
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { searchArtworkOptions } from "@/server/application/admin-lookup-actions.server";
 import { grantArtworkSaleAuthority } from "@/server/application/admin-people-actions.server";
@@ -13,7 +12,7 @@ import {
   grantButtonLabel,
 } from "@/server/domain/sale-authority.vm";
 import { SALE_AUTHORITY_NOTE_MAX_LENGTH } from "@auction/shop-contracts";
-import { EnumSelect, Field, Notice, TextArea } from "@auction/staff-ui";
+import { EnumSelect, Field, Notice, StaffFormDialog, TextArea } from "@auction/staff-ui";
 import { useCallback, useState } from "react";
 
 /**
