@@ -54,7 +54,7 @@ Verdict: SHIP
    - **States:** for each of idle, copied (clipboard resolves) and failed (clipboard rejects), it clicked the real copy button, waited for `data-copy-status` and the live-region text, then saved the DOM.
    - **Styling:** a small Node server wrapped that DOM in the staff shell root (`data-staff-ui`, `data-staff-product="bid"`, `data-lax-density="staff"`). It served it with the CSS that `next build` compiled from `apps/web` (`globals.css` chunk plus the next/font Montserrat and Outfit faces), with `.dark` on `<html>` for dark.
    - **Capture:** Playwright Chromium took the shots, Tab-walked to the button for the focus ring, and measured the values above.
-   - **Output:** 36 PNGs in `(scratch, not committed)`, with measurements in `pr1618/report.json`.
+   - **Output:** 36 PNGs, with measurements in `report.json`, kept in scratch and not committed.
    - **Harness caveats:**
      - The "short lot" case ran with a role that came out view-only, so the 1280 lot shots show "View only" and no Edit or Publish. The sale shots show the full-access header with actions. The reference markup is identical either way.
      - Tooltips do not run in static DOM. That only affects the kit's truncation tooltip, which never triggers for a 36-character UUID at these widths.
