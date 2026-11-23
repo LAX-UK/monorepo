@@ -138,3 +138,46 @@ All shots are in `review-shots/`, taken with Chromium + Playwright at deviceScal
 - **Fonts in the Shop notice shots.** The app loads Montserrat and Outfit through `next/font`, which did not load in the static render, so the text uses a fallback face. The same fallback is used before and after.
 - **Playwright e2e suites were not run locally.** CI's browser gates passed.
 - **Full `apps/web` vitest was not run locally.** I ran only the affected folders; CI's 8 web vitest shards passed.
+
+## Fixes after review
+
+On `fix/create-account-close-labels`, now at `892ccf89`, one normal commit on top of `f13ade73`. It still merges cleanly onto current `origin/main` (`cb97882d`).
+
+### Blocking
+
+- **B1. lax.art "Create an account": fixed.** `apps/art/src/components/artist-application/application-status-views.tsx:252` now reads `<ArtStatusStateLink href={registerHref}>Create account</ArtStatusStateLink>`. The prose "Creating an account takes a minute." stays, as the review says. A new test in `apps/art/src/app/for-artists/apply/page.test.tsx` renders the signed-out apply page. It asserts an `<a>` named exactly "Create account" and no "Create an account<".
+- **B2. lax.art upload "Dismiss the message about …": fixed.** `application-work-step.client.tsx:295` is now `` aria-label={`Close the message about ${upload.name}`} ``. This keeps the file name, so several failed uploads stay distinct, and matches Bid's "Close the welcome to {org}". The new `application-work-step.test.tsx` mocks `useApplicationUploads` with a failed upload. It asserts `aria-label="Close the message about sunset.jpg"` and that "Dismiss" does not appear.
+
+### Non-blocking taken
+
+- **N2. Fixed.** `packages/auth/src/hosted-auth-html.test.ts` now pins the sign-up button itself: `/<button [^>]*data-loading-label="Creating account…"[^>]*>Create account<\/button>/`. It no longer passes on any "Create account" text on the page.
+- N1, N3 and N5 to N8 are left as the review recommends. They are headings, pre-existing issues or other tickets: N8, the "Register" calendar card that links to `/register`, should be its own ticket. **N4** (lower-case "LAX account" in the `access-invite` email body) is CSW-112 naming, not CSW-111. The email's button already says "Create account and accept", so the email matches the products on the action's name.
+
+### Consistency sweep, re-run on `892ccf89`
+
+Both rows marked **Miss** in the sweep are now **Fixed by PR**. I re-ran the sweep over `apps/*/src` and `packages/*/src`, excluding tests, e2e, staff and admin:
+- `git grep -nE ">\s*(Sign up|Create an account|Create LAX Account|Register your account)\s*<"`, and the same strings as quoted literals, returns **no hits**.
+- Customer-facing `aria-label`/`label` values starting with "Dismiss", and `>Dismiss<` text, also return **no hits**.
+
+Every remaining row in both tables is "Fixed by PR", "Already consistent", prose, a different action or a documented exclusion. That covers every product (Bid, LAX Shop, LAX Account, lax.art, Event, hosted sign-in) and every email template: the emails have no close controls, and their account-creation button is "Create account and accept".
+
+### Gates (on `892ccf89`)
+
+| Command | Result |
+|---|---|
+| `pnpm install --frozen-lockfile`; `pnpm turbo run build` for `@auction/auth` and `apps/art` and their dependencies | 19/19 tasks OK, including the lax.art production `next build` |
+| `apps/art`: `vitest run --maxWorkers=2` | 114 files, 871 tests pass (+1 file, +2 tests) |
+| `packages/auth`: `vitest run --maxWorkers=2` | 66 files, 678 tests pass |
+| `pnpm typecheck` in `apps/art` and `packages/auth` (server and browser) | exit 0 |
+| `biome check` on the 5 changed files | Clean |
+| `lint:client-copy`, `lint:brand-name`, `lint:client-boundary`, `lint:ui-guardrails`, `lint:test-mocks`, `lint:layers`, `lint:deps` | All pass |
+| GitHub CI on `892ccf89` | All green: `ci-result`, `build`, `test`, `static-checks`, web vitest 1 to 8, `browser-gates`, `art-browser-gates`, `account-browser-gates`, `ui-chromium` and `shop-v1-phase-smoke` (4 parts) |
+
+### Screenshots
+
+All are in `review-shots/fixes/`, taken in Chromium + Playwright at deviceScaleFactor 2: 375×812 and 1440×900, light and dark (`.dark` class plus `colorScheme`). I rendered the real components with `react-dom/server` and styled them with the compiled lax.art stylesheets from this branch's production build (`apps/art/.next/static/css/*`). The "before" shots are the same render with only the old string put back, so each pair differs only in the words.
+
+- `art-apply-{before,after}-{light,dark}-{375,desktop}.png`: the signed-out "Sign in to apply" state. "Create an account" becomes "Create account" in the same outlined button, 271×44 at 375px both before and after. There is no wrap and no layout shift.
+- `art-upload-{before,after}-…png`: two failed uploads, each with its X. The X is unchanged on screen, still 44×44. Only its accessible name changes, from "Dismiss the message about {file}" to "Close the message about {file}", as read from the DOM.
+
+Not verified: the running lax.art app with a real session or upload. Running it needs the identity and Shop services, and the app refuses to start without `LAX_BID_PUBLIC_URL`/`WEB_ORIGIN`. CI's `art-browser-gates` covers the app end to end.
