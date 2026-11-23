@@ -723,10 +723,15 @@ on-call. Routed to finance on-call with the other accounting alerts.
 ### The nightly status check (cron `accounting-books-status`, 02:15 London)
 
 **What happens.** The worker reads back from Books each issued Books invoice, credit note and
-payment that is due. That is one read per document. Each run reads within a share of the day's
-Books budget built for that run alone: at most 300 reads, and none once the day's count would leave
-fewer than 400 calls for sending. It stops as soon as its share or the day's budget is spent, and
-the rest is read the next night. A document a notice named is read first.
+payment that is due. That is one read per document. Each Books account (one organisation per legal
+entity) gets its own page of due documents and its own share of that account's day: at most 300
+reads, and none once the account's day would leave fewer than 400 calls for sending. The reads are
+taken from the accounts in turn (one each, then the next), so a backlog in one company's account
+never fills the page or spends the reads of the other: an account at its cap drops out and the rest
+carry on. It stops an account as soon as its share or that account's budget is spent, and the rest
+is read the next night. A document a notice named is read first. The run's finish log carries the
+reads per account and `accountsAtCap`, so a run stopped on one account's cap can be told from a
+quiet night.
 
 Reads a notice asks for during the day draw on a separate share: at most 50 a day, with the same 400
 calls kept free, so notices can never spend the night's share or the sender's calls. A notice for a
@@ -850,9 +855,11 @@ transfer per payout (usually one a day per account), and Stripe's own fees (a fe
 card payments a day is about 150 to 300 calls of the default `ZOHO_BOOKS_DAILY_CALL_BUDGET` of
 1,000. Two limits keep this from crowding out buyer-facing documents: the sender hands out
 expenses and transfers only after every other document waiting, and one run books at most 200
-transactions (a catch-up from an old opening day goes on over the next runs, and until it is
-through, the report shows the account `not_read_through`). Check these figures against real
-volumes before the test organisation step.
+transactions **per Books account** (each company's organisation has its own daily budget and rate
+window, so the cap is counted per account too: a catch-up in one company's Stripe account can
+never spend the other's share, and each account's own backlog goes on over its next runs). Until an
+account is through, the report shows it `not_read_through`. Check these figures against real volumes
+before the test organisation step.
 
 **Which company.** Only stored LAX rows decide, never a guess:
 

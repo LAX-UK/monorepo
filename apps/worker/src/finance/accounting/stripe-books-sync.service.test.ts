@@ -279,6 +279,115 @@ describe("StripeBooksSync paging and cursor", () => {
   });
 });
 
+describe("StripeBooksSync per-account cap is fair between companies", () => {
+  /** Several Stripe accounts in one ledger, each its own product and charge map. */
+  class MultiLedger implements IStripeBooksLedger {
+    readonly recorded = new Map<string, { row: StripeBalanceRow; outcome: StripeBalanceOutcome }>();
+    readonly cursors = new Map<string, Date>();
+    constructor(
+      private readonly rows: readonly StripeAccountState[],
+      private readonly charges: ReadonlyMap<string, readonly Product[]>,
+    ) {}
+    async accounts() {
+      return this.rows.map((row) => ({
+        ...row,
+        readThrough: this.cursors.get(row.stripeAccountId) ?? null,
+      }));
+    }
+    async productsForCharge(refs: StripeChargeRefs) {
+      return this.charges.get(refs.paymentIntentId ?? "") ?? [];
+    }
+    async record(row: StripeBalanceRow, outcome: StripeBalanceOutcome) {
+      if (this.recorded.has(row.id)) return "already_recorded" as const;
+      this.recorded.set(row.id, { row, outcome });
+      return "recorded" as const;
+    }
+    async advanceCursor(id: string, readThrough: Date) {
+      const at = this.cursors.get(id);
+      if (!at || readThrough > at) this.cursors.set(id, readThrough);
+    }
+  }
+
+  const account = (stripeAccountId: string, product: Product): StripeAccountState => ({
+    stripeAccountId,
+    product,
+    readThrough: null,
+    opening: { balancePence: 0, on: "2031-11-13" },
+  });
+
+  /** Bid's account busy, the Shop's (a different legal entity) with its own `shopCharges`. */
+  function twoCompanies(bidCharges: number, shopCharges: number) {
+    const charges = new Map<string, readonly Product[]>([
+      ["pi_bid", ["bid"]],
+      ["pi_shop", ["shop"]],
+    ]);
+    const ledger = new MultiLedger(
+      [account("acct_bid", "bid"), account("acct_shop", "shop")],
+      charges,
+    );
+    const bid = new FakeStripeBalance("acct_bid");
+    const shop = new FakeStripeBalance("acct_shop");
+    for (let n = 0; n < bidCharges; n += 1) {
+      bid.add({ ...chargeWith(`txn_bid${n}`, "pi_bid"), created: NOON + n * 3_600 });
+    }
+    for (let n = 0; n < shopCharges; n += 1) {
+      shop.add({ ...chargeWith(`txn_shop${n}`, "pi_shop"), created: NOON + n * 3_600 });
+    }
+    return { ledger, bid, shop };
+  }
+
+  const booked = (ledger: MultiLedger, prefix: string) =>
+    [...ledger.recorded.values()].filter(
+      (r) => r.row.id.startsWith(prefix) && r.outcome.outcome === "booked",
+    ).length;
+
+  function run(ledger: MultiLedger, readers: FakeStripeBalance[], maxBookedPerRun: number) {
+    return new StripeBooksSync({
+      ledger,
+      settings: { read: async () => ok(aimed) } as never,
+      readers,
+      now: () => NOW,
+      log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      windowMs: 3_600_000,
+      maxBookedPerRun,
+    }).run();
+  }
+
+  it("a glut in one company's account never spends the other's share", async () => {
+    // Bid has far more than the per-account cap; the Shop has a few. The Shop still books all of
+    // its own, because Bid's cap is counted on Bid's account alone.
+    const { ledger, bid, shop } = twoCompanies(20, 3);
+    const summary = await run(ledger, [bid, shop], 5);
+    expect(booked(ledger, "txn_bid")).toBe(5);
+    expect(booked(ledger, "txn_shop")).toBe(3);
+    expect(summary.booked).toBe(8);
+    // Only Bid is left with more to do; its cursor stops short, the Shop's reaches the settle edge.
+    expect(summary.accountsAtCap).toBe(1);
+    expect(ledger.cursors.get("acct_bid")?.getTime()).toBeLessThan(NOW.getTime() - 10 * 60_000);
+    expect(ledger.cursors.get("acct_shop")?.getTime()).toBe(NOW.getTime() - 10 * 60_000);
+  });
+
+  it("order does not matter: the busy account listed first still cannot block the other", async () => {
+    const { ledger, bid, shop } = twoCompanies(20, 3);
+    // Bid first, then Shop: the old shared cap would let Bid take it all before Shop was read.
+    const summary = await run(ledger, [bid, shop], 4);
+    expect(booked(ledger, "txn_bid")).toBe(4);
+    expect(booked(ledger, "txn_shop")).toBe(3);
+    expect(summary.booked).toBe(7);
+  });
+
+  it("the next run carries each account on from its own stored cursor", async () => {
+    const { ledger, bid, shop } = twoCompanies(6, 1);
+    await run(ledger, [bid, shop], 3);
+    expect(booked(ledger, "txn_bid")).toBe(3);
+    expect(booked(ledger, "txn_shop")).toBe(1);
+    // A roomier next run finishes Bid's remaining three and reaches the settle edge.
+    const next = await run(ledger, [bid, shop], 10);
+    expect(booked(ledger, "txn_bid")).toBe(6);
+    expect(next.accountsAtCap).toBe(0);
+  });
+});
+
 describe("London days", () => {
   it("dates a transaction by its London calendar day, in winter and in summer", () => {
     expect(londonDay(new Date("2031-11-13T23:30:00Z"))).toBe("2031-11-13");

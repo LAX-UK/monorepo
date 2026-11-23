@@ -1,4 +1,4 @@
-import type { AccountingDocument, DocumentKind } from "./document.js";
+import type { AccountingDocument, DocumentKind, LegalEntity } from "./document.js";
 import type { IssuedDocument } from "./ports.js";
 
 /**
@@ -249,13 +249,17 @@ export function decideBooksStatus(input: {
  * A share of the provider's daily call budget, so sending documents is never starved by the status
  * check: a reader within it stops after `maxCalls` of its own, and before the day's count leaves
  * fewer than `keepFree` calls for everything else.
+ *
+ * Both are **per Books account** (one organisation per legal entity), because the day's budget and
+ * the rate window are per organisation too: a reader counts each account's calls on its own, and
+ * one account's reads can neither spend another account's share nor its budget.
  */
 export interface StatusCheckAllowance {
   readonly maxCalls: number;
   readonly keepFree: number;
 }
 
-/** The nightly run's share, built afresh for each run. */
+/** The nightly run's share of each account's day, built afresh for each run. */
 export const DEFAULT_STATUS_CHECK_ALLOWANCE: StatusCheckAllowance = {
   maxCalls: 300,
   keepFree: 400,
@@ -281,4 +285,33 @@ export function booksPaymentTaskReference(
   invoiceReference: string,
 ): string {
   return `books:${organisationId}:${providerPaymentId}:${invoiceReference}`;
+}
+
+/** One Books account's queue for a run: the account, and what is waiting, most deserving first. */
+export interface AccountQueue<T> {
+  readonly entity: LegalEntity;
+  readonly items: readonly T[];
+}
+
+/**
+ * Weaves the accounts' queues into one order, taking one item from each account in turn: with two
+ * accounts busy the order is A1, B1, A2, B2, … so a backlog in one account never delays the first
+ * read of the other. Each account keeps its own order, an empty queue takes no turn, and an account
+ * that runs out drops out of the rotation while the rest carry on.
+ *
+ * It is the order alone: a per-account cap (`StatusCheckAllowance.maxCalls`) still has to be kept
+ * by the caller, so neither account can spend more than its own share.
+ */
+export function fairAccountTurns<T>(
+  queues: readonly AccountQueue<T>[],
+): Array<{ readonly entity: LegalEntity; readonly item: T }> {
+  const order: Array<{ entity: LegalEntity; item: T }> = [];
+  const longest = queues.reduce((most, queue) => Math.max(most, queue.items.length), 0);
+  for (let turn = 0; turn < longest; turn += 1) {
+    for (const queue of queues) {
+      const item = queue.items[turn];
+      if (item !== undefined) order.push({ entity: queue.entity, item });
+    }
+  }
+  return order;
 }

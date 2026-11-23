@@ -1,4 +1,5 @@
 import {
+  type LegalEntity,
   type Product,
   type StripeAttribution,
   type StripeBalanceTransactionFacts,
@@ -57,8 +58,11 @@ export interface StripeBooksSyncDeps {
    */
   readonly settleMs?: number;
   /**
-   * After this many transactions are booked in a run, no further window is read (the rest waits
-   * for the next run), so a catch-up never queues weeks of documents against Books' daily budget.
+   * After this many transactions are booked in a run **for one Books account**, no further window
+   * is read for that account (the rest waits for the next run), so a catch-up never queues weeks of
+   * documents against Books' daily budget. Counted per account, like Books' own daily budget and
+   * rate window: a catch-up in one company's account can never spend the other's allowance, and
+   * each account's own backlog is read on the next run.
    */
   readonly maxBookedPerRun?: number;
 }
@@ -74,6 +78,8 @@ export interface StripeBooksSyncSummary {
   readonly notAimed: number;
   /** Accounts whose read failed this run: their cursor stays, and the report says so. */
   readonly failedAccounts: number;
+  /** Books accounts that reached `maxBookedPerRun` this run and have more waiting. */
+  readonly accountsAtCap: number;
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -119,17 +125,25 @@ export class StripeBooksSync {
       parked: 0,
       notAimed: 0,
       failedAccounts: 0,
+      accountsAtCap: 0,
     };
+    // Each Books account's own share of the run, so one company's catch-up cannot spend another's
+    // (every document an account books goes to that account: a charge of the other company is
+    // parked as `attribution_conflict`, never booked here).
+    const bookedByAccount = new Map<LegalEntity, number>();
     for (const reader of this.deps.readers) {
       try {
-        await this.readKey(reader, accounts, config.value, totals);
+        await this.readKey(reader, accounts, config.value, totals, bookedByAccount);
       } catch (error) {
         // One account's failure never stops the others, nor the report that follows.
         totals.failedAccounts += 1;
         this.deps.log.error({ err: error }, "accounting_stripe_account_read_failed");
       }
     }
-    this.deps.log.info(totals, "accounting_stripe_sync_done");
+    this.deps.log.info(
+      { ...totals, bookedByAccount: Object.fromEntries(bookedByAccount) },
+      "accounting_stripe_sync_done",
+    );
     return totals;
   }
 
@@ -138,6 +152,7 @@ export class StripeBooksSync {
     accounts: ReadonlyMap<string, StripeAccountState>,
     config: SwitchConfig,
     totals: { -readonly [K in keyof StripeBooksSyncSummary]: number },
+    bookedByAccount: Map<LegalEntity, number>,
   ): Promise<void> {
     const accountId = await reader.accountId();
     const account = accounts.get(accountId);
@@ -162,6 +177,7 @@ export class StripeBooksSync {
       start,
       (product) => booksTargetMode(config[product]) !== null,
       totals,
+      bookedByAccount,
     );
   }
 
@@ -171,10 +187,21 @@ export class StripeBooksSync {
     start: Date,
     aimed: (product: Product) => boolean,
     totals: { -readonly [K in keyof StripeBooksSyncSummary]: number },
+    bookedByAccount: Map<LegalEntity, number>,
   ): Promise<void> {
     const upper = new Date(Math.floor((this.deps.now().getTime() - this.settleMs) / 1000) * 1000);
+    const entity = legalEntityFor(account.product);
+    const bookedHere = () => bookedByAccount.get(entity) ?? 0;
     let from = new Date(Math.floor(start.getTime() / 1000) * 1000);
-    while (from < upper && totals.booked < this.maxBookedPerRun) {
+    if (bookedHere() >= this.maxBookedPerRun) {
+      // Another key of the same Books account already spent this run's share.
+      this.deps.log.info(
+        { stripeAccountId: account.stripeAccountId, legalEntity: entity },
+        "accounting_stripe_account_at_cap",
+      );
+      return;
+    }
+    while (from < upper && bookedHere() < this.maxBookedPerRun) {
       const to = new Date(Math.min(from.getTime() + this.windowMs, upper.getTime()));
       const items = await this.readWindow(reader, from, to, totals);
       // Oldest first, so the documents of a day are registered in the order Stripe made them.
@@ -197,12 +224,23 @@ export class StripeBooksSync {
           );
           continue;
         }
-        if (outcome.outcome === "booked") totals.booked += 1;
+        if (outcome.outcome === "booked") {
+          totals.booked += 1;
+          bookedByAccount.set(entity, bookedHere() + 1);
+        }
         if (outcome.outcome === "parked") totals.parked += 1;
         if (outcome.outcome === "not_aimed") totals.notAimed += 1;
       }
       await this.deps.ledger.advanceCursor(account.stripeAccountId, to);
       from = to;
+    }
+    if (from < upper) {
+      // Its share is spent, not its work done: the next run carries on from the stored cursor.
+      totals.accountsAtCap += 1;
+      this.deps.log.info(
+        { stripeAccountId: account.stripeAccountId, legalEntity: entity, booked: bookedHere() },
+        "accounting_stripe_account_at_cap",
+      );
     }
   }
 
