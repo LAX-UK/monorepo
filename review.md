@@ -96,3 +96,85 @@ Fixed on `feat/zoho-catalogue-master-contracts` in `62ffa216`, on top of a merge
 | `tsc --noEmit` and `build` (package) | clean; test files also type-check under a temporary tests-included config |
 | `turbo run typecheck --filter=...@auction/artwork-register-contracts` | 60/60 passed |
 | `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps`, `lint:z-schema-transform` | pass |
+
+## Final recheck
+
+I rechecked head `62ffa216` on 2026-11-23 against the findings above and the owner's priorities: one owner per field, no
+LAX/Zoho conflicts, always in sync, and easy for staff. I did not change the PR branch.
+
+**Outcome: ready to merge, with one owner check first.** Every blocking and should-fix finding is fixed and tested. The
+one open point is not code. The fix records an owner approval of the `LAX-OBJ` code (9.6), and I could not confirm that
+approval anywhere (see below).
+
+### Findings, rechecked
+
+| # | Finding | State at `62ffa216` | Evidence |
+| --- | --- | --- | --- |
+| 1 | `Collection_Code` lock held every existing original (blocking) | Fixed | `stockCodePartHolds` compares with `parseStockCode(applied.stockCode).second`. Blank never holds, and the segment never holds. |
+| 2 | `collection_code_missing` before the switch | Fixed | `needsIssue` requires `state.laxIssuesStockCodes`; tested. |
+| 3 | `Artists.Artist_Code1` / `Artist_Code2` missing from the matrix | Fixed | `ZOHO_FIELD_OWNERSHIP.Artists`: both `lax`, and `Artist_Code2` is `retired`. No Zoho writer. Tested. |
+| 4 | OBJ code described as approved | Changed, not as asked | See "Owner check" below. |
+| 5 | Form above 99 reads as final | Fixed | `formatEditionIdentifier` and `editionQrContent` say "assumed default pending owner answer (design 9.10)". |
+| 6 | Wrong fix text for a blank `Restricted_Material` | Fixed | Own message: "Choose a Restricted_Material value (None if none)". Tested. |
+| 7 to 12 | Nits | Fixed | Messages, trimming, single hold per edit, `frame_in_use` detail, `apiNameUnconfirmed`, and the split into `zoho-field-ownership.ts`. |
+
+### My own probe of the legacy original
+
+I wrote a throwaway test (not committed) against `productHolds` for `LAX-ORI-MP-GAC-24-0001`. I ran 12 combinations:
+
+- the switch off and on;
+- LAX's applied `collectionCode` as `null`, `GAC` or a stale `XYZ`;
+- the artist with and without a registry code.
+
+Results:
+
+- A blank `Collection_Code` (`null` or `""`) gives **no hold** in every combination. So does the backfill to `GAC`,
+  including `" GAC "`. **A legacy original with a blank `Collection_Code` is not held.**
+- Any other value (`ZZZ`) gives exactly one hold, `stock_code_part_locked`, with `laxValue` `GAC`. There is no
+  second `unknown_code` hold.
+
+The same probe walked the whole matrix:
+
+- 102 module fields, each with exactly one owner, `zoho`, `lax` or `guarded`. Fields are object keys, so a field cannot
+  be listed twice.
+- `Artists.Artist_Code1` and `Artist_Code2` are both present and both `lax`.
+- The existing test "no LAX field is both a copy from Zoho and LAX-owned" covers the 1.7 table.
+
+**No field has two owners.**
+
+### Owner check: 9.6 recorded as approved
+
+Finding 4 asked for the comment to say "proposed, not issued until approved". The fix went the other way. The PR now
+records the `LAX-OBJ-{WAT|JWL|OBJ}-{Maker_Code|GEN}-{YY}-{NNNN}` convention as **approved by the owner on
+2026-11-23**. That change appears in:
+
+- the `object-stock-code.ts` comment;
+- design 1.2 `Reference_Stock_Code`;
+- 9.6, which is now closed;
+- the 10.3 heading and text;
+- the section 8 row 1 and the 10.4 table.
+
+I found no record of that approval:
+
+- no PR comment;
+- nothing on `main`;
+- no commit other than this fix.
+
+The PR body still says the code "is on the recommended default". If the owner did approve it today, nothing needs to
+change. If not, revert those lines to "proposed (10.3, open question 9.6); not issued until approved" before merging,
+because PR 5 would read the design as permission to issue codes. Either way, section 8 row 5 still says "`LAX-OBJ`
+codes … (only once approved)". That line now contradicts 9.6 and should be brought in line.
+
+Smaller, not blocking: the PR body's table still names `field-ownership.ts (appended)`. The matrix now lives in
+`zoho-field-ownership.ts`, and `field-ownership.ts` is back to its `main` content.
+
+### Gates (run by me at `62ffa216`)
+
+| Gate | Result |
+| --- | --- |
+| `vitest run --maxWorkers=2` (package) | 28 files, 652 tests passed |
+| `tsc --noEmit` and `build` (package) | clean |
+| `biome check` (package and the design doc) | clean, 65 files |
+| `turbo run typecheck --filter=...@auction/artwork-register-contracts` | 60/60 passed |
+| `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps`, `lint:z-schema-transform` | all exit 0 |
+| CI on `62ffa216` | green: `ci-result`, `test`, `build`, `static-checks`, `build-packages`, and all web, api and shop-api vitest shards pass. The browser gates are skipped by path filter, because the PR has no UI. |
