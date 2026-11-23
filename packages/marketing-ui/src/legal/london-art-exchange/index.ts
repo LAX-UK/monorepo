@@ -1,3 +1,4 @@
+import { LEGAL_DOCUMENT_NAMES } from "../legal-document-names.js";
 import type { LegalPolicyDocument, LegalPolicyRelease } from "../policy/policy-document.js";
 import { ACCESSIBILITY_POLICY } from "./accessibility.js";
 import { AML_IDENTITY_CHECKS_POLICY } from "./aml-identity-checks.js";
@@ -45,7 +46,6 @@ const RELEASE_1_0: LegalPolicyRelease = {
   status: "approved",
   version: "1.0",
   lastUpdated: "2026-08-12",
-  dateLabel: "Effective date",
 };
 
 /**
@@ -78,13 +78,16 @@ function policy(
   };
 }
 
+/** Terms, privacy and cookies go by the names every link to them uses (`LEGAL_DOCUMENT_NAMES`). */
+const NAMES = LEGAL_DOCUMENT_NAMES["london-art-exchange"];
+
 export const LAX_ART_POLICIES: Readonly<Record<LaxArtPolicySlug, LaxArtPolicy>> = {
-  terms: policy(TERMS_POLICY, "Terms of sale", "/terms-of-sale"),
+  terms: policy(TERMS_POLICY, NAMES.terms, "/terms-of-sale"),
   returns: policy(RETURNS_POLICY, "Returns and cancellation", "/returns-cancellation"),
   shipping: policy(SHIPPING_POLICY, "Shipping and delivery", "/shipping-delivery"),
-  privacy: policy(PRIVACY_POLICY, "Privacy notice", "/privacy-notice"),
+  privacy: policy(PRIVACY_POLICY, NAMES.privacy, "/privacy-notice"),
   // The cookie notice quotes no email address, so it keeps version 1.0.
-  cookies: policy(COOKIES_POLICY, "Cookie notice", "/cookie-notice", RELEASE_1_0),
+  cookies: policy(COOKIES_POLICY, NAMES.cookies, "/cookie-notice", RELEASE_1_0),
   complaints: policy(COMPLAINTS_POLICY, "Complaints and ADR", "/complaints-adr"),
   accessibility: policy(ACCESSIBILITY_POLICY, "Accessibility", "/accessibility"),
   "aml-identity-checks": policy(

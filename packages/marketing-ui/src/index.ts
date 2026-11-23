@@ -136,10 +136,16 @@ export {
 export { ACCOUNT_ENTRY_NAME_MAX, cutAccountEntryName } from "./account-entry-name.js";
 export {
   MarketingAccountEntry,
-  MarketingAvatar,
   type MarketingAccountEntryProps,
   type MarketingAccountEntryViewer,
 } from "./marketing-account-entry.js";
+export {
+  LaxAvatar,
+  laxAvatarInitials,
+  type LaxAvatarPerson,
+  type LaxAvatarSize,
+} from "./lax-avatar.js";
+export { accountMenuLabel } from "./account-display-name.js";
 export {
   MarketingAttentionStrip,
   type MarketingAttentionStripProps,
@@ -178,6 +184,15 @@ export {
   type MarketingNotFoundProps,
   type MarketingNotFoundSearch,
 } from "./marketing-not-found.js";
+export {
+  MARKETING_FOOTER_LINK_CLASS,
+  MARKETING_FOOTER_LIST_CLASS,
+} from "./marketing-footer-link.js";
+export {
+  MARKETING_COMPACT_FOOTER_LINK_CLASS,
+  MarketingCompactFooter,
+  type MarketingCompactFooterProps,
+} from "./marketing-compact-footer.js";
 export {
   MarketingFooter,
   type MarketingFooterColumn,
@@ -387,11 +402,11 @@ export {
   type MarketingInfoStripProps,
 } from "./marketing-info-strip.js";
 export {
-  MarketingAuthenticatedAccountMenu,
-  MarketingGuestAccountMenu,
-  type MarketingAccountNavItem,
-  type MarketingAuthenticatedAccountMenuProps,
-  type MarketingGuestAccountMenuProps,
+  LAX_ACCOUNT_MENU_LABEL,
+  MarketingAccountMenuRows,
+  type MarketingAccountMenu,
+  type MarketingAccountMenuLink,
+  type MarketingAccountMenuProductLink,
 } from "./marketing-account-menu.js";
 export {
   MarketingVideoPoster,
@@ -690,6 +705,14 @@ export {
   LegalSection,
   type LegalSectionProps,
 } from "./legal/legal-document.js";
+export { formatLegalDate } from "./legal/legal-date.js";
+export {
+  LEGAL_DOCUMENT_NAMES,
+  type LegalDocumentKind,
+  type LegalDocumentNames,
+  legalDocumentNameInSentence,
+  legalDocumentNamesFor,
+} from "./legal/legal-document-names.js";
 export { LegalEntityDetails, type LegalEntityDetailsProps } from "./legal/legal-entity-details.js";
 export { LegalHub, type LegalHubLink, type LegalHubProps } from "./legal/legal-hub.js";
 export { LegalToc, type LegalTocItem, type LegalTocProps } from "./legal/legal-toc.js";
@@ -766,6 +789,16 @@ export {
   SIGNED_IN_TOAST_MS,
   signedInFirstName,
 } from "./marketing-signed-in-toast.js";
+export {
+  MarketingConnectivityBanner,
+  type MarketingConnectivityBannerProps,
+} from "./connectivity/marketing-connectivity-banner.js";
+export {
+  MARKETING_OFFLINE_BANNER_MESSAGE,
+  MarketingOfflineBanner,
+  type MarketingOfflineBannerProps,
+} from "./connectivity/marketing-offline-banner.js";
+export { useBrowserOnline } from "./connectivity/use-browser-online.js";
 export {
   LAX_THEME_COOKIE,
   LAX_THEME_COOKIE_MAX_AGE_SEC,

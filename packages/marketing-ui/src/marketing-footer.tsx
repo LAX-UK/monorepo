@@ -1,6 +1,10 @@
-import { FOCUS_RING, MARKETING_PAGE_GUTTER_X } from "@auction/branding";
+import { MARKETING_PAGE_GUTTER_X } from "@auction/branding";
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
+import {
+  MARKETING_FOOTER_LINK_CLASS,
+  MARKETING_FOOTER_LIST_CLASS,
+} from "./marketing-footer-link.js";
 import { FOOTER_HEADING_CLASS, MarketingFooterSection } from "./marketing-footer-section.js";
 
 export type MarketingFooterColumn = {
@@ -9,7 +13,8 @@ export type MarketingFooterColumn = {
   links: ReadonlyArray<{ label: string; href: string }>;
   /**
    * A ready-made list that replaces `links`, for a column whose links depend on the visitor and so
-   * are drawn in the browser. Give it the same `ul` markup as the default list.
+   * are drawn in the browser. Give it the same `ul` markup as the default list
+   * (`MARKETING_FOOTER_LIST_CLASS`, links in `MARKETING_FOOTER_LINK_CLASS`).
    */
   list?: ReactNode;
   /** Non-link status line after the links (e.g. "Sign-in status unavailable"). */
@@ -25,7 +30,10 @@ export type MarketingFooterProps = {
   copyright: ReactNode;
   className?: string;
   headingId?: string;
-  /** Defaults to a plain anchor; storefronts pass Next.js `Link`. */
+  /**
+   * Defaults to a plain anchor; storefronts pass Next.js `Link`, drawn with
+   * `MARKETING_FOOTER_LINK_CLASS` so every footer link looks and behaves the same.
+   */
   renderLink?: (link: MarketingFooterLink) => ReactNode;
 };
 
@@ -52,11 +60,6 @@ export function MarketingFooter({
   headingId = "marketing-footer-heading",
   renderLink,
 }: MarketingFooterProps) {
-  const linkClass = cn(
-    "rounded-sm font-footer-links text-base font-medium leading-6 text-on-surface/90 transition-colors hover:text-link",
-    FOCUS_RING,
-  );
-
   return (
     <footer
       className={cn("w-full bg-[var(--color-footer-bg,#ededef)]", className)}
@@ -89,13 +92,13 @@ export function MarketingFooter({
               title={column.title}
             >
               {column.list ?? (
-                <ul className="flex flex-col gap-3">
+                <ul className={MARKETING_FOOTER_LIST_CLASS}>
                   {column.links.map((link) => (
                     <li key={link.href}>
                       {renderLink ? (
                         renderLink(link)
                       ) : (
-                        <a href={link.href} className={linkClass}>
+                        <a href={link.href} className={MARKETING_FOOTER_LINK_CLASS}>
                           {link.label}
                         </a>
                       )}
@@ -103,7 +106,7 @@ export function MarketingFooter({
                   ))}
                   {column.note ? (
                     <li>
-                      <span className="font-footer-links text-base text-on-surface-variant">
+                      <span className="font-footer-links text-base leading-6 text-on-surface-variant pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
                         {column.note}
                       </span>
                     </li>

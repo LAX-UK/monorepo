@@ -43,7 +43,7 @@ import {
   Undo2,
   XCircle,
 } from "@auction/staff-ui/icons";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /**
  * The order page's actions. The refund button appears only for roles allowed to refund and only
@@ -141,10 +141,11 @@ type Line = AdminOrderDetail["lines"][number];
 
 /**
  * A line's production: send it with one click (its edition comes from the line, so nothing is
- * typed), shown as pending at once and confirmed by the refresh.
+ * typed), shown as pending at once and confirmed by the refresh. A refusal stays beside the
+ * button until the next attempt; one that needs a recent sign-in opens "Confirm it's you".
  */
 export function SendToProductionButton({ line }: { line: Line }) {
-  const mutation = useAdminMutation();
+  const action = useAdminAction();
   const [sent, setSent] = useState(false);
   if (!line.editionId) return null;
   const editionId = line.editionId;
@@ -152,31 +153,52 @@ export function SendToProductionButton({ line }: { line: Line }) {
     return <span className="text-staff-sm text-staff-muted">Sending…</span>;
   }
   return (
-    <StaffButton
-      size="sm"
-      variant="secondary"
-      requires="production.write"
-      icon={<Factory aria-hidden />}
-      loading={mutation.pending}
-      onClick={async () => {
-        setSent(true);
-        const ok = await mutation.run(
-          () =>
-            createProductionTask({
-              orderLineId: line.orderLineId,
-              editionId,
-              idempotencyKey: mutation.idempotencyKey,
-            }),
-          `${orderLineLabel(line)} sent to production`,
-        );
-        if (!ok) {
-          setSent(false);
-          toast.error("Could not send to production. Try again.");
-        }
-      }}
-    >
-      Send to production
-    </StaffButton>
+    <InlineActionFailure error={action.error}>
+      <StaffButton
+        size="sm"
+        variant="secondary"
+        requires="production.write"
+        icon={<Factory aria-hidden />}
+        loading={action.pending}
+        onClick={async () => {
+          setSent(true);
+          const ok = await action.run(
+            () =>
+              createProductionTask({
+                orderLineId: line.orderLineId,
+                editionId,
+                idempotencyKey: action.idempotencyKey,
+              }),
+            `${orderLineLabel(line)} sent to production`,
+            `send ${orderLineLabel(line)} to production`,
+          );
+          if (!ok) setSent(false);
+        }}
+      >
+        Send to production
+      </StaffButton>
+      {action.stepUpDialog}
+    </InlineActionFailure>
+  );
+}
+
+/**
+ * A row button with its failure underneath, kept on screen beside the control it concerns (FBK-1)
+ * rather than in a toast that disappears.
+ */
+function InlineActionFailure({
+  error,
+  children,
+}: {
+  error: ReactNode;
+  children: ReactNode;
+}) {
+  if (!error) return <>{children}</>;
+  return (
+    <span className="flex w-full min-w-0 flex-col items-end gap-2 sm:w-auto sm:max-w-80">
+      {children}
+      <span className="w-full text-left">{error}</span>
+    </span>
   );
 }
 
@@ -200,32 +222,37 @@ export function FramingStepButton({
   label: string;
   canMove: boolean;
 }) {
-  const mutation = useAdminMutation();
+  const action = useAdminAction();
   const next = canMove
     ? framingTaskNextSteps(task.status).find((step) => FRAMING_STEP_LABEL[step])
     : undefined;
   if (!next) return null;
+  const step = FRAMING_STEP_LABEL[next] ?? "";
   return (
-    <StaffButton
-      size="sm"
-      variant="secondary"
-      requires="production.write"
-      loading={mutation.pending}
-      onClick={() =>
-        mutation.run(
-          () =>
-            updateFramingTask({
-              taskId: task.taskId,
-              status: next,
-              expectedVersion: task.version,
-              idempotencyKey: mutation.idempotencyKey,
-            }),
-          `${label}: ${presentFramingTaskStatus(next).label.toLowerCase()}`,
-        )
-      }
-    >
-      {FRAMING_STEP_LABEL[next]}
-    </StaffButton>
+    <InlineActionFailure error={action.error}>
+      <StaffButton
+        size="sm"
+        variant="secondary"
+        requires="production.write"
+        loading={action.pending}
+        onClick={() =>
+          action.run(
+            () =>
+              updateFramingTask({
+                taskId: task.taskId,
+                status: next,
+                expectedVersion: task.version,
+                idempotencyKey: action.idempotencyKey,
+              }),
+            `${label}: ${presentFramingTaskStatus(next).label.toLowerCase()}`,
+            step.toLowerCase(),
+          )
+        }
+      >
+        {step}
+      </StaffButton>
+      {action.stepUpDialog}
+    </InlineActionFailure>
   );
 }
 

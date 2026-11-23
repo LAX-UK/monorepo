@@ -8,9 +8,9 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const COOKIES_POLICY: LegalPolicyDocument<"cookies"> = {
   slug: "cookies",
-  title: "Cookie Notice and Preference Controls",
+  title: "Cookie notice and preference controls",
   summary:
-    "Our Cookie Notice and the live preference centre, where you can accept, reject or customise at any time.",
+    "Our cookie notice and the live preference centre, where you can accept, reject or customise at any time.",
   sections: [
     {
       id: "what-this-notice-covers",

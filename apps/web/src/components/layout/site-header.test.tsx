@@ -214,10 +214,11 @@ describe("SiteHeader", () => {
     );
   });
 
-  it("uses the page tone for the lockup on a solid header", () => {
+  it("uses the logo ink for the lockup on a solid header", () => {
     render(<SiteHeader familyLinks={FAMILY} />);
     expect(screen.getByRole("banner")).toHaveAttribute("data-header-tone", "on-light");
-    expect(screen.getByTestId("bid-header-lockup").className).toContain("text-on-surface");
+    // The page's text in light; the brand's light cream in dark (globals.css, tokens-dark.css).
+    expect(screen.getByTestId("bid-header-lockup").className).toContain("text-logo-ink");
   });
 });
 

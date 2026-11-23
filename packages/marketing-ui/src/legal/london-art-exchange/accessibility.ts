@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const ACCESSIBILITY_POLICY: LegalPolicyDocument<"accessibility"> = {
   slug: "accessibility",
-  title: "Accessibility and Reasonable Adjustments Statement",
+  title: "Accessibility and reasonable adjustments statement",
   summary: "Our accessibility commitments and how to request a reasonable adjustment.",
   sections: [
     {

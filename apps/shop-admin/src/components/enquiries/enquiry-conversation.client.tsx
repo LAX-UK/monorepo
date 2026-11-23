@@ -27,7 +27,6 @@ import {
   EnumSelect,
   Field,
   FormActions,
-  FormErrorSummary,
   KeyValueList,
   MappedStatusBadge,
   MetaItem,
@@ -48,7 +47,7 @@ import {
 import { CircleCheck, RotateCcw, UserPlus } from "@auction/staff-ui/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
 const NextLink: StaffLinkComponent = Link;
 const presentEnquiryStatus = presentStatus("enquiry");
@@ -100,7 +99,8 @@ export function EnquiryConversation({
 
   const [note, setNote] = useState(initialNote);
   const [noteError, setNoteError] = useState<string | undefined>(initialNoteError);
-  const [failedSubmits, setFailedSubmits] = useState(initialNoteError ? 1 : 0);
+  // One field, so its own error is enough (FRM-4): no summary, and a failed add returns focus to it.
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const [adding, setAdding] = useState(false);
   const guard = useUnsavedChanges(canWrite && note.trim().length > 0, {
     navigate: (href) => router.push(href),
@@ -120,7 +120,7 @@ export function EnquiryConversation({
     const found = validate(note);
     if (found) {
       setNoteError(found);
-      setFailedSubmits((count) => count + 1);
+      noteRef.current?.focus();
       return;
     }
     setNoteError(undefined);
@@ -131,7 +131,7 @@ export function EnquiryConversation({
     setAdding(false);
     if (!result.ok) {
       setNoteError(adminMutationErrorMessage(result));
-      setFailedSubmits((count) => count + 1);
+      noteRef.current?.focus();
       return;
     }
     setNote("");
@@ -221,7 +221,9 @@ export function EnquiryConversation({
               Someone else updated it while you had it open. Reload to see their change, then make
               yours again.
             </Notice>
-          ) : null
+          ) : (
+            actions.error
+          )
         }
         rail={
           <>
@@ -424,10 +426,6 @@ export function EnquiryConversation({
               onSubmit={(event) => void submit(event)}
               className="flex flex-col gap-4"
             >
-              <FormErrorSummary
-                errors={noteError ? [{ fieldId: NOTE_FIELD_ID, message: noteError }] : []}
-                focusKey={failedSubmits}
-              />
               <Field
                 label="Note"
                 id={NOTE_FIELD_ID}
@@ -435,6 +433,7 @@ export function EnquiryConversation({
                 description={`Only staff see notes, and they cannot be edited or removed. The client is not emailed: reply from your own mailbox. ${formatStaffNumber(note.length)} / ${formatStaffNumber(ENQUIRY_NOTE_MAX_LENGTH)}`}
               >
                 <TextArea
+                  ref={noteRef}
                   rows={4}
                   value={note}
                   onChange={(event) => {

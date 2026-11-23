@@ -30,6 +30,14 @@
       "types": "./dist/lax/helpers.d.ts",
       "default": "./dist/lax/helpers.js"
     },
+    "./lax/error-copy": {
+      "types": "./dist/lax/error-copy.d.ts",
+      "default": "./dist/lax/error-copy.js"
+    },
+    "./lax/global-error-page": {
+      "types": "./dist/lax/global-error-page.d.ts",
+      "default": "./dist/lax/global-error-page.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
@@ -641,6 +649,7 @@
     "react-hook-form": "^7.56.0"
   },
   "dependencies": {
+    "@auction/branding": "workspace:*",
     "@auction/datetime": "workspace:*",
     "@date-fns/tz": "^1.5.0",
     "@radix-ui/react-checkbox": "^1.3.3",
@@ -675,6 +684,7 @@
     "@types/react": "^19.0.6",
     "@types/react-dom": "^19.0.2",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

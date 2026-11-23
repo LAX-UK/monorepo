@@ -46,11 +46,12 @@ import {
   toast,
   useStaffAccess,
   useStaffCan,
+  useStaffStepUp,
   useUnsavedChanges,
 } from "@auction/staff-ui";
 import { Eye, EyeOff, Link2, Save } from "@auction/staff-ui/icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 export type HelpCategoryOption = { value: string; label: string };
@@ -143,6 +144,13 @@ export function HelpArticleEditor({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [publicationError, setPublicationError] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const pathname = usePathname();
+  const stepUp = useStaffStepUp({
+    onReauthenticate: () =>
+      window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`),
+  });
 
   const blocks = fromBlockItems(items);
   const dirty = signature(form, blocks) !== baseline;
@@ -225,9 +233,11 @@ export function HelpArticleEditor({
 
   async function loadTheirs() {
     if (!record) return;
+    setFormError(null);
     const result = await getHelpArticleDetail(record.id);
     if (!result.ok) {
-      toast.error(adminMutationErrorMessage(result));
+      // Beside the "someone else saved" notice, so the choice is still there to make.
+      setFormError(adminMutationErrorMessage(result));
       return;
     }
     const fresh = result.data as HelpArticleDetail;
@@ -249,17 +259,21 @@ export function HelpArticleEditor({
     if (!record) return;
     const publish = !published;
     setChangingPublication(true);
+    setPublicationError(null);
     const result = await setHelpArticlePublication({
       id: record.id,
       published: publish,
       idempotencyKey: newKey(),
     }).catch(() => ({ ok: false, kind: "failed", message: "Action failed. Try again." }) as const);
     setChangingPublication(false);
-    setConfirmingPublication(false);
     if (!result.ok) {
-      toast.error(adminMutationErrorMessage(result));
+      // The dialog stays open with the reason; a request for a fresh sign-in opens the kit's.
+      if (!stepUp.handle(result.kind, `${publish ? "publish" : "unpublish"} this question`)) {
+        setPublicationError(adminMutationErrorMessage(result));
+      }
       return;
     }
+    setConfirmingPublication(false);
     setRecord({
       ...record,
       status: publish ? "published" : "draft",
@@ -275,12 +289,16 @@ export function HelpArticleEditor({
   async function createPreview() {
     if (!record) return;
     setPreviewing(true);
+    setPreviewError(null);
     const result = await issueHelpPreviewToken({ id: record.id, idempotencyKey: newKey() }).catch(
       () => ({ ok: false, kind: "failed", message: "Action failed. Try again." }) as const,
     );
     setPreviewing(false);
     if (!result.ok) {
-      toast.error(adminMutationErrorMessage(result));
+      // Shown where the link would have appeared, until the next try or a dismiss.
+      if (!stepUp.handle(result.kind, "create a preview link")) {
+        setPreviewError(adminMutationErrorMessage(result));
+      }
       return;
     }
     setCopied(false);
@@ -378,6 +396,20 @@ export function HelpArticleEditor({
           </Notice>
         ) : null}
         {formError ? <Notice tone="danger" alert title={formError} /> : null}
+        {previewError ? (
+          <Notice
+            tone="danger"
+            alert
+            title="The preview link was not created"
+            actions={
+              <StaffButton size="sm" variant="ghost" onClick={() => setPreviewError(null)}>
+                Dismiss
+              </StaffButton>
+            }
+          >
+            {previewError}
+          </Notice>
+        ) : null}
         {preview ? (
           <Notice
             title="Draft preview link"
@@ -568,7 +600,10 @@ export function HelpArticleEditor({
 
         <ConfirmActionDialog
           open={confirmingPublication}
-          onOpenChange={setConfirmingPublication}
+          onOpenChange={(open) => {
+            setConfirmingPublication(open);
+            if (!open) setPublicationError(null);
+          }}
           title={`${published ? "Unpublish" : "Publish"} “${record?.question ?? ""}”?`}
           description={
             published
@@ -578,7 +613,10 @@ export function HelpArticleEditor({
           confirmLabel={published ? "Unpublish question" : "Publish question"}
           loading={changingPublication}
           onConfirm={() => void changePublication()}
-        />
+        >
+          {publicationError ? <Notice tone="danger" alert title={publicationError} /> : null}
+        </ConfirmActionDialog>
+        {stepUp.dialog}
         <UnsavedChangesDialog guard={guard} />
       </div>
     </>

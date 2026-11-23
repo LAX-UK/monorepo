@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const COMPLAINTS_POLICY: LegalPolicyDocument<"complaints"> = {
   slug: "complaints",
-  title: "Complaints and ADR Policy",
+  title: "Complaints and ADR policy",
   summary:
     "How to raise a concern, how we investigate, and the alternative dispute resolution routes available to you.",
   sections: [

@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const AML_IDENTITY_CHECKS_POLICY: LegalPolicyDocument<"aml-identity-checks"> = {
   slug: "aml-identity-checks",
-  title: "AML, Identity and Sanctions Checks Notice",
+  title: "AML, identity and sanctions checks notice",
   summary:
     "Identity, anti-money-laundering and sanctions checks, and the thresholds at which they apply.",
   sections: [

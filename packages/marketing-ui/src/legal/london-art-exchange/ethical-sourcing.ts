@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const ETHICAL_SOURCING_POLICY: LegalPolicyDocument<"ethical-sourcing"> = {
   slug: "ethical-sourcing",
-  title: "Voluntary Ethical Sourcing Statement",
+  title: "Voluntary ethical sourcing statement",
   summary: "Our voluntary commitments on provenance, cultural property and restricted materials.",
   sections: [
     {
