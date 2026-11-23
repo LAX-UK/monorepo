@@ -131,7 +131,6 @@ Checks run:
   - No visible change from the reviewed head. The captures are not committed.
 
 ## Final recheck
-
 Verdict: SHIP
 
 Rechecked head `07df6e40` on `fix/web-global-error`. It still merges cleanly onto current `origin/main` (`cb97882d`). This recheck did not change the PR branch.
