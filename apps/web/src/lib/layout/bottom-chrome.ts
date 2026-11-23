@@ -55,6 +55,16 @@ export function isHideDashboardTabBarRoute(pathname: string): boolean {
   return false;
 }
 
+/**
+ * Where a workspace toast sits on a phone: above the workspace tab bar and the safe area, plus
+ * 1rem, as public pages clear their bar (`BOTTOM_BAR_TOAST_MOBILE_OFFSET`). Routes that hide the
+ * tab bar keep the toaster's own offset. Passed as the toaster's `mobileOffset`.
+ */
+export function workspaceToastMobileOffset(pathname: string): { bottom: string } | undefined {
+  if (isHideDashboardTabBarRoute(pathname)) return undefined;
+  return { bottom: `calc(${BOTTOM_CHROME.tab} + env(safe-area-inset-bottom, 0px) + 1rem)` };
+}
+
 /** Mobile bulk action bar bottom offset when dashboard tab bar is visible. */
 export function bulkBarBottomOffset(dashboardTabBarActive: boolean): string {
   if (!dashboardTabBarActive) return "0px";
