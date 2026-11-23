@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
-import { useField } from "./field.js";
+import { fieldRequiredAttributes, useField } from "./field.js";
 import { fieldBox } from "./styles.js";
 
 export type NativeSelectOption<T extends string> = { value: T; label: string };
@@ -43,6 +43,7 @@ export function NativeSelect<T extends string>({
         disabled={disabled ?? field?.disabled}
         aria-invalid={field?.invalid || undefined}
         {...(describedBy ? { "aria-describedby": describedBy } : {})}
+        {...fieldRequiredAttributes(field, props.required)}
         {...props}
         value={value}
         onChange={(event) => {

@@ -48,6 +48,18 @@ export function useField(): FieldContextValue | null {
   return React.useContext(FieldContext);
 }
 
+/**
+ * `aria-required` for a control inside a required `Field` (CSW-16): every field is required unless
+ * marked `optional`, and a screen reader is told so on the control. A control that sets the native
+ * `required` itself already says it, so it gets nothing extra.
+ */
+export function fieldRequiredAttributes(
+  field: FieldContextValue | null,
+  nativeRequired: boolean | undefined,
+): { "aria-required"?: true } {
+  return field?.required && nativeRequired === undefined ? { "aria-required": true } : {};
+}
+
 export type FieldProps = {
   label: React.ReactNode;
   /** Short guidance under the label, read with the control. */
@@ -56,7 +68,11 @@ export type FieldProps = {
   error?: string | null | undefined;
   /** Announces the error as it appears: for a field that already has focus when it fails. */
   announce?: boolean;
-  /** Marks the label "Optional" instead; required is the default. */
+  /**
+   * Marks the label "Optional" instead; required is the default. This is the one way to mark an
+   * optional field (CSW-16): never type "(optional)" into the label, and never mark required
+   * fields with an asterisk. Controls inside a required field set `aria-required`.
+   */
   optional?: boolean;
   /** With `optional`, drops the visible "Optional" mark: for filters, where every field is optional. */
   quiet?: boolean;
