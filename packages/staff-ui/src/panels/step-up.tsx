@@ -24,6 +24,15 @@ export const STAFF_STEP_UP_REASON = `Actions like this need a sign-in from the l
 
 type StepUpFailure = { errorCode?: string | undefined; error?: string | undefined; code?: string };
 
+/**
+ * Said in the dialog when the fresh sign-in already ran and the server still asks for one, so
+ * the person is not sent round the same loop again.
+ */
+export const STAFF_STEP_UP_FAILED = {
+  title: "We could not confirm your sign-in",
+  detail: "Sign out, sign back in, then try the action again.",
+} as const;
+
 /** True for a failed action result (or a bare code) that asks for a fresh sign-in. */
 export function isStaffStepUpRequired(failure: StepUpFailure | string | null | undefined): boolean {
   if (failure == null) return false;
@@ -41,6 +50,7 @@ export function StepUpDialog({
   action,
   onReauthenticate,
   reauthenticating = false,
+  error,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -49,7 +59,18 @@ export function StepUpDialog({
   /** Starts the fresh sign-in, e.g. a redirect to the hosted re-authentication page. */
   onReauthenticate: () => void;
   reauthenticating?: boolean;
+  /**
+   * Why the last confirmation failed, shown in the dialog as a danger Notice (FBK-7: an inline
+   * error, never a toast). `true` uses the standard wording, `STAFF_STEP_UP_FAILED`.
+   */
+  error?: React.ReactNode;
 }) {
+  const failure =
+    error === true ? (
+      <StepUpError title={STAFF_STEP_UP_FAILED.title}>{STAFF_STEP_UP_FAILED.detail}</StepUpError>
+    ) : error ? (
+      <StepUpError title={error} />
+    ) : null;
   return (
     <StaffDialog
       open={open}
@@ -80,8 +101,19 @@ export function StepUpDialog({
         </>
       }
     >
-      <p className="text-staff-sm text-staff-muted">{STAFF_STEP_UP_REASON}</p>
+      <div className="flex flex-col gap-3">
+        {failure}
+        <p className="text-staff-sm text-staff-muted">{STAFF_STEP_UP_REASON}</p>
+      </div>
     </StaffDialog>
+  );
+}
+
+function StepUpError({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <Notice tone="danger" alert title={title}>
+      {children}
+    </Notice>
   );
 }
 
@@ -123,13 +155,26 @@ export function StepUpNotice({
  * return <>{button}{stepUp.dialog}</>;
  * ```
  */
-export function useStaffStepUp({ onReauthenticate }: { onReauthenticate: () => void }) {
-  const [request, setRequest] = React.useState<{ action?: string } | null>(null);
+export function useStaffStepUp({
+  onReauthenticate,
+  alreadyReauthenticated,
+}: {
+  onReauthenticate: () => void;
+  /**
+   * True when a fresh sign-in ran moments ago and the server still asks for one. The dialog then
+   * opens with `STAFF_STEP_UP_FAILED` inline instead of sending the person round again.
+   */
+  alreadyReauthenticated?: () => boolean;
+}) {
+  const [request, setRequest] = React.useState<{ action?: string; failed: boolean } | null>(null);
   const [leaving, setLeaving] = React.useState(false);
+  const recentAttempt = React.useRef(alreadyReauthenticated);
+  recentAttempt.current = alreadyReauthenticated;
   const handle = React.useCallback(
     (failure: StepUpFailure | string | null | undefined, action?: string) => {
       if (!isStaffStepUpRequired(failure)) return false;
-      setRequest(action ? { action } : {});
+      const failed = recentAttempt.current?.() ?? false;
+      setRequest(action ? { action, failed } : { failed });
       return true;
     },
     [],
@@ -141,6 +186,7 @@ export function useStaffStepUp({ onReauthenticate }: { onReauthenticate: () => v
         if (!open) setRequest(null);
       }}
       {...(request?.action ? { action: request.action } : {})}
+      {...(request?.failed ? { error: true } : {})}
       reauthenticating={leaving}
       onReauthenticate={() => {
         setLeaving(true);
