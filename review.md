@@ -148,3 +148,31 @@ I rechecked head `c55e485d` of `fix/staff-ui-route-error-state` on 2026-11-23. I
 | Biome on `packages/staff-ui` | Pass. Only the 3 existing warnings in `changes-table.contrast.test.ts` |
 | `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks` | All exit 0 |
 | Mutation check: the old hook against the new test | The new test fails, as it should |
+
+## Conflict resolution
+
+After #1612 (formatStaffMoneyRange, status tones, formatStaffRoles) and #1613 (StaffButton `edits`, FormPage access,
+NeedsWiderScreen) merged, the PR conflicted with `main`. `origin/main` (`60b71335`) was merged into
+`fix/staff-ui-route-error-state` as `f744f7b5`, a normal merge commit with no rebase and no force push.
+
+| File | How it was resolved |
+|---|---|
+| `packages/staff-ui/README.md` | The only textual conflict. Both sides added bullets after the "Parts" line. Kept both: the PR's `RouteErrorState` bullet first, next to `AccessDeniedState` in Parts, then main's `FormPage` access/`edits` and `NeedsWiderScreen` bullets. No wording changed on either side |
+| `packages/staff-ui/src/index.ts` | Merged automatically with no conflict. Checked by hand: the PR's `loadFailedTitle`, `RouteErrorState` and `RouteErrorStateProps` exports sit beside main's `formatStaffMoneyRange`, `formatStaffRoles`, `STAFF_STATUS_TONES`/`staffStatusTone`, `DetailPageReference`, `NeedsWiderScreen`/`NEEDS_WIDER_SCREEN_MIN_PX` and `STAFF_STEP_UP_FAILED`/`StepUpNotice` exports. Nothing was dropped or duplicated |
+| `docs/design/staff-design-standard.md` | Merged automatically with no conflict. The PR's TBL-11 kit sentence (`loadFailedTitle`, `RouteErrorState`) is still there next to main's changes |
+
+No test files conflicted. Both PRs' tests are on the merged branch.
+
+### Checks (merge `f744f7b5`)
+
+| Check | Result |
+|---|---|
+| `turbo run build --filter=@auction/staff-ui...` | Pass (4 tasks) |
+| staff-ui `vitest run --maxWorkers=2` | Pass: 91 files, 784 tests (was 89/736 before the merge; the new ones come from #1612 and #1613) |
+| staff-ui `tsc --noEmit` | Pass |
+| shop-admin and web `typecheck` (turbo, with dependencies) | Pass (37 tasks) |
+| Biome on `packages/staff-ui` | Pass. Only the same 3 existing warnings in `changes-table.contrast.test.ts` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks` | All exit 0 |
+
+**Verdict still holds: SHIP.** The merge added nothing to the PR's own behaviour. The one open item is unchanged:
+the PR description should mention the `ListPage` default title change, and it does not block.
