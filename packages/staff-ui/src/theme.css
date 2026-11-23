@@ -153,6 +153,111 @@
   --color-staff-accent: light-dark(var(--brand-midnight), var(--brand-midnight-on-dark));
 }
 
+/* The staff colour bridge (TCM-7). The shared @auction/ui controls (Select, Popover, Input,
+   Notice, dialogs) read the product colour names (`--color-surface`, `--color-outline`…). Inside
+   staff UI those names alias the LAX system layer, so the same control draws the same colours in
+   Bid admin and LAX Admin, in light and dark, instead of Bid's public palette in one and a
+   hand-kept copy in the other.
+   - `@theme reference` registers the names for Tailwind without emitting values: an app that
+     has no colours of its own under these names (LAX Admin) still gets the utilities, and each
+     one falls back to its LAX value. An app that defines them for its public pages (Bid) keeps
+     its own values there.
+   - `[data-staff-ui]` (the shell, every portalled kit layer, and LAX Admin's whole page) sets the
+     same aliases, so they win over a public palette wherever staff work. In LAX Admin that is
+     the whole page (`<body data-staff-ui>`). In Bid admin it is only what sits under a
+     `[data-staff-ui]` node: the shell and every kit layer that spreads the staff layer props.
+     A layer an app portals to `<body>` itself (a bare @auction/ui Select, Popover or Dropdown
+     menu content) is outside the bridge and keeps Bid's public palette, so app-owned portals
+     must spread `useStaffLayer()`.
+   - Every fill and its `on-` colour (primary, error, success) stays 4.5:1 or more in both
+     themes. `on-error` is the ink label, not `--lax-on-danger`: white on the dark-mode danger
+     fill is only 3.05:1.
+   Keep the two lists the same (tokens.test.ts checks it). */
+@theme reference {
+  --color-page-bg: var(--lax-canvas);
+  --color-background: var(--lax-surface);
+  --color-foreground: var(--lax-fg);
+  --color-surface: var(--lax-surface);
+  --color-surface-bright: var(--lax-surface);
+  --color-surface-container-lowest: var(--lax-surface);
+  --color-surface-container-low: var(--lax-sunken);
+  --color-surface-container: var(--lax-sunken);
+  --color-surface-container-high: var(--lax-neutral-bg);
+  --color-surface-container-highest: var(--lax-neutral-bg);
+  --color-surface-variant: var(--lax-neutral-bg);
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-primary: var(--lax-ink);
+  --color-on-primary: var(--lax-on-ink);
+  --color-primary-container: var(--lax-neutral-bg);
+  --color-on-primary-container: var(--lax-fg);
+  --color-secondary-container: var(--lax-neutral-bg);
+  --color-on-secondary-container: var(--lax-fg);
+  --color-link: var(--lax-fg);
+  --color-ring: var(--lax-focus);
+  --color-outline: var(--lax-line-strong);
+  --color-outline-variant: var(--lax-line-strong);
+  --color-border-hairline: var(--lax-line);
+  --color-input-border: var(--lax-control-edge);
+  --color-success: var(--lax-success-fg);
+  --color-on-success: var(--lax-on-ink);
+  --color-success-container: var(--lax-success-bg);
+  --color-on-success-container: var(--lax-success-fg);
+  --color-error: var(--lax-danger);
+  --color-on-error: var(--lax-on-ink);
+  --color-error-container: var(--lax-danger-bg);
+  --color-on-error-container: var(--lax-danger-fg);
+  --color-danger-container: var(--lax-danger-bg);
+  --color-danger-on-surface: var(--lax-danger-fg);
+  --color-warning-container: var(--lax-warning-bg);
+  --color-warning-on-surface: var(--lax-warning-fg);
+  --color-info-container: var(--lax-info-bg);
+  --color-info-on-surface: var(--lax-info-fg);
+}
+
+/* staff-colour-bridge: the scoped copy of the list above (tokens.test.ts finds it by this marker). */
+[data-staff-ui] {
+  --color-page-bg: var(--lax-canvas);
+  --color-background: var(--lax-surface);
+  --color-foreground: var(--lax-fg);
+  --color-surface: var(--lax-surface);
+  --color-surface-bright: var(--lax-surface);
+  --color-surface-container-lowest: var(--lax-surface);
+  --color-surface-container-low: var(--lax-sunken);
+  --color-surface-container: var(--lax-sunken);
+  --color-surface-container-high: var(--lax-neutral-bg);
+  --color-surface-container-highest: var(--lax-neutral-bg);
+  --color-surface-variant: var(--lax-neutral-bg);
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-primary: var(--lax-ink);
+  --color-on-primary: var(--lax-on-ink);
+  --color-primary-container: var(--lax-neutral-bg);
+  --color-on-primary-container: var(--lax-fg);
+  --color-secondary-container: var(--lax-neutral-bg);
+  --color-on-secondary-container: var(--lax-fg);
+  --color-link: var(--lax-fg);
+  --color-ring: var(--lax-focus);
+  --color-outline: var(--lax-line-strong);
+  --color-outline-variant: var(--lax-line-strong);
+  --color-border-hairline: var(--lax-line);
+  --color-input-border: var(--lax-control-edge);
+  --color-success: var(--lax-success-fg);
+  --color-on-success: var(--lax-on-ink);
+  --color-success-container: var(--lax-success-bg);
+  --color-on-success-container: var(--lax-success-fg);
+  --color-error: var(--lax-danger);
+  --color-on-error: var(--lax-on-ink);
+  --color-error-container: var(--lax-danger-bg);
+  --color-on-error-container: var(--lax-danger-fg);
+  --color-danger-container: var(--lax-danger-bg);
+  --color-danger-on-surface: var(--lax-danger-fg);
+  --color-warning-container: var(--lax-warning-bg);
+  --color-warning-on-surface: var(--lax-warning-fg);
+  --color-info-container: var(--lax-info-bg);
+  --color-info-on-surface: var(--lax-info-fg);
+}
+
 /* Icons: one stroke weight across the kit, whatever size an icon is drawn at. */
 [data-staff-ui] svg.lucide {
   stroke-width: 1.75;

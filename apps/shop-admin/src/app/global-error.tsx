@@ -26,7 +26,7 @@ export default function GlobalError({ error }: RootErrorProps) {
         <title>{ROOT_ERROR_COPY.title}</title>
         <meta name="robots" content="noindex, nofollow" />
       </head>
-      <body className="min-h-screen bg-staff-canvas text-staff-fg antialiased">
+      <body data-staff-ui="" className="min-h-screen bg-staff-canvas text-staff-fg antialiased">
         <GlobalErrorShell error={error} />
       </body>
     </html>
