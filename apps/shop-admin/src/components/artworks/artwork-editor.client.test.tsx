@@ -651,7 +651,7 @@ describe("artwork editor", () => {
         }),
       );
       pending.resolve({ ok: true, data: { version: THEIRS } });
-      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Changes saved"));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("“Harbour at Dawn” saved"));
       expect(refresh).toHaveBeenCalled();
     });
 

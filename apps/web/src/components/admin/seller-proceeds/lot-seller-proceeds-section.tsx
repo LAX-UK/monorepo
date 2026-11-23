@@ -165,7 +165,7 @@ export function LotSellerProceedsSection({
             startSaving(async () => {
               const result = await markSettledOutsideAction({ lotId, reason });
               if (result.ok) {
-                notify.success("Marked as settled outside LAX.");
+                notify.success("Seller proceeds marked as settled outside LAX");
                 setSettling(false);
                 router.refresh();
               } else if (!stepUp.handle(result, "mark this sale as settled outside LAX")) {
