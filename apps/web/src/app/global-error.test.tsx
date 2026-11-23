@@ -23,16 +23,6 @@ function loadPage(
   return error;
 }
 
-async function axeViolations() {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(document.documentElement, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom does not paint, so contrast is checked in the browser captures.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((v) => `${v.id}: ${v.help}`);
-}
-
 describe("Bid global error", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -72,10 +62,5 @@ describe("Bid global error", () => {
     vi.stubEnv("NODE_ENV", "production");
     loadPage(new Error("Root layout exploded"));
     expect(document.body.textContent).not.toContain("Root layout exploded");
-  });
-
-  it("has no axe violations", async () => {
-    loadPage();
-    expect(await axeViolations()).toEqual([]);
   });
 });

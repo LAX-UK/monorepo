@@ -4,11 +4,12 @@ import {
   FONT_STACK_BODY,
   FONT_STACK_HEADING,
   LAX_FOCUS_RING,
+  LAX_MARK,
+  LAX_MARK_INK,
+  LAX_MARK_MIST,
   LAX_PRODUCT_NAMES,
   LAX_RADIUS,
   type LaxBrandProduct,
-  laxLockup,
-  laxLockupColors,
 } from "@auction/branding";
 import type * as React from "react";
 import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./error-copy.js";
@@ -43,11 +44,9 @@ export type GlobalErrorPageProps = {
 type Scheme = keyof typeof GLOBAL_ERROR_PAGE_COLORS;
 
 const ROOT = "[data-lax-global-error]";
-const MARK = laxLockup("mark");
 
 function schemeVariables(scheme: Scheme): string {
   const c = GLOBAL_ERROR_PAGE_COLORS[scheme];
-  const mark = laxLockupColors("mark", scheme);
   return [
     `--ge-page:${c.page}`,
     `--ge-fg:${c.fg}`,
@@ -57,8 +56,8 @@ function schemeVariables(scheme: Scheme): string {
     `--ge-on-ink:${c.onInk}`,
     `--ge-edge:${c.controlEdge}`,
     `--ge-hover:${c.hover}`,
-    `--ge-mark-ink:${mark.ink}`,
-    `--ge-mark-mist:${mark.mist}`,
+    `--ge-mark-ink:${LAX_MARK_INK[scheme]}`,
+    `--ge-mark-mist:${LAX_MARK_MIST}`,
   ].join(";");
 }
 
@@ -151,21 +150,21 @@ export function GlobalErrorPage({
         <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
           <svg
             data-ge-mark=""
-            viewBox={MARK.viewBox}
+            viewBox={LAX_MARK.viewBox}
             width={58}
             height={28}
             aria-hidden="true"
             focusable="false"
             style={{ display: "block", marginBottom: "2.5rem" }}
           >
-            <g fill={color("mark-ink", laxLockupColors("mark", "light").ink)}>
-              {MARK.ink.map((path) => (
-                <path key={path.d} d={path.d} />
+            <g fill={color("mark-ink", LAX_MARK_INK.light)}>
+              {LAX_MARK.ink.map((d) => (
+                <path key={d} d={d} />
               ))}
             </g>
-            <g fill={color("mark-mist", laxLockupColors("mark", "light").mist)}>
-              {MARK.mist.map((path) => (
-                <path key={path.d} d={path.d} />
+            <g fill={color("mark-mist", LAX_MARK_MIST)}>
+              {LAX_MARK.mist.map((d) => (
+                <path key={d} d={d} />
               ))}
             </g>
           </svg>
