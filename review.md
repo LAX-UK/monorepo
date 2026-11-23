@@ -119,3 +119,44 @@ The pages ran under `next dev`, so the Next.js dev badge and the cookie bar show
   `packages/auth/src/hosted-auth/styles.ts:529-545` and `apps/account/src/components/account-button.tsx:15`.
 - **I did not re-run the CI static-check steps after `lint:deps`,** such as `ci:shop-architecture` and
   `turbo typecheck --affected`. I did run the `apps/web` typecheck locally, and it passed.
+
+## Fixes after review
+
+New head: `830a33f4` on `fix/web-task-primary-size`. I pushed two normal commits on top of `c3b50f71`. I didn't rebase or force push.
+
+### 1. Undeclared `axe-core` (blocking): fixed in `21a13c55`
+
+- `apps/web/package.json` `devDependencies` now declares `"axe-core": "4.11.4"`, the same pin as `packages/ui`, `packages/staff-ui` and `packages/marketing-ui`, in alphabetical order.
+- `pnpm-lock.yaml` is updated (3 lines in the `apps/web` importer). `pnpm install --frozen-lockfile` is clean.
+- `node scripts/check-undeclared-imports.mjs` / `pnpm lint:deps`: **exit 0** ("Undeclared-import check passed").
+- I kept the axe assertion rather than dropping it. It's the only a11y check on the new prop set.
+
+### 2. Two surfaces the CSW-25 row doesn't name: kept, and listed in the PR body (`830a33f4`)
+
+I didn't revert `/auth/activate` (`ActivateAccountButton`) or `/auth/activate/set-password` (`AuthSubmitButton`):
+- they are task pages on the same sign-up journey, with the same 60px Montserrat defect;
+- reverting them would put the 60 → 44 jump back mid-journey, which is the defect CSW-25 fixes.
+
+The PR body now has a section, "Surfaces changed beyond the CSW-25 row (intended)", that names both pages and embeds before and after shots.
+
+I took my own shots under `next dev` (Bid's real CSS) against a local mock API. For `/users/me` it returned a client user, and for `/auth/password-status` it returned `hasPassword: false`. For "before", I swapped `main`'s two component files into the same dev server, then restored them. The tree is clean. Chromium, DPR 2; the cookie bar is dismissed and the Next dev badge hidden.
+
+| Page | Before (main) | After (PR) | Width 375 / 1280 |
+|---|---|---|---|
+| `/auth/activate?token=…` "Continue" | 60px, Montserrat 16/600 | **44px, Outfit 14/500** | 293 / 438 (same) |
+| `/auth/activate/set-password` "Save password" | 60px, Montserrat 16/600 | **44px, Outfit 14/500** | 293 / 438 (same) |
+
+All 8 combinations (light/dark × 375/1280) measured the same. The 16 files are committed to the PR in `docs/pr-screenshots/pr-1664/`, named `<page>-<375|1280>-<light|dark>-<before|after>.png`. The 375 shots are full page, and no page scrolls sideways.
+
+### Gates on `830a33f4`
+
+| Check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | ok |
+| `cd apps/web && npx vitest run --maxWorkers=2 src/components/auth "src/app/(task)" src/app/account-suspended "src/app/(marketing)/unsubscribe"` | 12 files, 48 tests pass |
+| `cd apps/web && tsc --noEmit` | exit 0 |
+| `turbo build --filter=@auction/web` (with its dependencies) | 35/35 succeed |
+| `biome check` on the changed files and `apps/web/package.json` | clean |
+| `lint:deps`, `lint:ui-guardrails`, `lint:test-mocks`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:web-barrel-imports`, `lint:client-boundary` | all pass |
+
+CI on `830a33f4` had not reported when I wrote this. The non-blocking notes 3–7 needed no change.
