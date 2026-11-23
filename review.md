@@ -46,3 +46,18 @@ Run on all twelve PRs merged together on `origin/main` (5af55edf). The twelve PR
 - Repo lints `lint:legal-names`, `lint:brand-name`, `lint:client-copy`, `lint:web-guardrails`, `lint:datetime`, `lint:test-mocks`, `lint:deps` and `biome check` all pass.
 - This PR's own changed tests also pass on its own branch, without the other PRs.
 - Browser check: a throwaway review route (not committed) renders the changed components in Bid's real stylesheet. Screenshots were taken with Playwright at 1280px and 375px, in light and dark, before and after submit. No horizontal scroll at 375px.
+
+## Fixes after review
+
+Branch first merged with `origin/main` (merge `a6ac2594`, no conflicts). All changes are in commit `3e0a307f`.
+
+- Finding 1 (blocking, Account `download` link saves the redirect as a file) -> `selling-sales.tsx`: the "Download CSV" link no longer has `download`. The route's `Content-Disposition: attachment` still saves a good CSV under its own name. Checked in Chromium (Playwright) with a stub server: a plain link to a URL that 303s to an HTML page now navigates to that page, and a plain link to a 200 `attachment` response still downloads (`sales.csv`) and leaves the page in place. New `selling-sales.test.tsx` asserts the link points at the statement and has no `download` attribute.
+- Finding 2 (minor, "please" and LAX Shop-only copy) -> `SellingLoadError` takes an optional `description`, defaulting to the current copy so other Selling pages are unchanged. The statement page passes "Nothing has changed. Try again in a moment.", which is true for both a LAX Shop and a session outage and follows the 4.1 copy table.
+- Finding 3 (nit, hand-written title) -> not changed; 2.2 PR 3 moves all Account titles to a template.
+- Note 4 (Bid page skips `workspacePageRefusal`) -> not changed; the page shows no data.
+
+Checks after the fix (branch merged with main):
+- `apps/web`: `tsc --noEmit` passes, `pnpm lint` passes, `vitest run --maxWorkers=2` 1566 files, 10,488 passed (10 skipped), `next build` passes (`/collection/export/unavailable` in the route table).
+- `apps/account`: `tsc` passes, `pnpm lint` (biome) passes, `vitest run --maxWorkers=2` 122 files, 1,081 passed, `next build` passes (`/account/selling/sales/statement-unavailable` in the route table).
+- `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps` pass; `biome check .` has no errors (3 warnings already on main).
+- Playwright (throwaway route, not committed): the Account notice inside `AccountShell` with the new copy at 1280px and 375px in light and dark. Teal Account chrome, warning tone, no horizontal scroll.
