@@ -1,16 +1,27 @@
 #!/usr/bin/env node
 /**
- * Verifies the deployed LAX Art legacy-redirect layer for every legacy URL in the crawl
- * inventory plus the gold list: exactly one 301 to the mapped path, then a 200 destination
- * with a self-referencing canonical, no noindex, and a title and meta description.
+ * Verifies the deployed LAX Art redirect layer: exactly one 301 to the expected URL, then a 200
+ * destination with a self-referencing canonical, no noindex, and a title and meta description.
+ *
+ * Modes (`--mode`):
+ *  - `legacy` (default): the same-host cutover. Checks every live URL in the crawl inventory plus
+ *    the gold list against the importer's map (`legacy-redirects.json`); unmapped paths must be
+ *    served in place. See docs/runbooks/thelax-seo-migration.md.
+ *  - `host-move`: thelax.art → lax.art. Checks every row of `thelax-art-redirects.json` (plus the
+ *    gold list): each must be one 301 to its `to` on `--canonical-origin`. Defaults to
+ *    `--base-url https://www.thelax.art --canonical-origin https://lax.art`; destinations are
+ *    fetched from the canonical origin (or `--destination-base-url`).
+ *    See docs/runbooks/thelax-art-seo-migration.md.
  *
  * Usage:
- *   node scripts/seo/verify-legacy-redirects.mjs [--base-url https://test-art.lax.bid]
- *     [--host www.thelax.art] [--canonical-origin https://www.thelax.art]
+ *   node scripts/seo/verify-legacy-redirects.mjs [--mode legacy|host-move]
+ *     [--base-url https://test-art.lax.bid] [--host www.thelax.art]
+ *     [--canonical-origin https://www.thelax.art] [--destination-base-url URL]
  *     [--destinations all|gold|none] [--allow-noindex] [--concurrency 4] [--limit N]
  *
  * `--host` sends that Host header (and TLS SNI) to `--base-url`, so production can be checked
- * against the App Platform origin before DNS moves. See docs/runbooks/thelax-seo-migration.md.
+ * against the App Platform origin before DNS moves. A literal `--` (from `pnpm <script> --`) is
+ * ignored.
  */
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -19,18 +30,24 @@ import https from "node:https";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  buildHostMoveTargets,
   buildVerificationTargets,
   checkDestination,
   checkRedirectHop,
   isExternalTarget,
   parityGaps,
+  stripArgSeparators,
 } from "./lib/legacy-redirect-verify.mjs";
 
 const { values: args } = parseArgs({
+  args: stripArgSeparators(process.argv.slice(2)),
   options: {
-    "base-url": { type: "string", default: "https://test-art.lax.bid" },
+    mode: { type: "string", default: "legacy" },
+    "base-url": { type: "string" },
     host: { type: "string" },
     "canonical-origin": { type: "string" },
+    "destination-base-url": { type: "string" },
+    data: { type: "string", default: "apps/art/src/lib/seo/thelax-art-redirects.json" },
     inventory: { type: "string", default: "docs/seo/legacy-thelax-inventory.json" },
     gold: { type: "string", default: "docs/seo/legacy-thelax-gold-list.json" },
     redirects: { type: "string", default: "apps/art/src/lib/seo/legacy-redirects.json" },
@@ -38,26 +55,53 @@ const { values: args } = parseArgs({
     "allow-noindex": { type: "boolean", default: false },
     concurrency: { type: "string", default: "4" },
     limit: { type: "string" },
-    report: { type: "string", default: ".tmp/seo/verify-legacy-redirects.json" },
+    report: { type: "string" },
   },
 });
+
+if (!["legacy", "host-move"].includes(args.mode)) {
+  console.error("verify-legacy-redirects: --mode must be legacy or host-move");
+  process.exit(2);
+}
+const hostMove = args.mode === "host-move";
+const reportPath =
+  args.report ??
+  (hostMove
+    ? ".tmp/seo/verify-thelax-art-redirects.json"
+    : ".tmp/seo/verify-legacy-redirects.json");
 
 if (!["all", "gold", "none"].includes(args.destinations)) {
   console.error("verify-legacy-redirects: --destinations must be all, gold or none");
   process.exit(2);
 }
 
-const baseUrl = new URL(args["base-url"]);
+const baseUrl = new URL(
+  args["base-url"] ?? (hostMove ? "https://www.thelax.art" : "https://test-art.lax.bid"),
+);
 const hostOverride = args.host?.trim() || undefined;
 const canonicalOrigin = new URL(
-  args["canonical-origin"] ?? (hostOverride ? `https://${hostOverride}` : baseUrl.origin),
+  args["canonical-origin"] ??
+    (hostMove ? "https://lax.art" : hostOverride ? `https://${hostOverride}` : baseUrl.origin),
 ).origin;
+/**
+ * Where destinations are fetched. In legacy mode they live on the same host as the redirect; after
+ * the host move they live on the canonical origin, optionally reached through another base URL
+ * (with the canonical Host header) before DNS for it moves.
+ */
+const destinationBase = hostMove
+  ? new URL(args["destination-base-url"] ?? canonicalOrigin)
+  : baseUrl;
+const destinationHost = hostMove
+  ? destinationBase.origin === canonicalOrigin
+    ? undefined
+    : new URL(canonicalOrigin).host
+  : hostOverride;
 const USER_AGENT = "LAX-SEO-Migration-Verify/1.0 (+https://www.thelax.art)";
 const MAX_ATTEMPTS = 3;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
-function requestOnce(path, { readBody }) {
-  const url = new URL(path, baseUrl);
+function requestOnce(path, { readBody, base = baseUrl, host = hostOverride }) {
+  const url = new URL(path, base);
   const client = url.protocol === "http:" ? http : https;
   return new Promise((resolve, reject) => {
     const req = client.request(
@@ -67,9 +111,9 @@ function requestOnce(path, { readBody }) {
         headers: {
           "user-agent": USER_AGENT,
           accept: "text/html",
-          ...(hostOverride ? { host: hostOverride } : {}),
+          ...(host ? { host } : {}),
         },
-        ...(hostOverride && url.protocol === "https:" ? { servername: hostOverride } : {}),
+        ...(host && url.protocol === "https:" ? { servername: host } : {}),
         timeout: 30_000,
       },
       (res) => {
@@ -142,14 +186,17 @@ try {
   process.exit(2);
 }
 
-const inventory = await readJson(args.inventory);
+const inventory = hostMove ? null : await readJson(args.inventory);
 const gold = await readJson(args.gold, { optional: true });
 const { redirects } = await readJson(args.redirects);
-const allTargets = buildVerificationTargets({ inventory, gold, redirects });
+const allTargets = hostMove
+  ? buildHostMoveTargets({ data: await readJson(args.data), gold, redirects })
+  : buildVerificationTargets({ inventory, gold, redirects });
 const targets = args.limit ? allTargets.slice(0, Number(args.limit)) : allTargets;
 console.log(
   `verify-legacy-redirects: ${targets.length} URLs (${gold ? `${gold.entries.length} gold` : "no gold list"}) ` +
-    `against ${baseUrl.origin}${hostOverride ? ` as ${hostOverride}` : ""}, destinations=${args.destinations}`,
+    `against ${baseUrl.origin}${hostOverride ? ` as ${hostOverride}` : ""}, mode=${args.mode}, ` +
+    `canonical=${canonicalOrigin}, destinations=${args.destinations}`,
 );
 
 const destinationChecks = new Map();
@@ -157,7 +204,7 @@ function verifyDestination(path) {
   if (!destinationChecks.has(path)) {
     destinationChecks.set(
       path,
-      request(path, { readBody: true }).then((res) =>
+      request(path, { readBody: true, base: destinationBase, host: destinationHost }).then((res) =>
         checkDestination(res, new URL(path, canonicalOrigin).toString(), {
           allowNoindex: args["allow-noindex"],
         }),
@@ -199,6 +246,7 @@ const retired = results.filter((result) => result.outcome === "retired");
 const gaps = parityGaps(targets);
 const report = {
   checkedAt: new Date().toISOString(),
+  mode: args.mode,
   baseUrl: baseUrl.origin,
   host: hostOverride ?? null,
   canonicalOrigin,
@@ -214,14 +262,14 @@ const report = {
   retired: retired.map(({ path, family }) => ({ path, family })),
   parityGaps: gaps,
 };
-await mkdir(dirname(args.report), { recursive: true });
-await writeFile(args.report, `${JSON.stringify(report, null, 2)}\n`);
+await mkdir(dirname(reportPath), { recursive: true });
+await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
 
 const goldFailures = failures.filter((result) => result.sources.includes("gold"));
 const passed = results.length - failures.length - retired.length;
 const goldSummary = gold ? `, gold failures ${goldFailures.length}` : "";
 console.log(
-  `verify-legacy-redirects: ${passed}/${results.length} passed, ${retired.length} retired (honest 404)${goldSummary}, parity gaps ${gaps.length} (report: ${args.report})`,
+  `verify-legacy-redirects: ${passed}/${results.length} passed, ${retired.length} retired (honest 404)${goldSummary}, parity gaps ${gaps.length} (report: ${reportPath})`,
 );
 for (const item of retired.slice(0, 10)) console.log(`  RETIRED ${item.path} [${item.family}]`);
 for (const failure of failures.slice(0, 40)) {
@@ -229,5 +277,5 @@ for (const failure of failures.slice(0, 40)) {
     `  FAIL ${failure.path} [${failure.sources.join(",")}]: ${failure.issues.join("; ")}`,
   );
 }
-if (failures.length > 40) console.log(`  … ${failures.length - 40} more in ${args.report}`);
+if (failures.length > 40) console.log(`  … ${failures.length - 40} more in ${reportPath}`);
 process.exit(failures.length > 0 ? 1 : 0);
