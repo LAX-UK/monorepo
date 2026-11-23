@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFailureNotice } from "@/components/action-failure-notice.client";
 import { EditorialImageField } from "@/components/editorial/editorial-image-field.client";
 import { useEditorialMutation } from "@/components/use-editorial-mutation";
 import type { EditorialAdminRow } from "@/lib/editorial-entity-forms";
@@ -28,7 +29,6 @@ import {
   FormActions,
   FormErrorSummary,
   ListEditor,
-  Notice,
   StaffButton,
   StaffReadOnly,
   StatusBadge,
@@ -37,7 +37,6 @@ import {
   useStaffCan,
 } from "@auction/staff-ui";
 import { Save } from "@auction/staff-ui/icons";
-import Link from "next/link";
 import { useState } from "react";
 
 export type PlacementRefLists = Record<
@@ -252,22 +251,7 @@ function PlacementSlotEditor({
           )}
         />
       </StaffReadOnly>
-      {status ? (
-        <Notice
-          tone="danger"
-          alert
-          title={status.text}
-          {...(status.stepUp
-            ? {
-                actions: (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href="/api/auth/login?returnTo=%2Feditorial%2Fhome">Sign in again</Link>
-                  </StaffButton>
-                ),
-              }
-            : {})}
-        />
-      ) : null}
+      <ActionFailureNotice failure={status} />
       {readOnly ? null : (
         <FormActions>
           <StaffButton

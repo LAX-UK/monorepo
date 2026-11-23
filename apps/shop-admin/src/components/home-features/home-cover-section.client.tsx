@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionFailureNotice } from "@/components/action-failure-notice.client";
 import { useStaffCatalogueImage } from "@/components/artworks/staff-catalogue-image-provider.client";
 import {
   EditorialTextArea,
@@ -40,7 +41,6 @@ import {
   useStaffCan,
 } from "@auction/staff-ui";
 import { ImagePlus, Save, Trash2 } from "@auction/staff-ui/icons";
-import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 
 const PICTURE_FIELD = "home-cover-picture";
@@ -454,24 +454,7 @@ function HomeCoverEditor({
         </div>
       ) : null}
 
-      {notice ? (
-        <Notice
-          tone="danger"
-          alert
-          title={notice.text}
-          {...(notice.stepUp
-            ? {
-                actions: (
-                  <StaffButton asChild size="sm" variant="secondary">
-                    <Link href="/api/auth/login?returnTo=%2Feditorial%2Ffeatured">
-                      Sign in again
-                    </Link>
-                  </StaffButton>
-                ),
-              }
-            : {})}
-        />
-      ) : null}
+      <ActionFailureNotice failure={notice} />
 
       {actions && (draft || cover) ? (
         <FormActions

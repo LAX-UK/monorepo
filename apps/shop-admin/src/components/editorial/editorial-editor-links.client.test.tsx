@@ -254,10 +254,9 @@ describe("an exhibition's linked records", () => {
 
     save();
 
-    expect(await screen.findByRole("link", { name: "Sign in again" })).toHaveAttribute(
-      "href",
-      "/api/auth/login?returnTo=%2Feditorial%2Fexhibitions%2Fe-1",
-    );
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Confirm it’s you to continue");
+    expect(within(notice).getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
   });
 
   it("names records that no longer exist instead of failing without a reason", async () => {

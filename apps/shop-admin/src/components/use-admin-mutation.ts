@@ -6,6 +6,11 @@ import { toast } from "@auction/staff-ui";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
+/** Where a step-up sends staff to sign in again, coming back to this page afterwards. */
+export function signInAgainHref(pathname: string | null): string {
+  return `/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`;
+}
+
 /**
  * Runs a server action for a form. A success is a passing toast and a data refresh; a failure stays
  * in `message` so the form can show it inline until the next attempt.
@@ -18,10 +23,7 @@ export function useAdminMutation() {
   const [pending, setPending] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
-  const stepUpHref = useMemo(
-    () => `/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`,
-    [pathname],
-  );
+  const stepUpHref = useMemo(() => signInAgainHref(pathname), [pathname]);
 
   const run = useCallback(
     async <T = unknown>(

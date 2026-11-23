@@ -1,7 +1,6 @@
 "use client";
 
-import { StaffMutationError } from "@/components/staff-mutation-error";
-import { useAdminMutation } from "@/components/use-admin-mutation";
+import { useAdminAction } from "@/components/use-admin-action.client";
 import { requestOrderRefund } from "@/server/application/admin-operations-actions.server";
 import {
   REFUND_REASON_OPTIONS,
@@ -89,7 +88,7 @@ export function RefundDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const mutation = useAdminMutation();
+  const action = useAdminAction();
   const amountRef = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<string>("");
   const [amountPence, setAmountPence] = useState<number | null>(null);
@@ -135,7 +134,7 @@ export function RefundDialog({
     });
     setErrors(next);
     if (Object.keys(next).length > 0 || amountPence === null || !reason) return;
-    const ok = await mutation.run(
+    const ok = await action.run(
       () =>
         requestOrderRefund({
           orderId: detail.orderId,
@@ -143,9 +142,10 @@ export function RefundDialog({
           ...(lineId ? { orderLineId: lineId } : {}),
           reason,
           ...(note.trim() ? { note: note.trim() } : {}),
-          idempotencyKey: mutation.idempotencyKey,
+          idempotencyKey: action.idempotencyKey,
         }),
       (data) => refundSuccessMessage(amountPence, data.framingRefundPence ?? 0),
+      `refund ${formatGbp(refundTotal)}`,
     );
     if (ok) {
       reset();
@@ -161,110 +161,113 @@ export function RefundDialog({
     : [];
 
   return (
-    <StaffDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) reset();
-        onOpenChange(next);
-      }}
-      size="md"
-      // Most refunds are for the whole order, so the cursor starts on the amount.
-      initialFocusRef={amountRef}
-      title={`Refund order ${orderNumber(detail.orderId, detail.reference)}`}
-      description="The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed."
-      footer={
-        <>
-          <StaffButton
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-            disabled={mutation.pending}
-          >
-            Cancel
-          </StaffButton>
-          <StaffButton variant="danger" type="submit" form="refund-form" loading={mutation.pending}>
-            {amountPence ? `Refund ${formatGbp(refundTotal)}` : "Refund"}
-          </StaffButton>
-        </>
-      }
-    >
-      <form
-        id="refund-form"
-        noValidate
-        className="flex flex-col gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
+    <>
+      <StaffDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) reset();
+          onOpenChange(next);
         }}
-      >
-        <FormErrorSummary
-          errors={summaryErrors.length > 1 ? summaryErrors : []}
-          focusKey={submits}
-        />
-        <StaffMutationError mutation={mutation} />
-        <Field label="Refund" description="The whole order, or one item on it.">
-          <EntityPicker
-            value={target}
-            onValueChange={(option) => setTarget(option?.id ?? "")}
-            options={refundTargetOptions(detail)}
-            searchPlaceholder="Search items…"
-          />
-        </Field>
-        <Field
-          id="refund-amount"
-          label="Amount"
-          description={`Up to ${formatGbp(remaining)} can still be refunded.`}
-          error={live.amount}
-        >
-          <div className="flex items-center gap-2">
-            <MoneyInput
-              ref={amountRef}
-              value={amountPence}
-              onValueChange={(pence) => setAmountPence(pence)}
-              onInput={(event) => setAmountTyped(Boolean(event.currentTarget.value.trim()))}
-              placeholder="0.00"
-              boxClassName="max-w-48"
-            />
+        size="md"
+        // Most refunds are for the whole order, so the cursor starts on the amount.
+        initialFocusRef={amountRef}
+        title={`Refund order ${orderNumber(detail.orderId, detail.reference)}`}
+        description="The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed."
+        footer={
+          <>
             <StaffButton
               variant="secondary"
-              size="sm"
-              disabled={remaining === 0}
-              onClick={() => {
-                setAmountPence(remaining);
-                setAmountTyped(true);
-              }}
+              onClick={() => onOpenChange(false)}
+              disabled={action.pending}
             >
-              Use {formatGbp(remaining)}
+              Cancel
             </StaffButton>
-          </div>
-        </Field>
-        {withFrame.framePence > 0 && amountPence !== null ? (
-          <RefundWithFrameNote
-            itemPence={amountPence}
-            framePence={withFrame.framePence}
-            frameMade={withFrame.frameMade}
-          />
-        ) : null}
-        <Field id="refund-reason" label="Reason" error={live.reason}>
-          <EnumSelect
-            value={reason}
-            onValueChange={setReason}
-            options={REFUND_REASON_OPTIONS}
-            placeholder="Choose a reason"
-          />
-        </Field>
-        <Field
-          label="Note for the record"
-          optional
-          description="Visible to staff on the order's activity, not to the customer."
+            <StaffButton variant="danger" type="submit" form="refund-form" loading={action.pending}>
+              {amountPence ? `Refund ${formatGbp(refundTotal)}` : "Refund"}
+            </StaffButton>
+          </>
+        }
+      >
+        <form
+          id="refund-form"
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
         >
-          <TextArea
-            rows={2}
-            maxLength={ADMIN_REFUND_NOTE_MAX_LENGTH}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
+          <FormErrorSummary
+            errors={summaryErrors.length > 1 ? summaryErrors : []}
+            focusKey={submits}
           />
-        </Field>
-      </form>
-    </StaffDialog>
+          {action.error}
+          <Field label="Refund" description="The whole order, or one item on it.">
+            <EntityPicker
+              value={target}
+              onValueChange={(option) => setTarget(option?.id ?? "")}
+              options={refundTargetOptions(detail)}
+              searchPlaceholder="Search items…"
+            />
+          </Field>
+          <Field
+            id="refund-amount"
+            label="Amount"
+            description={`Up to ${formatGbp(remaining)} can still be refunded.`}
+            error={live.amount}
+          >
+            <div className="flex items-center gap-2">
+              <MoneyInput
+                ref={amountRef}
+                value={amountPence}
+                onValueChange={(pence) => setAmountPence(pence)}
+                onInput={(event) => setAmountTyped(Boolean(event.currentTarget.value.trim()))}
+                placeholder="0.00"
+                boxClassName="max-w-48"
+              />
+              <StaffButton
+                variant="secondary"
+                size="sm"
+                disabled={remaining === 0}
+                onClick={() => {
+                  setAmountPence(remaining);
+                  setAmountTyped(true);
+                }}
+              >
+                Use {formatGbp(remaining)}
+              </StaffButton>
+            </div>
+          </Field>
+          {withFrame.framePence > 0 && amountPence !== null ? (
+            <RefundWithFrameNote
+              itemPence={amountPence}
+              framePence={withFrame.framePence}
+              frameMade={withFrame.frameMade}
+            />
+          ) : null}
+          <Field id="refund-reason" label="Reason" error={live.reason}>
+            <EnumSelect
+              value={reason}
+              onValueChange={setReason}
+              options={REFUND_REASON_OPTIONS}
+              placeholder="Choose a reason"
+            />
+          </Field>
+          <Field
+            label="Note for the record"
+            optional
+            description="Visible to staff on the order's activity, not to the customer."
+          >
+            <TextArea
+              rows={2}
+              maxLength={ADMIN_REFUND_NOTE_MAX_LENGTH}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </Field>
+        </form>
+      </StaffDialog>
+      {action.stepUpDialog}
+    </>
   );
 }

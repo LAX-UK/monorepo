@@ -2,8 +2,8 @@
 
 import { useAdminMutation } from "@/components/use-admin-mutation";
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
-import { Notice, StepUpDialog } from "@auction/staff-ui";
-import { useCallback, useState } from "react";
+import { Notice, useStaffStepUp } from "@auction/staff-ui";
+import { useCallback } from "react";
 
 /**
  * An admin action run from a dialog or a panel. Success is a passing toast and a data refresh.
@@ -13,8 +13,10 @@ import { useCallback, useState } from "react";
  */
 export function useAdminAction() {
   const mutation = useAdminMutation();
-  const [stepUp, setStepUp] = useState<{ action?: string } | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  const { stepUpHref } = mutation;
+  const stepUp = useStaffStepUp({
+    onReauthenticate: () => window.location.assign(stepUpHref),
+  });
 
   const run = useCallback(
     async <T = unknown>(
@@ -24,37 +26,22 @@ export function useAdminAction() {
       /** What needs a fresh sign-in, as a verb phrase: "mark £85.00 paid". */
       stepUpAction?: string,
     ) => {
-      let needsStepUp = false;
+      let failure: string | null = null;
       const ok = await mutation.run(async () => {
         const result = await action();
-        needsStepUp = !result.ok && result.kind === "step_up_required";
+        failure = result.ok ? null : result.kind;
         return result;
       }, successMessage);
-      if (needsStepUp) setStepUp(stepUpAction ? { action: stepUpAction } : {});
+      stepUp.handle(failure, stepUpAction);
       return ok;
     },
-    [mutation.run],
+    [mutation.run, stepUp.handle],
   );
 
   const error =
     mutation.message && !mutation.stepUpRequired ? (
       <Notice tone="danger" alert title={mutation.message} />
     ) : null;
-
-  const stepUpDialog = (
-    <StepUpDialog
-      open={stepUp !== null}
-      onOpenChange={(open) => {
-        if (!open) setStepUp(null);
-      }}
-      {...(stepUp?.action ? { action: stepUp.action } : {})}
-      reauthenticating={leaving}
-      onReauthenticate={() => {
-        setLeaving(true);
-        window.location.assign(mutation.stepUpHref);
-      }}
-    />
-  );
 
   return {
     run,
@@ -63,7 +50,7 @@ export function useAdminAction() {
     message: mutation.message,
     idempotencyKey: mutation.idempotencyKey,
     error,
-    stepUpDialog,
+    stepUpDialog: stepUp.dialog,
   };
 }
 
