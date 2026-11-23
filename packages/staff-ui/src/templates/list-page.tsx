@@ -16,6 +16,7 @@ import {
 } from "../data/toolbar.js";
 import type { TableDensity } from "../data/types.js";
 import { AttentionStrip, type AttentionStripItem } from "../display/attention-strip.js";
+import { loadFailedTitle } from "../display/load-failed.js";
 import { type Metric, MetricStrip } from "../display/metric-strip.js";
 import {
   AccessDeniedState,
@@ -143,7 +144,7 @@ export type ListPageProps<T> = {
   loading?: boolean;
   /** True when a search or filter narrows the list; picks "no results" over "empty". */
   filtered: boolean;
-  /** Loading failed. Replaces the rows, keeps the frame. */
+  /** Loading failed. Replaces the rows, keeps the frame. The title defaults to "Orders could not load". */
   error?: { title?: string; description: React.ReactNode; onRetry: () => void } | null;
   /** Nothing exists yet: what will appear here and the one action that creates it. */
   empty: {
@@ -404,7 +405,7 @@ export function ListPage<T>({
           ? {
               error: (
                 <ErrorState
-                  title={error.title ?? `${title} did not load`}
+                  title={error.title ?? loadFailedTitle(title)}
                   description={error.description}
                   action={
                     <StaffButton size="sm" onClick={error.onRetry}>

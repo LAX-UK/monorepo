@@ -279,7 +279,7 @@ describe("ListPage", () => {
         search: <input aria-label="Search payments" />,
       }),
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Payments did not load");
+    expect(screen.getByRole("alert")).toHaveTextContent("Payments could not load");
     expect(screen.getByRole("textbox", { name: "Search payments" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Payments summary" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

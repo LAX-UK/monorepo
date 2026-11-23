@@ -29,6 +29,27 @@ describe("AccessDeniedState", () => {
     ).toBeInTheDocument();
   });
 
+  it("starts its sentence with a capital, even for a resource passed in lower case", () => {
+    render(<AccessDeniedState resource="enquiries" requiredRole="Sales" />);
+    expect(
+      screen.getByText(
+        "Enquiries is open to the Sales role. Ask an admin on your team if you need it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("has no axe violations", async () => {
+    const axe = (await import("axe-core")).default;
+    const { container } = render(
+      <AccessDeniedState resource="Payments" requiredRoles={["Finance", "Operations"]} />,
+    );
+    const results = await axe.run(container, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations).toEqual([]);
+  });
+
   it("can be the page heading and offer a way on", () => {
     render(
       <AccessDeniedState

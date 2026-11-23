@@ -114,7 +114,7 @@ export function AccessDeniedState({
   const roles = requiredRoles?.length ? requiredRoles : requiredRole ? [requiredRole] : [];
   const who =
     roles.length > 0
-      ? `${resource} is open to the ${ROLE_LIST.format(roles)} ${roles.length === 1 ? "role" : "roles"}. `
+      ? `${sentenceStart(resource)} is open to the ${ROLE_LIST.format(roles)} ${roles.length === 1 ? "role" : "roles"}. `
       : "";
   return (
     <StateFrame
@@ -129,6 +129,11 @@ export function AccessDeniedState({
 }
 
 const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
+
+/** A resource opens the sentence, so it takes a capital even when passed in lower case. */
+function sentenceStart(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("en-GB") + text.slice(1);
+}
 
 /**
  * A quiet marker in a page header for roles that can look but not change. The role is already
