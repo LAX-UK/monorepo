@@ -47,6 +47,13 @@
   --text-lax-ui: var(--lax-density-text, var(--lax-text-13));
   --text-lax-ui--line-height: var(--lax-density-text-line, var(--lax-text-13--line));
 
+  /* Motion (MO1, TCM-20): a bare `transition-*` utility times itself with the LAX hover token and
+     arrives on the LAX ease-out. The default resolves at the root, so it is the public timing; a
+     kit component that must follow the staff scope names its token (`duration-[var(--lax-motion-…)]`),
+     never a number. */
+  --default-transition-duration: var(--lax-motion-hover);
+  --default-transition-timing-function: var(--lax-ease-out);
+
   /* Radius: one role per step. */
   --radius-lax-badge: var(--lax-radius-badge);
   --radius-lax-control: var(--lax-radius-control);
