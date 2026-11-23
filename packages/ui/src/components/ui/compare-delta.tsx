@@ -6,7 +6,7 @@ import { cn } from "../../lib/utils.js";
 export type CompareDeltaTone = "positive" | "negative" | "neutral";
 
 const toneClass: Record<CompareDeltaTone, string> = {
-  positive: "text-lot-orange dark:text-emerald-400",
+  positive: "text-[var(--lax-success-fg,var(--color-on-success-container))]",
   negative: "text-live-red",
   neutral: "text-on-surface-variant",
 };

@@ -179,4 +179,16 @@ describe("CopyableId", () => {
     expect(screen.getByText(/pi_3Qx/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy payment intent ID" })).toBeInTheDocument();
   });
+
+  it("keeps monospace by default and uses the interface face when asked", () => {
+    const { container, rerender } = render(<CopyableId value="LAX-10432" label="Order ID" />);
+    expect((container.querySelector("[data-staff-truncate]") as HTMLElement).className).toContain(
+      "font-mono",
+    );
+    rerender(<CopyableId value="LAX-10432" label="Order ID" face="interface" />);
+    const value = container.querySelector("[data-staff-truncate]") as HTMLElement;
+    expect(value.className).toContain("font-staff");
+    expect(value.className).toContain("tabular-nums");
+    expect(value.className).not.toContain("font-mono");
+  });
 });

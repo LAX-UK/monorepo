@@ -140,7 +140,9 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
     read-only and no access are props of the template.
     `scripts/check-staff-list-template.mjs` fails CI for a new list page built without it.
   - `DetailPage`: breadcrumbs and the record pager, title with status, key facts and actions, a
-    summary card, an optional notice and tabs, then sections beside a rail for activity.
+    summary card, an optional notice and tabs, then sections beside a rail for activity. Its
+    `reference` (`{ value: "LAX-10432", label: "Order ID" }`) puts the record's ID beside the
+    title as a `CopyableId`, so it copies in one click (PRD-4).
   - Parts: `MetricStrip`, `AttentionStrip`, `FilterSheet`, `DisplayMenu` and
     `useColumnVisibility`, `RowActions` and `rowActionsColumn`, `AccessDeniedState`,
     `ViewOnlyBadge`, `OverflowTabs`.
@@ -148,6 +150,12 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
     not load", from `loadFailedTitle`, which is also the `ListPage` error default), one
     sentence, "Back to overview", then "Try again" as the primary action, last, and a `report`
     hook so the error is always reported.
+  - `FormPage` takes the same `access` (`full`, `read-only`, `denied`), or `editRequires`, as
+    `DetailPage`. Read-only shows "View only", drops the primary action and renders the form as a
+    `StaffReadOnly` view. Inside any read-only view a `StaffButton` marked `edits` (Save, Upload,
+    Remove) is left out, so view-only staff see values, not greyed controls (PRM-3).
+  - `NeedsWiderScreen` wraps a desktop-only tool: below 1024px it shows a `Notice` ("Live
+    clerking needs a screen at least 1024px wide.") and an optional `narrow` view instead (MOB-2).
   - Cells, so a value never looks two ways: `PrimaryCell` (the row's link, optional muted second
     line), `CellLink`, `StaffDate` (London date, exact time with BST/GMT on hover), `StaffMoney`
     in `numeric` columns, and one muted dash (`EmptyValue`) for anything empty, added by the
@@ -196,11 +204,18 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   before closing over unsaved changes; `queue` and `fullPage` for work queues), `useQueuePanel`,
   `StaffDialog`,
   `ConfirmActionDialog` (Cancel focused first; optional audited `reason` and
-  `typedConfirmation`), `StepUpDialog`, `StepUpNotice` and `useStaffStepUp` (the
-  `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.
+  `typedConfirmation`; the dismiss button stays "Cancel", or "Keep <object>" only when the action
+  is itself a cancel), `StepUpDialog` (with an inline `error`), `StepUpNotice` and
+  `useStaffStepUp` (the `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.
 - **Formatting**: `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime` (with a BST or GMT
   label where the moment matters), `formatStaffRelative`, `formatStaffMoney` (minus sign, ISO code
-  for other currencies), all in London time.
+  for other currencies), all in London time. `formatStaffMoneyRange` writes a range the same way
+  ("£2,000.00 – £3,000.00", the ISO code once after the range). `formatStaffRoles` joins a
+  person's roles ("Cataloguer and Fulfilment") and falls back to their platform role.
+- **Shared status tones**: `STAFF_STATUS_TONES` and `staffStatusTone(family, status)` give
+  payment, refund and publishing states one tone in both tools (CRF-7). Draft, refunded and
+  cancelled are neutral; red is for failures. Each app's status map keeps its own labels and
+  reads its tones from here.
 - **Forms**: `Field` (label, hint, inline error, wired by context), `TextInput`, `TextArea`,
   `MoneyInput` (pounds on screen, pence in data), `DateInput` and `DateTimeInput` (typed dates,
   an optional calendar, a 24-hour clock and a fixed London zone label), `useUnsavedChanges`,

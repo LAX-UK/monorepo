@@ -143,7 +143,53 @@ function moneyFormat(currency: string): Intl.NumberFormat {
  */
 export function formatStaffMoney(minor: number, currency = "GBP"): string {
   const code = currency.toUpperCase();
+  return withCurrencyCode(signedAmount(minor, code), code);
+}
+
+/** "£1,250.00" or "−£20.00": symbol, two decimals and a true minus, without the ISO code. */
+function signedAmount(minor: number, code: string): string {
   const text = moneyFormat(code).format(Math.abs(minor) / 100);
-  const signed = minor < 0 ? `${MINUS}${text}` : text;
-  return code === "GBP" ? signed : `${signed} ${code}`;
+  return minor < 0 ? `${MINUS}${text}` : text;
+}
+
+/** The ISO code after any currency other than pounds, once per value or range. */
+function withCurrencyCode(text: string, code: string): string {
+  return code === "GBP" ? text : `${text} ${code}`;
+}
+
+/** The space-padded en dash between the two ends of a range. */
+const RANGE_DASH = " – ";
+
+/**
+ * A range of amounts in minor units, such as an estimate: "£2,000.00 – £3,000.00". Each end reads
+ * as `formatStaffMoney` writes it (symbol, two decimals, a true minus), so a range never shows
+ * pence differently from the amounts beside it. Another currency gives its ISO code once, after
+ * the range: "€1,000.00 – €2,000.00 EUR". Equal ends show one amount, and ends given high first
+ * are put in order.
+ */
+export function formatStaffMoneyRange(
+  lowMinor: number,
+  highMinor: number,
+  currency = "GBP",
+): string {
+  if (lowMinor === highMinor) return formatStaffMoney(lowMinor, currency);
+  const code = currency.toUpperCase();
+  const [low, high] = lowMinor < highMinor ? [lowMinor, highMinor] : [highMinor, lowMinor];
+  return withCurrencyCode(
+    `${signedAmount(low, code)}${RANGE_DASH}${signedAmount(high, code)}`,
+    code,
+  );
+}
+
+const ROLE_LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
+
+/**
+ * Every staff role a person holds, as one label for the account menu and headers: "Cataloguer
+ * and Fulfilment", "Finance, Sales and Support". Labels come in the app's role order, and
+ * repeats are dropped. Someone with no staff role reads as their platform role ("Admin"),
+ * never "No staff role".
+ */
+export function formatStaffRoles(roleLabels: readonly string[], platformRole: string): string {
+  const held = [...new Set(roleLabels.map((label) => label.trim()).filter(Boolean))];
+  return held.length === 0 ? platformRole : ROLE_LIST.format(held);
 }

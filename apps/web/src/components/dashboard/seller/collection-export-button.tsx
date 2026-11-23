@@ -1,5 +1,6 @@
 "use client";
 
+import { collectionExportHref } from "@/lib/seller/collection-export-links";
 import { parseWorksListQuery, worksListSearch } from "@/lib/seller/collection-works";
 import { Button } from "@auction/ui/lax/button";
 import { ExportSheet } from "@auction/ui/lax/export-sheet";
@@ -48,7 +49,8 @@ export function CollectionExportButton({
           params.set("scope", request.scope);
           if (request.from) params.set("from", request.from);
           if (request.to) params.set("to", request.to);
-          window.location.assign(`/collection/export?${params.toString()}`);
+          // A failure lands on the "export unavailable" page, so a plain navigation is enough.
+          window.location.assign(collectionExportHref(params));
         }}
       />
     </>

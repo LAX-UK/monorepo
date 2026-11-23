@@ -95,7 +95,7 @@ export function LotOnsiteMarketingLayout({
         {auction.title}
       </h1>
       {showPreviewRibbon ? (
-        <div className="border-b border-lot-orange/30 bg-lot-orange/10 px-4 py-2 text-center font-body text-sm font-medium text-lot-orange">
+        <div className="border-b border-lax-warning-dot/35 bg-lax-warning-bg px-4 py-2 text-center font-body text-sm font-medium text-lax-warning-fg">
           Catalogue preview — bidding opens when the sale is published.
         </div>
       ) : null}

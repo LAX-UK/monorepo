@@ -13,7 +13,22 @@ export const SELLING_ROUTES = {
   artworks: "/account/selling/artworks",
   application: "/account/selling/application",
   salesCsv: "/account/selling/sales/statement.csv",
-} as const satisfies Record<SellingTool | "overview" | "salesCsv", string>;
+  salesCsvUnavailable: "/account/selling/sales/statement-unavailable",
+} as const satisfies Record<SellingTool | "overview" | "salesCsv" | "salesCsvUnavailable", string>;
+
+function withPeriod(path: string, period: string): string {
+  return period === "all" ? path : `${path}?period=${encodeURIComponent(period)}`;
+}
+
+/** The sales statement CSV for a period ("all" needs no query). */
+export function salesStatementCsvHref(period: string): string {
+  return withPeriod(SELLING_ROUTES.salesCsv, period);
+}
+
+/** Where a failed sales statement download lands; its "Try again" is the same file. */
+export function salesStatementUnavailableHref(period: string): string {
+  return withPeriod(SELLING_ROUTES.salesCsvUnavailable, period);
+}
 
 /** Tab names: short, because each page's title says it in full ("Editions you can sell"). */
 export const SELLING_TOOL_LABELS: Record<SellingTool, string> = {

@@ -199,7 +199,8 @@ previous or next record in that list.**
 - **Why:** staff who move between Bid and LAX Admin build muscle memory.
 - **Check:** a user with one tool sees no switcher choices. Their role label shows in the account
   menu.
-- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`).
+- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`). `formatStaffRoles` builds
+  the role label and falls back to the platform role.
 - **Sources:** [vercel-geist]
 
 ---
@@ -495,7 +496,8 @@ for previous and next.**
   Amounts sit in `numeric` columns (right-aligned, tabular figures), via `StaffMoney` or
   `formatStaffMoney`.
 - **Kit:** `MET`. `StaffDate`, `StaffMoney`, `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime(value, { zoneLabel })` (adds
-  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies) and `RelativeTime`
+  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies), `formatStaffMoneyRange`
+  (both ends as `formatStaffMoney` writes them, the ISO code once) and `RelativeTime`
   (exact time in a tooltip and in `<time datetime>`), all in London time. Numeric columns use
   `tabular-nums` and right alignment.
 - **Sources:** [primer-dt] [govuk-dates]
@@ -626,7 +628,8 @@ independent and heavy.**
   copied".
 - **Kit:** `MET`. `CopyButton` (24px, ✓ for 1.5s, a polite live region saying "Order ID copied")
   and `CopyableId` (a shortened reference with its button) are exported for headers, cells and
-  menus. `KeyValueList.copyValue` uses the same button.
+  menus. `KeyValueList.copyValue` uses the same button. `DetailPage` takes `reference`
+  (`{ value, label }`) and shows it beside the title as a `CopyableId`.
 - **Sources:** [stripe-security] [vercel-geist]
 
 **PRD-5. The activity timeline is complete, newest first, and attributes every event.**
@@ -882,7 +885,9 @@ it on blur.**
   - At most 3 typed confirmations exist in each tool.
 - **Kit:** `MET`. `ConfirmActionDialog` (danger tone, loading) focuses Cancel first (or the first field
   to fill), takes an audited `reason` (checked on confirm, with an inline error), and a
-  `typedConfirmation` that keeps the button disabled until the reference matches. `DangerZone`
+  `typedConfirmation` that keeps the button disabled until the reference matches. Its dismiss
+  button says "Cancel"; "Keep <object>" only when the action is itself a cancel ("Cancel sale" /
+  "Keep sale"), never "Not now", "Keep it" or "Go back". `DangerZone`
   and `danger-secondary` exist. Step-up is FBK-7.
 - **Sources:** [nng-confirm] [primer-delete] [linear-undo]
 
@@ -1033,8 +1038,10 @@ visible progress.**
   - Trigger a payout after 20 minutes idle: the dialog appears, and after the code the payout
     proceeds without re-clicking.
   - Paste works in the code field.
-- **Kit:** `PARTIAL`. `StepUpDialog` ("Confirm it's you", saying what is being confirmed),
-  `StepUpNotice`, `useStaffStepUp()` and `isStaffStepUpRequired()` answer the shared
+- **Kit:** `PARTIAL`. `StepUpDialog` ("Confirm it's you", saying what is being confirmed, with an
+  `error` slot that shows a failed confirmation as an inline danger Notice, never a toast),
+  `StepUpNotice`, `useStaffStepUp()` (its `alreadyReauthenticated` option opens the dialog with
+  `STAFF_STEP_UP_FAILED` instead of looping) and `isStaffStepUpRequired()` answer the shared
   `step_up_required` contract (`@auction/identity-contracts/staff-step-up`, 15-minute window).
   The code is entered on the hosted sign-in page, which returns the person to the page; the
   original action does not resume by itself, so they repeat it.
@@ -1149,6 +1156,9 @@ invalid (for fields).**
     `apps/web/src/lib/admin/staff-kit-status.ts`, over the shared status registry: payment,
     fulfilment, payout, dispute, AML, source of funds, legal entity and the rest); pages never
     choose a tone themselves.
+  - Payment, refund and publishing states mean the same thing in both tools, so their tones come
+    from one kit map (`STAFF_STATUS_TONES`, `staffStatusTone(family, status)`): draft, refunded
+    and cancelled are neutral, and red is for failures.
   - Tone meanings:
 
     | Tone | Meaning |
@@ -1398,8 +1408,9 @@ badge text.**
 - **Check:** as a view-only role, there are no disabled inputs, all values can be selected and
   copied, and the header says View only.
 - **Kit:** `MET`. Read-only field styling, `KeyValueList`, and `ViewOnlyBadge`, which
-  `access="read-only"` on `ListPage` and `DetailPage` shows in the header while dropping the
-  primary action and row selection.
+  `access="read-only"` on `ListPage`, `DetailPage` and `FormPage` shows in the header while
+  dropping the primary action and row selection. `FormPage` read-only renders the form as a
+  `StaffReadOnly` view, and inside any read-only view a `StaffButton` marked `edits` is left out.
 - **Sources:** [carbon-readonly]
 
 **PRM-4. Actions check permissions on the server. The UI only mirrors those rules.**
@@ -1569,7 +1580,8 @@ and above get the full table layout and the panel.
 **Check:** open the live console at 375px. You see the Notice and a read-only view, not a broken
 layout.
 
-**Kit:** `APP`.
+**Kit:** `MET`. `NeedsWiderScreen` (`tool`, an optional `description` and `narrow` view) shows the
+Notice below 1024px and the tool from 1024px. Choosing which tools use it is `APP`.
 
 **Sources:** [polaris-index-table]
 
