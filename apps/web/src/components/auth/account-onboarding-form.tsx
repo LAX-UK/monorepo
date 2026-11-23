@@ -6,6 +6,7 @@ import {
   ACCOUNT_ONBOARDING_FIELD_IDS as FIELD_IDS,
   accountOnboardingFieldErrors,
   accountOnboardingSummaryItems,
+  onboardingPersonaOptionId,
 } from "@/lib/auth/account-onboarding-errors";
 import { AUTH_INLINE_LINK } from "@/lib/auth/auth-link-classes";
 import { submitAccountOnboarding } from "@/lib/auth/services/account-onboarding.client";
@@ -33,7 +34,7 @@ type FormValues = z.input<typeof accountOnboardingClientFormSchema>;
 /** The persona cards, each with an id so the error summary can reach the group. */
 const PERSONA_OPTIONS = SIGN_UP_PERSONA_OPTIONS.map((option) => ({
   ...option,
-  id: `onboarding-persona-${option.value}`,
+  id: onboardingPersonaOptionId(option.value),
 }));
 
 export function AccountOnboardingForm({
@@ -132,6 +133,7 @@ export function AccountOnboardingForm({
             onChange={field.onChange}
             onBlur={field.onBlur}
             error={fieldErrors.phone ?? null}
+            announceError={false}
           />
         )}
       />

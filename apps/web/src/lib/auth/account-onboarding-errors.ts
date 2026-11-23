@@ -1,5 +1,11 @@
+import { SIGN_UP_PERSONA_OPTIONS } from "@/lib/auth/sign-up-persona-options";
 import type { ErrorSummaryItem } from "@auction/ui/lax/error-summary";
 import type { FieldErrors } from "react-hook-form";
+
+/** The id of a persona card on the onboarding form. */
+export function onboardingPersonaOptionId(value: string): string {
+  return `onboarding-persona-${value}`;
+}
 
 /** The fields of the account onboarding form, in the order they appear on the page. */
 export type AccountOnboardingField = "firstName" | "lastName" | "persona" | "phone" | "acceptTerms";
@@ -9,7 +15,7 @@ export const ACCOUNT_ONBOARDING_FIELD_IDS: Readonly<Record<AccountOnboardingFiel
   firstName: "onboarding-first-name",
   lastName: "onboarding-last-name",
   /** The first persona card: a radio group is reached through its first option. */
-  persona: "onboarding-persona-individual",
+  persona: onboardingPersonaOptionId(SIGN_UP_PERSONA_OPTIONS[0]?.value ?? "individual"),
   /** `PhoneNumberField` gives its number input the field's id. */
   phone: "onboarding-phone",
   acceptTerms: "onboarding-accept-terms",

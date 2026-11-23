@@ -1,5 +1,5 @@
 import { AccountOnboardingForm } from "@/components/auth/account-onboarding-form";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
@@ -80,6 +80,44 @@ describe("AccountOnboardingForm", () => {
     expect(terms).toHaveAttribute("id", "onboarding-accept-terms");
     expect(terms).toHaveAttribute("aria-invalid", "true");
     expect(terms).toHaveAccessibleDescription("You must accept the Conditions of Business");
+  });
+
+  it("links an invalid phone number to its input, announced only by the summary", async () => {
+    renderForm({ first: "Ada", last: "Lovelace" });
+    fireEvent.click(screen.getByRole("checkbox"));
+    const phone = screen.getByRole("textbox", { name: "Phone number (optional)" });
+    fireEvent.change(phone, { target: { value: "12" } });
+    submit();
+
+    const summary = await screen.findByRole("alert", { name: "There is a problem" });
+    const link = within(summary).getByRole("link");
+    expect(link).toHaveAttribute("href", "#onboarding-phone");
+    expect(phone).toHaveAttribute("id", "onboarding-phone");
+    expect(phone).toHaveAttribute("aria-invalid", "true");
+    expect(phone).toHaveAttribute("aria-describedby", "onboarding-phone-error");
+    expect(phone).toHaveAccessibleDescription(link.textContent ?? "");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(submitAccountOnboarding).not.toHaveBeenCalled();
+  });
+
+  it("lists a bad phone number in the summary even while other fields are invalid", async () => {
+    renderForm();
+    fireEvent.change(screen.getByRole("textbox", { name: "Phone number (optional)" }), {
+      target: { value: "12" },
+    });
+    submit();
+
+    const summary = await screen.findByRole("alert", { name: "There is a problem" });
+    expect(
+      within(summary)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "#onboarding-first-name",
+      "#onboarding-last-name",
+      "#onboarding-phone",
+      "#onboarding-accept-terms",
+    ]);
   });
 
   it("sends trimmed names and continues once the form is valid", async () => {
