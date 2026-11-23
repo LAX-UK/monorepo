@@ -183,7 +183,7 @@ export function MarketingCountdownPanel({
     return (
       <div className={cn("text-left", className)}>
         <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-          {showLiveDot ? <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden /> : null}
+          {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
           {label}
         </LabelCaps>
         <time
@@ -203,7 +203,7 @@ export function MarketingCountdownPanel({
   return (
     <div className={cn("text-left", className)}>
       <LabelCaps className="inline-flex items-center gap-2 text-on-surface-variant">
-        {showLiveDot ? <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden /> : null}
+        {showLiveDot ? <LiveDot pulse className="h-2 w-2" aria-hidden /> : null}
         {label}
       </LabelCaps>
 

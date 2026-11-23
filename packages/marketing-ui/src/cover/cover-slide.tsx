@@ -136,12 +136,12 @@ function Scrims({ scrims, side }: { scrims: PhotoScrims; side: CoverSide }) {
   );
 }
 
-/** The live dot: the status badge's red dot, pulsing unless the person asks for less motion. */
+/** The live dot: the status badge's red dot, with the kit's live-dot pulse (still under reduced motion). */
 function LiveDot() {
   return (
     <span
       aria-hidden
-      className="mr-1.5 size-1.5 shrink-0 rounded-full bg-[var(--lax-live-dot,#e83030)] motion-safe:animate-pulse"
+      className="lax-live-dot-pulse mr-1.5 size-1.5 shrink-0 rounded-full bg-[var(--lax-live-dot,#e83030)]"
     />
   );
 }

@@ -248,14 +248,17 @@
      ms or cubic-bezier literals. */
   --motion-duration-xs: var(--lax-motion-fade);
   --motion-duration-sm: var(--lax-motion-enter);
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
   --motion-duration-2xl: var(--lax-motion-pulse);
   --motion-duration-pulse: var(--lax-motion-pulse);
   --motion-ease-standard: var(--lax-ease-out);
   --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
   --motion-ease-accelerate: var(--lax-ease-in);
   /* Section spacing rhythm (C2) — used by section root padding helpers. */
   --section-spacing: 5rem;

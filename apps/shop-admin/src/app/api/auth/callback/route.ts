@@ -13,8 +13,10 @@ import { resolveStaffOAuthCallback } from "../../../../server/application/handle
 import { getShopAdminContainer } from "../../../../server/container";
 import { classifyStaffLoginFailure } from "../../../../server/domain/staff-login-failure";
 
-function loginRedirect(publicOrigin: string, error: string): URL {
-  return new URL(`/login?error=${encodeURIComponent(error)}`, publicOrigin);
+function loginRedirect(publicOrigin: string, error: string, returnTo?: string): URL {
+  const target = new URL(`/login?error=${encodeURIComponent(error)}`, publicOrigin);
+  if (returnTo) target.searchParams.set("returnTo", safeReturnTo(returnTo));
+  return target;
 }
 
 function clearLoginAttemptCookies(cookieStore: Awaited<ReturnType<typeof cookies>>): void {
@@ -72,6 +74,8 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.redirect(loginRedirect(publicOrigin, "missing_pending"));
   }
 
+  const reauth = outcome.pending.reauthRequestedAt !== undefined;
+  const previousSessionId = cookieStore.get(shopAdminSessionCookie(container.config))?.value;
   try {
     const result = await container.completeStaffLogin({
       config: container.config,
@@ -82,6 +86,10 @@ export async function GET(request: Request): Promise<Response> {
     });
     cookieStore.delete(SHOP_ADMIN_LOGIN_COOKIE);
     cookieStore.delete(SHOP_ADMIN_LOGIN_RETRY_COOKIE);
+    if (reauth && previousSessionId && previousSessionId !== result.sessionId) {
+      // The fresh sign-in replaces the session it confirmed; the old one is not left to linger.
+      await container.sessions.delete(previousSessionId).catch(() => undefined);
+    }
     cookieStore.set(shopAdminSessionCookie(container.config), result.sessionId, {
       httpOnly: true,
       secure,
@@ -113,6 +121,14 @@ export async function GET(request: Request): Promise<Response> {
       error: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
     });
     cookieStore.delete(SHOP_ADMIN_LOGIN_COOKIE);
-    return NextResponse.redirect(loginRedirect(publicOrigin, code));
+    // A stale step-up sign-in keeps the session it was confirming; the page offers to sign out
+    // and back in, then return to where the person was.
+    return NextResponse.redirect(
+      loginRedirect(
+        publicOrigin,
+        code,
+        code === "reauth_not_fresh" ? outcome.pending.returnTo : undefined,
+      ),
+    );
   }
 }

@@ -95,7 +95,7 @@ export function LotQueueSidebar({
         ) : null}
         {isSaleQueueLoading ? (
           <div
-            className="mt-3 h-3 w-32 animate-pulse rounded bg-surface-container-high"
+            className="lax-skeleton mt-3 h-3 w-32 rounded bg-surface-container-high"
             aria-busy="true"
             aria-label="Loading queue"
           />
@@ -115,8 +115,8 @@ export function LotQueueSidebar({
 
         {isSaleQueueLoading ? (
           <div className="space-y-2" aria-busy="true" aria-label="Loading queue">
-            <div className="h-3 w-24 animate-pulse rounded bg-surface-container-high" />
-            <div className="h-24 w-full animate-pulse rounded-lg bg-surface-container-high" />
+            <div className="lax-skeleton h-3 w-24 rounded bg-surface-container-high" />
+            <div className="lax-skeleton h-24 w-full rounded-lg bg-surface-container-high" />
           </div>
         ) : queue.length > 0 ? (
           <div className="flex w-full flex-col gap-3">

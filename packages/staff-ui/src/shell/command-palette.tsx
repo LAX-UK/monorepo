@@ -45,6 +45,24 @@ function groupCommands(commands: readonly StaffCommand[]) {
 }
 
 /**
+ * What ⌘K says it searches. Without a record `search` it finds pages and actions only, so it
+ * never promises records it cannot find.
+ */
+export function commandSearchCopy(searchesRecords: boolean) {
+  return searchesRecords
+    ? {
+        label: "Search pages and records",
+        placeholder: "Search pages and records…",
+        description: "Type to find a page or a record, then press Enter to open it.",
+      }
+    : {
+        label: "Search pages",
+        placeholder: "Search pages…",
+        description: "Type to find a page, then press Enter to open it.",
+      };
+}
+
+/**
  * Search and jump anywhere: pages from the nav, actions, and live record search when the app
  * provides it. A modal dialog with a labelled combobox; arrows move, Enter opens, Escape closes
  * and returns focus to where it was.
@@ -55,7 +73,7 @@ export function CommandPalette({
   commands,
   search,
   navigate,
-  placeholder = "Search pages and records…",
+  placeholder,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,6 +82,7 @@ export function CommandPalette({
   navigate: (href: string) => void;
   placeholder?: string;
 }) {
+  const copy = commandSearchCopy(Boolean(search));
   const staffLayer = useStaffLayer();
   const [query, setQuery] = React.useState("");
   const returnFocus = useReturnFocus(open);
@@ -117,15 +136,13 @@ export function CommandPalette({
         className="top-[12vh] w-[calc(100%-2rem)] max-w-[640px] translate-y-0 gap-0 overflow-hidden rounded-staff-lg border border-staff-line bg-staff-raised p-0 text-staff-fg shadow-staff-lg sm:rounded-staff-lg"
       >
         <DialogTitle className="sr-only">Search and go to</DialogTitle>
-        <DialogDescription className="sr-only">
-          Type to find a page or a record, then press Enter to open it.
-        </DialogDescription>
+        <DialogDescription className="sr-only">{copy.description}</DialogDescription>
         <Command className={`${staffCommandClass} [&_[data-slot=command-input-wrapper]]:h-12`} loop>
           <CommandInput
-            placeholder={placeholder}
+            placeholder={placeholder ?? copy.placeholder}
             value={query}
             onValueChange={setQuery}
-            aria-label="Search pages and records"
+            aria-label={copy.label}
           />
           <CommandList className="max-h-[min(420px,60vh)] p-1.5">
             <CommandEmpty className="px-3 py-8 text-center text-staff-sm text-staff-muted">

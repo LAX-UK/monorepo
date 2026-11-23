@@ -1,5 +1,6 @@
 "use client";
 
+import { CatalogueCheckSection } from "@/components/from-zoho/catalogue-check-section.client";
 import { ListingCheckSection } from "@/components/from-zoho/listing-check-section.client";
 import {
   FROM_ZOHO_DESCRIPTION,
@@ -122,6 +123,7 @@ export function LastCheckView({
           />
         )}
         <ListingCheckSection listing={check.listing} />
+        <CatalogueCheckSection catalogue={check.catalogue} />
       </div>
     </div>
   );

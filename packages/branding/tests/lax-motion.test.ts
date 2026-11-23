@@ -11,6 +11,11 @@ import { describe, expect, it } from "vitest";
  */
 const read = (file: string) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
 const system = read("../public/lax-system.css");
+/** The token block itself, without the reduced-motion overrides that follow it. */
+const systemRoot = system.slice(
+  system.indexOf("[data-lax-scheme],\n:root {"),
+  system.indexOf("\n}\n", system.indexOf("[data-lax-scheme],\n:root {")),
+);
 const staffTheme = read("../../staff-ui/src/theme.css");
 const PRODUCTS = {
   Bid: read("../../../apps/web/src/app/globals.css"),
@@ -43,10 +48,14 @@ const PUBLIC = {
   "--lax-motion-media": "700ms",
   "--lax-motion-skeleton-delay": "150ms",
   "--lax-motion-pulse": "1600ms",
+  "--lax-motion-settle": "320ms",
+  "--lax-motion-reveal": "520ms",
+  "--lax-motion-reveal-slow": "900ms",
   "--lax-ease-out": "cubic-bezier(0.2, 0, 0, 1)",
   "--lax-ease-in": "cubic-bezier(0.3, 0, 1, 1)",
   "--lax-ease-emphasize": "cubic-bezier(0.16, 1, 0.3, 1)",
   "--lax-ease-pulse": "cubic-bezier(0.4, 0, 0.6, 1)",
+  "--lax-ease-decelerate": "cubic-bezier(0, 0, 0, 1)",
 } as const;
 
 const STAFF = {
@@ -64,6 +73,7 @@ const STAFF = {
 /** What each product's `--motion-*` token computed to before the aliases (must not change). */
 const BEFORE: Record<keyof typeof PRODUCTS, Record<string, string>> = {
   Bid: {
+    "--motion-duration-fast": "150ms",
     "--motion-duration-xs": "120ms",
     "--motion-duration-sm": "200ms",
     "--motion-duration-md": "320ms",
@@ -77,6 +87,7 @@ const BEFORE: Record<keyof typeof PRODUCTS, Record<string, string>> = {
     "--motion-ease-accelerate": "cubic-bezier(0.3, 0, 1, 1)",
   },
   Shop: {
+    "--motion-duration-fast": "150ms",
     "--motion-duration-sm": "200ms",
     "--motion-duration-md": "320ms",
     "--motion-duration-lg": "520ms",
@@ -85,6 +96,7 @@ const BEFORE: Record<keyof typeof PRODUCTS, Record<string, string>> = {
     "--motion-ease-decelerate": "cubic-bezier(0, 0, 0, 1)",
   },
   "lax.art": {
+    "--motion-duration-fast": "150ms",
     "--motion-duration-sm": "200ms",
     "--motion-duration-md": "320ms",
     "--motion-duration-lg": "520ms",
@@ -105,7 +117,7 @@ function resolve(value: string, scope: ReadonlyMap<string, string>, depth = 0): 
 }
 
 describe("LAX motion tokens", () => {
-  const tokens = declarations(system, "--lax-(?:motion|ease)");
+  const tokens = declarations(systemRoot, "--lax-(?:motion|ease)");
 
   it("defines exactly the public set", () => {
     expect(Object.fromEntries(tokens)).toEqual(PUBLIC);
@@ -125,7 +137,7 @@ describe("LAX motion tokens", () => {
 describe.each(Object.entries(PRODUCTS))("%s --motion-* tokens", (product, css) => {
   const own = declarations(css, "--motion-");
   const before = BEFORE[product as keyof typeof PRODUCTS];
-  const scope = new Map([...declarations(system, "--lax-"), ...own]);
+  const scope = new Map([...declarations(systemRoot, "--lax-"), ...own]);
 
   it("declares the same names as before", () => {
     expect([...own.keys()].sort()).toEqual(Object.keys(before).sort());
@@ -142,6 +154,38 @@ describe.each(Object.entries(PRODUCTS))("%s --motion-* tokens", (product, css) =
         throw new Error(`${product} ${name} copies ${value}; alias the --lax-* token instead`);
       }
     }
+  });
+});
+
+describe("reduced motion at token level (MO13)", () => {
+  /** Kept under reduced motion: the fade MO13 allows, the skeleton timings, and the easings. */
+  const KEPT = new Set(["--lax-motion-fade", "--lax-motion-skeleton-delay", "--lax-motion-pulse"]);
+  const MOVEMENT = Object.keys(PUBLIC).filter(
+    (name) => name.startsWith("--lax-motion-") && !KEPT.has(name),
+  );
+  const zeroed = Object.fromEntries(MOVEMENT.map((name) => [name, "0ms"]));
+
+  function block(selector: string): string {
+    const start = system.indexOf(selector);
+    if (start < 0) throw new Error(`no block for ${selector}`);
+    return system.slice(start, system.indexOf("}", start));
+  }
+
+  it("zeroes every movement duration when the device asks, unless the in-app switch allows motion", () => {
+    const media = system.slice(system.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(media).toMatch(/^@media[^{]*\{\s*:root:not\(\[data-reduce-motion="force-allow"\]\),/);
+    const rule = block(':root:not([data-reduce-motion="force-allow"]) [data-lax-scheme] {');
+    expect(Object.fromEntries(declarations(rule, "--lax-"))).toEqual(zeroed);
+  });
+
+  it("zeroes them too when the in-app switch asks, whatever the device", () => {
+    const rule = block(':root[data-reduce-motion="force-reduce"] [data-lax-scheme] {');
+    expect(Object.fromEntries(declarations(rule, "--lax-"))).toEqual(zeroed);
+  });
+
+  it("keeps the fade, the skeleton timings and the easings", () => {
+    for (const name of KEPT) expect(MOVEMENT).not.toContain(name);
+    expect(MOVEMENT).toHaveLength(14);
   });
 });
 
