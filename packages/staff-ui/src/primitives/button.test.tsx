@@ -1,3 +1,4 @@
+import { ReadOnlyView } from "@auction/ui/lax";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -80,5 +81,50 @@ describe("OverflowMenu in a table with rows selected", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent(
       "Clear the selection to use this row's actions",
     );
+  });
+});
+
+describe("StaffButton in a read-only view", () => {
+  it("leaves out a button that edits, so view-only staff see no greyed controls", () => {
+    render(
+      <ReadOnlyView>
+        <StaffButton edits>Use a lot photo</StaffButton>
+        <StaffButton>Preview</StaffButton>
+      </ReadOnlyView>,
+    );
+    expect(screen.queryByRole("button", { name: "Use a lot photo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Preview" })).toBeEnabled();
+  });
+
+  it("keeps an editing button where the view is editable", () => {
+    render(
+      <ReadOnlyView readOnly={false}>
+        <StaffButton edits>Use a lot photo</StaffButton>
+      </ReadOnlyView>,
+    );
+    expect(screen.getByRole("button", { name: "Use a lot photo" })).toBeEnabled();
+  });
+
+  it("leaves out an editing button in a nested part of a read-only view", () => {
+    function Panel() {
+      return (
+        <section aria-label="Cover">
+          <StaffButton edits>Upload</StaffButton>
+        </section>
+      );
+    }
+    render(
+      <ReadOnlyView>
+        <ReadOnlyView readOnly={false}>
+          <Panel />
+        </ReadOnlyView>
+      </ReadOnlyView>,
+    );
+    expect(screen.queryByRole("button", { name: "Upload" })).not.toBeInTheDocument();
+  });
+
+  it("behaves as before outside a read-only view", () => {
+    render(<StaffButton edits>Save</StaffButton>);
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
   });
 });

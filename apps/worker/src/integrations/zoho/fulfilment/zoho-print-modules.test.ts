@@ -74,6 +74,63 @@ describe("CrmZohoPrintModules", () => {
     });
   });
 
+  it("reads the collector share's fields only once they exist in Zoho", async () => {
+    expect(printProductQuery("C")).not.toContain("Open_Ratio_Collector");
+    expect(ledgerQuery("group:C")).not.toContain("Held_For_Collector");
+    expect(printProductQuery("C", { collectorShare: true })).toContain(
+      "Open_Ratio_Collector, Open_Ratio_Artist, Open_Ratio_LAX",
+    );
+    expect(ledgerQuery("group:C", { collectorShare: true })).toContain("Held_For_Collector");
+    const queryCoql = vi
+      .fn()
+      .mockResolvedValueOnce({
+        rows: [
+          { id: "pp-1", Open_Ratio_Collector: "10", Open_Ratio_Artist: 10, Open_Ratio_LAX: 4 },
+        ],
+        moreRecords: false,
+      })
+      .mockResolvedValueOnce({ rows: [{ id: "l-1", Held_For_Collector: 3 }], moreRecords: false });
+    const upsert = vi.fn().mockResolvedValue({ status: "success", recordId: "rec-1" });
+    const modules = new CrmZohoPrintModules({ queryCoql, upsert }, { collectorShare: true });
+    const state = await modules.readGroup("C");
+    expect(state.printProduct?.fields).toEqual({
+      Open_Ratio_Collector: 10,
+      Open_Ratio_Artist: 10,
+      Open_Ratio_LAX: 4,
+    });
+    expect(state.ledger?.fields).toEqual({ Held_For_Collector: 3 });
+    expect(queryCoql.mock.calls[0]?.[0]).toContain("Open_Ratio_LAX");
+  });
+
+  it("leaves an open group's *_Allocation fields out of the write instead of blanking them", async () => {
+    const g = gateway();
+    await g.modules.upsertPrintProduct({
+      Print_Group_ID: "C",
+      Total_Edition_Quantity: 30,
+      Collector_Allocation: null,
+      Artist_Allocation: null,
+      LAX_Allocation: null,
+      Open_Ratio_Collector: 10,
+      Open_Ratio_Artist: 10,
+      Open_Ratio_LAX: 4,
+      Edition_Type: "Open",
+      Linked_Original_Artwork: null,
+    });
+    await g.modules.upsertLedger({
+      LAX_Mirror_Key: "group:C",
+      Linked_Print_Product_Group: "pp-1",
+      Total_Edition: 30,
+      Held_For_Collector: 0,
+    });
+    const product = g.upsert.mock.calls[0]?.[0].fields;
+    expect(product).toMatchObject({ Open_Ratio_Collector: 10, Open_Ratio_LAX: 4 });
+    for (const field of ["Collector_Allocation", "Artist_Allocation", "LAX_Allocation"]) {
+      expect(product).not.toHaveProperty(field);
+    }
+    // 0 is a value, so it is written: the ledger shows nothing held once the original sold.
+    expect(g.upsert.mock.calls[1]?.[0].fields).toMatchObject({ Held_For_Collector: 0 });
+  });
+
   it("fails without a retry when Zoho refuses the data, and retries anything else", async () => {
     const g = gateway();
     g.upsert.mockResolvedValueOnce({ status: "error", code: "INVALID_DATA", recordId: "" });

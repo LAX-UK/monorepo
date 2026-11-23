@@ -61,8 +61,17 @@ export type OrderFulfilmentFacts = {
   fulfilment: DispatchFacts | null;
 };
 
-/** Prints of a run sold on paid orders and not released, by who held them. */
-export type RunSales = { collector: number; artist: number; lax: number };
+/**
+ * Prints of a run sold on paid orders and not released, by who held them. For an open run also the
+ * prints still held for the collector and not sold (null for a numbered run), since a sale of a
+ * held print lowers that count.
+ */
+export type RunSales = {
+  collector: number;
+  artist: number;
+  lax: number;
+  heldForCollector?: number | null;
+};
 
 /** Reads an order from Shop's tables. The mirror depends on this, not on Shop's tables. */
 export interface OrderFulfilmentFactsReader {

@@ -3,7 +3,7 @@ import type { IArtworkRegisterRepository } from "@auction/persistence/interfaces
 import type { Logger } from "pino";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
 import type { CrmSyncResult } from "../../crm/crm-sync-result.js";
-import { planLedger, planPrintProduct } from "./plan-print-group.js";
+import { type PrintGroupFieldOptions, planLedger, planPrintProduct } from "./plan-print-group.js";
 import type { PrintGroupFactsReader } from "./print-group-facts.js";
 import type { ZohoPrintModules } from "./zoho-print-modules.js";
 
@@ -15,6 +15,8 @@ export type PrintGroupMirrorDeps = {
   >;
   zoho: ZohoPrintModules;
   mode: "dry_run" | "live";
+  /** Which optional Zoho fields exist; the collector share's are off until the admin adds them. */
+  fields?: PrintGroupFieldOptions;
   now: () => Date;
   log: Pick<Logger, "info" | "warn">;
 };
@@ -83,7 +85,8 @@ export class PrintGroupMirror {
     }
 
     const state = await zoho.readGroup(code);
-    const productWrite = planPrintProduct(code, facts, state);
+    const fields = this.deps.fields ?? { collectorShare: false };
+    const productWrite = planPrintProduct(code, facts, state, fields);
     if (mode === "dry_run") {
       this.deps.log.info(
         {
@@ -91,7 +94,7 @@ export class PrintGroupMirror {
           code,
           printProductWrite: productWrite !== null,
           ledgerWrite: state.printProduct
-            ? planLedger(code, facts, state, state.printProduct.id) !== null
+            ? planLedger(code, facts, state, state.printProduct.id, fields) !== null
             : true,
           registerRow: holder === null,
         },
@@ -131,7 +134,7 @@ export class PrintGroupMirror {
       wrote += issued.ok ? 1 : 0;
     }
 
-    const ledgerWrite = planLedger(code, facts, state, printProductId);
+    const ledgerWrite = planLedger(code, facts, state, printProductId, fields);
     if (ledgerWrite) {
       await zoho.upsertLedger(ledgerWrite);
       wrote += 1;

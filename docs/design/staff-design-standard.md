@@ -199,7 +199,8 @@ previous or next record in that list.**
 - **Why:** staff who move between Bid and LAX Admin build muscle memory.
 - **Check:** a user with one tool sees no switcher choices. Their role label shows in the account
   menu.
-- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`).
+- **Kit:** `MET` (`ProductSwitcher`, `AccountMenu`, `StaffUser.roleLabel`). `formatStaffRoles` builds
+  the role label and falls back to the platform role.
 - **Sources:** [vercel-geist]
 
 ---
@@ -493,7 +494,8 @@ for previous and next.**
   Amounts sit in `numeric` columns (right-aligned, tabular figures), via `StaffMoney` or
   `formatStaffMoney`.
 - **Kit:** `MET`. `StaffDate`, `StaffMoney`, `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime(value, { zoneLabel })` (adds
-  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies) and `RelativeTime`
+  BST or GMT), `formatStaffMoney` (minus sign, ISO code for other currencies), `formatStaffMoneyRange`
+  (both ends as `formatStaffMoney` writes them, the ISO code once) and `RelativeTime`
   (exact time in a tooltip and in `<time datetime>`), all in London time. Numeric columns use
   `tabular-nums` and right alignment.
 - **Sources:** [primer-dt] [govuk-dates]
@@ -624,7 +626,8 @@ independent and heavy.**
   copied".
 - **Kit:** `MET`. `CopyButton` (24px, ✓ for 1.5s, a polite live region saying "Order ID copied")
   and `CopyableId` (a shortened reference with its button) are exported for headers, cells and
-  menus. `KeyValueList.copyValue` uses the same button.
+  menus. `KeyValueList.copyValue` uses the same button. `DetailPage` takes `reference`
+  (`{ value, label }`) and shows it beside the title as a `CopyableId`.
 - **Sources:** [stripe-security] [vercel-geist]
 
 **PRD-5. The activity timeline is complete, newest first, and attributes every event.**
@@ -1151,6 +1154,9 @@ invalid (for fields).**
     `apps/web/src/lib/admin/staff-kit-status.ts`, over the shared status registry: payment,
     fulfilment, payout, dispute, AML, source of funds, legal entity and the rest); pages never
     choose a tone themselves.
+  - Payment, refund and publishing states mean the same thing in both tools, so their tones come
+    from one kit map (`STAFF_STATUS_TONES`, `staffStatusTone(family, status)`): draft, refunded
+    and cancelled are neutral, and red is for failures.
   - Tone meanings:
 
     | Tone | Meaning |
@@ -1323,7 +1329,8 @@ on `:focus-visible` only.**
 - **Check:**
   - Audit every screen in both themes.
   - Artwork thumbnails have a visible edge on dark.
-  - The Bid accent bar is still visible in dark (it falls back to ink).
+  - The Bid accent bar is still visible in dark: navy's dark-surface value (#a5b7e9), on the tile
+    and the active-nav bar, in the sidebar and the phone drawer alike.
 - **Kit:** `MET` for tokens and the theme switch. Thumbnail hairlines are `APP`.
 - **Sources:** [apple-dark] [wcag-nontext]
 
@@ -1400,8 +1407,9 @@ badge text.**
 - **Check:** as a view-only role, there are no disabled inputs, all values can be selected and
   copied, and the header says View only.
 - **Kit:** `MET`. Read-only field styling, `KeyValueList`, and `ViewOnlyBadge`, which
-  `access="read-only"` on `ListPage` and `DetailPage` shows in the header while dropping the
-  primary action and row selection.
+  `access="read-only"` on `ListPage`, `DetailPage` and `FormPage` shows in the header while
+  dropping the primary action and row selection. `FormPage` read-only renders the form as a
+  `StaffReadOnly` view, and inside any read-only view a `StaffButton` marked `edits` is left out.
 - **Sources:** [carbon-readonly]
 
 **PRM-4. Actions check permissions on the server. The UI only mirrors those rules.**
@@ -1571,7 +1579,8 @@ and above get the full table layout and the panel.
 **Check:** open the live console at 375px. You see the Notice and a read-only view, not a broken
 layout.
 
-**Kit:** `APP`.
+**Kit:** `MET`. `NeedsWiderScreen` (`tool`, an optional `description` and `narrow` view) shows the
+Notice below 1024px and the tool from 1024px. Choosing which tools use it is `APP`.
 
 **Sources:** [polaris-index-table]
 

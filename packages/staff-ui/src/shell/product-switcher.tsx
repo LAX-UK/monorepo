@@ -2,6 +2,7 @@
 
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "../lib/cn.js";
+import { staffProductAccent } from "../lib/staff-layer.js";
 import {
   StaffMenu,
   StaffMenuContent,
@@ -16,7 +17,7 @@ export function ProductMark({ product, className }: { product: StaffProduct; cla
   return (
     <span
       aria-hidden
-      data-staff-product={product.id === "bid-admin" ? "bid" : "lax-admin"}
+      data-staff-product={staffProductAccent(product.id)}
       className={cn(
         "flex size-6 shrink-0 items-center justify-center rounded-staff-xs bg-staff-accent font-staff-display text-staff-2xs font-bold text-staff-on-ink",
         className,

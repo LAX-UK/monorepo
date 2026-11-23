@@ -5,7 +5,9 @@ import {
   type ProofType,
   type ProofsKept,
   ShopDomainError,
+  artistPctFromOpenRatio,
   assertValidRunSpec,
+  openRatioFromArtistPct,
 } from "@auction/shop-domain";
 import type {
   EditionRunConfig,
@@ -31,12 +33,23 @@ export type RunColumns = ProofsKeptColumns &
     | "allocArtist"
     | "allocLax"
     | "openDefaultArtistPct"
+    | "openRatioBuyer"
+    | "openRatioArtist"
+    | "openRatioLax"
     | "mainRunArtworkId"
     | "proofType"
   >;
 
 type RunShapeColumns = Omit<RunColumns, keyof ProofsKeptColumns>;
 type MainRunColumns = Omit<RunShapeColumns, "runRole" | "mainRunArtworkId" | "proofType">;
+
+/** Every run but an open one: no ratio and no percent. */
+const NO_OPEN_RATIO = {
+  openDefaultArtistPct: null,
+  openRatioBuyer: null,
+  openRatioArtist: null,
+  openRatioLax: null,
+} as const;
 
 function mainRunColumns(run: MainRunSpec): MainRunColumns {
   switch (run.type) {
@@ -48,7 +61,7 @@ function mainRunColumns(run: MainRunSpec): MainRunColumns {
         allocBuyer: 10,
         allocArtist: 10,
         allocLax: 4,
-        openDefaultArtistPct: null,
+        ...NO_OPEN_RATIO,
       };
     case "custom_limited":
       return {
@@ -58,7 +71,7 @@ function mainRunColumns(run: MainRunSpec): MainRunColumns {
         allocBuyer: run.allocation.buyer,
         allocArtist: run.allocation.artist,
         allocLax: run.allocation.lax,
-        openDefaultArtistPct: null,
+        ...NO_OPEN_RATIO,
       };
     case "open":
       return {
@@ -68,7 +81,13 @@ function mainRunColumns(run: MainRunSpec): MainRunColumns {
         allocBuyer: null,
         allocArtist: null,
         allocLax: null,
-        openDefaultArtistPct: run.defaultSplit.artistPct,
+        // The ratio is what this release reads. The percent is still written (the artist's share,
+        // the collector's folded into LAX's, as the 0410 rollback computes) so the release before
+        // 0410, which reads only the percent, keeps working during the deploy and a rollback.
+        openDefaultArtistPct: artistPctFromOpenRatio(run.ratio),
+        openRatioBuyer: run.ratio.buyer,
+        openRatioArtist: run.ratio.artist,
+        openRatioLax: run.ratio.lax,
       };
   }
 }
@@ -83,7 +102,7 @@ function shapeColumns(spec: EditionRunSpec): RunShapeColumns {
       allocBuyer: 0,
       allocArtist: spec.owner === "artist" ? spec.size : 0,
       allocLax: spec.owner === "lax" ? spec.size : 0,
-      openDefaultArtistPct: null,
+      ...NO_OPEN_RATIO,
       mainRunArtworkId: spec.mainRunId,
       proofType: spec.proofType,
     };
@@ -97,7 +116,7 @@ function shapeColumns(spec: EditionRunSpec): RunShapeColumns {
       allocBuyer: 0,
       allocArtist: spec.owner === "artist" ? 1 : 0,
       allocLax: spec.owner === "lax" ? 1 : 0,
-      openDefaultArtistPct: null,
+      ...NO_OPEN_RATIO,
       mainRunArtworkId: spec.mainRunId,
       proofType: null,
     };
@@ -142,9 +161,14 @@ function corrupt(artworkId: string, why: string): ShopDomainError {
 
 function mainSpecFromColumns(row: RunRow): MainRunSpec {
   if (row.runKind === "open") {
+    const { openRatioBuyer: buyer, openRatioArtist: artist, openRatioLax: lax } = row;
+    if (buyer !== null && artist !== null && lax !== null) {
+      return { type: "open", ratio: { buyer, artist, lax } };
+    }
+    // Written by the release before 0410 while it deployed: the same split, collector 0.
     const artistPct = row.openDefaultArtistPct;
-    if (artistPct === null) throw corrupt(row.id, "an open run has no default split");
-    return { type: "open", defaultSplit: { artistPct, laxPct: 100 - artistPct } };
+    if (artistPct === null) throw corrupt(row.id, "an open run has no ratio");
+    return { type: "open", ratio: openRatioFromArtistPct(artistPct) };
   }
   if (row.runTemplate === "lax_standard") return { type: "lax_standard" };
   if (

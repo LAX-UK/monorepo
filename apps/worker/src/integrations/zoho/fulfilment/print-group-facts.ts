@@ -24,6 +24,13 @@ export type PrintGroupFacts = {
   collector: number;
   artist: number;
   lax: number;
+  /**
+   * Open runs only: the ratio new prints are apportioned by, as whole-number parts (10 / 10 / 4
+   * by default). Null for a numbered run, or an open run with no ratio stored.
+   */
+  openRatio: { collector: number; artist: number; lax: number } | null;
+  /** Open runs only: prints held for the collector (the original unsold) and not yet sold. */
+  heldForCollector: number;
 };
 
 /** Reads the prints listing behind an event. The mirror depends on this, not on Shop's tables. */

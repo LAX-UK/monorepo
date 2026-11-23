@@ -8,7 +8,8 @@ import {
 } from "@auction/ui/components/dialog";
 import { Field, TextArea, TextInput, useReturnFocus } from "@auction/ui/lax";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 
 export type StaffDialogProps = {
@@ -44,11 +45,12 @@ export function StaffDialog({
   size = "sm",
   initialFocusRef,
 }: StaffDialogProps) {
+  const staffLayer = useStaffLayer();
   const returnFocus = useReturnFocus(open);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         overlayClassName="bg-staff-scrim"
         closeClassName="hidden"
         onCloseAutoFocus={returnFocus}

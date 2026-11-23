@@ -276,7 +276,12 @@ describe.skipIf(!ownerUrl || !workerUrl)("order fulfilment facts reader as worke
   it("counts the run's prints sold on paid orders and not released, by who held them, without proofs", async () => {
     // biome-ignore lint/style/noNonNullAssertion: gated by skipIf
     const reader = createDrizzleOrderFulfilmentFactsReader(createDb(workerUrl!));
-    expect(await reader.runSales(printsId)).toEqual({ collector: 1, artist: 1, lax: 0 });
+    expect(await reader.runSales(printsId)).toEqual({
+      collector: 1,
+      artist: 1,
+      lax: 0,
+      heldForCollector: null,
+    });
   });
 
   it("says an unpaid order is not paid, and a missing order is null", async () => {

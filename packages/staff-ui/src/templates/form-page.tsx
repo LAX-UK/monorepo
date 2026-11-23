@@ -1,6 +1,11 @@
+"use client";
+
+import { ReadOnlyView } from "@auction/ui/lax";
 import type * as React from "react";
-import { Skeleton } from "../display/states.js";
+import { type StaffPermission, useStaffPageAccess } from "../access/staff-access.js";
+import { AccessDeniedState, Skeleton, ViewOnlyBadge } from "../display/states.js";
 import { PageHeader } from "../shell/page-header.js";
+import type { ListPageAccess } from "./list-page.js";
 
 export type FormPageProps = {
   /** StaffBreadcrumbs: section, the record being edited, this form. */
@@ -19,6 +24,21 @@ export type FormPageProps = {
   notice?: React.ReactNode;
   /** The form: FormSections, then its FormActions. */
   children: React.ReactNode;
+
+  /**
+   * How the page shows to the person. `read-only` shows "View only" in the header, drops the
+   * primary action and renders the form as a `StaffReadOnly` view: values as read-only text, and
+   * every `StaffButton` that `edits` (Save, Upload) left out (PRM-3). `denied` shows the
+   * no-access state instead of the form.
+   */
+  access?: ListPageAccess;
+  /** What changing this form needs; without an explicit `access`, people who lack it read only. */
+  editRequires?: StaffPermission;
+  /** The viewer's role, for "View only" (its tooltip); defaults to the roles the kit was given. */
+  roleLabel?: string;
+  /** What the form edits, for the no-access state: "Artworks". */
+  resource?: string;
+  requiredRole?: string;
 };
 
 /**
@@ -35,19 +55,49 @@ export function FormPage({
   primaryAction,
   notice,
   children,
+  access: accessProp,
+  editRequires,
+  roleLabel: roleLabelProp,
+  resource,
+  requiredRole,
 }: FormPageProps) {
+  const page = useStaffPageAccess(accessProp, editRequires);
+  const access = page.access;
+  const roleLabel = roleLabelProp ?? page.roleLabel;
+  const readOnly = access === "read-only";
+  const denied = access === "denied";
+  const statusNode =
+    status || readOnly ? (
+      <>
+        {status}
+        {readOnly ? <ViewOnlyBadge {...(roleLabel ? { role: roleLabel } : {})} /> : null}
+      </>
+    ) : null;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
         {...(breadcrumbs ? { breadcrumbs } : {})}
-        {...(description ? { description } : {})}
-        {...(status ? { status } : {})}
-        {...(tabs ? { tabs } : {})}
-        {...(primaryAction ? { primaryAction } : {})}
+        {...(description && !denied ? { description } : {})}
+        {...(statusNode && !denied ? { status: statusNode } : {})}
+        {...(tabs && !denied ? { tabs } : {})}
+        {...(primaryAction && access === "full" ? { primaryAction } : {})}
       />
-      {notice}
-      <div className="flex w-full max-w-[1040px] min-w-0 flex-col gap-6">{children}</div>
+      {denied ? (
+        <div className="rounded-staff-lg border border-staff-line bg-staff-surface">
+          <AccessDeniedState
+            resource={resource ?? "this page"}
+            {...(requiredRole ? { requiredRole } : {})}
+          />
+        </div>
+      ) : (
+        <>
+          {notice}
+          <div className="flex w-full max-w-[1040px] min-w-0 flex-col gap-6">
+            {readOnly ? <ReadOnlyView>{children}</ReadOnlyView> : children}
+          </div>
+        </>
+      )}
     </div>
   );
 }

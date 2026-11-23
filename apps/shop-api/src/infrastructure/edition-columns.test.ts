@@ -28,13 +28,14 @@ const runs: Array<[string, EditionRunSpec, ProofsKept]> = [
     },
     NONE,
   ],
-  ["open", { type: "open", defaultSplit: { artistPct: 70, laxPct: 30 } }, NONE],
+  ["open", { type: "open", ratio: { buyer: 0, artist: 70, lax: 30 } }, NONE],
+  ["open with a collector share", { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } }, NONE],
   [
     "companion open",
     {
       type: "companion",
       mainRunId: "main-1",
-      run: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      run: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
     },
     NONE,
   ],
@@ -75,10 +76,10 @@ describe("run columns", () => {
     });
   });
 
-  it("stores an open run with no size or allocation and its default split", () => {
+  it("stores an open run with no size or allocation, its ratio, and the percent the release before reads", () => {
     expect(
       runToColumns({
-        spec: { type: "open", defaultSplit: { artistPct: 60, laxPct: 40 } },
+        spec: { type: "open", ratio: { buyer: 10, artist: 10, lax: 4 } },
         proofsKept: NONE,
       }),
     ).toMatchObject({
@@ -88,7 +89,29 @@ describe("run columns", () => {
       allocBuyer: null,
       allocArtist: null,
       allocLax: null,
+      // 10 of 24 to the artist, the collector's part folded into LAX's: 42 %.
+      openDefaultArtistPct: 42,
+      openRatioBuyer: 10,
+      openRatioArtist: 10,
+      openRatioLax: 4,
+    });
+  });
+
+  it("reads an open run stored as a percent as the equal ratio, collector 0", () => {
+    const base = runToColumns({
+      spec: { type: "open", ratio: { buyer: 0, artist: 1, lax: 1 } },
+      proofsKept: NONE,
+    });
+    const legacy = {
+      ...base,
       openDefaultArtistPct: 60,
+      openRatioBuyer: null,
+      openRatioArtist: null,
+      openRatioLax: null,
+    };
+    expect(runFromColumns(withIds(legacy, false), null)?.spec).toEqual({
+      type: "open",
+      ratio: { buyer: 0, artist: 60, lax: 40 },
     });
   });
 
@@ -145,6 +168,9 @@ describe("run columns", () => {
       allocArtist: null,
       allocLax: null,
       openDefaultArtistPct: null,
+      openRatioBuyer: null,
+      openRatioArtist: null,
+      openRatioLax: null,
       mainRunArtworkId: null,
       proofType: null,
       proofsKeptAp: null,
@@ -157,12 +183,15 @@ describe("run columns", () => {
 
   it("reports a stored run that is missing what its kind needs", () => {
     const base = runToColumns({
-      spec: { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } },
+      spec: { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } },
       proofsKept: NONE,
     });
     expect(() =>
-      runFromColumns(withIds({ ...base, openDefaultArtistPct: null }, false), null),
-    ).toThrow("no default split");
+      runFromColumns(
+        withIds({ ...base, openDefaultArtistPct: null, openRatioArtist: null }, false),
+        null,
+      ),
+    ).toThrow("no ratio");
     const proof = runToColumns({
       spec: {
         type: "proof",

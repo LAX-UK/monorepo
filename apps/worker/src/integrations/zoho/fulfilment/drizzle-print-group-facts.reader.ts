@@ -11,7 +11,8 @@ const EDITION_TYPE: Record<string, PrintGroupFacts["editionType"]> = {
 
 /**
  * Reads a prints listing from Shop's tables through the column grants the worker holds for this
- * and nothing else: the listing, its original, and a count of its prints by who owns them.
+ * and nothing else: the listing, its original, an open run's ratio, and a count of its prints by
+ * who owns them (with those held for the collector and not yet sold).
  */
 export function createDrizzlePrintGroupFactsReader(db: Database): PrintGroupFactsReader {
   const original = alias(shopArtwork, "original");
@@ -27,6 +28,10 @@ export function createDrizzlePrintGroupFactsReader(db: Database): PrintGroupFact
           runKind: shopArtwork.runKind,
           runRole: shopArtwork.runRole,
           mainRunArtworkId: shopArtwork.mainRunArtworkId,
+          openRatioBuyer: shopArtwork.openRatioBuyer,
+          openRatioArtist: shopArtwork.openRatioArtist,
+          openRatioLax: shopArtwork.openRatioLax,
+          openDefaultArtistPct: shopArtwork.openDefaultArtistPct,
           originalId: shopArtwork.sourceOriginalArtworkId,
           originalZohoProductId: original.zohoProductId,
         })
@@ -54,6 +59,7 @@ export function createDrizzlePrintGroupFactsReader(db: Database): PrintGroupFact
         .select({
           allocation: shopEdition.allocation,
           prints: sql<number>`count(*)::int`,
+          heldUnsold: sql<number>`(count(*) filter (where ${shopEdition.heldForBuyer} and ${shopEdition.listingStatus} <> 'sold'))::int`,
         })
         .from(shopEdition)
         .where(and(eq(shopEdition.artworkId, printsArtworkId), isNull(shopEdition.proofNumber)))
@@ -63,6 +69,20 @@ export function createDrizzlePrintGroupFactsReader(db: Database): PrintGroupFact
       const collector = held("original_buyer_entitlement");
       const artist = held("artist");
       const lax = held("lax");
+      const heldForCollector = counts.reduce((sum, entry) => sum + Number(entry.heldUnsold), 0);
+      const isOpen = row.runKind === "open";
+      const openRatio = !isOpen
+        ? null
+        : row.openRatioBuyer !== null && row.openRatioArtist !== null && row.openRatioLax !== null
+          ? { collector: row.openRatioBuyer, artist: row.openRatioArtist, lax: row.openRatioLax }
+          : row.openDefaultArtistPct !== null
+            ? // Saved by the release before the ratio: its percent, nothing for the collector.
+              {
+                collector: 0,
+                artist: row.openDefaultArtistPct,
+                lax: 100 - row.openDefaultArtistPct,
+              }
+            : null;
 
       return {
         printsArtworkId,
@@ -81,6 +101,8 @@ export function createDrizzlePrintGroupFactsReader(db: Database): PrintGroupFact
         collector,
         artist,
         lax,
+        openRatio,
+        heldForCollector: isOpen ? heldForCollector : 0,
       };
     },
   };

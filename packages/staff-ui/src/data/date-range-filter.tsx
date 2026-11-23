@@ -4,7 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/
 import { Count, Field, TextInput } from "@auction/ui/lax";
 import { CalendarDays } from "lucide-react";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import {
   DEFAULT_DATE_PRESETS,
@@ -33,6 +34,7 @@ export function DateRangeFilter({
   /** Overrides the current London day, for tests. */
   today?: string;
 }) {
+  const staffLayer = useStaffLayer();
   const [open, setOpen] = React.useState(false);
   const current = today ?? londonToday();
   const active = value.from || value.to ? 1 : 0;
@@ -54,7 +56,7 @@ export function DateRangeFilter({
         </StaffButton>
       </PopoverTrigger>
       <PopoverContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         align="start"
         sideOffset={6}
         className="w-72 rounded-staff-md border border-staff-line bg-staff-raised p-3 text-staff-fg shadow-staff-md"

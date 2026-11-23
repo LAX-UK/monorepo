@@ -4,6 +4,7 @@ import { escapeCoqlString } from "../artwork/coql.js";
 import { NON_RETRYABLE_CODES } from "../artwork/listing/zoho-listing-products.js";
 import type {
   EditionLedgerFields,
+  PrintGroupFieldOptions,
   PrintProductFields,
   ZohoPrintGroupState,
 } from "./plan-print-group.js";
@@ -29,13 +30,33 @@ const PRODUCT_COLUMNS = [
   "Linked_Original_Artwork",
 ];
 const LEDGER_COLUMNS = ["id", "LAX_Mirror_Key", "Linked_Print_Product_Group", "Total_Edition"];
+/** Added by the collector share (#1574 §5); read only once the Zoho admin has created them. */
+const OPEN_RATIO_COLUMNS = ["Open_Ratio_Collector", "Open_Ratio_Artist", "Open_Ratio_LAX"];
+const HELD_COLUMNS = ["Held_For_Collector"];
 
-export function printProductQuery(code: string): string {
-  return `select ${PRODUCT_COLUMNS.join(", ")} from Print_Products where Print_Group_ID = '${escapeCoqlString(code)}' limit 1`;
+const NO_COLLECTOR_SHARE: PrintGroupFieldOptions = { collectorShare: false };
+
+export function printProductQuery(
+  code: string,
+  options: PrintGroupFieldOptions = NO_COLLECTOR_SHARE,
+): string {
+  const columns = [...PRODUCT_COLUMNS, ...(options.collectorShare ? OPEN_RATIO_COLUMNS : [])];
+  return `select ${columns.join(", ")} from Print_Products where Print_Group_ID = '${escapeCoqlString(code)}' limit 1`;
 }
 
-export function ledgerQuery(mirrorKey: string): string {
-  return `select ${LEDGER_COLUMNS.join(", ")} from Edition_Ledgers where LAX_Mirror_Key = '${escapeCoqlString(mirrorKey)}' limit 1`;
+export function ledgerQuery(
+  mirrorKey: string,
+  options: PrintGroupFieldOptions = NO_COLLECTOR_SHARE,
+): string {
+  const columns = [...LEDGER_COLUMNS, ...(options.collectorShare ? HELD_COLUMNS : [])];
+  return `select ${columns.join(", ")} from Edition_Ledgers where LAX_Mirror_Key = '${escapeCoqlString(mirrorKey)}' limit 1`;
+}
+
+/** A field LAX has no value for (null) is left out of the write, never blanked in Zoho. */
+function withValues<T extends Record<string, unknown>>(fields: T): Record<string, CrmFieldValue> {
+  return Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== null && value !== undefined),
+  ) as Record<string, CrmFieldValue>;
 }
 
 const text = (value: unknown): string | undefined =>
@@ -69,6 +90,9 @@ function productFrom(row: Record<string, unknown>): ZohoPrintGroupState["printPr
       Collector_Allocation: count(row.Collector_Allocation),
       Artist_Allocation: count(row.Artist_Allocation),
       LAX_Allocation: count(row.LAX_Allocation),
+      Open_Ratio_Collector: count(row.Open_Ratio_Collector),
+      Open_Ratio_Artist: count(row.Open_Ratio_Artist),
+      Open_Ratio_LAX: count(row.Open_Ratio_LAX),
       Edition_Type: type === "Numbered" || type === "Open" ? type : undefined,
       Linked_Original_Artwork: lookupId(row.Linked_Original_Artwork),
     }),
@@ -84,6 +108,7 @@ function ledgerFrom(row: Record<string, unknown>): ZohoPrintGroupState["ledger"]
       LAX_Mirror_Key: text(row.LAX_Mirror_Key),
       Linked_Print_Product_Group: lookupId(row.Linked_Print_Product_Group),
       Total_Edition: count(row.Total_Edition),
+      Held_For_Collector: count(row.Held_For_Collector),
     }),
   };
 }
@@ -102,12 +127,15 @@ export function refused(module: string, code: string | undefined, message: strin
 
 /** COQL for the reads and a keyed upsert for the writes, through the shared Zoho stack. */
 export class CrmZohoPrintModules implements ZohoPrintModules {
-  constructor(private readonly gateway: CrmCoqlQuery & Pick<CrmGateway, "upsert">) {}
+  constructor(
+    private readonly gateway: CrmCoqlQuery & Pick<CrmGateway, "upsert">,
+    private readonly fields: PrintGroupFieldOptions = NO_COLLECTOR_SHARE,
+  ) {}
 
   async readGroup(code: string): Promise<ZohoPrintGroupState> {
     const [products, ledgers] = [
-      await this.gateway.queryCoql(printProductQuery(code)),
-      await this.gateway.queryCoql(ledgerQuery(`group:${code}`)),
+      await this.gateway.queryCoql(printProductQuery(code, this.fields)),
+      await this.gateway.queryCoql(ledgerQuery(`group:${code}`, this.fields)),
     ];
     const product = products.rows[0];
     const ledger = ledgers.rows[0];
@@ -120,7 +148,7 @@ export class CrmZohoPrintModules implements ZohoPrintModules {
   upsertPrintProduct(fields: PrintProductFields): Promise<string> {
     const { Linked_Original_Artwork: original, Edition_Type: type, ...rest } = fields;
     return this.write("Print_Products", ["Print_Group_ID"], {
-      ...rest,
+      ...withValues(rest),
       ...(type ? { Edition_Type: type } : {}),
       ...(original ? { Linked_Original_Artwork: { id: original } } : {}),
     });
@@ -129,7 +157,7 @@ export class CrmZohoPrintModules implements ZohoPrintModules {
   upsertLedger(fields: EditionLedgerFields): Promise<string> {
     const { Linked_Print_Product_Group: group, ...rest } = fields;
     return this.write("Edition_Ledgers", ["LAX_Mirror_Key"], {
-      ...rest,
+      ...withValues(rest),
       Linked_Print_Product_Group: { id: group },
     });
   }

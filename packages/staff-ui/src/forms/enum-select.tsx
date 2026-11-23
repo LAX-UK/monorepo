@@ -9,7 +9,8 @@ import {
 } from "@auction/ui/components/select";
 import { fieldBox, readOnlyBox, useField } from "@auction/ui/lax";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 
 export type EnumOption<T extends string> = {
   value: T;
@@ -49,6 +50,7 @@ export function EnumSelect<T extends string>({
   className,
   ...aria
 }: EnumSelectProps<T>) {
+  const staffLayer = useStaffLayer();
   const field = useField();
   const isInvalid = invalid ?? field?.invalid ?? false;
   const byValue = React.useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
@@ -110,7 +112,7 @@ export function EnumSelect<T extends string>({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         className="rounded-staff-md border-staff-line bg-staff-raised p-0 text-staff-fg shadow-staff-md"
       >
         {options.map((option) => (

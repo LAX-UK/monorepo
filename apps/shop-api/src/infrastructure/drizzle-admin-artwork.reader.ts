@@ -82,6 +82,9 @@ type ListRunColumns = Pick<
   | "allocArtist"
   | "allocLax"
   | "openDefaultArtistPct"
+  | "openRatioBuyer"
+  | "openRatioArtist"
+  | "openRatioLax"
   | "mainRunArtworkId"
   | "proofType"
   | "proofsKeptAp"
@@ -182,6 +185,9 @@ export function createDrizzleAdminArtworkReader(
             allocArtist: shopArtwork.allocArtist,
             allocLax: shopArtwork.allocLax,
             openDefaultArtistPct: shopArtwork.openDefaultArtistPct,
+            openRatioBuyer: shopArtwork.openRatioBuyer,
+            openRatioArtist: shopArtwork.openRatioArtist,
+            openRatioLax: shopArtwork.openRatioLax,
             mainRunArtworkId: shopArtwork.mainRunArtworkId,
             proofType: shopArtwork.proofType,
             proofsKeptAp: shopArtwork.proofsKeptAp,

@@ -6,6 +6,7 @@ import {
   ShopDomainError,
   assertValidRunSpec,
   planOpenEditionBatch,
+  sameOpenRatio,
 } from "@auction/shop-domain";
 import type {
   EditionRunTx,
@@ -28,6 +29,8 @@ export type MemoryPrint = {
   editionNumber: number | null;
   proofNumber: number | null;
   allocation: EditionAllocationKind;
+  heldForBuyer?: boolean;
+  ownerPartyId?: string | null;
   listingStatus: EditionListingStatus;
   custodyStatus: "unprinted" | "stored";
   reservedUntil: Date | null;
@@ -51,6 +54,10 @@ export function createInMemoryEditionRuns() {
   const snapshots = new Map<string, Record<string, unknown>>();
   const exceptions: (StoredPrintException & { returnedBy: string | null })[] = [];
   const retired = new Set<string>();
+  /** Runs whose linked original has sold, and the party that bought it. */
+  const collectors = new Map<string, string>();
+  /** Open runs' ratio periods; a run not listed is in period 0. */
+  const ratioPeriods = new Map<string, number>();
   let factsSaves = 0;
   let serial = 0;
 
@@ -59,6 +66,7 @@ export function createInMemoryEditionRuns() {
       artistId: "artist-1",
       slug: `artwork-${patch.artworkId}`,
       title: `Artwork ${patch.artworkId}`,
+      importKey: `import-${patch.artworkId}`,
       sourceOriginalArtworkId: null,
       sellsPrints: true,
       archived: false,
@@ -77,10 +85,25 @@ export function createInMemoryEditionRuns() {
       },
       async saveRun(artworkId, config) {
         assertValidRunSpec(config.spec);
+        const before = runs.get(artworkId)?.spec;
+        if (
+          before?.type === "open" &&
+          config.spec.type === "open" &&
+          !sameOpenRatio(before.ratio, config.spec.ratio)
+        ) {
+          ratioPeriods.set(artworkId, (ratioPeriods.get(artworkId) ?? 0) + 1);
+        }
         runs.set(artworkId, structuredClone(config));
+      },
+      async openRatioPeriod(artworkId) {
+        return ratioPeriods.get(artworkId) ?? 0;
       },
       async listStockBatches(artworkId) {
         return batches.filter((batch) => batch.artworkId === artworkId);
+      },
+      async findCollector(artworkId) {
+        const partyId = collectors.get(artworkId);
+        return partyId ? { partyId } : null;
       },
       async addStockBatch(command) {
         const run = runs.get(command.artworkId);
@@ -94,9 +117,14 @@ export function createInMemoryEditionRuns() {
         );
         const plan = planOpenEditionBatch({
           firstStockRef: last + 1,
+          buyerCount: command.buyerCount,
           artistCount: command.artistCount,
           laxCount: command.laxCount,
+          heldForBuyerCount: command.heldForBuyerCount,
         });
+        if (command.buyerCount > 0 && !command.buyerPartyId) {
+          throw new ShopDomainError("The buyer of the original is not known yet");
+        }
         for (const row of plan) {
           prints.push({
             editionId: `print-${++serial}`,
@@ -105,6 +133,10 @@ export function createInMemoryEditionRuns() {
             editionNumber: null,
             proofNumber: null,
             allocation: row.allocation,
+            ...(row.heldForBuyer ? { heldForBuyer: true } : {}),
+            ...(row.allocation === "original_buyer_entitlement"
+              ? { ownerPartyId: command.buyerPartyId }
+              : {}),
             listingStatus: "not_authorised",
             custodyStatus: command.custodyStatus,
             reservedUntil: null,
@@ -116,8 +148,11 @@ export function createInMemoryEditionRuns() {
           artworkId: command.artworkId,
           firstStockRef: last + 1,
           quantity: plan.length,
+          buyerCount: command.buyerCount,
           artistCount: command.artistCount,
           laxCount: command.laxCount,
+          heldForBuyerCount: command.heldForBuyerCount,
+          ratioPeriod: command.ratioPeriod,
           custodyStatus: command.custodyStatus,
           storageLocation: command.storageLocation ?? null,
           addedBySubjectId: command.addedBySubjectId,
@@ -342,6 +377,8 @@ export function createInMemoryEditionRuns() {
     snapshots,
     exceptions,
     retired,
+    collectors,
+    ratioPeriods,
     addArtwork,
     printsOf: (artworkId: string) => prints.filter((print) => print.artworkId === artworkId),
     specOf: (artworkId: string): EditionRunSpec | undefined => runs.get(artworkId)?.spec,
