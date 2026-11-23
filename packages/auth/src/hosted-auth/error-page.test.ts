@@ -43,12 +43,32 @@ describe("buildHostedErrorHtml", () => {
     expect(html).toContain("/hosted-auth/lockups/lax-account.svg");
   });
 
+  it.each([400, 401, 403, 404, 429, 500])(
+    "offers Contact support beside Start again on a %i (CSW-61)",
+    (status) => {
+      const html = buildHostedErrorHtml(status, view);
+      expect(html).toContain(
+        `<a class="btn btn-secondary" id="contact-support" href="${view.config.contactUrl}" rel="noopener">Contact support</a>`,
+      );
+      expect(html.indexOf('id="start-again"')).toBeLessThan(html.indexOf('id="contact-support"'));
+    },
+  );
+
+  it.each([400, 401, 403, 404, 429, 500])(
+    "uses curly apostrophes in its words on a %i (IDS-36)",
+    (status) => {
+      const html = buildHostedErrorHtml(status, view);
+      expect(html).not.toContain("&#39;");
+      expect(html).not.toMatch(/\w'\w/);
+    },
+  );
+
   it.each([
     [429, "Too many attempts"],
-    [403, "We couldn&#39;t verify that request"],
-    [404, "We can&#39;t find that page"],
+    [403, "We couldn’t verify that request"],
+    [404, "We can’t find that page"],
     [500, "Something went wrong on our side"],
-    [400, "We couldn&#39;t complete that"],
+    [400, "We couldn’t complete that"],
   ])("explains a %i in plain words", (status, title) => {
     expect(buildHostedErrorHtml(status, view)).toContain(title);
   });
@@ -62,9 +82,9 @@ describe("buildHostedLinkErrorHtml", () => {
     ["payload_expired", "That link has expired"],
     ["account_already_linked_to_different_user", "That account is already in use"],
     ["user_cancelled_authorize", "Nothing was changed"],
-    ["email_doesn't_match", "That account doesn&#39;t match"],
-    ["new_user_signup_disabled", "We can&#39;t create an account that way"],
-    ["unable_to_link_account", "We couldn&#39;t finish that"],
+    ["email_doesn't_match", "That account doesn’t match"],
+    ["new_user_signup_disabled", "We can’t create an account that way"],
+    ["unable_to_link_account", "We couldn’t finish that"],
   ])("words %s for the person", (code, title) => {
     const html = buildHostedLinkErrorHtml(code, view);
     expect(html).toContain(title);
@@ -75,10 +95,18 @@ describe("buildHostedLinkErrorHtml", () => {
     "falls back to the general message for %s, and echoes nothing",
     (code) => {
       const html = buildHostedLinkErrorHtml(code, view);
-      expect(html).toContain("We couldn&#39;t complete that");
+      expect(html).toContain("We couldn’t complete that");
       expect(html).not.toContain("onerror");
     },
   );
+
+  it("offers Contact support, with curly apostrophes in its words", () => {
+    for (const code of ["EXPIRED_TOKEN", "email_doesn't_match", "user_cancelled_authorize", null]) {
+      const html = buildHostedLinkErrorHtml(code, view);
+      expect(html).toContain(`id="contact-support" href="${view.config.contactUrl}"`);
+      expect(html).not.toContain("&#39;");
+    }
+  });
 
   it("knows only the codes on its list", () => {
     expect(knownLinkErrorCode("INVALID_TOKEN")).toBe("INVALID_TOKEN");
