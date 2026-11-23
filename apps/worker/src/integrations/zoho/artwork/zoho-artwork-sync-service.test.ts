@@ -8,6 +8,7 @@ import type {
   ZohoArtworkSyncSummary,
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
+import { assessProduct } from "./assess-product.js";
 import type { CatalogueProduct } from "./catalogue-product.js";
 import { product } from "./fixtures/load-fixtures.js";
 import {
@@ -283,6 +284,39 @@ describe("ZohoArtworkSyncService notices", () => {
       changes: { title: { from: "Old title", to: "Harbour at dusk" } },
       conflicts: [{ field: "stockCode" }],
     });
+  });
+});
+
+describe("ZohoArtworkSyncService: Zoho last edited", () => {
+  /** The register's copy of product(1) as created from it, last edited in Zoho before the read. */
+  function heldCopy(): ArtworkRegisterEntry {
+    const created = assessProduct(product(1)).newEntry;
+    if (!created) throw new Error("product(1) should be creatable");
+    return {
+      ...created,
+      id: "id",
+      offer: { state: "held", ref: null },
+      version: 3,
+      zohoModifiedAt: new Date("2026-09-01T00:00:00.000Z"),
+    } as unknown as ArtworkRegisterEntry;
+  }
+
+  it("moves the record's Zoho time to Zoho's latest Modified_Time when no register field changed", async () => {
+    const t = setup("live", [[product(1)]], [heldCopy()]);
+    await t.service.processNotice({ productId: product(1).id, runId: "notice:edit" });
+    expect(t.recorded[0]).toMatchObject({ outcome: "unchanged" });
+    expect(t.registerRepo.applyZohoChange).toHaveBeenCalledTimes(1);
+    expect(t.registerRepo.applyZohoChange).toHaveBeenCalledWith(
+      expect.objectContaining({ zohoProductId: product(1).id, modifiedAt: product(1).modifiedAt }),
+      NOW,
+    );
+  });
+
+  it("changes nothing in a dry run", async () => {
+    const t = setup("dry_run", [[product(1)]], [heldCopy()]);
+    await t.service.processNotice({ productId: product(1).id, runId: "notice:dry" });
+    expect(t.recorded[0]).toMatchObject({ outcome: "unchanged" });
+    expect(t.registerRepo.applyZohoChange).not.toHaveBeenCalled();
   });
 });
 

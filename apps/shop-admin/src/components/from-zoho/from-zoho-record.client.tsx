@@ -11,6 +11,7 @@ import {
   useCanOfferOnLaxArt,
   useOfferOnLaxArt,
 } from "@/components/from-zoho/use-offer-on-lax-art.client";
+import { ZohoCatalogueValue } from "@/components/from-zoho/zoho-catalogue-value";
 import { ZohoPriceValue } from "@/components/from-zoho/zoho-price-value";
 import { ZohoMirrorBadge } from "@/components/zoho/zoho-mirror-badge";
 import { bidLotUrl } from "@/lib/offer-at-auction-links";
@@ -286,11 +287,14 @@ export function FromZohoRecord({
               { label: "Artist", value: `${detail.artistName} (${detail.artistCode})` },
               { label: "Original or print", value: kindLabel(detail.kind) },
               { label: "Stock code", value: detail.stockCode, copyValue: detail.stockCode },
-              { label: "Medium", value: detail.medium },
-              { label: "Size", value: detail.dimensions },
-              { label: "Year", value: detail.year === null ? null : String(detail.year) },
+              { label: "Medium", value: <ZohoCatalogueValue value={detail.medium} /> },
+              { label: "Size", value: <ZohoCatalogueValue value={detail.dimensions} /> },
+              { label: "Year", value: <ZohoCatalogueValue value={detail.year} /> },
               { label: "Images", value: imagesLine(detail.imageCount) },
-              { label: "Status in Zoho", value: detail.catalogueStatus },
+              {
+                label: "Status in Zoho",
+                value: <ZohoCatalogueValue value={detail.catalogueStatus} />,
+              },
               { label: "Price in Zoho", value: <ZohoPriceValue zohoPrice={detail.zohoPrice} /> },
               {
                 label: "Zoho product",
