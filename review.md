@@ -61,3 +61,67 @@ Checks after the fix (branch merged with main):
 - `apps/account`: `tsc` passes, `pnpm lint` (biome) passes, `vitest run --maxWorkers=2` 122 files, 1,081 passed, `next build` passes (`/account/selling/sales/statement-unavailable` in the route table).
 - `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps` pass; `biome check .` has no errors (3 warnings already on main).
 - Playwright (throwaway route, not committed): the Account notice inside `AccountShell` with the new copy at 1280px and 375px in light and dark. Teal Account chrome, warning tone, no horizontal scroll.
+
+## Final recheck
+
+Verdict: SHIP
+
+Checked PR head `3e0a307f` merged with the current `origin/main` (`2bea18bc`). The merge is clean. Plan reference: phase-4 fix plan, 4.3 PR 1 (CSW-57), plus rule 4 (one accent per product) and the 4.1/4.4 copy rules.
+
+### Findings from the review
+
+- **Finding 1 (blocking): fixed.**
+  - `selling-sales.tsx`: "Download CSV" is now a plain `<a href={salesStatementCsvHref(period)}>`, with no `download` attribute. A comment explains why.
+  - `selling-sales.test.tsx` asserts that the link has no `download` attribute.
+  - Rechecked in Chromium (Playwright) with a stub server:
+    - A plain link to a URL that 303s to an HTML page navigates to that page.
+    - A plain link to a 200 `Content-Disposition: attachment` response downloads `sales.csv` and leaves the page where it was.
+  - So a failed Account statement now lands on `statement-unavailable`, and a good one still downloads.
+- **Finding 2 (minor): fixed.**
+  - `SellingLoadError` takes an optional `description`. The default is the old text, so other Selling pages are unchanged.
+  - The statement page says "Nothing has changed. Try again in a moment." It has no "Please" and doesn't name LAX Shop, so it is true for a session outage too.
+  - None of the new copy in this PR contains "please". The only "please" left in the diff is the existing default, moved as it is.
+- **Finding 3 (nit, hand-written title): unchanged, as agreed.** 2.2 PR 3 owns Account titles.
+- **Note 4 (Bid page skips `workspacePageRefusal`): unchanged, as agreed.** The page shows no data. The export route still refuses and sends the person back to `/collection`.
+
+### Plan rules
+
+- **4.3 PR 1:** failed exports in Bid web and Account now redirect (303) to an "export unavailable" page.
+  - The query or period is kept, so "Try again" asks for the same file.
+  - A forbidden person goes to `/collection` in Bid and to Overview in Account.
+  - Signed-out behaviour:
+    - Bid: the person goes to the unavailable page, whose guard signs them in and returns them to the file.
+    - Account: unchanged (login, then back to Sales).
+- **One accent per product:** every element's computed colours were scanned in light and dark.
+  - Account uses only teal: `#0f766e` in light and `#2dd4bf` in dark, on the active tab, the Sign in button and the logo mark. There is no navy.
+  - Bid's page has no navy and no teal. The primary "Try again" is ink (`#181a1a` light, `#ededeb` dark), as the plan's CTA rule says.
+  - The only teal-like pixels on the Bid page came from the TanStack Query devtools button, which only exists in dev.
+- **Fonts:** only Montserrat (titles) and Outfit (body).
+- **Shared elements:** none is restyled. Both pages reuse each app's existing error component (`AccountLoadError` in Bid, `SellingLoadError` in Account).
+
+### Screenshots
+
+Taken with Playwright from throwaway harness pages under `next dev` (not committed): Account inside `AccountShell` with the Selling header and tabs, and Bid in `DashboardPage` at client density. Each was shot at 1280px and 375px, in light and dark.
+
+- Every page renders correctly.
+- No page scrolls sideways at 375px.
+- At 375px, Bid's actions stack full width.
+- Account's dark mode uses the dark warning tone.
+
+### Checks run (on the PR head merged with main)
+
+- `apps/account`: `pnpm lint` (biome) passes, `pnpm typecheck` passes, `vitest run --maxWorkers=2` 122 files and 1,081 tests pass, `next build` passes (`/account/selling/sales/statement-unavailable` is in the route table).
+- `apps/web`: `pnpm lint` (biome plus the app's guardrail scripts) passes, `pnpm typecheck` passes, `vitest run --maxWorkers=2` 1,577 files and 10,541 tests pass (10 skipped), `next build` passes (`/collection/export/unavailable` is in the route table).
+
+### Regressions
+
+None found.
+
+- Successful downloads are unchanged: the same CSV body and `Content-Disposition`.
+- `SellingLoadError`'s default copy is unchanged for its other callers.
+- The `selling-routes` helpers only replace the inline query building that the Sales page had before.
+
+### Remaining (not blocking)
+
+- The Account route builds redirects from `request.url`. The sign-in redirect in the same file already did this before the PR. Other Account routes use `container.config.publicOrigin`. Worth aligning later if Account ever runs behind a proxy that rewrites the Host header.
+- No end-to-end run with a signed-in seller on the test stack, as the PR says.
