@@ -36,3 +36,13 @@ Run on all twelve PRs merged together on `origin/main` (5af55edf). The twelve PR
 - Repo lints `lint:legal-names`, `lint:brand-name`, `lint:client-copy`, `lint:web-guardrails`, `lint:datetime`, `lint:test-mocks`, `lint:deps` and `biome check` all pass.
 - This PR's own changed tests also pass on its own branch, without the other PRs.
 - Browser check: a throwaway review route (not committed) renders the changed components in Bid's real stylesheet. Screenshots were taken with Playwright at 1280px and 375px, in light and dark, before and after submit. No horizontal scroll at 375px.
+
+## Fixes after review
+
+Branch first merged with `origin/main` (merge `88e9f29c`, no conflicts).
+
+- Finding 1 (blocking, pill label at 4.25:1 in light) -> `compliance-status-strip.tsx`: the label drops `opacity-80` and draws at the full warning colour. Measured in the browser: 6.67:1 in light (`rgb(125,74,0)` on `rgb(253,243,220)`, opacity 1). The test now also asserts the "Address" label carries no `opacity-*` class. The icon keeps `opacity-80` (non-text, above 3:1). Commit `17eb5c23`.
+- Finding 2 (nit, `border-brand-400`) -> not changed; it belongs to TCM-1 (3.1 PR 3).
+- Note 3 (`PENDING_FIXES` entry in #1599) -> not changed here: `check-colour-utilities.mjs` is not on `main` yet, so there is nothing to delete on this branch.
+
+Checks after the fix (branch merged with main): `apps/web` `tsc --noEmit` passes, `pnpm lint` passes, `vitest run --maxWorkers=2` 1564 files, 10,483 passed (10 skipped), `next build` passes. `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps` pass; `biome check .` has no errors (3 warnings that are already on main, in `packages/staff-ui`). Playwright (throwaway route, not committed): ribbon, warning pill and sale-format chips at 1280px and 375px in light and dark, no horizontal scroll.
