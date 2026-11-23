@@ -38,7 +38,7 @@ describe("StaffBulkOperations", () => {
     const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
     expect(dialog).toHaveTextContent("To publish 2 sales, sign in again.");
     // The confirm stays open underneath, so Cancel returns to it.
-    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByText("Publish all?")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 
