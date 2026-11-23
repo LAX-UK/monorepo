@@ -257,6 +257,14 @@
       "types": "./dist/marketing-footer.d.ts",
       "default": "./dist/marketing-footer.js"
     },
+    "./marketing-footer-link": {
+      "types": "./dist/marketing-footer-link.d.ts",
+      "default": "./dist/marketing-footer-link.js"
+    },
+    "./marketing-compact-footer": {
+      "types": "./dist/marketing-compact-footer.d.ts",
+      "default": "./dist/marketing-compact-footer.js"
+    },
     "./marketing-footer-socials": {
       "types": "./dist/marketing-footer-socials.d.ts",
       "default": "./dist/marketing-footer-socials.js"
@@ -376,6 +384,7 @@
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "@testing-library/jest-dom": "^6.6.3",
+    "axe-core": "4.11.4",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
