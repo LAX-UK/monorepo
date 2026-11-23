@@ -109,3 +109,42 @@ Commit `c55e485d` on `fix/staff-ui-route-error-state`.
 | Biome on `packages/staff-ui` and `docs` | Pass. The same 3 warnings as before, in `changes-table.contrast.test.ts` |
 | `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:deps`, `lint:web-barrel-imports` | Pass |
 | LAX Admin `tsc` | Not rerun. This worktree only built staff-ui and its dependencies, so the run failed on unbuilt workspace packages. Nothing outside staff-ui imported `ROUTE_ERROR_COPY`. |
+
+## Final recheck
+
+Verdict: SHIP
+
+I rechecked head `c55e485d` of `fix/staff-ui-route-error-state` on 2026-11-23. I did not change the PR branch.
+
+### The blocking finding is fixed
+
+- `report` no longer fires again on a re-render with an inline callback. In
+  `packages/staff-ui/src/display/route-error-state.tsx`, the latest callback is kept in `reportRef`, which an
+  effect with no dependency list updates. The report effect depends on `[error]` only, and `reportedRef` skips an
+  error that has already been reported. Effects run in the order they are declared, so a new error reaches the
+  newest callback.
+- The test "reports once when the caller passes a new inline function on every render" passes a new arrow on each
+  `rerender`. It expects one call for the first error after two re-renders, then one call for a new error.
+- I checked that the test catches the bug. With the old hook (`useEffect(() => report?.(error), [error, report])`)
+  restored locally, that test fails and the other 8 pass. I then restored the file, and the worktree was clean.
+
+### The non-blocking fixes
+
+- A long description wraps (`[overflow-wrap:anywhere]` on a span inside `RouteErrorState` only), and a test covers
+  it. The shared `ErrorState` is unchanged.
+- The plan's §1.3 now gives the button order as "Back to overview", then "Try again" last. This matches STF-10.
+- `sentenceStart` has the JSDoc note, and `ROUTE_ERROR_COPY` is gone from the package root. No app imports it.
+- Still open: the PR description does not yet mention that `ListPage`'s default error title changes from "did not
+  load" to "could not load" (item 3). This is text for the author to add, and it does not block.
+
+### Checks (head `c55e485d`)
+
+| Check | Result |
+|---|---|
+| CI on `c55e485d` | All green: `ci-result`, `test`, `build`, `static-checks`, `build-packages`, `browser-gates`, `ui-chromium`, web vitest 1-8/8, api and shop-api vitest shards. The rest are skipped by path |
+| staff-ui `vitest run --maxWorkers=2` | Pass: 89 files, 736 tests |
+| staff-ui `tsc --noEmit` | Pass |
+| `turbo run build --filter=@auction/staff-ui --force` | Pass (4 tasks, not cached) |
+| Biome on `packages/staff-ui` | Pass. Only the 3 existing warnings in `changes-table.contrast.test.ts` |
+| `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:client-boundary`, `lint:datetime`, `lint:brand-name`, `lint:web-guardrails`, `lint:deps`, `lint:web-barrel-imports`, `lint:test-mocks` | All exit 0 |
+| Mutation check: the old hook against the new test | The new test fails, as it should |
