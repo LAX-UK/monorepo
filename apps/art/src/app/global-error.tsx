@@ -1,10 +1,14 @@
 "use client";
 
-import { Button } from "@auction/ui/components/button";
+import { GlobalErrorPage } from "@auction/ui/lax";
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { montserrat, outfit } from "./fonts";
 
-/** Replaces the root layout when it fails, so it cannot rely on the app's fonts or styles. */
+/**
+ * Replaces the root layout when it throws, so the shared crash page styles itself inline and this
+ * module imports the fonts itself (the layout's `@font-face` rules never reach it).
+ */
 export default function ArtGlobalError({
   error,
   reset,
@@ -17,21 +21,10 @@ export default function ArtGlobalError({
   }, [error]);
 
   return (
-    <html lang="en-GB">
-      <body style={{ fontFamily: "system-ui, sans-serif", margin: 0, padding: "4rem 1.5rem" }}>
-        <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
-          <h1>Something went wrong</h1>
-          <p>We could not load lax.art. Try again or return home.</p>
-          <p style={{ display: "flex", gap: "1rem" }}>
-            <Button type="button" variant="default" onClick={reset}>
-              Try again
-            </Button>
-            <Button variant="secondaryOutline" asChild>
-              <a href="/">Return home</a>
-            </Button>
-          </p>
-        </main>
-      </body>
-    </html>
+    <GlobalErrorPage
+      product="art"
+      reset={reset}
+      htmlClassName={`${montserrat.variable} ${outfit.variable}`}
+    />
   );
 }
