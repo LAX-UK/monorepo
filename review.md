@@ -1,4 +1,4 @@
-Verdict: FIX FIRST
+Verdict: SHIP
 
 # Review of PR #1616: Zoho catalogue master, inbound print sync (dry run)
 
@@ -650,3 +650,182 @@ primary key `(mode, module, zoho_record_id)`.
   `lint:test-mocks`, `lint:brand-name`, `lint:legal-names`, `lint:z-schema-transform`,
   `lint:client-boundary` and `lint:client-copy`: all exit 0.
 - CI on `9f826e1a` had not finished when this was written.
+
+## Final recheck 2
+Verdict: SHIP
+
+Rechecked head `9f826e1a` (unchanged after a fresh fetch) against `origin/main` at `e6d97e6c`. I
+read the code, not the notes, and wrote my own adversarial tests against the real
+`CoqlZohoCatalogueMasterReader` and the real `ZohoCatalogueSyncService`. Both fixes from "Fixes
+after final recheck" are in the code and hold up. I found nothing blocking. One gap remains: a
+record saved during a pass can be missed until the next nightly pass. It needs an unusual
+sequence of saves, the dry run writes nothing, and the fix is one line, so I list it as "fix
+before PR 3", not as a blocker. CI on `9f826e1a` is not green yet: one unrelated flaky test failed,
+and two jobs were still running (see CI below).
+
+### 1. Keyset paging by (Modified_Time, id): verified
+
+- **The query.** `catalogue-coql.ts:73-76`. The first page is
+  `Modified_Time >= '<from>'`. Every later page is
+  `(Modified_Time > '<t>' or (Modified_Time = '<t>' and id > '<id>')) order by Modified_Time asc,
+  id asc limit 0, 200`. No offset is used anywhere on the catalogue modules (only the Artists
+  directory still pages by offset, up to 2,000). `<t>` is formatted in UTC by `formatCoqlTime`.
+  Rows that come back in the org's zone (`+01:00`) are parsed back to the same instant. My fake
+  sends `+01:00` and the round trip is exact.
+- **The cursor.** It comes from the raw last row (`reader:204-209`), so a row the mapper drops
+  still moves it. `compareKeys` orders by second and then by id as a number (length first, then
+  text). That matches Zoho's bigint order for digit strings. A page that does not move the cursor
+  throws, so a stall fails loudly.
+- **How ids are compared.** The query sends `id > '<digits>'` as a quoted literal. Zoho's COQL
+  treats `id` as a bigint, and its own docs quote ids the same way (`id = '…'`). If Zoho compared
+  it as text, paging would still be correct as long as all ids have the same number of digits,
+  which is true for one module in one org (19 digits). R5 shows what would happen with mixed
+  lengths and text comparison: 150 of 400 records are skipped, silently. That is not a real case
+  today, but the sandbox dry run should confirm the bigint comparison, as already noted. R6 shows
+  that an id sent as a JSON number above 2^53 would corrupt the cursor. Zoho sends ids as strings,
+  and `rowKey` only converts numbers to text in case one ever arrives. Not a defect.
+- **The adversarial reader tests all pass** (R1 to R4). Any number of records in one second pages
+  completely across 200-row boundaries, including the first record after each boundary. Records
+  can be saved before or after the cursor, deleted, or inserted with higher ids between pages:
+  every record present for the whole pass is read, every final version is read, and no version is
+  read twice.
+- **A limit of any keyset read: R4.** Suppose the pass is reading the current second, and a record
+  with a lower id is saved in that same second after the page was fetched. That record's key is
+  now behind the cursor, so this pass does not read it. The reader's docstring (`reader:124-128`,
+  "every record version … is returned once, even when records are saved while the pages are
+  read") claims more than any keyset read can deliver. The service relies on the 5-minute overlap
+  to catch these records, and in the usual case it does: S1 shows the next incremental check
+  picks the record up.
+- **The remaining gap: S2, not blocking, fix before PR 3.** The overlap only works if the watermark
+  stays within 5 minutes of the missed record. `readModule` moves the watermark to the newest
+  `Modified_Time` it processed (`catalogue-sync-service.ts:344-355`). Suppose that after the tie
+  above, the same pass keeps finding new saves (more than 200 between pages) for over 5 minutes,
+  as in a long mass update. The watermark then ends up more than 5 minutes past the missed record.
+  In S2, four incremental checks in a row miss it, and only the next nightly pass assesses it
+  (notices may also catch it if the workflow fires). The docs sentence "A record saved later in
+  that same second … is inside the next check's overlap" (`zoho.md:463`) is not always true.
+  - Fix (one line): cap the watermark at the time the pass started, for example
+    `to = min(newest, startedAt)` in `readModule`. Any save behind the cursor happens after the
+    pass started, so the next check's overlap always covers it. The ledger already drops versions
+    that were assessed, so the cost is reads, not repeated outcomes.
+- **Credit floor and resuming: verified.** In S3 the first nightly stops at the credit floor
+  partway through a 450-record second. In S4 an incremental check stops after one page of 650
+  records saved in one second. In both, the watermark keeps the second it reached, the next
+  incremental check finishes the rest, every final version is assessed, and no incremental check
+  assesses a version twice.
+- Minor, not blocking: if two saves land in the same second, both have the same
+  `(id, Modified_Time)`. The incremental check and the notices then skip the second save as
+  already assessed. A Zoho workflow that updates fields right after a save can do this. Only the
+  nightly pass would see the second save's content. This is worth recording for PR 3.
+
+### 2. Deletion detection past 200 deletions: verified
+
+- `findDeletedRuns` (`service:367-433`) and `notSeenSince` (store `441-470`) work as the fix notes
+  describe. The unconfirmed runs (`gone_at is null`) are paged by id, and Zoho is asked about at
+  most 200 of them a pass. Every run confirmed leaves that set. Runs already gone are paged
+  separately and need no Zoho read. Each page's `markGone` and outcomes are written in a
+  `finally`.
+- D1 covers 650 deletions in Zoho. On three nights, a new run with a lower id than all of them is
+  also deleted, and night 2 hits the credit floor after 50 confirmations. Over six nights,
+  Zoho is never asked more than 200 times a night. Every one of the 653 runs is asked about
+  exactly once, marked gone and reported once as `not_found_in_zoho`. No run still in Zoho is
+  marked gone. Night 2 keeps its 50 (`gone` total 250 after it). The backlog alert by night is
+  `[true, false, true, true, false, false]`: night 2 stopped at the floor, which raises its own
+  alert, and the last 3 runs are confirmed on night 5.
+- Ordering of ids: Postgres orders and compares `zoho_record_id` as text, using the same collation
+  for `order by` and `>`. The cursor is therefore consistent even though it is not numeric order.
+  My in-memory store uses text order too.
+
+### 3. The dry run writes nothing to Zoho, the register or LAX Shop: verified
+
+- **Zoho.** The reader depends only on `CrmCoqlQuery.queryCoql`, which sends COQL selects. The
+  container builds it from `createZohoCoqlQuery(env)` (`create-zoho-catalogue-sync.ts:63`).
+- **Register.** The type allows only `Pick<IArtworkRegisterReader, findById | findByZohoProductId |
+  findByStockCode | highestStockNumber>`. The repository passed in can write, but the service
+  cannot reach those methods.
+- **LAX Shop and the registry.** Both readers (`drizzle-print-run-lax-facts.reader.ts` and
+  `drizzle-derived-code-registry.reader.ts`) contain no insert, update or delete.
+- **Postgres write probe.** On my own Postgres 16, with `log_statement=mod` and
+  `log_line_prefix='[%u] '`, I ran the catalogue integration test (2 passed) as `worker_app`. Its
+  byte-for-byte snapshot of the register rows, register events, `shop_artwork` rows and series
+  count is unchanged. `worker_app` sent only these writes: `insert into
+  zoho_catalogue_sync_outcome` (2), `zoho_catalogue_sync_record` (2), `zoho_catalogue_sync_run`
+  (1), `zoho_catalogue_sync_state` (2) and `update zoho_catalogue_sync_run` (1). Nothing outside
+  the PR's tables. The snapshot only covers the seeded rows, but together with the probe, which
+  sees every write, this is complete.
+
+### 4. CI on `9f826e1a`: not green at the time of writing, red for a reason unrelated to the PR
+
+- At the time of writing: 40 check runs. 36 passed, 1 was skipped (`art-browser-gates`, path
+  filter) and 1 failed (`test`). `build` had passed the Build step and was in its last route
+  JavaScript self-check. `browser-gates` was building LAX Admin, with every earlier gate passed.
+  `worker-role-contract`, `static-checks`, `build-packages`, all vitest shards and the shop smoke
+  jobs passed.
+- `test` failed in `@auction/persistence` on one test:
+  `src/repositories/drizzle-stale-payment-canceller.integration.test.ts > cancels an unpaid invoice
+  nothing touched since the check began` (`expected false to be true`, line 96). The PR does not
+  touch this file or anything it uses. It passed 3 times out of 3 on my database at this head. It
+  compares `now()` timestamps within one transaction, so it looks like a timing flake. Rerun the
+  job. Every other package's tests in that job passed, including worker (130 files) and
+  persistence (185 of 187 files).
+- Before merging: rerun `test`, and confirm that `build` and `browser-gates` finish green.
+
+### Adversarial tests
+
+The file is `review-tests/pr1616-recheck2-adversarial.test.ts` on this branch. To run it, copy it to
+`apps/worker/src/integrations/zoho/catalogue/` on the PR head. It was run from there and then
+removed from the PR worktree. It includes a fake Zoho that filters, orders by `Modified_Time` and
+then by id as a bigint, refuses offsets and limits over 200 on `Print_Products`, sends `+01:00`
+times and stamps each save with a wall clock to the second. It also has an in-memory
+ledger with the store's semantics. 11 of 11 pass, and each test asserts the behaviour described:
+
+- R1: 450 records in one second plus 30 later. Each is read once, every query is
+  `limit 0, 200`, and `…200` and `…400` are read.
+- R2: 18- and 19-digit ids in one second page by number. All 500 are read.
+- R3: before every page, one record already read is saved, one not yet read is saved, one is
+  deleted and one higher id is inserted. Nothing is missed or repeated, and every final version
+  is read.
+- R4: an older record saved in the live second behind the cursor is not read in that pass (the
+  limit described above).
+- R5: if `id >` were compared as text with mixed-length ids, 150 of 400 would be skipped. This
+  documents the assumption.
+- R6: a JSON number id above 2^53 loses precision. This documents why ids must stay strings.
+- S1: a nightly pass at the live edge with 450 records in one second and saves behind the cursor.
+  The next incremental check assesses every final version and repeats none.
+- S2: the gap above. A pass that keeps finding saves for more than 5 minutes leaves the watermark
+  more than 5 minutes past the missed record. Four incremental checks miss it, and the next
+  nightly pass assesses it.
+- S3 and S4: credit-floor stops inside a shared second, on the first nightly and on an
+  incremental check. Resuming misses nothing and repeats nothing.
+- D1: 650 (plus 3) deletions with a credit-floor stop, as described above.
+
+### Commands run (head `9f826e1a`, Postgres 16 on a private port)
+
+- `pnpm install --frozen-lockfile`. `turbo build --filter=@auction/worker^...`: 27 of 27.
+- `initdb`, then `pg_ctl` (port 55716, `log_statement=mod`). `pnpm --filter @auction/db
+  db:migrate`, then `pnpm --filter @auction/db exec tsx
+  scripts/seed-worker-role-contract-probes.ts`, then `pnpm --filter @auction/db db:roles`: ok.
+- Run as `worker_app` with `WORKER_ROLE_CONTRACT_REQUIRED=true`, `--maxWorkers=2`:
+  - worker `src/integrations/zoho src/jobs src/workers src/container`: 130 files, 1539 passed
+    (my 11 included).
+  - worker `src/env src/health`: 30 passed.
+  - persistence `zoho-catalogue-sync` (integration included): 9 passed.
+  - db `migration-0411 worker-app-role migrate-roles`: 129 passed.
+  - the catalogue integration test, twice with the write probe: 2 passed each time.
+  - persistence `drizzle-stale-payment-canceller` (the CI failure): 8 passed, 3 runs out of 3.
+- `turbo typecheck` for worker, persistence, api, shop-api and shop-admin: clean, except at first
+  for type errors in my scratch file, which I fixed. After that, `tsc --noEmit` for the worker
+  was clean with the file in place.
+- `biome check` on the 78 changed ts, tsx and json files: clean. `lint:deps`, `lint:layers`,
+  `lint:datetime`, `lint:test-mocks` and `lint:brand-name`: all exit 0.
+- CI: check runs and job logs read through the GitHub MCP tools.
+
+### Still open (not blocking)
+
+- S2: cap the watermark at the pass start, and fix the `zoho.md:463` sentence and the reader's
+  docstring to match. Do this before PR 3 applies the reader live, or now, since it is one line.
+- Same-second double saves are skipped by the incremental check and the notices. Record this for
+  PR 3.
+- The COQL bigint `id >` comparison and the bracketed `or` / `and` are still untested against the
+  sandbox. A refusal fails loudly.
+- The new API settings are still not wired in Terraform or GitHub variables. The defaults are safe.
