@@ -25,7 +25,7 @@ function AccountPlaceholder({ headerTone }: { headerTone: SiteHeaderTone }) {
       aria-label="Loading account"
       aria-busy="true"
       className={cn(
-        "size-11 rounded-full motion-safe:animate-pulse",
+        "lax-skeleton size-11 rounded-full",
         headerTone === "on-dark" ? "bg-white/20" : "bg-surface-container-high/70",
       )}
     />

@@ -143,7 +143,7 @@ export function SaleMobileSummaryBar({
         return (
           <Button variant="primary" size="lg" asChild>
             <a href={streamUrl} target="_blank" rel="noopener noreferrer">
-              <LiveDot className="live-dot-pulse h-2 w-2" />
+              <LiveDot pulse className="h-2 w-2" />
               Watch live
             </a>
           </Button>

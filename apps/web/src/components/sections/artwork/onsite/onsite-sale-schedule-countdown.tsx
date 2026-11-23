@@ -160,7 +160,7 @@ export function OnsiteSaleScheduleCountdown({ sale, className, variant = "defaul
   const labelRow =
     phase === "during" || phase === "livePastEnd" ? (
       <span className="inline-flex items-center justify-center gap-2">
-        <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden />
+        <LiveDot pulse className="h-2 w-2" aria-hidden />
         {label}
       </span>
     ) : (
@@ -183,12 +183,12 @@ export function OnsiteSaleScheduleCountdown({ sale, className, variant = "defaul
         <p className="font-label text-xs font-medium text-on-surface-variant">
           {phase === "during" ? (
             <span className="inline-flex items-center gap-1.5">
-              <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden />
+              <LiveDot pulse className="h-2 w-2" aria-hidden />
               Live · ends in
             </span>
           ) : phase === "livePastEnd" ? (
             <span className="inline-flex items-center gap-1.5">
-              <LiveDot className="live-dot-pulse h-2 w-2" aria-hidden />
+              <LiveDot pulse className="h-2 w-2" aria-hidden />
               Live
             </span>
           ) : phase === "before" ? (

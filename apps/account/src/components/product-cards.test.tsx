@@ -28,9 +28,10 @@ describe("ProductCards", () => {
     expect(text).not.toContain("Browse signed and limited editions.");
   });
 
-  it("shows a grey line in place of the count while loading", () => {
+  it("shows a kit skeleton line in place of the count while loading", () => {
     const html = renderToStaticMarkup(<ProductCards products={PRODUCTS} summaries={null} />);
-    expect(html.match(/animate-pulse/g)).toHaveLength(3);
+    expect(html.match(/lax-skeleton/g)).toHaveLength(3);
+    expect(html).not.toContain("animate-pulse");
     expect(html).toContain('alt="LAX Shop"');
     expect(html).not.toContain("Discover original art.");
   });

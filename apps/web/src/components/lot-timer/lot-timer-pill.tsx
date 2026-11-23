@@ -162,7 +162,7 @@ export function LotTimerPill({
           )}
           {...toneProps}
         >
-          <LiveDot size="sm" className={figma ? "live-dot-pulse" : ""} />
+          <LiveDot size="sm" pulse={figma} />
           {figma ? (
             <span className={ENDING_SOON_COUNTDOWN} aria-hidden>
               {timer ? (
