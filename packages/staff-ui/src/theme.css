@@ -161,7 +161,15 @@
      one falls back to its LAX value. An app that defines them for its public pages (Bid) keeps
      its own values there.
    - `[data-staff-ui]` (the shell, every portalled kit layer, and LAX Admin's whole page) sets the
-     same aliases, so they win over a public palette wherever staff work.
+     same aliases, so they win over a public palette wherever staff work. In LAX Admin that is
+     the whole page (`<body data-staff-ui>`). In Bid admin it is only what sits under a
+     `[data-staff-ui]` node: the shell and every kit layer that spreads the staff layer props.
+     A layer an app portals to `<body>` itself (a bare @auction/ui Select, Popover or Dropdown
+     menu content) is outside the bridge and keeps Bid's public palette, so app-owned portals
+     must spread `useStaffLayer()`.
+   - Every fill and its `on-` colour (primary, error, success) stays 4.5:1 or more in both
+     themes. `on-error` is the ink label, not `--lax-on-danger`: white on the dark-mode danger
+     fill is only 3.05:1.
    Keep the two lists the same (tokens.test.ts checks it). */
 @theme reference {
   --color-page-bg: var(--lax-canvas);
@@ -194,7 +202,7 @@
   --color-success-container: var(--lax-success-bg);
   --color-on-success-container: var(--lax-success-fg);
   --color-error: var(--lax-danger);
-  --color-on-error: var(--lax-on-danger);
+  --color-on-error: var(--lax-on-ink);
   --color-error-container: var(--lax-danger-bg);
   --color-on-error-container: var(--lax-danger-fg);
   --color-danger-container: var(--lax-danger-bg);
@@ -205,6 +213,7 @@
   --color-info-on-surface: var(--lax-info-fg);
 }
 
+/* staff-colour-bridge: the scoped copy of the list above (tokens.test.ts finds it by this marker). */
 [data-staff-ui] {
   --color-page-bg: var(--lax-canvas);
   --color-background: var(--lax-surface);
@@ -236,7 +245,7 @@
   --color-success-container: var(--lax-success-bg);
   --color-on-success-container: var(--lax-success-fg);
   --color-error: var(--lax-danger);
-  --color-on-error: var(--lax-on-danger);
+  --color-on-error: var(--lax-on-ink);
   --color-error-container: var(--lax-danger-bg);
   --color-on-error-container: var(--lax-danger-fg);
   --color-danger-container: var(--lax-danger-bg);

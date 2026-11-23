@@ -154,8 +154,10 @@ describe("staff tokens", () => {
 });
 
 describe("the staff colour bridge (TCM-7)", () => {
-  function block(selector: string): Map<string, string> {
-    const start = css.indexOf(`${selector} {`);
+  function block(selector: string, marker?: string): Map<string, string> {
+    const from = marker ? css.indexOf(marker) : 0;
+    expect(from, marker).toBeGreaterThan(-1);
+    const start = css.indexOf(`${selector} {`, from);
     expect(start, selector).toBeGreaterThan(-1);
     const body = css.slice(start, css.indexOf("\n}\n", start));
     return new Map(
@@ -163,7 +165,45 @@ describe("the staff colour bridge (TCM-7)", () => {
     );
   }
   const registered = block("@theme reference");
-  const scoped = block("[data-staff-ui]");
+  // theme.css has more than one `[data-staff-ui] {` block (base styles follow), so the bridge's
+  // copy is found by its marker comment, not by being first.
+  const scoped = block("[data-staff-ui]", "/* staff-colour-bridge:");
+
+  /** A bridge colour's light and dark hex values, followed into the LAX layer. */
+  function bridged(name: string): { light: string; dark: string } {
+    let value = scoped.get(name);
+    for (let hops = 0; value && hops < 5; hops++) {
+      const ref = /^var\(--(lax-[\w-]+)\)$/.exec(value);
+      if (!ref?.[1]) break;
+      value = declared(laxRoot, ref[1]);
+    }
+    const match = /^light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)$/i.exec(value ?? "");
+    if (!match?.[1] || !match[2]) throw new Error(`${name} is not a light-dark hex pair`);
+    return { light: match[1], dark: match[2] };
+  }
+
+  it("is the bridge block, right after the marker", () => {
+    const marker = css.indexOf("/* staff-colour-bridge:");
+    expect(css.indexOf("[data-staff-ui] {", marker)).toBe(css.indexOf("\n", marker) + 1);
+  });
+
+  it.each([
+    ["--color-primary", "--color-on-primary"],
+    ["--color-error", "--color-on-error"],
+    ["--color-success", "--color-on-success"],
+  ])("%s with %s is AA (4.5:1) in light and dark", (fill, on) => {
+    const bg = bridged(fill);
+    const fg = bridged(on);
+    expect(contrast(bg.light, fg.light), "light").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(bg.dark, fg.dark), "dark").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps error text AA on the staff surface in both themes", () => {
+    const text = bridged("--color-error");
+    const surface = bridged("--color-surface");
+    expect(contrast(text.light, surface.light), "light").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(text.dark, surface.dark), "dark").toBeGreaterThanOrEqual(4.5);
+  });
 
   it("names the same colours, with the same values, in both lists", () => {
     expect([...scoped.entries()]).toEqual([...registered.entries()]);
