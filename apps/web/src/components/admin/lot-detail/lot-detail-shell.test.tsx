@@ -133,6 +133,18 @@ describe("LotDetailShell", () => {
     expect(screen.queryByRole("button", { name: /^publish$/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /edit/i })).toBeNull();
   });
+
+  it("puts the lot ID beside the title, copyable in one click, for read-only staff too", () => {
+    render(
+      <BidStaffAccessProvider platformRole="staff" staffRoles={["read_only"]}>
+        <LotDetailShell lotId="lot_1" bundle={bundle()} publishReadiness={ready}>
+          <p>Overview</p>
+        </LotDetailShell>
+      </BidStaffAccessProvider>,
+    );
+    expect(screen.getByText("lot_1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy lot ID" })).toBeInTheDocument();
+  });
 });
 
 describe("LotDetailShell selling badge", () => {

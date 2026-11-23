@@ -260,6 +260,7 @@ export function LotDetailShell({
             onSave={adminUpdateLotTitleFieldAction.bind(null, lotId)}
           />
         }
+        reference={{ value: lotId, label: "Lot ID" }}
         status={
           <>
             <StatusBadge tone={status.tone} live={status.live ?? false}>
