@@ -256,3 +256,81 @@ Frame-by-frame samples are in `motion-samples.json`:
 - **Staff collapse.** Collapsing is now instant. Only the names that appear on expand fade. Staff motion is fade only, so there's no slide.
 - **Live routes, Safari and the route JS check.** The apps' back ends aren't available here, and neither is Safari. Check the upload bars and the shelf on test, in Safari too. The route JS check was measured without a Sentry DSN, so CI's **Route JS: base vs head** table is the authority.
 - **Plan and audit docs.** I didn't change the plan or audit rows. TCM-22 is ready to close once this merges.
+
+## Final recheck 2
+
+Verdict: SHIP
+
+Head rechecked: `97a37652` on `feat/ui-progress-bar`. I didn't change the branch. I checked it in a scratch worktree, merged locally with current `main` (`3296f7e3`, which includes #1641's motion tokens). That merge has no conflicts.
+
+**Why SHIP:** the blocking finding from "Final recheck" is resolved by option (a). The PR now covers all of plan §3.4 PR 3: "`ProgressBar`, adopted by upload and progress bars. The staff sidebar and mega-menu use opacity and transform (TCM-22)".
+- All 11 evidence sites in audit row TCM-22 are off layout animation, with nothing dropped:
+  - the five app bars: lax.art application upload, LAX Admin media field, Bid enquiry upload, Bid load-more, the marketing rail
+  - the four kit bars: wizard, staff `ProgressBar`, `Checklist`, `UploadQueue`
+  - the staff sidebar
+  - the mega-menu
+- On the merged tree, `grep` finds no `transition-[width]`, `transition: width` or animated `grid-template-rows` anywhere in `apps/` or `packages/`.
+- `scripts/compositor-allowlist.json` has 16 entries, none of them for TCM-22.
+- `grid-template-rows` / `-columns` are now banned by the compositor rule, so they can't come back.
+
+### Scope, design, motion
+
+- **No new visual design.** Each app bar passes its old track and fill classes (height, colour, square or round ends, width), and keeps its own minimum (enquiry 6%, rail 8%).
+  - The only visible difference at rest is the one already accepted: a started bar shows at least a fill as long as the track is tall. My render of Bid load-more at 1/100 draws a 5px square on a 233 × 5px track.
+  - The mega-menu and the staff shell look the same at rest.
+- **Transform/opacity only.** I measured this in Chromium on each app's real compiled Tailwind 4 CSS, with #1641 merged:
+  - Every fill's `transition-property` is `transform, translate, scale, rotate`.
+  - The duration is 0.2s on Bid and lax.art (`--lax-motion-enter`) and 0.15s on the staff bars (the staff enter token).
+  - Over 20 frames of a 64% → 90% move, the fill's width never changed. Only the `translateX` moved, from −34.56px to −9.6px.
+  - Mega-menu:
+    - `transition-property: transform, opacity`.
+    - Opening it, the shelf is the same 169px from the first frame to the last, and the content below it doesn't move.
+    - Opacity goes 0 → 1 and the transform goes −4px → 0.
+  - Staff sidebar: the compiled CSS has `[data-staff-nav-motion] [data-staff-nav-reveal] { animation: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out) }`. `lax-fade-in` is opacity only. There's no width transition on the column.
+- **Reduced motion is honoured.**
+  - Every fill gets `transition-property: none` under `reducedMotion: "reduce"`, in light and dark, on all three apps.
+  - The mega-menu gets `transition: none; transform: none` and opens at opacity 1 on the first frame.
+  - The sidebar fade gets `animation: none` inside the staff reduced-motion block.
+- **A11y.**
+  - The unlabelled bars are `aria-hidden`, and each repeats a value already shown in words beside it.
+  - The labelled staff bar is `role="progressbar"` with its values.
+  - The closed mega-menu is `aria-hidden` and `inert` with `pointer-events: none`, and it's positioned `absolute top-full`, so its height doesn't affect the layout.
+  - The sidebar toggle keeps `aria-expanded`, focus and the cookie. This is covered by the new `staff-shell.test.tsx` test.
+- **Code.** The changes are small and follow the kit's pattern:
+  - The app bars compose the kit `ProgressBar` and don't fork it.
+  - The staff `ProgressBar`'s optional `label` is the right seam for LAX Admin, which may not import `@auction/ui`.
+  - The `<span>` → `<div>` change in the enquiry chip makes the markup valid HTML, and the layout doesn't change (both are blocks).
+
+### Screenshots (mine, `review-shots/recheck2-*`)
+
+- These are harness renders of the real components (`renderToStaticMarkup` via esbuild, with `next/link` stubbed). They use each app's real Tailwind 4 stylesheet compiled from this head merged with `main`, in Chromium at 375px and DPR 2, in light and dark:
+  - `recheck2-web-375-{light,dark}.png`: Bid enquiry bars at 6% (the minimum) and 64%, the real `MarketingLoadMore` at 12/40 and 1/100, rail bars at 8% (the minimum) and 45%
+  - `recheck2-art-375-{light,dark}.png`: lax.art upload bars at 2%, 37% and 100% (square ends)
+  - `recheck2-staff-375-{light,dark}.png`: the LAX Admin media bar (unlabelled staff `ProgressBar`) at 2%, 42% and 100%, plus a labelled "12 of 40" bar
+- No page scrolls sideways at 375 in either theme.
+- The harness labels use the system font because the harness doesn't load the app fonts. The PR changes no type.
+
+### CI and gates
+
+| Check | Result |
+|---|---|
+| GitHub checks on `97a37652` | 38 runs: 37 succeeded, including `ci-result`, `build`, `test`, all 8 `web vitest` shards, `static-checks`, `browser-gates`, `art-browser-gates`, `account-browser-gates` and `ui-chromium`. 1 was skipped by its matrix (`shop-v1-phase-smoke`). |
+| `git merge-tree` / local merge with `origin/main` `3296f7e3` | clean |
+| `@auction/ui` vitest (`--maxWorkers=2`, merged) | 97 files, 871 tests pass |
+| `@auction/staff-ui` vitest (merged) | 97 files, 832 tests pass. The first run had one failure in `forms/unsaved-changes.test.tsx`, a file this PR doesn't touch, while two other reviews were building on the same 4 CPUs. It passed 3 times on its own, and the full suite passed when I reran it. |
+| `@auction/marketing-ui` vitest (merged) | 119 files, 774 tests pass |
+| LAX Admin (`apps/shop-admin`) vitest (merged) | 196 files, 2080 tests pass |
+| lax.art (`apps/art`) vitest (merged) | 114 files, 873 tests pass |
+| Bid web vitest, `src/components/marketing`, `private-sales` and `admin/data-requests` (merged) | 43 files, 286 tests pass, 10 skipped. CI ran the full web suite on the head. |
+| `tsc --noEmit`: web, art, shop-admin, shop, account (merged) | pass, all 5 |
+| `turbo build` for web, art and shop-admin with all dependencies (merged) | 40 of 40 tasks succeed |
+| `biome check` on the PR's changed code files | 32 files, clean |
+| `lint:compositor`, `lint:ui-guardrails`, `lint:web-guardrails`, `lint:staff-legacy-shell`, `lint:bid-public-kit`, `lint:brand-name`, `lint:client-copy`, `lint:client-boundary` (merged) | all pass |
+
+### Before merge (non-blocking)
+
+1. **The PR body is out of date.**
+   - Its "Not in this PR" section still lists the app bars, the staff sidebar and the mega-menu as follow-ups, and its "residual risk" says they "still animate layout".
+   - All of that is now in the PR. Update the body (and the screenshots note: they are now committed under `docs/design/ux-audit-2026-11-18/screenshots/pr1644/`), so the record matches and TCM-22 closes when this merges.
+2. **Owner call, already raised.** At 1–2% on a square bar (Bid load-more on a big sale, lax.art uploads), the kit's minimum draws a square as tall as the bar, where `width` drew a thinner sliver. I'm fine with one rule. Say so if square bars should drop the minimum.
+3. **Not verifiable here.** I couldn't test Safari, the live routes, or the route-JS table with a Sentry DSN. Check the upload bars, the shelf and the sidebar on test, Safari included, and read CI's **Route JS: base vs head** table.
