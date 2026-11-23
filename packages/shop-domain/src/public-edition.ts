@@ -46,7 +46,7 @@ export function publicEditionRun(spec: EditionRunSpec): PublicEditionRun {
 export function editionRunFromPublic(run: PublicEditionRun): EditionRunSpec {
   switch (run.kind) {
     case "open":
-      return { type: "open", defaultSplit: { artistPct: 0, laxPct: 100 } };
+      return { type: "open", ratio: { buyer: 0, artist: 0, lax: 1 } };
     case "limited":
       return {
         type: "custom_limited",

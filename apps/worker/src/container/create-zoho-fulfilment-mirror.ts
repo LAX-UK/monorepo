@@ -26,12 +26,14 @@ export function createZohoFulfilmentMirror(deps: {
   if (mode === "off") return undefined;
   const gateway = createZohoCrmGatewayWithCoql(env);
   const register = new DrizzleArtworkRegisterRepository(db);
+  const fields = { collectorShare: env.ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS === "on" };
   return new ZohoFulfilmentMirror({
     groups: new PrintGroupMirror({
       facts: createDrizzlePrintGroupFactsReader(db),
       register,
-      zoho: new CrmZohoPrintModules(gateway),
+      zoho: new CrmZohoPrintModules(gateway, fields),
       mode,
+      fields,
       now: () => new Date(),
       log,
     }),
@@ -45,6 +47,7 @@ export function createZohoFulfilmentMirror(deps: {
         dispatchPrints: env.ZOHO_FULFILMENT_DISPATCH_PRINTS_FIELD,
       },
       mode,
+      collectorShare: fields.collectorShare,
       log,
     }),
   });

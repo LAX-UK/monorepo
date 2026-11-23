@@ -35,6 +35,7 @@ import {
   createDrizzleShopUnitOfWork,
   shopPhaseDbSession,
 } from "../drizzle-shop-transaction-effects.js";
+import { transferHeldPrintsToCollector } from "../edition-runs/collector-transfer.js";
 import {
   type ShopDomainEventPublisherMode,
   createShopDomainEventPublisher,
@@ -68,6 +69,23 @@ async function assignOriginalSaleInTransaction(
   }
   assertOriginalSaleCanAssign(sale.status);
 
+  // Lock the original and the runs made from it before anything reads their prints: the same
+  // shop_artwork row lock Add prints takes on a run and Create prints takes on the original before
+  // they create prints, in id order like every multi-artwork lock. A batch added at the same moment
+  // then either commits first (and its held prints are read below, in a later statement) or waits
+  // and finds this sale assigned (and gives the collector their prints directly).
+  await tx
+    .select({ id: shopArtwork.id })
+    .from(shopArtwork)
+    .where(
+      or(
+        eq(shopArtwork.id, sale.artworkId),
+        eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId),
+      ),
+    )
+    .orderBy(asc(shopArtwork.id))
+    .for("update");
+
   const [artwork] = await tx
     .select({
       id: shopArtwork.id,
@@ -98,7 +116,11 @@ async function assignOriginalSaleInTransaction(
   const runsOfOriginal = await tx
     .select({ id: shopArtwork.id })
     .from(shopArtwork)
-    .where(eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId));
+    .where(eq(shopArtwork.sourceOriginalArtworkId, sale.artworkId))
+    .orderBy(asc(shopArtwork.id))
+    // A new statement, so a run that Create prints committed while this waited for the original
+    // is read (and locked) too.
+    .for("update");
   const buyerEntitlements = await tx
     .select({ id: shopEdition.id })
     .from(shopEdition)
@@ -125,6 +147,16 @@ async function assignOriginalSaleInTransaction(
         ),
       );
   }
+
+  // Open editions made from this original: the prints held for the collector while it was
+  // unsold become the buyer's now, except those LAX already sold (they stay LAX's).
+  await transferHeldPrintsToCollector(tx, {
+    originalSaleId: sale.id,
+    originalArtworkId: sale.artworkId,
+    buyerPartyId: sale.buyerPartyId,
+    runArtworkIds: runsOfOriginal.map((run) => run.id),
+    domainEventMode: input.domainEventMode,
+  });
 
   await tx
     .update(shopArtwork)
@@ -158,8 +190,6 @@ async function assignOriginalSaleInTransaction(
     .update(shopOriginalSale)
     .set({ status: "assigned", updatedAt: new Date() })
     .where(eq(shopOriginalSale.id, sale.id));
-
-  void input.domainEventMode;
 }
 
 export function createDrizzleOriginalSaleWriter(deps: {

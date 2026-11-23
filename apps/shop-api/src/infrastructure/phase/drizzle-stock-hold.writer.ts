@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import type { StockHoldWriter } from "../../application/ports/stock-hold.writer.js";
 import { ShopApiError, notFound } from "../../errors/shop-api-error.js";
 import { isPgUniqueViolation } from "../../lib/pg-errors.js";
+import { settleCollectorHoldsForPrints } from "../edition-runs/collector-transfer.js";
 import { insertShopAdminAudit } from "../shop-admin-audit.js";
 import {
   type ShopDomainEventPublisherMode,
@@ -254,6 +255,14 @@ export function createDrizzleStockHoldWriter(
             .update(shopEdition)
             .set({ listingStatus })
             .where(and(eq(shopEdition.id, hold.editionId), eq(shopEdition.listingStatus, "held")));
+          // A print held for an open run's collector, on hold when the original sold, goes to
+          // the collector now.
+          await settleCollectorHoldsForPrints(tx as Database, {
+            editionIds: [hold.editionId],
+            actorSubjectId: command.actorSubjectId,
+            capability: "stock_hold.write",
+            events,
+          });
         }
         await insertShopAdminAudit(tx as Database, {
           actorSubjectId: command.actorSubjectId,

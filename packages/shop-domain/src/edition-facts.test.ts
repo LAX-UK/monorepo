@@ -14,7 +14,7 @@ import {
 } from "./edition-run.js";
 
 const NOW = new Date("2026-10-28T09:00:00Z");
-const open: OpenRun = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+const open: OpenRun = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
 const custom40: EditionRunSpec = {
   type: "custom_limited",
   size: 40,

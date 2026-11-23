@@ -2,11 +2,14 @@ import type { AdminEditionRunSpec } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
 import {
   allocationSentence,
+  batchHeldText,
+  batchSplitInFull,
   bulkFactsSummary,
   factsLockedBody,
   factsStatusLabel,
   lowStockTitle,
   mainRunLine,
+  openStockFacts,
   originalAndPrintsCreatedLine,
   printsCreatedLine,
   proofsAvailable,
@@ -33,9 +36,7 @@ describe("edition run labels", () => {
   it("labels each run for the list", () => {
     expect(runListLabel({ type: "lax_standard" })).toBe("LAX standard 24");
     expect(runListLabel(custom)).toBe("Custom 40");
-    expect(runListLabel({ type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } })).toBe(
-      "Open",
-    );
+    expect(runListLabel({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } })).toBe("Open");
     expect(runListLabel(proof)).toBe("AP 3");
   });
 
@@ -141,5 +142,60 @@ describe("allocationSentence", () => {
   });
   it("says nothing without prints", () => {
     expect(allocationSentence({ buyer: 0, artist: 0, lax: 0 })).toBeNull();
+  });
+});
+
+describe("openStockFacts", () => {
+  const stock = {
+    onSale: 12,
+    reserved: 1,
+    sold: 3,
+    toPrint: 5,
+    inStorage: 10,
+    nextStockRef: 31,
+    collectorKnown: false,
+    heldForCollector: 0,
+    transferredToCollector: 0,
+    periodTotals: { buyer: 0, artist: 0, lax: 0 },
+    batches: [],
+  };
+
+  it("keeps its four figures for a run with nothing for the collector", () => {
+    expect(openStockFacts(stock).map((item) => item.id)).toEqual([
+      "on-sale",
+      "sold",
+      "to-print",
+      "in-storage",
+    ]);
+  });
+
+  it("shows the prints held for the collector while the original is unsold", () => {
+    expect(openStockFacts({ ...stock, heldForCollector: 13 }).at(-1)).toEqual({
+      id: "held-for-collector",
+      label: "Held for the collector",
+      value: 13,
+      hint: "LAX's until the original sells",
+    });
+  });
+
+  it("reads a batch's split in full and its part for the buyer of the original", () => {
+    expect(batchSplitInFull({ buyerCount: 0, artistCount: 4, laxCount: 6 })).toBe(
+      "0 buyer of the original, 4 artist, 6 LAX",
+    );
+    expect(batchHeldText({ heldForBuyerCount: 4 }, false)).toBe("4 held by LAX");
+    // Once the original has sold, a held part is history: where the prints are now is above.
+    expect(batchHeldText({ heldForBuyerCount: 4 }, true)).toBe("4 held at the time");
+    expect(batchHeldText({ heldForBuyerCount: 0 }, true)).toBeNull();
+  });
+
+  it("shows the prints transferred to the collector once it has sold", () => {
+    expect(
+      openStockFacts({ ...stock, collectorKnown: true, transferredToCollector: 11 }).at(-1),
+    ).toEqual({
+      id: "transferred-to-collector",
+      label: "Transferred",
+      value: 11,
+      hint: "To the buyer of the original when it sold",
+    });
   });
 });

@@ -32,6 +32,24 @@ function isOneOf<T extends string>(codes: readonly T[], value: string): value is
   return (codes as readonly string[]).includes(value);
 }
 
+/** How the shop records who a print is allocated to (`shop_edition.allocation`). */
+export type ShopPrintAllocation = "original_buyer_entitlement" | "artist" | "lax";
+
+const ALLOCATION_CODE: Record<ShopPrintAllocation, PrintAllocationCode> = {
+  original_buyer_entitlement: "COL",
+  artist: "ART",
+  lax: "LAX",
+};
+
+/**
+ * The SKU's `ALLOC` code for a shop print: the buyer of the original (the collector) is `COL`, the
+ * artist `ART`, LAX `LAX`. The same for limited and open editions. An open edition print LAX holds
+ * for a collector who has not bought the original yet is LAX's, so it is `LAX`.
+ */
+export function printAllocationCode(allocation: ShopPrintAllocation): PrintAllocationCode {
+  return ALLOCATION_CODE[allocation];
+}
+
 export const isPrintSizeCode = (value: string): value is PrintSizeCode =>
   isOneOf(PRINT_SIZE_CODES, value);
 export const isPrintPaperCode = (value: string): value is PrintPaperCode =>
