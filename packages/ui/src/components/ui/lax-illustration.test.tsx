@@ -50,6 +50,13 @@ describe("MediaPlaceholder", () => {
     expect(mat.querySelector("pattern")).not.toBeNull();
   });
 
+  it("sets the label in the family's label face (Outfit), never monospace", () => {
+    render(<MediaPlaceholder label="Lot artwork" />);
+    const label = screen.getByText("Lot artwork");
+    expect(label).toHaveClass("font-label", "text-xs");
+    expect(label).not.toHaveClass("font-mono");
+  });
+
   it("falls back to the work's title for assistive tech", () => {
     render(<MediaPlaceholder title="The Blue Hour" />);
     expect(screen.getByRole("img", { name: "The Blue Hour placeholder" })).toBeInTheDocument();
