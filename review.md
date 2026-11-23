@@ -127,3 +127,40 @@ How these were made:
 
 - The real crash path in a running Shop (root layout throwing in `next start`), so I did not see how `next/font`'s `@font-face` is actually emitted on that page. The harness stands in for it, and the build passes.
 - The saved-theme behaviour (finding 2) was checked by reading the code, not in a browser with the cookie set.
+
+## Fixes after review
+
+Pushed to `fix/shop-global-error` as `2ae6e79d` (normal commit on top of `8bbaebfb`).
+
+1. **Test pollution (blocking): fixed.** `global-error.test.tsx` no longer uses `document.open()` or `document.write()`. It renders with `render()` into the document of its own `<iframe>` (`container` is the frame's document and `baseElement` is its `<html>`). After each test, `cleanup()` runs and the frame is removed, so the shared test document is never touched. A test checks this: after cleanup the shared document has no `main`, no `data-lax-global-error` and no `lang="en-GB"`. axe runs inside the frame's own window, because axe only accepts nodes from its own realm. The test also asserts that axe passed `html-lang-valid`, `document-title`, `button-name` and `link-name`, so it really checked the page and not an empty frame.
+   - `CI=1 vitest run` in `apps/shop` (one fork, the CI setting): **130 of 130 files, 811 of 811 tests.**
+   - `vitest run --maxWorkers=2`: 130 of 130 files, 811 of 811 tests.
+2. **Saved LAX theme: restored.** `GlobalErrorPage` takes an optional `scheme` (`"light" | "dark"`). When it is given, the stylesheet uses only that scheme's colours (`color-scheme` and `<meta name="color-scheme">` match). When it is not, the page follows the device as before, so lax.art and Bid are unchanged. Shop's `global-error.tsx` reads the visitor's saved choice with `readLaxTheme()` (cookie, then storage, then legacy storage) in a `useLayoutEffect`, before the first paint, as the old page did. With nothing saved, the page keeps following the device's setting, live. Kit tests cover both schemes, and Shop tests cover a saved dark theme, a saved light theme and no saved theme. lax.art has a theme switch too (#1633), so #1649 can pass `scheme` the same way.
+3. **Sentry once: asserted.** `expect(Sentry.captureException).toHaveBeenCalledTimes(1)`, called with the error. The browser harness below also counted exactly one call.
+4. **Intended visible changes kept:** Montserrat 28/36 heading, the shared sentence, "Go to the LAX Shop home page", the LAX mark and the ink actions.
+
+### Screenshots (`review-shots/shop-global-error-fixes-*.png`)
+
+Taken in Chromium at DPR 2. I bundled the PR's `global-error.tsx` with esbuild, stubbing only `./fonts` and `@sentry/nextjs`, and rendered it client side with `createRoot(document)`, so the layout effect runs. Montserrat and Outfit come from `packages/branding/fonts`.
+
+| Shot | Device | Saved theme | Page | `scrollWidth` = `clientWidth` |
+|---|---|---|---|---|
+| `light-1280` | light | none | `#ffffff` | 1280 |
+| `dark-1280` | dark | none | `#121414` | 1280 |
+| `light-375` | light | none | `#ffffff` | 375 |
+| `dark-375` | dark | none | `#121414` | 375 |
+| `saved-dark-on-light-device-375` | light | `lax_theme=dark` | `#121414` | 375 |
+| `saved-light-on-dark-device-375` | dark | `lax_theme=light` | `#ffffff` | 375 |
+
+Every shot has `lang="en-GB"`, an h1 in Montserrat and exactly one Sentry call. No shot scrolls sideways at 375px; the actions stack.
+
+### Checks (at `2ae6e79d`)
+
+| Check | Result |
+|---|---|
+| `vitest` apps/shop, `CI=1` and `--maxWorkers=2` | 130 of 130 files, 811 of 811 each |
+| `vitest` packages/ui `src/lax` | 38 files, 419 pass |
+| `tsc --noEmit` apps/shop, packages/ui | clean |
+| `turbo run build --filter=@auction/shop` | 17 of 17. The only warning is the existing Prisma/OpenTelemetry "critical dependency" notice. |
+| `biome check` on the 4 changed files | clean |
+| `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `staff-legacy-shell` | all 14 pass |
