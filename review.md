@@ -56,3 +56,36 @@ Verdict: FIX FIRST
 
 - Conflicts with current `main` (#1620) in `order-actions.client.tsx` (finding 1). Merges cleanly with #1639 (which rewrites the failure path of the same seller proceeds dialog) and with #1636.
 - Conflicts with #1631 in `help-confirm-dialogs.client.tsx`. It's one line: the reorder toast. The PR body names this overlap.
+
+## Fixes after review
+
+Head after fixes: `6b74235d` on `fix/staff-toast-copy-names-object`. Two normal commits on top of `6502c256`. There was no rebase and no force push: the owner rule is merge, never rebase.
+
+1. **Blocker, the conflict with `main`: fixed by merging `origin/main`** (`31209acd`).
+   - In `order-actions.client.tsx` I kept #1620's version of `RetryRefundButton`: `useAdminAction`, the confirm dialog, and its `Retry refund of ${label}?` title.
+   - I changed only its success string, from `"Refund sent again"` to `` `Refund of ${label} sent again` ``.
+   - The diff against `main` in that file is now that one line. `label` is still `formatGbp(amountPence)`.
+   - `"Refund sent again"` still exists as the audit-log action label (`audit-log.vm.ts:17`). That's a log category, not a toast, so it's unchanged.
+2. **Finding 3, same pattern outside the row: left as the follow-up the review describes.** Merchandise product, linked records, the Bid consignment note, and the two-sentence toasts that need a "no full stops" decision are not in this PR.
+3. **Finding 4, the editorial name isn't trimmed: fixed.** `editorial-editor.client.tsx` now uses `name.trim()`, so a name that's only spaces gives "Changes saved", not "“ ” saved".
+4. **Finding 5, one Bid toast assertion: added.** The new `apps/web/src/components/admin/lot-form/use-lot-form-submit.toast.test.ts` drives `submitLotForm` in edit mode with the save actions mocked. It asserts:
+   - "Blue study saved" for a padded title;
+   - "Lot saved" for a blank one.
+   - `lint:test-mocks` passes.
+
+### Gates after the fixes
+
+| Check | Result |
+|---|---|
+| `apps/shop-admin`: `vitest run --maxWorkers=2`, the full suite | 191 files, 2,058 tests pass |
+| `apps/web`: `vitest run --maxWorkers=2` over lot-form, sale-form, category-form, artist-form, venue-form, categories, artists, lots, sales, event-rsvps and seller-proceeds | 36 files, 193 tests pass (2 new) |
+| `tsc --noEmit`: `apps/web`, `apps/shop-admin` | clean |
+| `turbo build --filter=@auction/shop-admin --filter=@auction/web` (both `next build`s) | 38 of 38 tasks pass |
+| `biome check` on the changed folders | clean |
+| `lint:ui-guardrails`, `lint:client-copy`, `lint:brand-name`, `lint:staff-legacy-shell`, `lint:web-guardrails`, `lint:test-mocks`, `lint:deps` | pass |
+
+- **Screenshots:** none.
+  - The change is toast text only, through the unchanged kit toaster. No layout, colour or component changes.
+  - The toasts appear only after an authenticated staff save against a back end, and there isn't one here.
+  - The new unit test is the evidence for the copy.
+- **Merge notes:** this now merges cleanly with `main`. The one-line overlap with #1631 in `help-confirm-dialogs.client.tsx` (the reorder toast) remains, as the PR body says.
