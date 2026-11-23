@@ -158,3 +158,15 @@ None of these block the merge.
 
 - `verify-account-theme.test.mjs`: the alias assertion fails on the base literals, so it guards against regression. The lockup test checks both the cream in dark and `text-logo-ink` on every `LaxLockup`. Both are good.
 - `success-contrast.test.ts`: it now resolves `var(--lax-…)` aliases per scheme from `lax-system.css`. Dark falls back to the light rule when the dark block has no declaration, which is the correct cascade. It still covers success only. Error on error-container and on-error under error would be cheap to add, because the helper now supports them. That is optional.
+
+## Conflict resolution
+
+#1624 (the base) was squash-merged into `main` as 1b997fdf, which made this branch conflict. I merged `origin/main` (5e92f591) into `fix/account-lax-palette-aliases` as merge commit 5b835553. There was no rebase and no force push.
+
+- `apps/account/src/components/selling/payout-account-card.client.tsx`: this was the only conflict. Main has #1624's `readCssColor` calls with the old fallbacks (`#1c170d`, `#ba1a1a`). This PR changes only those fallbacks, to `#181a1a` and `#b42318`. I kept main's `readCssColor` import and calls and put the PR's fallback values on top.
+- #1624's other files are `packages/ui/src/lib/read-css-color*`, `apps/web/src/lib/connect/use-connect-appearance.ts` and `packages/shop-portal/.../payout-account-panel.client.tsx`. They merged cleanly, and they are byte-identical to `main`.
+- `git diff origin/main` now shows only this PR's own 6 files: `globals.css`, `success-contrast.test.ts`, the payout card fallbacks, `account-frame.tsx`, `sign-in-split.tsx` and `verify-account-theme.test.mjs`.
+- Checks after the merge:
+  - `apps/account`: `vitest run --maxWorkers=2` (122 files, 1081 tests), `tsc --noEmit` and `next build` all pass.
+  - `biome check` on the resolved file passes.
+  - These guardrails pass: `lint:ui-guardrails`, `lint:compositor`, `lint:brand-name`, `lint:bid-public-kit`, `lint:web-guardrails`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:client-copy` and `ci:shop-architecture` (the Account, Art and Shop theme contracts).
