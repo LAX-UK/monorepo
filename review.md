@@ -52,3 +52,36 @@ Throwaway Postgres 16 on port 55432, migrated with `db:migrate` and granted with
 4. **The Add prints dialog has no error summary when two fields fail.** For example, a wrong split and no storage location show two inline errors and no summary (verified in Playwright). That breaks the "2+ errors: summary + inline" rule. The dialog had no summary on `main` either, so this is not a regression. But `docs/design/open-edition-collector-share.md:71` says the dialog's errors also show "in the run form's summary", which is not true. Either add `FormErrorSummary` to the dialog when there are 2 or more errors, or correct the note.
 5. **The run form's summary also appears for a single error.** With only `openRatio` failing, the summary still shows (`runErrorSummary`, `apps/shop-admin/src/lib/edition-run-form.ts:326`). That is the existing behaviour for `allocation` on limited runs (staff standard FRM-4), so the PR is consistent with the existing allocation fields. It does not match the "one field: inline only" rule. Leave it as is, or change both forms together.
 6. **The schema accepts unused fields on any run type.** `AdminMainRunInputSchema` is now a flat object (`packages/shop-contracts/src/edition-run-admin.ts:74-89`), so `{ type: "lax_standard", ratio: … }` and similar are accepted, and the extra fields are silently ignored. `mainRunSpec` rejects missing fields but not stray ones. This is harmless, but a short check (reject fields that do not belong to `type`) would keep the contract strict. The removeAdditional + union bug the PR fixes is real, and the PR flags it for other bodies (edition-facts). That deserves its own issue.
+
+## Fixes after review
+
+Commits on `feat/open-edition-collector-share`: `804df1b5` (fixes), `fb903dc9` (merge of `origin/main` `aece38ae`; `0409` is still the next free migration), `23bf269e` (integration test). The owner rules are unchanged: 10 / 10 / 4 default ratio, editable per run; largest remainder per batch; the collector's part is held by LAX until the original sells; new batches only; existing runs get collector 0; every print row stores its bucket.
+
+1. **Blocking: adding a batch or changing the ratio never re-ran the print-group mirror** → `804df1b5`.
+   - New `application/edition-runs/print-group-mirror.ts` `requestPrintGroupMirror(tx, artwork, editionCount)` appends `shop.editions.allocated` (`aggregateType: shop_artwork`, `aggregateId: artworkId`, payload `{ schemaVersion: 1, importKey, editionCount }`), the same shape `create-prints-from-original` uses. The worker's group trigger keys on `aggregateId`.
+   - `add-open-edition-stock.service.ts` `add()` raises it after each batch (`editionCount` = batch size). The first batch inside `record()` is already covered by the caller's own `shop.editions.allocated`.
+   - `create-edition-run.service.ts` `replace()` raises it whenever the stored run changed (`!sameRun`): a replanned limited run (`editionCount` = prints created), or an open run's new ratio (`editionCount` 0). Saving the same run again raises nothing.
+   - `RunArtwork` now carries `importKey` (Drizzle `lockArtwork` and the in-memory store).
+   - Service test "re-runs the Zoho print group mirror when a batch is added or the ratio is saved" checks the batch event, the ratio event and that an unchanged save raises nothing.
+2. **Blocking: the release before could not read new data** → `804df1b5`, `23bf269e`.
+   - `edition-run-columns.ts` writes `open_default_artist_pct` on every open run again, from the new `artistPctFromOpenRatio` (shop-domain): the artist's share, rounded, with the collector's part folded into LAX's (10 / 10 / 4 gives 42). This is the same value `0409_rollback.sql` computes. This release still reads the ratio first. Unit test (`edition-columns.test.ts`) and Postgres integration test (`drizzle-edition-run.integration.test.ts`: the row stores `42, 10, 10, 4` and reads back as the ratio).
+   - Order snapshots: `createEditionSnapshot` stores the run through the new `toStoredRunSpec`, so an open run (also inside a companion) carries `defaultSplit: { artistPct, laxPct }` next to `ratio`. `EDITION_SNAPSHOT_VERSION` stays 1. `upgradeStoredRunSpec` keeps the ratio and drops the percent when both are present. Tests in `edition-snapshot.test.ts`. Checked against `main`'s built `readEditionSnapshot`: the new snapshot reads without error (old reader uses `defaultSplit`), whereas the ratio-only shape still throws `Cannot read properties of undefined (reading 'artistPct')`, which is the failure this fixes.
+   - Rollback note in `0409_rollback.sql` and design doc rules 6 and 7 updated: the percent and snapshot split are already written, so no snapshot repair is needed.
+3. **Wording** → `804df1b5`. Stock table column "Held for the collector"; toast "…, N held for the collector".
+4. **Add prints had no error summary for 2+ errors** → `804df1b5`. The dialog renders `FormErrorSummary` (focus moves on each failed submit) when two or more fields fail; one error stays inline only. Design doc corrected. Component test added.
+5. **Run form summary for a single error**: left as is, consistent with the limited run's `allocation` (FRM-4), as the review allows.
+6. **Stray run fields accepted** → `804df1b5`. `mainRunSpec` refuses fields that do not belong to the type (`size`/`allocation` only on custom limited, `ratio`/`defaultArtistPct` only on open), e.g. "A LAX standard run takes no ratio". Service test added. The separate removeAdditional + union issue for other bodies is not changed here.
+
+### Checks (PR head `23bf269e`, throwaway Postgres 16 on 55432, migrated with `db:migrate`, `db:roles` applied)
+
+| Check | Result |
+| --- | --- |
+| `turbo build` shop-api, shop-admin, worker deps; shop-admin `next build` | pass |
+| `tsc --noEmit` + `biome check`: shop-api, shop-admin, worker, shop-domain, shop-contracts, db, artwork-register-contracts | pass |
+| shop-api `vitest --maxWorkers=2` (full, DB integration) | 348 files, 3776 tests pass |
+| shop-admin `vitest --maxWorkers=2` | 182 files, 1993 tests pass (+1 dialog test after) |
+| shop-domain `vitest` | pass (1379 before the 2 new snapshot tests; snapshot file 21/21) |
+| db `vitest` `migration-0409*`, `migration-journal`, `migrate-roles` | 4 files, 89 tests pass |
+| `db:verify-migration-pair 0409_open_edition_collector_share` | pass |
+| worker `vitest --maxWorkers=2` | 2991 pass, 10 skipped; 1 file fails: `crm-deal-naming-reader.integration.test.ts`, the same failure the review found on `main` (unchanged file) |
+| Playwright on a temporary, uncommitted preview page (`next dev`), light, dark, 375px | Stock card shows "Held for the collector"; Add prints with a wrong split and no storage shows the summary and both inline errors; no horizontal overflow, no page errors. Screenshots not committed. |
