@@ -241,3 +241,125 @@ Rechecked PR head `08779b12` against the revised design in #1574 (`docs/zoho-cat
 ### What has to happen before merge
 
 Finding 1: lock the runs of the original in the sale assignment, and add the concurrency test. Findings 2 to 5 can follow, but finding 2 needs the owner's yes or a change.
+
+## Fixes after final recheck
+
+Commits on `feat/open-edition-collector-share`:
+- `19a8e185`: the fixes.
+- `4e5c75f4`: merge of `origin/main` (no rebase, no force push).
+- `1550376f`: migration renumber.
+
+The PR head is now `1550376f`.
+
+### Finding 1 (blocking): a batch racing the sale assignment left prints held forever. Fixed.
+
+- **The lock.** `assignOriginalSaleInTransaction` (`drizzle-original-sale.writer.ts`) now takes the row lock before anything reads prints. It locks the original's `shop_artwork` row and the rows of every run made from it, in one `SELECT … ORDER BY id FOR UPDATE`.
+  - Add prints takes the same lock first on the run, through `lockArtwork`.
+  - Create prints takes it first on the original, then creates the run.
+  - Id order matches the bulk-visibility lock, so no new lock cycle is added.
+- **Runs created while the sale waits.** The runs of the original are then read again with `FOR UPDATE` in a new statement. A run that Create prints committed while the sale waited on the original is read and locked too.
+- **Outcome of the race.** A racing batch now either:
+  - commits first, and its held prints are read and transferred by the sale's next statement; or
+  - waits on the run lock, then `findRunCollector` sees the sale `assigned` and gives the collector their part directly.
+- **Test.** `edition-runs.integration.test.ts`, "transfers a batch added while the original's sale is being assigned".
+  - It wraps the edition-run unit of work so the batch transaction stops after `findCollector` has returned null and before it inserts.
+  - While the batch is stopped, it starts `completePaidAndAssign`.
+  - It checks that the sale has not finished 500 ms later, because it is blocked on the run lock.
+  - It then lets the batch go and waits for both. No print stays held, and every held print of both batches is the collector's.
+- **The test fails without the fix.** With the writer reverted to `08779b12`, the sale finishes during the wait, and the test fails on `expect(saleDone).toBe(false)`.
+
+### Finding 2: a held print in an abandoned checkout was lost to the collector. Changed to transfer it on release.
+
+- **Domain.** `planCollectorTransfer` (shop domain) now returns three lists:
+  - `transfer`: not sold and not in an order;
+  - `keptByLax`: `sold` only;
+  - `awaitingOrder`: `reserved` or `held`, that is, in an unpaid checkout or an order hold.
+  `HELD_PRINT_SOLD_STATES` is now `["sold"]`. The new `HELD_PRINT_COMMITTED_STATES` is `["reserved", "held"]`.
+- **When the original sells.** An `awaitingOrder` print keeps `held_for_buyer = true`, with no hold end. No schema or check change was needed.
+- **When the order settles.** The new `settleCollectorHoldsForPrints` (`collector-transfer.ts`) runs in the same transaction, after the print's state changes:
+  - when a reservation is released: `releaseReservedEditionsForOrder`, which covers checkout cancelled, expired, failed and closed for an unapplied payment;
+  - when a stock hold is released (`drizzle-stock-hold.writer.ts`);
+  - when a stock hold expires (`expire-holds.runner.ts`);
+  - when a checkout is paid (`applyShopPayment`).
+- **What it does.** It locks only the given prints that are still held.
+  - If the run's original has an assigned sale, it applies the same plan with that buyer. A released print transfers to the collector. A paid print stays LAX's and its hold ends.
+  - If the original is still unsold, it does nothing and the hold continues.
+  - When no print is held, the cost is one indexed read.
+- **Why the order of events is safe.** The sale's held-print `FOR UPDATE` and the release's row update serialise on the print row.
+  - If the release runs first, the sale sees `authorised` and transfers the print.
+  - If the sale runs first, the release waits, then sees the sale assigned.
+- **Audit.** Each settlement writes one `transfer_held_prints_to_collector` audit row per run. It records `transferredStockRefs`, `keptByLaxStockRefs` and the new `awaitingOrderStockRefs`. It also writes `shop.editions.allocated` so Zoho follows.
+  - Release and payment use the existing `order.write` / `stock_hold.write` capabilities, with system actors.
+  - Idempotent: a second sale replay, or settling the same prints again, writes nothing.
+- **Tests.**
+  - Domain: the three lists; a released print transfers and a paid one is kept; idempotency leaves only the prints still in an order.
+  - Postgres: the existing transfer test now uses two real checkouts made with `reserveEditionsForCheckoutOrder`. After the sale:
+    - OE-0001 (sold) is kept by LAX;
+    - OE-0002 and OE-0003 (reserved) are still held, in their checkouts;
+    - OE-0004 transferred.
+    `cancelShopCheckoutSession` on the first checkout then transfers OE-0002 to the collector. Paying the second (state change plus settle) keeps OE-0003 with LAX. There are 3 audit rows in total, and settling again changes nothing.
+- **Documentation.** `docs/design/open-edition-collector-share.md` records the rule and the lock.
+- **Remaining gap.** A reservation whose TTL lapsed while its order was already closed, and which is picked up again by another checkout without going through a release, is re-reserved as LAX's. It settles when that new order is paid or released. Every order close I found calls the release, so this only applies to orphaned reservations.
+- **Not tested end to end.** Stock-hold release and expiry share `settleCollectorHoldsForPrints` and have no integration test of their own.
+
+### Finding 3: `Total_Edition_Quantity` for open groups. No change, as instructed.
+
+It is tracked for the catalogue migration (#1574 §4.2).
+
+### Finding 4: stock table header too wide; transferred batches read as held now. Fixed.
+
+- **Split column.** The column header is now **Split**.
+  - Each cell shows `0 / 4 / 6` visually, with `aria-hidden`.
+  - Screen readers get "0 buyer of the original, 4 artist, 6 LAX" in visually hidden text. `DataColumn.header` is typed as a string, so it cannot take an `aria-label`; the full order is in each cell's accessible text instead.
+  - A `title` gives the order on hover.
+- **Held line instead of a separate column.** The "Collector's part" column is gone. Its replacement, "Buyer of the original", overflowed in the same 100 px slot at the 736 px card width.
+  - A batch made while the original was unsold shows a muted second line under the split: **"4 held by LAX"**, or **"4 held at the time"** once the original has sold (`stock.collectorKnown`).
+  - The wording comes from `batchHeldText` and `batchSplitInFull` in `edition-run.vm.ts`, with unit tests.
+- **Column widths.** "Added" and "Prints" have fixed widths (104 px and 72 px), so stock refs and state get more room.
+
+### Finding 5: repeated copy, mixed names. Fixed.
+
+- **Add prints dialog.** It now says "held by LAX until the original sells" once, in the split text.
+  - The buyer hint shows only for a run with no linked original, and only when the batch has a buyer part.
+  - The footer no longer repeats the hold. It reads "LAX prints go on sale now, those held for the buyer of the original included; the artist's go on sale when they offer them." After the sale it reads "…; the artist and the buyer of the original offer theirs."
+  - New helper: `stockBatchBuyerPart`.
+- **Run form.** `openBuyerHint` takes the buyer part and returns nothing for 0, so a legacy 0 / 50 / 50 run shows no "Held by LAX" hint. There is a component test for this.
+- **Names.** "Buyer of the original" is used throughout:
+  - the stock table and its section summary (`openRatioText`: "10 buyer of the original, 10 artist, 4 LAX in every 24 new prints");
+  - the success toast ("4 held for the buyer of the original");
+  - the "Transferred" tile hint ("To the buyer of the original when it sold");
+  - the run-form notice ("This run was set up with no share for the buyer of the original. Set their number to give them prints from the next batch.").
+  "Collector" stays only in the "Held for the collector" tile label.
+
+### Migration number
+
+#1606 merged into `main` with `0409_bid_home_setting`, journal idx 401, `when` 1813579200000. I merged `origin/main` (`4e5c75f4`) and moved this PR's migration to 0410:
+- `0410_open_edition_collector_share.sql`, with its rollback in `0410_rollback.sql`. The rollback deletes ledger row `1813665600000`.
+- Journal entry idx 402, `when` 1813665600000, one day after main's newest entry.
+- `0409_rollback.sql` is main's.
+- The 0410 tests and comments are renumbered, and the journal test now expects 0410 to follow 0409.
+
+`db:verify-migration-pair` passes for both `0410_open_edition_collector_share` and `0409_bid_home_setting`. On a fresh database, `db:migrate` applies both ledger rows, `bid_home_setting` exists, and the new `shop_edition` columns exist.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `turbo build` shop-admin (`next build`), shop-api, worker, on the merged head | pass (37/37) |
+| `tsc --noEmit`: shop-domain, db, shop-api, shop-admin, worker (merged head) | pass |
+| `biome check` shop-api, shop-admin, worker, shop-domain, db | pass |
+| `lint:layers`, `lint:deps`, `lint:admin-capability-drift`, `lint:ui-guardrails`, `lint:client-boundary` | pass |
+| shop-domain `vitest --maxWorkers=2` | 1397 pass |
+| shop-admin `vitest --maxWorkers=2` | 183 files, 2007 tests pass (merged head) |
+| shop-api `vitest --maxWorkers=2`, full, DB integration (`19a8e185`) | 348 files, 3782 tests pass. After the merge, the edition-run, phase and scheduler suites were re-run on a fresh database: 10 files, 65 tests pass. |
+| worker `vitest --maxWorkers=2` (`19a8e185`) | 3010 pass, 10 skipped. Only `crm-deal-naming-reader.integration.test.ts` fails (`shop_order_line_target_xor`), as on `main` in every round. After the merge, `zoho/fulfilment` passes: 11 files, 119 tests. |
+| db `vitest --maxWorkers=2`, whole package on the shared database (`19a8e185`) | 1517 pass, 11 fail in the same 7 files as the last rounds (0246, 0257, 0261, 0386, 0404, 0407 rollbacks and the collection-reminder backfill). This is caused by rows other suites leave behind. On a fresh migrated database those files plus 0409, journal and roles pass: 15 files, 215 tests. |
+| db after renumber (fresh database `fresh2`): `migration-0410*`, `migration-0409*`, `migration-journal`, `migrate-roles` | 5 files, 97 tests pass |
+| Role contracts after `db:roles` (one file at a time) | api_app 31, shop_app 18, worker_app 49 pass. Running two contract files in parallel on one database fails a few cases, because they share grants. |
+| Role probes (`db:roles`, logged in as each role) | `worker_app` can read `shop_artwork.open_ratio_buyer/artist/lax`, `open_default_artist_pct` and `shop_edition.held_for_buyer`, `listing_status`. It cannot read `collector_hold_ended_at`. `shop_app` can read the new columns. `api_app` cannot read `shop_edition`. |
+| Playwright on a temporary preview page (`next dev`, not committed): stock card held, after the sale, legacy 0 / 50 / 50; Add prints for each; run form (legacy, and 10 / 10 / 4 linked). 1280 px (in a 768 px column, as in the editor) and 375 px, light and dark (28 screenshots, not committed). | No horizontal page or dialog overflow and no page errors. The header overlap is gone. "Held for the collector" shows before the sale and "Transferred" after. "4 held at the time" shows after the sale. In Add prints the hold is said once, and the legacy ratio shows no hint. Stock refs are still cut with an ellipsis at the 736 px card width, with the full value in the tooltip, as before this change. |
+
+### Still open for the owner
+
+- The two points from "Changes for revised design": period-0 history, and turning on `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS`.
+- Finding 2 now follows the owner rule literally: an unpaid reservation is not sold. If the owner would rather keep such prints with LAX, the change is in one place, `HELD_PRINT_COMMITTED_STATES`.
