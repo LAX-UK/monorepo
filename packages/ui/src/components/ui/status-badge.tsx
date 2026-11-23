@@ -94,7 +94,7 @@ function StatusBadgeCue({
             className={cn(
               "size-1.5 rounded-full bg-current",
               liveDot && "bg-[var(--lax-live-dot,currentColor)]",
-              pulse && "motion-safe:animate-pulse",
+              pulse && "lax-live-dot-pulse",
             )}
           />
         </span>

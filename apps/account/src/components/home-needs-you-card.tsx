@@ -109,13 +109,13 @@ export function NeedsYouCardSkeleton() {
       aria-label="Loading what needs you"
       className={`overflow-hidden ${CARD}`}
     >
-      <div className="h-5 w-24 rounded bg-surface-container motion-safe:animate-pulse m-4 sm:mx-5" />
+      <div className="lax-skeleton h-5 w-24 rounded bg-surface-container m-4 sm:mx-5" />
       <ul className="divide-y divide-border-hairline border-t border-border-hairline">
         {[0, 1, 2].map((row) => (
           <li key={row} className={cn("flex min-h-16 items-center gap-3 py-2.5", CARD_ROW_PADDING)}>
             <div className="flex flex-1 flex-col gap-2">
-              <div className="h-4 w-2/3 rounded bg-surface-container motion-safe:animate-pulse" />
-              <div className="h-3 w-1/3 rounded bg-surface-container motion-safe:animate-pulse" />
+              <div className="lax-skeleton h-4 w-2/3 rounded bg-surface-container" />
+              <div className="lax-skeleton h-3 w-1/3 rounded bg-surface-container" />
             </div>
           </li>
         ))}

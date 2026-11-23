@@ -35,7 +35,7 @@ describe("StatusBadge", () => {
     expect(badge.className).not.toContain("--lax-danger-bg");
     expect(badge.className).not.toContain("--lax-live-bg");
     const dot = badge.querySelector("[data-shape=dot] > span") as HTMLElement;
-    expect(dot.className).toContain("animate-pulse");
+    expect(dot.className).toContain("lax-live-dot-pulse");
     expect(dot.className).toContain("--lax-live-dot");
   });
 

@@ -1,0 +1,35 @@
+/*
+ * The live dot's pulse (TCM-23; docs/design/motion.md: only loaders and the live dot loop).
+ *
+ * One pulse for every "live" dot in the LAX family: an opacity breath from full to 30% and back,
+ * once every `--lax-motion-pulse` (1.6s). Only opacity moves, so it runs on the compositor and the
+ * dot never changes size; there is no expanding ring (`animate-ping`). These are the keyframes and
+ * timing Bid's lot dots already use (`live-dot-pulse`), so those do not change.
+ *
+ * Reduced motion (the OS setting, unless Bid's `force-allow` is on, and Bid's `force-reduce`): the
+ * dot holds still at full strength; "live" is still said by the dot's colour and its label.
+ */
+
+@keyframes lax-live-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.lax-live-dot-pulse {
+  animation: lax-live-dot-pulse var(--lax-motion-pulse) var(--lax-ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]) .lax-live-dot-pulse {
+    animation: none;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"] .lax-live-dot-pulse {
+  animation: none;
+}

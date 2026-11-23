@@ -75,11 +75,9 @@ describe("StatusBadge", () => {
     });
   });
 
-  it("pulses its dot only for something live, and only when motion is allowed", () => {
+  it("pulses its dot with the kit's live-dot pulse, only for something live", () => {
     const { unmount } = render(<StatusBadge tone="live">Live</StatusBadge>);
-    expect(badge("Live").querySelector("[data-shape] > span")).toHaveClass(
-      "motion-safe:animate-pulse",
-    );
+    expect(badge("Live").querySelector("[data-shape] > span")).toHaveClass("lax-live-dot-pulse");
     unmount();
     render(
       <StatusBadge tone="warning" shape="dot">
@@ -87,7 +85,7 @@ describe("StatusBadge", () => {
       </StatusBadge>,
     );
     expect(badge("Extended").querySelector("[data-shape] > span")).not.toHaveClass(
-      "motion-safe:animate-pulse",
+      "lax-live-dot-pulse",
     );
   });
 

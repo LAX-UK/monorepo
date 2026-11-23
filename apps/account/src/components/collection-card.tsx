@@ -97,7 +97,7 @@ export function CollectionCard({
 
 /** The final shape of the card while the products answer: three counts and two money lines. */
 export function CollectionCardSkeleton() {
-  const bar = "rounded bg-surface-container motion-safe:animate-pulse";
+  const bar = "lax-skeleton rounded bg-surface-container";
   return (
     <section
       aria-busy="true"

@@ -71,7 +71,7 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
                       <div className="flex items-center gap-2">
                         {isLive ? (
                           <span className="inline-flex items-center gap-1 font-label text-xs font-medium text-cta-bg">
-                            <LiveDot className="live-dot-pulse h-1.5 w-1.5" />
+                            <LiveDot pulse className="h-1.5 w-1.5" />
                             Live
                           </span>
                         ) : null}
