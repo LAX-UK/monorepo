@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { cn } from "../lib/utils.js";
-import { fieldRequiredAttributes, useField, useReadOnlyView } from "./field.js";
+import { fieldRequiredAttributes } from "./field-required.js";
+import { useField, useReadOnlyView } from "./field.js";
 import { fieldBox, readOnlyBox } from "./styles.js";
 
 const fieldSize = {

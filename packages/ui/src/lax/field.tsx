@@ -29,7 +29,7 @@ export function useReadOnlyView(): boolean {
   return React.useContext(ReadOnlyContext);
 }
 
-type FieldContextValue = {
+export type FieldContextValue = {
   controlId: string;
   /** The label's id, for controls that are not labelable elements and name themselves with it. */
   labelId: string;
@@ -46,18 +46,6 @@ const FieldContext = React.createContext<FieldContextValue | null>(null);
 /** The ids and state a control inside a `Field` needs for its label, hint and error. */
 export function useField(): FieldContextValue | null {
   return React.useContext(FieldContext);
-}
-
-/**
- * `aria-required` for a control inside a required `Field` (CSW-16): every field is required unless
- * marked `optional`, and a screen reader is told so on the control. A control that sets the native
- * `required` itself already says it, so it gets nothing extra.
- */
-export function fieldRequiredAttributes(
-  field: FieldContextValue | null,
-  nativeRequired: boolean | undefined,
-): { "aria-required"?: true } {
-  return field?.required && nativeRequired === undefined ? { "aria-required": true } : {};
 }
 
 export type FieldProps = {
