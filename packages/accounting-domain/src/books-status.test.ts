@@ -6,6 +6,7 @@ import {
   NO_LAX_PAYMENTS,
   booksPaymentTaskReference,
   decideBooksStatus,
+  fairAccountTurns,
   isStatusCheckedKind,
 } from "./books-status.js";
 
@@ -302,5 +303,45 @@ describe("deciding what a Books status read means", () => {
     expect(booksPaymentTaskReference("9000000000001", "900", "LAX-BID-INV-1")).toBe(
       "books:9000000000001:900:LAX-BID-INV-1",
     );
+  });
+});
+
+describe("fair turns between Books accounts", () => {
+  const bid = "london_auction_xchange" as const;
+  const art = "london_art_exchange" as const;
+
+  it("takes one from each account in turn, so a backlog never delays the other's first read", () => {
+    const order = fairAccountTurns([
+      { entity: bid, items: ["b1", "b2", "b3", "b4"] },
+      { entity: art, items: ["a1", "a2"] },
+    ]);
+    expect(order.map((turn) => turn.item)).toEqual(["b1", "a1", "b2", "a2", "b3", "b4"]);
+    expect(order.slice(0, 2).map((turn) => turn.entity)).toEqual([bid, art]);
+  });
+
+  it("keeps each account's own order and lets an empty account take no turn", () => {
+    expect(
+      fairAccountTurns([
+        { entity: bid, items: [] },
+        { entity: art, items: ["a1", "a2"] },
+      ]),
+    ).toEqual([
+      { entity: art, item: "a1" },
+      { entity: art, item: "a2" },
+    ]);
+    expect(fairAccountTurns([])).toEqual([]);
+    expect(fairAccountTurns([{ entity: bid, items: [] }])).toEqual([]);
+  });
+
+  it("hands out every item once, however lopsided the queues", () => {
+    const bidItems = Array.from({ length: 50 }, (_, i) => `b${i}`);
+    const order = fairAccountTurns([
+      { entity: bid, items: bidItems },
+      { entity: art, items: ["a1"] },
+    ]);
+    expect(order).toHaveLength(51);
+    expect(new Set(order.map((turn) => turn.item)).size).toBe(51);
+    // The quiet account is served second, not fifty-first.
+    expect(order.findIndex((turn) => turn.entity === art)).toBe(1);
   });
 });

@@ -798,6 +798,8 @@ describe("migrate-roles invariants", () => {
     expect([...SHOP_ARTWORK_REGISTER_READ_TABLES].sort()).toEqual([
       "artwork_register",
       "zoho_artwork_sync_outcome",
+      "zoho_catalogue_sync_outcome",
+      "zoho_catalogue_sync_run",
       "zoho_listing_sync_run",
       "zoho_sync_health",
     ]);

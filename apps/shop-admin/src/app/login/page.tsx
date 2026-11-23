@@ -75,7 +75,7 @@ async function ShopAdminLoginContent({
                   variant={view.showRetrySignIn ? "secondary" : "primary"}
                   className="w-full"
                 >
-                  Use a different account
+                  {view.switchAccountLabel ?? "Use a different account"}
                 </StaffButton>
               </form>
             ) : null}

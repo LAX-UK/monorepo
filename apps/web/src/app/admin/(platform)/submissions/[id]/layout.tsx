@@ -1,5 +1,5 @@
 import { SubmissionDetailShell } from "@/components/admin/submission-detail/submission-detail-shell";
-import { loadListRecordPager, requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
 import { loadSubmissionAssigneeContext } from "@/lib/admin/submissions/load-submission-assignee";
 import { loadAdminSubmissionDetailContext } from "@/lib/admin/submissions/load-submission-detail-context";
 import { loadSubmissionUnreadMessages } from "@/lib/admin/submissions/load-submission-messages-page";
@@ -7,6 +7,7 @@ import { loadSubmissionsListIds } from "@/lib/admin/submissions/load-submissions
 import { submissionHref } from "@/lib/admin/submissions/submissions-staff-list.vm";
 import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import { SUBMISSIONS_READ_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 

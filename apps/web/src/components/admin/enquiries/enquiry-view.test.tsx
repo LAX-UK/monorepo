@@ -14,6 +14,7 @@ const refresh = vi.fn();
 const update = vi.fn();
 const attachmentLink = vi.fn();
 const notifySuccess = vi.fn();
+const notifyError = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
@@ -30,7 +31,10 @@ vi.mock("@/lib/actions/admin/admin-private-sales", () => ({
   searchDealArtworksAction: vi.fn(),
 }));
 vi.mock("@/lib/ui/notify", () => ({
-  notify: { success: (...args: unknown[]) => notifySuccess(...args), error: vi.fn() },
+  notify: {
+    success: (...args: unknown[]) => notifySuccess(...args),
+    error: (...args: unknown[]) => notifyError(...args),
+  },
 }));
 
 function renderView(props: Partial<EnquiryViewProps> = {}) {
@@ -105,6 +109,34 @@ describe("EnquiryView: a new private sale enquiry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add note" }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
     expect(update).toHaveBeenLastCalledWith("E-1042", { note: "Called the seller.", version: 4 });
+  });
+
+  it("keeps a failed status change on the page, not in a toast", async () => {
+    update.mockResolvedValue({
+      ok: false,
+      error: "The Bid API didn't answer. Nothing was changed.",
+      status: 503,
+    });
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: "Mark in progress" }));
+    expect(await screen.findByText("The status couldn't be changed")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was changed/)).toBeInTheDocument();
+    expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  it("offers a reload when someone else changed the enquiry first", async () => {
+    update.mockResolvedValue({
+      ok: false,
+      error: "This enquiry changed while you were editing it.",
+      errorCode: "stale_version",
+      status: 409,
+    });
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: "Mark in progress" }));
+    expect(await screen.findByText("This enquiry changed")).toBeInTheDocument();
+    expect(notifyError).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    expect(refresh).toHaveBeenCalled();
   });
 });
 

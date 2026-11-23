@@ -99,6 +99,7 @@ import { createVenueRoutes } from "./routes/venues.js";
 import { createWebhookRoutes } from "./routes/webhooks/index.js";
 import { createStripeWebhookRoutes } from "./routes/webhooks/stripe.js";
 import { createVeriffWebhookRoutes } from "./routes/webhooks/veriff.js";
+import { registerZohoNoticeRateLimits } from "./routes/webhooks/zoho.js";
 import { createXeroWebhookRoutes } from "./routes/xero-webhook.js";
 import { createZohoBooksWebhookRoutes } from "./routes/zoho-books-webhook.js";
 import type { IAuthenticator } from "./services/interfaces/authenticator.js";
@@ -209,7 +210,9 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
   app.use("/webhooks/postmark/*", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/webhooks/xero", createRateLimitMiddleware(container.rateLimitStore));
   app.use("/webhooks/xero/*", createRateLimitMiddleware(container.rateLimitStore));
-  app.use("/webhooks/zoho/qc", createRateLimitMiddleware(container.rateLimitStore));
+  registerZohoNoticeRateLimits(app, container.rateLimitStore, {
+    maxRequests: env.ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE,
+  });
   mountPendingDeletionGuard(
     app,
     createPendingDeletionGuard({ authenticator, reader: container.pendingDeletionReader }),

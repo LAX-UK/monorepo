@@ -8,10 +8,10 @@ import { useCategoryActions } from "@/components/admin/category-detail/use-categ
 import { ListRecordPager } from "@/components/admin/staff/list-record-pager";
 import { StaffDetailTabs } from "@/components/admin/staff/staff-detail-tabs";
 import { usePinPageAction } from "@/components/admin/staff/use-pin-page-action";
-import type { ListRecordPagerModel } from "@/lib/admin/list-record";
 import { staffStatus } from "@/lib/admin/staff-kit-status";
 import { useViewerCapabilities } from "@/lib/auth/capabilities/viewer-capabilities-context";
 import { CATEGORIES_ACCESS } from "@/lib/navigation/staff-nav-access";
+import type { ListRecordPagerModel } from "@auction/staff-ui";
 import {
   DetailPage,
   MetaItem,
@@ -130,6 +130,7 @@ export function CategoryDetailShell({
           </StaffButton>
         }
         overflow={<OverflowMenu label="More category actions" Link={NextLink} actions={overflow} />}
+        notice={actions.notice}
         tabs={<StaffDetailTabs label="Category sections" items={tabs} />}
       >
         {children}

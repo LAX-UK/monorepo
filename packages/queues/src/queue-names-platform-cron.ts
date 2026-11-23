@@ -21,3 +21,8 @@ export const CONSIGNMENT_THREAD_SWEEP_QUEUE_NAME = "consignment-thread-sweep" as
 export const SHOP_STOCK_RECONCILIATION_QUEUE_NAME = "shop-stock-reconciliation" as const;
 /** Refreshes the Zoho listing of lots whose sale has just started on its own time. */
 export const ZOHO_LISTING_SALE_START_QUEUE_NAME = "zoho-listing-sale-start" as const;
+/**
+ * The Zoho catalogue sync's scheduled passes (15-minute check, nightly pass) and its retention
+ * purge, off the single-concurrency webhook queue so a long pass never delays inbound webhooks.
+ */
+export const ZOHO_CATALOGUE_SYNC_QUEUE_NAME = "zoho-catalogue-sync" as const;

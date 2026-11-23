@@ -163,10 +163,66 @@
      opacity pulse every 1.6s. Not overridden for staff: a loader is the same on every product. */
   --lax-motion-skeleton-delay: 150ms;
   --lax-motion-pulse: 1600ms;
+  /* Editorial reveals (MO1, Q3): the slower, marketing-only timings Bid, Shop and lax.art already
+     use for scroll reveals, the watch tick, the sold stamp and lax.art's hero. Never for controls,
+     menus or dialogs, which take the durations above. */
+  --lax-motion-settle: 320ms;
+  --lax-motion-reveal: 520ms;
+  --lax-motion-reveal-slow: 900ms;
   --lax-ease-out: cubic-bezier(0.2, 0, 0, 1);
   --lax-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --lax-ease-emphasize: cubic-bezier(0.16, 1, 0.3, 1);
   --lax-ease-pulse: cubic-bezier(0.4, 0, 0.6, 1);
+  /* Editorial reveals settle without overshoot. */
+  --lax-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+}
+
+/*
+ * Reduced motion (MO13), at token level, so every product gets it without a rule of its own. When
+ * the device asks for less motion, every movement duration is zero: hover changes are instant and
+ * nothing slides, lifts, zooms or reveals. The fade (a short opacity change, the one motion MO13
+ * keeps), the skeleton delay and the pulse token stay; the kit's reduced-motion rules decide where
+ * a fade replaces a movement and stop the pulse. The in-app switch on the root wins over the device:
+ * `data-reduce-motion="force-allow"` keeps the timings, `"force-reduce"` zeroes them anyway. The
+ * staff scope's own durations (packages/staff-ui/src/theme.css) sit under its blanket rule, which is
+ * already instant.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="force-allow"]),
+  :root:not([data-reduce-motion="force-allow"]) [data-lax-scheme] {
+    --lax-motion-press: 0ms;
+    --lax-motion-hover: 0ms;
+    --lax-motion-enter: 0ms;
+    --lax-motion-exit: 0ms;
+    --lax-motion-panel: 0ms;
+    --lax-motion-panel-exit: 0ms;
+    --lax-motion-lift: 0ms;
+    --lax-motion-page-out: 0ms;
+    --lax-motion-page-in: 0ms;
+    --lax-motion-morph: 0ms;
+    --lax-motion-media: 0ms;
+    --lax-motion-settle: 0ms;
+    --lax-motion-reveal: 0ms;
+    --lax-motion-reveal-slow: 0ms;
+  }
+}
+
+:root[data-reduce-motion="force-reduce"],
+:root[data-reduce-motion="force-reduce"] [data-lax-scheme] {
+  --lax-motion-press: 0ms;
+  --lax-motion-hover: 0ms;
+  --lax-motion-enter: 0ms;
+  --lax-motion-exit: 0ms;
+  --lax-motion-panel: 0ms;
+  --lax-motion-panel-exit: 0ms;
+  --lax-motion-lift: 0ms;
+  --lax-motion-page-out: 0ms;
+  --lax-motion-page-in: 0ms;
+  --lax-motion-morph: 0ms;
+  --lax-motion-media: 0ms;
+  --lax-motion-settle: 0ms;
+  --lax-motion-reveal: 0ms;
+  --lax-motion-reveal-slow: 0ms;
 }
 
 /*
