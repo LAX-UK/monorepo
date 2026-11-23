@@ -102,3 +102,51 @@ Verdict: FIX FIRST
       - The cover thumbnail and the focal picture use `alt=""` next to a text label ("An uploaded picture", and the group's `aria-label`), which is correct.
       - Dark mode keeps full-contrast values.
       - The editor view matches main.
+
+## Fixes after review
+
+- Fix commit: `52b80f8a` on `fix/bid-admin-sale-cover-read-only` (parent `e5f8740b`). Pushed normally, no force.
+
+1. **Blocker 1: fixed.**
+   - "No picture yet" now shows only when the slot is not a legacy slot (`cover-slot-panel.tsx`, `legacy = !draft && saved?.source === "legacy"`).
+   - The legacy Notice keeps its title. Its body is "Choose a picture here … Until then the old picture is used as it is." for editors only. View-only staff read "The old picture is used as it is, without a focal point or text settings."
+   - Test: "tells view-only staff the old picture is shown, not that there is none". Legacy slot with `canEdit: false`: title and read-only body present, no "No picture yet", no "Choose a picture", three legacy previews. The editor legacy test now also asserts "Choose a picture here".
+4. **Long values: fixed.**
+   - Alt text is the kit `TextArea` (`@auction/staff-ui`, from `@auction/ui/lax`) for everyone. It keeps `maxLength` 300, the Field label and error wiring, and the draft-based dirty guard (there is no form `name`; the tab saves from state). Enter is blocked and pasted line breaks become spaces, so alt stays one paragraph.
+   - Subtitle keeps the kit `TextInput` for editors (one line of fact, `maxLength` 160, placeholder). In read-only it is a kit `TextArea`.
+   - Both read-only boxes use `min-h-0 field-sizing-content` (Tailwind v4 utility, new `read-only-value.tsx`), so they grow to the whole value. The kit already gives a read-only `TextArea` `resize-none` and `readonly`, not `disabled`. Where `field-sizing` isn't supported, the box keeps its rows and scrolls.
+   - Measured in the harness: scrollHeight equals clientHeight for both boxes at 1280 and 375. Alt is 299 chars, 176px tall at 375. Subtitle is 160 chars.
+   - Test: "shows a long alt text and subtitle in full, in boxes that wrap". Each is a `TEXTAREA` with the full value, `readonly`, not disabled, with `field-sizing-content` and `resize-none`.
+5. **Empty values: fixed in the app, no kit change.**
+   - When `!canEdit`, an empty Subtitle, Consignment deadline or Alt text renders the kit's `EmptyValue` (muted em dash, "None" for screen readers) in a `text-staff-sm` paragraph under the Field label (`NoValue` in `read-only-value.tsx`).
+   - `error={canEdit ? altError : null}`, so view-only staff no longer see the red "Describe the picture for screen readers." or `aria-invalid`.
+   - Test: "shows empty values as the kit's empty mark, with no instruction to fix them". No Subtitle, Alt or deadline textbox, three "None", no alt error.
+   - Still open: `TextInput` has no read-only empty rendering of its own, so other read-only forms still show blank boxes. That's a kit follow-up under 1.7.
+6. **Nit: fixed.** `ChosenValue` takes `absent`, and "No picture yet" is `text-staff-muted`. A bare `<p>No … yet</p>` trips `lint:ui-guardrails` (empty-state rule), so it stays inside `ChosenValue`. Still open: the two wordings ("No picture yet" vs the tab's "Not set yet").
+7. **Nit: fixed.** Removed the dead `disabled={!canEdit}` from `ZoomStepper`. `FocalKeepEditor disabled={!canEdit}` stays, as the review says it should.
+8. **Not changed:** the mix of the `canEdit` prop and the read-only context is left for plan 1.7.5.
+9. **Gap: closed.** New test "keeps the picture actions and an alt text box that stays one paragraph". It checks that editors see "Upload instead" and "Remove", alt isn't readonly and has `maxlength` 300, a newline becomes a space and marks the form dirty, and Subtitle keeps `maxlength` 160.
+   - Mutation check: with `cover-slot-panel.tsx` and `home-controls.tsx` put back to `e5f8740b` and the new tests kept, the three read-only tests fail (3 failed, 31 passed). The editor test passes there too, as expected, since it guards the existing editor path.
+10. **Out of scope:** unchanged (header `ViewOnlyBadge`, the `ChoiceRow` label on the checkbox mark, the preview and featured-lots instructions).
+
+### Gates on `52b80f8a`
+
+- `pnpm install --frozen-lockfile`: ok. Package builds (`turbo run build --filter=@auction/web^...`, concurrency 2): 33/33.
+- `vitest run --maxWorkers=2 src/components/admin/sale-cover src/components/admin/sale-detail`: 11 files, 129 tests pass (was 125; 4 new).
+- `tsc -p apps/web/tsconfig.json --noEmit`: clean.
+- `biome check` on `sale-cover/`: clean (the pre-commit hook also ran it).
+- `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:datetime`, `lint:brand-name`: all exit 0. `lint:ui-guardrails` failed once on a bare "No picture yet" paragraph and passed after the `ChosenValue absent` change.
+- `pnpm --filter @auction/web lint`: pass.
+- `next build` (apps/web, `--max-old-space-size=6144`): exit 0. "Compiled with warnings" (the existing ones only), then type check, static generation and build traces all finished. No OOM this time.
+- No server or kit code changed.
+
+### Screenshots
+
+- Harness: same approach as the review. The real `SaleCoverTab` with the test fixtures, apps/web `globals.css` compiled with `@tailwindcss/postcss`, inside `data-staff-ui` / `data-staff-product="bid"`, `.light` / `.dark` on `<html>`. The action, `next/navigation`, `next/image`, `MediaImage`, `resolveMediaSrc`, `FormDirtyGuard`, `notify` and `StaffSingleImage` were stubbed. The harness was deleted before the build and commit.
+- Committed under `docs/pr-screenshots/pr-1619/` (the repo's `pr-NNNN` folder style):
+  - `viewonly-legacy-{light,dark}-{1280,375}.png`
+  - `viewonly-long-{light,dark}-{1280,375}.png`
+  - `viewonly-empty-{light,dark}-{1280,375}.png`
+  - `editor-{light,dark}-{1280,375}.png`
+- No horizontal page scroll in any of the 16. No console errors.
+- In the full-page editor shots, the sticky save bar is drawn over the middle of the page. That's how full-page capture draws a fixed bar, not a layout bug.
