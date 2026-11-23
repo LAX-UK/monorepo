@@ -1,0 +1,73 @@
+Verdict: FIX FIRST
+
+# Review: PR #1641, Tailwind's transition default and the kit's durations read the LAX motion tokens (TCM-20)
+
+- Plan: `docs/design/ux-audit-2026-11-18/phase-4-fix-plan.md`, group 3.4 (Motion and reduced motion), PR 2: "`@auction/ui`: the Tailwind duration and easing map, and the literals replaced in the kits (TCM-20 kits). Apps follow in one PR each."
+- Audit row: TCM-20. This PR covers the `@auction/ui` part only (see finding 3).
+- Head reviewed: `f79cee7b` on `feat/ui-motion-token-map` (2 commits). Base `main` at `e6d97e6c`. It merges cleanly with `main`.
+- I reviewed this on my own and ran the gates below. Nothing on the PR branch was changed, and nothing was posted on the PR.
+- Scope: 11 files (+83/−10), all in `packages/ui`:
+  - the theme mapping in `lax/theme.css`, plus one `@utility duration-lax-enter`;
+  - nine component class strings;
+  - a new source-scan test, `lax/motion-literals.test.ts`.
+
+## Owner rules
+
+- **Lenis untouched: yes.** No file under `packages/marketing-ui/src/motion/` changes, and nothing touches `lenis-engine.ts` or its options.
+- **Motion in CSS only: yes.** No JavaScript animation is added. The only runtime change is two theme custom properties and one CSS utility.
+- **No unintended visible change: verified.** I compiled Bid web's real `globals.css` (Tailwind 4, `@tailwindcss/postcss`) on `main` and on this head, then diffed the formatted output. Only three things in the motion area differ:
+  - `--default-transition-duration: 150ms` becomes `var(--lax-motion-hover)`, which lax-system sets to 150ms at `:root`, so the value is the same.
+  - `--default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1)` becomes `var(--lax-ease-out)`, which is `cubic-bezier(0.2, 0, 0, 1)`. This is the one intended change: the plan asks to "map Tailwind's default duration and easing to `--lax-motion-*`", and the visible-change line lists "Timings align".
+  - `.duration-lax-enter` and `.motion-safe:duration-lax-enter` are new, and both set `var(--lax-motion-enter)`, which is 200ms. The two sites that use them (accordion chevron, KPI tile) were `duration-200`, so they keep the same speed.
+  - No colour, radius, shadow or font changes. Still screenshots can't show an easing curve, so the CSS diff is the evidence. It matches the PR's own computed-style check.
+- All five apps that import `@auction/ui/lax-theme.css` (Bid web, Shop, lax.art, Account and LAX Admin) import `@auction/branding/lax-system.css` before it, so `--lax-motion-hover` and `--lax-ease-out` always resolve. No app is left with an undefined `var()`, which would have given a 0s transition.
+
+## Findings
+
+1. **Blocker: the new literal scan matches prose and fails once #1644 lands.** The regex in `motion-literals.test.ts` scans the whole file text, comments included. For example, `ease-out` matches the words "the LAX ease-out" in a doc comment.
+   - I merged this head with #1644 (`feat/ui-progress-bar`) and #1645 (`feat/ui-live-dot-skeleton`) in a scratch worktree. Git reports no conflicts, but `vitest run src/lax/motion-literals.test.ts` fails:
+
+     ```
+     FAIL  kit motion literals > names durations and easings as LAX tokens …
+     + "lax/progress-bar.tsx: ease-out",
+     ```
+
+     The match is #1644's doc comment, "It moves over the enter duration on the LAX ease-out, and not at all under…". It isn't a class.
+   - Both PRs are green on their own, so whichever merges second turns `main` red, unless CI runs on the merged result.
+   - The fix belongs in this PR, because the test can't tell a comment from a class:
+     - Strip `/* … */` and `// …` comments before matching, for example `text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1")`.
+     - Or only match inside string and template literals.
+     - I tried the first option on the same merged tree, as a scratch edit that was then reverted: the test passes, 3 of 3.
+   - Add a case to "finds a literal when one is there" that shows `// the LAX ease-out` is **not** flagged.
+   - (#1644 could also reword its comment. But the next comment that says "ease-out" would break the test again.)
+2. **Note: the default duration resolves at the root, so staff's faster hover token isn't used. This is not a regression.** `packages/staff-ui/src/theme.css:399` sets `--lax-motion-hover: 100ms` in the staff scope. Tailwind writes `--default-transition-duration: var(--lax-motion-hover)` on `:root`, so the value is fixed at 150ms there and inherited. A bare `transition-*` inside the staff shell still runs at 150ms, not 100ms.
+   - That is what `main` does today, and the PR body says so. So it meets "no unintended visible change".
+   - It does mean the kit's durations don't yet follow the staff token. If the staff scope should get 100ms, it needs a later, deliberate visible change: re-declare `--default-transition-duration: var(--lax-motion-hover)` in the staff scope. Worth a line in the motion doc, so nobody assumes it already works.
+3. **Scope: TCM-20 is only partly closed. This is a follow-up, not a blocker.** The plan says "the literals replaced in the kits" (plural). `@auction/staff-ui` still has literal durations and easings, which the audit counts as 14. Examples:
+   - `data-table.tsx:896` (`duration-100`)
+   - `sidebar-nav.tsx:80`, `image-gallery.tsx:89` and `nav-scroll-area.tsx:22` (`duration-150`)
+   - `file-dropzone.tsx:87` (`duration-150 ease-out`)
+   - `staff-shell.tsx:148`, `checklist.tsx:34`, `progress-bar.tsx:48` and `upload-queue.tsx:86` (`duration-200 ease-out`)
+   - `theme.css:410`
+
+   `@auction/marketing-ui` has its own literals too. The PR body says these follow later, but it calls them "apps", and they're kits. They need their own PR, and TCM-20 shouldn't be marked closed until they land. Once they do, `motion-literals.test.ts` (with the comment fix) could scan all three kits.
+4. **Test design, nit.** The test reads `join(process.cwd(), "src")`, so it only passes when vitest runs from `packages/ui`. Running it from the repo root, or through a root workspace config, would scan the wrong folder. `fileURLToPath(new URL("..", import.meta.url))` ties it to the test's own location.
+5. **Clean design.** One mapping in the theme that every app already imports, and one named utility for the one other duration. The class strings get shorter, so route JavaScript shrinks; the second commit exists to keep `check:route-js-budget` green. Having the kit theme own the Tailwind names while lax-system owns the values is the layering the theme file's header describes.
+6. **Accessibility.** Reduced motion is unchanged here. The two `motion-safe:` sites keep their guard, and the token-level reduced-motion switch is #1643's job. The two PRs merge cleanly. Once both land, setting the tokens to zero under `prefers-reduced-motion` also reaches every bare `transition-*` through this mapping, which is what the plan wants.
+
+## Gates I ran (head `f79cee7b`)
+
+- `packages/ui`: `vitest run --maxWorkers=2` passes, with 91 files and 833 tests (including the 3 new ones). `tsc --noEmit` is clean. `biome check packages/ui` is clean.
+- Compiled CSS diff of Bid web, `main` vs head: see "Owner rules" above.
+- Merged with #1644 and #1645 in a scratch worktree: `motion-literals.test.ts` fails (finding 1).
+- `apps/web` `next build` on this head: passes (compiled with the usual warnings only). `packages/ui` and its dependencies were rebuilt from this head first.
+- Root guardrails, all passing: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:client-boundary`, `lint:compositor`, `lint:bid-public-kit`, `lint:staff-legacy-shell`, `lint:brand-name`, `lint:test-mocks`, `lint:route-js-budget`.
+
+## To ship
+
+- Make `motion-literals.test.ts` ignore comments, and add the negative case (finding 1). Then this is SHIP.
+- Follow-ups: the `@auction/staff-ui` and `@auction/marketing-ui` literals (finding 3), the staff-scope hover duration decision (finding 2), and the test's path (finding 4).
+
+## Merge notes
+
+- Merges cleanly with `main`, #1643, #1644 and #1645. The textual merge with #1644 is clean, but its test fails (finding 1).
