@@ -51,9 +51,9 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
             overlays: "dialog",
             variables: {
               colorPrimary: readCssColor("--color-product-accent", "#0f766e"),
-              colorText: readCssColor("--color-on-surface", "#1c170d"),
+              colorText: readCssColor("--color-on-surface", "#181a1a"),
               colorBackground: readCssColor("--color-surface", "#ffffff"),
-              colorDanger: readCssColor("--color-error", "#ba1a1a"),
+              colorDanger: readCssColor("--color-error", "#b42318"),
               fontFamily: "var(--font-body, system-ui, sans-serif)",
               borderRadius: "8px",
             },
