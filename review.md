@@ -99,3 +99,30 @@ Head after fixes: `3b62d256` on `fix/shop-lax-palette-aliases`. Two normal commi
 | `lint:ui-guardrails`, `lint:brand-name`, `lint:deps`, `lint:compositor` | pass |
 
 Aubergine accent, CTA, links, ring, fonts, layout, Lenis and the logos are unchanged.
+
+## Final recheck
+Verdict: SHIP
+
+Rechecked on 23 Nov 2026 at head `3b62d256` (`fix/shop-lax-palette-aliases`), merged locally with current `main` (`dde38e4e`). Nothing on the PR branch was changed.
+
+- **Blocker (the lax.art and Bid door lockups recoloured in light): fixed, with evidence.** The light pin is `.lax-logo-ink { color: #1c170d }` in `packages/marketing-ui/src/marketing-header.css`, the same hunk as #1634's `f9820060`. `.lax-logo-ink` is used only by `MarketingProductDoor` (lax.art and Shop).
+- **My own measurement:** `turbo build --filter=@auction/shop...` (17 of 17) and `next start` of the PR merged with `main`, with `LAX_SHOP_STOREFRONT_URL` and the other origins set locally. Then Playwright on Chromium, home page, reduced motion:
+
+  | Scheme | Width | lax.art and Bid door lockups | Body text | Header and footer `.lax-logo` |
+  |---|---|---|---|---|
+  | light | 375 / 1280 | rgb(28, 23, 13), the base value | rgb(24, 26, 26) | rgb(0, 0, 0) |
+  | dark | 375 / 1280 | rgb(242, 241, 223), the base value | rgb(237, 237, 235) | rgb(242, 241, 223) |
+
+  - Page heights: 4,250px at 375 and 4,039px at 1280, the same in both schemes.
+  - My four screenshots are **byte-identical** to the committed `review-shots/fix-*.png`.
+  - The lax.art logo on Shop's door doesn't change, which is the owner rule.
+- **Nit (guard the door lockups): done.** `lax-logo-colour.test.ts` passes 3 of 3 on the merged tree.
+- **Contrast (AA):** no token value changed after the review. Every pair is still at least 4.5; the lowest is 4.73. The door ink is unchanged.
+- **Lenis untouched.** The diff against `main` is four files: `apps/shop/src/app/base.css`, `scripts/ci/verify-shop-theme.test.mjs`, `marketing-header.css` and `lax-logo-colour.test.ts`. No motion file. Aubergine accent, CTA, links, ring and fonts are unchanged.
+- **Gates on the merged tree:** `node --test scripts/ci/verify-shop-theme.test.mjs` 5 pass; `lax-logo-colour.test.ts` 3 pass; shop build passes.
+- **CI:** all 41 checks on `3b62d256` succeeded. That includes `ci-result`, `build`, `static-checks`, the 8 web vitest shards, the 4 `shop-v1-phase-smoke` parts and all three browser-gate jobs.
+- **Mergeable:** `git merge-tree` with `dde38e4e` is clean. Merging after #1634 is also clean, because the identical hunk merges cleanly. GitHub showed `unknown` while it recomputed.
+
+Non-blocking:
+- The PR body is out of date. It still says it's stacked on #1627, and that #1627 keeps the door lockups on the brand colours. The light pin now lives in this PR. Consider correcting the description.
+- TCM-31 stays deferred.
