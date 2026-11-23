@@ -254,7 +254,7 @@ app in light and dark at 1280, 820 and 375px. The 820px, 375px and dark 1280px s
 - **375px.** In both apps and both themes, the list stacks into cards, so no cells stick. The page does not scroll
   sideways (`scrollWidth` ≤ viewport), and the top bar reads "Search pages…".
 - **Console.** There were no console errors, except one hydration warning on the first, cold-compile load of the
-  harness in LAX Admin (light, 375px). It did not repeat on the next five loads, and it comes from the harness rather
+  harness in LAX Admin (light, 375px). It did not repeat on any later load (3 more in LAX Admin, 6 in Bid), and it comes from the harness rather
   than the kit.
 - One gap: in some shots the table was not yet scrolled when the script ran, because of a timing race in my harness.
   The ring and bar checks do not depend on the scroll position. The LAX Admin shots at 820px and the dark 1280px shots
