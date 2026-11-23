@@ -109,3 +109,51 @@ Verification (local):
   `buildSelling`, on `next dev`), light and dark at 1280px and 375px, 12 shots: a scheduled sale gives `comingUp` with the
   caption; a live-only page gives `placeholder` (no staff still) or `staff` (with one), with no "Coming up" caption. No
   horizontal scroll in any case. Not committed.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `ab4948bf` on 2026-11-23. The PR branch was not changed.
+
+Blocking findings:
+
+- **Finding 1 (blocking, CI `test`): fixed.** `packages/db/drizzle/0409_rollback.sql` now runs
+  `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813579200000;` before `COMMIT;`. That timestamp
+  matches the journal entry for `0409_bid_home_setting` (`when` 1813579200000).
+  `migration-0409-bid-home-setting.test.ts` asserts the delete. CI `test` passes on this head (job 137462424472), and
+  so does `ci-result`.
+- **Finding 2 (should fix, live sale captioned "Coming up"): fixed.** `comingUpSellingSaleId`
+  (`build-home-sections.ts`) takes the lead only when it is `scheduled`, otherwise `comingUpSaleIds[0]`. It never takes a
+  live sale. The new builder test "never shows a live sale's lots as coming up" covers a live-only page: the band goes
+  to `placeholder`, or to `staff` when a still is set.
+- Notes 3 to 6 are unchanged and were not blocking.
+
+Owner rules still hold. Results, cover and hang lead with the newest ended sale that sold. The selling band uses that
+sale's sold works and tops up from earlier sales that sold. The fallback chain is coming-up highlights ("Coming up at
+LAX Bid"), then the staff still from Bid admin, then the placeholder.
+
+CI on `ab4948bf`: every check is green. That includes `test`, `build`, `ci-result`, `browser-gates`,
+`account-browser-gates`, web vitest 1 to 8, api vitest 1 and 2, shop-api vitest 1 to 4, and the smoke and contract
+jobs. `art-browser-gates` was skipped by its path filter. The PR is merge-blocked only on review, not on checks. It
+merges cleanly into the current `origin/main` (`6a13f289`), and main has no migration 0409 of its own.
+
+Verification (run by me, clean worktree at `ab4948bf`):
+
+- `turbo run build --filter=@auction/web`: 35/35 tasks pass.
+- `packages/domain`: `vitest run`, 167 files, 3972 passed, 1 skipped. `biome check` is clean.
+- `apps/web`: `tsc --noEmit` passes, and `pnpm lint` passes (biome and the web lint scripts).
+- `apps/web` vitest for `lib/home-sections`, `components/sections/home`, `lib/marketing-cover`, `lib/hang`,
+  `app/admin/settings` and `components/admin`: 195 files, 1599 tests pass.
+- Screenshots, taken myself with Playwright against `next dev`. The harness is an uncommitted route that renders the real
+  `HomeSellingBand` from `resolveHomeSellingImages` and `buildSelling`. Dark mode is set by the `lax_theme` cookie, and
+  `html.dark` was confirmed. I took 16 shots: each of the four sources in light and dark, at 1280px and 375px.
+  - **sold:** two works with no caption.
+  - **comingUp:** two works with the "Coming up at LAX Bid" caption, readable in light and in dark.
+  - **staff:** one still, edge to edge. At 375px it is full width above the copy.
+  - **placeholder:** the hatched "Works at LAX Bid" panel, unchanged.
+  - No case scrolls sideways.
+  - Not covered: the full home page with real data, and the Bid admin "Home page" page (CI `browser-gates` passed).
+
+Nit, not blocking: the doc comment on `HomeSellingImagesInput.comingUp` (`packages/domain/src/home-selling-images.ts`)
+still says "the lead live or scheduled sale". Since fix 2 it should say scheduled only.
