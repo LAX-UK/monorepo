@@ -31,6 +31,8 @@ Defined once in `packages/branding/public/lax-system.css`; staff values under th
 | `--lax-ease-emphasize` | cubic-bezier(0.16, 1, 0.3, 1) | same | dialogs, image morph |
 | `--lax-ease-pulse` | cubic-bezier(0.4, 0, 0.6, 1) | same | skeleton pulse |
 
+Tailwind's bare `transition-*` default reads these tokens (`packages/ui/src/lax/theme.css`: `--default-transition-duration: var(--lax-motion-hover)`, `--default-transition-timing-function: var(--lax-ease-out)`). Tailwind declares that default on `:root`, so it resolves to the public 150ms there and is inherited as a value: inside the staff scope a bare `transition-*` still runs at 150ms, not the staff 100ms. Giving staff its own default means re-declaring `--default-transition-duration: var(--lax-motion-hover)` in the staff scope, which is a visible change of its own (TCM-20).
+
 Distances: card lift 1px, menu 4px, dialog 8px, press scale 0.98, image zoom 1.02. Staff: no lift, no press scale, no zoom, no slide on menus.
 
 ## What moves

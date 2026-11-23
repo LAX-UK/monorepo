@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
  * `transition-*` default, which the kit theme maps to them (TCM-20). This keeps numbers such as
  * `duration-150` and Tailwind's own `ease-out` out of the kit.
  */
-const SRC = join(process.cwd(), "src");
+const SRC = join(import.meta.dirname, "..");
 
 /** Progress bars that still animate width; the kit ProgressBar replaces them (plan 3.4 PR 3). */
 const PENDING_PROGRESS_BAR = new Set([
@@ -18,6 +18,11 @@ const PENDING_PROGRESS_BAR = new Set([
 
 const LITERAL =
   /(?<![\w-])(?:duration-(?:\d+|\[\d[^\]]*\])|ease-(?:in|out|in-out|linear))(?![\w-])/g;
+
+/** Drops block and line comments, so prose such as "the LAX ease-out" is never a literal. */
+function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -34,7 +39,7 @@ describe("kit motion literals", () => {
     for (const file of sources(SRC)) {
       const path = relative(SRC, file).split(sep).join("/");
       if (PENDING_PROGRESS_BAR.has(path)) continue;
-      for (const match of readFileSync(file, "utf8").matchAll(LITERAL)) {
+      for (const match of stripComments(readFileSync(file, "utf8")).matchAll(LITERAL)) {
         offenders.push(`${path}: ${match[0]}`);
       }
     }
@@ -49,6 +54,16 @@ describe("kit motion literals", () => {
     expect(
       "duration-[var(--lax-motion-hover)] ease-[var(--lax-ease-out)]".match(LITERAL),
     ).toBeNull();
+  });
+
+  it("ignores the words in comments, but not in a class next to one", () => {
+    const source = [
+      "/** It moves over the enter duration on the LAX ease-out. */",
+      "// the LAX ease-out",
+      'const href = "https://example.com"; // duration-150',
+      'const cls = "transition-colors duration-200"; // the LAX ease-out',
+    ].join("\n");
+    expect(stripComments(source).match(LITERAL)).toEqual(["duration-200"]);
   });
 });
 
