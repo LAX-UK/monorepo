@@ -129,6 +129,10 @@ export function createCronServices(input: CreateCronServicesInput): ContainerCro
     env.ZOHO_ARTWORK_WEBHOOK_SECRET,
     repos.webhookEventRepository,
     infra.webhookEventsProducer,
+    {
+      modifiedTimeMode: env.ZOHO_ARTWORK_NOTICE_MODIFIED_TIME,
+      log: createBaseLogger(env).child({ module: "zoho-artwork-notice" }),
+    },
   );
 
   const zohoQcNoticeService = new ZohoQcNoticeService(

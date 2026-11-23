@@ -335,6 +335,35 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
   ],
   "DrizzleZohoCatalogueSyncStore.lastFinishedIncrementalAt": () => ["dry_run"],
   "DrizzleZohoCatalogueSyncStore.latestRun": () => ["nightly"],
+  "DrizzleZohoCatalogueSyncStore.passFigures": () => ["role-contract"],
+  "DrizzleZohoCatalogueSyncStore.purgeExpired": () => [
+    { outcomesBefore: new Date(0), runsBefore: new Date(0), batchSize: 10, maxBatches: 1 },
+  ],
+  "DrizzleZohoCatalogueSyncStore.find": () => ["dry_run", "Print_Products", "role-contract"],
+  "DrizzleZohoCatalogueSyncStore.assessedVersions": () => [
+    "dry_run",
+    "Print_Products",
+    ["role-contract"],
+  ],
+  "DrizzleZohoCatalogueSyncStore.markSeen": () => [
+    "dry_run",
+    [
+      {
+        module: "Print_Products",
+        zohoRecordId: "role-contract",
+        assessedModifiedAt: today,
+        facts: {},
+      },
+    ],
+    today,
+  ],
+  "DrizzleZohoCatalogueSyncStore.notSeenSince": () => ["dry_run", "Print_Products", today, 1],
+  "DrizzleZohoCatalogueSyncStore.markGone": () => [
+    "dry_run",
+    "Print_Products",
+    ["role-contract"],
+    today,
+  ],
   "DrizzleZohoListingRunStore.record": () => [
     {
       runId: NIL,

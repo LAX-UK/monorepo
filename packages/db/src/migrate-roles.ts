@@ -180,6 +180,7 @@ export const API_DENY_TABLES = [
   "zoho_catalogue_sync_state",
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
+  "zoho_catalogue_sync_record",
   /**
    * Consignor agreements (0407): only LAX Admin (shop_app) records what a consignor agreed and who
    * consigned each original. The Bid API reads neither, and they are the only record of it.
@@ -1008,11 +1009,20 @@ export const WORKER_ZOHO_ARTWORK_SYNC_TABLES = [
 ] as const;
 /**
  * The Zoho catalogue sync (0411): the worker keeps its watermarks per module, its per-record
- * results and its passes (INSERT, SELECT, UPDATE; never DELETE). LAX Admin reads the results and
- * the passes for Last check (SHOP_ARTWORK_REGISTER_READ_TABLES); the Bid API is denied.
+ * results, its passes and its ledger of records read (INSERT, SELECT, UPDATE). LAX Admin reads the
+ * results and the passes for Last check (SHOP_ARTWORK_REGISTER_READ_TABLES); the Bid API is denied.
  */
 export const WORKER_ZOHO_CATALOGUE_SYNC_TABLES = [
   "zoho_catalogue_sync_state",
+  "zoho_catalogue_sync_outcome",
+  "zoho_catalogue_sync_run",
+  "zoho_catalogue_sync_record",
+] as const;
+/**
+ * The catalogue sync's retention purge (apps/worker, `zoho-catalogue-retention`) deletes results
+ * and passes past retention. The watermarks and the ledger of records are never deleted.
+ */
+export const WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES = [
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
 ] as const;
@@ -2104,6 +2114,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of WORKER_ZOHO_CATALOGUE_SYNC_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
+        }
+        for (const tableName of WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
         for (const tableName of WORKER_ZOHO_BOOKS_TABLES) {
           // Start from nothing so a table-level grant from an earlier run is removed, then grant by column.

@@ -1,23 +1,30 @@
 import type { Database } from "@auction/db";
 import {
   zohoCatalogueSyncOutcome as outcomeTable,
+  zohoCatalogueSyncRecord as recordTable,
   zohoCatalogueSyncRun as runTable,
   zohoCatalogueSyncState as stateTable,
 } from "@auction/db/schema";
-import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, notInArray, sql } from "drizzle-orm";
 import type {
+  IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncRunReader,
   IZohoCatalogueSyncWatermark,
   ZohoCatalogueModule,
   ZohoCatalogueOutcome,
   ZohoCatalogueOutcomeInput,
+  ZohoCataloguePassFigures,
+  ZohoCatalogueRecordFacts,
+  ZohoCatalogueRetention,
   ZohoCatalogueRunEnd,
   ZohoCatalogueRunKind,
   ZohoCatalogueRunStart,
   ZohoCatalogueRunSummary,
+  ZohoCatalogueSeenRecord,
   ZohoCatalogueSummary,
   ZohoCatalogueSyncMode,
+  ZohoCatalogueUnseenRecord,
 } from "../../interfaces/zoho-catalogue-sync.js";
 
 const emptySummary = (): ZohoCatalogueSummary => ({
@@ -33,11 +40,15 @@ const emptySummary = (): ZohoCatalogueSummary => ({
 const WOULD_ISSUE_LIMIT = 50;
 
 /**
- * The bookkeeping of the Zoho catalogue sync: its watermarks per module, its per-record results
- * and its passes. It writes only its own three tables.
+ * The bookkeeping of the Zoho catalogue sync: its watermarks per module, its per-record results,
+ * its passes and its ledger of records read. It writes only its own four tables.
  */
 export class DrizzleZohoCatalogueSyncStore
-  implements IZohoCatalogueSyncWatermark, IZohoCatalogueSyncReport, IZohoCatalogueSyncRunReader
+  implements
+    IZohoCatalogueSyncWatermark,
+    IZohoCatalogueSyncReport,
+    IZohoCatalogueSyncRunReader,
+    IZohoCatalogueSyncRecordLedger
 {
   constructor(private readonly db: Database) {}
 
@@ -258,5 +269,207 @@ export class DrizzleZohoCatalogueSyncStore
       wouldIssue: wouldIssue.map((row) => ({ ...row, code: row.code ?? "" })),
       oldestHoldAt: oldestAt === null ? null : new Date(oldestAt),
     };
+  }
+  async passFigures(runId: string): Promise<ZohoCataloguePassFigures> {
+    const inRun = eq(outcomeTable.runId, runId);
+    const [counts, oldest] = await Promise.all([
+      this.db
+        .select({
+          module: outcomeTable.module,
+          outcome: outcomeTable.outcome,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(outcomeTable)
+        .where(inRun)
+        .groupBy(outcomeTable.module, outcomeTable.outcome),
+      this.db
+        .select({ at: sql<Date | null>`min(${outcomeTable.zohoModifiedAt})` })
+        .from(outcomeTable)
+        .where(and(inRun, eq(outcomeTable.outcome, "hold"))),
+    ]);
+    const byModule: ZohoCataloguePassFigures["byModule"] = {
+      Products: emptySummary(),
+      Print_Products: emptySummary(),
+    };
+    for (const row of counts) byModule[row.module][row.outcome] = row.count;
+    const at = oldest[0]?.at ?? null;
+    return { byModule, oldestHoldAt: at === null ? null : new Date(at) };
+  }
+
+  async purgeExpired(policy: ZohoCatalogueRetention): Promise<{ outcomes: number; runs: number }> {
+    // The newest pass of each kind stays, with its results, whatever its age (Last check shows it).
+    const newestRuns = () =>
+      this.db
+        .selectDistinctOn([runTable.kind], { runId: runTable.runId })
+        .from(runTable)
+        .orderBy(runTable.kind, desc(runTable.startedAt));
+    let outcomes = 0;
+    let runs = 0;
+    for (let batch = 0; batch < policy.maxBatches; batch += 1) {
+      const expired = this.db
+        .select({ id: outcomeTable.id })
+        .from(outcomeTable)
+        .where(
+          and(
+            lt(outcomeTable.recordedAt, policy.outcomesBefore),
+            notInArray(outcomeTable.runId, newestRuns()),
+          ),
+        )
+        .limit(policy.batchSize);
+      const deleted = await this.db
+        .delete(outcomeTable)
+        .where(inArray(outcomeTable.id, expired))
+        .returning({ id: outcomeTable.id });
+      outcomes += deleted.length;
+      if (deleted.length < policy.batchSize) break;
+    }
+    for (let batch = 0; batch < policy.maxBatches; batch += 1) {
+      const expired = this.db
+        .select({ runId: runTable.runId })
+        .from(runTable)
+        .where(
+          and(lt(runTable.startedAt, policy.runsBefore), notInArray(runTable.runId, newestRuns())),
+        )
+        .limit(policy.batchSize);
+      const deleted = await this.db
+        .delete(runTable)
+        .where(inArray(runTable.runId, expired))
+        .returning({ runId: runTable.runId });
+      runs += deleted.length;
+      if (deleted.length < policy.batchSize) break;
+    }
+    return { outcomes, runs };
+  }
+
+  async find(
+    mode: ZohoCatalogueSyncMode,
+    module: ZohoCatalogueModule,
+    id: string,
+  ): Promise<ZohoCatalogueUnseenRecord | null> {
+    const [row] = await this.db
+      .select({
+        zohoRecordId: recordTable.zohoRecordId,
+        facts: recordTable.facts,
+        goneAt: recordTable.goneAt,
+      })
+      .from(recordTable)
+      .where(
+        and(
+          eq(recordTable.mode, mode),
+          eq(recordTable.module, module),
+          eq(recordTable.zohoRecordId, id),
+        ),
+      )
+      .limit(1);
+    return row
+      ? {
+          zohoRecordId: row.zohoRecordId,
+          facts: row.facts as ZohoCatalogueRecordFacts,
+          goneAt: row.goneAt,
+        }
+      : null;
+  }
+
+  async assessedVersions(
+    mode: ZohoCatalogueSyncMode,
+    module: ZohoCatalogueModule,
+    ids: readonly string[],
+  ): Promise<Map<string, Date>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: recordTable.zohoRecordId, at: recordTable.assessedModifiedAt })
+      .from(recordTable)
+      .where(
+        and(
+          eq(recordTable.mode, mode),
+          eq(recordTable.module, module),
+          inArray(recordTable.zohoRecordId, [...ids]),
+          isNotNull(recordTable.assessedModifiedAt),
+        ),
+      );
+    return new Map(rows.flatMap((row) => (row.at ? [[row.id, row.at] as const] : [])));
+  }
+
+  async markSeen(
+    mode: ZohoCatalogueSyncMode,
+    records: readonly ZohoCatalogueSeenRecord[],
+    now: Date,
+  ): Promise<void> {
+    if (records.length === 0) return;
+    // One row per record: a page can hold the same record twice only in a broken read.
+    const unique = new Map(records.map((r) => [`${r.module}|${r.zohoRecordId}`, r]));
+    await this.db
+      .insert(recordTable)
+      .values(
+        [...unique.values()].map((r) => ({
+          mode,
+          module: r.module,
+          zohoRecordId: r.zohoRecordId,
+          assessedModifiedAt: r.assessedModifiedAt,
+          lastSeenAt: now,
+          goneAt: null,
+          facts: { ...r.facts },
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [recordTable.mode, recordTable.module, recordTable.zohoRecordId],
+        set: {
+          // GREATEST ignores nulls, so a read that assessed nothing keeps the assessed time.
+          assessedModifiedAt: sql`GREATEST(${recordTable.assessedModifiedAt}, excluded.assessed_modified_at)`,
+          lastSeenAt: sql`GREATEST(${recordTable.lastSeenAt}, excluded.last_seen_at)`,
+          goneAt: null,
+          facts: sql`excluded.facts`,
+          updatedAt: now,
+        },
+      });
+  }
+
+  async notSeenSince(
+    mode: ZohoCatalogueSyncMode,
+    module: ZohoCatalogueModule,
+    since: Date,
+    limit: number,
+  ): Promise<ZohoCatalogueUnseenRecord[]> {
+    const rows = await this.db
+      .select({
+        zohoRecordId: recordTable.zohoRecordId,
+        facts: recordTable.facts,
+        goneAt: recordTable.goneAt,
+      })
+      .from(recordTable)
+      .where(
+        and(
+          eq(recordTable.mode, mode),
+          eq(recordTable.module, module),
+          lt(recordTable.lastSeenAt, since),
+        ),
+      )
+      .orderBy(asc(recordTable.lastSeenAt), asc(recordTable.zohoRecordId))
+      .limit(limit);
+    return rows.map((row) => ({
+      zohoRecordId: row.zohoRecordId,
+      facts: row.facts as ZohoCatalogueRecordFacts,
+      goneAt: row.goneAt,
+    }));
+  }
+
+  async markGone(
+    mode: ZohoCatalogueSyncMode,
+    module: ZohoCatalogueModule,
+    ids: readonly string[],
+    now: Date,
+  ): Promise<void> {
+    if (ids.length === 0) return;
+    await this.db
+      .update(recordTable)
+      .set({ goneAt: sql`COALESCE(${recordTable.goneAt}, ${now})`, updatedAt: now })
+      .where(
+        and(
+          eq(recordTable.mode, mode),
+          eq(recordTable.module, module),
+          inArray(recordTable.zohoRecordId, [...ids]),
+        ),
+      );
   }
 }

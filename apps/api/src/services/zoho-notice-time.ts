@@ -12,7 +12,10 @@ export type NoticeModifiedTime =
  * same change keyed twice is recognised however Zoho wrote it.
  */
 export function readNoticeModifiedTime(value: unknown, now: Date): NoticeModifiedTime {
-  if (typeof value !== "string" || value.trim() === "") return { ok: false, problem: "missing" };
+  if (value === undefined || value === null) return { ok: false, problem: "missing" };
+  // A blank field is how a Zoho merge field with no value arrives.
+  if (typeof value === "string" && value.trim() === "") return { ok: false, problem: "missing" };
+  if (typeof value !== "string") return { ok: false, problem: "invalid" };
   const when = new Date(value);
   if (Number.isNaN(when.getTime())) return { ok: false, problem: "invalid" };
   if (when.getTime() > now.getTime() + ZOHO_NOTICE_MODIFIED_TIME_SKEW_MS) {

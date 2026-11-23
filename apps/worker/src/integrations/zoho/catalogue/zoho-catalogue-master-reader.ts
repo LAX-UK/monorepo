@@ -5,7 +5,8 @@ import { toCatalogueArtist } from "../artwork/to-catalogue-product.js";
 import {
   CATALOGUE_COQL_PAGE_SIZE,
   type CatalogueModuleName,
-  catalogueModifiedSinceQuery,
+  catalogueModifiedAtQuery,
+  catalogueModifiedFromQuery,
   catalogueRecordByIdQuery,
   printProductsScopeProbeQuery,
   runsOfOriginalQuery,
@@ -26,7 +27,11 @@ export interface ZohoCatalogueMasterReader {
   /** One record by Zoho id, or null when Zoho no longer has it. */
   fetchPrintRun(id: string): Promise<CataloguePrintRun | null>;
   fetchOriginal(id: string): Promise<CatalogueOriginal | null>;
-  /** Pages of records changed after a time, oldest first; null reads every record. */
+  /**
+   * Pages of records modified at or after a time, oldest first; null reads every record. Every
+   * record version (id and Modified_Time) in range is returned once, even when records are saved
+   * while the pages are read; a record saved again comes back with its newer time.
+   */
   printRunsModifiedSince(since: Date | null): AsyncGenerator<CataloguePrintRun[]>;
   originalsModifiedSince(since: Date | null): AsyncGenerator<CatalogueOriginal[]>;
   /** Every `Print_Products` record linked to an original. */
@@ -35,7 +40,7 @@ export interface ZohoCatalogueMasterReader {
   probePrintProducts(): Promise<void>;
 }
 
-/** Zoho refuses offsets beyond this, so a longer read restarts from the last time it reached. */
+/** Zoho refuses offsets beyond this; only a single second with more records than this stops a read. */
 const MAX_COQL_OFFSET = 2_000;
 /** Notices reuse the artist directory for this long, so a burst of saves reads it once. */
 const ARTISTS_TTL_MS = 15 * 60_000;
@@ -92,32 +97,49 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
     mapper: () => Promise<(row: Record<string, unknown>) => T | null>,
   ): AsyncGenerator<T[]> {
     const toRecord = await mapper();
+    // Record versions already returned: keyed paging reads the boundary second again.
     const seen = new Set<string>();
-    let from = since;
-    let offset = 0;
-    for (;;) {
-      const page = await this.coql.queryCoql(catalogueModifiedSinceQuery(module, from, offset));
+    const fresh = (rows: readonly Record<string, unknown>[]): T[] => {
       const records: T[] = [];
-      let reached: Date | null = null;
-      for (const row of page.rows) {
+      for (const row of rows) {
         const record = toRecord(row);
         if (!record) continue;
-        if (record.modifiedAt) reached = record.modifiedAt;
-        if (seen.has(record.id)) continue;
-        seen.add(record.id);
+        const key = `${record.id}|${record.modifiedAt?.getTime() ?? "none"}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         records.push(record);
       }
-      if (records.length > 0) yield records;
+      return records;
+    };
 
+    let cursor: Date | null = since;
+    let comparison: ">=" | ">" = ">=";
+    for (;;) {
+      const page = await this.coql.queryCoql(
+        catalogueModifiedFromQuery(module, cursor, comparison),
+      );
+      const records = fresh(page.rows);
+      if (records.length > 0) yield records;
       if (!page.moreRecords) return;
-      offset += CATALOGUE_COQL_PAGE_SIZE;
-      if (offset < MAX_COQL_OFFSET) continue;
-      if (!reached || (from && reached.getTime() <= from.getTime())) {
-        throw new Error("zoho_catalogue_read_cannot_advance");
+
+      const reached = rowTime(page.rows.at(-1));
+      if (reached && (!cursor || reached.getTime() > cursor.getTime())) {
+        // Next page from the last second reached, inclusive: its other records come back too.
+        cursor = reached;
+        comparison = ">=";
+        continue;
       }
-      // Start again one second before the last time reached; records already read are skipped.
-      from = new Date(reached.getTime() - 1_000);
-      offset = 0;
+      // A whole page in one second: read the rest of that second by id, then move past it.
+      if (!reached) throw new Error("zoho_catalogue_read_cannot_advance");
+      for (let offset = CATALOGUE_COQL_PAGE_SIZE; ; offset += CATALOGUE_COQL_PAGE_SIZE) {
+        if (offset >= MAX_COQL_OFFSET) throw new Error("zoho_catalogue_read_cannot_advance");
+        const tie = await this.coql.queryCoql(catalogueModifiedAtQuery(module, reached, offset));
+        const tied = fresh(tie.rows);
+        if (tied.length > 0) yield tied;
+        if (!tie.moreRecords) break;
+      }
+      cursor = reached;
+      comparison = ">";
     }
   }
 
@@ -137,4 +159,12 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
     this.artists = { map: artists, loadedAt: this.nowMs() };
     return artists;
   }
+}
+
+/** A COQL row's Modified_Time, or null when it has none Zoho could have sorted by. */
+function rowTime(row: Record<string, unknown> | undefined): Date | null {
+  const value = row?.Modified_Time;
+  if (typeof value !== "string") return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at;
 }

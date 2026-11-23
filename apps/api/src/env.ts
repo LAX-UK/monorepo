@@ -210,6 +210,20 @@ const envSchema = z
      * Unset, the notice route answers 503 and nothing is stored.
      */
     ZOHO_ARTWORK_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * Whether an artwork notice must carry `modifiedTime`. `accept_missing` (the default, for the
+     * transition) stores a notice without it under the per-minute key and logs a warning;
+     * `required` answers 400. Set `required` once the live workflow sends it, then remove this.
+     */
+    ZOHO_ARTWORK_NOTICE_MODIFIED_TIME: z.preprocess(
+      emptyToUndefined,
+      z.enum(["accept_missing", "required"]).default("accept_missing"),
+    ),
+    /**
+     * Requests a minute per client address on each Zoho notice route. A mass update in Zoho sends
+     * one notice per record from a few Zoho addresses, and Zoho does not retry a 429.
+     */
+    ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(60).max(100_000).default(600),
     /** Shared secret of the Zoho workflow that posts quality check notices; unset, the route answers 503. */
     ZOHO_QC_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /**

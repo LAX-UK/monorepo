@@ -1,33 +1,39 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
-import { createRateLimitMiddleware } from "../../middleware/rate-limit.js";
 import type { IRateLimitStore } from "../../services/interfaces/rate-limit-store.js";
-import { ZohoArtworkNoticeService } from "../../services/zoho-artwork-notice.service.js";
+import {
+  type ZohoArtworkNoticeModifiedTimeMode,
+  ZohoArtworkNoticeService,
+} from "../../services/zoho-artwork-notice.service.js";
 import { ZohoPrintProductNoticeService } from "../../services/zoho-print-product-notice.service.js";
 import { ZohoQcNoticeService } from "../../services/zoho-qc-notice.service.js";
-import { createZohoWebhookRoutes } from "./zoho.js";
+import {
+  ZOHO_NOTICE_ROUTES,
+  createZohoWebhookRoutes,
+  registerZohoNoticeRateLimits,
+} from "./zoho.js";
 
 const SECRET = "zoho-notice-secret-0123456789-abcdef"; // gitleaks:allow
 
-function makeApp(secret: string | null = SECRET) {
+function makeApp(
+  secret: string | null = SECRET,
+  modifiedTimeMode: ZohoArtworkNoticeModifiedTimeMode = "required",
+) {
   const webhookEvents = { tryClaimEvent: vi.fn(async () => ({ claimed: true })) };
   const enqueue = vi.fn(async () => undefined);
+  const log = { warn: vi.fn() };
   const container = {
     zohoArtworkNoticeService: new ZohoArtworkNoticeService(
       secret ?? undefined,
       webhookEvents as never,
-      {
-        enqueue,
-      },
+      { enqueue },
+      { modifiedTimeMode, log },
     ),
   } as unknown as Container;
   const app = new Hono();
   app.route("/webhooks/zoho", createZohoWebhookRoutes(container));
-  return { app, webhookEvents, enqueue };
+  return { app, webhookEvents, enqueue, log };
 }
 
 function post(app: Hono, headers: Record<string, string>, body: string) {
@@ -48,7 +54,7 @@ describe("POST /webhooks/zoho/artworks", () => {
     expect(enqueue).toHaveBeenCalledTimes(1);
   });
 
-  it("requires a modified time and refuses one in the future", async () => {
+  it("with modifiedTime required, refuses a notice without one or with one in the future", async () => {
     const { app, webhookEvents } = makeApp();
     const headers = { "x-lax-webhook-secret": SECRET };
     const future = new Date(Date.now() + 24 * 3_600_000).toISOString();
@@ -65,6 +71,45 @@ describe("POST /webhooks/zoho/artworks", () => {
       ).status,
     ).toBe(400);
     expect(webhookEvents.tryClaimEvent).not.toHaveBeenCalled();
+  });
+
+  it("with missing modifiedTime accepted, stores a notice without one and logs a warning", async () => {
+    const { app, webhookEvents, enqueue, log } = makeApp(SECRET, "accept_missing");
+    const res = await post(
+      app,
+      { "x-lax-webhook-secret": SECRET },
+      JSON.stringify({ productId: "5001234567890" }),
+    );
+    expect(res.status).toBe(202);
+    expect(webhookEvents.tryClaimEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: "zoho_artwork",
+        payload: { body: { productId: "5001234567890" }, routing: { productId: "5001234567890" } },
+      }),
+    );
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.warn).toHaveBeenCalledWith(
+      { alert: "zoho_artwork_notice_missing_modified_time", productId: "5001234567890" },
+      expect.any(String),
+    );
+    expect(JSON.stringify(log.warn.mock.calls)).not.toContain(SECRET);
+  });
+
+  it("with missing modifiedTime accepted, still refuses an invalid or future one", async () => {
+    const { app, webhookEvents, log } = makeApp(SECRET, "accept_missing");
+    const headers = { "x-lax-webhook-secret": SECRET };
+    const future = new Date(Date.now() + 24 * 3_600_000).toISOString();
+    for (const modifiedTime of ["yesterday", future]) {
+      const res = await post(
+        app,
+        headers,
+        JSON.stringify({ productId: "5001234567890", modifiedTime }),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(webhookEvents.tryClaimEvent).not.toHaveBeenCalled();
+    expect(log.warn).not.toHaveBeenCalled();
   });
 
   it("rejects a notice without the header", async () => {
@@ -227,20 +272,10 @@ describe("POST /webhooks/zoho/print-products", () => {
 });
 
 describe("Zoho notice routes are rate-limited", () => {
-  const appSource = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "../../app.ts"),
-    "utf8",
-  );
-
-  it.each(["artworks", "print-products", "qc"])("%s has the rate limit in app.ts", (route) => {
-    expect(appSource).toContain(
-      `app.use("/webhooks/zoho/${route}", createRateLimitMiddleware(container.rateLimitStore));`,
-    );
-  });
-
-  it("answers 429 once a caller passes the budget, before the notice is read", async () => {
+  /** An in-memory store with the same contract as the Redis one. */
+  function memoryStore(): IRateLimitStore {
     const counts = new Map<string, number>();
-    const store: IRateLimitStore = {
+    return {
       increment: async (key, max) => {
         const n = (counts.get(key) ?? 0) + 1;
         counts.set(key, n);
@@ -249,22 +284,51 @@ describe("Zoho notice routes are rate-limited", () => {
           : { allowed: true, remaining: max - n };
       },
     };
+  }
+
+  function limitedApp(maxRequests: number) {
     const webhookEvents = { tryClaimEvent: vi.fn(async () => ({ claimed: true })) };
     const container = {
+      zohoArtworkNoticeService: new ZohoArtworkNoticeService(SECRET, webhookEvents as never, null, {
+        modifiedTimeMode: "required",
+      }),
       zohoPrintProductNoticeService: new ZohoPrintProductNoticeService(
-        "zoho-print-notice-secret-0123456789-abcdef", // gitleaks:allow
+        SECRET,
         webhookEvents as never,
         null,
       ),
+      zohoQcNoticeService: new ZohoQcNoticeService(SECRET, webhookEvents as never, null),
     } as unknown as Container;
     const app = new Hono();
-    app.use("/webhooks/zoho/print-products", createRateLimitMiddleware(store, { maxRequests: 2 }));
+    registerZohoNoticeRateLimits(app, memoryStore(), { maxRequests });
     app.route("/webhooks/zoho", createZohoWebhookRoutes(container));
-    const send = () => app.request("/webhooks/zoho/print-products", { method: "POST", body: "{}" });
-    expect((await send()).status).toBe(401);
-    expect((await send()).status).toBe(401);
-    const limited = await send();
-    expect(limited.status).toBe(429);
-    expect(limited.headers.get("Retry-After")).toBe("60");
+    return { app, webhookEvents };
+  }
+
+  it.each(ZOHO_NOTICE_ROUTES)(
+    "%s answers 429 once a caller passes the budget, before the notice is read",
+    async (route) => {
+      const { app, webhookEvents } = limitedApp(2);
+      const send = () => app.request(`/webhooks/zoho/${route}`, { method: "POST", body: "{}" });
+      expect((await send()).status).toBe(401);
+      expect((await send()).status).toBe(401);
+      const limited = await send();
+      expect(limited.status).toBe(429);
+      expect(limited.headers.get("Retry-After")).toBe("60");
+      expect(webhookEvents.tryClaimEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it("gives each route its own budget", async () => {
+    const { app } = limitedApp(2);
+    const send = (route: string) =>
+      app.request(`/webhooks/zoho/${route}`, { method: "POST", body: "{}" });
+    for (const route of ZOHO_NOTICE_ROUTES) {
+      expect((await send(route)).status).toBe(401);
+      expect((await send(route)).status).toBe(401);
+    }
+    for (const route of ZOHO_NOTICE_ROUTES) {
+      expect((await send(route)).status).toBe(429);
+    }
   });
 });

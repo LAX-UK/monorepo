@@ -1,10 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
-import { ZohoArtworkNoticeService } from "./zoho-artwork-notice.service.js";
+import {
+  type ZohoArtworkNoticeModifiedTimeMode,
+  ZohoArtworkNoticeService,
+} from "./zoho-artwork-notice.service.js";
 
 const SECRET = "zoho-notice-secret-0123456789-abcdef"; // gitleaks:allow
 const NOW = new Date("2026-11-03T10:00:30.000Z");
 
-function setup(options: { secret?: string | undefined; enqueueFails?: boolean } = {}) {
+function setup(
+  options: {
+    secret?: string | undefined;
+    enqueueFails?: boolean;
+    modifiedTimeMode?: ZohoArtworkNoticeModifiedTimeMode;
+  } = {},
+) {
   const stored = new Map<string, unknown>();
   const webhookEvents = {
     tryClaimEvent: vi.fn(async (input: { eventKey: string; payload: unknown }) => {
@@ -18,13 +27,14 @@ function setup(options: { secret?: string | undefined; enqueueFails?: boolean } 
       if (options.enqueueFails) throw new Error("redis down");
     }),
   };
+  const log = { warn: vi.fn() };
   const service = new ZohoArtworkNoticeService(
     "secret" in options ? options.secret : SECRET,
     webhookEvents as never,
     producer,
-    () => NOW,
+    { modifiedTimeMode: options.modifiedTimeMode ?? "required", log, now: () => NOW },
   );
-  return { service, webhookEvents, producer, stored };
+  return { service, webhookEvents, producer, stored, log };
 }
 
 const body = (value: unknown) => JSON.stringify(value);
@@ -129,6 +139,56 @@ describe("ZohoArtworkNoticeService", () => {
     const { service, webhookEvents } = setup();
     expect((await service.handle(SECRET, notice(5001234567890))).status).toBe(202);
     expect(webhookEvents.tryClaimEvent).toHaveBeenCalled();
+  });
+
+  describe("while a missing modifiedTime is accepted (transition)", () => {
+    it("stores the notice without it under the per-minute key, and logs a warning", async () => {
+      const { service, webhookEvents, producer, stored, log } = setup({
+        modifiedTimeMode: "accept_missing",
+      });
+      const res = await service.handle(SECRET, body({ productId: "5001234567890" }));
+      expect(res.status).toBe(202);
+      expect(webhookEvents.tryClaimEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payload: {
+            body: { productId: "5001234567890" },
+            routing: { productId: "5001234567890" },
+          },
+        }),
+      );
+      expect(producer.enqueue).toHaveBeenCalledTimes(1);
+      expect(log.warn).toHaveBeenCalledWith(
+        { alert: "zoho_artwork_notice_missing_modified_time", productId: "5001234567890" },
+        expect.any(String),
+      );
+      // A second notice in the same minute is the same notice.
+      await service.handle(SECRET, body({ productId: "5001234567890" }));
+      expect(stored.size).toBe(1);
+    });
+
+    it("never logs the secret or the body", async () => {
+      const { service, log } = setup({ modifiedTimeMode: "accept_missing" });
+      await service.handle(SECRET, body({ productId: "5001234567890", note: "private" }));
+      const logged = JSON.stringify(log.warn.mock.calls);
+      expect(logged).not.toContain(SECRET);
+      expect(logged).not.toContain("private");
+    });
+
+    it.each([
+      ["a modified time that is not a time", notice("5001234567890", "yesterday")],
+      ["a modified time in the future", notice("5001234567890", "2026-11-03T10:06:00Z")],
+      ["a modified time that is not text", body({ productId: "5001234567890", modifiedTime: 5 })],
+    ])("still rejects %s with 400", async (_label, raw) => {
+      const { service, webhookEvents } = setup({ modifiedTimeMode: "accept_missing" });
+      expect((await service.handle(SECRET, raw)).status).toBe(400);
+      expect(webhookEvents.tryClaimEvent).not.toHaveBeenCalled();
+    });
+
+    it("does not warn when the modified time is there", async () => {
+      const { service, log } = setup({ modifiedTimeMode: "accept_missing" });
+      expect((await service.handle(SECRET, notice())).status).toBe(202);
+      expect(log.warn).not.toHaveBeenCalled();
+    });
   });
 
   it("still answers 202 when queuing fails, because the notice is stored for the drain", async () => {

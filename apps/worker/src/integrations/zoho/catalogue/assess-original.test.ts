@@ -121,4 +121,21 @@ describe("assessOriginal (catalogue conventions, dry run)", () => {
       reason: "stock_code_part_locked",
     });
   });
+  it("holds a stock code changed in Zoho on an original already issued, never 'would update'", () => {
+    const existing = registerEntry({ zohoProductId: "4500000000000000111" });
+    const later = new Date(T0.getTime() + 60_000);
+    const result = assessOriginal(
+      original({ stockCode: "LAX-ORI-MP-GAC-26-0099", modifiedAt: later }),
+      ctx({ existing }),
+    );
+    expect(result.outcome).toBe("hold");
+    expect(result.reason).toBe("identity_code_conflict");
+    expect(result.code).toBe(existing.stockCode);
+    expect(result.holds[0]).toMatchObject({
+      field: "Reference_Stock_Code",
+      reason: "identity_code_conflict",
+      laxValue: existing.stockCode,
+    });
+    expect(result.detail.laxSyncIssue).toContain(existing.stockCode);
+  });
 });

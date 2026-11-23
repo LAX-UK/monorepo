@@ -4,9 +4,10 @@
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';
+DROP TABLE IF EXISTS "zoho_catalogue_sync_record";
 DROP TABLE IF EXISTS "zoho_catalogue_sync_run";
 DROP TABLE IF EXISTS "zoho_catalogue_sync_outcome";
 DROP TABLE IF EXISTS "zoho_catalogue_sync_state";
-DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813665600000;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813752000000;
 
 COMMIT;

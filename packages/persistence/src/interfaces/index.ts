@@ -1463,6 +1463,7 @@ export type {
 } from "./zoho-artwork-sync.js";
 
 export type {
+  IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncRunReader,
   IZohoCatalogueSyncWatermark,
@@ -1471,13 +1472,18 @@ export type {
   ZohoCatalogueOutcome,
   ZohoCatalogueOutcomeInput,
   ZohoCatalogueOutcomeKind,
+  ZohoCataloguePassFigures,
+  ZohoCatalogueRecordFacts,
+  ZohoCatalogueRetention,
   ZohoCatalogueRunEnd,
   ZohoCatalogueRunKind,
   ZohoCatalogueRunStart,
   ZohoCatalogueRunStatus,
   ZohoCatalogueRunSummary,
+  ZohoCatalogueSeenRecord,
   ZohoCatalogueSummary,
   ZohoCatalogueSyncMode,
+  ZohoCatalogueUnseenRecord,
 } from "./zoho-catalogue-sync.js";
 
 export type {

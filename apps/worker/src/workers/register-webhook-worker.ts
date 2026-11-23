@@ -26,13 +26,6 @@ import {
   ZOHO_CAMPAIGNS_SUPPRESSION_TIME_ZONE,
 } from "../jobs/zoho-campaigns-suppression-sync.job.js";
 import {
-  ZOHO_CATALOGUE_INCREMENTAL_JOB_NAME,
-  ZOHO_CATALOGUE_INCREMENTAL_PATTERN,
-  ZOHO_CATALOGUE_NIGHTLY_JOB_NAME,
-  ZOHO_CATALOGUE_NIGHTLY_PATTERN,
-  ZOHO_CATALOGUE_TIME_ZONE,
-} from "../jobs/zoho-catalogue-sync.job.js";
-import {
   ZOHO_LISTING_NIGHTLY_JOB_NAME,
   ZOHO_LISTING_NIGHTLY_MONITOR_KEY,
   ZOHO_LISTING_NIGHTLY_PATTERN,
@@ -58,10 +51,6 @@ export type RegisterWebhookWorkerInput = WorkerBootstrapDeps & {
   webhookProcessorDeps: ProcessInboundWebhookDeps;
   /** Set when the Zoho artwork sync is on; schedules its nightly check on this queue. */
   runZohoArtworkNightlyCheck?: () => Promise<void>;
-  /** Set when the catalogue-master sync is on; schedules its 15-minute check on this queue. */
-  runZohoCatalogueIncrementalCheck?: () => Promise<void>;
-  /** Set when the catalogue-master sync is on; schedules its nightly pass on this queue. */
-  runZohoCatalogueNightlyCheck?: () => Promise<void>;
   /** Set when the LAX listing on Zoho is on; schedules its nightly pass on this queue. */
   runZohoListingNightlyCheck?: () => Promise<void>;
   /** Set when the Zoho Status writeback is on and the listing is off; schedules the Status check. */
@@ -81,8 +70,6 @@ export function registerWebhookWorker(input: RegisterWebhookWorkerInput): Webhoo
     reportWorkerJobFailure,
     webhookProcessorDeps,
     runZohoArtworkNightlyCheck,
-    runZohoCatalogueIncrementalCheck,
-    runZohoCatalogueNightlyCheck,
     runZohoListingNightlyCheck,
     runZohoStatusNightlyCheck,
     runZohoLocationNightlyCheck,
@@ -115,30 +102,6 @@ export function registerWebhookWorker(input: RegisterWebhookWorkerInput): Webhoo
           ZOHO_ARTWORK_NIGHTLY_MONITOR_KEY,
           sentryMonitorSlugs,
           runZohoArtworkNightlyCheck,
-        );
-        await heartbeat("webhook-events");
-        return;
-      }
-
-      if (job.name === ZOHO_CATALOGUE_INCREMENTAL_JOB_NAME) {
-        if (!runZohoCatalogueIncrementalCheck)
-          throw new Error("zoho catalogue incremental check not configured");
-        await withSentryCronMonitor(
-          ZOHO_CATALOGUE_INCREMENTAL_JOB_NAME,
-          sentryMonitorSlugs,
-          runZohoCatalogueIncrementalCheck,
-        );
-        await heartbeat("webhook-events");
-        return;
-      }
-
-      if (job.name === ZOHO_CATALOGUE_NIGHTLY_JOB_NAME) {
-        if (!runZohoCatalogueNightlyCheck)
-          throw new Error("zoho catalogue nightly check not configured");
-        await withSentryCronMonitor(
-          ZOHO_CATALOGUE_NIGHTLY_JOB_NAME,
-          sentryMonitorSlugs,
-          runZohoCatalogueNightlyCheck,
         );
         await heartbeat("webhook-events");
         return;
@@ -225,35 +188,6 @@ export function registerWebhookWorker(input: RegisterWebhookWorkerInput): Webhoo
         removeOnComplete: 30,
       },
     );
-  }
-
-  // A repeatable outlives the setting that created it, so both are cleared when the sync is off.
-  const catalogueRepeats = [
-    [
-      ZOHO_CATALOGUE_INCREMENTAL_JOB_NAME,
-      ZOHO_CATALOGUE_INCREMENTAL_PATTERN,
-      runZohoCatalogueIncrementalCheck,
-    ],
-    [ZOHO_CATALOGUE_NIGHTLY_JOB_NAME, ZOHO_CATALOGUE_NIGHTLY_PATTERN, runZohoCatalogueNightlyCheck],
-  ] as const;
-  for (const [name, pattern, run] of catalogueRepeats) {
-    if (run) {
-      void webhookQueue.add(
-        name,
-        { eventKey: name },
-        {
-          jobId: name,
-          repeat: { pattern, tz: ZOHO_CATALOGUE_TIME_ZONE },
-          removeOnComplete: 30,
-        },
-      );
-    } else {
-      void webhookQueue
-        .removeRepeatable(name, { pattern, tz: ZOHO_CATALOGUE_TIME_ZONE, jobId: name })
-        .catch((error: unknown) =>
-          log.warn({ error, name }, "zoho catalogue repeatable not removed"),
-        );
-    }
   }
 
   if (runZohoCampaignsSuppressionSync) {

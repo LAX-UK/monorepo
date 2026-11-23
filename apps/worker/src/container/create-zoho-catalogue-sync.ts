@@ -25,7 +25,7 @@ import {
 
 export type ZohoCatalogueSyncRuntime = {
   jobs: ZohoCatalogueSyncJobs;
-  /** True when the incremental and nightly passes should be scheduled (the mode is not off). */
+  /** True when the passes and the retention purge should be scheduled (the mode is not off). */
   schedule: boolean;
 };
 
@@ -58,6 +58,7 @@ export function createZohoCatalogueSyncRuntime(deps: {
     );
   }
   const store = new DrizzleZohoCatalogueSyncStore(db);
+  const catalogueLog = log.child({ module: "zoho-catalogue-sync" });
   const service = new ZohoCatalogueSyncService({
     mode,
     allowlist: new Set(env.ZOHO_PRINT_CATALOGUE_ALLOWLIST),
@@ -67,6 +68,7 @@ export function createZohoCatalogueSyncRuntime(deps: {
     registry: createDrizzleDerivedCodeRegistryReader(db),
     report: store,
     watermark: store,
+    ledger: store,
     creditsRemaining: () =>
       mode === "off" ? null : zohoCrmGatewayLimiter(env).getMetrics().apiCreditsRemaining,
     creditFloor: creditFloorOf(
@@ -74,7 +76,10 @@ export function createZohoCatalogueSyncRuntime(deps: {
       env.ZOHO_CATALOGUE_CREDIT_FLOOR_PERCENT,
     ),
     ...(zohoScopeHealth ? { scopes: zohoScopeHealth } : {}),
-    log: log.child({ module: "zoho-catalogue-sync" }),
+    log: catalogueLog,
   });
-  return { jobs: createZohoCatalogueSyncJobs(service), schedule: mode !== "off" };
+  return {
+    jobs: createZohoCatalogueSyncJobs(service, { report: store, log: catalogueLog }),
+    schedule: mode !== "off",
+  };
 }

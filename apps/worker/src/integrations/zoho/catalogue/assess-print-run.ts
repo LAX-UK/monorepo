@@ -9,6 +9,7 @@ import {
   ZOHO_EDITION_TYPE_VALUES,
   editionTypeFromZoho,
   isPrintFrameCode,
+  laxSyncIssue,
   ledgerMirrorKey,
   printCodeForOriginal,
   printRunHolds,
@@ -169,7 +170,7 @@ export function assessPrintRun(
         code: run.runRef,
         holds: holdRows(holds),
       },
-      { ...detail, laxSyncIssue: holds.map((h) => h.message).join("\n") },
+      { ...detail, laxSyncIssue: laxSyncIssue(holds) },
     );
   }
   // No hold means the role is known, the original is in the register, and size and paper are codes.

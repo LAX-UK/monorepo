@@ -93,6 +93,7 @@ import { registerPurgeWorkers } from "../workers/register-purge-workers.js";
 import { registerReofferWorkers } from "../workers/register-reoffer-workers.js";
 import { registerSubjectExportWorker } from "../workers/register-subject-export-worker.js";
 import { registerWebhookWorker } from "../workers/register-webhook-worker.js";
+import { registerZohoCatalogueWorker } from "../workers/register-zoho-catalogue-worker.js";
 import { registerZohoListingWorker } from "../workers/register-zoho-listing-worker.js";
 import type { WorkerBootstrapDeps, WorkerDb } from "../workers/types.js";
 import {
@@ -144,6 +145,7 @@ export type WorkerContainer = {
   subjectExportWorkers: ReturnType<typeof registerSubjectExportWorker>;
   cronWorkers: ReturnType<typeof registerCronWorkers>;
   zohoListingWorkers: ReturnType<typeof registerZohoListingWorker>;
+  zohoCatalogueWorkers: ReturnType<typeof registerZohoCatalogueWorker>;
   deadLetterQueue: Queue;
   projectorRunner: ReturnType<typeof createProjectorRunner>;
   lotLifecycleConsumer: ReturnType<typeof registerWorkerLotLifecycleConsumer> | null;
@@ -472,12 +474,6 @@ export function createWorkerContainer(): WorkerContainer {
     ...(zohoArtworkSync.scheduleNightly
       ? { runZohoArtworkNightlyCheck: zohoArtworkSync.jobs.runNightlyCheck }
       : {}),
-    ...(zohoCatalogueSync.schedule
-      ? {
-          runZohoCatalogueIncrementalCheck: zohoCatalogueSync.jobs.runIncrementalCheck,
-          runZohoCatalogueNightlyCheck: zohoCatalogueSync.jobs.runNightlyCheck,
-        }
-      : {}),
     ...(zohoCampaignsSuppression
       ? { runZohoCampaignsSuppressionSync: zohoCampaignsSuppression }
       : {}),
@@ -563,6 +559,15 @@ export function createWorkerContainer(): WorkerContainer {
         }
       : null,
   );
+  const zohoCatalogueWorkers = registerZohoCatalogueWorker(
+    deps,
+    zohoCatalogueSync.schedule ? zohoCatalogueSync.jobs : null,
+  );
+  if (zohoCatalogueSync.schedule) {
+    void zohoCatalogueSync.jobs
+      .seedGauges()
+      .catch((error: unknown) => log.warn({ err: error }, "zoho catalogue gauges not seeded"));
+  }
   const subjectExportWorkers = registerSubjectExportWorker(deps);
   const atgSyncWorkers = registerAtgSyncWorker(
     deps,
@@ -604,6 +609,7 @@ export function createWorkerContainer(): WorkerContainer {
       ...failedJobsWatchWorkers.errorHandlers,
       ...cronWorkers.errorHandlers,
       ...zohoListingWorkers.errorHandlers,
+      ...zohoCatalogueWorkers.errorHandlers,
       ...atgSyncWorkers.errorHandlers,
       ...subjectExportWorkers.errorHandlers,
     ],
@@ -804,6 +810,7 @@ export function createWorkerContainer(): WorkerContainer {
     failedJobsWatchWorkers,
     cronWorkers,
     zohoListingWorkers,
+    zohoCatalogueWorkers,
     atgSyncWorkers,
     subjectExportWorkers,
     deadLetterQueue,
@@ -843,6 +850,7 @@ export async function shutdownWorkerContainer(
         container.failedJobsWatchWorkers.close(),
         container.cronWorkers.close(),
         container.zohoListingWorkers.close(),
+        container.zohoCatalogueWorkers.close(),
         container.atgSyncWorkers.close(),
         container.subjectExportWorkers.close(),
         container.lotLifecycleConsumer?.close(),

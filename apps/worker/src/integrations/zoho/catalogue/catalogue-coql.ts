@@ -50,15 +50,34 @@ const FIELDS: Record<CatalogueModuleName, string> = {
   Print_Products: PRINT_RUN_FIELDS,
 };
 
-/** Records changed after a time, oldest first; without a time, every record (a full pass). */
-export function catalogueModifiedSinceQuery(
+/**
+ * One page of records by Modified_Time, oldest first, `id` breaking ties so the order is total.
+ * Reads are keyed (`>=` or `>` a time reached, always from offset 0), never offset over a set that
+ * can change between pages: a record saved while a pass reads moves to a later time and is read
+ * again there, instead of shifting every later record past the next offset.
+ */
+export function catalogueModifiedFromQuery(
   module: CatalogueModuleName,
-  since: Date | null,
+  from: Date | null,
+  comparison: ">=" | ">",
+  pageSize: number = CATALOGUE_COQL_PAGE_SIZE,
+): string {
+  const at = formatCoqlTime(from ?? new Date(0));
+  return `select ${FIELDS[module]} from ${module} where Modified_Time ${comparison} '${at}' order by Modified_Time asc, id asc limit 0, ${pageSize}`;
+}
+
+/**
+ * Records saved in one second, by id, from an offset: only used when more than a page of records
+ * share that second. A record leaving the set was saved again (a later time, read later); one
+ * joining it only repeats a record already read, which the reader drops.
+ */
+export function catalogueModifiedAtQuery(
+  module: CatalogueModuleName,
+  at: Date,
   offset: number,
   pageSize: number = CATALOGUE_COQL_PAGE_SIZE,
 ): string {
-  const after = formatCoqlTime(since ?? new Date(0));
-  return `select ${FIELDS[module]} from ${module} where Modified_Time > '${after}' order by Modified_Time limit ${offset}, ${pageSize}`;
+  return `select ${FIELDS[module]} from ${module} where Modified_Time = '${formatCoqlTime(at)}' order by id asc limit ${offset}, ${pageSize}`;
 }
 
 export function catalogueRecordByIdQuery(module: CatalogueModuleName, id: string): string {

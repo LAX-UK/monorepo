@@ -631,6 +631,18 @@ describe("productHolds: Collection_Code on an original whose code is already iss
     ]);
   });
 
+  it("holds a stock code changed in Zoho once LAX issued one (the identity never changes)", () => {
+    const changed = { ...legacy("GAC"), referenceStockCode: "LAX-ORI-MP-GAC-26-0099" };
+    expect(productHolds(changed, legacyState("GAC"))).toEqual([
+      expect.objectContaining({
+        field: "Reference_Stock_Code",
+        reason: "identity_code_conflict",
+        zohoValue: "LAX-ORI-MP-GAC-26-0099",
+        laxValue: LEGACY,
+      }),
+    ]);
+  });
+
   it("holds a value that differs from the segment, even one in the registry", () => {
     expect(reasons(productHolds(legacy("ZZZ"), legacyState(null)))).toEqual([
       "Collection_Code:stock_code_part_locked",

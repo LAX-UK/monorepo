@@ -39,7 +39,7 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
 
   beforeEach(async () => {
     await db.execute(
-      sql`TRUNCATE zoho_catalogue_sync_outcome, zoho_catalogue_sync_state, zoho_catalogue_sync_run`,
+      sql`TRUNCATE zoho_catalogue_sync_outcome, zoho_catalogue_sync_state, zoho_catalogue_sync_run, zoho_catalogue_sync_record`,
     );
   });
 
@@ -197,5 +197,116 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
         sql`insert into zoho_catalogue_sync_outcome (run_id, mode, module, zoho_record_id, outcome) values ('r', 'dry_run', 'Products', '1', 'conflict')`,
       ),
     ).rejects.toThrow();
+  });
+  it("counts a pass's figures in SQL, per module, with the oldest hold", async () => {
+    const runId = "nightly:dry_run:2026-11-23";
+    const many = Array.from({ length: 30 }, (_, n) =>
+      outcome({ zohoRecordId: `46000000000000${String(n).padStart(5, "0")}`, outcome: "update" }),
+    );
+    await store.record(runId, "dry_run", many, T0);
+    await store.record(
+      runId,
+      "dry_run",
+      [outcome({ module: "Products", outcome: "hold", reason: hold.reason, holds: [hold] })],
+      T0,
+    );
+    const figures = await store.passFigures(runId);
+    expect(figures.byModule.Print_Products.update).toBe(30);
+    expect(figures.byModule.Products.hold).toBe(1);
+    expect(figures.oldestHoldAt).toEqual(T0);
+  });
+
+  it("purges results and passes past retention in batches, keeping the newest pass of each kind", async () => {
+    const old = new Date("2026-08-01T02:30:00.000Z");
+    const day = 86_400_000;
+    for (const [runId, kind, startedAt] of [
+      ["nightly:dry_run:2026-08-01", "nightly", old],
+      ["nightly:dry_run:2026-08-02", "nightly", new Date(old.getTime() + day)],
+      ["incremental:dry_run:2026-08-01T02:45", "incremental", old],
+    ] as const) {
+      await store.startRun({ runId, kind, mode: "dry_run", startedAt });
+      await store.record(
+        runId,
+        "dry_run",
+        [
+          outcome({ zohoRecordId: "4600000000000000201" }),
+          outcome({ zohoRecordId: "4600000000000000202" }),
+        ],
+        startedAt,
+      );
+    }
+    await store.record("notice:old", "dry_run", [outcome()], old);
+    await store.record("notice:new", "dry_run", [outcome()], T1);
+
+    const purged = await store.purgeExpired({
+      outcomesBefore: new Date(T1.getTime() - 30 * day),
+      runsBefore: new Date(T1.getTime() - 90 * day),
+      batchSize: 1,
+      maxBatches: 100,
+    });
+    // The older nightly's two results and the old notice go; the newest nightly and the only
+    // incremental pass are each the newest of their kind, so they and their results stay.
+    expect(purged).toEqual({ outcomes: 3, runs: 1 });
+    expect(await store.listForRun("nightly:dry_run:2026-08-01", 10)).toEqual([]);
+    expect(await store.listForRun("nightly:dry_run:2026-08-02", 10)).toHaveLength(2);
+    expect(await store.listForRun("incremental:dry_run:2026-08-01T02:45", 10)).toHaveLength(2);
+    expect(await store.listForRun("notice:new", 10)).toHaveLength(1);
+    expect((await store.latestRun("nightly"))?.runId).toBe("nightly:dry_run:2026-08-02");
+    // Running it again changes nothing.
+    expect(
+      await store.purgeExpired({
+        outcomesBefore: new Date(T1.getTime() - 30 * day),
+        runsBefore: new Date(T1.getTime() - 90 * day),
+        batchSize: 1,
+        maxBatches: 100,
+      }),
+    ).toEqual({ outcomes: 0, runs: 0 });
+  });
+
+  it("keeps one ledger row per record: assessed time only forward, unseen and gone records", async () => {
+    const id = "4600000000000000201";
+    const facts = { originalZohoId: "4500000000000000111", runRole: "Companion", printSize: "A3" };
+    await store.markSeen(
+      "dry_run",
+      [{ module: "Print_Products", zohoRecordId: id, assessedModifiedAt: T1, facts }],
+      T0,
+    );
+    await store.markSeen(
+      "dry_run",
+      [{ module: "Print_Products", zohoRecordId: id, assessedModifiedAt: T0, facts }],
+      T0,
+    );
+    await store.markSeen(
+      "dry_run",
+      [{ module: "Print_Products", zohoRecordId: id, assessedModifiedAt: null, facts }],
+      T0,
+    );
+    const versions = await store.assessedVersions("dry_run", "Print_Products", [
+      id,
+      "460000000000000999",
+    ]);
+    expect([...versions]).toEqual([[id, T1]]);
+    expect(await store.assessedVersions("dry_run", "Products", [id])).toEqual(new Map());
+
+    const unseen = await store.notSeenSince("dry_run", "Print_Products", T1, 10);
+    expect(unseen).toEqual([{ zohoRecordId: id, facts, goneAt: null }]);
+    expect(await store.notSeenSince("dry_run", "Print_Products", T0, 10)).toEqual([]);
+
+    expect(await store.find("dry_run", "Print_Products", id)).toEqual({
+      zohoRecordId: id,
+      facts,
+      goneAt: null,
+    });
+    expect(await store.find("dry_run", "Products", id)).toBeNull();
+    await store.markGone("dry_run", "Print_Products", [id], T1);
+    expect((await store.notSeenSince("dry_run", "Print_Products", T1, 10))[0]?.goneAt).toEqual(T1);
+    // Seen again: no longer gone.
+    await store.markSeen(
+      "dry_run",
+      [{ module: "Print_Products", zohoRecordId: id, assessedModifiedAt: null, facts }],
+      T1,
+    );
+    expect(await store.notSeenSince("dry_run", "Print_Products", T1, 10)).toEqual([]);
+    expect((await store.assessedVersions("dry_run", "Print_Products", [id])).get(id)).toEqual(T1);
   });
 });

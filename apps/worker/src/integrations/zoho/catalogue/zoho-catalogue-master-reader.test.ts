@@ -76,11 +76,14 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     expect(await new CoqlZohoCatalogueMasterReader(coql).fetchPrintRun("1")).toBeNull();
   });
 
-  it("reads changed runs page by page after the watermark, oldest first", async () => {
+  it("reads changed runs by key from the time reached, oldest first, id breaking ties", async () => {
     const coql = fakeCoql((q) =>
-      q.includes("limit 0, 200")
+      q.includes(">= '2026-11-23T08:45:00+00:00'")
         ? page([runRow("4600000000000000201", "2026-11-23T09:00:00+00:00")], true)
-        : page([runRow("4600000000000000202", "2026-11-23T09:05:00+00:00")]),
+        : page([
+            runRow("4600000000000000201", "2026-11-23T09:00:00+00:00"),
+            runRow("4600000000000000202", "2026-11-23T09:05:00+00:00"),
+          ]),
     );
     const ids: string[][] = [];
     for await (const p of new CoqlZohoCatalogueMasterReader(coql).printRunsModifiedSince(
@@ -88,10 +91,91 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     )) {
       ids.push(p.map((r) => r.id));
     }
+    // The boundary second is read again and its record is returned once.
     expect(ids).toEqual([["4600000000000000201"], ["4600000000000000202"]]);
-    expect(coql.queries[0]).toContain("Modified_Time > '2026-11-23T08:45:00+00:00'");
-    expect(coql.queries[0]).toContain("order by Modified_Time limit 0, 200");
-    expect(coql.queries[1]).toContain("limit 200, 200");
+    expect(coql.queries[0]).toContain(
+      "where Modified_Time >= '2026-11-23T08:45:00+00:00' order by Modified_Time asc, id asc limit 0, 200",
+    );
+    expect(coql.queries[1]).toContain(
+      "where Modified_Time >= '2026-11-23T09:00:00+00:00' order by Modified_Time asc, id asc limit 0, 200",
+    );
+  });
+
+  describe("against a Zoho that changes while it is read", () => {
+    type Row = { id: string; at: number };
+    const BASE = Date.parse("2026-11-23T09:00:00.000Z");
+    const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 19)}+00:00`;
+
+    /** Answers the reader's COQL like Zoho: filter, order by time then id, limit offset, size. */
+    function zoho(rows: Row[], onQuery?: (n: number) => void) {
+      let n = 0;
+      return fakeCoql((q) => {
+        onQuery?.(n++);
+        const where = /Modified_Time (>=|>|=) '([^']+)'/.exec(q);
+        const limit = /limit (\d+), (\d+)/.exec(q);
+        if (!where || !limit) throw new Error(`unexpected query ${q}`);
+        const [, op, at] = where;
+        const t = Date.parse(at as string);
+        const matched = rows
+          .filter((r) => (op === ">=" ? r.at >= t : op === ">" ? r.at > t : r.at === t))
+          .sort((x, y) => x.at - y.at || x.id.localeCompare(y.id));
+        const offset = Number(limit[1]);
+        const size = Number(limit[2]);
+        return page(
+          matched.slice(offset, offset + size).map((r) => runRow(r.id, iso(r.at))),
+          matched.length > offset + size,
+        );
+      });
+    }
+
+    async function readAll(coql: CrmCoqlQuery, since: Date | null) {
+      const read: { id: string; at: number }[] = [];
+      for await (const p of new CoqlZohoCatalogueMasterReader(coql).printRunsModifiedSince(since)) {
+        for (const r of p) read.push({ id: r.id, at: r.modifiedAt?.getTime() ?? 0 });
+      }
+      return read;
+    }
+
+    const id = (n: number) => `46000000000${String(n).padStart(8, "0")}`;
+
+    it("misses no record when one already read is saved between pages", async () => {
+      const rows: Row[] = Array.from({ length: 401 }, (_, n) => ({
+        id: id(n),
+        at: BASE + n * 1000,
+      }));
+      const coql = zoho(rows, (n) => {
+        // Staff save record #5 after the first page was read.
+        if (n === 1) (rows[5] as Row).at = BASE + 10_000_000;
+      });
+      const read = await readAll(coql, null);
+      const ids = new Set(read.map((r) => r.id));
+      for (const row of rows) expect(ids.has(row.id), row.id).toBe(true);
+      // Record #5 is read twice: its old version, then the save.
+      expect(read.filter((r) => r.id === id(5)).map((r) => r.at)).toEqual([
+        BASE + 5000,
+        BASE + 10_000_000,
+      ]);
+      expect(read).toHaveLength(402);
+    });
+
+    it("reads a second shared by more than a page of records by id, then moves past it", async () => {
+      const rows: Row[] = [
+        ...Array.from({ length: 450 }, (_, n) => ({ id: id(n), at: BASE })),
+        { id: id(900), at: BASE + 1000 },
+      ];
+      const read = await readAll(zoho(rows), null);
+      expect(new Set(read.map((r) => r.id)).size).toBe(451);
+      expect(read).toHaveLength(451);
+    });
+
+    it("returns a record saved in the same second as the time it starts from", async () => {
+      const rows: Row[] = [
+        { id: id(1), at: BASE },
+        { id: id(2), at: BASE },
+      ];
+      const read = await readAll(zoho(rows), new Date(BASE));
+      expect(read.map((r) => r.id)).toEqual([id(1), id(2)]);
+    });
   });
 
   it("reads originals with Collection_Code and their artist from the directory", async () => {
@@ -123,7 +207,7 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     ]);
     const productQuery = coql.queries.find((q) => q.includes("from Products")) ?? "";
     expect(productQuery).toContain("Collection_Code");
-    expect(productQuery).toContain("Modified_Time > '1970-01-01T00:00:00+00:00'");
+    expect(productQuery).toContain("Modified_Time >= '1970-01-01T00:00:00+00:00'");
   });
 
   it("reads the other runs of an original and probes Print_Products with one id", async () => {

@@ -1,12 +1,15 @@
 import type { ArtworkRegisterEntry, StockCodeSeries } from "@auction/artwork-register-contracts";
 import type {
+  IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncWatermark,
   ZohoCatalogueModule,
   ZohoCatalogueOutcome,
   ZohoCatalogueOutcomeInput,
+  ZohoCatalogueRecordFacts,
   ZohoCatalogueRunEnd,
   ZohoCatalogueRunStart,
+  ZohoCatalogueSeenRecord,
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
@@ -21,7 +24,9 @@ import {
   registerEntry,
 } from "./catalogue-fixtures.js";
 import type { CatalogueOriginal, CataloguePrintRun } from "./catalogue-records.js";
+import { zohoCatalogueLastIncrementalGauge } from "./catalogue-sync-metrics.js";
 import {
+  CATALOGUE_WATERMARK_OVERLAP_MS,
   type CatalogueSyncDeps,
   PRINT_PRODUCTS_SCOPE,
   ZohoCatalogueSyncService,
@@ -33,8 +38,20 @@ import type { ZohoCatalogueMasterReader } from "./zoho-catalogue-master-reader.j
 const NOW = new Date("2026-11-23T10:00:00.000Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
 
-/** The report and watermarks kept in memory, as the Postgres store keeps them. */
-class MemoryStore implements IZohoCatalogueSyncReport, IZohoCatalogueSyncWatermark {
+type LedgerRow = {
+  assessedModifiedAt: Date | null;
+  lastSeenAt: Date;
+  goneAt: Date | null;
+  facts: ZohoCatalogueRecordFacts;
+};
+
+const emptySummary = () => ({ create: 0, update: 0, unchanged: 0, hold: 0, skipped: 0, stale: 0 });
+
+/** The report, watermarks and ledger kept in memory, as the Postgres store keeps them. */
+class MemoryStore
+  implements IZohoCatalogueSyncReport, IZohoCatalogueSyncWatermark, IZohoCatalogueSyncRecordLedger
+{
+  readonly ledgerRows = new Map<string, LedgerRow>();
   readonly outcomes = new Map<string, ZohoCatalogueOutcome>();
   readonly runs = new Map<string, ZohoCatalogueRunStart & Partial<ZohoCatalogueRunEnd>>();
   readonly marks = new Map<string, Date>();
@@ -77,6 +94,59 @@ class MemoryStore implements IZohoCatalogueSyncReport, IZohoCatalogueSyncWaterma
   }
   async lastFinishedIncrementalAt() {
     return this.lastIncremental;
+  }
+  async passFigures(runId: string) {
+    const byModule = { Products: emptySummary(), Print_Products: emptySummary() };
+    const held: number[] = [];
+    for (const o of this.forRun(runId)) {
+      byModule[o.module][o.outcome] += 1;
+      if (o.outcome === "hold" && o.zohoModifiedAt) held.push(o.zohoModifiedAt.getTime());
+    }
+    return { byModule, oldestHoldAt: held.length > 0 ? new Date(Math.min(...held)) : null };
+  }
+  async purgeExpired() {
+    return { outcomes: 0, runs: 0 };
+  }
+  async find(_mode: "dry_run", module: ZohoCatalogueModule, id: string) {
+    const row = this.ledgerRows.get(`${module}|${id}`);
+    return row ? { zohoRecordId: id, facts: row.facts, goneAt: row.goneAt } : null;
+  }
+  async assessedVersions(_mode: "dry_run", module: ZohoCatalogueModule, ids: readonly string[]) {
+    const found = new Map<string, Date>();
+    for (const id of ids) {
+      const at = this.ledgerRows.get(`${module}|${id}`)?.assessedModifiedAt;
+      if (at) found.set(id, at);
+    }
+    return found;
+  }
+  async markSeen(_mode: "dry_run", records: readonly ZohoCatalogueSeenRecord[], now: Date) {
+    for (const r of records) {
+      const key = `${r.module}|${r.zohoRecordId}`;
+      const before = this.ledgerRows.get(key)?.assessedModifiedAt ?? null;
+      const after = r.assessedModifiedAt;
+      this.ledgerRows.set(key, {
+        assessedModifiedAt: !before ? after : !after || before > after ? before : after,
+        lastSeenAt: now,
+        goneAt: null,
+        facts: r.facts,
+      });
+    }
+  }
+  async notSeenSince(_mode: "dry_run", module: ZohoCatalogueModule, since: Date, limit: number) {
+    return [...this.ledgerRows.entries()]
+      .filter(([key, row]) => key.startsWith(`${module}|`) && row.lastSeenAt < since)
+      .slice(0, limit)
+      .map(([key, row]) => ({
+        zohoRecordId: key.slice(module.length + 1),
+        facts: row.facts,
+        goneAt: row.goneAt,
+      }));
+  }
+  async markGone(_mode: "dry_run", module: ZohoCatalogueModule, ids: readonly string[], now: Date) {
+    for (const id of ids) {
+      const row = this.ledgerRows.get(`${module}|${id}`);
+      if (row) row.goneAt ??= now;
+    }
   }
   forRun(runId: string) {
     return [...this.outcomes.values()].filter((o) => o.runId === runId);
@@ -139,6 +209,7 @@ function setup(
     },
     report: store,
     watermark: store,
+    ledger: store,
     creditsRemaining: () => null,
     creditFloor: creditFloorOf(50_000, 20),
     log,
@@ -201,7 +272,7 @@ describe("ZohoCatalogueSyncService", () => {
     expect(reader.probePrintProducts).not.toHaveBeenCalled();
   });
 
-  it("reads after each module's watermark in the 15-minute check and moves it forward only", async () => {
+  it("reads from each module's watermark less the overlap in the 15-minute check, and moves it forward only", async () => {
     const { service, store, since } = setup({
       runs: [[printRun({ modifiedAt: at(20) })]],
     });
@@ -209,7 +280,8 @@ describe("ZohoCatalogueSyncService", () => {
     store.marks.set("Print_Products", at(10));
     const result = await service.runIncremental();
     expect(result).toMatchObject({ ran: true, status: "finished" });
-    expect(since).toEqual({ Products: [at(30)], Print_Products: [at(10)] });
+    expect(since).toEqual({ Products: [at(25)], Print_Products: [at(5)] });
+    expect(CATALOGUE_WATERMARK_OVERLAP_MS).toBe(5 * 60_000);
     expect(store.marks.get("Print_Products")).toEqual(at(20));
     expect(store.marks.get("Products")).toEqual(at(30));
   });
@@ -240,8 +312,8 @@ describe("ZohoCatalogueSyncService", () => {
       creditsRemaining: 9_999,
       readPrintProducts: 1,
     });
-    // One second before the newest time read, so records sharing it are read again.
-    expect(store.marks.get("Print_Products")).toEqual(new Date(at(5).getTime() - 1_000));
+    // The newest time processed: the next check reads it again through the overlap.
+    expect(store.marks.get("Print_Products")).toEqual(at(5));
     expect(log.warn).toHaveBeenCalledWith(
       expect.objectContaining({ alert: "zoho_catalogue_credit_floor", floor: 10_000 }),
       expect.any(String),
@@ -403,5 +475,169 @@ describe("ZohoCatalogueSyncService", () => {
     expect(store.forRun("notice:k6")[0]).toMatchObject({ outcome: "create", module: "Products" });
     await service.processOriginalNotice({ productId: "4500000000000000000", eventKey: "k7" });
     expect(store.forRun("notice:k7")).toHaveLength(0);
+  });
+  describe("each record version is assessed once", () => {
+    it("skips a version the overlap reads again, and assesses a newer save", async () => {
+      const first = printRun({ id: "4600000000000000201", modifiedAt: at(5) });
+      const { service, store } = setup({ runs: [[first]] });
+      store.marks.set("Products", at(0));
+      store.marks.set("Print_Products", at(0));
+      await store.markSeen(
+        "dry_run",
+        [
+          {
+            module: "Print_Products",
+            zohoRecordId: first.id,
+            assessedModifiedAt: at(5),
+            facts: {},
+          },
+        ],
+        NOW,
+      );
+      const repeat = await service.runIncremental();
+      expect(store.forRun(repeat.ran ? repeat.runId : "")).toEqual([]);
+      expect(store.marks.get("Print_Products")).toEqual(at(5));
+
+      const later = setup({ runs: [[{ ...first, modifiedAt: at(6) }]] });
+      later.store.marks.set("Products", at(0));
+      later.store.marks.set("Print_Products", at(0));
+      later.store.ledgerRows.set(`Print_Products|${first.id}`, {
+        assessedModifiedAt: at(5),
+        lastSeenAt: NOW,
+        goneAt: null,
+        facts: {},
+      });
+      const saved = await later.service.runIncremental();
+      expect(later.store.forRun(saved.ran ? saved.runId : "")).toHaveLength(1);
+      expect(later.store.ledgerRows.get(`Print_Products|${first.id}`)?.assessedModifiedAt).toEqual(
+        at(6),
+      );
+    });
+
+    it("skips a notice for a version a pass already assessed, and the nightly pass assesses all", async () => {
+      const run = printRun({ modifiedAt: at(5) });
+      const { service, store } = setup({ runs: [[run]] });
+      await service.runNightly();
+      expect(store.ledgerRows.get(`Print_Products|${run.id}`)?.assessedModifiedAt).toEqual(at(5));
+      await service.processPrintNotice({ recordId: run.id, eventKey: "k-same" });
+      expect(store.forRun("notice:k-same")).toEqual([]);
+      // The next nightly pass assesses it again: LAX's side can drift without a Zoho edit.
+      const again = setup({ runs: [[run]] }, { now: () => new Date(NOW.getTime() + 86_400_000) });
+      for (const [key, row] of store.ledgerRows) again.store.ledgerRows.set(key, row);
+      const next = await again.service.runNightly();
+      expect(again.store.forRun(next.ran ? next.runId : "")).toHaveLength(1);
+    });
+  });
+
+  describe("runs deleted in Zoho", () => {
+    const COMPANION_ID = "4600000000000000299";
+    const companionFacts = {
+      originalZohoId: ORIGINAL_ZOHO_ID,
+      runRole: "Companion",
+      printSize: "A3",
+      printPaper: "COT",
+    };
+
+    function seenBefore(store: MemoryStore) {
+      store.ledgerRows.set(`Print_Products|${COMPANION_ID}`, {
+        assessedModifiedAt: at(1),
+        lastSeenAt: new Date(NOW.getTime() - 86_400_000),
+        goneAt: null,
+        facts: companionFacts,
+      });
+    }
+
+    it("finds a run the nightly pass no longer reads, confirms it once, and judges it on its own sales", async () => {
+      const listingFor = vi.fn(async () => ({
+        artworkId: "shop-a3",
+        title: "Quiet Harbour A3",
+        runKind: "limited" as const,
+        runSize: 10,
+        allocBuyer: 6,
+        allocArtist: 2,
+        allocLax: 2,
+        printSize: "A3",
+        printPaper: "COT",
+        printPricePence: 20_000,
+        printPriceFloorPence: 10_000,
+      }));
+      const sales = vi.fn(async () => ({ ...NO_SALES, allocated: { COL: 2, ART: 0, LAX: 0 } }));
+      const { service, store, reader } = setup(
+        { runs: [[printRun({ modifiedAt: at(5) })]] },
+        { shop: { listingFor, sales } },
+      );
+      seenBefore(store);
+      const result = await service.runNightly();
+      expect(reader.fetchPrintRun).toHaveBeenCalledWith(COMPANION_ID);
+      expect(listingFor).toHaveBeenCalledWith({
+        originalZohoId: ORIGINAL_ZOHO_ID,
+        role: "companion",
+        printSize: "A3",
+        printPaper: "COT",
+      });
+      const deleted = store
+        .forRun(result.ran ? result.runId : "")
+        .find((o) => o.zohoRecordId === COMPANION_ID);
+      expect(deleted).toMatchObject({
+        outcome: "hold",
+        reason: "run_deleted_with_sales",
+        detail: expect.objectContaining({ listingFrom: "last_read" }),
+      });
+      expect(store.ledgerRows.get(`Print_Products|${COMPANION_ID}`)?.goneAt).toEqual(NOW);
+
+      // The next night it is still held, without asking Zoho again.
+      const next = setup(
+        { runs: [[printRun({ modifiedAt: at(5) })]] },
+        { shop: { listingFor, sales }, now: () => new Date(NOW.getTime() + 86_400_000) },
+      );
+      for (const [key, row] of store.ledgerRows) next.store.ledgerRows.set(key, row);
+      const second = await next.service.runNightly();
+      expect(next.reader.fetchPrintRun).not.toHaveBeenCalled();
+      expect(
+        next.store
+          .forRun(second.ran ? second.runId : "")
+          .find((o) => o.zohoRecordId === COMPANION_ID)?.outcome,
+      ).toBe("hold");
+    });
+
+    it("reports a deleted run without sales once, and leaves alone one Zoho still has", async () => {
+      const { service, store } = setup({ runs: [[printRun({ modifiedAt: at(5) })]] });
+      seenBefore(store);
+      const result = await service.runNightly();
+      expect(
+        store.forRun(result.ran ? result.runId : "").find((o) => o.zohoRecordId === COMPANION_ID),
+      ).toMatchObject({ outcome: "skipped", reason: "not_found_in_zoho" });
+
+      const still = printRun({ id: COMPANION_ID, modifiedAt: at(7) });
+      const present = setup(
+        { runs: [[printRun({ modifiedAt: at(5) })]] },
+        {},
+        { fetchPrintRun: vi.fn(async () => still) },
+      );
+      seenBefore(present.store);
+      const run = await present.service.runNightly();
+      expect(
+        present.store.forRun(run.ran ? run.runId : "").some((o) => o.zohoRecordId === COMPANION_ID),
+      ).toBe(false);
+      expect(present.store.ledgerRows.get(`Print_Products|${COMPANION_ID}`)?.goneAt).toBeNull();
+    });
+
+    it("never looks for deleted runs in a pass that stopped early", async () => {
+      const { service, store, reader } = setup(
+        { runs: [[printRun({ modifiedAt: at(5) })]] },
+        { creditsRemaining: () => 1 },
+      );
+      seenBefore(store);
+      await service.runNightly();
+      expect(reader.fetchPrintRun).not.toHaveBeenCalled();
+    });
+  });
+
+  it("seeds the reconcile-lag gauge from the last finished check at start-up", async () => {
+    const { service, store } = setup({});
+    store.lastIncremental = at(40);
+    await service.seedGauges();
+    const metric = await zohoCatalogueLastIncrementalGauge.get();
+    expect(metric.values[0]?.value).toBe(at(40).getTime() / 1000);
   });
 });

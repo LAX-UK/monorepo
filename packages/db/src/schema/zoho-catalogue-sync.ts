@@ -94,5 +94,30 @@ export const zohoCatalogueSyncRun = pgTable(
   },
   (table) => [
     index("zoho_catalogue_sync_run_kind_started_idx").on(table.kind, table.startedAt.desc()),
+    index("zoho_catalogue_sync_run_started_idx").on(table.startedAt),
+  ],
+);
+
+/**
+ * One row per Zoho record the sync has read. `assessedModifiedAt` makes a pass or a notice
+ * idempotent per record and Modified_Time; `lastSeenAt` and `goneAt` let the nightly pass find
+ * records deleted in Zoho. `facts` keeps what a deleted run needs to be judged (its original,
+ * role, size and paper).
+ */
+export const zohoCatalogueSyncRecord = pgTable(
+  "zoho_catalogue_sync_record",
+  {
+    mode: text("mode").$type<ZohoCatalogueSyncMode>().notNull(),
+    module: text("module").$type<ZohoCatalogueModule>().notNull(),
+    zohoRecordId: text("zoho_record_id").notNull(),
+    assessedModifiedAt: timestamp("assessed_modified_at", { mode: "date", withTimezone: true }),
+    lastSeenAt: timestamp("last_seen_at", { mode: "date", withTimezone: true }).notNull(),
+    goneAt: timestamp("gone_at", { mode: "date", withTimezone: true }),
+    facts: jsonb("facts").$type<Record<string, unknown>>().notNull().default({}),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.mode, table.module, table.zohoRecordId] }),
+    index("zoho_catalogue_sync_record_seen_idx").on(table.mode, table.module, table.lastSeenAt),
   ],
 );

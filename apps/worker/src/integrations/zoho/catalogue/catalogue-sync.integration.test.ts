@@ -182,6 +182,9 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await owner.query("delete from zoho_catalogue_sync_outcome where zoho_record_id = any($1)", [
         Object.values(ids),
       ]);
+      await owner.query("delete from zoho_catalogue_sync_record where zoho_record_id = any($1)", [
+        Object.values(ids),
+      ]);
       await owner.end();
     });
 
@@ -312,6 +315,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         registry: createDrizzleDerivedCodeRegistryReader(db),
         report: store,
         watermark: store,
+        ledger: store,
         creditsRemaining: () => 40_000,
         creditFloor: creditFloorOf(50_000, 20),
         log: { info: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -389,16 +393,31 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(await snapshot()).toBe(before);
     });
 
-    it("cannot delete the report as worker_app", async () => {
+    it("as worker_app, deletes only results and passes past retention, never watermarks or the ledger", async () => {
       if (!workerUrl) throw new Error("DATABASE_URL_WORKER is required");
       const worker = new pg.Client({ connectionString: workerUrl });
       await worker.connect();
       try {
-        const result = await worker.query<{ del: boolean; ins: boolean }>(
-          `select has_table_privilege(current_user, 'public.zoho_catalogue_sync_outcome', 'DELETE') as del,
-                has_table_privilege(current_user, 'public.zoho_catalogue_sync_outcome', 'INSERT') as ins`,
+        const result = await worker.query<{ table: string; del: boolean; ins: boolean }>(
+          `select t as table,
+                  has_table_privilege(current_user, 'public.' || t, 'DELETE') as del,
+                  has_table_privilege(current_user, 'public.' || t, 'INSERT') as ins
+             from unnest($1::text[]) as t order by t`,
+          [
+            [
+              "zoho_catalogue_sync_outcome",
+              "zoho_catalogue_sync_record",
+              "zoho_catalogue_sync_run",
+              "zoho_catalogue_sync_state",
+            ],
+          ],
         );
-        expect(result.rows[0]).toEqual({ del: false, ins: true });
+        expect(result.rows).toEqual([
+          { table: "zoho_catalogue_sync_outcome", del: true, ins: true },
+          { table: "zoho_catalogue_sync_record", del: false, ins: true },
+          { table: "zoho_catalogue_sync_run", del: true, ins: true },
+          { table: "zoho_catalogue_sync_state", del: false, ins: true },
+        ]);
       } finally {
         await worker.end();
       }

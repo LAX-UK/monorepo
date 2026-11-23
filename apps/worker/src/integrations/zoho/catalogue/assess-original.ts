@@ -5,6 +5,7 @@ import {
   type ProductRecord,
   StockCodeError,
   type StockCodeSeries,
+  laxSyncIssue,
   nextStockCode,
   productHolds,
 } from "@auction/artwork-register-contracts";
@@ -128,7 +129,7 @@ export function assessOriginal(
         code: ctx.existing?.stockCode ?? product.stockCode,
         holds: holds.map((h) => ({ ...h })),
       },
-      { ...detail, laxSyncIssue: holds.map((h) => h.message).join("\n") },
+      { ...detail, laxSyncIssue: laxSyncIssue(holds) },
     );
   }
 
@@ -137,14 +138,18 @@ export function assessOriginal(
       existing: ctx.existing,
       holderOfStockCode: ctx.holderOfStockCode,
     });
-    const kind =
-      decision.outcome === "conflict"
-        ? "update"
-        : decision.outcome === "create"
-          ? "unchanged"
-          : decision.outcome;
     if (Object.keys(decision.changes).length > 0) detail.changes = decision.changes;
-    if (decision.conflicts.length > 0) detail.conflicts = decision.conflicts;
+    if (decision.outcome === "conflict") {
+      // A LAX-owned (identity) field that differs in Zoho is never applied (design 3.1, "Keep
+      // LAX's"). `productHolds` holds a changed stock code above; this keeps any other one held too.
+      detail.conflicts = decision.conflicts;
+      return outcome(
+        product,
+        { outcome: "hold", reason: "identity_code_conflict", code: ctx.existing.stockCode },
+        detail,
+      );
+    }
+    const kind = decision.outcome === "create" ? "unchanged" : decision.outcome;
     return outcome(
       product,
       { outcome: kind, reason: decision.reason, code: ctx.existing.stockCode },

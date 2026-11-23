@@ -8,10 +8,12 @@ import {
   SHOP_ARTWORK_REGISTER_READ_TABLES,
   WORKER_DENY_TABLES,
   WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS,
+  WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_TABLES,
 } from "./migrate-roles.js";
 import {
   zohoCatalogueSyncOutcome,
+  zohoCatalogueSyncRecord,
   zohoCatalogueSyncRun,
   zohoCatalogueSyncState,
 } from "./schema/zoho-catalogue-sync.js";
@@ -28,6 +30,7 @@ const TABLES = [
   "zoho_catalogue_sync_state",
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
+  "zoho_catalogue_sync_record",
 ];
 
 describe("migration 0411 Zoho catalogue sync", () => {
@@ -39,14 +42,19 @@ describe("migration 0411 Zoho catalogue sync", () => {
     expect(journal.entries[index]?.when).toBeGreaterThan(journal.entries[index - 1]?.when ?? 0);
   });
 
-  it("only adds three tables that start empty", () => {
+  it("only adds four tables that start empty", () => {
     for (const table of TABLES)
       expect(migration).toContain(`CREATE TABLE IF NOT EXISTS "${table}"`);
     expect(migration).not.toMatch(/\bINSERT\b|\bDROP\b|\bALTER TABLE\b|\bUPDATE\b|\bDELETE\b/);
   });
 
   it("creates every column the schema declares", () => {
-    for (const table of [zohoCatalogueSyncState, zohoCatalogueSyncOutcome, zohoCatalogueSyncRun]) {
+    for (const table of [
+      zohoCatalogueSyncState,
+      zohoCatalogueSyncOutcome,
+      zohoCatalogueSyncRun,
+      zohoCatalogueSyncRecord,
+    ]) {
       for (const column of Object.values(getTableColumns(table))) {
         expect(migration).toContain(`"${column.name}"`);
       }
@@ -72,6 +80,14 @@ describe("migration 0411 Zoho catalogue sync", () => {
       expect.arrayContaining(["zoho_catalogue_sync_outcome", "zoho_catalogue_sync_run"]),
     );
     expect([...SHOP_ARTWORK_REGISTER_READ_TABLES]).not.toContain("zoho_catalogue_sync_state");
+    expect([...SHOP_ARTWORK_REGISTER_READ_TABLES]).not.toContain("zoho_catalogue_sync_record");
+  });
+
+  it("lets the worker purge only results and passes past retention, never watermarks or the ledger", () => {
+    expect([...WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES].sort()).toEqual([
+      "zoho_catalogue_sync_outcome",
+      "zoho_catalogue_sync_run",
+    ]);
   });
 
   it("reads a print listing's price and floor by column only, never a whole Shop table", () => {
@@ -93,9 +109,10 @@ describe("migration 0411 Zoho catalogue sync", () => {
 
   it("is undone by dropping only its tables and its migration-history row", () => {
     for (const table of TABLES) expect(rollback).toContain(`DROP TABLE IF EXISTS "${table}"`);
-    expect(rollback.match(/DROP TABLE/g)).toHaveLength(3);
+    expect(rollback.match(/DROP TABLE/g)).toHaveLength(4);
+    const when = journal.entries.find((e) => e.tag === TAG)?.when;
     expect(rollback).toContain(
-      "DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813665600000;",
+      `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${when};`,
     );
     expect(rollback).toMatch(/^BEGIN;/m);
     expect(rollback).toMatch(/COMMIT;/);

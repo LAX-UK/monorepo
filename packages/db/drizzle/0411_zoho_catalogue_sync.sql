@@ -9,6 +9,12 @@
 --   zoho_catalogue_sync_run      one row per incremental or nightly pass: how it ended (finished,
 --                                stopped at the credit floor, a Zoho scope missing, failed) and
 --                                how much it read. LAX Admin's Last check reads it.
+--   zoho_catalogue_sync_record   one row per Zoho record the sync has read: the newest Modified_Time
+--                                already assessed (a pass or notice that reads the same version
+--                                again skips it), when a pass last saw it, and when a nightly pass
+--                                found it deleted in Zoho. Bounded by the number of Zoho records.
+-- The worker purges outcomes and passes after their retention (zoho.md); its grant to remove rows
+-- covers those two tables only.
 -- Additive: the running release does not read these tables.
 SET LOCAL lock_timeout = '30s';
 --> statement-breakpoint
@@ -76,3 +82,24 @@ CREATE TABLE IF NOT EXISTS "zoho_catalogue_sync_run" (
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "zoho_catalogue_sync_run_kind_started_idx"
   ON "zoho_catalogue_sync_run" ("kind", "started_at" DESC);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "zoho_catalogue_sync_record" (
+  "mode" text NOT NULL,
+  "module" text NOT NULL,
+  "zoho_record_id" text NOT NULL,
+  "assessed_modified_at" timestamp with time zone,
+  "last_seen_at" timestamp with time zone NOT NULL,
+  "gone_at" timestamp with time zone,
+  "facts" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  CONSTRAINT "zoho_catalogue_sync_record_pk" PRIMARY KEY ("mode", "module", "zoho_record_id"),
+  CONSTRAINT "zoho_catalogue_sync_record_mode_check" CHECK ("mode" IN ('dry_run')),
+  CONSTRAINT "zoho_catalogue_sync_record_module_check" CHECK ("module" IN ('Products', 'Print_Products')),
+  CONSTRAINT "zoho_catalogue_sync_record_facts_object" CHECK (jsonb_typeof("facts") = 'object')
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "zoho_catalogue_sync_record_seen_idx"
+  ON "zoho_catalogue_sync_record" ("mode", "module", "last_seen_at");
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "zoho_catalogue_sync_run_started_idx"
+  ON "zoho_catalogue_sync_run" ("started_at");

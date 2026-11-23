@@ -42,6 +42,7 @@ import {
   WORKER_ZOHO_BOOKS_INSERT_COLUMNS,
   WORKER_ZOHO_BOOKS_SELECT_COLUMNS,
   WORKER_ZOHO_BOOKS_UPDATE_COLUMNS,
+  WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_TABLES,
 } from "./migrate-roles.js";
 import {
@@ -197,14 +198,20 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
-  it("keeps the Zoho catalogue sync's watermarks, results and passes, and never deletes them", async () => {
+  it("keeps the Zoho catalogue sync's tables, and deletes only results and passes past retention", async () => {
     await withWorkerClient(async (client) => {
+      const purged: readonly string[] = WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES;
       const rows = await readTablePrivileges(
         client,
         [...WORKER_ZOHO_CATALOGUE_SYNC_TABLES],
         ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
       );
-      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+      expectTablePrivileges(
+        rows,
+        (row) =>
+          ["SELECT", "INSERT", "UPDATE"].includes(row.privilege) ||
+          (row.privilege === "DELETE" && purged.includes(row.table_name)),
+      );
     });
   });
 
