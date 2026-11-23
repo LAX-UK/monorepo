@@ -24,7 +24,8 @@ export function stockCodeQrContent(stockCode: string): string | null {
 /**
  * The QR content for one edition: `<SKU> | ED ##/TOTAL`, for example
  * `LAX-PRT-MP-GAC-26-0037-A3-COT-FRB-ART | ED 07/25`. Null when the SKU is not a print SKU or the
- * number does not fit the run.
+ * number does not fit the run. Runs over 99 use `formatEditionIdentifier`'s assumed default
+ * pending owner answer (design 9.10).
  */
 export function editionQrContent(
   sku: string,

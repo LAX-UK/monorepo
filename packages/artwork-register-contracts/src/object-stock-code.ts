@@ -3,7 +3,8 @@ import { STOCK_CODE_MAX_NUMBER, StockCodeError } from "./stock-code.js";
 
 /**
  * The Bid item stock code: `LAX-OBJ-{CAT}-{MAKER}-{YY}-{NNNN}`, for example
- * `LAX-OBJ-WAT-GEN-26-0001` (owner-approved convention for watches, jewellery and objects).
+ * `LAX-OBJ-WAT-GEN-26-0001`, for watches, jewellery and objects. A new convention, approved
+ * 2026-11-23 (design 10.3 / 9.6).
  *
  * - `OBJ` takes the place of `ORI` / `PRT`. `CAT` (`WAT`, `JWL`, `OBJ`) takes the artist slot;
  *   `MAKER` takes the collection slot: a code from the LAX maker registry, or `GEN` when the item

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { FIELD_OWNERS } from "./field-ownership.js";
+import { ITEM_TYPES } from "./item-type.js";
 import {
-  FIELD_OWNERS,
   LAX_RECORD_FIELDS,
   ZOHO_CATALOGUE_MODULES,
   ZOHO_FIELD_OWNERSHIP,
@@ -9,12 +10,12 @@ import {
   isFromZoho,
   newZohoFields,
   printProductsFieldOwner,
+  unconfirmedZohoApiNames,
   zohoFieldOwner,
   zohoFieldRule,
   zohoFieldsFor,
   zohoFieldsOwnedBy,
-} from "./field-ownership.js";
-import { ITEM_TYPES } from "./item-type.js";
+} from "./zoho-field-ownership.js";
 
 /*
  * Each table below is one table of section 1 of the catalogue-master design, row by row:
@@ -348,6 +349,30 @@ describe("rule 1: one owner per field; Status is the one guarded field", () => {
       "Print_Products",
       "Edition_Ledgers",
       "Print_SKUs",
+      "Artists",
     ]);
+  });
+});
+
+describe("10.2 Artists: the artist code is LAX's", () => {
+  it("Artist_Code1 is written by LAX and Artist_Code2 is retired, so neither has a Zoho writer", () => {
+    expect(zohoFieldsFor("Artists")).toEqual(["Artist_Code1", "Artist_Code2"]);
+    expect(zohoFieldOwner("Artists", "Artist_Code1")).toBe("lax");
+    expect(zohoFieldRule("Artists", "Artist_Code1")?.retired).toBeUndefined();
+    expect(zohoFieldRule("Artists", "Artist_Code2")).toEqual(
+      expect.objectContaining({ owner: "lax", retired: true }),
+    );
+    expect(zohoFieldsOwnedBy("zoho", "Artists")).toEqual([]);
+    expect(newZohoFields("Artists")).toEqual([]);
+  });
+});
+
+describe("API names the design leaves to confirm", () => {
+  it("flags Record_Image, Proposed_Consignor and the Print_Products Name, and nothing else", () => {
+    expect(unconfirmedZohoApiNames("Products")).toEqual(["Record_Image", "Proposed_Consignor"]);
+    expect(unconfirmedZohoApiNames("Print_Products")).toEqual(["Name"]);
+    for (const module of ["Edition_Ledgers", "Print_SKUs", "Artists"] as const) {
+      expect(unconfirmedZohoApiNames(module)).toEqual([]);
+    }
   });
 });

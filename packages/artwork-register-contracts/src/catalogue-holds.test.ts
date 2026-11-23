@@ -254,6 +254,11 @@ describe("printRunHolds: locks", () => {
     expect(reasons(holds)).toContain(`${field}:run_link_locked`);
   });
 
+  it("gives one hold, not two, when the original link is blanked on a run in LAX", () => {
+    const holds = printRunHolds(numberedRun({ linkedOriginalArtwork: null }), runState());
+    expect(reasons(holds)).toEqual(["Linked_Original_Artwork:original_link_missing"]);
+  });
+
   it("does not lock the original link, role or main run before the run has a register row", () => {
     const holds = printRunHolds(
       numberedRun({ linkedOriginalArtwork: "orig-2" }),
@@ -319,10 +324,48 @@ describe("printRunHolds: state only LAX can see", () => {
       expect.objectContaining({
         field: "Frames_Offered",
         reason: "frame_in_use",
-        zohoValue: "FRB",
+        zohoValue: "FRB removed",
+        laxValue: "FRB",
         waitsFor,
       }),
     ]);
+  });
+
+  it("names what still uses a removed frame", () => {
+    const [basket] = printRunHolds(
+      numberedRun({ framesOffered: ["UNF"] }),
+      runState({ framesInUse: [{ frame: "FRB", by: "open_basket" }] }),
+    );
+    expect(basket?.message).toBe(
+      "Frame FRB was removed but is still used by an open basket. LAX keeps offering it for those only. Clears by itself when it is no longer in use.",
+    );
+    const [edition] = printRunHolds(
+      numberedRun({ framesOffered: ["UNF"] }),
+      runState({
+        framesInUse: [
+          { frame: "FRB", by: "open_basket" },
+          { frame: "FRB", by: "authorised_edition" },
+        ],
+      }),
+    );
+    expect(edition?.message).toContain(
+      "still used by an unsold edition authorised with it and an open basket.",
+    );
+    expect(edition?.message).toContain("Add FRB back to Frames_Offered.");
+  });
+
+  it("keeps one hold per removed frame", () => {
+    const holds = printRunHolds(
+      numberedRun({ framesOffered: ["UNF"] }),
+      runState({
+        applied: { ...APPLIED, framesOffered: ["UNF", "FRB", "FRW"] },
+        framesInUse: [
+          { frame: "FRB", by: "reservation" },
+          { frame: "FRW", by: "reservation" },
+        ],
+      }),
+    );
+    expect(holds.map((h) => h.zohoValue)).toEqual(["FRB removed", "FRW removed"]);
   });
 
   it("waits for the longest-lasting use when several use the removed frame", () => {
@@ -363,6 +406,14 @@ describe("printRunHolds: state only LAX can see", () => {
       runState({ applied: null, runRef: null, siblingRuns: siblings }),
     );
     expect(reasons(missing)).toEqual(["Main_Print_Run:companion_main_run_missing"]);
+    const blanked = printRunHolds(
+      numberedRun({ runRole: "Companion", mainPrintRun: null }),
+      runState({
+        applied: { ...APPLIED, runRole: "companion", mainPrintRun: "run-main" },
+        siblingRuns: siblings,
+      }),
+    );
+    expect(reasons(blanked)).toEqual(["Main_Print_Run:companion_main_run_missing"]);
     const wrong = printRunHolds(
       numberedRun({ runRole: "Companion", mainPrintRun: "run-elsewhere" }),
       runState({ applied: null, runRef: null, siblingRuns: siblings }),
@@ -501,13 +552,93 @@ describe("productHolds: originals", () => {
   it("holds a Collection_Code that is not in the registry for the artist", () => {
     const holds = productHolds(product({ collectionCode: "ZZZ" }), productState({ applied: null }));
     expect(reasons(holds)).toEqual(["Collection_Code:unknown_code"]);
+    expect(holds[0]?.message).toContain("not in the LAX collection registry for this artist");
+  });
+
+  it("says the artist is missing, or has no registry code, instead of blaming the collection", () => {
+    const noArtist = productHolds(
+      product({ artistZohoId: null }),
+      productState({ applied: null, artistCode: null }),
+    );
+    expect(reasons(noArtist)).toEqual(["Collection_Code:unknown_code"]);
+    expect(noArtist[0]?.message).toContain("the original has no Artist. Choose the artist first.");
+    const noCode = productHolds(product(), productState({ applied: null, artistCode: null }));
+    expect(noCode[0]?.message).toContain("the artist has no code in the LAX artist registry yet");
+  });
+
+  it("trims Collection_Code before comparing it", () => {
+    expect(
+      productHolds(product({ collectionCode: " GAC " }), productState({ applied: null })),
+    ).toEqual([]);
+    expect(productHolds(product({ collectionCode: "GAC " }), productState())).toEqual([]);
   });
 
   it("holds a new Product with no collection to issue a code under", () => {
     const holds = productHolds(product({ collectionCode: null }), productState({ applied: null }));
     expect(reasons(holds)).toEqual(["Collection_Code:collection_code_missing"]);
+    expect(
+      reasons(productHolds(product({ collectionCode: "  " }), productState({ applied: null }))),
+    ).toEqual(["Collection_Code:collection_code_missing"]);
   });
 
+  it("does not ask for a collection before the switch, when LAX does not issue codes", () => {
+    expect(
+      productHolds(
+        product({ collectionCode: null }),
+        productState({ applied: null, laxIssuesStockCodes: false }),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("productHolds: Collection_Code on an original whose code is already issued", () => {
+  const LEGACY = "LAX-ORI-MP-GAC-24-0001";
+  /** A legacy original: its code was typed in Zoho before Collection_Code existed. */
+  const legacyState = (collectionCode: string | null) =>
+    productState({
+      applied: { itemType: "artwork", artistZohoId: "artist-1", collectionCode, stockCode: LEGACY },
+    });
+  const legacy = (collectionCode: string | null) =>
+    product({ collectionCode, referenceStockCode: LEGACY });
+
+  it.each([null, "GAC"])(
+    "treats a blank Collection_Code as not yet filled, never a hold (LAX copied %s)",
+    (applied) => {
+      expect(productHolds(legacy(null), legacyState(applied))).toEqual([]);
+      expect(productHolds(legacy(""), legacyState(applied))).toEqual([]);
+    },
+  );
+
+  it.each([null, "GAC"])(
+    "accepts the backfill to the code's own collection segment (LAX copied %s)",
+    (applied) => {
+      expect(productHolds(legacy("GAC"), legacyState(applied))).toEqual([]);
+    },
+  );
+
+  it("compares with the stock code's segment, not with the value LAX copied", () => {
+    // LAX copied a stale value: the issued code still says GAC, so GAC is right and SEA is not.
+    expect(productHolds(legacy("GAC"), legacyState("SEA"))).toEqual([]);
+    const holds = productHolds(legacy("SEA"), legacyState("SEA"));
+    expect(holds).toEqual([
+      expect.objectContaining({
+        field: "Collection_Code",
+        reason: "stock_code_part_locked",
+        zohoValue: "SEA",
+        laxValue: "GAC",
+        message: `Collection_Code SEA does not match the collection GAC in stock code ${LEGACY}, which cannot change. LAX keeps GAC. Change Collection_Code to GAC.`,
+      }),
+    ]);
+  });
+
+  it("holds a value that differs from the segment, even one in the registry", () => {
+    expect(reasons(productHolds(legacy("ZZZ"), legacyState(null)))).toEqual([
+      "Collection_Code:stock_code_part_locked",
+    ]);
+  });
+});
+
+describe("productHolds: other originals rules", () => {
   it("holds a stock code typed on a new Product once LAX issues codes", () => {
     const holds = productHolds(
       product({ referenceStockCode: "LAX-ORI-MP-GAC-26-0040" }),
@@ -591,9 +722,14 @@ describe("productHolds: Bid items", () => {
   });
 
   it("holds a blank restricted material and an unknown one", () => {
-    expect(reasons(productHolds(watch({ restrictedMaterial: null }), watchState()))).toEqual([
+    const blankHolds = productHolds(watch({ restrictedMaterial: null }), watchState());
+    expect(reasons(blankHolds)).toEqual(["Restricted_Material:restricted_material"]);
+    expect(blankHolds[0]?.message).toBe(
+      "Restricted_Material is blank. Choose a Restricted_Material value (None if none).",
+    );
+    expect(reasons(productHolds(watch({ restrictedMaterial: "Ivory" }), watchState()))[0]).toBe(
       "Restricted_Material:restricted_material",
-    ]);
+    );
     expect(reasons(productHolds(watch({ restrictedMaterial: "Coral" }), watchState()))).toEqual([
       "Restricted_Material:unknown_code",
     ]);
@@ -603,6 +739,12 @@ describe("productHolds: Bid items", () => {
     expect(reasons(productHolds(watch({ makerCode: "ZZZ" }), watchState()))).toEqual([
       "Maker_Code:unknown_code",
     ]);
+  });
+
+  it("trims Maker_Code and Restricted_Material before comparing them", () => {
+    expect(
+      productHolds(watch({ makerCode: "ACME ", restrictedMaterial: " None" }), watchState()),
+    ).toEqual([]);
   });
 
   it("does not hold a consignor: LAX owns it", () => {

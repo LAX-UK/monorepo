@@ -1,4 +1,4 @@
-import { LAX_RECORD_FIELDS, type LaxCatalogueRecord, isFromZoho } from "./field-ownership.js";
+import { LAX_RECORD_FIELDS, type LaxCatalogueRecord, isFromZoho } from "./zoho-field-ownership.js";
 
 /**
  * The refusal an admin API gives when asked to change a field LAX copies from Zoho on a

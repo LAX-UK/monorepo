@@ -76,7 +76,7 @@ not name the field, the name is marked *(confirm)* and must be checked in the or
 | `Year` | Z | `year` | |
 | `Unit_Price` | Z | `zoho_price` | Reference price shown beside LAX's offer price; never copied into an offer. |
 | Record image and attachments | Z | `image_refs`, `image_sources` | Existing image sync. |
-| `Collection_Code` | Z (values from the LAX registry) | collection part of the stock code | **NEW** picklist; values are the LAX collection registry's codes (10.2), so an unknown value cannot be entered. Read when LAX issues the stock code. Fixed once the code is issued: the same validation rule as `Artist` refuses a change when `Reference_Stock_Code` is not blank, and a change that still arrives is a hold. |
+| `Collection_Code` | Z (values from the LAX registry) | collection part of the stock code | **NEW** picklist; values are the LAX collection registry's codes (10.2), so an unknown value cannot be entered. Read when LAX issues the stock code. Fixed once the code is issued: it must equal the collection segment of the issued code (`LAX-ORI-MP-GAC-24-0001` → `GAC`). The field is new, so it is blank on every existing original: blank there means not filled in yet (never a hold), and the backfill from blank to the segment is allowed. A validation rule refuses any other value when `Reference_Stock_Code` is not blank, and one that still arrives is a hold. |
 | `Reference_Stock_Code` | L | `stock_code` | LAX issues `LAX-ORI-<ART>-<COL>-<YY>-<####>` when Zoho's is blank (owners' rule 3); staff leave it blank and Zoho shows it locked. A code typed in Zoho before the switch is read as legacy; a typed code on a new Product after it is a hold. A Zoho edit is the existing stock-code conflict. If the write-back fails, the register row already exists (unique `zoho_product_id`, `packages/db/src/schema/artwork-register.ts:69`): the next pass sees the row, retries the write-back and never reads the blank Zoho code as a new intake. Until the code is in Zoho, `LAX_Sync_State` reads `Waiting for LAX`, so staff printing a frame-back label know to wait. |
 | `Status` | **G** | `catalogue_status`, `catalogue_status_written` | Existing compare-and-set and "Zoho Status" conflict. Staff set `Sold` for a gallery sale of an original. |
 | `LAX_Listing`, `LAX_Listing_Detail`, `LAX_Listing_Link`, `LAX_Listing_Updated` | L | computed from register, lots, lax.art | Existing. |
@@ -103,7 +103,7 @@ and images are reused unchanged. Per-category fields are in section 5.
 | `Restricted_Material` | Z | blocks offering | **NEW** picklist: `None`, `Ivory`, `Tortoiseshell`, `Other CITES`, `Unknown`. Anything but `None` blocks "Offer at auction" until an Administrator clears it in LAX (question 9.7; the decision is LAX's, the fact is Zoho's). A clearance records the value it cleared; if Zoho later changes the value, the clearance lapses and the item is held again. |
 | `LAX_Consignor` | L | the consignor on the LAX consignor agreement | **NEW** read-only text: the client's name and LAX client reference. LAX owns the consignor because it holds the agreement ("Each original in the register names its consignor … changed only with a reason", `packages/artwork-register-contracts/src/consignor-agreement.ts:8-9`); the terms (lowest price, commission) stay there too. Written when the agreement is attached and on every change. |
 | `Proposed_Consignor` | Z | read only as a suggestion | **NEW** optional lookup to `Contacts` *(confirm name)*. Lets intake staff note who brought the item before the agreement exists. It is only a proposal: LAX shows it when staff attach the agreement and the person attaching confirms or replaces it. LAX never writes it; once `LAX_Consignor` is filled a layout rule hides it and LAX ignores it. A mismatch is not a hold. |
-| `Reference_Stock_Code` | L | `stock_code` | Issued by LAX as `LAX-OBJ-{CAT}-{MAKER}-{YY}-{NNNN}`, e.g. `LAX-OBJ-WAT-GEN-26-0001` (`CAT` = `WAT`, `JWL`, `OBJ`). Fits the existing `STOCK_CODE_PATTERN` shape with a new `OBJ` kind segment. **A new convention for owner approval** (10.3). |
+| `Reference_Stock_Code` | L | `stock_code` | Issued by LAX as `LAX-OBJ-{CAT}-{MAKER}-{YY}-{NNNN}`, e.g. `LAX-OBJ-WAT-GEN-26-0001` (`CAT` = `WAT`, `JWL`, `OBJ`). Fits the existing `STOCK_CODE_PATTERN` shape with a new `OBJ` kind segment. **A new convention, approved by the owner on 2026-11-23** (10.3). |
 | `Status` | **G** | as originals | Same compare-and-set. |
 | `LAX_Listing*`, `LAX_Location`, `LAX_Sync_Issue` | L | as originals | `LAX_Listing` places for objects: Not offered, Draft lot in LAX Bid, In a LAX Bid sale, In a private sale, Sold in LAX Bid, Sold privately, Sold in the gallery, Withdrawn. |
 | `LAX_Estimate` | L | the open lot's estimate | **NEW** text (255), e.g. "£2,000–3,000 (sale 14 Dec)". Read-only visibility for Zoho users; empty when not in a sale. |
@@ -470,7 +470,8 @@ Checked at entry in Zoho (validation rules, section 6), and again by LAX as a ho
 - `Edition_Type` changed once `LAX_First_Sale` is filled.
 - `Linked_Original_Artwork`, `Run_Role` or `Main_Print_Run` changed once the run has a register row.
 - `Base_Price` below `LAX_Price_Floor`.
-- `Artist` or `Collection_Code` changed on a Product once `Reference_Stock_Code` is filled.
+- `Artist` changed on a Product once `Reference_Stock_Code` is filled, or `Collection_Code` set to a
+  value other than the collection segment of that code (blank, or the segment itself, is not held).
 - A typed `Reference_Stock_Code` on a new Product after the switch.
 
 Checked only by LAX (Zoho cannot see the state), as a hold:
@@ -824,8 +825,9 @@ PR 3.
       `Linked_Original_Artwork` required.
 - [ ] `Products`: `Maker` required when `Item_Type` is not `Artwork`; `Reference_Stock_Code` blank on
       create (after the switch).
-- [ ] `Products` (function-based): `Artist` and `Collection_Code` may not change when
-      `Reference_Stock_Code` is filled.
+- [ ] `Products` (function-based): `Artist` may not change when `Reference_Stock_Code` is filled;
+      `Collection_Code` may then only be blank or the code's collection segment (so the backfill of
+      existing originals from blank to the segment is allowed).
 
 **Automation and access**
 
@@ -922,7 +924,7 @@ names, `STO` storage instructions, `PRN` printing jobs) have their own design no
 
 | # | Scope | Acceptance |
 | --- | --- | --- |
-| 1 | **Contracts.** Ownership table per module and item type in `field-ownership.ts`; every hold rule of 3.1 (including no raise of a numbered size after the first sale) with a list of reasons per record and `waits_for`; SKU-in-offer check; run role and `LAX_Run_Ref` derivation; `item_type` and `OBJ` stock-code kind (after owner approval, 10.3); `managed_in_zoho` error code. **Conventions (10.4):** artist, collection and maker registry types and rules (unique, never renamed or reused); `Collection_Code` hold; numbered plan fields and open ratio fields as separate types (rule 6); QR content builders (stock number only; `<SKU> \| ED ##/TOTAL`), never a URL; `formatEditionLabel` above 99 per the owners' answer. No wiring. | Pure tests cover every row of section 1, every hold in 3.1 and rules 1 to 6 of section 10; existing tests unchanged. The open-edition apportionment is not reimplemented: it comes from the collector-share PR (specified in 1.3) and is reused as is. |
+| 1 | **Contracts.** Ownership table per module and item type in `field-ownership.ts`; every hold rule of 3.1 (including no raise of a numbered size after the first sale) with a list of reasons per record and `waits_for`; SKU-in-offer check; run role and `LAX_Run_Ref` derivation; `item_type` and `OBJ` stock-code kind (approved 2026-11-23, 10.3); `managed_in_zoho` error code. **Conventions (10.4):** artist, collection and maker registry types and rules (unique, never renamed or reused); `Collection_Code` hold; numbered plan fields and open ratio fields as separate types (rule 6); QR content builders (stock number only; `<SKU> \| ED ##/TOTAL`), never a URL; `formatEditionLabel` above 99 per the owners' answer. No wiring. | Pure tests cover every row of section 1, every hold in 3.1 and rules 1 to 6 of section 10; existing tests unchanged. The open-edition apportionment is not reimplemented: it comes from the collector-share PR (specified in 1.3) and is reused as is. |
 | 2 | **Inbound print sync, dry run.** `Print_Products` reader (COQL), webhook route (own secret, rate limit, future `modifiedTime` refused, `modifiedTime` required; the artworks route gets the same), 15-minute incremental check and nightly pass, credit floor, outcome table, Last check view; `ZOHO_PRINT_CATALOGUE_MODE` (`off` / `dry_run` / `live`) and `ZOHO_PRINT_CATALOGUE_ALLOWLIST`, live path not reachable yet. **Conventions:** originals' intake reads `Collection_Code` and, in dry run, reports "would issue" for a blank `Reference_Stock_Code` instead of `missing_stock_code`, and a hold for a typed code on a new Product. Prerequisite: scope-health check confirms `Print_Products` scopes; sandbox confirms what function-based validation can do. | Sandbox dry run reports create, update, hold and skip outcomes for seeded main and companion runs and the stock codes LAX would issue; writes nothing. |
 | 3 | **Migration script, flip and revert.** `zoho:catalogue-master-migrate` (dry run, apply, open conversion); `zoho:catalogue-master-revert`; live inbound print sync (register row, Edition_Ledgers creation for main and companion runs, Shop listing fields: numbered plan or open ratio, one size, one paper, frames, price, `Print_Group_ID`, `LAX_Run_Ref`, `LAX_*` limit fields, `LAX_Sync_State` and `LAX_Sync_Issue` write-back); hold store with LAX-side re-check hook (3.3); group trigger to `dry_run` shadow, then removed; close superseded deliveries; order mirror checks SKUs against the offer and writes `LAX_First_Sale`, `LAX_Allocated_*`, `LAX_Highest_Number_Allocated`, `Held_For_Collector`; existing open runs converted (4.2). **Conventions:** LAX issues the original's stock code live (`issue()` gets its first production caller), writes it back locked and retries a failed write-back; "Accept Zoho's" limited to legacy codes; registry backfill from codes already issued, with non-conforming ones reported. | Sandbox: freeze (group mirror to `dry_run`), final dry run, apply, verify (`matched` only), canary on an allow-list (off-list edits wait, nothing overwritten), live for all, revert and the step 5–9 re-mirror; whether validation rules fire on API writes recorded; apply and revert idempotent; a full live pass changes nothing; a hold clears from a LAX-side change; mirror badge reads correctly. |
 | 4 | **Staff UX.** `SourcedField` "From Zoho" and "Open in Zoho" (with loading, empty and error states) on the LAX Shop prints listing (including the run form's collector / artist / LAX split, until now edited in Shop Admin; the apportionment is untouched), From Zoho record and Bid lot detail; the five "Edit in Zoho" buttons renamed and the pair recorded in `staff-design-standard.md`; `HoldCard` in `packages/staff-ui`, and `ConflictCard` and `CatalogueChanges` moved into the kit; API refusals; queue items; **gallery print sale** in the existing "Record a sale made outside the shop" dialog (new `gallery` value of `shop_sales_channel`, payment method and terminal reference, optional client, invoice and VAT as online, sales-list filter for reconciliation). **Conventions:** artist, collection and maker registry screens (Administrator adds; no rename); staff labels show `ED ##/TOTAL`; printable QR labels for stock codes (frame back, inventory tag, storage docs) and for editions (packing checklist), stock number or SKU and edition only. | Playwright: fields read-only (the split too, with "Held for the collector" and "Transferred to the collector" shown on open-run prints), button opens the record and its three states, `HoldCard` with several reasons and no accept button; gallery sale allocates a number, emits `shop.order.paid` and mirrors to Zoho in the sandbox, with and without a client; light, dark, 375 px. |
@@ -949,9 +951,9 @@ Docs (`docs/integrations/zoho.md`) are updated in the PR that changes each behav
 5. **Do edition facts (signature, certificate, numbering) move to Zoho?** *Recommended: not in v1.*
    They carry a named confirmation and the certificate authority record in LAX; Zoho gets a read-only
    summary if wanted.
-6. **Stock code for Bid items.** *Recommended:* `LAX-OBJ-{WAT|JWL|OBJ}-{Maker_Code or GEN}-{YY}-{NNNN}`.
-   A **new convention** in the family of the owners' locked rules (10.3); needs owner approval before
-   PR 5 issues any.
+6. **Stock code for Bid items.** **Closed: approved by the owner on 2026-11-23**, as recommended:
+   `LAX-OBJ-{WAT|JWL|OBJ}-{Maker_Code or GEN}-{YY}-{NNNN}`. A **new convention** in the family of the
+   owners' locked rules (10.3); PR 5 may issue it.
 7. **Who may clear a `Restricted_Material` hold?** *Recommended:* Administrator only, with a reason
    and a recent sign-in, as the existing gallery-sale reopen. The clearance is tied to the value it
    cleared.
@@ -1054,10 +1056,10 @@ that need an owner decision are in section 9.
   fulfilment** (the packing check, where a swap can still change it); the `ED ##/TOTAL` identifier and
   its QR are produced at that point. Open question 9.9.
 
-### 10.3 Proposed Bid item code (new convention, needs owner approval)
+### 10.3 Bid item code (new convention, approved by the owner on 2026-11-23)
 
 The locked conventions cover originals and prints only. For Bid items (watches, jewellery, objects)
-this design proposes, in the same family:
+this design adds, in the same family:
 
 `LAX-OBJ-<CAT>-<MAKER>-<YY>-<####>`, for example `LAX-OBJ-WAT-GEN-26-0001`.
 
@@ -1067,14 +1069,14 @@ this design proposes, in the same family:
 - `YY` is the registration year; `####` runs per category and maker across years, as rule 3.
 - QR content is the stock number only, as rule 3; deal type for a consignment is Auction
   Consignment (rule 7).
-- **This is a new convention, not one of the owners' ten.** It is not built until the owners approve
-  it (open question 9.6).
+- **This is a new convention, not one of the owners' ten.** The owner approved it on 2026-11-23
+  (open question 9.6, closed).
 
 ### 10.4 Where the gaps go
 
 | Gap | PR (section 8) |
 | --- | --- |
-| Artist-code and collection-code registries; `Collection_Code` hold; `OBJ` kind (after approval); numbered plan fields and open ratio fields (rule 6; open-edition collector share, 9.8); `ED` label above 99 decision; QR content builders (`<stock no>`, `<SKU> \| ED ##/TOTAL`) as pure functions | 1 |
+| Artist-code and collection-code registries; `Collection_Code` hold; `OBJ` kind (approved 2026-11-23); numbered plan fields and open ratio fields (rule 6; open-edition collector share, 9.8); `ED` label above 99 decision; QR content builders (`<stock no>`, `<SKU> \| ED ##/TOTAL`) as pure functions | 1 |
 | LAX issues the original's stock code on a blank Zoho code; non-blank new code is a hold; "Accept Zoho's" limited to legacy codes | 2 (dry run) and 3 (live) |
 | Registry screens in LAX Admin; staff labels show `ED ##/TOTAL`; QR labels for stock codes and editions (frame back, inventory tag, packing checklist, storage docs) | 4 |
 | Bid item `LAX-OBJ` codes and maker registry; Auction Consignment deal name | 5 |

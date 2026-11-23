@@ -100,6 +100,9 @@ export function formatEditionLabel(editionNumber: number, runSize: number): stri
  * keeps one width across the run (`ED 007/120`, `ED 120/120`). Null when either is not a whole
  * number from 1, or the number is past the run size.
  *
+ * The form above 99 is an assumed default pending owner answer (design 9.10): the design has no
+ * answer for runs over 99 yet, so nothing may print it on a label or QR until the owners confirm it.
+ *
  * `formatEditionLabel` keeps returning null above 99 until its callers move to this form.
  */
 export function formatEditionIdentifier(editionNumber: number, runSize: number): string | null {

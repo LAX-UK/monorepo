@@ -16,6 +16,7 @@ import {
   isPrintPaperCode,
   isPrintSizeCode,
 } from "./print-sku.js";
+import { parseStockCode } from "./stock-code.js";
 
 /**
  * Holds: a Zoho value LAX cannot apply. LAX keeps its last applied value, records one hold per
@@ -318,9 +319,13 @@ function lockedFieldHolds(record: PrintRunRecord, state: PrintRunLaxState): Cata
     ["Run_Role", runRoleFromZoho(record.runRole) ?? record.runRole, applied.runRole],
     ["Main_Print_Run", record.mainPrintRun, applied.mainPrintRun],
   ];
+  const companion = runRoleFromZoho(record.runRole) === "companion";
   for (const [field, zohoValue, laxValue] of links) {
     if (zohoValue === laxValue) continue;
     if (field === "Run_Role" && runRoleFromZoho(record.runRole) === null) continue; // unknown_code
+    // A blanked link is one hold, not two: original_link_missing / companion_main_run_missing say it.
+    if (field === "Linked_Original_Artwork" && zohoValue === null) continue;
+    if (field === "Main_Print_Run" && zohoValue === null && companion) continue;
     holds.push(
       hold(
         field,
@@ -359,6 +364,11 @@ const FRAME_USE_WAIT: Record<FrameUse["by"], HoldWaitsFor> = {
   reservation: "reservation_done",
   authorised_edition: "zoho_edit",
 };
+const FRAME_USE_WORDS: Record<FrameUse["by"], string> = {
+  authorised_edition: "an unsold edition authorised with it",
+  reservation: "a reservation",
+  open_basket: "an open basket",
+};
 /** When several things use a frame, the hold waits for the one that lasts longest. */
 const FRAME_USE_ORDER: readonly FrameUse["by"][] = [
   "authorised_edition",
@@ -375,6 +385,9 @@ function frameHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueH
       const uses = new Set(state.framesInUse.filter((u) => u.frame === frame).map((u) => u.by));
       const by = FRAME_USE_ORDER.find((use) => uses.has(use));
       if (!by) return [];
+      const usedBy = FRAME_USE_ORDER.filter((use) => uses.has(use))
+        .map((use) => FRAME_USE_WORDS[use])
+        .join(" and ");
       const clears =
         by === "authorised_edition"
           ? `Add ${frame} back to Frames_Offered.`
@@ -383,9 +396,9 @@ function frameHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueH
         hold(
           "Frames_Offered",
           "frame_in_use",
+          `${frame} removed`,
           frame,
-          frame,
-          `Frame ${frame} was removed but is still used by an unsold edition or an open basket. LAX keeps offering it for those only. ${clears}`,
+          `Frame ${frame} was removed but is still used by ${usedBy}. LAX keeps offering it for those only. ${clears}`,
           FRAME_USE_WAIT[by],
         ),
       ];
@@ -580,30 +593,49 @@ export type ProductLaxState = {
 };
 
 const blank = (value: string | null): boolean => value === null || value.trim() === "";
+/** A picklist or code value as LAX compares it: trimmed, and null when blank. */
+const trimmed = (value: string | null): string | null =>
+  blank(value) ? null : (value as string).trim();
+
+/** The collection segment of the stock code already issued, or null when none is issued or legible. */
+function issuedCollection(state: ProductLaxState): string | null {
+  const stockCode = state.applied?.stockCode ?? null;
+  return stockCode === null ? null : (parseStockCode(stockCode)?.second ?? null);
+}
 
 function collectionHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
   const holds: CatalogueHold[] = [];
-  const code = record.collectionCode;
+  const code = trimmed(record.collectionCode);
+  const issued = issuedCollection(state);
   const laxValue = state.applied?.collectionCode ?? null;
+  // Once a code is issued, the collection is its segment: the stock-code part lock compares the
+  // value with that segment, so the registry is checked only before a code is issued.
   if (
-    !blank(code) &&
-    (state.artistCode === null ||
-      !isRegisteredCollection(state.registry, state.artistCode, code as string))
+    code !== null &&
+    issued === null &&
+    (state.artistCode === null || !isRegisteredCollection(state.registry, state.artistCode, code))
   ) {
+    const why =
+      state.artistCode !== null
+        ? `Collection_Code ${code} is not in the LAX collection registry for this artist. Choose one from the list.`
+        : blank(record.artistZohoId)
+          ? `Collection_Code ${code} cannot be checked: the original has no Artist. Choose the artist first.`
+          : `Collection_Code ${code} cannot be checked: the artist has no code in the LAX artist registry yet. Ask an Administrator to add it.`;
     holds.push(
       hold(
         "Collection_Code",
         "unknown_code",
         code,
         laxValue,
-        `Collection_Code ${code} is not in the LAX collection registry for this artist. LAX keeps ${show(laxValue)}. Choose one from the list.`,
+        `${why} LAX keeps ${show(laxValue)}.`,
       ),
     );
   }
   const needsIssue =
+    state.laxIssuesStockCodes &&
     (state.applied === null || state.applied.stockCode === null) &&
     blank(record.referenceStockCode);
-  if (needsIssue && blank(code)) {
+  if (needsIssue && code === null) {
     holds.push(
       hold(
         "Collection_Code",
@@ -617,30 +649,48 @@ function collectionHolds(record: ProductRecord, state: ProductLaxState): Catalog
   return holds;
 }
 
+/**
+ * The parts of an issued stock code cannot change. `Artist` is compared with the artist LAX
+ * applied. `Collection_Code` is compared with the collection segment of the code already issued
+ * (`LAX-ORI-MP-GAC-24-0001` → `GAC`), not with a value LAX copied: the field is new, so it is blank
+ * on every original issued before it existed. Blank is "not filled in yet", never a hold; the
+ * segment itself is fine; only a different value is held.
+ */
 function stockCodePartHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
   const applied = state.applied;
   if (!applied || applied.stockCode === null) return [];
-  const parts: readonly [string, string | null, string | null][] = [
-    ["Artist", record.artistZohoId, applied.artistZohoId],
-    ["Collection_Code", record.collectionCode, applied.collectionCode],
-  ];
-  return parts
-    .filter(([, zohoValue, laxValue]) => (zohoValue ?? null) !== (laxValue ?? null))
-    .map(([field, zohoValue, laxValue]) =>
+  const holds: CatalogueHold[] = [];
+  const locked = (field: string, zohoValue: string | null, laxValue: string | null) =>
+    hold(
+      field,
+      "stock_code_part_locked",
+      zohoValue,
+      laxValue,
+      `${field} cannot change once the stock code ${applied.stockCode} is issued. LAX keeps ${show(laxValue)}. Change it back.`,
+    );
+  if ((record.artistZohoId ?? null) !== (applied.artistZohoId ?? null)) {
+    holds.push(locked("Artist", record.artistZohoId, applied.artistZohoId));
+  }
+  const code = trimmed(record.collectionCode);
+  const segment = issuedCollection(state) ?? trimmed(applied.collectionCode);
+  if (code !== null && segment !== null && code !== segment) {
+    holds.push(
       hold(
-        field,
+        "Collection_Code",
         "stock_code_part_locked",
-        zohoValue,
-        laxValue,
-        `${field} cannot change once the stock code ${applied.stockCode} is issued. LAX keeps ${show(laxValue)}. Change it back.`,
+        code,
+        segment,
+        `Collection_Code ${code} does not match the collection ${segment} in stock code ${applied.stockCode}, which cannot change. LAX keeps ${segment}. Change Collection_Code to ${segment}.`,
       ),
     );
+  }
+  return holds;
 }
 
 function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
   const holds: CatalogueHold[] = [];
-  const maker = record.makerCode;
-  if (!blank(maker) && !isRegisteredMaker(state.registry, maker as string)) {
+  const maker = trimmed(record.makerCode);
+  if (maker !== null && !isRegisteredMaker(state.registry, maker)) {
     holds.push(
       hold(
         "Maker_Code",
@@ -651,9 +701,20 @@ function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueH
       ),
     );
   }
-  const material = record.restrictedMaterial;
-  const known = (RESTRICTED_MATERIAL_VALUES as readonly (string | null)[]).includes(material);
-  if (!blank(material) && !known) {
+  const material = trimmed(record.restrictedMaterial);
+  const known =
+    material !== null && (RESTRICTED_MATERIAL_VALUES as readonly string[]).includes(material);
+  if (material === null) {
+    holds.push(
+      hold(
+        "Restricted_Material",
+        "restricted_material",
+        null,
+        state.restrictedMaterialCleared,
+        "Restricted_Material is blank. Choose a Restricted_Material value (None if none).",
+      ),
+    );
+  } else if (!known) {
     holds.push(
       hold(
         "Restricted_Material",
@@ -663,17 +724,14 @@ function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueH
         `Restricted_Material ${material} is not one LAX knows. Choose a value from the list.`,
       ),
     );
-  } else if (
-    material !== "None" &&
-    (blank(material) || state.restrictedMaterialCleared !== material)
-  ) {
+  } else if (material !== "None" && state.restrictedMaterialCleared !== material) {
     holds.push(
       hold(
         "Restricted_Material",
         "restricted_material",
         material,
         state.restrictedMaterialCleared,
-        `Restricted_Material is ${show(material)}. It cannot be offered at auction until an Administrator clears it in LAX.`,
+        `Restricted_Material is ${material}. It cannot be offered at auction until an Administrator clears it in LAX.`,
       ),
     );
   }
