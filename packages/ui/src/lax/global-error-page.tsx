@@ -29,6 +29,13 @@ export type GlobalErrorPageProps = {
   /**
    * Classes for `<html>`, for the app's `next/font` variables (`--font-montserrat` and
    * `--font-outfit`). Without them the page falls back to the brand stacks.
+   *
+   * The classes alone do not load the fonts. Next emits the `@font-face` rules with the CSS of the
+   * module that calls `next/font`, and `global-error.tsx` replaces the root layout, so the root
+   * layout's font module never reaches this page. `app/global-error.tsx` must import the app's font
+   * objects itself (e.g. `import { montserrat, outfit } from "./fonts"`) and pass
+   * `` `${montserrat.variable} ${outfit.variable}` `` here; otherwise the page ships in the fallback
+   * stack.
    */
   htmlClassName?: string;
 };
@@ -56,12 +63,16 @@ function schemeVariables(scheme: Scheme): string {
 }
 
 /**
- * The page's own stylesheet: the colours for the device's light or dark setting, and the hover,
- * pressed and focus states an inline style cannot express. Layout and type are inline.
+ * The page's own stylesheet: the colours for the device's light or dark setting, the actions'
+ * background and edge, and their hover, pressed and focus states. Layout and type are inline.
+ * The actions' background and border stay out of the inline styles: an inline declaration beats
+ * every stylesheet rule, so `:hover` and `:active` could never change them.
  */
 const STYLESHEET = [
   `${ROOT}{color-scheme:light dark;${schemeVariables("light")}}`,
   `@media (prefers-color-scheme:dark){${ROOT}{${schemeVariables("dark")}}}`,
+  `${ROOT} [data-ge-action="primary"]{background:var(--ge-fg);border:1px solid transparent}`,
+  `${ROOT} [data-ge-action="secondary"]{background:transparent;border:1px solid var(--ge-edge)}`,
   `${ROOT} [data-ge-action="primary"]:hover{background:var(--ge-ink-hover)}`,
   `${ROOT} [data-ge-action="primary"]:active{background:var(--ge-ink-pressed)}`,
   `${ROOT} [data-ge-action="secondary"]:hover{background:var(--ge-hover)}`,
@@ -100,17 +111,14 @@ const actionBase: React.CSSProperties = {
   cursor: "pointer",
 };
 
+/** Background and border live in the stylesheet, so the hover and pressed rules can change them. */
 const primaryStyle: React.CSSProperties = {
   ...actionBase,
-  border: "1px solid transparent",
-  background: color("fg", LIGHT.fg),
   color: color("on-ink", LIGHT.onInk),
 };
 
 const secondaryStyle: React.CSSProperties = {
   ...actionBase,
-  border: `1px solid ${color("edge", LIGHT.controlEdge)}`,
-  background: "transparent",
   color: color("fg", LIGHT.fg),
 };
 

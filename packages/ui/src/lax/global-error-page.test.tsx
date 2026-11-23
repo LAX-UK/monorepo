@@ -111,6 +111,36 @@ describe("GlobalErrorPage", () => {
     expect(document.querySelector("link[rel=stylesheet]")).toBeNull();
   });
 
+  it("keeps the actions' background and border out of the inline styles, so hover and pressed apply", () => {
+    renderPage(<GlobalErrorPage product="bid" reset={vi.fn()} />);
+    const css = document.querySelector("style")?.textContent ?? "";
+    for (const action of [
+      screen.getByRole("button", { name: "Try again" }),
+      screen.getByRole("link", { name: "Go to the LAX Bid home page" }),
+    ]) {
+      expect(action.style.background).toBe("");
+      expect(action.style.backgroundColor).toBe("");
+      expect(action.style.border).toBe("");
+      expect(action.style.borderColor).toBe("");
+    }
+    expect(css).toContain(
+      '[data-lax-global-error] [data-ge-action="primary"]{background:var(--ge-fg);border:1px solid transparent}',
+    );
+    expect(css).toContain(
+      '[data-lax-global-error] [data-ge-action="secondary"]{background:transparent;border:1px solid var(--ge-edge)}',
+    );
+    // The base rules come before the state rules, which share their specificity.
+    expect(css.indexOf('[data-ge-action="primary"]{')).toBeLessThan(
+      css.indexOf('[data-ge-action="primary"]:hover'),
+    );
+    expect(css.indexOf('[data-ge-action="primary"]:hover')).toBeLessThan(
+      css.indexOf('[data-ge-action="primary"]:active'),
+    );
+    expect(css.indexOf('[data-ge-action="secondary"]{')).toBeLessThan(
+      css.indexOf('[data-ge-action="secondary"]:hover'),
+    );
+  });
+
   it("has no axe violations", async () => {
     renderPage(<GlobalErrorPage product="account" reset={vi.fn()} />);
     expect(await axeViolations(document.documentElement)).toEqual([]);
