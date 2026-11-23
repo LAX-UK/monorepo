@@ -7,6 +7,7 @@ import { FOCUS_RING, hasSocialProfiles, productCopyrightLine } from "@auction/br
 import type { LaxProductLinkVm } from "@auction/lax-ecosystem";
 import { LaxLogo } from "@auction/marketing-ui";
 import {
+  MARKETING_FOOTER_LINK_CLASS as LINK_CLASS,
   MarketingFooter,
   type MarketingFooterLink,
   MarketingFooterSocials,
@@ -20,11 +21,6 @@ type ShopFooterProps = {
   /** Policy pages that can be linked here; drafts hidden on production are left out. */
   linkablePolicies?: readonly ShopPolicySlug[];
 };
-
-const LINK_CLASS = cn(
-  "rounded-sm font-footer-links text-base font-medium leading-6 text-on-surface/90 underline-offset-4 hover:underline",
-  FOCUS_RING,
-);
 
 function renderLink(link: MarketingFooterLink) {
   if (isShopAuthHref(link.href)) {

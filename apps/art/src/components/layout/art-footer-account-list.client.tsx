@@ -6,6 +6,7 @@ import {
   artFooterAccountLinks,
   toArtFooterAccountState,
 } from "@/lib/layout/art-footer-account-state";
+import { MARKETING_FOOTER_LIST_CLASS } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 
 /** Every visitor's list is this many rows tall, so the footer never changes height. */
@@ -27,7 +28,7 @@ export function ArtFooterAccountList() {
       data-account-ready={settled ? "true" : "false"}
       aria-hidden={settled ? undefined : true}
       inert={!settled}
-      className={cn("flex flex-col gap-3", !settled && "invisible")}
+      className={cn(MARKETING_FOOTER_LIST_CLASS, !settled && "invisible")}
     >
       {links.map((link) => (
         <li key={link.href}>
@@ -37,7 +38,9 @@ export function ArtFooterAccountList() {
       {Array.from({ length: spacers }, (_, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: empty rows that only hold the height
         <li key={`spacer-${index}`} aria-hidden className="invisible">
-          <span className="font-footer-links text-base leading-6">&nbsp;</span>
+          <span className="font-footer-links text-base leading-6 pointer-coarse:inline-flex pointer-coarse:min-h-11">
+            &nbsp;
+          </span>
         </li>
       ))}
     </ul>

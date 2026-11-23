@@ -185,6 +185,15 @@ export {
   type MarketingNotFoundSearch,
 } from "./marketing-not-found.js";
 export {
+  MARKETING_FOOTER_LINK_CLASS,
+  MARKETING_FOOTER_LIST_CLASS,
+} from "./marketing-footer-link.js";
+export {
+  MARKETING_COMPACT_FOOTER_LINK_CLASS,
+  MarketingCompactFooter,
+  type MarketingCompactFooterProps,
+} from "./marketing-compact-footer.js";
+export {
   MarketingFooter,
   type MarketingFooterColumn,
   type MarketingFooterLink,
