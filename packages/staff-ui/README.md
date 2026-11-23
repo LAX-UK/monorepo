@@ -192,8 +192,9 @@ only what is staff: `requires` on buttons and menu items, read-only views, and e
   before closing over unsaved changes; `queue` and `fullPage` for work queues), `useQueuePanel`,
   `StaffDialog`,
   `ConfirmActionDialog` (Cancel focused first; optional audited `reason` and
-  `typedConfirmation`), `StepUpDialog`, `StepUpNotice` and `useStaffStepUp` (the
-  `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.
+  `typedConfirmation`; the dismiss button stays "Cancel", or "Keep <object>" only when the action
+  is itself a cancel), `StepUpDialog` (with an inline `error`), `StepUpNotice` and
+  `useStaffStepUp` (the `step_up_required` contract), `StaffToaster`, `toastUndo`, `useOptimisticState`.
 - **Formatting**: `formatStaffDate`, `formatStaffTime`, `formatStaffDateTime` (with a BST or GMT
   label where the moment matters), `formatStaffRelative`, `formatStaffMoney` (minus sign, ISO code
   for other currencies), all in London time.
