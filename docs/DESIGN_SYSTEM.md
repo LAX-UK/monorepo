@@ -104,7 +104,8 @@ Counts are files importing the primitive (excluding tests). Rows from the origin
 | Horizontal rail | `@auction/marketing-ui` `MarketingHorizontalRail` | 1 | 1 | 1 (editorial artwork rails, `arrows-progress` controls) | |
 | Mobile nav drawer | `@auction/marketing-ui` `MarketingMobileNavDrawer` | 1 | 1 | 1 (header below `lg`, with auth section) | Art puts flat links in the top slot and passes no sections; the drawer then omits its "Mobile primary" landmark |
 | LAX wordmark | `@auction/marketing-ui` `LaxLogo` | 2 (via `ShopLaxLogo`) | 2 | 2 | `@auction/branding` ships canonical SVG path |
-| Account menu (guest + signed-in) | `@auction/marketing-ui` `MarketingGuestAccountMenu` / `MarketingAuthenticatedAccountMenu` | 2 (Shop-specific wrappers) | — | 1 | Art passes `ArtAuthLink` for OIDC entry |
+| Account entry + menu (guest + signed-in) | `@auction/marketing-ui` `MarketingAccountEntry` (+ `MarketingAccountMenuRows`) | 1 | 1 | 1 | One trigger named "Account menu, {name}" and one menu skeleton: identity, the product's pages, LAX products, `LAX Account`, Sign out. Art passes `ArtAuthLink` for OIDC entry; Bid's switcher still passes its own `menuItems` |
+| Avatar | `@auction/marketing-ui` `LaxAvatar` | 1 | 1 | 1 | Outfit 12/16 medium on `--lax-neutral-bg` with a hairline ring; `md` in a header, `sm` in a phone bar |
 | Heart / save toggle | `@auction/marketing-ui` `MarketingHeartToggle` | — | — | 1 (artwork favorite) | `appearance` (`circle` default, `bare`, `onMedia`) and `size` (`md`, `sm`); saved fill from `--color-favorite`. Bid keeps local `watchlist-heart*` and `artist-watch-heart`; Shop has `artwork-notify-me-button` (different intent) |
 | Bottom tab bar | `@auction/marketing-ui` `MarketingBottomTabBar` | — | — | 1 (mobile nav) | `variant="floating"` (inset pill) is Art's; default unchanged. Bid keeps local `layout/bottom-tab-bar` |
 | Card media / `MediaImage` | `@auction/marketing-ui` | 5 / 8 | — / 63 | 2 / 6 | |

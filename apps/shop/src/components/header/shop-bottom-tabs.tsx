@@ -1,5 +1,5 @@
 import {
-  MarketingAvatar,
+  LaxAvatar,
   MarketingBagIcon,
   type MarketingBottomTab,
   MarketingGridIcon,
@@ -62,14 +62,7 @@ export function buildShopBottomTabs({
       label: "Account",
       href: viewer ? "/account" : signInHref,
       paths: ["/account"],
-      icon: viewer ? (
-        <MarketingAvatar
-          viewer={viewer}
-          className="size-6 bg-surface-container-high text-[10px] font-semibold leading-none text-on-surface"
-        />
-      ) : (
-        <MarketingUserIcon />
-      ),
+      icon: viewer ? <LaxAvatar person={viewer} size="sm" /> : <MarketingUserIcon />,
       badge: viewer && accountNeedsAction ? { kind: "dot" } : null,
     },
   ];

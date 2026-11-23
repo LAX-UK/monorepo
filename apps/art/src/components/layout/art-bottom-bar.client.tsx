@@ -3,7 +3,7 @@
 import { buildArtBottomTabs } from "@/lib/layout/art-bottom-tabs";
 import { requestArtSearch } from "@/lib/layout/art-search-request";
 import {
-  MarketingAvatar,
+  LaxAvatar,
   MarketingBottomTabBar,
   MarketingGridIcon,
   MarketingHeartIcon,
@@ -48,10 +48,7 @@ export function ArtBottomBar({
       account: pending ? (
         <span aria-hidden data-testid="art-bottom-bar-account-pending" className={ICON} />
       ) : viewer ? (
-        <MarketingAvatar
-          viewer={viewer}
-          className="size-6 bg-surface-container-high text-[10px] font-semibold leading-none text-on-surface"
-        />
+        <LaxAvatar person={viewer} size="sm" />
       ) : (
         <MarketingUserIcon aria-hidden className={ICON} />
       ),

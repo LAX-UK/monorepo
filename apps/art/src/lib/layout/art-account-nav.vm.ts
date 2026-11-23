@@ -9,6 +9,14 @@ export const ART_ACCOUNT_LINKS: readonly ArtAccountLink[] = [
   { href: "/account/favourites", label: "Favourites" },
 ];
 
+/**
+ * lax.art's own pages in the shared account menu: the overview, then the account sections.
+ * LAX Account and Sign out follow them.
+ */
+export function buildArtAccountMenuItems(accountHref: string): ArtAccountLink[] {
+  return [{ href: accountHref, label: "My account" }, ...ART_ACCOUNT_LINKS];
+}
+
 export type ArtMobileAccountLink = ArtAccountLink & { current: boolean };
 
 /** Drawer account list: the overview first, then the account sections, with the current page marked. */
@@ -16,10 +24,10 @@ export function buildArtMobileAccountLinks(
   accountHref: string,
   pathname: string,
 ): ArtMobileAccountLink[] {
-  const overview = { href: accountHref, label: "My account" };
-  return [overview, ...ART_ACCOUNT_LINKS].map((link) => ({
+  return buildArtAccountMenuItems(accountHref).map((link, index) => ({
     ...link,
-    current: pathname === link.href || (link !== overview && pathname.startsWith(`${link.href}/`)),
+    // The overview is current on its own page only; a section also on the pages below it.
+    current: pathname === link.href || (index > 0 && pathname.startsWith(`${link.href}/`)),
   }));
 }
 

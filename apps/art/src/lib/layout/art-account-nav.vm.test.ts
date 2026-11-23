@@ -3,12 +3,21 @@ import {
   ART_ACCOUNT_LINKS,
   artAccountDisplayName,
   artAccountInitials,
+  buildArtAccountMenuItems,
   buildArtMobileAccountLinks,
 } from "./art-account-nav.vm.js";
 
 describe("art account navigation view model", () => {
   it("lists lax.art's own pages only, never the collection, for the desktop menu", () => {
     expect(ART_ACCOUNT_LINKS.map((link) => link.label)).toEqual(["Enquiries", "Favourites"]);
+  });
+
+  it("gives the shared account menu the overview, then lax.art's own pages", () => {
+    expect(buildArtAccountMenuItems("/account")).toEqual([
+      { href: "/account", label: "My account" },
+      { href: "/account/enquiries", label: "Enquiries" },
+      { href: "/account/favourites", label: "Favourites" },
+    ]);
   });
 
   it("puts My account first in the drawer list", () => {

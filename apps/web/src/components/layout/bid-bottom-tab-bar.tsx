@@ -4,7 +4,7 @@ import { openCommandPalette } from "@/components/layout/command-palette-events";
 import { useBidAttention } from "@/hooks/use-bid-attention";
 import { showsPublicBottomBar } from "@/lib/layout/bottom-chrome";
 import { buildBidBottomTabs } from "@/lib/navigation/bid-bottom-tabs";
-import { MarketingAvatar } from "@auction/marketing-ui/marketing-account-entry";
+import { LaxAvatar } from "@auction/marketing-ui/lax-avatar";
 import { MarketingBottomTabBar } from "@auction/marketing-ui/marketing-bottom-tab-bar";
 import {
   MarketingEyeIcon,
@@ -41,14 +41,7 @@ export function BidBottomTabBar() {
         icons: {
           ...ICONS,
           // Signed in, the person's avatar takes the Account tab's icon.
-          account: viewer ? (
-            <MarketingAvatar
-              viewer={viewer}
-              className="size-6 bg-surface-container-high text-[10px] font-semibold leading-none text-on-surface"
-            />
-          ) : (
-            <MarketingUserIcon />
-          ),
+          account: viewer ? <LaxAvatar person={viewer} size="sm" /> : <MarketingUserIcon />,
         },
       }),
     [signedIn, viewer, pending, attention],

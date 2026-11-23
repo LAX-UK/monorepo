@@ -58,6 +58,16 @@ describe("ArtAccountEntry (desktop header row)", () => {
     expect(html).toContain("lg:hidden");
   });
 
+  it("names the tablet trigger like the desktop one: Account menu, then the person", () => {
+    const tablet = (html: string) =>
+      /data-testid="art-header-tablet-account"[^>]*><button[^>]*aria-label="([^"]*)"/.exec(
+        html,
+      )?.[1];
+    expect(tablet(render(GUEST))).toBe("Account menu");
+    expect(tablet(render(SIGNED_IN))).toBe("Account menu, Ada Lovelace");
+    expect(tablet(render(SIGNED_IN, true))).toBe("Account menu, Ada Lovelace, new reply");
+  });
+
   it("keeps an empty slot for a disabled or unavailable account, so nothing moves", () => {
     for (const account of [
       { kind: "unavailable", message: "down" },
