@@ -7,9 +7,9 @@ import { fieldBox, readOnlyBox } from "./styles.js";
 
 const fieldSize = {
   sm: "h-lax-control-sm text-lax-ui",
-  md: "h-lax-control-md text-lax-14",
+  md: "h-lax-control-md text-lax-field",
   /** 44px at every pointer: fields filled under time pressure. */
-  lg: "h-lax-control-lg text-lax-14",
+  lg: "h-lax-control-lg text-lax-field",
 } as const;
 
 const bareInput =
@@ -74,7 +74,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     return (
       <div
         {...(readOnly ? { "data-readonly": "" } : {})}
-        className={cn(fieldBox, readOnlyBox, "items-stretch px-0 py-0 text-lax-14")}
+        className={cn(fieldBox, readOnlyBox, "items-stretch px-0 py-0 text-lax-field")}
       >
         <textarea
           ref={ref}
