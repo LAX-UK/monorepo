@@ -5,7 +5,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ERROR_STATE_COPY, TRY_AGAIN_IN_A_MOMENT } from "./error-copy.js";
-import { GLOBAL_ERROR_PAGE_COLORS, GlobalErrorPage } from "./global-error-page.js";
+import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
+import { GlobalErrorPage } from "./global-error-page.js";
 
 async function axeViolations(container: Element) {
   const axe = (await import("axe-core")).default;

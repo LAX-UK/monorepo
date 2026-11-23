@@ -111,7 +111,8 @@ export {
   errorPageDescription,
   homePageLinkLabel,
 } from "./error-copy.js";
-export { GLOBAL_ERROR_PAGE_COLORS, GlobalErrorPage } from "./global-error-page.js";
+export { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
+export { GlobalErrorPage } from "./global-error-page.js";
 export type { GlobalErrorPageProps } from "./global-error-page.js";
 export { FileAttachment } from "./file-attachment.js";
 export type { FileAttachmentProps } from "./file-attachment.js";
