@@ -211,7 +211,7 @@ export function ComplianceStatusStrip({
         >
           <span className={cn("size-2 rounded-full", "sr-only")} aria-hidden />
           <pill.icon className="size-3.5 opacity-80" aria-hidden />
-          <span className="font-label text-xs font-medium opacity-80">{pill.label}</span>
+          <span className="font-label text-xs font-medium">{pill.label}</span>
           <DotStatusPill label={pill.value} tone={complianceStripDotTone(pill.tone)} />
         </Link>
       ))}

@@ -1,7 +1,7 @@
 import type { KycStatusSummaryDto } from "@/lib/data/dto/dashboard-dtos";
 import { laxAccountUrl } from "@/lib/lax-account-url";
 import { createTokenContrast } from "@/test/css-token-contrast";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ComplianceStatusStrip } from "./compliance-status-strip";
 
@@ -119,6 +119,9 @@ describe("ComplianceStatusStrip", () => {
     const pill = screen.getByRole("link", { name: /address/i });
     expect(pill).toHaveClass("bg-lax-warning-bg", "text-lax-warning-fg");
     expect(pill.className).not.toMatch(/lot-orange/);
+    // The 12px label must draw at the full warning colour: opacity-80 took it to 4.25:1.
+    const label = within(pill).getByText("Address");
+    expect(label.className).not.toMatch(/opacity-/);
 
     const contrast = createTokenContrast();
     for (const theme of ["light", "dark"] as const) {
