@@ -254,6 +254,7 @@ export function HelpArticlesList({
         }
         activeFilters={[...list.searchChip, ...categoryChip]}
         onClearFilters={list.clearFilters}
+        notice={reorder.error}
         loading={list.pending}
         filtered={list.filtered}
         error={
@@ -302,6 +303,7 @@ export function HelpArticlesList({
       {dialog?.kind === "category" ? (
         <HelpCategoryDialog category={null} onClose={() => setDialog(null)} />
       ) : null}
+      {reorder.stepUpDialog}
     </>
   );
 }

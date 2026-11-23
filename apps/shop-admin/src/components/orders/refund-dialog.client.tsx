@@ -196,10 +196,7 @@ export function RefundDialog({
           void submit();
         }}
       >
-        <FormErrorSummary
-          errors={summaryErrors.length > 1 ? summaryErrors : []}
-          focusKey={submits}
-        />
+        <FormErrorSummary errors={summaryErrors} focusKey={submits} />
         <StaffMutationError mutation={mutation} />
         <Field label="Refund" description="The whole order, or one item on it.">
           <EntityPicker

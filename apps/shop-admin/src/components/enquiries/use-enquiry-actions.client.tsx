@@ -5,9 +5,17 @@ import { updateEnquiry } from "@/server/application/admin-enquiry-actions.server
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
 import { enquirySenderName } from "@/server/domain/enquiry-inbox.vm";
 import type { EnquiryAssignee, EnquiryKind, EnquiryStatus } from "@auction/shop-contracts";
-import { ConfirmActionDialog, type OverflowAction, toast, toastUndo } from "@auction/staff-ui";
+import {
+  ConfirmActionDialog,
+  Notice,
+  type OverflowAction,
+  StaffButton,
+  toast,
+  toastUndo,
+  useStaffStepUp,
+} from "@auction/staff-ui";
 import { CircleCheck, RotateCcw, UserMinus, UserPlus } from "@auction/staff-ui/icons";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 /** What a move needs to know about an enquiry, from a list row or from the conversation page. */
@@ -32,13 +40,22 @@ export function reopenedStatus(target: Pick<EnquiryTarget, "assignee">): Enquiry
  * An enquiry's moves, the same from the list's row menu and panel and from the conversation page:
  * assign to me or unassign (with Undo), reassign, close (after a confirmation) and reopen. Each
  * move is saved against the version the screen was rendered with; when someone else got there
- * first nothing is written and `conflict` is set, for the screen to offer a reload.
+ * first nothing is written and `conflict` is set, for the screen to offer a reload. Any other
+ * refusal stays on screen as `error` (or in the close dialog) rather than in a passing toast, and
+ * one that needs a recent sign-in opens the kit's "Confirm it's you" from `dialogs`.
  */
 export function useEnquiryActions({ currentSubject }: { currentSubject: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [closing, setClosing] = useState<EnquiryTarget | null>(null);
+  /** The last move that failed, kept on screen until the next move or a dismiss. */
+  const [failure, setFailure] = useState<{ title: string; message: string } | null>(null);
+  const pathname = usePathname();
+  const stepUp = useStaffStepUp({
+    onReauthenticate: () =>
+      window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`),
+  });
 
   const send = useCallback(
     async (
@@ -63,9 +80,11 @@ export function useEnquiryActions({ currentSubject }: { currentSubject: string }
   const fail = useCallback(
     (title: string, result: Extract<AdminMutationResult<unknown>, { ok: false }>) => {
       if (result.kind === "conflict") setConflict(true);
-      else toast.error(title, { description: adminMutationErrorMessage(result) });
+      else if (!stepUp.handle(result.kind, "change this enquiry")) {
+        setFailure({ title, message: adminMutationErrorMessage(result) });
+      }
     },
-    [],
+    [stepUp.handle],
   );
 
   const save = useCallback(
@@ -73,20 +92,21 @@ export function useEnquiryActions({ currentSubject }: { currentSubject: string }
       target: EnquiryTarget,
       change: Change,
       done: { title: string; failTitle: string; undo?: Change },
-    ): Promise<boolean> => {
+    ): Promise<"saved" | "conflict" | "refused"> => {
       setPending(true);
       setConflict(false);
+      setFailure(null);
       const result = await send(target, target.version, change);
       setPending(false);
       if (!result.ok) {
         fail(done.failTitle, result);
-        return false;
+        return result.kind === "conflict" ? "conflict" : "refused";
       }
       router.refresh();
       const undo = done.undo;
       if (!undo) {
         toast.success(done.title);
-        return true;
+        return "saved";
       }
       toastUndo({
         title: done.title,
@@ -97,7 +117,7 @@ export function useEnquiryActions({ currentSubject }: { currentSubject: string }
           });
         },
       });
-      return true;
+      return "saved";
     },
     [fail, router, send],
   );
@@ -194,27 +214,59 @@ export function useEnquiryActions({ currentSubject }: { currentSubject: string }
     }));
   };
 
-  const dialogs = closing ? (
-    <ConfirmActionDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) setClosing(null);
-      }}
-      title={`Close the enquiry from ${enquirySenderName(closing.sender)}?`}
-      description="It moves to Closed and stops counting towards the number beside Enquiries. The client is not notified. You can reopen it later."
-      confirmLabel="Close enquiry"
-      cancelLabel="Keep open"
-      loading={pending}
-      onConfirm={async () => {
-        await closeNow(closing);
-        setClosing(null);
-      }}
-    />
+  const failureNotice = failure ? (
+    <Notice
+      tone="danger"
+      alert
+      title={failure.title}
+      actions={
+        closing ? undefined : (
+          <StaffButton size="sm" variant="ghost" onClick={() => setFailure(null)}>
+            Dismiss
+          </StaffButton>
+        )
+      }
+    >
+      {failure.message}
+    </Notice>
   ) : null;
+
+  const dialogs = (
+    <>
+      {closing ? (
+        <ConfirmActionDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setClosing(null);
+              setFailure(null);
+            }
+          }}
+          title={`Close the enquiry from ${enquirySenderName(closing.sender)}?`}
+          description="It moves to Closed and stops counting towards the number beside Enquiries. The client is not notified. You can reopen it later."
+          confirmLabel="Close enquiry"
+          cancelLabel="Keep open"
+          loading={pending}
+          onConfirm={async () => {
+            // A refusal stays in the dialog; a newer copy elsewhere is the screen's reload offer.
+            if ((await closeNow(closing)) !== "refused") setClosing(null);
+          }}
+        >
+          {failureNotice}
+        </ConfirmActionDialog>
+      ) : null}
+      {stepUp.dialog}
+    </>
+  );
 
   return {
     pending,
     conflict,
+    /**
+     * Why the last move failed, as a danger notice for the screen to place above the work (a
+     * page notice or a list notice). Empty while the close dialog shows it instead.
+     */
+    error: closing ? null : failureNotice,
     dismissConflict: () => setConflict(false),
     reload: () => {
       setConflict(false);

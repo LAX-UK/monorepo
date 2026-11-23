@@ -20,6 +20,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace, refresh: vi.fn() }),
   usePathname: () => "/help/h-1",
 }));
+const toast = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() });
+vi.mock("sonner", () => ({ toast, Toaster: () => null }));
+vi.mock("@auction/ui/components/dropdown-menu", async () =>
+  (await import("@/test/radix-stubs")).dropdownMenuStub(),
+);
 
 const { HelpArticleEditor } = await import("./help-article-editor.client");
 
@@ -79,6 +84,7 @@ describe("help article editor", () => {
     ]) {
       action.mockReset();
     }
+    toast.error.mockReset();
     saveHelpArticle.mockResolvedValue({ ok: true, data: { id: detail.id, version: NEW_VERSION } });
   });
 
@@ -185,6 +191,77 @@ describe("help article editor", () => {
         expect.objectContaining({ id: detail.id, published: true }),
       ),
     );
+  });
+
+  it("keeps a refused publish in its dialog instead of a toast (STF-65)", async () => {
+    setHelpArticlePublication.mockResolvedValue({
+      ok: false,
+      kind: "failed",
+      message: "The category is not published yet.",
+    });
+    renderEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Publish question" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The category is not published yet.",
+    );
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("opens Confirm it's you when publishing needs a recent sign-in (STF-65)", async () => {
+    setHelpArticlePublication.mockResolvedValue({
+      ok: false,
+      kind: "step_up_required",
+      message: "Sign in again to continue.",
+    });
+    renderEditor();
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Publish question" }));
+
+    expect(await screen.findByRole("dialog", { name: "Confirm it’s you" })).toHaveTextContent(
+      "To publish this question, sign in again.",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("says on the page when a preview link could not be created (STF-65)", async () => {
+    issueHelpPreviewToken.mockResolvedValue({
+      ok: false,
+      kind: "failed",
+      message: "Previews are unavailable.",
+    });
+    renderEditor();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Create preview link" }));
+
+    const notice = await screen.findByRole("alert", { name: "The preview link was not created" });
+    expect(notice).toHaveTextContent("Previews are unavailable.");
+    expect(toast.error).not.toHaveBeenCalled();
+    fireEvent.click(within(notice).getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a failed load of their version beside the conflict notice (STF-65)", async () => {
+    saveHelpArticle.mockResolvedValue({
+      ok: false,
+      kind: "conflict",
+      message: "changed",
+      currentVersion: THEIRS,
+    });
+    getHelpArticleDetail.mockResolvedValue({ ok: false, kind: "forbidden" });
+    renderEditor();
+    editQuestion("My wording");
+    fireEvent.click(formButton("Save changes"));
+    fireEvent.click(await screen.findByRole("button", { name: "Load their version" }));
+
+    expect(
+      await screen.findByText("You do not have permission for this action."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save mine over it" })).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalledWith("You do not have permission for this action.");
   });
 
   it("asks before leaving with unsaved edits", async () => {
