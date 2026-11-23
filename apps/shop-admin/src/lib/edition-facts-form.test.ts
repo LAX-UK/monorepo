@@ -14,7 +14,7 @@ import {
 } from "./edition-facts-form";
 
 const STANDARD: AdminEditionRunSpec = { type: "lax_standard" };
-const OPEN: AdminEditionRunSpec = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+const OPEN: AdminEditionRunSpec = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
 
 const handSigned: FactsFormValues = {
   ...emptyFactsForm(),

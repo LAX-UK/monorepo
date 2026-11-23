@@ -7,6 +7,7 @@ import {
   assertEditionFacts,
   assertRunSizeEditable,
   assertValidEditionPlan,
+  isOpenRun,
   planEditionRun,
 } from "@auction/shop-domain";
 import { notFound } from "../../errors/shop-api-error.js";
@@ -20,6 +21,7 @@ import type {
   RunArtwork,
   StaffCommand,
 } from "./edition-run.ports.js";
+import { requestPrintGroupMirror } from "./print-group-mirror.js";
 import type { SaveEditionFactsService } from "./save-edition-facts.service.js";
 
 const CAPABILITY = "catalogue.write";
@@ -50,7 +52,8 @@ function withMain(current: EditionRunSpec, main: MainRunSpec): EditionRunSpec {
 /**
  * Records the run an artwork sells and creates its prints: LAX standard (24, split 10 / 10 / 4),
  * a custom limited run, or an open edition with its first batch. While no print has been offered
- * for sale, the run can be replaced; after that its size and allocation are fixed (rule 13).
+ * for sale, the run can be replaced; after that its size and allocation are fixed (rule 13). An
+ * open run's ratio can always change, because it only divides batches added after it.
  */
 export function createEditionRunService(deps: {
   uow: EditionRunUnitOfWork;
@@ -135,7 +138,12 @@ export function createEditionRunService(deps: {
               current.spec,
               mainRunSpec(command.run, artwork.sourceOriginalArtworkId !== null),
             );
-            const changed = !sameRun(current.spec, next);
+            // An open run's ratio governs new prints only: changing it starts a new ratio period
+            // (saveRun) and never touches the prints already added, so it stays editable once
+            // stock is on sale.
+            const changed =
+              !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
+            let plannedCount = 0;
             if (changed) {
               assertRunSizeEditable(await tx.prints.usage(command.artworkId));
               const plan = planEditionRun(next);
@@ -155,12 +163,17 @@ export function createEditionRunService(deps: {
                 spec: next,
                 proofsKept: command.proofsKept,
               });
-              await tx.prints.createPrints({ ...artwork, plan });
+              plannedCount = await tx.prints.createPrints({ ...artwork, plan });
             } else {
               await tx.runs.saveRun(command.artworkId, {
                 spec: next,
                 proofsKept: command.proofsKept,
               });
+            }
+            if (!sameRun(current.spec, next)) {
+              // New prints, or a new ratio for an open run's next batches: Zoho's print group
+              // reads the run's size and split, so re-run its mirror.
+              await requestPrintGroupMirror(tx, artwork, plannedCount);
             }
             await tx.audit.append({
               actorSubjectId: command.actorSubjectId,

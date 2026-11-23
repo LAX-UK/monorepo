@@ -8,7 +8,7 @@ import {
   shopOrder,
   shopOrderLine,
 } from "@auction/db/schema";
-import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type {
   FramingFacts,
@@ -165,10 +165,31 @@ export function createDrizzleOrderFulfilmentFactsReader(db: Database): OrderFulf
         .groupBy(shopEdition.allocation);
       const sold = (allocation: string) =>
         counts.find((entry) => entry.allocation === allocation)?.prints ?? 0;
+      const [run] = await db
+        .select({ runKind: shopArtwork.runKind })
+        .from(shopArtwork)
+        .where(eq(shopArtwork.id, printsArtworkId))
+        .limit(1);
+      let heldForCollector: number | null = null;
+      if (run?.runKind === "open") {
+        const [held] = await db
+          .select({ prints: sql<number>`count(*)::int` })
+          .from(shopEdition)
+          .where(
+            and(
+              eq(shopEdition.artworkId, printsArtworkId),
+              isNull(shopEdition.proofNumber),
+              eq(shopEdition.heldForBuyer, true),
+              ne(shopEdition.listingStatus, "sold"),
+            ),
+          );
+        heldForCollector = Number(held?.prints ?? 0);
+      }
       return {
         collector: sold("original_buyer_entitlement"),
         artist: sold("artist"),
         lax: sold("lax"),
+        heldForCollector,
       };
     },
   };

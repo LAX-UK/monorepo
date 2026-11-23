@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import { Skeleton } from "../display/states.js";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import type { SavedView, SavedViewItem, SavedViewsControls } from "./saved-views.js";
 
@@ -105,6 +106,7 @@ export function ViewsMenu({
   activeViewId: string | null;
   Link: LinkComponent;
 }) {
+  const staffLayer = useStaffLayer();
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Editing | null>(null);
   const [confirmingId, setConfirmingId] = React.useState<string | null>(null);
@@ -190,7 +192,7 @@ export function ViewsMenu({
         </StaffButton>
       </PopoverTrigger>
       <PopoverContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         align="end"
         sideOffset={6}
         aria-label="Views"

@@ -69,8 +69,13 @@ export function EditionRunCard({
   const [formError, setFormError] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const locked = run.locks.sizeAndAllocationLocked;
-  const editable = canWrite && !locked && run.spec.type !== "proof";
-  const context = { linkedToOriginal };
+  const main = run.spec.type === "companion" ? run.spec.run : run.spec;
+  // An open edition's ratio divides new batches only, so it stays editable once stock is on sale;
+  // its type then stays open.
+  const open = main.type === "open";
+  const editable = canWrite && (!locked || open) && run.spec.type !== "proof";
+  const collectorKnown = run.stock?.collectorKnown ?? false;
+  const context = { linkedToOriginal, collectorKnown };
   const errors = failedSubmits > 0 ? validateRunForm(values, context) : {};
 
   async function submit() {
@@ -102,7 +107,11 @@ export function EditionRunCard({
     setFailedSubmits(0);
     setIdempotencyKey(crypto.randomUUID());
     onSaved(result.data.version);
-    toast.success("Run saved. Confirm the edition facts again before publishing.");
+    toast.success(
+      open && values.template === "open"
+        ? "Run saved. The new ratio applies from the next batch."
+        : "Run saved. Confirm the edition facts again before publishing.",
+    );
     router.refresh();
   }
 
@@ -118,7 +127,11 @@ export function EditionRunCard({
     >
       <FormSection
         title="Run"
-        description="The prints this listing sells. Fixed once prints are offered for sale."
+        description={
+          open
+            ? "The prints this listing sells. The ratio for new stock can change at any time."
+            : "The prints this listing sells. Fixed once prints are offered for sale."
+        }
       >
         <FormErrorSummary
           errors={failedSubmits > 0 ? runErrorSummary(errors) : []}
@@ -130,6 +143,9 @@ export function EditionRunCard({
             values={values}
             errors={errors}
             linkedToOriginal={linkedToOriginal}
+            collectorKnown={collectorKnown}
+            editing
+            templateLocked={locked}
             showFirstBatch={false}
             onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
           />
@@ -155,7 +171,7 @@ export function EditionRunCard({
                   : []),
               ]}
             />
-            {locked ? <Notice title={RUN_LOCKED_NOTICE} /> : null}
+            {locked && !open ? <Notice title={RUN_LOCKED_NOTICE} /> : null}
           </>
         )}
       </FormSection>

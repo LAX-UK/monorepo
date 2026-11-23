@@ -104,7 +104,57 @@ describe.skipIf(!ownerUrl || !workerUrl)("print group facts reader as worker_app
       collector: 2,
       artist: 1,
       lax: 1,
+      openRatio: null,
+      heldForCollector: 0,
     });
+  });
+
+  it("reads an open run's ratio and its prints held for the collector and not yet sold", async () => {
+    const openId = randomUUID();
+    await owner.query(
+      `insert into shop_artwork (id, slug, title, artist_id, eligible_for_edition_allocation, import_key,
+         source_original_artwork_id, run_kind, run_role, open_ratio_buyer, open_ratio_artist,
+         open_ratio_lax, open_default_artist_pct)
+       values ($1, $2, 'Harbour at dusk (open)', $3, true, $4, $5, 'open', 'main', 10, 10, 4, 42)`,
+      [openId, `harbour-open-${tag}`, artistId, `print-group:${tag}:open`, originalId],
+    );
+    const prints: [string, boolean, string][] = [
+      ["lax", true, "authorised"],
+      ["lax", true, "sold"],
+      ["lax", true, "reserved"],
+      ["artist", false, "not_authorised"],
+      ["lax", false, "authorised"],
+    ];
+    for (const [index, [allocation, held, listing]] of prints.entries()) {
+      await owner.query(
+        `insert into shop_edition (artwork_id, allocation, stock_ref, held_for_buyer, listing_status)
+         values ($1, $2::shop_edition_allocation, $3, $4, $5::shop_edition_listing_status)`,
+        [openId, allocation, index + 1, held, listing],
+      );
+    }
+    try {
+      // biome-ignore lint/style/noNonNullAssertion: gated by skipIf
+      const reader = createDrizzlePrintGroupFactsReader(createDb(workerUrl!));
+      expect(await reader.read(openId)).toMatchObject({
+        editionType: "Open",
+        openRatio: { collector: 10, artist: 10, lax: 4 },
+        // Held and on sale, and held in a checkout: 2. The one LAX sold while held is not counted.
+        heldForCollector: 2,
+        collector: 0,
+        artist: 1,
+        lax: 4,
+      });
+      // Saved by the release before the ratio: read from its percent, nothing for the collector.
+      await owner.query(
+        `update shop_artwork set open_ratio_buyer = null, open_ratio_artist = null,
+           open_ratio_lax = null, open_default_artist_pct = 70 where id = $1`,
+        [openId],
+      );
+      expect((await reader.read(openId))?.openRatio).toEqual({ collector: 0, artist: 70, lax: 30 });
+    } finally {
+      await owner.query("delete from shop_edition where artwork_id = $1", [openId]);
+      await owner.query("delete from shop_artwork where id = $1", [openId]);
+    }
   });
 
   it("says a proof listing is not the main run", async () => {

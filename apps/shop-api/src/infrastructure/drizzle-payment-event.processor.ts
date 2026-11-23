@@ -35,6 +35,7 @@ import {
   type UnappliedPaymentFailure,
   isUnappliedPaymentFailure,
 } from "../errors/shop-payment-webhook.error.js";
+import { settleCollectorHoldsForPrints } from "./edition-runs/collector-transfer.js";
 import { liveEditionSnapshots } from "./edition-snapshot-source.js";
 import { recordGuestOrderPaid } from "./guest-checkout/guest-lead-events.js";
 import { guestOrderLinkUrl, issueGuestOrderLink } from "./guest-checkout/guest-order-link-token.js";
@@ -599,6 +600,14 @@ async function releaseReservedEditionsForOrder(
     .update(shopOrderLine)
     .set({ releasedAt })
     .where(and(eq(shopOrderLine.orderId, orderId), isNull(shopOrderLine.releasedAt)));
+  // A print held for an open run's collector that was in this checkout when the original sold was
+  // never sold, so it goes to the collector now.
+  await settleCollectorHoldsForPrints(tx, {
+    editionIds: releasedEditionIds.map((row) => row.id),
+    actorSubjectId: "system:shop-checkout",
+    capability: "order.write",
+    events,
+  });
   for (const row of releasedEditionIds) {
     await events.insertInTransaction(tx, {
       aggregateType: "shop_edition",
@@ -938,6 +947,14 @@ async function applyShopPayment(
         throw new ShopPaymentWebhookError("edition_state_invalid", { retryable: false });
       }
     }
+    // A print held for an open run's collector that was in this checkout when the original sold
+    // is sold now, so it stays LAX's and its hold ends.
+    await settleCollectorHoldsForPrints(tx as Database, {
+      editionIds: editionLines.map((line) => line.editionId),
+      actorSubjectId: "system:stripe-webhook",
+      capability: "order.write",
+      events,
+    });
 
     await keepEditionSnapshots(tx as Database, editionLines);
     await queueFramingTasks(tx as Database, lines, input.paidAt);

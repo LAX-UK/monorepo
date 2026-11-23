@@ -1329,7 +1329,8 @@ on `:focus-visible` only.**
 - **Check:**
   - Audit every screen in both themes.
   - Artwork thumbnails have a visible edge on dark.
-  - The Bid accent bar is still visible in dark (it falls back to ink).
+  - The Bid accent bar is still visible in dark: navy's dark-surface value (#a5b7e9), on the tile
+    and the active-nav bar, in the sidebar and the phone drawer alike.
 - **Kit:** `MET` for tokens and the theme switch. Thumbnail hairlines are `APP`.
 - **Sources:** [apple-dark] [wcag-nontext]
 

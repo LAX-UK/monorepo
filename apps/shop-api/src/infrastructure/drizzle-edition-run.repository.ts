@@ -5,14 +5,17 @@ import {
   shopArtworkImage,
   shopEdition,
   shopEditionStockBatch,
+  shopOriginalSale,
 } from "@auction/db/schema";
 import {
   ShopDomainError,
   assertLinkableToMainRun,
   assertValidRunSpec,
+  openRatioOf,
   planOpenEditionBatch,
+  sameOpenRatio,
 } from "@auction/shop-domain";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type {
   AddStockBatchCommand,
   EditionRunConfig,
@@ -51,14 +54,41 @@ async function readRun(db: Executor, artworkId: string): Promise<StoredEditionRu
   return runFromColumns(row, main ? proofsKeptFromColumns(main) : null);
 }
 
+/**
+ * The collector of a run: the buyer of its linked original once that sale is assigned (the step
+ * that gives the buyer their prints). Null with no linked original or no assigned sale.
+ */
+export async function findRunCollector(
+  db: Pick<Database, "select">,
+  artworkId: string,
+): Promise<{ partyId: string } | null> {
+  const [row] = await db
+    .select({ partyId: shopOriginalSale.buyerPartyId })
+    .from(shopArtwork)
+    .innerJoin(
+      shopOriginalSale,
+      and(
+        eq(shopOriginalSale.artworkId, shopArtwork.sourceOriginalArtworkId),
+        eq(shopOriginalSale.status, "assigned"),
+      ),
+    )
+    .where(eq(shopArtwork.id, artworkId))
+    .orderBy(desc(shopOriginalSale.updatedAt))
+    .limit(1);
+  return row ? { partyId: row.partyId } : null;
+}
+
 function toBatch(row: typeof shopEditionStockBatch.$inferSelect): EditionStockBatch {
   return {
     id: row.id,
     artworkId: row.artworkId,
     firstStockRef: row.firstStockRef,
     quantity: row.quantity,
+    buyerCount: row.buyerCount,
     artistCount: row.artistCount,
     laxCount: row.laxCount,
+    heldForBuyerCount: row.heldForBuyerCount,
+    ratioPeriod: row.ratioPeriod,
     custodyStatus: row.custodyStatus === "stored" ? "stored" : "unprinted",
     storageLocation: row.storageLocation,
     addedBySubjectId: row.addedBySubjectId,
@@ -105,8 +135,31 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
             "Buyer prints need an original on lax.art. Link the original or set buyers to 0",
           );
         }
-        await tx.update(shopArtwork).set(columns).where(eq(shopArtwork.id, artworkId));
+        // A different ratio on an open run starts a new ratio period: new prints are then
+        // apportioned against the batches added after the change only. Prints already made keep
+        // their holder.
+        const before = artwork.runKind === "open" ? runFromColumns(artwork, null) : null;
+        const beforeRatio = before ? openRatioOf(before.spec) : null;
+        const nextRatio = openRatioOf(spec);
+        const newPeriod =
+          beforeRatio !== null && nextRatio !== null && !sameOpenRatio(beforeRatio, nextRatio);
+        await tx
+          .update(shopArtwork)
+          .set({
+            ...columns,
+            ...(newPeriod ? { openRatioPeriod: artwork.openRatioPeriod + 1 } : {}),
+          })
+          .where(eq(shopArtwork.id, artworkId));
       });
+    },
+
+    async openRatioPeriod(artworkId: string): Promise<number> {
+      const [row] = await db
+        .select({ period: shopArtwork.openRatioPeriod })
+        .from(shopArtwork)
+        .where(eq(shopArtwork.id, artworkId))
+        .limit(1);
+      return row?.period ?? 0;
     },
 
     async listStockBatches(artworkId: string): Promise<EditionStockBatch[]> {
@@ -117,6 +170,8 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
         .orderBy(asc(shopEditionStockBatch.firstStockRef));
       return rows.map(toBatch);
     },
+
+    findCollector: (artworkId) => findRunCollector(db, artworkId),
 
     async addStockBatch(command: AddStockBatchCommand): Promise<EditionStockBatch> {
       return db.transaction(async (tx) => {
@@ -136,9 +191,14 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
           .where(eq(shopEdition.artworkId, artwork.id));
         const plan = planOpenEditionBatch({
           firstStockRef: lastStockRef + 1,
+          buyerCount: command.buyerCount,
           artistCount: command.artistCount,
           laxCount: command.laxCount,
+          heldForBuyerCount: command.heldForBuyerCount,
         });
+        if (command.buyerCount > 0 && !command.buyerPartyId) {
+          throw new ShopDomainError("The buyer of the original is not known yet");
+        }
         const laxPartyId = await ensureLaxShopParty(tx as unknown as Database);
         const [artist] = await tx
           .select({ partyId: shopArtist.partyId })
@@ -149,13 +209,20 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
           throw new ShopDomainError("The artist has no party to own prints yet");
         }
         const storageLocation = command.storageLocation?.trim() || null;
+        const ownerOf = (allocation: (typeof plan)[number]["allocation"]) =>
+          allocation === "lax"
+            ? laxPartyId
+            : allocation === "original_buyer_entitlement"
+              ? command.buyerPartyId
+              : (artist?.partyId ?? null);
         await tx.insert(shopEdition).values(
           plan.map((row) => ({
             artworkId: artwork.id,
             editionNumber: row.editionNumber,
             stockRef: row.stockRef,
             allocation: row.allocation,
-            ownerPartyId: row.allocation === "lax" ? laxPartyId : (artist?.partyId ?? null),
+            heldForBuyer: row.heldForBuyer === true,
+            ownerPartyId: ownerOf(row.allocation),
             listingStatus: "not_authorised" as const,
             custodyStatus: command.custodyStatus,
             storageLocation: command.custodyStatus === "stored" ? storageLocation : null,
@@ -167,8 +234,11 @@ export function createDrizzleEditionRunRepository(db: Database): EditionRunRepos
             artworkId: artwork.id,
             firstStockRef: lastStockRef + 1,
             quantity: plan.length,
+            buyerCount: command.buyerCount,
             artistCount: command.artistCount,
             laxCount: command.laxCount,
+            heldForBuyerCount: command.heldForBuyerCount,
+            ratioPeriod: command.ratioPeriod,
             custodyStatus: command.custodyStatus,
             storageLocation: command.custodyStatus === "stored" ? storageLocation : null,
             addedBySubjectId: command.addedBySubjectId,

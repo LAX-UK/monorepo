@@ -5,6 +5,7 @@ import type {
   AdminEditionRunSpec,
   AdminProofType,
   AdminRunPrint,
+  AdminStockBatch,
 } from "@auction/shop-contracts";
 import {
   type EditionRunSpec,
@@ -55,11 +56,15 @@ function count(value: number, one: string, many: string): string {
   return `${value} ${value === 1 ? one : many}`;
 }
 
+/** "10 buyer, 10 artist, 4 LAX in every 24 new prints": an open edition's ratio. */
+export function openRatioText(ratio: { buyer: number; artist: number; lax: number }): string {
+  const total = ratio.buyer + ratio.artist + ratio.lax;
+  const every = total === 1 ? "every new print" : `every ${total} new prints`;
+  return `${ratio.buyer} buyer of the original, ${ratio.artist} artist, ${ratio.lax} LAX in ${every}`;
+}
+
 function mainSummary(spec: MainSpec): string {
-  if (spec.type === "open") {
-    const { artistPct, laxPct } = spec.defaultSplit;
-    return `Open edition · default split ${artistPct} % artist, ${laxPct} % LAX`;
-  }
+  if (spec.type === "open") return `Open edition · ${openRatioText(spec.ratio)}`;
   const allocation = runAllocation(spec);
   const size = spec.type === "lax_standard" ? 24 : spec.size;
   const name =
@@ -195,7 +200,61 @@ export function openStockFacts(stock: Stock): StatItem[] {
     { id: "sold", label: "Sold", value: stock.sold },
     { id: "to-print", label: "To print", value: stock.toPrint },
     { id: "in-storage", label: "In storage", value: stock.inStorage },
+    ...collectorFacts(stock),
   ];
+}
+
+/**
+ * The prints made from the collector's part: "Held for the collector" while the original is
+ * unsold (LAX's, which it may sell), "Transferred" to the collector once it has sold. Shown only
+ * when there are any, so a run without a collector share keeps its four figures.
+ */
+function collectorFacts(stock: Stock): StatItem[] {
+  const held = stock.heldForCollector ?? 0;
+  const transferred = stock.transferredToCollector ?? 0;
+  return [
+    ...(held > 0
+      ? [
+          {
+            id: "held-for-collector",
+            label: "Held for the collector",
+            value: held,
+            hint: "LAX's until the original sells",
+          },
+        ]
+      : []),
+    ...(transferred > 0
+      ? [
+          {
+            id: "transferred-to-collector",
+            // Short enough for a phone's two-column grid; the hint says to whom and when.
+            label: "Transferred",
+            value: transferred,
+            hint: "To the buyer of the original when it sold",
+          },
+        ]
+      : []),
+  ];
+}
+
+/** "4 buyer of the original, 4 artist, 2 LAX": the split read in full, for screen readers. */
+export function batchSplitInFull(
+  batch: Pick<AdminStockBatch, "buyerCount" | "artistCount" | "laxCount">,
+): string {
+  return `${batch.buyerCount} buyer of the original, ${batch.artistCount} artist, ${batch.laxCount} LAX`;
+}
+
+/**
+ * The LAX prints a batch made from the buyer of the original's part while the original had not
+ * sold: "4 held by LAX", or once it has sold "4 held at the time" (history: where those prints
+ * are now is in the figures above). Null for a batch that held none.
+ */
+export function batchHeldText(
+  batch: Pick<AdminStockBatch, "heldForBuyerCount">,
+  collectorKnown: boolean,
+): string | null {
+  if (batch.heldForBuyerCount === 0) return null;
+  return `${batch.heldForBuyerCount} ${collectorKnown ? "held at the time" : "held by LAX"}`;
 }
 
 /** "2 prints on sale", shown while 3 or fewer are on sale; null otherwise. */

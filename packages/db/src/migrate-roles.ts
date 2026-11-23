@@ -174,7 +174,7 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
 ] as const;
 export const API_DENY_TABLES = [
   /**
-   * The Zoho catalogue sync's report (0410): written by the worker, read by LAX Admin (shop_app).
+   * The Zoho catalogue sync's report (0411): written by the worker, read by LAX Admin (shop_app).
    * The Bid API's notice routes store notices in webhook_event and nothing here.
    */
   "zoho_catalogue_sync_state",
@@ -684,7 +684,7 @@ export const SHOP_ARTWORK_REGISTER_READ_TABLES = [
   "zoho_artwork_sync_outcome",
   "zoho_listing_sync_run",
   "zoho_sync_health",
-  /** The catalogue sync's dry-run report and its passes (0410), for Last check. */
+  /** The catalogue sync's dry-run report and its passes (0411), for Last check. */
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
 ] as const;
@@ -1007,7 +1007,7 @@ export const WORKER_ZOHO_ARTWORK_SYNC_TABLES = [
   "zoho_sync_health",
 ] as const;
 /**
- * The Zoho catalogue sync (0410): the worker keeps its watermarks per module, its per-record
+ * The Zoho catalogue sync (0411): the worker keeps its watermarks per module, its per-record
  * results and its passes (INSERT, SELECT, UPDATE; never DELETE). LAX Admin reads the results and
  * the passes for Last check (SHOP_ARTWORK_REGISTER_READ_TABLES); the Bid API is denied.
  */
@@ -1242,7 +1242,8 @@ export const WORKER_SHOP_ORDER_READ_COLUMNS = [
 
 /**
  * The Zoho fulfilment mirror works out a print group from these columns and no others: the prints
- * listing, the original it was made from (the same table), and how its prints are held. The tables
+ * listing, the original it was made from (the same table), an open run's ratio, and how its
+ * prints are held (with those held for the collector and not yet sold). The tables
  * stay denied to the worker as a whole; only a column-level SELECT is granted.
  */
 export const WORKER_SHOP_PRINT_GROUP_READ_COLUMNS = [
@@ -1259,9 +1260,20 @@ export const WORKER_SHOP_PRINT_GROUP_READ_COLUMNS = [
       "run_kind",
       "run_role",
       "main_run_artwork_id",
+      // Open runs: the ratio (Print_Products Open_Ratio_*), or the percent a run saved by the
+      // release before the ratio still carries.
+      "open_ratio_buyer",
+      "open_ratio_artist",
+      "open_ratio_lax",
+      "open_default_artist_pct",
     ],
   ],
-  ["shop_edition", ["artwork_id", "allocation", "proof_number"]],
+  // held_for_buyer and listing_status count the prints held for the collector and not yet sold
+  // (Edition_Ledgers Held_For_Collector).
+  [
+    "shop_edition",
+    ["artwork_id", "allocation", "proof_number", "held_for_buyer", "listing_status"],
+  ],
 ] as const;
 
 /**
@@ -1320,7 +1332,12 @@ export const WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS = [
       "framing_snapshot",
     ],
   ],
-  ["shop_edition", ["id", "artwork_id", "allocation", "proof_number"]],
+  // held_for_buyer and listing_status: an open run's prints still held for the collector, which
+  // a sale lowers (Edition_Ledgers Held_For_Collector).
+  [
+    "shop_edition",
+    ["id", "artwork_id", "allocation", "proof_number", "held_for_buyer", "listing_status"],
+  ],
   [
     "shop_artwork",
     [

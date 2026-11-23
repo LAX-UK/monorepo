@@ -74,9 +74,12 @@ Every colour is a `light-dark()` pair, so one declaration serves both themes; th
 - **Status tones**: neutral, info, success, warning, danger, each with `-bg`, `-fg` and `-dot`.
   Labels always name the state; colour is never the only cue. `danger` is red text, `danger-solid`
   the fill behind white text.
-- **Product accent**: identity only (product mark, active-nav bar). Navy for Bid admin in light
-  mode; neutral ink for LAX Admin, which has no accent yet. Buttons, links, focus and selection stay
-  neutral in both products (LAX colour rule, `docs/DESIGN_SYSTEM.md`).
+- **Product accent**: identity only (product mark, active-nav bar). Navy for Bid admin (#091f5b in
+  light mode, its dark-surface value #a5b7e9 in dark mode); neutral ink for LAX Admin, which has no
+  accent yet. Buttons, links, focus, selection and the file dropzone stay neutral in both products
+  (LAX colour rule, `docs/DESIGN_SYSTEM.md`). `StaffShell` sets `data-staff-product` on itself, its
+  phone drawer and, through `useStaffLayer`, every layer the kit portals (menus, dialogs, sheets,
+  tooltips), so the accent is the same wherever the nav shows.
 
 ## Components
 

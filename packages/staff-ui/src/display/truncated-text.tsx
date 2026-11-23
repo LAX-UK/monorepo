@@ -8,7 +8,8 @@ import {
 } from "@auction/ui/components/tooltip";
 import * as React from "react";
 import type { CellTruncation } from "../data/types.js";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 
 /** How long the pointer rests on shortened text before the full value appears. */
 export const STAFF_TRUNCATION_TOOLTIP_DELAY_MS = 400;
@@ -41,6 +42,7 @@ export function TruncatedText({
   mode?: Exclude<CellTruncation, false>;
   className?: string;
 }) {
+  const staffLayer = useStaffLayer();
   const clipRef = React.useRef<HTMLSpanElement>(null);
   const rootRef = React.useRef<HTMLSpanElement>(null);
   const [open, setOpen] = React.useState(false);
@@ -71,7 +73,7 @@ export function TruncatedText({
           </span>
         </TooltipTrigger>
         <TooltipContent
-          {...STAFF_LAYER}
+          {...staffLayer}
           side="top"
           align="start"
           sideOffset={6}

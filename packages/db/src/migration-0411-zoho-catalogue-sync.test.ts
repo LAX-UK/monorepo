@@ -18,9 +18,9 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0410_zoho_catalogue_sync";
+const TAG = "0411_zoho_catalogue_sync";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0410_rollback.sql");
+const rollback = read("0411_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
@@ -30,7 +30,7 @@ const TABLES = [
   "zoho_catalogue_sync_run",
 ];
 
-describe("migration 0410 Zoho catalogue sync", () => {
+describe("migration 0411 Zoho catalogue sync", () => {
   it("is journalled once, right after the previous migration, with a later timestamp", () => {
     const index = journal.entries.findIndex((e) => e.tag === TAG);
     expect(index).toBeGreaterThan(0);

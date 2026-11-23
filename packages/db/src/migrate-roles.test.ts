@@ -689,7 +689,16 @@ describe("migrate-roles invariants", () => {
   it("lets the worker read the Shop columns a print group needs, and no whole Shop table", () => {
     const columns = Object.fromEntries(WORKER_SHOP_PRINT_GROUP_READ_COLUMNS);
     expect(Object.keys(columns).sort()).toEqual(["shop_artwork", "shop_edition"]);
-    expect([...columns.shop_edition].sort()).toEqual(["allocation", "artwork_id", "proof_number"]);
+    expect([...columns.shop_edition].sort()).toEqual([
+      "allocation",
+      "artwork_id",
+      "held_for_buyer",
+      "listing_status",
+      "proof_number",
+    ]);
+    expect(columns.shop_artwork).toEqual(
+      expect.arrayContaining(["open_ratio_buyer", "open_ratio_artist", "open_ratio_lax"]),
+    );
     for (const personal of ["print_price_pence", "description", "import_key"]) {
       expect(columns.shop_artwork).not.toContain(personal);
     }

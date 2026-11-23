@@ -112,7 +112,7 @@ describe("assertRunHasNumberedPrints", () => {
   });
 
   it("refuses an open edition, which has no print to point at", () => {
-    const open: EditionRunSpec = { type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } };
+    const open: EditionRunSpec = { type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } };
     expect(() => assertRunHasNumberedPrints(open)).toThrow("open edition print has no number");
   });
 
@@ -322,7 +322,7 @@ describe("naming the listing", () => {
 
   it("has no print to point at in an open edition", () => {
     expect(
-      setApartPrintFor({ type: "open", defaultSplit: { artistPct: 50, laxPct: 50 } }, {}),
+      setApartPrintFor({ type: "open", ratio: { buyer: 0, artist: 50, lax: 50 } }, {}),
     ).toBeNull();
   });
 });

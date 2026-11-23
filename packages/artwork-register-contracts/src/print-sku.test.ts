@@ -7,6 +7,7 @@ import {
   buildPrintSku,
   formatEditionLabel,
   parsePrintSku,
+  printAllocationCode,
 } from "./print-sku.js";
 
 const GROUP = "LAX-PRT-MP-GAC-26-0037";
@@ -81,5 +82,13 @@ describe("formatEditionLabel", () => {
     expect(formatEditionLabel(7, 100)).toBeNull();
     expect(formatEditionLabel(-1, 25)).toBeNull();
     expect(formatEditionLabel(Number.NaN, 25)).toBeNull();
+  });
+});
+
+describe("printAllocationCode", () => {
+  it("maps each shop allocation to one SKU code, for limited and open editions alike", () => {
+    expect(printAllocationCode("original_buyer_entitlement")).toBe("COL");
+    expect(printAllocationCode("artist")).toBe("ART");
+    expect(printAllocationCode("lax")).toBe("LAX");
   });
 });

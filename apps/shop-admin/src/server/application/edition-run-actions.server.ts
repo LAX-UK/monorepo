@@ -96,6 +96,8 @@ export async function addOpenEditionStock(input: Write<AdminStockBatchBody>): Pr
     batchId: string;
     firstStockRef: number;
     quantity: number;
+    buyerCount: number;
+    heldForBuyerCount: number;
     laxPrintsOnSale: number;
   }>
 > {

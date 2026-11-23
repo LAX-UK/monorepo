@@ -9,14 +9,17 @@ import {
   STOCK_BATCH_MAX,
 } from "@auction/shop-contracts";
 import {
+  DEFAULT_OPEN_RATIO,
   LAX_STANDARD_ALLOCATION,
+  NO_OPEN_PRINTS,
   SHOP_EDITION_COUNT,
+  apportionOpenPrints,
   defaultCustomAllocation,
 } from "@auction/shop-domain";
 
 /*
  * The run step of the create flow and the editor's run section: which run, the allocation of a
- * custom run, the default split and first batch of an open edition, and the proofs kept. Kept
+ * custom run, the ratio and first batch of an open edition, and the proofs kept. Kept
  * apart from the components so the rules and wording are tested without rendering. Numbers are
  * held as typed text and read on validation.
  */
@@ -31,8 +34,11 @@ export type RunFormValues = {
   template: RunTemplate;
   sizeText: string;
   allocation: AllocationText;
-  /** The artist's share of new open edition stock, in percent; LAX holds the rest. */
-  openArtistPctText: string;
+  /**
+   * Open editions: how each batch of new stock divides between the buyer of the original (the
+   * collector), the artist and LAX, as a ratio. 10 / 10 / 4 by default.
+   */
+  openRatio: AllocationText;
   /** Open editions: the prints to start with. Blank adds none yet. */
   firstBatchText: string;
   firstBatchCustody: "unprinted" | "stored";
@@ -45,7 +51,7 @@ export const RUN_FORM_FIELDS = [
   "size",
   "allocation",
   "original",
-  "openSplit",
+  "openRatio",
   "firstBatch",
   "firstBatchLocation",
   "proofsKept",
@@ -74,7 +80,7 @@ export function emptyRunForm(): RunFormValues {
     template: "lax_standard",
     sizeText: text(SHOP_EDITION_COUNT),
     allocation: allocationText(LAX_STANDARD_ALLOCATION),
-    openArtistPctText: "50",
+    openRatio: allocationText(DEFAULT_OPEN_RATIO),
     firstBatchText: "",
     firstBatchCustody: "unprinted",
     firstBatchLocation: "",
@@ -102,7 +108,8 @@ export function runFormValues(spec: AdminEditionRunSpec, kept: AdminProofsKept):
         allocation: allocationText(main.allocation),
       };
     case "open":
-      return { ...base, template: "open", openArtistPctText: text(main.defaultSplit.artistPct) };
+      // A run from before the collector share reads as its stored ratio, such as 0 / 50 / 50.
+      return { ...base, template: "open", openRatio: allocationText(main.ratio) };
     case "proof":
     case "set_apart":
       return base;
@@ -177,17 +184,37 @@ export function formNumberingText(values: RunFormValues): string | null {
   });
 }
 
-/** Percent of new open edition stock, artist then LAX. */
-export function openSplit(values: RunFormValues): { artistPct: number; laxPct: number } | null {
-  const artistPct = wholeNumber(values.openArtistPctText, null);
-  if (artistPct === null || artistPct > 100) return null;
-  return { artistPct, laxPct: 100 - artistPct };
+type Counts = { buyer: number; artist: number; lax: number };
+
+/** The ratio typed for an open edition, or null while it is not whole numbers with a total. */
+export function openRatio(values: RunFormValues): Counts | null {
+  const buyer = wholeNumber(values.openRatio.buyer);
+  const artist = wholeNumber(values.openRatio.artist);
+  const lax = wholeNumber(values.openRatio.lax);
+  if (buyer === null || artist === null || lax === null || buyer + artist + lax < 1) return null;
+  return { buyer, artist, lax };
 }
 
-/** How a batch of `quantity` prints divides between the artist and LAX by the default split. */
-export function proposedBatch(quantity: number, split: { artistPct: number }) {
-  const artist = Math.round((quantity * split.artistPct) / 100);
-  return { artist, lax: quantity - artist };
+/** "Per 24 prints": the ratio's total, which the rows' bars are measured against. */
+export function openRatioTotalText(values: RunFormValues): { text: string; total: number } {
+  const total = [values.openRatio.buyer, values.openRatio.artist, values.openRatio.lax]
+    .map((value) => wholeNumber(value) ?? 0)
+    .reduce((sum, count) => sum + count, 0);
+  return { text: total === 1 ? "Per print" : `Per ${total} prints`, total };
+}
+
+/**
+ * Who the next `quantity` prints go to: apportioned cumulatively with the prints already given in
+ * the run's current ratio period (`given`, none for a new run), each print to the holder furthest
+ * behind their share, ties to the collector, then the artist, then LAX. The shop domain's
+ * apportionOpenPrints, which the API uses for the batch itself.
+ */
+export function proposedBatch(
+  quantity: number,
+  ratio: Counts,
+  given: Counts = NO_OPEN_PRINTS,
+): Counts {
+  return apportionOpenPrints(ratio, given, quantity).parts;
 }
 
 /** "OE-0001": how unnumbered open edition prints are identified. */
@@ -195,26 +222,56 @@ export function stockRefLabel(ref: number): string {
   return `OE-${String(ref).padStart(4, "0")}`;
 }
 
-/** "20 prints: 10 artist, 10 LAX. Stock references OE-0001 to OE-0020." */
+/**
+ * "20 prints: 9 buyer of the original, 8 artist, 3 LAX. Stock references OE-0001 to OE-0020."
+ * While the original has not sold, the buyer's part is said to be held by LAX. Owners with no
+ * prints are left out.
+ */
 export function batchSummaryText(input: {
   quantity: number;
+  buyer?: number;
   artist: number;
   lax: number;
   firstStockRef: number;
+  collectorKnown?: boolean;
 }): string {
   const { quantity, artist, lax, firstStockRef } = input;
+  const buyer = input.buyer ?? 0;
   const prints = quantity === 1 ? "1 print" : `${quantity} prints`;
+  const parts = [
+    buyer > 0
+      ? `${buyer} buyer of the original${input.collectorKnown ? "" : " (held by LAX until the original sells)"}`
+      : null,
+    artist > 0 || buyer === 0 ? `${artist} artist` : null,
+    lax > 0 || buyer === 0 ? `${lax} LAX` : null,
+  ].filter((part): part is string => part !== null);
   const refs =
     quantity === 1
       ? `Stock reference ${stockRefLabel(firstStockRef)}.`
       : `Stock references ${stockRefLabel(firstStockRef)} to ${stockRefLabel(firstStockRef + quantity - 1)}.`;
-  return `${prints}: ${artist} artist, ${lax} LAX. ${refs}`;
+  return `${prints}: ${parts.join(", ")}. ${refs}`;
 }
 
 export type RunFormContext = {
   /** Whether the artwork is linked to an original on lax.art; buyer prints need one. */
   linkedToOriginal: boolean;
+  /**
+   * Open editions: the linked original has sold, so new batches give the collector their part.
+   * Until then LAX holds it for them. Left out, not known yet.
+   */
+  collectorKnown?: boolean;
 };
+
+/**
+ * The buyer row's hint on an open edition: what happens to the part for the buyer of the
+ * original. None when that part is 0 (a run from before the collector share reads 0 / 50 / 50),
+ * because nothing is held.
+ */
+export function openBuyerHint(context: RunFormContext, buyerPart?: number): string | null {
+  if (buyerPart === 0) return null;
+  if (!context.linkedToOriginal) return "No linked original: LAX holds these prints";
+  return context.collectorKnown ? null : "Held by LAX until the original sells";
+}
 
 const BUYER_NEEDS_ORIGINAL =
   "Buyer prints need an original on lax.art. Link the original or set buyers to 0";
@@ -251,8 +308,14 @@ export function validateRunForm(
     }
   }
   if (values.template === "open") {
-    if (!openSplit(values))
-      errors.openSplit = "Enter the artist's share as a whole percent, 0 to 100";
+    const ratio = [values.openRatio.buyer, values.openRatio.artist, values.openRatio.lax].map(
+      (value) => wholeNumber(value),
+    );
+    if (ratio.some((count) => count === null || count > EDITION_RUN_MAX_SIZE)) {
+      errors.openRatio = "Enter whole numbers of prints, 0 or more";
+    } else if (!openRatio(values)) {
+      errors.openRatio = "The ratio needs at least 1 print in total";
+    }
     const batch = wholeNumber(values.firstBatchText);
     if (batch === null || batch > STOCK_BATCH_MAX) {
       errors.firstBatch = `Enter how many prints to start with, up to ${STOCK_BATCH_MAX}, or leave it blank`;
@@ -295,7 +358,7 @@ export function runSpecInput(values: RunFormValues): AdminMainRunInput {
         },
       };
     case "open":
-      return { type: "open", defaultArtistPct: openSplit(values)?.artistPct ?? 50 };
+      return { type: "open", ratio: openRatio(values) ?? { ...DEFAULT_OPEN_RATIO } };
   }
 }
 
@@ -309,16 +372,17 @@ export function proofsKeptInput(values: RunFormValues): AdminProofsKept {
   };
 }
 
-/** The first batch of an open edition, split by the default; null when none is added yet. */
+/**
+ * The first batch of an open edition: how many prints; null when none is added yet. The API
+ * apportions them by the ratio and holds the collector's part for LAX while the original has not
+ * sold.
+ */
 export function firstBatchInput(values: RunFormValues): AdminStockBatchInput | null {
   if (values.template !== "open") return null;
   const quantity = wholeNumber(values.firstBatchText) ?? 0;
-  const split = openSplit(values);
-  if (quantity === 0 || !split) return null;
-  const { artist, lax } = proposedBatch(quantity, split);
+  if (quantity === 0 || !openRatio(values)) return null;
   return {
-    artistCount: artist,
-    laxCount: lax,
+    quantity,
     custody: values.firstBatchCustody,
     ...(values.firstBatchCustody === "stored"
       ? { storageLocation: values.firstBatchLocation.trim() }
@@ -339,9 +403,6 @@ export function previewSpec(
     case "custom_limited":
       return { ...input, linkedToOriginal: context.linkedToOriginal };
     case "open":
-      return {
-        type: "open",
-        defaultSplit: { artistPct: input.defaultArtistPct, laxPct: 100 - input.defaultArtistPct },
-      };
+      return { type: "open", ratio: "ratio" in input ? input.ratio : { ...DEFAULT_OPEN_RATIO } };
   }
 }
