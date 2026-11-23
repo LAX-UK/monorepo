@@ -1,5 +1,6 @@
 "use client";
 
+import { type ActionFailure, ActionFailureNotice } from "@/components/action-failure-notice.client";
 import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { MerchandiseConflictBanner } from "@/components/merchandise/merchandise-conflict-banner.client";
 import { MerchandiseVariants } from "@/components/merchandise/merchandise-variants.client";
@@ -42,7 +43,7 @@ import {
 } from "@auction/staff-ui";
 import { Archive, ArchiveRestore, Save } from "@auction/staff-ui/icons";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 type Form = {
@@ -54,7 +55,6 @@ type Form = {
   onHand: string;
 };
 
-type Failure = { text: string; stepUp: boolean };
 type Busy = "save" | "archive" | "reload";
 type Dialog = "archive" | "reload" | "overwrite";
 
@@ -81,12 +81,14 @@ function formFrom(detail: MerchandiseProductDetail | null): Form {
 function failureFrom(
   result: Exclude<AdminMutationResult<unknown>, { ok: true }>,
   action: string,
-): Failure {
+): ActionFailure {
   const text =
     result.kind === "failed"
       ? `Could not ${action}. The service is unavailable. Try again.`
       : adminMutationErrorMessage(result);
-  return { text, stepUp: result.kind === "step_up_required" };
+  return result.kind === "step_up_required"
+    ? { text, stepUp: true, action }
+    : { text, stepUp: false };
 }
 
 /**
@@ -99,7 +101,6 @@ function failureFrom(
 export function MerchandiseProductEditor({ detail }: { detail: MerchandiseProductDetail | null }) {
   const productId = detail?.productId ?? null;
   const router = useRouter();
-  const pathname = usePathname();
 
   const [form, setForm] = useState<Form>(() => formFrom(detail));
   const [baseline, setBaseline] = useState<Form>(form);
@@ -111,7 +112,7 @@ export function MerchandiseProductEditor({ detail }: { detail: MerchandiseProduc
   /** Failed saves so far; errors show live once there has been one. */
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [serverErrors, setServerErrors] = useState<Partial<Record<FormField, string>>>({});
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [conflictVersion, setConflictVersion] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -329,24 +330,7 @@ export function MerchandiseProductEditor({ detail }: { detail: MerchandiseProduc
               onKeepMine={() => setDialog("overwrite")}
             />
           ) : null}
-          {failure ? (
-            <Notice
-              tone="danger"
-              alert
-              title={failure.text}
-              {...(failure.stepUp
-                ? {
-                    actions: (
-                      <StaffButton asChild size="sm" variant="secondary">
-                        <a href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`}>
-                          Sign in again
-                        </a>
-                      </StaffButton>
-                    ),
-                  }
-                : {})}
-            />
-          ) : null}
+          <ActionFailureNotice failure={failure} />
         </>
       }
     >

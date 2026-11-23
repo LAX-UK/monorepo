@@ -84,7 +84,7 @@ export function buildShopFooterVm(input: {
   const artLink = input.crossProductLinks.find((link) => link.id === "art");
   const legalHref = (slug: ShopPolicySlug) =>
     input.linkablePolicies.includes(slug) ? SHOP_POLICY_PATHS[slug] : undefined;
-  const legal = buildFooterLegalColumn({
+  const legal = buildFooterLegalColumn("shop", {
     // The full list, including policies Shop does not publish itself, is lax.art's legal index.
     index: artLink ? new URL("/legal", artLink.href).toString() : undefined,
     terms: legalHref("terms"),

@@ -1,7 +1,6 @@
 "use client";
 
 import { useAdminAction } from "@/components/use-admin-action.client";
-import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
 import {
   deleteHelpArticle,
   deleteHelpCategory,
@@ -11,9 +10,7 @@ import {
   setHelpCategoryPublication,
 } from "@/server/application/admin-help-actions.server";
 import { movedOrder } from "@/server/domain/help-list.vm";
-import { ConfirmActionDialog, toast } from "@auction/staff-ui";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { ConfirmActionDialog } from "@auction/staff-ui";
 
 export type HelpSubject = {
   kind: "question" | "category";
@@ -135,32 +132,35 @@ export function HelpDeleteDialog({
 }
 
 /**
- * Moves one row a place up or down in the order lax.art shows. The whole new order is sent, and a
- * refusal is a toast, because a move has no dialog to hold the message.
+ * Moves one row a place up or down in the order lax.art shows. The whole new order is sent. A
+ * move has no dialog to hold a refusal, so `error` is a danger notice for the list's `notice`
+ * slot, kept until the next move; one that needs a recent sign-in opens "Confirm it's you".
  */
 export function useHelpReorder(input: {
   ids: readonly string[];
   /** The category whose questions are being ordered; omit to order the categories. */
   categoryId?: string | null;
 }) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const action = useAdminAction();
   const move = async (id: string, direction: "up" | "down") => {
     const order = movedOrder(input.ids, id, direction);
-    if (!order || pending) return;
-    setPending(true);
+    if (!order || action.pending) return;
+    const categoryId = input.categoryId;
+    // Each move is its own request: a refused move followed by a different one must not share a key.
     const idempotencyKey = crypto.randomUUID();
-    const result = await (input.categoryId
-      ? reorderHelpArticles({ categoryId: input.categoryId, ids: order, idempotencyKey })
-      : reorderHelpCategories({ ids: order, idempotencyKey })
-    ).catch(() => ({ ok: false, kind: "failed", message: "Action failed. Try again." }) as const);
-    setPending(false);
-    if (!result.ok) {
-      toast.error(adminMutationErrorMessage(result));
-      return;
-    }
-    toast.success(`Moved ${direction}`);
-    router.refresh();
+    await action.run(
+      () =>
+        categoryId
+          ? reorderHelpArticles({ categoryId, ids: order, idempotencyKey })
+          : reorderHelpCategories({ ids: order, idempotencyKey }),
+      `${categoryId ? "Question" : "Category"} moved ${direction}`,
+      categoryId ? "reorder these questions" : "reorder the categories",
+    );
   };
-  return { move, pending };
+  return {
+    move,
+    pending: action.pending,
+    error: action.error,
+    stepUpDialog: action.stepUpDialog,
+  };
 }

@@ -651,7 +651,7 @@ describe("artwork editor", () => {
         }),
       );
       pending.resolve({ ok: true, data: { version: THEIRS } });
-      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Changes saved"));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("“Harbour at Dawn” saved"));
       expect(refresh).toHaveBeenCalled();
     });
 
@@ -782,6 +782,45 @@ describe("artwork editor", () => {
         ),
       );
       expect(toastSuccess).toHaveBeenCalledWith("Unpublished “Harbour at Dusk”");
+    });
+
+    it("keeps a refused unpublish in its dialog instead of a toast (STF-65)", async () => {
+      setArtworkVisibility.mockResolvedValue({
+        ok: false,
+        kind: "failed",
+        message: "The artwork is in a basket being paid for.",
+      });
+      renderEditor({
+        detail: { ...detail, state: "live", publishBlockers: [], publishedAt: OPENED },
+      });
+      fireEvent.click(screen.getAllByRole("button", { name: "Unpublish" })[0] as HTMLElement);
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Unpublish" }));
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "The artwork is in a basket being paid for.",
+      );
+      expect(screen.getByRole("dialog")).toBe(dialog);
+      expect(toastError).not.toHaveBeenCalled();
+    });
+
+    it("opens Confirm it's you when unpublishing needs a recent sign-in (STF-65)", async () => {
+      setArtworkVisibility.mockResolvedValue({
+        ok: false,
+        kind: "step_up_required",
+        message: "Sign in again to continue.",
+      });
+      renderEditor({
+        detail: { ...detail, state: "live", publishBlockers: [], publishedAt: OPENED },
+      });
+      fireEvent.click(screen.getAllByRole("button", { name: "Unpublish" })[0] as HTMLElement);
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Unpublish" }));
+
+      expect(await screen.findByText("Confirm it’s you")).toBeInTheDocument();
+      expect(screen.getByText(/To unpublish this artwork, sign in again\./)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("alert")).toBeNull();
+      expect(toastError).not.toHaveBeenCalled();
     });
 
     it("waits for unsaved edits before changing visibility", () => {

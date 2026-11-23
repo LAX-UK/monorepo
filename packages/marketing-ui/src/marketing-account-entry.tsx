@@ -10,24 +10,29 @@ import {
 } from "@auction/ui/components/dropdown-menu";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { accountTriggerName } from "./account-display-name.js";
+import { accountMenuLabel, accountTriggerName } from "./account-display-name.js";
 import { cutAccountEntryName } from "./account-entry-name.js";
 import { MARKETING_HEADER_CHROME, type MarketingHeaderTone } from "./header/header-chrome-tone.js";
+import { LaxAvatar, type LaxAvatarPerson } from "./lax-avatar.js";
+import { type MarketingAccountMenu, MarketingAccountMenuRows } from "./marketing-account-menu.js";
 import { MarketingChevronDownIcon, MarketingUserIcon } from "./marketing-icons.js";
 
-export type MarketingAccountEntryViewer = {
-  displayName: string;
-  email: string;
-  /** Optional avatar image; initials are drawn when absent. */
-  avatarUrl?: string;
-};
+export type MarketingAccountEntryViewer = LaxAvatarPerson;
 
 export type MarketingAccountEntryProps = {
   /** `null` when signed out. */
   viewer: MarketingAccountEntryViewer | null;
   signInHref: string;
   createAccountHref: string;
-  /** Signed in: the product's own account menu rows (`DropdownMenuItem`s). */
+  /**
+   * Signed in: the shared menu (identity, the product's pages, other LAX products, LAX Account,
+   * Sign out). Every product's menu is built from this.
+   */
+  menu?: MarketingAccountMenu;
+  /**
+   * Signed in: a whole menu body in place of `menu`, for LAX Bid's account switcher until it moves
+   * onto the shared menu. Ignored when `menu` is given.
+   */
   menuItems?: ReactNode;
   /** Signed out: the line above the buttons. */
   signedOutIntro?: string;
@@ -36,9 +41,13 @@ export type MarketingAccountEntryProps = {
   /**
    * Signed in: what the button shows in place of the avatar, first name and chevron, for a
    * product whose account is more than the person (an organisation they act for). Pair it with
-   * `triggerLabel`, which names the button for assistive technology.
+   * `triggerLabel`.
    */
   triggerContent?: ReactNode;
+  /**
+   * The accessible name of a `triggerContent` button that switches accounts (LAX Bid's "Your
+   * accounts, …"). Every other signed-in button is named "Account menu, {name}".
+   */
   triggerLabel?: string;
   /** Shows a dot on the entry while something needs the person. */
   attention?: boolean;
@@ -52,48 +61,17 @@ export type MarketingAccountEntryProps = {
 
 const DEFAULT_INTRO = "One LAX Account for lax.art, LAX Shop and LAX Bid";
 
-function initialsOf(viewer: MarketingAccountEntryViewer): string {
-  const source = viewer.displayName.trim() || viewer.email;
-  const parts = source.split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return (first + last).toUpperCase() || "?";
-}
-
-/** The person's avatar image, or their initials on a round chip. Decorative: the control names it. */
-export function MarketingAvatar({
-  viewer,
-  className,
-}: {
-  viewer: MarketingAccountEntryViewer;
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
-        className,
-      )}
-    >
-      {viewer.avatarUrl ? (
-        <img src={viewer.avatarUrl} alt="" className="size-full object-cover" />
-      ) : (
-        initialsOf(viewer)
-      )}
-    </span>
-  );
-}
-
 /**
  * The header's single account control. Signed out it is a person icon and "Account" that opens a
  * small menu (what the account is, Sign in, Create account). Signed in it is the avatar, the
- * first name (cut at 12 characters) and a chevron that opens the product's own account menu.
+ * first name (cut at 12 characters) and a chevron that opens the account menu. The button is
+ * named "Account menu, {name}" in every product.
  */
 export function MarketingAccountEntry({
   viewer,
   signInHref,
   createAccountHref,
+  menu,
   menuItems,
   triggerContent,
   triggerLabel,
@@ -134,7 +112,7 @@ export function MarketingAccountEntry({
   const trigger = viewer ? (
     <button
       type="button"
-      aria-label={triggerLabel ?? `Account menu, ${viewer.displayName.trim() || viewer.email}`}
+      aria-label={triggerLabel ?? accountMenuLabel(viewer.displayName.trim() || viewer.email)}
       className={cn(
         MARKETING_HEADER_CHROME,
         "relative inline-flex min-h-11 items-center gap-2 rounded-sm px-1 font-label text-sm font-medium",
@@ -145,13 +123,7 @@ export function MarketingAccountEntry({
     >
       {triggerContent ?? (
         <>
-          <MarketingAvatar
-            viewer={viewer}
-            className={cn(
-              "size-8 shrink-0 text-xs",
-              onDark ? "bg-hero-foreground/15" : "bg-surface-container-high",
-            )}
-          />
+          <LaxAvatar person={viewer} size="md" tone={headerTone} />
           {/* Truncates only when the product caps the trigger's width (lax.art's account slot). */}
           <span data-testid="account-entry-name" className="min-w-0 truncate">
             {cutAccountEntryName(accountTriggerName(viewer.displayName, viewer.email))}
@@ -164,7 +136,7 @@ export function MarketingAccountEntry({
   ) : (
     <button
       type="button"
-      aria-label="Account menu"
+      aria-label={accountMenuLabel("")}
       className={cn(
         MARKETING_HEADER_CHROME,
         "relative inline-flex min-h-11 items-center gap-1.5 rounded-sm px-1 font-label text-sm font-medium",
@@ -184,7 +156,15 @@ export function MarketingAccountEntry({
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(100vw-2rem,16rem)] p-0">
         {viewer ? (
-          menuItems
+          menu ? (
+            <MarketingAccountMenuRows
+              displayName={viewer.displayName}
+              email={viewer.email}
+              menu={menu}
+            />
+          ) : (
+            menuItems
+          )
         ) : (
           <div className="flex flex-col gap-3 p-3">
             <p className="m-0 font-body text-sm text-on-surface">{signedOutIntro}</p>

@@ -6,7 +6,7 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const SHIPPING_POLICY: LegalPolicyDocument<"shipping"> = {
   slug: "shipping",
-  title: "Shipping, Delivery, Collection and Storage Policy",
+  title: "Shipping, delivery, collection and storage policy",
   summary: "Delivery, collection, storage and the point at which risk in a work passes to you.",
   sections: [
     {

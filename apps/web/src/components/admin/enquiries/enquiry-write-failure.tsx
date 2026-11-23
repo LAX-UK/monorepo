@@ -13,11 +13,14 @@ export function EnquiryWriteFailureNotice({
   failure,
   title,
   onReload,
+  typed = true,
 }: {
   failure: EnquiryWriteFailure;
   /** What failed, in the past tense: "The enquiry couldn't be closed". */
   title: string;
   onReload: () => void;
+  /** False where nothing was typed (a status change), so the notice does not mention a box. */
+  typed?: boolean;
 }) {
   return failure.stale ? (
     <Notice
@@ -30,8 +33,10 @@ export function EnquiryWriteFailureNotice({
         </StaffButton>
       }
     >
-      Someone else changed this enquiry while you had it open. Reload to see their changes; what you
-      typed stays in the box.
+      Someone else changed this enquiry while you had it open.{" "}
+      {typed
+        ? "Reload to see their changes; what you typed stays in the box."
+        : "Reload to see their changes, then try again."}
     </Notice>
   ) : (
     <Notice tone="danger" alert title={title}>

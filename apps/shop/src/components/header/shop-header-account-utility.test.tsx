@@ -53,7 +53,7 @@ describe("ShopHeaderAccountUtility", () => {
     expect(screen.getByTestId("account-entry-attention")).toBeTruthy();
   });
 
-  it("lists only Your orders, LAX Account settings and Sign out when open", () => {
+  it("lists only Your orders, LAX Account and Sign out when open", () => {
     render(
       <ShopHeaderAccountUtility
         open
@@ -70,7 +70,7 @@ describe("ShopHeaderAccountUtility", () => {
     );
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "Your orders",
-      "LAX Account settings",
+      "LAX Account",
       "Sign out",
     ]);
     expect(screen.getByRole("menuitem", { name: "Your orders" }).getAttribute("href")).toBe(

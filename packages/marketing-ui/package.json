@@ -61,6 +61,18 @@
       "types": "./dist/catalog-view/use-catalog-view.d.ts",
       "default": "./dist/catalog-view/use-catalog-view.js"
     },
+    "./connectivity/marketing-connectivity-banner": {
+      "types": "./dist/connectivity/marketing-connectivity-banner.d.ts",
+      "default": "./dist/connectivity/marketing-connectivity-banner.js"
+    },
+    "./connectivity/marketing-offline-banner": {
+      "types": "./dist/connectivity/marketing-offline-banner.d.ts",
+      "default": "./dist/connectivity/marketing-offline-banner.js"
+    },
+    "./connectivity/use-browser-online": {
+      "types": "./dist/connectivity/use-browser-online.d.ts",
+      "default": "./dist/connectivity/use-browser-online.js"
+    },
     "./cover/cover-clock": {
       "types": "./dist/cover/cover-clock.d.ts",
       "default": "./dist/cover/cover-clock.js"
@@ -173,6 +185,10 @@
       "types": "./dist/marketing-account-entry.d.ts",
       "default": "./dist/marketing-account-entry.js"
     },
+    "./lax-avatar": {
+      "types": "./dist/lax-avatar.d.ts",
+      "default": "./dist/lax-avatar.js"
+    },
     "./marketing-alphabet-filter": {
       "types": "./dist/marketing-alphabet-filter.d.ts",
       "default": "./dist/marketing-alphabet-filter.js"
@@ -257,6 +273,14 @@
       "types": "./dist/marketing-footer.d.ts",
       "default": "./dist/marketing-footer.js"
     },
+    "./marketing-footer-link": {
+      "types": "./dist/marketing-footer-link.d.ts",
+      "default": "./dist/marketing-footer-link.js"
+    },
+    "./marketing-compact-footer": {
+      "types": "./dist/marketing-compact-footer.d.ts",
+      "default": "./dist/marketing-compact-footer.js"
+    },
     "./marketing-footer-socials": {
       "types": "./dist/marketing-footer-socials.d.ts",
       "default": "./dist/marketing-footer-socials.js"
@@ -337,6 +361,18 @@
       "types": "./dist/motion/index.d.ts",
       "default": "./dist/motion/index.js"
     },
+    "./theme/lax-theme": {
+      "types": "./dist/theme/lax-theme.d.ts",
+      "default": "./dist/theme/lax-theme.js"
+    },
+    "./theme/marketing-theme-script": {
+      "types": "./dist/theme/marketing-theme-script.d.ts",
+      "default": "./dist/theme/marketing-theme-script.js"
+    },
+    "./theme/marketing-theme-toggle": {
+      "types": "./dist/theme/marketing-theme-toggle.d.ts",
+      "default": "./dist/theme/marketing-theme-toggle.js"
+    },
     "./motion/theme-view-transition": {
       "types": "./dist/motion/theme-view-transition.d.ts",
       "default": "./dist/motion/theme-view-transition.js"
@@ -363,8 +399,8 @@
   },
   "dependencies": {
     "@auction/branding": "workspace:*",
+    "@auction/datetime": "workspace:*",
     "@auction/domain": "workspace:*",
-    "@auction/identity-contracts": "workspace:*",
     "@auction/types": "workspace:*",
     "@auction/ui": "workspace:*",
     "@radix-ui/react-slot": "^1.2.4",
@@ -380,6 +416,7 @@
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

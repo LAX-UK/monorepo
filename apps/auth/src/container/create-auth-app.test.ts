@@ -209,6 +209,17 @@ describe("auth HTTP app composition", () => {
     expect(bytes.byteLength).toBeGreaterThan(100);
   });
 
+  it("serves the branding favicon.ico at the root /favicon.ico", async () => {
+    const app = buildApp();
+    const root = await app.request("https://auth.test/favicon.ico");
+    expect(root.status).toBe(200);
+    expect(root.headers.get("content-type")).toBe("image/x-icon");
+    const vendored = await app.request("https://auth.test/hosted-auth/favicons/favicon.ico");
+    expect(Buffer.from(await root.arrayBuffer())).toEqual(
+      Buffer.from(await vendored.arrayBuffer()),
+    );
+  });
+
   it("redirects bare root to hosted login preserving query", async () => {
     const app = buildApp();
     const response = await app.request("https://auth.test/?client_id=lax-shop-admin");

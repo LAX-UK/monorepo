@@ -6,6 +6,7 @@ import { createPayoutSessionAction } from "@/server/application/selling-actions.
 import type { PayoutAccountVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
 import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
+import { readCssColor } from "@auction/ui/lib/read-css-color";
 import { type StripeConnectInstance, loadConnectAndInitialize } from "@stripe/connect-js/pure";
 import {
   ConnectAccountManagement,
@@ -16,11 +17,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 const TONE = { neutral: "neutral", warning: "warning", success: "success" } as const;
-
-function cssVar(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return value || fallback;
-}
 
 /**
  * The bank account LAX pays sales into, as a status card. The button opens Stripe's own setup
@@ -54,10 +50,10 @@ export function PayoutAccountCard({ account }: { account: PayoutAccountVm }) {
           appearance: {
             overlays: "dialog",
             variables: {
-              colorPrimary: cssVar("--color-product-accent", "#0f766e"),
-              colorText: cssVar("--color-on-surface", "#1c170d"),
-              colorBackground: cssVar("--color-surface", "#ffffff"),
-              colorDanger: cssVar("--color-error", "#ba1a1a"),
+              colorPrimary: readCssColor("--color-product-accent", "#0f766e"),
+              colorText: readCssColor("--color-on-surface", "#181a1a"),
+              colorBackground: readCssColor("--color-surface", "#ffffff"),
+              colorDanger: readCssColor("--color-error", "#b42318"),
               fontFamily: "var(--font-body, system-ui, sans-serif)",
               borderRadius: "8px",
             },

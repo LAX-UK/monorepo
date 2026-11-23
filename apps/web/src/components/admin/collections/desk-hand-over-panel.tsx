@@ -16,7 +16,7 @@ import {
   newAttemptKey,
   visitWhen,
 } from "@/lib/admin/collections/desk.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   ChoiceRow,
   DetailPanel,
@@ -56,25 +56,44 @@ export function DeskHandOverPanel({
   const [shown, setShown] = useState(booking);
   if (booking && booking !== shown) setShown(booking);
   const open = booking !== null;
+  // Here, not in the form: Undo from the toast runs after the panel has closed.
+  const stepUp = useAdminStepUp();
   return (
-    <DetailPanel
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-      title={shown ? `Hand over to ${shown.collector.name}` : "Hand over"}
-      description={shown ? `${visitWhen(shown)} · ${shown.reference}` : undefined}
-    >
-      {shown ? (
-        <HandOverForm key={shown.id + shown.version} booking={shown} onClose={onClose} />
-      ) : null}
-    </DetailPanel>
+    <>
+      <DetailPanel
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) onClose();
+        }}
+        title={shown ? `Hand over to ${shown.collector.name}` : "Hand over"}
+        description={shown ? `${visitWhen(shown)} · ${shown.reference}` : undefined}
+      >
+        {shown ? (
+          <HandOverForm
+            key={shown.id + shown.version}
+            booking={shown}
+            onClose={onClose}
+            onStepUp={stepUp.handle}
+          />
+        ) : null}
+      </DetailPanel>
+      {stepUp.dialog}
+    </>
   );
 }
 
 type Errors = { fieldId: string; message: string }[];
 
-function HandOverForm({ booking, onClose }: { booking: DeskBookingView; onClose: () => void }) {
+function HandOverForm({
+  booking,
+  onClose,
+  onStepUp,
+}: {
+  booking: DeskBookingView;
+  onClose: () => void;
+  /** Opens "Confirm it's you" for a `step_up_required` answer; true when it did. */
+  onStepUp: (failure: { errorCode?: string; error?: string }, action: string) => boolean;
+}) {
   const router = useRouter();
   const active = useMemo(() => booking.lots.filter((lot) => lot.active), [booking.lots]);
   const [ticked, setTicked] = useState<readonly string[]>(active.map((lot) => lot.lotId));
@@ -96,7 +115,7 @@ function HandOverForm({ booking, onClose }: { booking: DeskBookingView; onClose:
     const result = await adminLotFulfilmentReleaseResultAction(lotId, {});
     setReleasing(null);
     if (result.ok) router.refresh();
-    else if (!handleStaffStepUp(result)) setFailure(result.error);
+    else if (!onStepUp(result, "release this lot")) setFailure(result.error);
   }
 
   async function submit() {
@@ -128,7 +147,7 @@ function HandOverForm({ booking, onClose }: { booking: DeskBookingView; onClose:
       });
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (onStepUp(result, "hand these works over")) return;
     // A new attempt after a refusal is a new request: the key it was sent with is spent.
     key.current = newAttemptKey();
     setFailure(deskRefusalMessage(result.errorCode, result.error, result.meta));
@@ -143,7 +162,7 @@ function HandOverForm({ booking, onClose }: { booking: DeskBookingView; onClose:
       router.refresh();
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (onStepUp(result, "undo this hand-over")) return;
     toast.error(deskRefusalMessage(result.errorCode, result.error));
     router.refresh();
   }

@@ -22,15 +22,21 @@
   --color-footer-bg: #ededef;
   --color-background: #ffffff;
   --color-surface: #ffffff;
-  --color-on-surface: #1c170d;
-  --color-on-surface-variant: #474747;
+  /* Text, muted text and the status colours alias the LAX system's role tokens
+     (packages/branding/public/lax-system.css), so Account draws the same ink, grey, red and green
+     as every LAX product. The tokens are light-dark() pairs and follow the scheme set on <html>. */
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  /* The LAX lockup's ink. It follows the text in light; in dark it keeps the brand's light cream
+     (as .lax-logo does in Bid, Shop and lax.art), so a change to the text ink never recolours it. */
+  --color-logo-ink: var(--color-on-surface);
   --color-popover: var(--color-surface);
   --color-popover-foreground: var(--color-on-surface);
   --color-primary: var(--brand-obsidian);
   --color-on-primary: #ffffff;
   --color-primary-container: #e8e8e8;
   --color-secondary-container: #f3f3f3;
-  --color-on-secondary-container: #1c170d;
+  --color-on-secondary-container: var(--color-on-surface);
   /* Teal on white is 5.47:1, so white button text clears WCAG AA.
      Do not set teal text on --color-surface-container-high: that pair is 4.47:1. */
   --color-product-accent: #0f766e;
@@ -63,7 +69,7 @@
   --color-outline: color-mix(in srgb, var(--brand-light-gray) 70%, white);
   --color-outline-variant: color-mix(in srgb, var(--brand-light-gray) 50%, white);
   --color-border-hairline: color-mix(in srgb, var(--brand-light-gray) 60%, white);
-  --color-success: #1f7a35;
+  --color-success: var(--lax-success-fg);
   --color-success-container: oklch(0.94 0.06 145);
   --color-on-success-container: #0b3d1a;
   --color-info: #3a70e2;
@@ -75,7 +81,7 @@
   --color-danger-on-surface: var(--status-danger-ink);
   --color-danger: oklch(0.55 0.2 25);
   --color-danger-container: oklch(0.94 0.04 25);
-  --color-error: #ba1a1a;
+  --color-error: var(--lax-danger);
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
@@ -92,8 +98,7 @@ html.dark {
   --color-footer-bg: #0d0f0f;
   --color-background: #121414;
   --color-surface: #1a1c1c;
-  --color-on-surface: var(--brand-light-cream);
-  --color-on-surface-variant: #c9c5bc;
+  --color-logo-ink: var(--brand-light-cream);
   --color-primary: var(--brand-paper);
   --color-on-primary: var(--brand-obsidian);
   --color-primary-container: #383a39;
@@ -118,7 +123,6 @@ html.dark {
   --color-outline: #2e2e2e;
   --color-outline-variant: #5c5a54;
   --color-border-hairline: color-mix(in srgb, #5c5a54 40%, transparent);
-  --color-success: #56d364;
   --color-success-container: oklch(0.28 0.06 145);
   --color-on-success-container: #c8efd4;
   --color-info: #6f9ef0;
@@ -130,7 +134,9 @@ html.dark {
   --color-danger-on-surface: var(--status-danger-ink-on-dark);
   --color-danger: oklch(0.72 0.14 25);
   --color-danger-container: oklch(0.28 0.08 25);
-  --color-error: #ffb4ab;
+  /* On dark, error text uses the LAX danger text tone, which also reads on the dark error
+     container and under the dark on-error label. */
+  --color-error: var(--lax-danger-fg);
   --color-on-error: #690005;
   --color-error-container: #93000a;
   --color-on-error-container: #ffdad6;
@@ -145,8 +151,17 @@ html.dark {
     color-scheme: dark;
   }
 
+  /*
+   * LAX Account has no fixed header, so the offline banner sits at the very top and the page moves
+   * down by its published height instead of sliding beneath it.
+   */
+  :root {
+    --connectivity-banner-top: 0px;
+  }
+
   body {
     font-family: var(--font-body);
+    padding-top: var(--connectivity-banner-height, 0px);
   }
 
   /* The menu sheet, the avatar menu and the skeletons animate; people who ask for less motion get none. */

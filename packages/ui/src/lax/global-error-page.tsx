@@ -1,0 +1,210 @@
+"use client";
+
+import {
+  FONT_STACK_BODY,
+  FONT_STACK_HEADING,
+  LAX_FOCUS_RING,
+  LAX_PRODUCT_NAMES,
+  LAX_RADIUS,
+  type LaxBrandProduct,
+  laxLockup,
+  laxLockupColors,
+} from "@auction/branding";
+import type * as React from "react";
+import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./error-copy.js";
+import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
+
+export type GlobalErrorPageProps = {
+  /** The product that failed. It names the sentence and the way home ("Go to the LAX Bid home page"). */
+  product: LaxBrandProduct;
+  /**
+   * "Try again". Usually the `reset` that Next gives `app/global-error.tsx`; an app whose root
+   * layout reads the server may pass a full reload instead.
+   */
+  reset: () => void;
+  /** The product's home page. A plain anchor, so the way home is a full page load. */
+  homeHref?: string;
+  /** Replaces the standard sentence, e.g. the error message in development. */
+  description?: string;
+  /**
+   * Classes for `<html>`, for the app's `next/font` variables (`--font-montserrat` and
+   * `--font-outfit`). Without them the page falls back to the brand stacks.
+   *
+   * The classes alone do not load the fonts. Next emits the `@font-face` rules with the CSS of the
+   * module that calls `next/font`, and `global-error.tsx` replaces the root layout, so the root
+   * layout's font module never reaches this page. `app/global-error.tsx` must import the app's font
+   * objects itself (e.g. `import { montserrat, outfit } from "./fonts"`) and pass
+   * `` `${montserrat.variable} ${outfit.variable}` `` here; otherwise the page ships in the fallback
+   * stack.
+   */
+  htmlClassName?: string;
+};
+
+type Scheme = keyof typeof GLOBAL_ERROR_PAGE_COLORS;
+
+const ROOT = "[data-lax-global-error]";
+const MARK = laxLockup("mark");
+
+function schemeVariables(scheme: Scheme): string {
+  const c = GLOBAL_ERROR_PAGE_COLORS[scheme];
+  const mark = laxLockupColors("mark", scheme);
+  return [
+    `--ge-page:${c.page}`,
+    `--ge-fg:${c.fg}`,
+    `--ge-muted:${c.muted}`,
+    `--ge-ink-hover:${c.inkHover}`,
+    `--ge-ink-pressed:${c.inkPressed}`,
+    `--ge-on-ink:${c.onInk}`,
+    `--ge-edge:${c.controlEdge}`,
+    `--ge-hover:${c.hover}`,
+    `--ge-mark-ink:${mark.ink}`,
+    `--ge-mark-mist:${mark.mist}`,
+  ].join(";");
+}
+
+/**
+ * The page's own stylesheet: the colours for the device's light or dark setting, the actions'
+ * background and edge, and their hover, pressed and focus states. Layout and type are inline.
+ * The actions' background and border stay out of the inline styles: an inline declaration beats
+ * every stylesheet rule, so `:hover` and `:active` could never change them.
+ */
+const STYLESHEET = [
+  `${ROOT}{color-scheme:light dark;${schemeVariables("light")}}`,
+  `@media (prefers-color-scheme:dark){${ROOT}{${schemeVariables("dark")}}}`,
+  `${ROOT} [data-ge-action="primary"]{background:var(--ge-fg);border:1px solid transparent}`,
+  `${ROOT} [data-ge-action="secondary"]{background:transparent;border:1px solid var(--ge-edge)}`,
+  `${ROOT} [data-ge-action="primary"]:hover{background:var(--ge-ink-hover)}`,
+  `${ROOT} [data-ge-action="primary"]:active{background:var(--ge-ink-pressed)}`,
+  `${ROOT} [data-ge-action="secondary"]:hover{background:var(--ge-hover)}`,
+  `${ROOT} [data-ge-action]:focus-visible{outline:${LAX_FOCUS_RING.width}px solid var(--ge-fg);outline-offset:${LAX_FOCUS_RING.offset}px}`,
+].join("\n");
+
+const color = (name: string, fallback: string) => `var(--ge-${name}, ${fallback})`;
+const LIGHT = GLOBAL_ERROR_PAGE_COLORS.light;
+const HEADING_FONT = `var(--font-montserrat, ${FONT_STACK_HEADING})`;
+const BODY_FONT = `var(--font-outfit, ${FONT_STACK_BODY})`;
+
+const bodyStyle: React.CSSProperties = {
+  margin: 0,
+  padding: "4rem 1.5rem",
+  minHeight: "100vh",
+  boxSizing: "border-box",
+  background: color("page", LIGHT.page),
+  color: color("fg", LIGHT.fg),
+  fontFamily: BODY_FONT,
+  WebkitFontSmoothing: "antialiased",
+};
+
+const actionBase: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: 44,
+  padding: "0 1.5rem",
+  boxSizing: "border-box",
+  borderRadius: LAX_RADIUS.control.px,
+  fontFamily: BODY_FONT,
+  fontSize: 14,
+  lineHeight: "20px",
+  fontWeight: 500,
+  textDecoration: "none",
+  cursor: "pointer",
+};
+
+/** Background and border live in the stylesheet, so the hover and pressed rules can change them. */
+const primaryStyle: React.CSSProperties = {
+  ...actionBase,
+  color: color("on-ink", LIGHT.onInk),
+};
+
+const secondaryStyle: React.CSSProperties = {
+  ...actionBase,
+  color: color("fg", LIGHT.fg),
+};
+
+/**
+ * The crash page every client product shows when its root layout fails (`app/global-error.tsx`).
+ * That page replaces the root layout, so none of the app's stylesheets, fonts or theme reach it:
+ * everything it needs is inline here, and it follows the device's light or dark setting.
+ *
+ * It draws the plain LAX mark, says what failed, and offers "Try again" and the way home. The
+ * landmark is a plain `<main>`; the live region is an inner wrapper, so landmark navigation and
+ * the skip link still find the main content. Reporting the error stays with the app.
+ */
+export function GlobalErrorPage({
+  product,
+  reset,
+  homeHref = "/",
+  description,
+  htmlClassName,
+}: GlobalErrorPageProps) {
+  const { title } = ERROR_STATE_COPY.error;
+  return (
+    <html lang="en-GB" {...(htmlClassName ? { className: htmlClassName } : {})}>
+      <head>
+        <title>{`${title} · ${LAX_PRODUCT_NAMES[product]}`}</title>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="color-scheme" content="light dark" />
+        <style>{STYLESHEET}</style>
+      </head>
+      <body data-lax-global-error="" style={bodyStyle}>
+        <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
+          <svg
+            data-ge-mark=""
+            viewBox={MARK.viewBox}
+            width={58}
+            height={28}
+            aria-hidden="true"
+            focusable="false"
+            style={{ display: "block", marginBottom: "2.5rem" }}
+          >
+            <g fill={color("mark-ink", laxLockupColors("mark", "light").ink)}>
+              {MARK.ink.map((path) => (
+                <path key={path.d} d={path.d} />
+              ))}
+            </g>
+            <g fill={color("mark-mist", laxLockupColors("mark", "light").mist)}>
+              {MARK.mist.map((path) => (
+                <path key={path.d} d={path.d} />
+              ))}
+            </g>
+          </svg>
+          {/* The live region sits inside the landmark, so landmark navigation still finds main. */}
+          <div role="alert">
+            <h1
+              style={{
+                margin: "0 0 0.75rem",
+                fontFamily: HEADING_FONT,
+                fontSize: 28,
+                lineHeight: "36px",
+                fontWeight: 600,
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {title}
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 16,
+                lineHeight: "24px",
+                color: color("muted", LIGHT.muted),
+                overflowWrap: "anywhere",
+              }}
+            >
+              {description ?? errorPageDescription(product)}
+            </p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "2rem" }}>
+            <button type="button" data-ge-action="primary" style={primaryStyle} onClick={reset}>
+              {ERROR_STATE_COPY.retry}
+            </button>
+            <a href={homeHref} data-ge-action="secondary" style={secondaryStyle}>
+              {homePageLinkLabel(product)}
+            </a>
+          </div>
+        </main>
+      </body>
+    </html>
+  );
+}

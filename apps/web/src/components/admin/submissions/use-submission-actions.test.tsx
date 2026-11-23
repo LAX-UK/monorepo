@@ -8,6 +8,7 @@ const accept = vi.fn();
 const reject = vi.fn();
 const assign = vi.fn();
 const notifySuccess = vi.fn();
+const notifyError = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/lib/actions/admin-submissions", () => ({
@@ -17,10 +18,14 @@ vi.mock("@/lib/actions/admin-submissions", () => ({
   adminAssignSubmissionResultAction: (...args: unknown[]) => assign(...args),
 }));
 vi.mock("@/lib/ui/notify", () => ({
-  notify: { success: (title: string) => notifySuccess(title), error: vi.fn() },
+  notify: {
+    success: (title: string) => notifySuccess(title),
+    error: (...args: unknown[]) => notifyError(...args),
+  },
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 const submission: SubmissionActionTarget = {
@@ -36,6 +41,7 @@ function Harness({ target }: { target: SubmissionActionTarget }) {
   const actions = useSubmissionActions({ currentUserId: "user_1" });
   return (
     <>
+      {actions.notice}
       {actions.actionsFor(target).map((action) =>
         action.href ? (
           <a key={action.id} href={action.href}>
@@ -59,7 +65,34 @@ function Harness({ target }: { target: SubmissionActionTarget }) {
 
 describe("useSubmissionActions", () => {
   beforeEach(() => {
-    for (const fn of [refresh, startReview, accept, reject, assign, notifySuccess]) fn.mockReset();
+    for (const fn of [refresh, startReview, accept, reject, assign, notifySuccess, notifyError]) {
+      fn.mockReset();
+    }
+  });
+
+  it("keeps a failed start of the review on the page, with Try again, and no toast", async () => {
+    startReview.mockResolvedValue({ ok: false, error: "Someone else is reviewing this." });
+    render(<Harness target={{ ...submission, status: "submitted" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start review" }));
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("The review of Harbour at dusk did not start");
+    expect(notice).toHaveTextContent("Someone else is reviewing this.");
+    expect(notifyError).not.toHaveBeenCalled();
+
+    startReview.mockResolvedValue({ ok: true });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(startReview).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("keeps a failed assignment on the page", async () => {
+    assign.mockResolvedValue({ ok: false, error: "The Bid API didn't answer." });
+    render(<Harness target={submission} />);
+    fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Harbour at dusk was not assigned to you",
+    );
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
   it("starts the review of a new submission at once", async () => {

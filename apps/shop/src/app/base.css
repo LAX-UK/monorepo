@@ -26,8 +26,11 @@
   --color-page-bg: #ffffff;
   --color-background: #ffffff;
   --color-surface: #ffffff;
-  --color-on-surface: #1c170d;
-  --color-on-surface-variant: #474747;
+  /* Text, muted text and the status colours alias the LAX system's role tokens
+     (packages/branding/public/lax-system.css), so LAX Shop draws the same ink, grey, red and green
+     as every LAX product. The tokens are light-dark() pairs and follow the scheme set on <html>. */
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
   --color-on-background: var(--color-on-surface);
   --color-primary: var(--color-brand-obsidian);
   --color-on-primary: #ffffff;
@@ -50,13 +53,13 @@
   /* Works sit on the paper, as on lax.art (cards, the edition stage, basket thumbnails). */
   --color-work-mat: var(--color-surface-paper);
   --color-outline-variant: color-mix(in srgb, var(--color-brand-light-gray) 50%, white);
-  --color-error: #ba1a1a;
+  --color-error: var(--lax-danger);
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #410002;
   --color-lot-orange: #e17100;
   --color-live-red: #e83030;
-  --color-success: #1f7a35;
+  --color-success: var(--lax-success-fg);
   --color-success-container: oklch(0.94 0.06 145);
   --color-on-success-container: #0b3d1a;
   --color-info: #2f62cf;
@@ -213,11 +216,14 @@
   --shop-button-standard-text: 0.875rem;
   --shop-control-height: 2.75rem;
   --motion-duration-sm: var(--lax-motion-enter);
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
   --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
 }
 
 /* On a touch screen the standard 36px action grows to the 44px commerce height. */
@@ -293,9 +299,6 @@ html.dark {
   --color-page-bg: #121414;
   --color-background: #121414;
   --color-surface: #1a1c1c;
-  --color-on-surface: var(--color-brand-light-cream);
-  --color-on-surface-variant: #c9c5bc;
-  --color-on-background: var(--color-brand-light-cream);
   --color-primary: var(--brand-paper);
   --color-on-primary: var(--color-brand-obsidian);
   --color-cta-bg: var(--brand-paper);
@@ -315,7 +318,6 @@ html.dark {
   --color-outline-variant: #5c5a54;
   --color-brand-100: #5c5a54;
   --color-live-red: #ff6b6b;
-  --color-success: #56d364;
   --color-success-container: oklch(0.28 0.06 145);
   --color-on-success-container: #c8efd4;
   --color-accent-blue: #2b7fff;
@@ -332,7 +334,9 @@ html.dark {
   --color-danger-on-surface: var(--status-danger-ink-on-dark);
   --color-danger: oklch(0.72 0.14 25);
   --color-danger-container: oklch(0.28 0.08 25);
-  --color-error: #ffb4ab;
+  /* On dark, error text uses the LAX danger text tone, which also reads on the dark error
+     container and under the dark on-error label. */
+  --color-error: var(--lax-danger-fg);
   --color-on-error: #690005;
   --color-error-container: #93000a;
   --color-on-error-container: #ffdad6;

@@ -19,6 +19,7 @@ export function ArtFooter({ vm }: ArtFooterProps) {
   );
   return (
     <MarketingFooter
+      headingId="art-footer-heading"
       logo={
         <Link href="/" className={cn("inline-flex", FOCUS_RING)} aria-label="lax.art home">
           <LaxLogo className="art-footer__logo" />

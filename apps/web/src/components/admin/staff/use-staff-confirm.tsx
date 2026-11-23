@@ -1,6 +1,6 @@
 "use client";
 
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ChoiceRow,
@@ -8,7 +8,6 @@ import {
   type ConfirmReason,
   Notice,
   StaffCheckbox,
-  useStaffStepUp,
 } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useId, useState, useTransition } from "react";
@@ -63,7 +62,7 @@ export function useStaffConfirm() {
   const [optionOn, setOptionOn] = useState(false);
   const optionId = useId();
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const ask = useCallback((next: StaffConfirmRequest) => {
     setFailure(null);

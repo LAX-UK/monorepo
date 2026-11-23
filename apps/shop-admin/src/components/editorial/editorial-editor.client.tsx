@@ -1,5 +1,6 @@
 "use client";
 
+import { type ActionFailure, ActionFailureNotice } from "@/components/action-failure-notice.client";
 import { AdminBreadcrumbs } from "@/components/admin-breadcrumbs";
 import { EditorialBlockEditor } from "@/components/editorial-block-editor.client";
 import { EditorialConflictBanner } from "@/components/editorial/editorial-conflict-banner.client";
@@ -34,7 +35,6 @@ import {
   FormErrorSummary,
   MappedStatusBadge,
   MetaItem,
-  Notice,
   OverflowMenu,
   PageHeader,
   StaffButton,
@@ -100,7 +100,6 @@ export type EditorialEditorConfig<F, D extends EditorialDetailBase> = {
   linksBeforeFirstSave?: string;
 };
 
-type Failure = { text: string; stepUp: boolean };
 type Busy = "save" | "publish" | "reload" | "preview";
 type Dialog = "publish" | "reload" | "overwrite";
 
@@ -125,11 +124,11 @@ function fieldErrorsFromIssues(issues: unknown[] | undefined): FieldErrors {
 function failureFrom(
   result: Exclude<AdminMutationResult<unknown>, { ok: true }>,
   action: string,
-): Failure {
-  return {
-    text: editorialMutationErrorMessage(result, action),
-    stepUp: result.kind === "step_up_required",
-  };
+): ActionFailure {
+  const text = editorialMutationErrorMessage(result, action);
+  return result.kind === "step_up_required"
+    ? { text, stepUp: true, action }
+    : { text, stepUp: false };
 }
 
 /**
@@ -178,7 +177,7 @@ export function EditorialEditor<F, D extends EditorialDetailBase>({
   /** Failed submits so far; problems show live, and re-check as they are fixed, once there is one. */
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [conflictVersion, setConflictVersion] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -296,7 +295,7 @@ export function EditorialEditor<F, D extends EditorialDetailBase>({
     }
     if (!(await saveLinks(savingFields))) return;
     if (!savingFields) setSavedAt(new Date().toISOString());
-    toast.success("Changes saved");
+    toast.success(name.trim() ? `“${name.trim()}” saved` : "Changes saved");
   }
 
   /** Shows the fields the API named on the form; false when it named none. */
@@ -495,24 +494,7 @@ export function EditorialEditor<F, D extends EditorialDetailBase>({
             onKeepMine={() => setDialog("overwrite")}
           />
         ) : null}
-        {failure ? (
-          <Notice
-            tone="danger"
-            alert
-            title={failure.text}
-            {...(failure.stepUp
-              ? {
-                  actions: (
-                    <StaffButton asChild size="sm" variant="secondary">
-                      <a href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`}>
-                        Sign in again
-                      </a>
-                    </StaffButton>
-                  ),
-                }
-              : {})}
-          />
-        ) : null}
+        <ActionFailureNotice failure={failure} />
 
         <form
           noValidate

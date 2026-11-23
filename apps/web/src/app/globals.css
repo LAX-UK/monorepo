@@ -51,7 +51,7 @@
   --color-accent-brand: var(--color-accent-blue);
   --color-lot-orange: #e17100;
   --color-live-red: #e83030;
-  --color-success: #1f7a35;
+  --color-success: var(--lax-success-fg);
   --color-on-success: #ffffff;
   --color-outline-soft: color-mix(in srgb, var(--color-brand-light-gray) 60%, white);
   --color-footer-soft: #ededef;
@@ -62,11 +62,17 @@
   --color-nav-text: var(--color-brand-obsidian);
   --color-hero-cream: var(--color-brand-light-cream);
 
-  --color-on-surface: #1a1c1c;
+  /* Text, muted text and the status colours alias the LAX system's role tokens
+     (packages/branding/public/lax-system.css), so Bid's public pages draw the same ink, grey, red
+     and green as its workspace and every LAX product. The tokens are light-dark() pairs and follow
+     the scheme set on <html>. */
+  --color-on-surface: var(--lax-fg);
+  /* The Bid lockup's ink (bid-header-lockup.tsx): it follows the text in light and keeps the
+     brand's light cream in dark (tokens-dark.css), so a change to the text ink never recolours it. */
+  --color-logo-ink: var(--color-on-surface);
   --color-surface-container-high: #e8e8e8;
   --color-surface-container-low: #f3f3f3;
-  /* WCAG AA on #fff (12px+); #474747 sampled ~#7c7c7c in CI axe on Linux Chromium. */
-  --color-on-surface-variant: #525252;
+  --color-on-surface-variant: var(--lax-muted);
   --color-on-primary-fixed-variant: var(--color-accent-gold);
   --color-primary: var(--color-brand-obsidian);
   --color-outline: var(--color-brand-light-gray);
@@ -74,9 +80,9 @@
   --color-surface-dim: #dadada;
   --color-secondary: var(--color-brand-midnight);
   --color-on-error: #ffffff;
-  --color-on-background: #1a1c1c;
+  --color-on-background: var(--color-on-surface);
   --color-tertiary: #5e5e5e;
-  --color-error: #ba1a1a;
+  --color-error: var(--lax-danger);
   --color-surface-tint: var(--color-brand-midnight);
   --color-surface-container: #eeeeee;
   --color-on-tertiary-container: #3a3b3b;
@@ -248,14 +254,17 @@
      ms or cubic-bezier literals. */
   --motion-duration-xs: var(--lax-motion-fade);
   --motion-duration-sm: var(--lax-motion-enter);
-  --motion-duration-md: 320ms;
-  --motion-duration-lg: 520ms;
-  --motion-duration-xl: 900ms;
+  /* The horizontal rail's scrubber reads it (marketing-horizontal-rail.tsx); it had only its
+     150ms fallback. */
+  --motion-duration-fast: var(--lax-motion-hover);
+  --motion-duration-md: var(--lax-motion-settle);
+  --motion-duration-lg: var(--lax-motion-reveal);
+  --motion-duration-xl: var(--lax-motion-reveal-slow);
   --motion-duration-2xl: var(--lax-motion-pulse);
   --motion-duration-pulse: var(--lax-motion-pulse);
   --motion-ease-standard: var(--lax-ease-out);
   --motion-ease-emphasize: var(--lax-ease-emphasize);
-  --motion-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-decelerate: var(--lax-ease-decelerate);
   --motion-ease-accelerate: var(--lax-ease-in);
   /* Section spacing rhythm (C2) — used by section root padding helpers. */
   --section-spacing: 5rem;
@@ -584,6 +593,7 @@ html:has([data-cover-under-header]) header[data-hero-pending] {
   --color-nav-text: var(--color-hero-foreground);
   --color-on-surface: var(--color-hero-foreground);
   --color-on-surface-variant: var(--color-hero-foreground);
+  --color-logo-ink: var(--color-hero-foreground);
   --color-link: var(--color-hero-foreground);
   --color-brand-300: rgb(255 255 255 / 0.35);
   --color-brand-400: rgb(255 255 255 / 0.35);

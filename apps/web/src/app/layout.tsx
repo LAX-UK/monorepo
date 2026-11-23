@@ -20,7 +20,6 @@ import { ThemeSystemListener } from "@/components/layout/theme-system-listener";
 import { ViewerZoneInit } from "@/components/layout/viewer-zone-init";
 import { WebVitalsReporter } from "@/components/layout/web-vitals-reporter";
 import { ConsentShell } from "@/components/marketing/consent/consent-shell";
-import { BrowserOfflineBanner } from "@/components/pwa/browser-offline-banner";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { Toaster } from "@/components/ui/toaster";
 import { ConsentProvider } from "@/lib/analytics/consent/context";
@@ -33,6 +32,7 @@ import { SilentSignInResultEmitter } from "@/lib/auth/fedcm/silent-sign-in-resul
 import { hasAuthSessionCookie } from "@/lib/auth/session-cookie";
 import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
 import { SITE_SHORT_NAME, SITE_THEME_COLOR_DARK, SITE_THEME_COLOR_LIGHT } from "@/lib/brand";
+import { BID_CONNECTIVITY_PROBE_PATH } from "@/lib/connection/connectivity-probe-path";
 import type { SessionUser } from "@/lib/data/contracts";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { resolveSessionThemeSyncProp } from "@/lib/preferences/resolve-root-theme.server";
@@ -48,6 +48,7 @@ import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { rootMetadataBase } from "@/lib/seo/metadata-factory";
 import { jsonLdScript, organizationJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
 import { accountTimeZoneFor, loadViewerZone } from "@/lib/time/viewer-zone.server";
+import { MarketingOfflineBanner } from "@auction/marketing-ui/connectivity/marketing-offline-banner";
 import { cn } from "@auction/ui/lib/utils";
 import { ViewerZoneProvider } from "@auction/ui/time";
 import type { Metadata, Viewport } from "next";
@@ -153,7 +154,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Suspense>
           <MarketingClickIdsSync />
           <MarketingAttributionSync />
-          <BrowserOfflineBanner />
+          <MarketingOfflineBanner probePath={BID_CONNECTIVITY_PROBE_PATH} />
           <AuthSessionProvider serverUser={user} authCookiePresent={authCookiePresent}>
             <Suspense fallback={null}>
               <SilentSignInResultEmitter />

@@ -3,12 +3,34 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(path.join(import.meta.dirname, "globals.css"), "utf8");
+const laxSystem = readFileSync(
+  path.join(import.meta.dirname, "../../../../packages/branding/public/lax-system.css"),
+  "utf8",
+);
 const [lightRules = "", darkRules = ""] = css.split("html.dark {");
 
-function token(rules: string, name: string): string {
-  const match = rules.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
-  if (!match?.[1]) throw new Error(`${name} is not a hex value`);
-  return match[1];
+type Scheme = "light" | "dark";
+
+/** A LAX token's value in one scheme: `--lax-x: light-dark(#light, #dark)`. */
+function laxToken(name: string, scheme: Scheme): string {
+  const match = laxSystem.match(
+    new RegExp(`${name}:\\s*light-dark\\((#[0-9a-fA-F]{6}),\\s*(#[0-9a-fA-F]{6})\\)`),
+  );
+  const value = scheme === "light" ? match?.[1] : match?.[2];
+  if (!value) throw new Error(`${name} is not a light-dark() pair of hex values`);
+  return value;
+}
+
+/**
+ * The hex a token resolves to in one scheme. Dark rules override the light ones; a token Account
+ * aliases to the LAX system (`var(--lax-…)`) takes that token's value for the scheme.
+ */
+function token(scheme: Scheme, name: string): string {
+  const declared = (rules: string) =>
+    rules.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6}|var\\(--lax-[a-z-]+\\))`))?.[1];
+  const value = (scheme === "dark" ? declared(darkRules) : undefined) ?? declared(lightRules);
+  if (!value) throw new Error(`${name} is not a hex value or a LAX alias`);
+  return value.startsWith("var(") ? laxToken(value.slice(4, -1), scheme) : value;
 }
 
 function luminance(hex: string): number {
@@ -25,21 +47,14 @@ function contrast(a: string, b: string): number {
 }
 
 describe("success text (WCAG 1.4.3)", () => {
-  it.each([
-    [
-      "light",
-      lightRules,
-      ["--color-surface", "--color-surface-container-low", "--color-surface-container"],
-    ],
-    [
-      "dark",
-      darkRules,
-      ["--color-surface", "--color-surface-container-low", "--color-surface-container"],
-    ],
-  ] as const)("reaches 4.5:1 on %s surfaces", (_theme, rules, surfaces) => {
-    const success = token(rules, "--color-success");
-    for (const surface of surfaces) {
-      expect(contrast(success, token(rules, surface))).toBeGreaterThanOrEqual(4.5);
+  it.each(["light", "dark"] as const)("reaches 4.5:1 on %s surfaces", (scheme) => {
+    const success = token(scheme, "--color-success");
+    for (const surface of [
+      "--color-surface",
+      "--color-surface-container-low",
+      "--color-surface-container",
+    ]) {
+      expect(contrast(success, token(scheme, surface))).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

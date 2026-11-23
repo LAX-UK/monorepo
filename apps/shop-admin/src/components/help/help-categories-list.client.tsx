@@ -207,6 +207,7 @@ export function HelpCategoriesList({
         search={list.search}
         activeFilters={list.searchChip}
         onClearFilters={list.clearFilters}
+        notice={reorder.error}
         loading={list.pending}
         filtered={list.filtered}
         error={
@@ -266,6 +267,7 @@ export function HelpCategoriesList({
       {dialog?.kind === "delete" ? (
         <HelpDeleteDialog subject={subjectOf(dialog.row)} onClose={() => setDialog(null)} />
       ) : null}
+      {reorder.stepUpDialog}
     </>
   );
 }

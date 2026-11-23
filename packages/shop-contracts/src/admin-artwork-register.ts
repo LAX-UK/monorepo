@@ -192,6 +192,64 @@ export const AdminRegisterConflictListSchema = Type.Object({
   ...PagingSchema,
 });
 
+const CatalogueOutcomeCountsSchema = Type.Object({
+  create: Type.Integer({ minimum: 0 }),
+  update: Type.Integer({ minimum: 0 }),
+  unchanged: Type.Integer({ minimum: 0 }),
+  hold: Type.Integer({ minimum: 0 }),
+  skipped: Type.Integer({ minimum: 0 }),
+  stale: Type.Integer({ minimum: 0 }),
+});
+
+const CatalogueModuleSchema = Type.Union([
+  Type.Literal("Products"),
+  Type.Literal("Print_Products"),
+]);
+
+/**
+ * One pass of the Zoho catalogue-master sync (originals and print runs). Dry run only until the
+ * flip: its counts say what LAX would do, and nothing was applied.
+ */
+export const AdminCatalogueCheckRunSchema = Type.Object({
+  kind: Type.Union([Type.Literal("incremental"), Type.Literal("nightly")]),
+  mode: Type.Literal("dry_run"),
+  status: Type.Union([
+    Type.Literal("running"),
+    Type.Literal("finished"),
+    Type.Literal("stopped_credit_floor"),
+    Type.Literal("scope_missing"),
+    Type.Literal("failed"),
+  ]),
+  startedAt: Type.String({ format: "date-time" }),
+  finishedAt: Type.Union([Type.String({ format: "date-time" }), Type.Null()]),
+  readProducts: Type.Integer({ minimum: 0 }),
+  readPrintProducts: Type.Integer({ minimum: 0 }),
+  creditsRemaining: Type.Union([Type.Integer(), Type.Null()]),
+  outcomes: Type.Object({
+    Products: CatalogueOutcomeCountsSchema,
+    Print_Products: CatalogueOutcomeCountsSchema,
+  }),
+  /** Why records were skipped or would be held, most common first. */
+  reasons: Type.Array(
+    Type.Object({
+      module: CatalogueModuleSchema,
+      outcome: Type.Union([Type.Literal("skipped"), Type.Literal("hold")]),
+      reason: Type.String(),
+      count: Type.Integer({ minimum: 0 }),
+    }),
+  ),
+  /** The codes LAX would issue (stock codes for originals, `LAX_Run_Ref` for runs), at most 50. */
+  wouldIssue: Type.Array(
+    Type.Object({
+      module: CatalogueModuleSchema,
+      zohoRecordId: Type.String(),
+      title: Type.Union([Type.String(), Type.Null()]),
+      code: Type.String(),
+    }),
+  ),
+  oldestHoldAt: Type.Union([Type.String({ format: "date-time" }), Type.Null()]),
+});
+
 export const AdminRegisterLastCheckSchema = Type.Object({
   counts: QueueCountsSchema,
   /** Null before the first nightly check has run. */
@@ -241,6 +299,16 @@ export const AdminRegisterLastCheckSchema = Type.Object({
     /** Status and listing writes that gave up after their retries, waiting for a person. */
     failedDeliveries: Type.Integer({ minimum: 0 }),
   }),
+  /**
+   * The catalogue-master sync (originals and print runs, dry run): its newest 15-minute check and
+   * nightly pass. Absent where the reader is not wired; each is null before its first pass.
+   */
+  catalogue: Type.Optional(
+    Type.Object({
+      incremental: Type.Union([AdminCatalogueCheckRunSchema, Type.Null()]),
+      nightly: Type.Union([AdminCatalogueCheckRunSchema, Type.Null()]),
+    }),
+  ),
 });
 
 export const AdminRegisterEventSchema = Type.Object({
@@ -344,6 +412,7 @@ export type AdminRegisterConflict = Static<typeof AdminRegisterConflictSchema>;
 export type AdminRegisterConflictItem = Static<typeof AdminRegisterConflictItemSchema>;
 export type AdminRegisterConflictList = Static<typeof AdminRegisterConflictListSchema>;
 export type AdminRegisterLastCheck = Static<typeof AdminRegisterLastCheckSchema>;
+export type AdminCatalogueCheckRun = Static<typeof AdminCatalogueCheckRunSchema>;
 export type AdminRegisterEvent = Static<typeof AdminRegisterEventSchema>;
 export type AdminRegisterDetail = Static<typeof AdminRegisterDetailSchema>;
 export type AdminRegisterResolveBody = Static<typeof AdminRegisterResolveBodySchema>;

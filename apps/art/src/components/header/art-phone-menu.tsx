@@ -1,12 +1,12 @@
 "use client";
 
 import { ArtLockup } from "@/components/header/art-lockup";
-import { ArtThemeToggle } from "@/components/header/art-theme-toggle";
 import { ART_HELP_LINKS } from "@/lib/layout/art-help-links";
 import { buildArtMegaNavSections } from "@/lib/layout/art-nav.vm";
 import { FOCUS_RING } from "@auction/branding";
 import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { MarketingPhoneMenu } from "@auction/marketing-ui";
+import { MarketingThemeToggle } from "@auction/marketing-ui/theme/marketing-theme-toggle";
 import { cn } from "@auction/ui";
 import Link from "next/link";
 import { type RefObject, useMemo } from "react";
@@ -55,7 +55,7 @@ export function ArtPhoneMenu({
       themeSlot={
         <>
           <span className="font-label text-xs font-semibold text-on-surface-variant">Theme</span>
-          <ArtThemeToggle />
+          <MarketingThemeToggle />
         </>
       }
       returnFocusRef={returnFocusRef}

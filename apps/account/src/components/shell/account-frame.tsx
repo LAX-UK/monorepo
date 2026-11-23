@@ -83,7 +83,7 @@ export function AccountFrame({
           <LaxFamilyBar links={products} />
           <div className="flex h-16 items-center gap-4 lg:h-[72px]">
             <a href="/" className="flex min-h-11 shrink-0 items-center rounded-sm">
-              <LaxLockup kind="account" className="block h-8 w-auto sm:h-10" />
+              <LaxLockup kind="account" className="block text-logo-ink h-8 w-auto sm:h-10" />
             </a>
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
               <AccountThemeToggle />
@@ -131,7 +131,7 @@ export function AccountFrame({
             aria-label="LAX Account home"
             className={`inline-flex rounded-sm ${FOCUS_RING}`}
           >
-            <LaxLockup kind="account" className="block h-9 w-auto" />
+            <LaxLockup kind="account" className="block text-logo-ink h-9 w-auto" />
           </a>
         }
         columns={buildAccountFooterColumns(products, support)}

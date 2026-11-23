@@ -28,6 +28,7 @@ vi.mock("@/lib/ui/notify", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 const REASON = "Seller asked for the fee to be waived";

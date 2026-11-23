@@ -1,7 +1,7 @@
 "use client";
 
 import { adminAuthoriseBuyerAgentAction } from "@/lib/admin/legal-entities/buyer-agent-authorisation.actions";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   type AuthorisationDraft,
   type AuthorisationDraftErrors,
@@ -64,6 +64,7 @@ export function AuthoriseBuyerAgentDialog({
   const [attempted, setAttempted] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
   const today = londonToday();
 
   const update = (patch: Partial<AuthorisationDraft>) => {
@@ -90,7 +91,7 @@ export function AuthoriseBuyerAgentDialog({
     startTransition(async () => {
       const result = await adminAuthoriseBuyerAgentAction(legalEntityId, draft);
       if (!result.ok) {
-        if (handleStaffStepUp(result)) return;
+        if (stepUp.handle(result, "authorise this buyer agent")) return;
         if (result.fieldErrors) setErrors(result.fieldErrors);
         setFailure(result.error);
         return;
@@ -207,6 +208,7 @@ export function AuthoriseBuyerAgentDialog({
           </Field>
         </div>
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

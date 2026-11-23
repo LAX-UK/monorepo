@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountTriggerName } from "./account-display-name.js";
+import { accountMenuLabel, accountTriggerName } from "./account-display-name.js";
 
 describe("accountTriggerName", () => {
   it("shows the first name only", () => {
@@ -9,5 +9,16 @@ describe("accountTriggerName", () => {
 
   it("uses the start of the email when there is no name", () => {
     expect(accountTriggerName("", "ada.l@example.com")).toBe("ada.l");
+  });
+});
+
+describe("accountMenuLabel", () => {
+  it("names the menu and who it belongs to", () => {
+    expect(accountMenuLabel("Ana Silva")).toBe("Account menu, Ana Silva");
+    expect(accountMenuLabel("  ana@example.com ")).toBe("Account menu, ana@example.com");
+  });
+
+  it("is plain Account menu when there is no one to name", () => {
+    expect(accountMenuLabel("  ")).toBe("Account menu");
   });
 });

@@ -26,7 +26,7 @@ const DARK_TOKENS = `
     --color-page-bg: ${t.darkPageBg};
     --color-surface: ${t.darkSurface};
     --color-surface-container: ${t.darkSurfaceContainer};
-    --color-on-surface: ${t.lightCream};
+    --color-on-surface: ${t.darkText};
     --color-on-surface-variant: ${t.darkTextSecondary};
     --color-border: ${t.darkBorder};
     --color-input-border: ${t.darkInputBorder};
@@ -34,12 +34,12 @@ const DARK_TOKENS = `
     --color-accent: ${t.accentOnDark};
     --color-cta-bg: ${t.ctaOnDark};
     --color-cta-on: ${t.obsidian};
-    --color-error: #ffb4ab;
-    --color-success: #56d364;
+    --color-error: ${t.errorOnDark};
+    --color-success: ${t.successOnDark};
     --color-ring: ${t.lightCream};
     --color-product-bid: ${t.productBidOnDark};
     --color-product-shop: ${t.productShopOnDark};
-    --color-product-art: ${t.lightCream};
+    --color-product-art: ${t.darkText};
     color-scheme: dark;`;
 
 /**
@@ -79,7 +79,7 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --color-page-bg: ${t.pageBg};
   --color-surface: ${t.surface};
   --color-surface-container: ${t.surfaceContainer};
-  --color-on-surface: ${t.ink};
+  --color-on-surface: ${t.text};
   --color-on-surface-variant: ${t.textSecondary};
   --color-border: ${t.border};
   --color-input-border: ${t.inputBorder};
@@ -92,7 +92,7 @@ ${fontFace("Outfit", HOSTED_FONT_FILES.outfit)}
   --color-ring: ${t.obsidian};
   --color-product-bid: ${t.productBid};
   --color-product-shop: ${t.productShop};
-  --color-product-art: ${t.ink};
+  --color-product-art: ${t.text};
   --auth-column: 28rem;
   --radius: 0.375rem;
   --control-min: 2.75rem;

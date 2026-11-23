@@ -6,8 +6,8 @@ import {
   isoToFormString,
 } from "@/components/admin/sale-lots-tab/lot-window-fields";
 import { adminGetLotAttachPreviewAction, adminUpdateLotResultAction } from "@/lib/actions/admin";
-import { notifyAdminFormValidationFailure } from "@/lib/admin/admin-form-validation-notify";
 import {
+  type AttachReviewFieldErrors,
   attachReviewScheduleChanged,
   attachReviewScheduleViolation,
   inventoryLotToAttachReviewRow,
@@ -21,14 +21,15 @@ import {
   attachLotReviewPrompt,
   attachLotScheduleConflictBanner,
   emptySaleSetupLotRow,
+  formatSaleSetupActionError,
+  humanizeSetupError,
   syncLotsToSaleWindowLabel,
 } from "@/lib/admin/sale-setup";
-import { notifySaleSetupActionFailure } from "@/lib/admin/sale-setup/notify-sale-setup-action-failure.client";
-import { applyZodIssuesToForm } from "@/lib/forms/apply-action-field-errors";
 import { resolveLotAuctionTypePresentation } from "@/lib/presenters/lot-auction-type-presentation";
 import { notify } from "@/lib/ui/notify";
 import { formatWhen } from "@auction/datetime";
 import {
+  FormErrorSummary,
   KeyValueList,
   Notice,
   StaffButton,
@@ -43,6 +44,28 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import { useForm } from "react-hook-form";
 
 const NextLink: StaffLinkComponent = Link;
+
+const ID_PREFIX = "attach-review";
+/** The two fields this review edits, in the order they appear. */
+const TIME_FIELDS = ["startTime", "endTime"] as const;
+type TimeField = (typeof TIME_FIELDS)[number];
+type ScheduleErrors = Partial<Record<TimeField, string>>;
+
+/** The schedule check's messages in staff words: the times for their fields, the rest apart. */
+function splitScheduleErrors(fieldErrors: AttachReviewFieldErrors): {
+  times: ScheduleErrors;
+  other: string[];
+} {
+  const times: ScheduleErrors = {};
+  const other: string[] = [];
+  for (const [path, message] of Object.entries(fieldErrors)) {
+    if (!message) continue;
+    const text = humanizeSetupError({ message });
+    if ((TIME_FIELDS as readonly string[]).includes(path)) times[path as TimeField] = text;
+    else other.push(text);
+  }
+  return { times, other };
+}
 
 type SaleWindow = Pick<Sale, "deliveryMode" | "startTime" | "endTime" | "timeZone">;
 
@@ -105,6 +128,12 @@ export function AttachExistingLotReview({
   const [previewLot, setPreviewLot] = useState<Lot | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+  /** After a failed Attach the times are checked again as they change, until a new lot is picked. */
+  const [checkSchedule, setCheckSchedule] = useState(false);
+  /** Counts failed attempts, so the error summary takes focus once per attempt. */
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  /** A save or attach the server refused, kept here until the next try. */
+  const [failure, setFailure] = useState<string | null>(null);
 
   const ctx = useMemo(
     () => ({
@@ -137,6 +166,8 @@ export function AttachExistingLotReview({
       setLoadingPreview(true);
       setPreviewError(null);
       setPreviewLot(null);
+      setCheckSchedule(false);
+      setFailure(null);
       const r = await adminGetLotAttachPreviewAction(lotId);
       setLoadingPreview(false);
       if (!r.ok || !r.data) {
@@ -170,6 +201,8 @@ export function AttachExistingLotReview({
     setPickerTitle(null);
     setPreviewLot(null);
     setPreviewError(null);
+    setCheckSchedule(false);
+    setFailure(null);
     onCancelSelection?.();
   }, [onCancelSelection]);
 
@@ -199,25 +232,23 @@ export function AttachExistingLotReview({
 
   const attach = useCallback(() => {
     if (!previewLot || !pickerLotId) return;
+    setFailure(null);
+    const values = form.getValues();
+    const validated = validateAttachReviewSchedule(values, ctx);
+    if (!validated.ok) {
+      // The errors show under the times and in the summary above them, which takes focus.
+      setCheckSchedule(true);
+      setFailedAttempts((count) => count + 1);
+      return;
+    }
     startTransition(async () => {
-      const values = form.getValues();
-      const validated = validateAttachReviewSchedule(values, ctx);
-      if (!validated.ok) {
-        const issues = Object.entries(validated.fieldErrors).flatMap(([path, message]) =>
-          message ? [{ path: [path], message }] : [],
-        );
-        applyZodIssuesToForm(form, issues);
-        notifyAdminFormValidationFailure({ issues });
-        return;
-      }
-
       if (attachReviewScheduleChanged(previewLot, values, saleWindow.timeZone)) {
         const r = await adminUpdateLotResultAction(pickerLotId, {
           startTime: validated.payload.startTime,
           endTime: validated.payload.endTime,
         });
         if (!r.ok) {
-          notifySaleSetupActionFailure(r);
+          setFailure(formatSaleSetupActionError(r));
           return;
         }
       }
@@ -226,7 +257,7 @@ export function AttachExistingLotReview({
         via: attachVia,
       });
       if (!attachResult.ok) {
-        notifySaleSetupActionFailure(attachResult);
+        setFailure(formatSaleSetupActionError(attachResult));
         return;
       }
 
@@ -248,14 +279,18 @@ export function AttachExistingLotReview({
   ]);
 
   const values = form.watch();
-  const canAttach =
-    Boolean(previewLot) &&
-    !loadingPreview &&
-    !scheduleViolation &&
-    validateAttachReviewSchedule(values, ctx).ok;
+  // Attach stays available while the times are wrong: pressing it says what to fix.
+  const canAttach = Boolean(previewLot) && !loadingPreview;
 
-  const startError = form.formState.errors.startTime?.message;
-  const endError = form.formState.errors.endTime?.message;
+  const checked = checkSchedule ? validateAttachReviewSchedule(values, ctx) : null;
+  const scheduleErrors =
+    checked && !checked.ok ? splitScheduleErrors(checked.fieldErrors) : { times: {}, other: [] };
+  const startError = scheduleErrors.times.startTime;
+  const endError = scheduleErrors.times.endTime;
+  const summaryErrors = TIME_FIELDS.flatMap((field) => {
+    const message = scheduleErrors.times[field];
+    return message ? [{ fieldId: `${ID_PREFIX}-${field}`, message }] : [];
+  });
   const toIso = (value: string | undefined) => {
     if (!value?.trim()) return null;
     const instant = instantFromDatetimeFormString(value, saleWindow.timeZone);
@@ -295,6 +330,17 @@ export function AttachExistingLotReview({
 
       {previewLot ? (
         <div className="flex flex-col gap-4 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
+          <FormErrorSummary errors={summaryErrors} focusKey={failedAttempts} />
+          {scheduleErrors.other.length > 0 ? (
+            <Notice tone="danger" alert title="Check the lot details">
+              {scheduleErrors.other.join(" ")} Edit the full lot details to fix this.
+            </Notice>
+          ) : null}
+          {failure ? (
+            <Notice tone="danger" alert title="The lot was not attached">
+              {failure}
+            </Notice>
+          ) : null}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-staff-md font-semibold text-staff-fg">{attachLotReviewPrompt()}</p>
@@ -366,7 +412,7 @@ export function AttachExistingLotReview({
                 startError={startError}
                 endError={endError}
                 disabled={disabled || pending}
-                idPrefix="attach-review"
+                idPrefix={ID_PREFIX}
               />
               <p className="text-staff-xs text-staff-muted">
                 Sale runs {windowText}. Lot times must fall within this window.

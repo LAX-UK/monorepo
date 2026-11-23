@@ -4,6 +4,11 @@ type LiveDotProps = {
   className?: string;
   /** Outer pulse ring size */
   size?: "sm" | "md";
+  /**
+   * Breathe while the thing is live: the kit's one live-dot pulse (`.lax-live-dot-pulse`, opacity
+   * only, every `--lax-motion-pulse`), still under reduced motion.
+   */
+  pulse?: boolean;
 };
 
 const outer = {
@@ -16,10 +21,14 @@ const inner = {
   md: "size-2.5",
 } as const;
 
-export function LiveDot({ className = "", size = "md" }: LiveDotProps) {
+export function LiveDot({ className = "", size = "md", pulse = false }: LiveDotProps) {
   return (
     <span
-      className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center",
+        pulse && "lax-live-dot-pulse",
+        className,
+      )}
       aria-hidden
     >
       <span
