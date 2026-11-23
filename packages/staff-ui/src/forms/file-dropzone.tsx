@@ -87,8 +87,9 @@ export function FileDropzone({
         "border-staff-line-strong bg-staff-surface transition-[border-color,background-color] duration-150 ease-out",
         "hover:border-staff-line-hover hover:bg-staff-hover",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-staff-focus",
-        // Held over: the product accent, a solid edge and a tint, so it reads as ready to take the file.
-        "data-[dragging]:border-solid data-[dragging]:border-staff-accent data-[dragging]:bg-staff-accent/[0.07]",
+        // Held over: a solid ink edge and a tint, so it reads as ready to take the file. Ink, not
+        // the product accent, which marks identity only (the tile and the active-nav bar).
+        "data-[dragging]:border-solid data-[dragging]:border-staff-ink data-[dragging]:bg-staff-ink/[0.07]",
         "data-[disabled]:cursor-not-allowed data-[disabled]:border-staff-line data-[disabled]:bg-staff-sunken data-[disabled]:hover:bg-staff-sunken",
         className,
       )}
@@ -111,7 +112,7 @@ export function FileDropzone({
         aria-hidden
         className={cn(
           "size-5",
-          isDisabled ? "text-staff-disabled" : dragging ? "text-staff-accent" : "text-staff-subtle",
+          isDisabled ? "text-staff-disabled" : dragging ? "text-staff-fg" : "text-staff-subtle",
         )}
         strokeWidth={1.75}
       />

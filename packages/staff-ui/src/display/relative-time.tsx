@@ -7,8 +7,9 @@ import {
   TooltipTrigger,
 } from "@auction/ui/components/tooltip";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
 import { formatStaffDateTime, formatStaffRelative } from "../lib/format.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 
 /** How often a relative time re-reads the clock, so "just now" moves on without a reload. */
 const REFRESH_MS = 60_000;
@@ -25,6 +26,7 @@ export function RelativeTime({
   value: string;
   className?: string;
 }) {
+  const staffLayer = useStaffLayer();
   const [now, setNow] = React.useState<Date | null>(null);
   React.useEffect(() => {
     setNow(new Date());
@@ -44,7 +46,7 @@ export function RelativeTime({
           </time>
         </TooltipTrigger>
         <TooltipContent
-          {...STAFF_LAYER}
+          {...staffLayer}
           side="top"
           sideOffset={6}
           className="rounded-staff-xs border-0 bg-staff-ink px-2 py-1 font-staff text-staff-xs font-medium text-staff-on-ink shadow-staff-md"

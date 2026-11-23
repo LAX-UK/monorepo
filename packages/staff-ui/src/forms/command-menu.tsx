@@ -11,7 +11,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
 import { Check, LoaderCircle } from "lucide-react";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { staffCommandClass, staffCommandItemClass } from "./command-styles.js";
 
 export type CommandMenuItem = {
@@ -73,6 +74,7 @@ export function CommandMenu({
   align = "start",
   className,
 }: CommandMenuProps) {
+  const staffLayer = useStaffLayer();
   const [openState, setOpenState] = React.useState(false);
   const open = openProp ?? openState;
   const setOpen = (next: boolean) => {
@@ -114,7 +116,7 @@ export function CommandMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         align={align}
         sideOffset={6}
         aria-label={label}

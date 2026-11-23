@@ -4,9 +4,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@auction/ui/components/
 import type { LinkComponent } from "@auction/ui/lax";
 import { Cog, ImageOff } from "lucide-react";
 import type * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
 import { formatStaffDate, formatStaffDateTime, formatStaffMoney } from "../lib/format.js";
 import { initialsOf } from "../lib/initials.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 
 /*
  * The cells every staff list is made of, so the same value never looks two ways: the row's
@@ -260,6 +261,7 @@ export function StaffDate({
   withTime?: boolean;
   className?: string;
 }) {
+  const staffLayer = useStaffLayer();
   if (value === null || value === undefined || value === "") return <EmptyValue />;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return <EmptyValue />;
@@ -275,7 +277,7 @@ export function StaffDate({
         </time>
       </TooltipTrigger>
       <TooltipContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         side="top"
         sideOffset={6}
         className="rounded-staff-xs border-0 bg-staff-ink px-2 py-1 font-staff text-staff-xs font-medium text-staff-on-ink shadow-staff-md"

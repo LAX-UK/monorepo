@@ -12,7 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/
 import { fieldBox, readOnlyBox, useField } from "@auction/ui/lax";
 import { Check, ChevronsUpDown, Info, LoaderCircle, Lock } from "lucide-react";
 import * as React from "react";
-import { STAFF_LAYER, cn } from "../lib/cn.js";
+import { cn } from "../lib/cn.js";
+import { useStaffLayer } from "../lib/staff-layer.js";
 import { StaffButton } from "../primitives/button.js";
 import { staffCommandClass, staffCommandItemClass } from "./command-styles.js";
 
@@ -102,6 +103,7 @@ export function EntityPicker({
   className,
   ...aria
 }: EntityPickerProps) {
+  const staffLayer = useStaffLayer();
   const field = useField();
   const listId = React.useId();
   const [open, setOpen] = React.useState(false);
@@ -196,7 +198,7 @@ export function EntityPicker({
         </button>
       </PopoverTrigger>
       <PopoverContent
-        {...STAFF_LAYER}
+        {...staffLayer}
         align="start"
         sideOffset={6}
         aria-label={searchPlaceholder}
