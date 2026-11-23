@@ -12,7 +12,16 @@ import Link from "next/link";
 const BODY =
   "Our specialists value paintings, prints, design and collections for free, and tell you which sale suits the work.";
 
-function Works({ imageUrls }: { imageUrls: readonly string[] }) {
+/** What each picture is called while it loads or when it cannot. */
+const IMAGE_LABEL: Record<HomeSelling["source"], string> = {
+  sold: "Work sold at LAX Bid",
+  comingUp: "Coming up at LAX Bid",
+  staff: "Works at LAX Bid",
+  placeholder: "Works at LAX Bid",
+};
+
+function Works({ selling }: { selling: HomeSelling }) {
+  const { imageUrls, source, caption } = selling;
   if (imageUrls.length === 0) {
     return (
       <MediaImage
@@ -23,20 +32,39 @@ function Works({ imageUrls }: { imageUrls: readonly string[] }) {
       />
     );
   }
+  if (source === "staff") {
+    return (
+      <MediaImage
+        src={imageUrls[0] ?? null}
+        alt=""
+        label={IMAGE_LABEL.staff}
+        className="absolute inset-0 size-full"
+        imgClassName="object-cover"
+        sizes="(max-width: 768px) 100vw, 40vw"
+      />
+    );
+  }
   return (
-    <div className="absolute inset-0 flex items-center justify-center gap-4 bg-lax-paper p-7 md:gap-7 md:p-12">
-      {imageUrls.map((url) => (
-        <div key={url} className="relative h-full min-w-0 flex-1">
-          <MediaImage
-            src={url}
-            alt=""
-            label="Work sold at LAX Bid"
-            className="absolute inset-0 size-full"
-            imgClassName="object-contain"
-            sizes="(max-width: 768px) 40vw, 20vw"
-          />
-        </div>
-      ))}
+    <div className="absolute inset-0 flex flex-col bg-lax-paper">
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-4 p-7 md:gap-7 md:p-12">
+        {imageUrls.map((url) => (
+          <div key={url} className="relative h-full min-w-0 flex-1">
+            <MediaImage
+              src={url}
+              alt=""
+              label={IMAGE_LABEL[source]}
+              className="absolute inset-0 size-full"
+              imgClassName="object-contain"
+              sizes="(max-width: 768px) 40vw, 20vw"
+            />
+          </div>
+        ))}
+      </div>
+      {caption ? (
+        <p className="m-0 px-7 pb-5 text-center font-body text-xs leading-4 text-lax-muted md:px-12 md:pb-7">
+          {caption}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -53,7 +81,7 @@ export function HomeSellingBand({ selling }: { selling: HomeSelling }) {
           title="Thinking of selling?"
           body={BODY}
           {...(selling.deadlineNote ? { note: selling.deadlineNote } : {})}
-          media={<Works imageUrls={selling.imageUrls} />}
+          media={<Works selling={selling} />}
           actions={
             <>
               <SellCtaLink

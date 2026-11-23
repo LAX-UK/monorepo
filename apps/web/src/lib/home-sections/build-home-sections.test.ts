@@ -2,18 +2,30 @@ import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import {
   type HomeSectionsSource,
   buildHomeSections,
+  homeSellingImages,
+  homeSellingNeedsStaffImage,
   visibleHomeSections,
 } from "@/lib/home-sections/build-home-sections";
-import { saleListRow } from "@/lib/sale-list-row";
+import { type SaleListRow, saleListRow } from "@/lib/sale-list-row";
 import { resolveHomeState } from "@auction/domain";
 import { describe, expect, it } from "vitest";
 
 const now = new Date("2026-11-02T12:00:00.000Z");
 
-function source(over: Partial<HomeSectionsSource> & { sales?: ReturnType<typeof hangSale>[] }) {
-  const sales = over.sales ?? [];
+function source(
+  over: Partial<HomeSectionsSource> & {
+    sales?: ReturnType<typeof hangSale>[];
+    soldCounts?: Record<string, number>;
+  },
+) {
+  const { sales = [], soldCounts = {}, ...rest } = over;
   return {
-    state: resolveHomeState({ sales, now }),
+    state: resolveHomeState({
+      sales: sales.map((sale) =>
+        sale.id in soldCounts ? { ...sale, soldLotCount: soldCounts[sale.id] } : sale,
+      ),
+      now,
+    }),
     now,
     rows: sales.map((sale) => saleListRow(sale, [], 8)),
     lotsBySale: new Map(),
@@ -22,7 +34,7 @@ function source(over: Partial<HomeSectionsSource> & { sales?: ReturnType<typeof 
     categories: [],
     artists: [],
     press: [],
-    ...over,
+    ...rest,
   } satisfies HomeSectionsSource;
 }
 
@@ -66,5 +78,143 @@ describe("buildHomeSections", () => {
       ],
     });
     expect(buildHomeSections(upcoming).alerts).toEqual({ thumbnails: [] });
+  });
+});
+
+describe("the selling band and the results band", () => {
+  const endedSale = (id: string, endTime: string) =>
+    hangSale({
+      id,
+      title: id,
+      status: "ended",
+      startTime: new Date(new Date(endTime).getTime() - 2 * 86_400_000),
+      endTime: new Date(endTime),
+    });
+  const soldLot = (id: string, saleId: string, price: string) =>
+    hangLot({
+      id,
+      saleId,
+      status: "ended",
+      hasWinner: true,
+      currentPrice: price,
+      images: [`/img/${id}.jpg`],
+    });
+  const unsoldLot = (id: string, saleId: string) =>
+    hangLot({ id, saleId, status: "ended", hasWinner: false, images: [`/img/${id}.jpg`] });
+  // Between seasons: the newest sale ended more than 90 days ago.
+  const winter = endedSale("winter", "2026-07-10T20:00:00.000Z");
+  const autumn = endedSale("autumn", "2026-06-01T20:00:00.000Z");
+  const summer = endedSale("summer", "2026-05-01T20:00:00.000Z");
+  const finalRow = (sale: ReturnType<typeof hangSale>, soldCount: number): SaleListRow => ({
+    ...saleListRow(sale, [], 6),
+    resultsSummary: {
+      state: "final",
+      lotCount: 6,
+      soldCount,
+      currency: "GBP",
+      totalWithPremium: "5000",
+      topLot: null,
+      endedAt: sale.endTime.toISOString(),
+    },
+  });
+
+  it("skips a newer sale that sold nothing, for the results band and the selling pictures", () => {
+    const input = source({
+      sales: [winter, autumn],
+      soldCounts: { winter: 0, autumn: 2 },
+      lotsBySale: new Map([
+        ["winter", [unsoldLot("w1", "winter")]],
+        ["autumn", [soldLot("a1", "autumn", "900"), soldLot("a2", "autumn", "1200")]],
+      ]),
+    });
+    input.rows = [finalRow(winter, 0), finalRow(autumn, 2)];
+    expect(input.state.state).toBe("betweenSeasons");
+    expect(input.state.resultsBandSaleIds).toEqual(["autumn"]);
+    const sections = buildHomeSections(input);
+    expect(sections.recentResults?.facts.saleTitle).toBe("autumn");
+    expect(sections.selling).toMatchObject({
+      source: "sold",
+      imageUrls: ["/img/a2.jpg", "/img/a1.jpg"],
+      caption: null,
+    });
+  });
+
+  it("tops the selling pictures up from the next newest sale with sold works", () => {
+    const input = source({
+      sales: [autumn, summer],
+      soldCounts: { autumn: 1, summer: 3 },
+      lotsBySale: new Map([["autumn", [soldLot("a1", "autumn", "900")]]]),
+    });
+    // Summer's lots were not read in full: its preview lots from the sales list are used.
+    input.rows = [
+      finalRow(autumn, 1),
+      { ...finalRow(summer, 3), lots: [soldLot("s1", "summer", "400"), unsoldLot("s2", "summer")] },
+    ];
+    expect(buildHomeSections(input).selling?.imageUrls).toEqual(["/img/a1.jpg", "/img/s1.jpg"]);
+  });
+
+  it("with nothing sold, shows the highlights of the sale coming up, labelled", () => {
+    const next = hangSale({
+      id: "next",
+      status: "scheduled",
+      startTime: new Date("2027-03-01T10:00:00.000Z"),
+      endTime: new Date("2027-03-03T10:00:00.000Z"),
+      featuredLotIds: ["n2"],
+    });
+    const lots = [
+      hangLot({ id: "n1", saleId: "next", lotNumber: 1, status: "scheduled", images: ["/n1.jpg"] }),
+      hangLot({ id: "n2", saleId: "next", lotNumber: 2, status: "scheduled", images: ["/n2.jpg"] }),
+    ];
+    const input = source({ sales: [winter, next], soldCounts: { winter: 0 } });
+    input.rows = [finalRow(winter, 0), saleListRow(next, lots, 2)];
+    expect(input.state.state).toBe("betweenSeasons");
+    expect(homeSellingNeedsStaffImage(input)).toBe(false);
+    expect(buildHomeSections(input).selling).toMatchObject({
+      source: "comingUp",
+      imageUrls: ["/n2.jpg", "/n1.jpg"],
+      caption: "Coming up at LAX Bid",
+    });
+  });
+
+  it("never shows a live sale's lots as coming up: with only a live sale, staff's still is used", () => {
+    const live = hangSale({
+      id: "live",
+      status: "active",
+      startTime: new Date("2026-11-01T10:00:00.000Z"),
+      endTime: new Date("2026-11-04T10:00:00.000Z"),
+    });
+    const lots = [
+      hangLot({ id: "l1", saleId: "live", lotNumber: 1, status: "active", images: ["/l1.jpg"] }),
+    ];
+    const input = source({
+      sales: [live, winter],
+      soldCounts: { winter: 0 },
+      lotsBySale: new Map([["live", lots]]),
+    });
+    input.rows = [saleListRow(live, lots, 1), finalRow(winter, 0)];
+    expect(input.state.liveSaleIds).toEqual(["live"]);
+    expect(input.state.comingUpSaleIds).toEqual([]);
+    expect(homeSellingImages(input).source).toBe("placeholder");
+    expect(homeSellingNeedsStaffImage(input)).toBe(true);
+    expect(homeSellingImages({ ...input, sellingStaffImage: "uploads/home.jpg" })).toMatchObject({
+      source: "staff",
+      imageUrls: ["uploads/home.jpg"],
+    });
+  });
+
+  it("with nothing sold or coming up, asks for and shows staff's still picture", () => {
+    const input = source({ sales: [winter], soldCounts: { winter: 0 } });
+    expect(homeSellingNeedsStaffImage(input)).toBe(true);
+    expect(
+      buildHomeSections({ ...input, sellingStaffImage: "uploads/home.jpg" }).selling,
+    ).toMatchObject({ source: "staff", imageUrls: ["uploads/home.jpg"], caption: null });
+  });
+
+  it("falls back to the placeholder when staff set no picture", () => {
+    const input = source({ sales: [winter], soldCounts: { winter: 0 } });
+    expect(buildHomeSections({ ...input, sellingStaffImage: null }).selling).toMatchObject({
+      source: "placeholder",
+      imageUrls: [],
+    });
   });
 });

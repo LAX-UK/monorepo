@@ -2801,6 +2801,13 @@
       "when": 1813492800000,
       "tag": "0408_item_submission_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 401,
+      "version": "7",
+      "when": 1813579200000,
+      "tag": "0409_bid_home_setting",
+      "breakpoints": true
     }
   ]
 }

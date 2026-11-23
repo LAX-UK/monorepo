@@ -179,6 +179,7 @@ export { DrizzleAdminSubmissionsSummaryReader } from "./drizzle-admin-submission
 export { DrizzleMediaAssetReader } from "./drizzle-media-asset.reader.js";
 export { DrizzleCoverAnalysisReader } from "./drizzle-cover-analysis.reader.js";
 export { DrizzleSaleCoverRepository } from "./drizzle-sale-cover.repository.js";
+export { DrizzleBidHomeSettings } from "./drizzle-bid-home-settings.js";
 export { DrizzleQrCodeScanPersister } from "./drizzle-qr-code-scan.persister.js";
 export { DrizzleSaleroomOnBlockReader } from "./drizzle-saleroom-on-block.reader.js";
 export { DrizzleSaleroomLiveSessionCounter } from "./drizzle-saleroom-live-session-counter.js";
