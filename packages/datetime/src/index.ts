@@ -18,6 +18,7 @@ export {
   formatWeekday,
   formatWhen,
 } from "./date-style.js";
+export { formatRelative } from "./relative.js";
 export {
   type DescribeMomentInput,
   type MomentDescription,
