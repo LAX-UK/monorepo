@@ -363,3 +363,76 @@ It is tracked for the catalogue migration (#1574 §4.2).
 
 - The two points from "Changes for revised design": period-0 history, and turning on `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS`.
 - Finding 2 now follows the owner rule literally: an unpaid reservation is not sold. If the owner would rather keep such prints with LAX, the change is in one place, `HELD_PRINT_COMMITTED_STATES`.
+
+## Final recheck 2
+
+Verdict: SHIP
+
+Rechecked PR head `1550376f`, merged locally with `origin/main` `1e1aec87` for the test runs. It also merges cleanly onto the newer `origin/main` `58fb1d22` (#1611 adds no migration). I did not change the PR branch.
+
+### Blocking finding 1 (sale assignment racing Add prints): fixed
+
+- `assignOriginalSaleInTransaction` now locks the original and all its runs (`shop_artwork`, `ORDER BY id FOR UPDATE`) before it reads any held print. It then reads the runs again with `FOR UPDATE` in a new statement, so a run created while it waited is included.
+- Lock order is the same everywhere: `shop_artwork` rows first, then `shop_edition` rows. Add prints locks the run first, and Create prints locks the original first. `settleCollectorHoldsForPrints` locks only edition rows and reads the sale without a lock, so it never waits on an artwork lock while holding an edition lock. No new lock cycle.
+- The integration test "transfers a batch added while the original's sale is being assigned" really runs both transactions. The batch transaction stops after `findCollector` has returned null, the sale is started and is still blocked 500 ms later, and then the batch is released. It passes on the PR head. I put back the writer from `08779b12` and the test failed (`expected true to be false` on `saleDone`), so the test proves the fix.
+
+### Finding 2 (held print in an unpaid checkout): fixed as specified
+
+- `planCollectorTransfer` returns `transfer`, `keptByLax` (`sold` only) and `awaitingOrder` (`reserved` / `held`). When the original sells, a print in `awaitingOrder` keeps `held_for_buyer`.
+- `settleCollectorHoldsForPrints` runs in the same transaction as each of these:
+  - reservation release (`releaseReservedEditionsForOrder`);
+  - payment (`applyShopPayment`);
+  - stock-hold release;
+  - stock-hold expiry.
+  
+  When it runs:
+  - A released print goes to the collector, and a paid print stays LAX's with its hold ended.
+  - Each run gets one audit row with `transferred`, `keptByLax` and `awaitingOrder` stock refs, plus `shop.editions.allocated`.
+  - Running it again does nothing.
+- Order of events, worked through:
+  - Release first: the sale's `FOR UPDATE` waits on the print row, then sees the print released and transfers it.
+  - Sale first: the release waits on the print, then sees the sale assigned and transfers it.
+- The Postgres test covers sold → kept, reserved → still held, cancel → transferred, pay → kept, 3 audit rows, and an idempotent re-settle. It passes.
+
+### UI (findings 4, 5): fixed
+
+I built a temporary preview page in shop-admin (`next dev`, removed afterwards, not committed). It showed:
+- the stock card: held, after the sale, and legacy 0 / 50 / 50;
+- Add prints: held, sold, legacy, and unlinked;
+- the run form at 10 / 10 / 4.
+
+I took 32 screenshots: 1280 px (in a 768 px column) and 375 px, in light and dark, using the theme cookie. There was no page or dialog overflow and no page errors.
+- The "Split" header no longer collides with anything. "10 held by LAX" changes to "10 held at the time" after the sale. The "Transferred" tile reads "To the buyer of the original when it sold".
+- In Add prints, the hold is stated once. The legacy ratio shows no hint and no buyer part. "Buyer of the original" is used throughout, and "collector" appears only in "Held for the collector".
+- At 375 px the batch table becomes cards and the ratio rows stack. Both are readable in dark mode.
+
+### Migration
+
+- `origin/main`'s newest migration is `0409_bid_home_setting` (journal idx 401, `when` 1813579200000). This PR's migration is now `0410_open_edition_collector_share`, journal idx 402, `when` 1813665600000, and it is the last entry.
+- `0410_rollback.sql` deletes ledger row `1813665600000`, its own row. `0409_rollback.sql` is main's, unchanged.
+- `db:verify-migration-pair` passes for both `0410_open_edition_collector_share` and `0409_bid_home_setting`.
+- `git merge-tree` against current `origin/main` reports no conflicts.
+
+### Checks (merged head; local Postgres 16, a separate fresh database per suite, each set up with `db:migrate` + `db:roles`)
+
+| Check | Result |
+| --- | --- |
+| `turbo build` for db, shop-api, worker, shop-admin and their dependencies | pass (37/37) |
+| `tsc --noEmit`: shop-domain, db, shop-api, shop-admin, worker | pass |
+| `biome check` on the 83 changed TS / JSON files | pass |
+| `lint:layers`, `lint:deps`, `lint:admin-capability-drift`, `lint:ui-guardrails`, `lint:client-boundary` | pass |
+| shop-domain `vitest --maxWorkers=2` | 49 files, 1397 pass |
+| shop-admin `vitest --maxWorkers=2` | 183 files, 2007 pass |
+| db `vitest --maxWorkers=2`, whole package, fresh database | 254 files, 1538 pass, 0 fail |
+| shop-api `vitest --maxWorkers=2`, full, DB integration | 3767 pass, 25 skipped. 2 files failed in `beforeAll` with `tuple concurrently updated` in `ensureRole`: the cluster-wide role setup collided with the worker and db suites running at the same time on other databases. Re-run alone: 2 files, 25 tests pass. `edition-runs/`: 5 files, 29 tests pass. |
+| worker `vitest --maxWorkers=2` | 3010 pass, 10 skipped. Only `crm-deal-naming-reader.integration.test.ts` fails (`shop_order_line_target_xor`), as on `main` in every round. |
+| Role probes after `db:roles`, logged in as each role | `worker_app` can read `shop_artwork.open_ratio_buyer/artist/lax` and `open_default_artist_pct`, and `shop_edition.held_for_buyer` and `listing_status`. It cannot read `collector_hold_ended_at`. `shop_app` can read all the new columns. `api_app` cannot read `shop_artwork` or `shop_edition`. |
+| CI on `1550376f` | 40 checks pass, 1 skipped (`art-browser-gates`, out of scope), `ci-result` success |
+
+### Non-blocking notes
+
+- `db:verify-migration-pair` commits the rollback on the database it is pointed at, because `0410_rollback.sql` has its own `BEGIN` / `COMMIT`. On a migrated database this drops the column grants until `db:roles` runs again. I hit exactly this before re-running `db:roles`. The script is not new and CI runs it on a throwaway database, but nobody should point it at a shared database.
+- A checkout holding two or more held prints of the same run, paid or released at the exact moment the original's sale is assigned, can lock those prints in a different order from the sale's `ORDER BY artwork_id, stock_ref`. Postgres detects the deadlock and aborts one of the two transactions, so nothing is lost: the webhook retries, and staff retry the sale. Rare, and the same as existing multi-row edition updates.
+- Add prints on a run with no linked original still says "(held by LAX until the original sells)" in the split text, next to "No linked original: LAX holds these prints". This is copy only.
+- Stock-hold release and expiry still have no end-to-end test of their own. They share the tested `settleCollectorHoldsForPrints`.
+- Still open for the owner, unchanged: period-0 history, turning on `ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS`, and `Total_Edition_Quantity` for open groups (#1574 §4.2).
