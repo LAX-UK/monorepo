@@ -77,6 +77,11 @@ export type RevertSummary = {
   remirror: { wouldWrite: number; wrote: number; inSync: number; skipped: number; failed: number };
   /** Apply only: restored fields that do not hold the pre-apply value after the re-mirror. */
   checkMismatches?: number;
+  /**
+   * Apply only: the put-back writes (step 1) Zoho refused or that threw. 0 means every value was
+   * put back, whatever the re-mirror did: the cycle is closed even if the run ended `failed`.
+   */
+  restoreErrors?: number;
   refusal?: string;
 };
 
@@ -99,6 +104,23 @@ export type CatalogueRevertDeps = {
   log: Pick<Logger, "info" | "warn">;
   now?: () => Date;
 };
+
+/**
+ * Whether a revert apply put back everything it had to: it finished, or it failed only after its
+ * restore step completed with no error (a re-mirror refused). Such a revert closes the cut-over
+ * cycle: the next apply starts a new one. A revert that failed in its restore step (or died, or
+ * stopped before recording `restoreErrors`) did not, and the operator runs it again until it
+ * does. The store's `journalOfCurrentCycle` applies the same rule in SQL.
+ */
+export function revertRestoreCompleted(run: {
+  step: ZohoCatalogueMigrationStep;
+  status: string;
+  summary: Record<string, unknown>;
+}): boolean {
+  if (run.step !== "revert_apply") return false;
+  if (run.status === "finished") return true;
+  return run.status === "failed" && run.summary.restoreErrors === 0;
+}
 
 const same = (a: ZohoWriteValue | undefined, b: ZohoWriteValue | undefined) =>
   (a ?? null) === (b ?? null);
@@ -207,6 +229,8 @@ export class CatalogueRevertService {
     const runId = `${step === "revert_dry_run" ? "revert:dry_run" : "revert:apply"}:${startedAt.toISOString()}`;
     const { report } = this.deps;
     await report.startRun({ runId, step, startedAt });
+    // Set once the restore step has run: a later throw still records how it went.
+    let restoreErrors: number | null = null;
     const summary: RevertSummary = {
       runId,
       step,
@@ -282,6 +306,11 @@ export class CatalogueRevertService {
         });
       }
 
+      if (apply) {
+        restoreErrors = outcomes.filter((o) => o.error).length;
+        summary.restoreErrors = restoreErrors;
+      }
+
       // 2. Replay the group mirror for every main run: Zoho gets LAX's plan and counts again.
       const mains = (await this.deps.lax.runs()).filter((run) => run.role === "main");
       for (const run of mains) {
@@ -339,7 +368,10 @@ export class CatalogueRevertService {
       await report.finishRun(runId, {
         status: "failed",
         finishedAt: this.now(),
-        summary: { error: error instanceof Error ? error.message : String(error) },
+        summary: {
+          error: error instanceof Error ? error.message : String(error),
+          ...(restoreErrors !== null ? { restoreErrors } : {}),
+        },
       });
       throw error;
     }

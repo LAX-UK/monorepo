@@ -5,7 +5,7 @@ import {
   zohoCatalogueMigrationOutcome as outcomeTable,
   zohoCatalogueMigrationRun as runTable,
 } from "@auction/db/schema";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import type {
   IZohoCatalogueMigrationReport,
   IZohoCutoverLock,
@@ -107,11 +107,18 @@ export class DrizzleZohoCatalogueMigrationStore implements IZohoCatalogueMigrati
     return rows.map(toOutcome);
   }
 
-  async latestRun(step: ZohoCatalogueMigrationStep): Promise<ZohoCatalogueMigrationRunRow | null> {
+  async latestRun(
+    step: ZohoCatalogueMigrationStep,
+    options: { ran?: boolean } = {},
+  ): Promise<ZohoCatalogueMigrationRunRow | null> {
     const [row] = await this.db
       .select()
       .from(runTable)
-      .where(eq(runTable.step, step))
+      .where(
+        options.ran
+          ? and(eq(runTable.step, step), ne(runTable.status, "refused"))
+          : eq(runTable.step, step),
+      )
       .orderBy(desc(runTable.startedAt))
       .limit(1);
     return row ?? null;
@@ -183,9 +190,11 @@ export class DrizzleZohoCatalogueMigrationStore implements IZohoCatalogueMigrati
   }
 
   async journalOfCurrentCycle(): Promise<ZohoCatalogueJournalEntry[]> {
-    // The cycle: the applies that wrote (have a journal) since the latest revert apply that
-    // finished before the latest of them. A revert run again with no apply since sees the same
-    // cycle (already restored); an apply after a revert starts a new one.
+    // The cycle: the applies that wrote (have a journal) since the latest revert apply that put
+    // everything back before the latest of them: one that finished, or failed with no restore
+    // error (only a re-mirror refused; `revertRestoreCompleted` in the worker). A revert run
+    // again with no apply since sees the same cycle (already restored); an apply after such a
+    // revert starts a new one.
     const rows = await this.db
       .select({ journal: journalTable })
       .from(journalTable)
@@ -195,7 +204,11 @@ export class DrizzleZohoCatalogueMigrationStore implements IZohoCatalogueMigrati
           eq(runTable.step, "migrate_apply"),
           sql`${runTable.startedAt} > coalesce((
             select max(rv.started_at) from zoho_catalogue_migration_run rv
-             where rv.step = 'revert_apply' and rv.status = 'finished'
+             where rv.step = 'revert_apply'
+               and (rv.status = 'finished'
+                    or (rv.status = 'failed'
+                        and jsonb_typeof(rv.summary -> 'restoreErrors') = 'number'
+                        and (rv.summary ->> 'restoreErrors')::numeric = 0))
                and rv.started_at < (
                  select max(ap.started_at) from zoho_catalogue_migration_run ap
                   where ap.step = 'migrate_apply'

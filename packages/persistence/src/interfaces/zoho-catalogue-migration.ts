@@ -90,8 +90,11 @@ export interface IZohoCatalogueMigrationReport {
   outcomesOf(runId: string): Promise<ZohoCatalogueMigrationOutcome[]>;
   /** Every line of every run of a step, oldest first (the revert reads all applies). */
   outcomesOfStep(step: ZohoCatalogueMigrationStep): Promise<ZohoCatalogueMigrationOutcome[]>;
-  /** The newest run of a step, or null. */
-  latestRun(step: ZohoCatalogueMigrationStep): Promise<ZohoCatalogueMigrationRunRow | null>;
+  /** The newest run of a step, or null; with `ran`, the newest that was not refused. */
+  latestRun(
+    step: ZohoCatalogueMigrationStep,
+    options?: { ran?: boolean },
+  ): Promise<ZohoCatalogueMigrationRunRow | null>;
   /**
    * The write-ahead journal: records the fields of one Zoho write, with Zoho's values before it,
    * and returns once they are committed. The caller sends the write only after this resolves.
@@ -112,7 +115,8 @@ export interface IZohoCatalogueMigrationReport {
   ): Promise<void>;
   /**
    * The journal of the current cut-over cycle, oldest first: every apply that wrote since the
-   * latest revert apply that finished before the latest such apply. What a revert puts back. An
+   * latest revert apply that put everything back (finished, or failed with `restoreErrors` 0 in
+   * its summary: only a re-mirror refused) before the latest such apply. What a revert puts back. An
    * earlier cycle's values were restored by its revert; a revert run again with no apply since
    * reads the same cycle and finds it already restored.
    */

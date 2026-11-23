@@ -31,6 +31,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import { GROUP_MIRROR_EVENT_TYPES, GROUP_MIRROR_SKIP, ZOHO_MIRROR_CONSUMER } from "@auction/types";
 import type { Logger } from "pino";
+import { revertRestoreCompleted } from "./catalogue-revert-service.js";
 import type { CutoverGuardStep } from "./cutover-guard.js";
 import type {
   CatalogueMigrationLaxReader,
@@ -282,6 +283,20 @@ export class CatalogueMigrationService {
     return summary;
   }
 
+  /**
+   * Why a new apply must wait for the last revert: the latest revert apply that ran did not put
+   * everything back (a restore write failed, or it died). A new cycle on top of it would mix the
+   * two cycles' before values; the operator runs the revert again until it finishes.
+   */
+  private async unfinishedRevert(): Promise<string | null> {
+    const revert = await this.deps.report.latestRun("revert_apply", { ran: true });
+    if (!revert || revertRestoreCompleted(revert)) return null;
+    const errors = revert.summary.restoreErrors;
+    return `The last revert apply (${revert.runId}) did not put everything back (${
+      typeof errors === "number" ? `${errors} restore error(s)` : `status ${revert.status}`
+    }): run zoho:catalogue-master-revert --apply again until it finishes, then apply`;
+  }
+
   private async applyLocked(): Promise<MigrationSummary> {
     const startedAt = this.now();
     const runId = `migrate:apply:${startedAt.toISOString()}`;
@@ -301,6 +316,7 @@ export class CatalogueMigrationService {
     try {
       const plan = await this.plan();
       let refusal = await this.deps.guard(step);
+      if (!refusal) refusal = await this.unfinishedRevert();
       if (!refusal && !migrationIsSettled(plan.classes)) {
         refusal =
           "The report is not settled: settle matched_differs, ambiguous and blocked runs until the dry run shows none";

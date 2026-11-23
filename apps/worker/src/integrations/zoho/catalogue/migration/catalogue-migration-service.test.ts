@@ -1,5 +1,6 @@
 import { GROUP_MIRROR_EVENT_TYPES, GROUP_MIRROR_SKIP } from "@auction/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CrmSyncResult } from "../../../crm/crm-sync-result.js";
 import { CatalogueMigrationService } from "./catalogue-migration-service.js";
 import { CatalogueRevertService, restorationsOf } from "./catalogue-revert-service.js";
 import { CrmCatalogueMigrationZoho } from "./crm-catalogue-migration-zoho.js";
@@ -524,20 +525,30 @@ describe("CatalogueRevertService (before the flip)", () => {
 describe("the cut-over under failure", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  function revertOf(base: ReturnType<typeof setup>) {
+  function revertOf(
+    base: ReturnType<typeof setup>,
+    options: {
+      deliver?: (artworkId: string) => Promise<CrmSyncResult>;
+      zoho?: (zoho: CatalogueMigrationZoho) => CatalogueMigrationZoho;
+    } = {},
+  ) {
     const system = runningSystem("live");
     const groups = {
-      deliver: vi.fn(async (_artworkId: string) => ({
-        outcome: "skipped" as const,
-        reason: GROUP_MIRROR_SKIP.alreadyInSync,
-      })),
+      deliver: vi.fn(
+        options.deliver ??
+          (async (_artworkId: string): Promise<CrmSyncResult> => ({
+            outcome: "skipped" as const,
+            reason: GROUP_MIRROR_SKIP.alreadyInSync,
+          })),
+      ),
       preview: vi.fn(async () => ({ planned: true as const, code: "x", wouldWrite: {} })),
     };
+    const crm = new CrmCatalogueMigrationZoho(base.zohoCrm);
     const revert = new CatalogueRevertService({
       report: base.report,
       lock: base.lock,
       guard: system.guard,
-      zoho: new CrmCatalogueMigrationZoho(base.zohoCrm),
+      zoho: options.zoho ? options.zoho(crm) : crm,
       lax: { runs: async () => base.runs },
       groups,
       log,
@@ -810,6 +821,89 @@ describe("the cut-over under failure", () => {
     expect(base.zohoCrm.find("Print_Products", base.ids.p2)).toMatchObject({
       Total_Edition_Quantity: 41,
     });
+  });
+
+  it("a revert that put everything back but ended failed (a re-mirror refused) closes the cycle: the next cycle restores its own values", async () => {
+    const base = setup();
+    await base.service.apply();
+    let refuseOnce = true;
+    const { revert } = revertOf(base, {
+      deliver: async (artworkId) => {
+        if (refuseOnce && artworkId === "listing-3") {
+          refuseOnce = false;
+          return { outcome: "fatal", error: new Error("Zoho refused") };
+        }
+        return { outcome: "skipped", reason: GROUP_MIRROR_SKIP.alreadyInSync };
+      },
+    });
+    const r1 = await revert.apply();
+    expect(r1.status).toBe("failed");
+    expect(r1.restoreErrors).toBe(0);
+    expect(r1.remirror.failed).toBe(1);
+    expect([...base.report.runs.values()].at(-1)?.summary).toMatchObject({ restoreErrors: 0 });
+    expect(base.zohoCrm.find("Print_Products", base.ids.p2)).toMatchObject(P2_PRE_APPLY);
+    // LAX's re-mirror moved the count before the next apply.
+    (
+      base.zohoCrm.find("Print_Products", base.ids.p2) as Record<string, unknown>
+    ).Total_Edition_Quantity = 41;
+    expect((await base.service.apply()).status).toBe("finished");
+    const r2 = await revert.apply();
+    expect(r2.status).toBe("finished");
+    expect(r2.checkMismatches).toBe(0);
+    expect(base.zohoCrm.find("Print_Products", base.ids.p2)).toMatchObject({
+      ...P2_PRE_APPLY,
+      Total_Edition_Quantity: 41,
+    });
+  });
+
+  it("a revert whose put-back write failed keeps the cycle open: a new apply is refused until the revert is run again and finishes", async () => {
+    const base = setup();
+    await base.service.apply();
+    let failOnce = true;
+    const { revert, system } = revertOf(base, {
+      zoho: (crm) => {
+        const zoho = bound(crm);
+        return {
+          ...zoho,
+          updatePrintRun: async (id, write) => {
+            if (failOnce && id === base.ids.p2) {
+              failOnce = false;
+              throw new Error("Zoho timed out");
+            }
+            return zoho.updatePrintRun(id, write);
+          },
+        };
+      },
+    });
+    const r1 = await revert.apply();
+    expect(r1.status).toBe("failed");
+    expect(r1.restoreErrors).toBe(1);
+
+    // A new apply now would start a cycle on top of an unfinished revert: refused, nothing written.
+    const writes = base.zohoCrm.writes.length;
+    const journal = base.report.journal.length;
+    const refused = await base.service.apply();
+    expect(refused.status).toBe("refused");
+    expect(refused.refusal).toMatch(
+      /revert apply .* did not put everything back \(1 restore error/,
+    );
+    expect(refused.refusal).toMatch(/zoho:catalogue-master-revert --apply again/);
+    expect(base.zohoCrm.writes.length).toBe(writes);
+    expect(base.report.journal.length).toBe(journal);
+
+    // A revert refused by the guard does not count as having run: the apply is still refused.
+    system.state.refusal = "group mirror not live";
+    expect((await revert.apply()).status).toBe("refused");
+    expect((await base.service.apply()).status).toBe("refused");
+    system.state.refusal = null;
+
+    // Run again, the revert finishes; the values from before the apply are back, and the apply runs.
+    const r2 = await revert.apply();
+    expect(r2.status).toBe("finished");
+    expect(r2.restoreErrors).toBe(0);
+    expect(r2.checkMismatches).toBe(0);
+    expect(base.zohoCrm.find("Print_Products", base.ids.p2)).toMatchObject(P2_PRE_APPLY);
+    expect((await base.service.apply()).status).toBe("finished");
   });
 
   it("settles in one apply a lax_only open main run whose ledger Zoho already holds", async () => {

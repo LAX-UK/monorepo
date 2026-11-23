@@ -6,6 +6,7 @@ import type {
   ZohoCatalogueMigrationRunRow,
   ZohoCatalogueMigrationStep,
 } from "@auction/persistence/interfaces";
+import { revertRestoreCompleted } from "./catalogue-revert-service.js";
 import type { CutoverGuardStep } from "./cutover-guard.js";
 import type { MigrationLaxRunFacts, MigrationSoldSku } from "./migration-ports.js";
 
@@ -42,8 +43,12 @@ export class InMemoryMigrationReport implements IZohoCatalogueMigrationReport {
     return this.outcomes.filter((o) => o.step === step);
   }
 
-  async latestRun(step: ZohoCatalogueMigrationOutcome["step"]) {
-    return [...this.runs.values()].filter((r) => r.step === step).at(-1) ?? null;
+  async latestRun(step: ZohoCatalogueMigrationOutcome["step"], options: { ran?: boolean } = {}) {
+    return (
+      [...this.runs.values()]
+        .filter((r) => r.step === step && (!options.ran || r.status !== "refused"))
+        .at(-1) ?? null
+    );
   }
 
   readonly journal: ZohoCatalogueJournalEntry[] = [];
@@ -94,8 +99,7 @@ export class InMemoryMigrationReport implements IZohoCatalogueMigrationReport {
         .map((r) => r.startedAt.getTime()),
     );
     const reverts = [...this.runs.values()].filter(
-      (r) =>
-        r.step === "revert_apply" && r.status === "finished" && r.startedAt.getTime() < lastApply,
+      (r) => revertRestoreCompleted(r) && r.startedAt.getTime() < lastApply,
     );
     const after = Math.max(Number.NEGATIVE_INFINITY, ...reverts.map((r) => r.startedAt.getTime()));
     return this.journal.filter((j) => {
