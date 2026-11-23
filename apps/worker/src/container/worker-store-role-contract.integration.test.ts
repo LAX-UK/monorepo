@@ -357,7 +357,12 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     ],
     today,
   ],
-  "DrizzleZohoCatalogueSyncStore.notSeenSince": () => ["dry_run", "Print_Products", today, 1],
+  "DrizzleZohoCatalogueSyncStore.notSeenSince": () => [
+    "dry_run",
+    "Print_Products",
+    today,
+    { gone: false, afterId: "0", limit: 1 },
+  ],
   "DrizzleZohoCatalogueSyncStore.markGone": () => [
     "dry_run",
     "Print_Products",

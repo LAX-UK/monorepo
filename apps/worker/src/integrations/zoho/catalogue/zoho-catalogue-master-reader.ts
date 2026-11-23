@@ -5,7 +5,7 @@ import { toCatalogueArtist } from "../artwork/to-catalogue-product.js";
 import {
   CATALOGUE_COQL_PAGE_SIZE,
   type CatalogueModuleName,
-  catalogueModifiedAtQuery,
+  type CatalogueReadCursor,
   catalogueModifiedFromQuery,
   catalogueRecordByIdQuery,
   printProductsScopeProbeQuery,
@@ -40,7 +40,7 @@ export interface ZohoCatalogueMasterReader {
   probePrintProducts(): Promise<void>;
 }
 
-/** Zoho refuses offsets beyond this; only a single second with more records than this stops a read. */
+/** Zoho refuses offsets beyond this; only the artist directory still pages by offset. */
 const MAX_COQL_OFFSET = 2_000;
 /** Notices reuse the artist directory for this long, so a burst of saves reads it once. */
 const ARTISTS_TTL_MS = 15 * 60_000;
@@ -97,49 +97,22 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
     mapper: () => Promise<(row: Record<string, unknown>) => T | null>,
   ): AsyncGenerator<T[]> {
     const toRecord = await mapper();
-    // Record versions already returned: keyed paging reads the boundary second again.
-    const seen = new Set<string>();
-    const fresh = (rows: readonly Record<string, unknown>[]): T[] => {
-      const records: T[] = [];
-      for (const row of rows) {
-        const record = toRecord(row);
-        if (!record) continue;
-        const key = `${record.id}|${record.modifiedAt?.getTime() ?? "none"}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        records.push(record);
-      }
-      return records;
-    };
-
-    let cursor: Date | null = since;
-    let comparison: ">=" | ">" = ">=";
+    // Keyset paging: the cursor is the last (Modified_Time, id) returned, and only moves forward.
+    let after: CatalogueReadCursor | null = null;
     for (;;) {
-      const page = await this.coql.queryCoql(
-        catalogueModifiedFromQuery(module, cursor, comparison),
-      );
-      const records = fresh(page.rows);
+      const page = await this.coql.queryCoql(catalogueModifiedFromQuery(module, since, after));
+      const records = page.rows
+        .map((row) => toRecord(row))
+        .filter((record): record is T => record !== null);
       if (records.length > 0) yield records;
       if (!page.moreRecords) return;
 
-      const reached = rowTime(page.rows.at(-1));
-      if (reached && (!cursor || reached.getTime() > cursor.getTime())) {
-        // Next page from the last second reached, inclusive: its other records come back too.
-        cursor = reached;
-        comparison = ">=";
-        continue;
+      // From the raw row, so a row the mapper drops still moves the cursor past it.
+      const next = rowKey(page.rows.at(-1));
+      if (!next || (after && compareKeys(next, after) <= 0)) {
+        throw new Error("zoho_catalogue_read_cannot_advance");
       }
-      // A whole page in one second: read the rest of that second by id, then move past it.
-      if (!reached) throw new Error("zoho_catalogue_read_cannot_advance");
-      for (let offset = CATALOGUE_COQL_PAGE_SIZE; ; offset += CATALOGUE_COQL_PAGE_SIZE) {
-        if (offset >= MAX_COQL_OFFSET) throw new Error("zoho_catalogue_read_cannot_advance");
-        const tie = await this.coql.queryCoql(catalogueModifiedAtQuery(module, reached, offset));
-        const tied = fresh(tie.rows);
-        if (tied.length > 0) yield tied;
-        if (!tie.moreRecords) break;
-      }
-      cursor = reached;
-      comparison = ">";
+      after = next;
     }
   }
 
@@ -161,10 +134,19 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
   }
 }
 
-/** A COQL row's Modified_Time, or null when it has none Zoho could have sorted by. */
-function rowTime(row: Record<string, unknown> | undefined): Date | null {
+/** A COQL row's (Modified_Time, id), or null when it has no key Zoho could have sorted by. */
+function rowKey(row: Record<string, unknown> | undefined): CatalogueReadCursor | null {
   const value = row?.Modified_Time;
-  if (typeof value !== "string") return null;
+  const raw = row?.id;
+  const id = typeof raw === "number" ? String(raw) : raw;
+  if (typeof value !== "string" || typeof id !== "string" || id === "") return null;
   const at = new Date(value);
-  return Number.isNaN(at.getTime()) ? null : at;
+  return Number.isNaN(at.getTime()) ? null : { at, id };
+}
+
+/** Orders keys as Zoho does: by second, then by id as a number (ids are digit strings). */
+function compareKeys(a: CatalogueReadCursor, b: CatalogueReadCursor): number {
+  const seconds = Math.floor(a.at.getTime() / 1000) - Math.floor(b.at.getTime() / 1000);
+  if (seconds !== 0) return seconds;
+  return a.id.length - b.id.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }

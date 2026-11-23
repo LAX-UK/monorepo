@@ -65,8 +65,15 @@ export const RECONCILE_LAG_ALERT_MS = 60 * 60_000;
  */
 export const CATALOGUE_WATERMARK_OVERLAP_MS = 5 * 60_000;
 
-/** The most runs a nightly pass checks for deletion (one Zoho read each); the rest wait a night. */
+/**
+ * The most missing runs a nightly pass confirms with Zoho (one read each). Each one confirmed
+ * leaves the set still to confirm (marked gone, or seen again), so a larger backlog drains over
+ * the next passes instead of starving later deletions.
+ */
 export const DELETED_RUN_CHECK_LIMIT = 200;
+
+/** Ledger rows read per page while looking for deleted runs. */
+export const DELETED_RUN_PAGE_SIZE = 200;
 
 export type CatalogueSyncDeps = {
   mode: CatalogueSyncModeSetting;
@@ -350,43 +357,88 @@ export class ZohoCatalogueSyncService {
   }
 
   /**
-   * After a full nightly read: runs the ledger saw before but this pass did not. Each is confirmed
-   * with Zoho once (the first night it is missing), then judged as deleted: held when it has sales
-   * in LAX (`run_deleted_with_sales`, nothing is deleted in LAX), otherwise reported once.
+   * After a full nightly read: runs the ledger saw before but this pass did not. Each one not yet
+   * confirmed is confirmed with Zoho once, at most `DELETED_RUN_CHECK_LIMIT` a pass, then judged as
+   * deleted: held when it has sales in LAX (`run_deleted_with_sales`, nothing is deleted in LAX),
+   * otherwise reported once. Runs already gone cost no Zoho read: every one is judged again, so a
+   * hold is reported every night. Both sets are paged by id with a cursor, so old deletions never
+   * crowd out new ones, and each page is written before the next is read.
    */
   private async findDeletedRuns(runId: string, startedAt: Date): Promise<void> {
     const { ledger, reader, report, log } = this.deps;
-    const missing = await ledger.notSeenSince(
-      MODE,
-      "Print_Products",
-      startedAt,
-      DELETED_RUN_CHECK_LIMIT,
-    );
-    const outcomes: ZohoCatalogueOutcomeInput[] = [];
-    const gone: string[] = [];
-    for (const record of missing) {
-      const newlyGone = record.goneAt === null;
-      if (newlyGone) {
-        this.checkCredits();
-        const still = await reader.fetchPrintRun(record.zohoRecordId);
-        if (still) {
-          // Saved while the pass read it, so it moved past the read; the next check assesses it.
-          await ledger.markSeen(MODE, [seenRecord("Print_Products", still, false)], this.now());
-          continue;
+
+    let confirmed = 0;
+    let backlog = false;
+    let afterId: string | null = null;
+    // Marked gone in this pass: already judged and reported below, so not judged twice.
+    const goneNow = new Set<string>();
+    confirming: for (;;) {
+      const page = await ledger.notSeenSince(MODE, "Print_Products", startedAt, {
+        gone: false,
+        afterId,
+        limit: DELETED_RUN_PAGE_SIZE,
+      });
+      const outcomes: ZohoCatalogueOutcomeInput[] = [];
+      const gone: string[] = [];
+      try {
+        for (const record of page) {
+          if (confirmed >= DELETED_RUN_CHECK_LIMIT) {
+            backlog = true;
+            break confirming;
+          }
+          this.checkCredits();
+          const still = await reader.fetchPrintRun(record.zohoRecordId);
+          confirmed += 1;
+          if (still) {
+            // Saved while the pass read it, so it moved past the read; the next check assesses it.
+            await ledger.markSeen(MODE, [seenRecord("Print_Products", still, false)], this.now());
+            continue;
+          }
+          gone.push(record.zohoRecordId);
+          goneNow.add(record.zohoRecordId);
+          outcomes.push(await this.deletedRun(record.zohoRecordId, record.facts));
         }
-        gone.push(record.zohoRecordId);
+      } finally {
+        // Kept even when the credit floor stops the pass: what was confirmed stays confirmed.
+        await this.recordDeleted(runId, gone, outcomes);
       }
-      const result = await this.deletedRun(record.zohoRecordId, record.facts);
-      if (newlyGone || result.outcome === "hold") outcomes.push(result);
+      afterId = page.at(-1)?.zohoRecordId ?? null;
+      if (page.length < DELETED_RUN_PAGE_SIZE) break;
     }
-    await ledger.markGone(MODE, "Print_Products", gone, this.now());
-    await report.record(runId, MODE, outcomes, this.now());
-    if (missing.length === DELETED_RUN_CHECK_LIMIT) {
+
+    afterId = null;
+    for (;;) {
+      const page = await ledger.notSeenSince(MODE, "Print_Products", startedAt, {
+        gone: true,
+        afterId,
+        limit: DELETED_RUN_PAGE_SIZE,
+      });
+      const held: ZohoCatalogueOutcomeInput[] = [];
+      for (const record of page) {
+        if (goneNow.has(record.zohoRecordId)) continue;
+        const result = await this.deletedRun(record.zohoRecordId, record.facts);
+        if (result.outcome === "hold") held.push(result);
+      }
+      await report.record(runId, MODE, held, this.now());
+      afterId = page.at(-1)?.zohoRecordId ?? null;
+      if (page.length < DELETED_RUN_PAGE_SIZE) break;
+    }
+
+    if (backlog) {
       log.warn(
         { alert: "zoho_catalogue_deleted_backlog", runId, limit: DELETED_RUN_CHECK_LIMIT },
-        "More print runs are missing from Zoho than one nightly pass checks; the rest wait a night",
+        "More print runs are missing from Zoho than one nightly pass confirms; the next passes confirm the rest",
       );
     }
+  }
+
+  private async recordDeleted(
+    runId: string,
+    gone: readonly string[],
+    outcomes: readonly ZohoCatalogueOutcomeInput[],
+  ): Promise<void> {
+    await this.deps.ledger.markGone(MODE, "Print_Products", gone, this.now());
+    await this.deps.report.record(runId, MODE, outcomes, this.now());
   }
 
   private checkCredits(): void {

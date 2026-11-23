@@ -5,7 +5,19 @@ import {
   zohoCatalogueSyncRun as runTable,
   zohoCatalogueSyncState as stateTable,
 } from "@auction/db/schema";
-import { and, asc, desc, eq, inArray, isNotNull, lt, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import type {
   IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
@@ -24,6 +36,7 @@ import type {
   ZohoCatalogueSeenRecord,
   ZohoCatalogueSummary,
   ZohoCatalogueSyncMode,
+  ZohoCatalogueUnseenPage,
   ZohoCatalogueUnseenRecord,
 } from "../../interfaces/zoho-catalogue-sync.js";
 
@@ -429,7 +442,7 @@ export class DrizzleZohoCatalogueSyncStore
     mode: ZohoCatalogueSyncMode,
     module: ZohoCatalogueModule,
     since: Date,
-    limit: number,
+    page: ZohoCatalogueUnseenPage,
   ): Promise<ZohoCatalogueUnseenRecord[]> {
     const rows = await this.db
       .select({
@@ -443,10 +456,12 @@ export class DrizzleZohoCatalogueSyncStore
           eq(recordTable.mode, mode),
           eq(recordTable.module, module),
           lt(recordTable.lastSeenAt, since),
+          page.gone ? isNotNull(recordTable.goneAt) : isNull(recordTable.goneAt),
+          page.afterId === null ? undefined : gt(recordTable.zohoRecordId, page.afterId),
         ),
       )
-      .orderBy(asc(recordTable.lastSeenAt), asc(recordTable.zohoRecordId))
-      .limit(limit);
+      .orderBy(asc(recordTable.zohoRecordId))
+      .limit(page.limit);
     return rows.map((row) => ({
       zohoRecordId: row.zohoRecordId,
       facts: row.facts as ZohoCatalogueRecordFacts,

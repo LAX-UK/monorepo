@@ -10,6 +10,7 @@ import type {
   ZohoCatalogueRunEnd,
   ZohoCatalogueRunStart,
   ZohoCatalogueSeenRecord,
+  ZohoCatalogueUnseenPage,
 } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
@@ -28,6 +29,7 @@ import { zohoCatalogueLastIncrementalGauge } from "./catalogue-sync-metrics.js";
 import {
   CATALOGUE_WATERMARK_OVERLAP_MS,
   type CatalogueSyncDeps,
+  DELETED_RUN_CHECK_LIMIT,
   PRINT_PRODUCTS_SCOPE,
   ZohoCatalogueSyncService,
 } from "./catalogue-sync-service.js";
@@ -132,15 +134,24 @@ class MemoryStore
       });
     }
   }
-  async notSeenSince(_mode: "dry_run", module: ZohoCatalogueModule, since: Date, limit: number) {
+  async notSeenSince(
+    _mode: "dry_run",
+    module: ZohoCatalogueModule,
+    since: Date,
+    page: ZohoCatalogueUnseenPage,
+  ) {
     return [...this.ledgerRows.entries()]
-      .filter(([key, row]) => key.startsWith(`${module}|`) && row.lastSeenAt < since)
-      .slice(0, limit)
-      .map(([key, row]) => ({
-        zohoRecordId: key.slice(module.length + 1),
-        facts: row.facts,
-        goneAt: row.goneAt,
-      }));
+      .map(([key, row]) => ({ id: key.slice(module.length + 1), key, row }))
+      .filter(
+        ({ key, id, row }) =>
+          key.startsWith(`${module}|`) &&
+          row.lastSeenAt < since &&
+          (row.goneAt !== null) === page.gone &&
+          (page.afterId === null || id > page.afterId),
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, page.limit)
+      .map(({ id, row }) => ({ zohoRecordId: id, facts: row.facts, goneAt: row.goneAt }));
   }
   async markGone(_mode: "dry_run", module: ZohoCatalogueModule, ids: readonly string[], now: Date) {
     for (const id of ids) {
@@ -620,6 +631,101 @@ describe("ZohoCatalogueSyncService", () => {
         present.store.forRun(run.ran ? run.runId : "").some((o) => o.zohoRecordId === COMPANION_ID),
       ).toBe(false);
       expect(present.store.ledgerRows.get(`Print_Products|${COMPANION_ID}`)?.goneAt).toBeNull();
+    });
+
+    describe("more than a pass's worth of deletions", () => {
+      const DAY = 86_400_000;
+      // Apart from the fixtures' ids (4600000000000000201 is the main run every pass reads).
+      const runId = (n: number) => `47000000000${String(n).padStart(8, "0")}`;
+      const missing = (store: MemoryStore, ids: readonly string[], goneAt: Date | null) => {
+        for (const id of ids) {
+          store.ledgerRows.set(`Print_Products|${id}`, {
+            assessedModifiedAt: at(1),
+            lastSeenAt: new Date(NOW.getTime() - DAY),
+            goneAt,
+            facts: companionFacts,
+          });
+        }
+      };
+      /** One nightly pass on a given day, carrying the ledger over from the night before. */
+      async function night(
+        day: number,
+        ledger: Map<string, LedgerRow>,
+        before?: (store: MemoryStore) => void,
+      ) {
+        const pass = setup(
+          { runs: [[printRun({ modifiedAt: at(5) })]] },
+          { now: () => new Date(NOW.getTime() + day * DAY) },
+        );
+        for (const [key, row] of ledger) pass.store.ledgerRows.set(key, row);
+        before?.(pass.store);
+        const result = await pass.service.runNightly();
+        const outcomes = pass.store.forRun(result.ran ? result.runId : "");
+        return { ...pass, outcomes };
+      }
+
+      it("confirms a new deletion even when more than the limit are already gone", async () => {
+        const ledger = new Map<string, LedgerRow>();
+        const holder = new MemoryStore();
+        // 250 runs deleted long ago, all with lower ids than the one deleted now.
+        missing(
+          holder,
+          Array.from({ length: 250 }, (_, n) => runId(n)),
+          new Date(NOW.getTime() - 30 * DAY),
+        );
+        missing(holder, [runId(9_999)], null);
+        for (const [key, row] of holder.ledgerRows) ledger.set(key, row);
+
+        const { reader, store, outcomes } = await night(0, ledger);
+        expect(reader.fetchPrintRun).toHaveBeenCalledTimes(1);
+        expect(reader.fetchPrintRun).toHaveBeenCalledWith(runId(9_999));
+        expect(store.ledgerRows.get(`Print_Products|${runId(9_999)}`)?.goneAt).toEqual(NOW);
+        expect(outcomes.filter((o) => o.zohoRecordId === runId(9_999))).toHaveLength(1);
+      });
+
+      it("confirms a backlog over several nights with a cursor, each run once, the newest too", async () => {
+        const LOW_ID = "4699999999999999999";
+        const total = 2 * DELETED_RUN_CHECK_LIMIT + 50;
+        const seed = new MemoryStore();
+        missing(
+          seed,
+          Array.from({ length: total }, (_, n) => runId(n)),
+          null,
+        );
+        let ledger = new Map(seed.ledgerRows);
+        const asked = new Map<string, number>();
+        const backlogWarned: boolean[] = [];
+        let reported = 0;
+        for (let day = 0; day < 3; day += 1) {
+          const pass = await night(day, ledger, (store) => {
+            // A run with a lower id than the whole backlog is deleted before the second night.
+            if (day === 1) missing(store, [LOW_ID], null);
+          });
+          for (const [id] of vi.mocked(pass.reader.fetchPrintRun).mock.calls) {
+            asked.set(id, (asked.get(id) ?? 0) + 1);
+          }
+          expect(vi.mocked(pass.reader.fetchPrintRun).mock.calls.length).toBeLessThanOrEqual(
+            DELETED_RUN_CHECK_LIMIT,
+          );
+          reported += pass.outcomes.filter((o) => o.reason === "not_found_in_zoho").length;
+          backlogWarned.push(
+            pass.log.warn.mock.calls.some(
+              ([fields]) =>
+                (fields as { alert?: string }).alert === "zoho_catalogue_deleted_backlog",
+            ),
+          );
+          ledger = pass.store.ledgerRows;
+        }
+        // Every missing run was asked about exactly once and reported once, and all are gone.
+        expect(asked.size).toBe(total + 1);
+        expect(asked.has(LOW_ID)).toBe(true);
+        expect([...asked.values()].every((n) => n === 1)).toBe(true);
+        expect(reported).toBe(total + 1);
+        for (let n = 0; n < total; n += 1) {
+          expect(ledger.get(`Print_Products|${runId(n)}`)?.goneAt, runId(n)).not.toBeNull();
+        }
+        expect(backlogWarned).toEqual([true, true, false]);
+      });
     });
 
     it("never looks for deleted runs in a pass that stopped early", async () => {

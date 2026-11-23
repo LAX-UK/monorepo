@@ -1,6 +1,8 @@
 import {
   type ArtworkRegisterEntry,
+  type CatalogueHold,
   type CodeRegistry,
+  type FieldConflict,
   type ProductLaxState,
   type ProductRecord,
   StockCodeError,
@@ -61,6 +63,28 @@ function outcome(
     holds: [],
     detail,
     ...fields,
+  };
+}
+
+/** The Zoho field a LAX-owned register field is read from, for the hold and `LAX_Sync_Issue`. */
+const ZOHO_FIELD_OF: Partial<Record<FieldConflict["field"], string>> = {
+  stockCode: "Reference_Stock_Code",
+};
+
+/** A LAX-owned field Zoho changed that `productHolds` did not already hold: held, never applied. */
+function conflictHold(conflict: FieldConflict): CatalogueHold {
+  const field = ZOHO_FIELD_OF[conflict.field] ?? conflict.field;
+  const kept =
+    conflict.laxValue === null || conflict.laxValue === undefined || conflict.laxValue === ""
+      ? "blank"
+      : String(conflict.laxValue);
+  return {
+    field,
+    reason: "identity_code_conflict",
+    zohoValue: conflict.zohoValue ?? null,
+    laxValue: conflict.laxValue ?? null,
+    waitsFor: "zoho_edit",
+    message: `${field} is kept by LAX and cannot change in Zoho. LAX keeps ${kept}. Change it back.`,
   };
 }
 
@@ -143,10 +167,16 @@ export function assessOriginal(
       // A LAX-owned (identity) field that differs in Zoho is never applied (design 3.1, "Keep
       // LAX's"). `productHolds` holds a changed stock code above; this keeps any other one held too.
       detail.conflicts = decision.conflicts;
+      const holds = decision.conflicts.map(conflictHold);
       return outcome(
         product,
-        { outcome: "hold", reason: "identity_code_conflict", code: ctx.existing.stockCode },
-        detail,
+        {
+          outcome: "hold",
+          reason: "identity_code_conflict",
+          code: ctx.existing.stockCode,
+          holds: holds.map((h) => ({ ...h })),
+        },
+        { ...detail, laxSyncIssue: laxSyncIssue(holds) },
       );
     }
     const kind = decision.outcome === "create" ? "unchanged" : decision.outcome;

@@ -288,9 +288,26 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
     expect([...versions]).toEqual([[id, T1]]);
     expect(await store.assessedVersions("dry_run", "Products", [id])).toEqual(new Map());
 
-    const unseen = await store.notSeenSince("dry_run", "Print_Products", T1, 10);
+    const unseen = await store.notSeenSince("dry_run", "Print_Products", T1, {
+      gone: false,
+      afterId: null,
+      limit: 10,
+    });
     expect(unseen).toEqual([{ zohoRecordId: id, facts, goneAt: null }]);
-    expect(await store.notSeenSince("dry_run", "Print_Products", T0, 10)).toEqual([]);
+    expect(
+      await store.notSeenSince("dry_run", "Print_Products", T0, {
+        gone: false,
+        afterId: null,
+        limit: 10,
+      }),
+    ).toEqual([]);
+    expect(
+      await store.notSeenSince("dry_run", "Print_Products", T1, {
+        gone: true,
+        afterId: null,
+        limit: 10,
+      }),
+    ).toEqual([]);
 
     expect(await store.find("dry_run", "Print_Products", id)).toEqual({
       zohoRecordId: id,
@@ -299,14 +316,64 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
     });
     expect(await store.find("dry_run", "Products", id)).toBeNull();
     await store.markGone("dry_run", "Print_Products", [id], T1);
-    expect((await store.notSeenSince("dry_run", "Print_Products", T1, 10))[0]?.goneAt).toEqual(T1);
+    expect(
+      await store.notSeenSince("dry_run", "Print_Products", T1, {
+        gone: false,
+        afterId: null,
+        limit: 10,
+      }),
+    ).toEqual([]);
+    expect(
+      (
+        await store.notSeenSince("dry_run", "Print_Products", T1, {
+          gone: true,
+          afterId: null,
+          limit: 10,
+        })
+      )[0]?.goneAt,
+    ).toEqual(T1);
     // Seen again: no longer gone.
     await store.markSeen(
       "dry_run",
       [{ module: "Print_Products", zohoRecordId: id, assessedModifiedAt: null, facts }],
       T1,
     );
-    expect(await store.notSeenSince("dry_run", "Print_Products", T1, 10)).toEqual([]);
+    expect(
+      await store.notSeenSince("dry_run", "Print_Products", T1, {
+        gone: true,
+        afterId: null,
+        limit: 10,
+      }),
+    ).toEqual([]);
     expect((await store.assessedVersions("dry_run", "Print_Products", [id])).get(id)).toEqual(T1);
+  });
+
+  it("pages unseen records by id with a cursor, gone ones apart, so old deletions never starve new ones", async () => {
+    const facts = { originalZohoId: "4500000000000000111" };
+    const ids = Array.from(
+      { length: 7 },
+      (_, n) => `47000000000000000${String(n).padStart(2, "0")}`,
+    );
+    await store.markSeen(
+      "dry_run",
+      ids.map((zohoRecordId) => ({
+        module: "Print_Products" as const,
+        zohoRecordId,
+        assessedModifiedAt: null,
+        facts,
+      })),
+      T0,
+    );
+    // The lowest four were deleted long ago.
+    await store.markGone("dry_run", "Print_Products", ids.slice(0, 4), T0);
+    const pageOf = async (gone: boolean, afterId: string | null) =>
+      (await store.notSeenSince("dry_run", "Print_Products", T1, { gone, afterId, limit: 2 })).map(
+        (r) => r.zohoRecordId,
+      );
+    expect(await pageOf(false, null)).toEqual([ids[4], ids[5]]);
+    expect(await pageOf(false, ids[5] ?? null)).toEqual([ids[6]]);
+    expect(await pageOf(true, null)).toEqual([ids[0], ids[1]]);
+    expect(await pageOf(true, ids[1] ?? null)).toEqual([ids[2], ids[3]]);
+    expect(await pageOf(true, ids[3] ?? null)).toEqual([]);
   });
 });

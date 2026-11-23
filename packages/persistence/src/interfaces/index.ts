@@ -1483,6 +1483,7 @@ export type {
   ZohoCatalogueSeenRecord,
   ZohoCatalogueSummary,
   ZohoCatalogueSyncMode,
+  ZohoCatalogueUnseenPage,
   ZohoCatalogueUnseenRecord,
 } from "./zoho-catalogue-sync.js";
 

@@ -76,14 +76,11 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     expect(await new CoqlZohoCatalogueMasterReader(coql).fetchPrintRun("1")).toBeNull();
   });
 
-  it("reads changed runs by key from the time reached, oldest first, id breaking ties", async () => {
+  it("reads changed runs by (Modified_Time, id) key after the last one read, never by offset", async () => {
     const coql = fakeCoql((q) =>
       q.includes(">= '2026-11-23T08:45:00+00:00'")
         ? page([runRow("4600000000000000201", "2026-11-23T09:00:00+00:00")], true)
-        : page([
-            runRow("4600000000000000201", "2026-11-23T09:00:00+00:00"),
-            runRow("4600000000000000202", "2026-11-23T09:05:00+00:00"),
-          ]),
+        : page([runRow("4600000000000000202", "2026-11-23T09:05:00+00:00")]),
     );
     const ids: string[][] = [];
     for await (const p of new CoqlZohoCatalogueMasterReader(coql).printRunsModifiedSince(
@@ -91,14 +88,14 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     )) {
       ids.push(p.map((r) => r.id));
     }
-    // The boundary second is read again and its record is returned once.
     expect(ids).toEqual([["4600000000000000201"], ["4600000000000000202"]]);
     expect(coql.queries[0]).toContain(
       "where Modified_Time >= '2026-11-23T08:45:00+00:00' order by Modified_Time asc, id asc limit 0, 200",
     );
     expect(coql.queries[1]).toContain(
-      "where Modified_Time >= '2026-11-23T09:00:00+00:00' order by Modified_Time asc, id asc limit 0, 200",
+      "where (Modified_Time > '2026-11-23T09:00:00+00:00' or (Modified_Time = '2026-11-23T09:00:00+00:00' and id > '4600000000000000201')) order by Modified_Time asc, id asc limit 0, 200",
     );
+    for (const q of coql.queries) expect(q).toMatch(/limit 0, 200$/);
   });
 
   describe("against a Zoho that changes while it is read", () => {
@@ -106,19 +103,32 @@ describe("CoqlZohoCatalogueMasterReader", () => {
     const BASE = Date.parse("2026-11-23T09:00:00.000Z");
     const iso = (ms: number) => `${new Date(ms).toISOString().slice(0, 19)}+00:00`;
 
-    /** Answers the reader's COQL like Zoho: filter, order by time then id, limit offset, size. */
+    /** Zoho orders ids as numbers; they are digit strings of one length or another. */
+    const byId = (a: string, b: string) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+
+    /**
+     * Answers the reader's COQL like Zoho: the `>=` start or the `(time, id)` keyset filter, ordered
+     * by time then id, from an offset (always 0 from this reader), a page at a time.
+     */
     function zoho(rows: Row[], onQuery?: (n: number) => void) {
       let n = 0;
       return fakeCoql((q) => {
         onQuery?.(n++);
-        const where = /Modified_Time (>=|>|=) '([^']+)'/.exec(q);
-        const limit = /limit (\d+), (\d+)/.exec(q);
-        if (!where || !limit) throw new Error(`unexpected query ${q}`);
-        const [, op, at] = where;
-        const t = Date.parse(at as string);
-        const matched = rows
-          .filter((r) => (op === ">=" ? r.at >= t : op === ">" ? r.at > t : r.at === t))
-          .sort((x, y) => x.at - y.at || x.id.localeCompare(y.id));
+        const limit = /limit (\d+), (\d+)$/.exec(q);
+        const from = /where Modified_Time >= '([^']+)' order/.exec(q);
+        const keyset =
+          /where \(Modified_Time > '([^']+)' or \(Modified_Time = '([^']+)' and id > '(\d+)'\)\) order/.exec(
+            q,
+          );
+        if (!limit || (!from && !keyset)) throw new Error(`unexpected query ${q}`);
+        const inRange = (r: Row) => {
+          if (from) return r.at >= Date.parse(from[1] as string);
+          const [, gtAt, eqAt, afterId] = keyset as RegExpExecArray;
+          if (gtAt !== eqAt) throw new Error(`mismatched cursor ${q}`);
+          const t = Date.parse(gtAt as string);
+          return r.at > t || (r.at === t && byId(r.id, afterId as string) > 0);
+        };
+        const matched = rows.filter(inRange).sort((x, y) => x.at - y.at || byId(x.id, y.id));
         const offset = Number(limit[1]);
         const size = Number(limit[2]);
         return page(
@@ -158,14 +168,77 @@ describe("CoqlZohoCatalogueMasterReader", () => {
       expect(read).toHaveLength(402);
     });
 
-    it("reads a second shared by more than a page of records by id, then moves past it", async () => {
+    it("reads a second shared by many pages of records by id, then moves past it", async () => {
+      // Far more than Zoho's 2,000 offset limit in one second: keyset paging has no such limit.
       const rows: Row[] = [
-        ...Array.from({ length: 450 }, (_, n) => ({ id: id(n), at: BASE })),
-        { id: id(900), at: BASE + 1000 },
+        ...Array.from({ length: 2_450 }, (_, n) => ({ id: id(n), at: BASE })),
+        { id: id(9_000), at: BASE + 1000 },
       ];
-      const read = await readAll(zoho(rows), null);
-      expect(new Set(read.map((r) => r.id)).size).toBe(451);
-      expect(read).toHaveLength(451);
+      const coql = zoho(rows);
+      const read = await readAll(coql, null);
+      expect(new Set(read.map((r) => r.id)).size).toBe(2_451);
+      expect(read).toHaveLength(2_451);
+      expect(coql.queries).toHaveLength(13);
+    });
+
+    it("steps over no record when one in a shared second is saved or deleted between pages", async () => {
+      // 600 records in one second, across three page boundaries.
+      const rows: Row[] = Array.from({ length: 600 }, (_, n) => ({ id: id(n), at: BASE }));
+      const coql = zoho(rows, (n) => {
+        // After each page, a record already read leaves the second: saved (#5), then deleted (#6).
+        if (n === 1) (rows[5] as Row).at = BASE + 60_000;
+        if (n === 2) rows.splice(6, 1);
+      });
+      const read = await readAll(coql, null);
+      const ids = new Set(read.map((r) => r.id));
+      // #200 and #400, the first records after each boundary, are the ones offset paging lost.
+      for (let n = 0; n < 600; n += 1) expect(ids.has(id(n)), id(n)).toBe(true);
+      expect(read.filter((r) => r.id === id(5)).map((r) => r.at)).toEqual([BASE, BASE + 60_000]);
+      expect(read).toHaveLength(601);
+    });
+
+    it("misses nothing while records are inserted and saved concurrently across boundaries", async () => {
+      // 1,000 records share one second; others follow. Zoho keeps whole seconds.
+      const rows: Row[] = [
+        ...Array.from({ length: 1_000 }, (_, n) => ({ id: id(n), at: BASE })),
+        ...Array.from({ length: 300 }, (_, n) => ({
+          id: id(5_000 + n),
+          at: BASE + 1000 + n * 1000,
+        })),
+      ];
+      const original = new Map(rows.map((r) => [r.id, r.at]));
+      let next = 20_000;
+      const coql = zoho(rows, (n) => {
+        if (n === 0) return;
+        // Before every later page: two new records are inserted (at the time Zoho saves them, after
+        // everything read), one record of the shared second already read is saved, and one not
+        // yet read is saved past the cursor.
+        const now = BASE + 1_000_000 + n * 10_000;
+        rows.push({ id: id(next++), at: now });
+        rows.push({ id: id(next++), at: now });
+        (rows[n] as Row).at = now + 1000;
+        (rows[999 - n] as Row).at = now + 2000;
+      });
+      const read = await readAll(coql, null);
+      const versions = new Set(read.map((r) => `${r.id}|${r.at}`));
+      // Every record is read: at its original time, or at a time it was saved to during the read.
+      for (const [rid] of original) {
+        expect(
+          read.some((r) => r.id === rid),
+          rid,
+        ).toBe(true);
+      }
+      // Every inserted record is read, and so is every record's final version.
+      for (const r of rows) expect(versions.has(`${r.id}|${r.at}`), r.id).toBe(true);
+      // No version is returned twice.
+      expect(versions.size).toBe(read.length);
+    });
+
+    it("refuses to go on when Zoho answers a page that does not move the cursor forward", async () => {
+      const coql = fakeCoql(() =>
+        page([runRow("4600000000000000201", "2026-11-23T09:00:00+00:00")], true),
+      );
+      await expect(readAll(coql, null)).rejects.toThrow("zoho_catalogue_read_cannot_advance");
     });
 
     it("returns a record saved in the same second as the time it starts from", async () => {

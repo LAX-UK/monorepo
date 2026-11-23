@@ -141,6 +141,14 @@ export type ZohoCatalogueSeenRecord = {
   facts: ZohoCatalogueRecordFacts;
 };
 
+export type ZohoCatalogueUnseenPage = {
+  /** true: records already marked gone; false: records not yet confirmed gone. */
+  gone: boolean;
+  /** The last id of the previous page, or null for the first page. */
+  afterId: string | null;
+  limit: number;
+};
+
 export type ZohoCatalogueUnseenRecord = {
   zohoRecordId: string;
   facts: ZohoCatalogueRecordFacts;
@@ -173,12 +181,16 @@ export interface IZohoCatalogueSyncRecordLedger {
     records: readonly ZohoCatalogueSeenRecord[],
     now: Date,
   ): Promise<void>;
-  /** Records of a module last seen before a time (a full pass that started then did not read them). */
+  /**
+   * One page of a module's records last seen before a time (a full pass that started then did not
+   * read them), either not yet confirmed gone or already gone. Ordered by id, after `afterId`, so a
+   * caller pages over every candidate with a cursor and none starves another.
+   */
   notSeenSince(
     mode: ZohoCatalogueSyncMode,
     module: ZohoCatalogueModule,
     since: Date,
-    limit: number,
+    page: ZohoCatalogueUnseenPage,
   ): Promise<ZohoCatalogueUnseenRecord[]>;
   /** Records confirmed deleted in Zoho; a later sighting clears it. */
   markGone(
