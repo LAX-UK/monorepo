@@ -4,10 +4,25 @@
  */
 :root {
   --brand-obsidian: #000000;
-  /* LAX Bid accent only (PRODUCT_ACCENTS in brand-identity.ts). */
-  --brand-midnight: #091f5b;
+  /* Product accents, declared once (PRODUCT_ACCENTS and PRODUCT_ACCENTS_ON_DARK in
+     brand-identity.ts; tests/brand-identity.test.ts keeps them equal). One accent per product:
+     navy is Bid only, aubergine Shop only, teal LAX Account only (the hosted sign-in is Account's
+     page). lax.art has no accent and uses ink. The on-dark values are the same hue re-tuned for
+     dark surfaces. A product reads only its own accent, plus another product's when it sets that
+     product's name in its colour. */
+  --brand-accent-bid: #091f5b;
+  --brand-accent-bid-on-dark: #a5b7e9;
+  --brand-accent-shop: #5a2a5c;
+  --brand-accent-shop-on-dark: #d6a8d4;
+  --brand-accent-account: #0f766e;
+  --brand-accent-account-on-dark: #2dd4bf;
+  /* Account's primary button on dark: a calmer teal than the bright accent, which glares as a
+     filled block (ACCOUNT_CTA_ON_DARK). Obsidian text on it is 8.4:1. */
+  --brand-accent-account-cta-on-dark: #14b8a6;
+  /* LAX Bid accent only: the earlier names of --brand-accent-bid and its dark value. */
+  --brand-midnight: var(--brand-accent-bid);
   /* Bid's navy re-tuned for dark surfaces (PRODUCT_ACCENTS_ON_DARK.bid), for Bid's name as text. */
-  --brand-midnight-on-dark: #a5b7e9;
+  --brand-midnight-on-dark: var(--brand-accent-bid-on-dark);
   --brand-light-gray: #b8b9c0;
   --brand-light-cream: #f2f1df;
   /* Warm paper: the soft off-white behind artwork and editorial bands on lax.art and Shop, and its

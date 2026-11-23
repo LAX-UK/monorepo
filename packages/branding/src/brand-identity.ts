@@ -83,3 +83,10 @@ export const PRODUCT_ACCENTS_ON_DARK: Readonly<Record<LaxBrandProduct, string | 
   /** Bright teal: about 10:1 on the Account dark page surface. */
   account: "#2dd4bf",
 };
+
+/**
+ * LAX Account's primary button on dark surfaces: a calmer teal than the bright accent
+ * (`PRODUCT_ACCENTS_ON_DARK.account`), which glares as a filled block on the dark page. Obsidian
+ * text on it is 8.4:1. CSS: `--brand-accent-account-cta-on-dark` in `brand-primitives.css`.
+ */
+export const ACCOUNT_CTA_ON_DARK = "#14b8a6";
