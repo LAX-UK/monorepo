@@ -52,8 +52,6 @@ export type LegalPolicyRelease = {
   version: string;
   /** ISO date (YYYY-MM-DD) of the last wording change. */
   lastUpdated: string;
-  /** How the date is introduced; "Last updated" unless the policy says otherwise. */
-  dateLabel?: string;
   /** Dated changes since version 1.0, newest first: the change log the terms promise. */
   changeLog?: readonly LegalPolicyChange[];
 };

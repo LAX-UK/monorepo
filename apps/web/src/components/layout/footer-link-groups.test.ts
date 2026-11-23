@@ -29,8 +29,8 @@ describe("buildBidFooterColumns", () => {
     expect(legal?.links.map((link) => link.label)).toEqual([
       "Legal and policies",
       "Terms",
-      "Privacy",
-      "Cookies",
+      "Privacy notice",
+      "Cookie policy",
       "Cookie settings",
     ]);
     expect(legal?.links.at(-1)?.href).toBe(BID_COOKIE_PREFERENCES_HREF);

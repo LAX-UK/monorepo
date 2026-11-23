@@ -76,8 +76,8 @@ describe("buildArtFooterVm", () => {
     expect(linksOf("legal")).toEqual([
       { label: "Legal and policies", href: "/legal" },
       { label: "Terms", href: "/legal/terms" },
-      { label: "Privacy", href: "/legal/privacy" },
-      { label: "Cookies", href: "/legal/cookies" },
+      { label: "Privacy notice", href: "/legal/privacy" },
+      { label: "Cookie notice", href: "/legal/cookies" },
       { label: "Cookie settings", href: "#cookie-settings" },
     ]);
   });

@@ -27,7 +27,7 @@ describe("buildAccountFooterColumns", () => {
     expect(labels).not.toContain("LAX Account");
     expect(columns[2]?.links).toEqual([
       { label: "Terms", href: "https://lax.bid/terms" },
-      { label: "Privacy", href: "https://lax.bid/privacy" },
+      { label: "Privacy notice", href: "https://lax.bid/privacy" },
       { label: "Cookie settings", href: "#cookie-settings" },
     ]);
   });

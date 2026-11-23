@@ -13,7 +13,7 @@ describe("buildShopLegalMenu", () => {
     expect(menu.map((link) => [link.label, link.href])).toEqual([
       ["Help and contact", "/help"],
       ["Legal and policies", "https://art.example/legal"],
-      ["Terms of sale", "/terms"],
+      ["Terms", "/terms"],
       ["Returns and cancellation", "/returns"],
       ["Shipping and delivery", "/delivery"],
       ["Privacy notice", "/privacy"],

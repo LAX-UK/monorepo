@@ -64,7 +64,7 @@ describe("Shop policy pages", () => {
       "[LAX Account](https://account.example/account)",
       "[Shipping and delivery](/delivery)",
       "[Returns and cancellation](/returns)",
-      "[Terms of sale](/terms)",
+      "[Terms](/terms)",
       "[Complaints and ADR](https://art.example/legal/complaints)",
     ]) {
       expect(text).toContain(detail);

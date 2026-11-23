@@ -6,9 +6,9 @@ import type { LegalPolicyDocument } from "../policy/policy-document.js";
  */
 export const TERMS_POLICY: LegalPolicyDocument<"terms"> = {
   slug: "terms",
-  title: "Website and Gallery Sale Terms",
+  title: "Website and gallery sale terms",
   summary:
-    "Website and Gallery Sale Terms — how a contract is formed, pricing, delivery, title and your statutory rights.",
+    "Website and gallery sale terms — how a contract is formed, pricing, delivery, title and your statutory rights.",
   sections: [
     {
       id: "who-we-are-and-how-to-contact-us",

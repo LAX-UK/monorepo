@@ -1,23 +1,32 @@
 import { cn } from "@auction/ui";
 import type { HTMLAttributes, ReactNode } from "react";
+import { formatLegalDate } from "./legal-date.js";
 import { LegalToc, type LegalTocItem } from "./legal-toc.js";
 
+/**
+ * A date already written out, for pages that have no ISO date yet.
+ * @deprecated Pass the ISO date as `lastUpdated` and let `LegalDocument` write it. Bid's pages
+ * move over in fix plan 2.4 PR 4, and this goes with them.
+ */
 export type LegalLastUpdated = {
   /** Shown to the reader, for example "25 Oct 2026". */
   label: string;
   /** ISO date for `<time dateTime>`, when known. */
   iso?: string;
-  /** Words before the date; defaults to "Last updated". */
-  prefix?: string;
 };
 
 export type LegalDocumentProps = {
+  /** Sentence case, as every legal heading is. */
   title: string;
   /** Breadcrumb trail above the title. */
   breadcrumb?: ReactNode;
   /** Small line above the title. */
   eyebrow?: ReactNode;
-  lastUpdated?: LegalLastUpdated;
+  /**
+   * The day the wording last changed, as an ISO date ("2026-11-09"). It is shown as "Last
+   * updated 9 Nov 2026" inside `<time dateTime>`.
+   */
+  lastUpdated?: string | LegalLastUpdated;
   version?: string;
   /** Banner under the title, such as a draft notice. */
   notice?: ReactNode;
@@ -28,6 +37,13 @@ export type LegalDocumentProps = {
   className?: string;
   children: ReactNode;
 };
+
+/** "Last updated 9 Nov 2026": the one label and the one date style every legal page uses. */
+function LastUpdated({ value }: { value: string | LegalLastUpdated }) {
+  const { label, iso } =
+    typeof value === "string" ? { label: formatLegalDate(value), iso: value } : value;
+  return <>Last updated {iso ? <time dateTime={iso}>{label}</time> : label}</>;
+}
 
 /**
  * One reading layout for every LAX policy, help and legal page: Montserrat title, Outfit body at
@@ -55,16 +71,7 @@ export function LegalDocument({
         <h1 className="lax-legal__title">{title}</h1>
         {lastUpdated || version ? (
           <p className="lax-legal__meta">
-            {lastUpdated ? (
-              <>
-                {lastUpdated.prefix ?? "Last updated"}{" "}
-                {lastUpdated.iso ? (
-                  <time dateTime={lastUpdated.iso}>{lastUpdated.label}</time>
-                ) : (
-                  lastUpdated.label
-                )}
-              </>
-            ) : null}
+            {lastUpdated ? <LastUpdated value={lastUpdated} /> : null}
             {lastUpdated && version ? <span aria-hidden="true"> · </span> : null}
             {version ? <>Version {version}</> : null}
           </p>

@@ -23,21 +23,37 @@ describe("EssentialCookiesDialog", () => {
   });
 
   it("opens from the footer link, says only essential cookies are used and clears the hash", () => {
-    render(<EssentialCookiesDialog productName="LAX Shop" cookiePolicyHref="/cookies" />);
+    render(
+      <EssentialCookiesDialog
+        productName="LAX Shop"
+        cookieDocument={{ href: "/cookies", product: "shop" }}
+      />,
+    );
     openFromFooterLink();
     const dialog = screen.getByRole("dialog", { name: "Cookie settings" });
     expect(dialog.textContent).toContain("LAX Shop uses only the cookies it needs to work");
-    expect(screen.getByRole("link", { name: "Read the cookie policy" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Read the cookie notice" }).getAttribute("href")).toBe(
       "/cookies",
     );
     expect(window.location.hash).toBe("");
+  });
+
+  it("names the cookie document as the company that publishes it does", () => {
+    window.history.replaceState(null, "", `/${COOKIE_SETTINGS_HASH}`);
+    render(
+      <EssentialCookiesDialog
+        productName="LAX Bid"
+        cookieDocument={{ href: "/cookies", product: "bid" }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Read the cookie policy" })).toBeTruthy();
   });
 
   it("opens when the page loads with the hash, and closes with Close", () => {
     window.history.replaceState(null, "", `/${COOKIE_SETTINGS_HASH}`);
     render(<EssentialCookiesDialog productName="lax.art" />);
     expect(screen.getByRole("dialog", { name: "Cookie settings" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Read the cookie policy" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Read the cookie/ })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0] as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

@@ -64,7 +64,7 @@ export function buildArtFooterVm(input: {
 
   const policyHref = (slug: LaxArtPolicySlug) =>
     artLegalLinks(input.linkablePolicies).find((link) => link.slug === slug)?.href;
-  const legal = buildFooterLegalColumn({
+  const legal = buildFooterLegalColumn("art", {
     index: ART_LEGAL_INDEX_HREF,
     terms: policyHref("terms"),
     privacy: policyHref("privacy"),

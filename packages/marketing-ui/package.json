@@ -363,8 +363,8 @@
   },
   "dependencies": {
     "@auction/branding": "workspace:*",
+    "@auction/datetime": "workspace:*",
     "@auction/domain": "workspace:*",
-    "@auction/identity-contracts": "workspace:*",
     "@auction/types": "workspace:*",
     "@auction/ui": "workspace:*",
     "@radix-ui/react-slot": "^1.2.4",
@@ -380,6 +380,7 @@
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
