@@ -8,7 +8,9 @@ describe("ProgressBar", () => {
     const bar = screen.getByRole("progressbar", { name: "Lots complete" });
     expect(bar).toHaveAttribute("aria-valuenow", "12");
     expect(bar).toHaveAttribute("aria-valuetext", "12 of 40");
-    expect(bar.firstElementChild).toHaveStyle({ transform: "translateX(-70%)" });
+    expect(bar.firstElementChild).toHaveStyle({
+      transform: "translateX(calc(max(30%, var(--lax-progress-min, 0px)) - 100%))",
+    });
   });
 
   it("stays within its track when the value is out of range or the total is zero", () => {

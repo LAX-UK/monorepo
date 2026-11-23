@@ -8,7 +8,9 @@ const fill = (container: HTMLElement) =>
 describe("ProgressBar", () => {
   it("slides its fill with transform, never width", () => {
     const { container } = render(<ProgressBar percent={25} label="Lots complete" />);
-    expect(fill(container).style.transform).toBe("translateX(-75%)");
+    expect(fill(container).style.transform).toBe(
+      "translateX(calc(max(25%, var(--lax-progress-min, 0px)) - 100%))",
+    );
     expect(fill(container).style.width).toBe("");
     expect(fill(container).className).toContain("transition-transform");
     expect(fill(container).className).not.toMatch(/transition-\[width\]|duration-\d/);
@@ -27,7 +29,25 @@ describe("ProgressBar", () => {
     rerender(<ProgressBar percent={140} />);
     expect(fill(container).style.transform).toBe("translateX(0%)");
     rerender(<ProgressBar percent={62.5} />);
-    expect(fill(container).style.transform).toBe("translateX(-37.5%)");
+    expect(fill(container).style.transform).toBe(
+      "translateX(calc(max(62.5%, var(--lax-progress-min, 0px)) - 100%))",
+    );
+  });
+
+  it("keeps a started bar at least as long as it is tall, and an empty one empty", () => {
+    const { container, rerender } = render(<ProgressBar percent={2} />);
+    const track = container.firstElementChild as HTMLElement;
+    // The track is the size container that 100cqh measures, and isolates the moving fill.
+    expect(track.className).toContain("[container-type:size]");
+    expect(track.className).toContain("isolate");
+    expect(fill(container).className).toContain(
+      "supports-[width:1cqh]:[--lax-progress-min:100cqh]",
+    );
+    expect(fill(container).style.transform).toBe(
+      "translateX(calc(max(2%, var(--lax-progress-min, 0px)) - 100%))",
+    );
+    rerender(<ProgressBar percent={0} />);
+    expect(fill(container).style.transform).toBe("translateX(-100%)");
   });
 
   it("is a named progressbar with the value it counts", () => {
