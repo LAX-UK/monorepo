@@ -32,8 +32,8 @@ import { useId, useState } from "react";
 /**
  * Set who consigned the artwork, or change it. A client is picked by name or email; "LAX owns
  * this work" needs no client. The first time needs no reason; every change after it does, and
- * the old consignor stays in the history. One problem shows beside its field; two or more are
- * also listed at the top. Saving needs a recent sign-in, which the kit's "Confirm it's you"
+ * the old consignor stays in the history. Every problem shows beside its field and in the summary
+ * at the top. Saving needs a recent sign-in, which the kit's "Confirm it's you"
  * dialog offers when it is missing. Someone else's change meanwhile is refused, with Reload.
  */
 export function SetConsignorDialog({
@@ -76,7 +76,7 @@ export function SetConsignorDialog({
     if (ok) onClose();
   }
 
-  // One field at fault shows beside it only; two or more are also listed at the top.
+  // Every field at fault is listed at the top as well as beside the field (STF-67).
   const faults = CONSIGNOR_FORM_FIELDS.flatMap((field) =>
     errors[field]
       ? [{ fieldId: fieldId(field), message: `${CONSIGNOR_FIELD_LABELS[field]}: ${errors[field]}` }]
@@ -100,7 +100,7 @@ export function SetConsignorDialog({
         pending={write.pending}
         onSubmit={() => void submit()}
       >
-        <FormErrorSummary focusKey={submits} errors={faults.length > 1 ? faults : []} />
+        <FormErrorSummary focusKey={submits} errors={faults} />
         {write.error}
         <ChoiceFieldset
           id={fieldId("kind")}

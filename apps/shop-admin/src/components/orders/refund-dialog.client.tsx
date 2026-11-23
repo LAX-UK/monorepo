@@ -263,10 +263,7 @@ export function RefundDialog({
             void submit();
           }}
         >
-          <FormErrorSummary
-            errors={summaryErrors.length > 1 ? summaryErrors : []}
-            focusKey={submits}
-          />
+          <FormErrorSummary errors={summaryErrors} focusKey={submits} />
           {action.error}
           {restored ? (
             <Notice tone="info" title="Your refund is as you left it">

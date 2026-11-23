@@ -181,11 +181,12 @@ describe("setting the consignor", () => {
     return within(await screen.findByRole("dialog", { name: title }));
   }
 
-  it("shows one problem beside its field only, without a summary", async () => {
+  it("lists a single problem in the summary as well as beside its field (STF-67)", async () => {
     const dialog = await open(loaded(view({ current: null })), "Set consignor…", "Set consignor");
     fireEvent.click(dialog.getByRole("button", { name: "Set consignor" }));
-    expect(await dialog.findByText("Choose who consigned this work.")).toBeInTheDocument();
-    expect(dialog.queryByText("There is a problem")).toBeNull();
+    const summary = await dialog.findByRole("alert", { name: "There is a problem" });
+    expect(within(summary).getAllByRole("link")).toHaveLength(1);
+    expect(within(summary).getByRole("link")).toHaveTextContent("Choose who consigned this work.");
     expect(setArtworkConsignor).not.toHaveBeenCalled();
   });
 

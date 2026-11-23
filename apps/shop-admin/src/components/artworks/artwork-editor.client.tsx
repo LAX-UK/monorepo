@@ -146,6 +146,7 @@ import {
   parsePoundsToPence,
   toast,
   useStaffAccess,
+  useStaffStepUp,
   useUnsavedChanges,
 } from "@auction/staff-ui";
 import {
@@ -162,7 +163,7 @@ import {
   X,
 } from "@auction/staff-ui/icons";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useId, useState } from "react";
 
 export type ArtworkEditorPermissions = {
@@ -280,6 +281,13 @@ export function ArtworkEditor({
   const [sendReleaseAlert, setSendReleaseAlert] = useState(true);
   const releaseAlertId = useId();
   const [changingVisibility, setChangingVisibility] = useState(false);
+  /** Why the last publish, unpublish or archive failed, kept in its dialog until the next try. */
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
+  const pathname = usePathname();
+  const stepUp = useStaffStepUp({
+    onReauthenticate: () =>
+      window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`),
+  });
   // New prints: the run, its edition facts and the confirmation, checked with the rest on submit.
   const [runValues, setRunValues] = useState(emptyRunForm);
   const [factsValues, setFactsValues] = useState(emptyFactsForm);
@@ -511,6 +519,7 @@ export function ArtworkEditor({
   async function changeVisibility(action: AdminArtworkVisibilityAction) {
     if (!record) return;
     setChangingVisibility(true);
+    setVisibilityError(null);
     const result = await setArtworkVisibility({
       artworkId: record.artworkId,
       action,
@@ -518,11 +527,15 @@ export function ArtworkEditor({
       sendReleaseAlert: action === "publish" && offersReleaseAlert && sendReleaseAlert,
     }).catch(() => ({ ok: false, kind: "failed", message: "Action failed. Try again." }) as const);
     setChangingVisibility(false);
-    setConfirming(null);
     if (!result.ok) {
-      toast.error(adminMutationErrorMessage(result));
+      // The dialog stays open with the reason; a request for a fresh sign-in opens the kit's.
+      const verb = VISIBILITY_ACTION_LABELS[action].verb.toLowerCase();
+      if (!stepUp.handle(result.kind, `${verb} this artwork`)) {
+        setVisibilityError(adminMutationErrorMessage(result));
+      }
       return;
     }
+    setConfirming(null);
     setRecord({ ...record, state: result.data.state });
     setVersion(result.data.version);
     const queued = result.data.releaseAlertsQueued;
@@ -1516,7 +1529,10 @@ export function ArtworkEditor({
       <ConfirmActionDialog
         open={confirming !== null}
         onOpenChange={(open) => {
-          if (!open) setConfirming(null);
+          if (!open) {
+            setConfirming(null);
+            setVisibilityError(null);
+          }
         }}
         title={
           confirming ? `${VISIBILITY_ACTION_LABELS[confirming].verb} “${record?.title ?? ""}”?` : ""
@@ -1527,6 +1543,7 @@ export function ArtworkEditor({
         loading={changingVisibility}
         onConfirm={() => confirming && void changeVisibility(confirming)}
       >
+        {visibilityError ? <Notice tone="danger" alert title={visibilityError} /> : null}
         {confirming === "publish" && offersReleaseAlert ? (
           <ChoiceRow
             htmlFor={releaseAlertId}
@@ -1544,6 +1561,7 @@ export function ArtworkEditor({
           />
         ) : null}
       </ConfirmActionDialog>
+      {stepUp.dialog}
       {record && canLinkToZoho && linkingToZoho ? (
         <LinkToZohoDialog
           open

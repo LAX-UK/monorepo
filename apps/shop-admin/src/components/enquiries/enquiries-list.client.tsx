@@ -256,6 +256,7 @@ export function EnquiriesList({
         }
         activeFilters={[...list.searchChip, ...kindChip, ...topicChip, ...assigneeChip]}
         onClearFilters={list.clearFilters}
+        notice={actions.error}
         loading={list.pending}
         filtered={list.filtered}
         error={
