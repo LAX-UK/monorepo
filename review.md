@@ -60,3 +60,33 @@ Branch first merged with `origin/main` (merge `3054c075`, no conflicts). All cha
 - Finding 4 (nit, generalise `summaryItems` with a path) -> not changed; it touches the shared helper used by other forms and is a refactor beyond this fix.
 
 Checks after the fix (branch merged with main): `apps/web` `tsc --noEmit` passes, `pnpm lint` passes, `vitest run --maxWorkers=2` 1566 files, 10,493 passed (10 skipped), `next build` passes. `packages/validators` lint, build and tests (707) pass. `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:datetime`, `lint:test-mocks`, `lint:deps` pass; `biome check .` has no errors (3 warnings already on main). Playwright (throwaway route, not committed): onboarding form in `AuthLayout chrome="task"`, empty names, phone "12", submit, at 1280px and 375px in light and dark: focus on the summary, four summary links all resolving, one alert, no horizontal scroll.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked head `263c540d` (fixes on merge `3054c075`). The branch still merges cleanly with current `origin/main`
+(`3aa764b6`). The PR branch was not changed.
+
+- **Plan rule (6.2):** the form has five fields (first name, last name, persona, phone, terms), so it needs a summary
+  plus inline errors. That is what it does. `account-onboarding-form.tsx` has `noValidate`, the lax `ErrorSummary`
+  (focus once per failed submit via `focusKey={submitCount}`), lax `Field` inline errors and the "Error: " title. No
+  one-field form is involved.
+- **Finding 1 (blocking): fixed.** `apps/web/src/components/forms/phone-number-field.tsx`: the error `<p>` has
+  `id={`${numberId}-error`}` (`:192`, `:222`), `describedBy` adds it while an error shows, and `role` is only `alert`
+  when `announceError` is true (default `true`, so other callers keep their behaviour). The onboarding form passes
+  `announceError={false}`, which leaves the summary as the only live region. Tests:
+  `account-onboarding-form.test.tsx:85` (invalid phone: summary link to `#onboarding-phone`, `aria-invalid`, described
+  by its error, one alert), `:103` (the phone is listed while other fields are also invalid), and
+  `phone-number-field.test.tsx:8,24`.
+  - The related schema change (`packages/validators/src/account-onboarding.ts`) moves the phone check from an
+    object-level `superRefine` to the `phone` field, with path `phone.number` (`r.path.slice(1)` under the field). This
+    schema is only used by this form; `accountOnboardingBodySchema` (API) is unchanged. Validators tests: 707 pass.
+- **Finding 2 (minor): fixed.** `onboardingPersonaOptionId()` builds both the card ids and the summary link from
+  `SIGN_UP_PERSONA_OPTIONS[0]`.
+- Findings 3 (`RadioCardGroup` alert, cannot fire because the persona defaults) and 4 (nit, generalise
+  `summaryItems`) are left as recorded. Neither blocks.
+
+Checks run on the PR head: `packages/validators` build plus vitest (67 files, 707 pass). `apps/web`: `tsc --noEmit`
+pass; `pnpm lint` pass; `vitest run --maxWorkers=3`: 1566 files, 10,493 passed, 10 skipped, 0 failed; `next build`
+pass.
