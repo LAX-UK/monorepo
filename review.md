@@ -42,3 +42,21 @@ Plan: phase-4 fix plan, group 4.6 PR 2 (NEW-4). Reviewed head `b82758d8` against
   - A11y: focus stays inside the viewer, Escape closes, in every case. Reduced motion: the skeleton animation runs at
     0.01ms under `prefers-reduced-motion: reduce`.
 - Tests: adapter-level render-slot tests for both slots, by accessible name. Right level.
+
+## Conflict resolution
+
+Merged `origin/main` (`3aa764b6`, includes #1593 "opaque backdrop") into `fix/web-day-gallery-viewer-placeholder`.
+Merge commit: `799cb14f`. Pushed normally (no force, hooks ran).
+
+- `apps/web/src/components/gallery/engine/gallery-lightbox.tsx`: import conflict only. Kept both imports
+  (`lightboxRender` from `./lightbox-render` and `LIGHTBOX_STYLES` from `./lightbox-styles`). The adapter keeps both
+  props: `render={LOT_LIGHTBOX_RENDER}` (NEW-4, this PR) and `styles={LIGHTBOX_STYLES}` (NEW-3, #1593).
+- `apps/web/src/components/gallery/engine/media-lightbox.tsx`: same import conflict, same resolution. The day viewer
+  passes `render={DAY_MEDIA_LIGHTBOX_RENDER}` ("Auction day photo") and `styles={LIGHTBOX_STYLES}`.
+- `apps/web/src/components/gallery/engine/media-lightbox.test.tsx`: kept both new tests (the `iconLoading`/`iconError`
+  placeholder cases from this PR and "draws the same opaque backdrop as the lot gallery viewer" from #1593).
+- Both intents match phase-4 plan 4.6 (NEW-3 one shared `LIGHTBOX_STYLES`; NEW-4 shared `lightbox-render.tsx` with a
+  label).
+
+Checks after the merge: `apps/web` vitest for `gallery`, `sections/saleroom`, `lot-page` (55 files, 307 tests pass);
+`tsc --noEmit` pass; `pnpm lint` pass; `next build` pass.
