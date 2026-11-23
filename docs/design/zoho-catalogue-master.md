@@ -134,14 +134,14 @@ companions; after the flip staff create both in Zoho.
 | `Artist_Allocation` | Z | L | `alloc_artist` | **`Numbered` only**: the planned count for the artist (`ART`). Not below `LAX_Allocated_ART`. |
 | `LAX_Allocation` | Z | L | `alloc_lax` | **`Numbered` only**: the planned count for LAX (`LAX`). Not below `LAX_Allocated_LAX`. A Zoho validation rule keeps the three equal to the total. |
 | `Open_Ratio_Collector`, `Open_Ratio_Artist`, `Open_Ratio_LAX` | Z | — (Shop Admin split) | the run's open ratio, as three whole-number parts | **NEW** whole numbers, shown and required only when `Edition_Type` = `Open`, default **10 collector / 10 artist / 4 LAX**. Not negative; sum above 0. They divide the run's prints (below); they are not counts. |
-| `Print_Size` | Z | — | `print_size` | **NEW** single-select picklist: `A4`, `A3`, `A2`, `A1` (`PRINT_SIZE_CODES`). One value, matching the single `print_size` column on `shop_artwork` (`packages/db/src/schema/shop-commerce.ts:346-351`). |
-| `Print_Paper` | Z | — | `print_paper` | **NEW** single-select picklist: `COT`, `BAR`, `HAH`, `MUN` (`PRINT_PAPER_CODES`), shown with their names. One value. |
+| `Print_Size` | Z | — | `print_size` | **NEW** single-select picklist: `A4`, `A3`, `A2`, `A1` (`PRINT_SIZE_CODES`). One value, matching the single `print_size` column on `shop_artwork` (`packages/db/src/schema/shop-commerce.ts:346-351`). Fixed once `LAX_Run_Ref` is filled (validation rule, hold as backstop), because the reference is built from it. |
+| `Print_Paper` | Z | — | `print_paper` | **NEW** single-select picklist: `COT`, `BAR`, `HAH`, `MUN` (`PRINT_PAPER_CODES`), shown with their names. One value. Fixed once `LAX_Run_Ref` is filled, as `Print_Size`. |
 | `Frames_Offered` | Z | — | allowed frame options | **NEW** multi-select: `UNF`, `FRB`, `FRW`, `FRN` (`PRINT_FRAME_CODES`). The buyer chooses one at checkout, as today (`framingOptionId` per order line, `shop-commerce.ts:802`, `:1071`). Frame prices stay in LAX (framing options). |
 | `Base_Price` | Z | — | `print_price_pence` | **NEW** currency. The one unframed price of a print of this run (question 9.1). Not below `LAX_Price_Floor` (validation rule). Editable only by the Print manager and Administrator profiles (3.1). |
 | `Proofs_AP`, `Proofs_PP`, `Proofs_HC`, `Proofs_BAT` | Z | — | `proofs_kept_*` | **NEW** numbers, optional, main run only. How many proofs exist outside the run. |
 | `Print_Group_ID` | L | L | register `stock_code` (`LAX-PRT-…`) | Main run only. LAX derives it from the original's stock code (`printCodeForOriginal`) and writes it back on first import; staff leave it blank. Unique. |
-| `LAX_Run_Ref` | L | — | derived | **NEW**, unique. `<Print_Group_ID>-<SIZE>-<PAPER>`, e.g. `LAX-PRT-MP-GAC-26-0037-A2-COT`, for main and companion runs alike. No new number is issued; it is the SKU without frame and holder, so it is unique because two runs of one original may not share a size and paper (3.1). Owner confirmation in question 9.12. |
-| `Print_Sold` | L | L | order mirror | Unchanged. The run's total sold; Zoho reports use it for totals and `Edition_Ledgers` for the split by holder (1.4). Both are written in the same pass from the same count. |
+| `LAX_Run_Ref` | L | — | derived once | **NEW**, unique. `<Print_Group_ID>-<SIZE>-<PAPER>`, e.g. `LAX-PRT-MP-GAC-26-0037-A2-COT`, for main and companion runs alike. No new number is issued; it is the SKU without frame and holder, so it is unique because two runs of one original may not share a size and paper (3.1). **Built only from fields that are fixed once it is issued:** LAX writes it once, on the run's first import, and never re-derives it; from that point `Print_Size` and `Print_Paper` are locked (a function-based validation rule refuses a change once `LAX_Run_Ref` is filled, section 6, and a change that still arrives is a hold, 3.1), and `Print_Group_ID` and the original link are already fixed. So the reference always describes the run and the companion ledger key `run:{LAX_Run_Ref}` never moves. Another size or paper is a new run (companion). Owner confirmation in question 9.12. |
+| `Print_Sold` | L | L | order mirror | Unchanged from `main` (#1588): a **checkbox**, ticked while any print of the run is sold (on paid, unreleased orders) and cleared when refunds bring the count back to 0 (`groupSold`, `plan-order.ts`; `docs/integrations/zoho.md`). It holds no count: Zoho reports take totals from `Edition_Ledgers.Print_Sold` (a number) and the split by holder from the same ledger (1.4). Both are written in the same pass from the same count. Today only the main run is ticked; with companion runs getting their own `Print_Products` record and ledger (1.4), the order mirror ticks each run's own checkbox from that run's count, keyed on `Print_Group_ID` (main) or `LAX_Run_Ref` (companion) (PR 3). |
 | `LAX_Listing`, `LAX_Listing_Link`, `LAX_Listing_Updated` | L | — | Shop listing state | **NEW** on this module: Not offered, Draft in LAX Shop, On LAX Shop, Sold out, Withdrawn. |
 | `LAX_Stock_Available` | L | — | editions authorised, unsold, unreserved | **NEW** number. Includes prints held for the collector, which LAX may sell while held (below). |
 | `LAX_First_Sale` | L | — | first paid order of the run | **NEW** date. Blank until the first print is sold. Validation rules read it (3.1). |
@@ -174,8 +174,8 @@ artist / 4 LAX**, the same as the LAX standard limited run, editable per run in 
   prints is k such steps, so the totals follow the ratio whatever the batch sizes: at every point each
   holder's running total is less than one print away from its exact share (the unit test asserts this
   over a grid of ratios; at 10 / 10 / 4 the largest gap is two thirds of a print).
-- Example at 10 / 10 / 4, prints 1 to 24 in any batches: C, A, L, C, A, C, A, C, A, C, A, L, C, A, C, A,
-  C, A, C, A, C, A, L, C … Running totals after 1, 2, 3, 5, 10 and 24 prints: 1/0/0, 1/1/0, 1/1/1,
+- Example at 10 / 10 / 4, prints 1 to 24 in any batches: C, A, L, C, A, C, A, C, A, L, C, A, C, A, L,
+  C, A, C, A, C, A, L, C, A (four `L`, ten `C`, ten `A`). Running totals after 1, 2, 3, 5, 10 and 24 prints: 1/0/0, 1/1/0, 1/1/1,
   2/2/1, 4/4/2, 10/10/4 (collector / artist / LAX). Ten batches of one give the same result as one
   batch of ten.
 - The integers are compared exactly (part × n − sum of parts × given), so the same history always
@@ -480,8 +480,10 @@ Checked only by LAX (Zoho cannot see the state), as a hold:
 - A frame removed from `Frames_Offered` while an unsold, authorised edition with that frame or an open
   basket uses it (the listing stops offering it for new sales; existing reservations complete;
   re-checked when the basket closes).
-- A size or paper change on a run with authorised editions (they were printed on the old
-  specification); the fix is a new companion run.
+- A size or paper change once `LAX_Run_Ref` is filled (normally refused by the validation rule in
+  section 6; this is the backstop for a bypass). `LAX_Run_Ref` is built from them and is never
+  re-derived, and a run with authorised editions was printed on the old specification; the fix is a
+  new companion run.
 - A companion with the same size and paper as another run of the same original, or whose
   `Main_Print_Run` is not that original's main run.
 - Two `Print_Products` with `Run_Role` = `Main` linked to the same original
@@ -598,7 +600,7 @@ LAX and Zoho, writes nothing to either, and records one row per run in a report 
 | `blocked` | Several main runs, unusable stock code, original not in the register, two runs of one original with the same size and paper | Nothing. Staff fix in LAX. |
 
 **Existing open runs.** An open run made before the collector share has an artist / LAX split in whole
-percentages that add up to 100 (`OpenSplit`, `edition-run.ts:27`, checked at `:192-194`). Its ratio is
+percentages that add up to 100 (`OpenSplit`, `edition-run.ts:28`, checked at `:192-194`). Its ratio is
 written as parts with no conversion of meaning: `Open_Ratio_Collector` = 0, `Open_Ratio_Artist` =
 `artistPct`, `Open_Ratio_LAX` = `laxPct` (a 70 / 30 split becomes 0 / 70 / 30, the same division).
 `Total_Edition_Quantity` and the allocations are blanked, because by rule 6 they are numbered-only.
@@ -622,7 +624,14 @@ Sandbox first, then production with the owner's go. In each environment:
 3. **Freeze** both sides before writing anything. LAX Shop Admin stops accepting edits to the
    Zoho-owned print fields (flag `PRINT_CATALOGUE_MASTER=zoho`; edits refused with
    `managed_in_zoho`). Zoho admin makes the `Print_Products` catalogue fields read-only for staff
-   profiles for the length of the cut-over. Sales continue; only catalogue edits stop.
+   profiles for the length of the cut-over. Sales continue; only catalogue edits stop. **The outbound
+   group mirror goes to `dry_run` (shadow) here**, not at the flip: the `group` trigger kind
+   (`shop.editions.allocated`, `shop.artwork.updated`) keeps firing while sales continue, and live it
+   would write `Total_Edition_Quantity`, the allocations, `Edition_Type` and
+   `Linked_Original_Artwork` back from LAX, including counts on open runs that step 5 blanks. In
+   shadow it only reports what it would write. It stays in shadow through apply, verify and canary
+   (steps 5 to 10) and the shadow period (step 11). The order mirror (`Print_Sold`, `Print_SKUs`,
+   ledger counters, framing, dispatch) stays live.
 4. **Final dry run** under the freeze. It must show the same classes as step 2 (nothing new can
    appear, since neither side can be edited).
 5. **Apply** (`--apply`): fill blanks, convert open runs, create `lax_only` records, link.
@@ -633,10 +642,20 @@ Sandbox first, then production with the owner's go. In each environment:
 9. **Canary**: `ZOHO_PRINT_CATALOGUE_MODE=live` for an allow-list of runs only
    (`ZOHO_PRINT_CATALOGUE_ALLOWLIST`, Zoho record ids, the same idea as the integration's existing
    `canary` delivery mode, `ZohoDeliveryMode` in `apps/worker/src/integrations/zoho/zoho-crm-config.ts:28`).
-   Choose about ten runs covering numbered, open, a companion and one with sales. Runs not on the
-   list stay under the freeze. Watch for a week: holds, drift, Zoho edits applied as expected.
-10. **Live for all**: clear the allow-list.
-11. **Shadow the old mirror**: the outbound group mirror stays in `dry_run` for two to four weeks,
+   Choose about ten runs covering numbered, open, a companion and one with sales. The group mirror is
+   in shadow (step 3), so nothing overwrites a Zoho edit to an allow-listed run. Watch for a week:
+   holds, drift, Zoho edits applied as expected.
+   **Runs not on the allow-list, steps 7 to 10.** Step 7 unfreezes the Zoho-owned fields for every
+   run, because Zoho field permissions cannot be set per record, so staff can edit any run from
+   step 7. An edit to a run not on the list is **not applied and not overwritten**: the record stays
+   `LAX_Sync_State` = `Waiting for LAX`, the inbound pass reports it as a `dry_run` outcome ("would
+   apply") in the Last check view, the shadowed group mirror does not write it back, and it is
+   applied at step 10. The staff note for the canary week says so. LAX keeps selling on its current
+   values for those runs until then.
+10. **Live for all**: clear the allow-list. The first full pass applies the edits waiting since step 7
+    (the `dry_run` reports of steps 8 to 9 list them in advance).
+11. **Shadow the old mirror**: the outbound group mirror, in `dry_run` since step 3, stays there for
+    two to four weeks after step 10,
     comparing what it would have written with Zoho's values (the differences are the Zoho edits
     applied since the flip). Then retire it (4.4) and delete its code.
 
@@ -644,8 +663,14 @@ Sandbox first, then production with the owner's go. In each environment:
 
 - **Before step 5:** lift the freeze and set the flag back; nothing has been written.
 - **Between step 5 and step 9:** set the mode to `off` and the flag back. The apply only filled
-  blanks, converted open runs and created records, so LAX's values are still LAX's; the open
-  conversion is reversed by the next outbound mirror run, which writes counts again.
+  blanks, converted open runs and created records, so LAX's values are still LAX's. The open
+  conversion is reversed **explicitly**, not by waiting for the next mirror event: set the group
+  mirror back to `live` and run a one-off full re-mirror of every linked run (a replay of the
+  `group` trigger for each, shipped with the revert script in PR 3 and run with `--dry-run` first),
+  which writes LAX's counts and allocations back to Zoho; then check that Zoho matches the
+  pre-apply values. If validation rules fire on API writes (section 6), the Zoho admin disables the
+  open-run rule before the re-mirror. Zoho edits made after step 7 are listed by the `--dry-run`
+  before they are overwritten.
 - **After step 9 (flip done, Zoho edits applied):** a reverse script
   `zoho:catalogue-master-revert --dry-run | --apply` copies the Zoho-owned print fields of every
   linked run back into LAX's listing fields (only where they differ, with a reason "reverted from
@@ -661,7 +686,8 @@ Sandbox first, then production with the owner's go. In each environment:
 
 - The `group` trigger kind (`shop.editions.allocated`, `shop.artwork.updated` in
   `FULFILMENT_TRIGGER_KINDS`, `packages/types/src/zoho-mirror.ts`) is switched to `dry_run` at the
-  flip (shadow, 4.3 step 11) and removed after the shadow period, behind the same flag.
+  freeze (shadow, 4.3 step 3), stays there through apply, verify, canary and the shadow period
+  (steps 5 to 11), and is removed after the shadow period, behind the same flag.
   `PrintGroupMirror.deliver` then no longer upserts `Print_Products` catalogue fields.
 - Its other two jobs move: issuing the `LAX-PRT` register row goes to the inbound print sync (2.2), and
   creating the `Edition_Ledgers` record goes to the inbound sync too (still LAX-owned, still keyed on
@@ -726,8 +752,9 @@ Sandbox (`laxintegrationtest`) first, then production. LAX never creates Zoho fi
       `LAX_Price_Floor` (currency), `LAX_Sync_State`, `LAX_Sync_Issue`, optional `LAX_Edition_Facts`.
 - [ ] `Edition_Ledgers`: `Held_For_Collector` (number); relabel `Total_Edition` "Edition size as
       applied by LAX".
-- [ ] Confirm `Print_Sold` is a number on `Print_Products` and `Edition_Ledgers`; confirm the record
-      name API name on `Print_Products`.
+- [ ] Confirm `Print_Sold` is a checkbox on `Print_Products` (any print of the run sold) and a number
+      on `Edition_Ledgers` (the run's prints sold), as on `main` since #1588; confirm the record name
+      API name on `Print_Products`.
 
 **Layouts and layout rules**
 
@@ -773,7 +800,13 @@ Sandbox (`laxintegrationtest`) first, then production. LAX never creates Zoho fi
 
 Standard rules compare fields on the record; rules that need the old value (a raise, a change of a
 locked field) are function-based. Confirm in the sandbox what function-based validation can do in
-this org's Zoho edition before PR 2; anything it cannot do stays a LAX hold only (3.1).
+this org's Zoho edition before PR 2; anything it cannot do stays a LAX hold only (3.1). Also confirm
+in the sandbox **whether validation rules fire on API writes** by the integration user, not only on
+saves in the Zoho UI: the open-run rule refuses numbered values that the group mirror would write if
+it were live, the apply step writes into records the rules cover, and the revert re-mirror (4.3)
+writes counts back onto open runs. If they fire on API writes, the revert first disables the open-run
+rule (Zoho admin) and the cut-over keeps the group mirror in shadow as above; record the answer before
+PR 3.
 
 - [ ] `Print_Products`, `Numbered`: `Collector_Allocation + Artist_Allocation + LAX_Allocation =
       Total_Edition_Quantity`; `Total_Edition_Quantity >= LAX_Highest_Number_Allocated`; each
@@ -784,7 +817,9 @@ this org's Zoho edition before PR 2; anything it cannot do stays a LAX hold only
       whole numbers, not negative, sum above 0.
 - [ ] `Print_Products` (function-based): `Edition_Type` may not change when `LAX_First_Sale` is
       filled; `Linked_Original_Artwork`, `Run_Role` and `Main_Print_Run` may not change when
-      `Print_Group_ID` or `LAX_Run_Ref` is filled. `Main_Print_Run` required for a companion.
+      `Print_Group_ID` or `LAX_Run_Ref` is filled; `Print_Size` and `Print_Paper` may not change when
+      `LAX_Run_Ref` is filled (the reference is built from them and never re-derived, 1.3).
+      `Main_Print_Run` required for a companion.
 - [ ] `Print_Products`: `Base_Price >= LAX_Price_Floor` when the floor is filled;
       `Linked_Original_Artwork` required.
 - [ ] `Products`: `Maker` required when `Item_Type` is not `Artwork`; `Reference_Stock_Code` blank on
@@ -834,11 +869,12 @@ this org's Zoho edition before PR 2; anything it cannot do stays a LAX hold only
 1. **Unit** (pure, in `@auction/artwork-register-contracts`): ownership table per item type and
    module; every hold rule of 3.1 (numbered size below allocated, bucket below allocated, **a raise
    after the first sale refused and a raise before it allowed**, type change after a sale, original
-   link, run role and main run, frame removal, size or paper change with authorised editions,
+   link, run role and main run, frame removal, size or paper change once `LAX_Run_Ref` is filled,
    duplicate size and paper across runs of one original, price below floor, artist or collection
    change after the code is issued); open runs refuse a total or allocation, a lower `Open_Ratio_*`
    part is not a hold; several holds on one record all listed; SKU-in-offer check; `LAX_Run_Ref`
-   derivation; `OBJ` stock codes; migration classifier on fixture pairs, including an existing open
+   derivation, written once and never re-derived (a later size or paper value on the record leaves
+   it, and the ledger key `run:{LAX_Run_Ref}`, unchanged and raises the hold); `OBJ` stock codes; migration classifier on fixture pairs, including an existing open
    run (`matched_open_convert`, 70 / 30 → 0 / 70 / 30, nothing re-divided) and a companion run
    (`lax_only`). Open-edition apportionment (in the shop domain, in the collector-share PR):
    cumulative largest shortfall with ties collector, artist, LAX; any split of n prints into batches
@@ -853,7 +889,10 @@ this org's Zoho edition before PR 2; anything it cannot do stays a LAX hold only
    write-back failure retried without a second intake; ledger creation including `Held_For_Collector`;
    order mirror refusing a SKU outside the offer and writing the `LAX_*` limit fields; migration dry
    run writes nothing; apply is idempotent on rerun; canary allow-list applies only listed runs;
-   revert script copies Zoho edits back and is idempotent; notice route refuses a future
+   revert script copies Zoho edits back and is idempotent; the group trigger is in `dry_run` from the
+   freeze and writes nothing during apply, verify and canary; an edit to a run off the allow-list is
+   reported, not applied or overwritten, until the allow-list is cleared; the step 5–9 re-mirror
+   restores the pre-apply values; notice route refuses a future
    `modifiedTime` and is rate-limited; credit floor stops passes.
 3. **Sandbox end to end** (`laxintegrationtest`, test env pointed at the sandbox): create an original
    and its main run in Zoho; see the register row, Shop draft listing, `Print_Group_ID` and
@@ -885,7 +924,7 @@ names, `STO` storage instructions, `PRN` printing jobs) have their own design no
 | --- | --- | --- |
 | 1 | **Contracts.** Ownership table per module and item type in `field-ownership.ts`; every hold rule of 3.1 (including no raise of a numbered size after the first sale) with a list of reasons per record and `waits_for`; SKU-in-offer check; run role and `LAX_Run_Ref` derivation; `item_type` and `OBJ` stock-code kind (after owner approval, 10.3); `managed_in_zoho` error code. **Conventions (10.4):** artist, collection and maker registry types and rules (unique, never renamed or reused); `Collection_Code` hold; numbered plan fields and open ratio fields as separate types (rule 6); QR content builders (stock number only; `<SKU> \| ED ##/TOTAL`), never a URL; `formatEditionLabel` above 99 per the owners' answer. No wiring. | Pure tests cover every row of section 1, every hold in 3.1 and rules 1 to 6 of section 10; existing tests unchanged. The open-edition apportionment is not reimplemented: it comes from the collector-share PR (specified in 1.3) and is reused as is. |
 | 2 | **Inbound print sync, dry run.** `Print_Products` reader (COQL), webhook route (own secret, rate limit, future `modifiedTime` refused, `modifiedTime` required; the artworks route gets the same), 15-minute incremental check and nightly pass, credit floor, outcome table, Last check view; `ZOHO_PRINT_CATALOGUE_MODE` (`off` / `dry_run` / `live`) and `ZOHO_PRINT_CATALOGUE_ALLOWLIST`, live path not reachable yet. **Conventions:** originals' intake reads `Collection_Code` and, in dry run, reports "would issue" for a blank `Reference_Stock_Code` instead of `missing_stock_code`, and a hold for a typed code on a new Product. Prerequisite: scope-health check confirms `Print_Products` scopes; sandbox confirms what function-based validation can do. | Sandbox dry run reports create, update, hold and skip outcomes for seeded main and companion runs and the stock codes LAX would issue; writes nothing. |
-| 3 | **Migration script, flip and revert.** `zoho:catalogue-master-migrate` (dry run, apply, open conversion); `zoho:catalogue-master-revert`; live inbound print sync (register row, Edition_Ledgers creation for main and companion runs, Shop listing fields: numbered plan or open ratio, one size, one paper, frames, price, `Print_Group_ID`, `LAX_Run_Ref`, `LAX_*` limit fields, `LAX_Sync_State` and `LAX_Sync_Issue` write-back); hold store with LAX-side re-check hook (3.3); group trigger to `dry_run` shadow, then removed; close superseded deliveries; order mirror checks SKUs against the offer and writes `LAX_First_Sale`, `LAX_Allocated_*`, `LAX_Highest_Number_Allocated`, `Held_For_Collector`; existing open runs converted (4.2). **Conventions:** LAX issues the original's stock code live (`issue()` gets its first production caller), writes it back locked and retries a failed write-back; "Accept Zoho's" limited to legacy codes; registry backfill from codes already issued, with non-conforming ones reported. | Sandbox: freeze, final dry run, apply, verify (`matched` only), canary on an allow-list, live for all, revert; apply and revert idempotent; a full live pass changes nothing; a hold clears from a LAX-side change; mirror badge reads correctly. |
+| 3 | **Migration script, flip and revert.** `zoho:catalogue-master-migrate` (dry run, apply, open conversion); `zoho:catalogue-master-revert`; live inbound print sync (register row, Edition_Ledgers creation for main and companion runs, Shop listing fields: numbered plan or open ratio, one size, one paper, frames, price, `Print_Group_ID`, `LAX_Run_Ref`, `LAX_*` limit fields, `LAX_Sync_State` and `LAX_Sync_Issue` write-back); hold store with LAX-side re-check hook (3.3); group trigger to `dry_run` shadow, then removed; close superseded deliveries; order mirror checks SKUs against the offer and writes `LAX_First_Sale`, `LAX_Allocated_*`, `LAX_Highest_Number_Allocated`, `Held_For_Collector`; existing open runs converted (4.2). **Conventions:** LAX issues the original's stock code live (`issue()` gets its first production caller), writes it back locked and retries a failed write-back; "Accept Zoho's" limited to legacy codes; registry backfill from codes already issued, with non-conforming ones reported. | Sandbox: freeze (group mirror to `dry_run`), final dry run, apply, verify (`matched` only), canary on an allow-list (off-list edits wait, nothing overwritten), live for all, revert and the step 5–9 re-mirror; whether validation rules fire on API writes recorded; apply and revert idempotent; a full live pass changes nothing; a hold clears from a LAX-side change; mirror badge reads correctly. |
 | 4 | **Staff UX.** `SourcedField` "From Zoho" and "Open in Zoho" (with loading, empty and error states) on the LAX Shop prints listing (including the run form's collector / artist / LAX split, until now edited in Shop Admin; the apportionment is untouched), From Zoho record and Bid lot detail; the five "Edit in Zoho" buttons renamed and the pair recorded in `staff-design-standard.md`; `HoldCard` in `packages/staff-ui`, and `ConflictCard` and `CatalogueChanges` moved into the kit; API refusals; queue items; **gallery print sale** in the existing "Record a sale made outside the shop" dialog (new `gallery` value of `shop_sales_channel`, payment method and terminal reference, optional client, invoice and VAT as online, sales-list filter for reconciliation). **Conventions:** artist, collection and maker registry screens (Administrator adds; no rename); staff labels show `ED ##/TOTAL`; printable QR labels for stock codes (frame back, inventory tag, storage docs) and for editions (packing checklist), stock number or SKU and edition only. | Playwright: fields read-only (the split too, with "Held for the collector" and "Transferred to the collector" shown on open-run prints), button opens the record and its three states, `HoldCard` with several reasons and no accept button; gallery sale allocates a number, emits `shop.order.paid` and mirrors to Zoho in the sandbox, with and without a client; light, dark, 375 px. |
 | 5 | **Bid items.** Inbound sync reads `Item_Type`, maker, `Materials` and category fields; register kind object and `LAX-OBJ` codes; `Restricted_Material` hold with clearance tied to the value; `LAX_Consignor` written from the consignor agreement, `Proposed_Consignor` shown as a suggestion when the agreement is attached; "Offer at auction" prefill with the category map; `LAX_Estimate` write-back. **Conventions:** `LAX-OBJ` codes from the maker registry (only once approved); consignment deal named with type Auction Consignment. | Sandbox: a watch goes from Zoho intake to a draft lot with prefilled fields, to sold and to unsold, with Status, `LAX_Listing` and `LAX_Consignor` correct at each step; a change of `Restricted_Material` after clearance holds it again. |
 
@@ -922,7 +961,7 @@ Docs (`docs/integrations/zoho.md`) are updated in the PR that changes each behav
    shortfall (ties collector, artist, LAX), never taken back. Before the original sells, the
    collector's prints are held by LAX (`Held_For_Collector`); when it sells, held prints not yet sold
    transfer to the collector and held prints already sold stay LAX's. Details in 1.3.
-9. **When is the edition number assigned?** Rule 6 says at print fulfilment; LAX fixes the number at
+9. **When is the edition number assigned?** Owners' rule 6 says at print fulfilment; LAX fixes the number at
    payment and allows a swap until packing. *Recommended:* reserved at payment, final at the packing
    check, where the `ED ##/TOTAL` identifier and QR are produced.
 10. **Smaller convention details.** YY for a work acquired in an earlier year (*recommended:* the
@@ -1011,7 +1050,7 @@ that need an owner decision are in section 9.
   the original sells, the collector's prints are held by LAX; one LAX sells while held carries `LAX`,
   and the unsold ones transfer to `COL` when the original sells (1.3).
 - **Edition number timing.** Section 2.2 says "LAX allocates the edition number" at payment. To
-  match rule 6, read it as: LAX **reserves** the number at payment and it becomes **final at
+  match owners' rule 6, read it as: LAX **reserves** the number at payment and it becomes **final at
   fulfilment** (the packing check, where a swap can still change it); the `ED ##/TOTAL` identifier and
   its QR are produced at that point. Open question 9.9.
 
