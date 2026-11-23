@@ -410,6 +410,60 @@ describe("ArtworkRegisterReviewService", () => {
     });
   });
 
+  it("adds the catalogue dry run's newest passes when its reader is wired", async () => {
+    const counts = { create: 1, update: 0, unchanged: 0, hold: 1, skipped: 0, stale: 0 };
+    const nightly = {
+      runId: "nightly:dry_run:2026-11-23",
+      kind: "nightly" as const,
+      mode: "dry_run" as const,
+      status: "stopped_credit_floor" as const,
+      startedAt: T0,
+      finishedAt: T0,
+      readProducts: 3,
+      readPrintProducts: 2,
+      creditsRemaining: 9_000,
+      byOutcome: { Products: counts, Print_Products: counts },
+      reasons: [
+        {
+          module: "Print_Products" as const,
+          outcome: "hold" as const,
+          reason: "run_spec_taken",
+          count: 1,
+        },
+      ],
+      wouldIssue: [
+        {
+          module: "Products" as const,
+          zohoRecordId: "4500000000000000111",
+          title: "Evening Field",
+          code: "LAX-ORI-QZ-GAC-26-0008",
+        },
+      ],
+      oldestHoldAt: T0,
+    };
+    const latestRun = vi.fn(async (kind: "incremental" | "nightly") =>
+      kind === "nightly" ? nightly : null,
+    );
+    const { service: s } = service({ catalogueRuns: { latestRun } });
+    expect((await s.lastCheck()).catalogue).toEqual({
+      incremental: null,
+      nightly: {
+        kind: "nightly",
+        mode: "dry_run",
+        status: "stopped_credit_floor",
+        startedAt: T0.toISOString(),
+        finishedAt: T0.toISOString(),
+        readProducts: 3,
+        readPrintProducts: 2,
+        creditsRemaining: 9_000,
+        outcomes: { Products: counts, Print_Products: counts },
+        reasons: nightly.reasons,
+        wouldIssue: nightly.wouldIssue,
+        oldestHoldAt: T0.toISOString(),
+      },
+    });
+  });
+
   it("presents the latest listing pass and the writes that gave up", async () => {
     const failures = [
       { registerId: ID, stockCode: "LAX-ORI-PH-GAC-26-0001", code: "INVALID_DATA" },

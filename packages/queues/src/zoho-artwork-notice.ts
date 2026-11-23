@@ -10,7 +10,11 @@ export const ZOHO_ARTWORK_WEBHOOK_SOURCE = "zoho_artwork" as const;
 /** What the API stores as the routing of a Zoho artwork notice. */
 export type ZohoArtworkNoticeRouting = {
   productId: string;
-  /** Zoho's modified time for the change, ISO 8601, when the workflow sent it. */
+  /**
+   * Zoho's modified time for the change, ISO 8601, when the workflow sent it. Optional while the
+   * API's `ZOHO_ARTWORK_NOTICE_MODIFIED_TIME=accept_missing` is allowed. It becomes required once
+   * that flag is removed; stored rows without it keep the per-minute key in the worker.
+   */
   modifiedTime?: string;
 };
 

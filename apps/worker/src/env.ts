@@ -230,6 +230,38 @@ export const envSchema = z
      */
     ZOHO_QC_READY_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
     /**
+     * The catalogue-master inbound sync (originals on Products, print runs on Print_Products).
+     * `off` consumes print notices and does nothing; `dry_run` reads Zoho and reports in LAX
+     * Admin's Last check what LAX would create, update, hold or skip, and the stock codes it would
+     * issue, writing nothing to Zoho or the catalogue. `live` is not available yet: it runs exactly
+     * as `dry_run` and says so at start-up, until the migration and flip ship.
+     */
+    ZOHO_PRINT_CATALOGUE_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
+    /**
+     * Zoho Print_Products record ids, comma-separated, for the canary of the later live switch.
+     * In dry run it only marks which reported runs are on the list.
+     */
+    ZOHO_PRINT_CATALOGUE_ALLOWLIST: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .optional()
+        .transform((value) =>
+          (value ?? "")
+            .split(",")
+            .map((id) => id.trim())
+            .filter((id) => id !== ""),
+        )
+        .pipe(z.array(z.string().regex(/^\d{5,25}$/, "Zoho record ids are digits"))),
+    ),
+    /** The org's daily Zoho CRM API credit allowance (Setup > Developer Space > APIs in Zoho). */
+    ZOHO_CRM_DAILY_CREDIT_ALLOWANCE: z.coerce.number().int().positive().default(50_000),
+    /**
+     * Below this share of the daily allowance (Zoho's `X-API-CREDITS-REMAINING`), the catalogue's
+     * incremental and nightly passes stop; notices are still handled.
+     */
+    ZOHO_CATALOGUE_CREDIT_FLOOR_PERCENT: z.coerce.number().int().min(0).max(100).default(20),
+    /**
      * API name of the text field (unique) the owners add to Framing_Jobs and Dispatch_Fulfilments
      * for the LAX order reference; the order mirror finds its records by it.
      */
@@ -711,6 +743,25 @@ export const envSchema = z
           path: ["WEBHOOK_EVENTS_PROCESS"],
         });
       }
+    }
+    if (
+      e.ZOHO_PRINT_CATALOGUE_MODE !== "off" &&
+      (!e.ZOHO_CLIENT_ID || !e.ZOHO_CLIENT_SECRET || !e.ZOHO_REFRESH_TOKEN)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET and ZOHO_REFRESH_TOKEN are required when ZOHO_PRINT_CATALOGUE_MODE is not off",
+        path: ["ZOHO_PRINT_CATALOGUE_MODE"],
+      });
+    }
+    if (e.ZOHO_PRINT_CATALOGUE_MODE !== "off" && !e.WEBHOOK_EVENTS_PROCESS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "WEBHOOK_EVENTS_PROCESS must be true when ZOHO_PRINT_CATALOGUE_MODE is not off, so the notices are processed",
+        path: ["WEBHOOK_EVENTS_PROCESS"],
+      });
     }
     if (e.ZOHO_ARTWORK_SYNC_MODE !== "off" && !e.WEBHOOK_EVENTS_PROCESS) {
       ctx.addIssue({

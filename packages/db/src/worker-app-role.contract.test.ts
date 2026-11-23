@@ -31,6 +31,7 @@ import {
   WORKER_SHOP_INVOICE_READ_COLUMNS,
   WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
   WORKER_SHOP_ORDER_READ_COLUMNS,
+  WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS,
   WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
   WORKER_SOLD_ATTENTION_UPDATE_COLUMNS,
   WORKER_STRIPE_ACCOUNT_READ_TABLES,
@@ -41,6 +42,8 @@ import {
   WORKER_ZOHO_BOOKS_INSERT_COLUMNS,
   WORKER_ZOHO_BOOKS_SELECT_COLUMNS,
   WORKER_ZOHO_BOOKS_UPDATE_COLUMNS,
+  WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
+  WORKER_ZOHO_CATALOGUE_SYNC_TABLES,
 } from "./migrate-roles.js";
 import {
   expectTablePrivileges,
@@ -84,6 +87,7 @@ function grantedShopColumns(table: string): string[] {
       [
         ...WORKER_SHOP_ENQUIRY_READ_COLUMNS,
         ...WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
+        ...WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS,
         ...WORKER_SHOP_ORDER_READ_COLUMNS,
         ...WORKER_SHOP_INVOICE_READ_COLUMNS,
         ...WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
@@ -191,6 +195,39 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       await client.query(
         "select register_id, location_id, moved_at from artwork_location_move limit 1",
       );
+    });
+  });
+
+  it("keeps the Zoho catalogue sync's tables, and deletes only results and passes past retention", async () => {
+    await withWorkerClient(async (client) => {
+      const purged: readonly string[] = WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES;
+      const rows = await readTablePrivileges(
+        client,
+        [...WORKER_ZOHO_CATALOGUE_SYNC_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expectTablePrivileges(
+        rows,
+        (row) =>
+          ["SELECT", "INSERT", "UPDATE"].includes(row.privilege) ||
+          (row.privilege === "DELETE" && purged.includes(row.table_name)),
+      );
+    });
+  });
+
+  it("reads the Shop columns the catalogue dry run compares a print run with, and no whole Shop table", async () => {
+    await withWorkerClient(async (client) => {
+      for (const [table, columns] of WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS) {
+        for (const column of columns) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
+            [table, column],
+          );
+          expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(true);
+        }
+        const whole = await readTablePrivileges(client, [table], ["INSERT", "UPDATE", "DELETE"]);
+        expectUniformTablePrivileges(whole, false);
+      }
     });
   });
 

@@ -14,6 +14,7 @@ import {
   DrizzleStockLocationStore,
   DrizzleUnappliedMoneyReader,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueSyncStore,
   DrizzleZohoDriftReader,
   DrizzleZohoListingRunStore,
   DrizzleZohoMirrorLedgerReader,
@@ -577,6 +578,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   const artistCatalogue = createDrizzleArtistCatalogueWriter(shopUow);
   const zohoArtworkSyncRuns = new DrizzleZohoArtworkSyncStore(db);
   const zohoListingRuns = new DrizzleZohoListingRunStore(db);
+  const zohoCatalogueRuns = new DrizzleZohoCatalogueSyncStore(db);
   const zohoSyncHealth = new DrizzleZohoSyncHealthStore(db);
   const originalMoveReader = createDrizzleOriginalMoveReader(db);
   const artworkRegister = new DrizzleArtworkRegisterRepository(db);
@@ -804,6 +806,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           soldAttention: soldAttentionStore,
           runs: zohoArtworkSyncRuns,
           listingRuns: zohoListingRuns,
+          catalogueRuns: zohoCatalogueRuns,
           staffNames: createDrizzleStaffNameReader(db),
           listings: laxArtListings,
           catalogueChanges: catalogueChange,

@@ -187,6 +187,44 @@ export type SyncRunSummary = {
   gaps: { gap: string; count: number }[];
 };
 
+type CatalogueModule = "Products" | "Print_Products";
+type CatalogueOutcomeCounts = Record<
+  "create" | "update" | "unchanged" | "hold" | "skipped" | "stale",
+  number
+>;
+
+/** One pass of the catalogue-master sync (dry run), as its store summarises it. */
+export type ZohoCatalogueRunSummary = {
+  runId: string;
+  kind: "incremental" | "nightly";
+  mode: "dry_run";
+  status: "running" | "finished" | "stopped_credit_floor" | "scope_missing" | "failed";
+  startedAt: Date;
+  finishedAt: Date | null;
+  readProducts: number;
+  readPrintProducts: number;
+  creditsRemaining: number | null;
+  byOutcome: Record<CatalogueModule, CatalogueOutcomeCounts>;
+  reasons: {
+    module: CatalogueModule;
+    outcome: "skipped" | "hold";
+    reason: string;
+    count: number;
+  }[];
+  wouldIssue: {
+    module: CatalogueModule;
+    zohoRecordId: string;
+    title: string | null;
+    code: string;
+  }[];
+  oldestHoldAt: Date | null;
+};
+
+/** The catalogue-master sync's passes (dry run), as LAX Admin's Last check reads them. */
+export interface CatalogueRunReader {
+  latestRun(kind: "incremental" | "nightly"): Promise<ZohoCatalogueRunSummary | null>;
+}
+
 export interface SyncRunReader {
   /** The newest nightly pass, or null before the first one. */
   latestNightlyRun(): Promise<SyncRunSummary | null>;

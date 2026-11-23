@@ -9,6 +9,7 @@ import { HygieneCronService } from "../services/cron/hygiene-cron.service.js";
 import { SettlementCronService } from "../services/cron/settlement-cron.service.js";
 import { SubmissionDraftPurgeService } from "../services/submission/submission-draft-purge.service.js";
 import { ZohoArtworkNoticeService } from "../services/zoho-artwork-notice.service.js";
+import { ZohoPrintProductNoticeService } from "../services/zoho-print-product-notice.service.js";
 import { ZohoQcNoticeService } from "../services/zoho-qc-notice.service.js";
 import type { ContainerBiddingSaleroom } from "./create-bidding-saleroom.js";
 import type { ContainerCatalogServices } from "./create-catalog-services.js";
@@ -28,6 +29,7 @@ export type ContainerCronServices = {
   accountDeletionEligibilityService: AccountDeletionEligibilityService;
   zohoArtworkNoticeService: ZohoArtworkNoticeService;
   zohoQcNoticeService: ZohoQcNoticeService;
+  zohoPrintProductNoticeService: ZohoPrintProductNoticeService;
 };
 
 export type CreateCronServicesInput = {
@@ -127,10 +129,20 @@ export function createCronServices(input: CreateCronServicesInput): ContainerCro
     env.ZOHO_ARTWORK_WEBHOOK_SECRET,
     repos.webhookEventRepository,
     infra.webhookEventsProducer,
+    {
+      modifiedTimeMode: env.ZOHO_ARTWORK_NOTICE_MODIFIED_TIME,
+      log: createBaseLogger(env).child({ module: "zoho-artwork-notice" }),
+    },
   );
 
   const zohoQcNoticeService = new ZohoQcNoticeService(
     env.ZOHO_QC_WEBHOOK_SECRET,
+    repos.webhookEventRepository,
+    infra.webhookEventsProducer,
+  );
+
+  const zohoPrintProductNoticeService = new ZohoPrintProductNoticeService(
+    env.ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET,
     repos.webhookEventRepository,
     infra.webhookEventsProducer,
   );
@@ -144,5 +156,6 @@ export function createCronServices(input: CreateCronServicesInput): ContainerCro
     accountDeletionEligibilityService,
     zohoArtworkNoticeService,
     zohoQcNoticeService,
+    zohoPrintProductNoticeService,
   };
 }

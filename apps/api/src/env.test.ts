@@ -368,3 +368,29 @@ describe("API Stripe keys on a test stack", () => {
     ).toEqual([]);
   });
 });
+
+describe("api Zoho notice settings", () => {
+  const parse = (extra: Record<string, unknown>) => envSchema.safeParse(productionEnvBase(extra));
+
+  it("accepts a notice without modifiedTime by default, during the transition", () => {
+    const parsed = parse({});
+    expect(parsed.success && parsed.data.ZOHO_ARTWORK_NOTICE_MODIFIED_TIME).toBe("accept_missing");
+    const blank = parse({ ZOHO_ARTWORK_NOTICE_MODIFIED_TIME: "" });
+    expect(blank.success && blank.data.ZOHO_ARTWORK_NOTICE_MODIFIED_TIME).toBe("accept_missing");
+  });
+
+  it("takes required, and refuses any other value", () => {
+    const parsed = parse({ ZOHO_ARTWORK_NOTICE_MODIFIED_TIME: "required" });
+    expect(parsed.success && parsed.data.ZOHO_ARTWORK_NOTICE_MODIFIED_TIME).toBe("required");
+    expect(parse({ ZOHO_ARTWORK_NOTICE_MODIFIED_TIME: "optional" }).success).toBe(false);
+  });
+
+  it("gives the Zoho notice routes 600 requests a minute by default, and no fewer than 60", () => {
+    const parsed = parse({});
+    expect(parsed.success && parsed.data.ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE).toBe(600);
+    const set = parse({ ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: "1200" });
+    expect(set.success && set.data.ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE).toBe(1200);
+    expect(parse({ ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: "59" }).success).toBe(false);
+    expect(parse({ ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: "many" }).success).toBe(false);
+  });
+});
