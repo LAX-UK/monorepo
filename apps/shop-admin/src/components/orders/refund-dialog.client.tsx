@@ -1,5 +1,6 @@
 "use client";
 
+import { keepStepUpDraft, takeStepUpDraft } from "@/components/step-up-reauth.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { requestOrderRefund } from "@/server/application/admin-operations-actions.server";
 import {
@@ -27,9 +28,42 @@ import {
   TextArea,
   formatGbp,
 } from "@auction/staff-ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Errors = Partial<Record<"amount" | "reason", string>>;
+
+/** What a refund kept for the return from signing in again: the form, never a request. */
+export type RefundDraft = {
+  target: string;
+  amountPence: number | null;
+  reason: AdminRefundReason | null;
+  note: string;
+};
+
+function refundDraftKey(orderId: string): string {
+  return `refund:${orderId}`;
+}
+
+/** A kept draft read back from storage, checked field by field, or null. */
+export function parseRefundDraft(
+  raw: unknown,
+  reasons: readonly AdminRefundReason[],
+): RefundDraft | null {
+  if (!raw || typeof raw !== "object") return null;
+  const draft = raw as Record<string, unknown>;
+  const amount = draft.amountPence;
+  const reason = draft.reason;
+  return {
+    target: typeof draft.target === "string" ? draft.target : "",
+    amountPence:
+      typeof amount === "number" && Number.isInteger(amount) && amount > 0 ? amount : null,
+    reason:
+      typeof reason === "string" && (reasons as readonly string[]).includes(reason)
+        ? (reason as AdminRefundReason)
+        : null,
+    note: typeof draft.note === "string" ? draft.note.slice(0, ADMIN_REFUND_NOTE_MAX_LENGTH) : "",
+  };
+}
 
 /** Validates the refund before anything is sent; amounts are pence, shown as pounds. */
 export function validateRefund(input: {
@@ -88,7 +122,8 @@ export function RefundDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const action = useAdminAction();
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const amountRef = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<string>("");
   const [amountPence, setAmountPence] = useState<number | null>(null);
@@ -97,7 +132,36 @@ export function RefundDialog({
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [submits, setSubmits] = useState(0);
+  const [restored, setRestored] = useState(false);
   const submitted = submits > 0;
+  // Signing in again leaves the page; what was typed is kept for the return, never sent.
+  const action = useAdminAction({
+    keepDraft: () =>
+      keepStepUpDraft(refundDraftKey(detail.orderId), {
+        target,
+        amountPence,
+        reason,
+        note,
+      } satisfies RefundDraft),
+  });
+
+  // Back from signing in again: the refund is put back as it was, for the person to check and
+  // send themselves. It is never sent by itself.
+  const orderId = detail.orderId;
+  useEffect(() => {
+    const draft = parseRefundDraft(
+      takeStepUpDraft(refundDraftKey(orderId)),
+      REFUND_REASON_OPTIONS.map((option) => option.value),
+    );
+    if (!draft) return;
+    setTarget(draft.target);
+    setAmountPence(draft.amountPence);
+    setAmountTyped(draft.amountPence !== null);
+    setReason(draft.reason);
+    setNote(draft.note);
+    setRestored(true);
+    onOpenChangeRef.current(true);
+  }, [orderId]);
 
   const lineId = target || null;
   const remaining = refundableRemainingPence(detail, lineId);
@@ -122,10 +186,12 @@ export function RefundDialog({
     setNote("");
     setErrors({});
     setSubmits(0);
+    setRestored(false);
   };
 
   const submit = async () => {
     setSubmits((count) => count + 1);
+    setRestored(false);
     const next = validateRefund({
       amountPence,
       amountText: amountTyped,
@@ -202,6 +268,11 @@ export function RefundDialog({
             focusKey={submits}
           />
           {action.error}
+          {restored ? (
+            <Notice tone="info" title="Your refund is as you left it">
+              Nothing has been sent. Check it, then refund again.
+            </Notice>
+          ) : null}
           <Field label="Refund" description="The whole order, or one item on it.">
             <EntityPicker
               value={target}

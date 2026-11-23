@@ -1,21 +1,36 @@
 "use client";
 
+import {
+  clearStepUpReauth,
+  recentStepUpReauth,
+  startStepUpReauth,
+} from "@/components/step-up-reauth.client";
 import { useAdminMutation } from "@/components/use-admin-mutation";
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
 import { Notice, useStaffStepUp } from "@auction/staff-ui";
+import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 
 /**
  * An admin action run from a dialog or a panel. Success is a passing toast and a data refresh.
  * A request that needs a recent sign-in opens the kit's "Confirm it's you" dialog, which sends
- * the person to sign in again and back to this page; any other failure stays in `error`, a
+ * the person to sign in afresh and back to this page; any other failure stays in `error`, a
  * danger notice to place in the dialog, until the next attempt.
+ *
+ * If the server still asks for a fresh sign-in soon after one, the dialog says "We could not
+ * confirm your sign-in" instead of sending them round again. `keepDraft` runs just before the
+ * person leaves, so a form can keep what was typed for when they come back.
  */
-export function useAdminAction() {
+export function useAdminAction(options: { keepDraft?: () => void } = {}) {
   const mutation = useAdminMutation();
-  const { stepUpHref } = mutation;
+  const pathname = usePathname();
+  const { keepDraft } = options;
   const stepUp = useStaffStepUp({
-    onReauthenticate: () => window.location.assign(stepUpHref),
+    onReauthenticate: () => {
+      keepDraft?.();
+      startStepUpReauth(pathname);
+    },
+    alreadyReauthenticated: recentStepUpReauth,
   });
 
   const run = useCallback(
@@ -32,6 +47,7 @@ export function useAdminAction() {
         failure = result.ok ? null : result.kind;
         return result;
       }, successMessage);
+      if (ok && stepUpAction) clearStepUpReauth();
       stepUp.handle(failure, stepUpAction);
       return ok;
     },

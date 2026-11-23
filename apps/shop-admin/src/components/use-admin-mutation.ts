@@ -3,13 +3,8 @@
 import { adminMutationErrorMessage } from "@/lib/admin-mutation-message";
 import type { AdminMutationResult } from "@/server/application/admin-mutation-result";
 import { toast } from "@auction/staff-ui";
-import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
-
-/** Where a step-up sends staff to sign in again, coming back to this page afterwards. */
-export function signInAgainHref(pathname: string | null): string {
-  return `/api/auth/login?returnTo=${encodeURIComponent(pathname || "/")}`;
-}
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
 
 /**
  * Runs a server action for a form. A success is a passing toast and a data refresh; a failure stays
@@ -17,13 +12,10 @@ export function signInAgainHref(pathname: string | null): string {
  */
 export function useAdminMutation() {
   const router = useRouter();
-  const pathname = usePathname();
   const [message, setMessage] = useState<string | null>(null);
   const [stepUpRequired, setStepUpRequired] = useState(false);
   const [pending, setPending] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
-
-  const stepUpHref = useMemo(() => signInAgainHref(pathname), [pathname]);
 
   const run = useCallback(
     async <T = unknown>(
@@ -60,7 +52,6 @@ export function useAdminMutation() {
   return {
     message,
     stepUpRequired,
-    stepUpHref,
     pending,
     idempotencyKey,
     run,

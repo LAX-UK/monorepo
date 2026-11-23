@@ -12,6 +12,7 @@ export type ShopAdminLoginErrorReason =
   | "identity_unavailable"
   | "invalid_id_token"
   | "session_unavailable"
+  | "reauth_not_fresh"
   | string;
 
 export type ShopAdminLoginErrorView = {
@@ -21,6 +22,8 @@ export type ShopAdminLoginErrorView = {
   code: string;
   showRetrySignIn: boolean;
   showUseDifferentAccount: boolean;
+  /** The sign-out-and-sign-in button's words when it is not "Use a different account". */
+  switchAccountLabel?: string;
 };
 
 const LOOP_ERRORS = new Set<string>(["mfa_required", "not_authorized"]);
@@ -102,6 +105,18 @@ export function shopAdminLoginErrorView(
           "We couldn’t verify the sign-in response from LAX. Start again; if it keeps happening, contact support with the reference below.",
         showRetrySignIn: true,
         showUseDifferentAccount: false,
+      };
+    case "reauth_not_fresh":
+      // Signing in the ordinary way would bring back the same earlier sign-in, so the way out
+      // offered is the one that ends it first.
+      return {
+        code,
+        title: "We could not confirm your sign-in",
+        message:
+          "LAX sign-in answered with your earlier sign-in, not a new one, so the action still needs confirming. Sign out, sign back in, then try the action again.",
+        showRetrySignIn: false,
+        showUseDifferentAccount: true,
+        switchAccountLabel: "Sign out and sign in again",
       };
     case "session_unavailable":
       return {

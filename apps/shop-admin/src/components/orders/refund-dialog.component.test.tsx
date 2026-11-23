@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { AdminOrderDetail } from "@auction/shop-contracts";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -40,7 +40,14 @@ async function refundInFull() {
 }
 
 describe("RefundDialog", () => {
-  afterEach(cleanup);
+  beforeEach(() => {
+    sessionStorage.clear();
+    requestOrderRefund.mockReset();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("starts with the cursor on the amount", async () => {
     render(<RefundDialog detail={detail} open onOpenChange={() => {}} />);
@@ -74,5 +81,81 @@ describe("RefundDialog", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Stripe is down");
     expect(screen.queryByRole("dialog", { name: "Confirm it’s you" })).toBeNull();
+  });
+
+  it("signs in afresh, keeps the refund for the return, and puts it back without sending it", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, search: "?tab=money", assign });
+    requestOrderRefund.mockResolvedValue({
+      ok: false,
+      kind: "step_up_required",
+      message: "Sign in again to continue.",
+    });
+    await refundInFull();
+    fireEvent.change(screen.getByRole("textbox", { name: /Note for the record/ }), {
+      target: { value: "Frame arrived cracked" },
+    });
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    fireEvent.click(within(stepUp).getByRole("button", { name: "Sign in again" }));
+    expect(assign).toHaveBeenCalledWith(
+      `/api/auth/login?reauth=1&returnTo=${encodeURIComponent("/orders/1?tab=money")}`,
+    );
+    cleanup();
+    requestOrderRefund.mockClear();
+
+    // Back on the order: the dialog opens with what was typed, and nothing has been sent.
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <RefundDialog detail={detail} open={false} onOpenChange={onOpenChange} />,
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    rerender(<RefundDialog detail={detail} open onOpenChange={onOpenChange} />);
+    expect(await screen.findByText("Your refund is as you left it")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("0.00")).toHaveValue("100.00");
+    expect(screen.getByRole("textbox", { name: /Note for the record/ })).toHaveValue(
+      "Frame arrived cracked",
+    );
+    expect(screen.getByRole("button", { name: "Refund £100.00" })).toBeEnabled();
+    expect(requestOrderRefund).not.toHaveBeenCalled();
+    // The draft is taken once: a second visit starts empty.
+    cleanup();
+    const again = vi.fn();
+    render(<RefundDialog detail={detail} open={false} onOpenChange={again} />);
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it("says the sign-in could not be confirmed when the refund still asks after signing in again", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, search: "", assign });
+    requestOrderRefund.mockResolvedValue({
+      ok: false,
+      kind: "step_up_required",
+      message: "Sign in again to continue.",
+    });
+    await refundInFull();
+    const first = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(within(first).queryByText("We could not confirm your sign-in")).toBeNull();
+    fireEvent.click(within(first).getByRole("button", { name: "Sign in again" }));
+    expect(assign).toHaveBeenCalledOnce();
+    cleanup();
+
+    // Back from signing in, the refund is tried again and the server still asks.
+    await refundInFull();
+    const second = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(within(second).getByRole("alert")).toHaveTextContent(
+      "We could not confirm your sign-in",
+    );
+    expect(within(second).getByRole("alert")).toHaveTextContent(
+      "Sign out, sign back in, then try the action again.",
+    );
+  });
+
+  it("forgets the loop guard once a refund goes through", async () => {
+    sessionStorage.setItem("lax-admin:step-up-reauth-at", String(Date.now()));
+    requestOrderRefund.mockResolvedValue({ ok: true, data: {} });
+    await refundInFull();
+    await vi.waitFor(() =>
+      expect(sessionStorage.getItem("lax-admin:step-up-reauth-at")).toBeNull(),
+    );
   });
 });

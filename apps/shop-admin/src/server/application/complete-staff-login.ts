@@ -8,6 +8,21 @@ import type { SessionStore, StaffSessionRecord } from "../ports/session-store";
 import { exchangeForShopApiToken } from "./exchange-shop-api-token";
 import type { PendingStaffLogin } from "./start-staff-login";
 
+/** Allowance for Identity's clock running behind this one when judging a fresh sign-in. */
+export const REAUTH_CLOCK_LEEWAY_SECONDS = 30;
+
+/**
+ * True when the ID token's `auth_time` is a sign-in made after the re-authentication was asked
+ * for (less a small clock leeway), not an earlier Identity session answering silently.
+ */
+export function isFreshReauthentication(authTime: unknown, requestedAtSeconds: number): boolean {
+  return (
+    typeof authTime === "number" &&
+    Number.isFinite(authTime) &&
+    authTime >= requestedAtSeconds - REAUTH_CLOCK_LEEWAY_SECONDS
+  );
+}
+
 export async function completeStaffLogin(input: {
   config: ShopAdminConfig;
   pending: PendingStaffLogin;
@@ -49,6 +64,14 @@ export async function completeStaffLogin(input: {
   });
   if (!verified || verified.payload.nonce !== input.pending.nonce) {
     throw new StaffLoginError("invalid_id_token", "Invalid id_token");
+  }
+  if (
+    input.pending.reauthRequestedAt !== undefined &&
+    !isFreshReauthentication(verified.payload.auth_time, input.pending.reauthRequestedAt)
+  ) {
+    // Identity answered a step-up's "Sign in again" with an earlier sign-in. Saving it would
+    // send the person back to the same step-up, so the old session is left as it was.
+    throw new StaffLoginError("reauth_not_fresh", "Re-authentication did not sign in afresh");
   }
   const shopApi = await exchangeForShopApiToken({
     config: input.config,
