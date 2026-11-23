@@ -7,6 +7,7 @@ import {
 import { markSettledOutsideAction } from "@/lib/admin/seller-proceeds/record-agreement.actions";
 import type { RecordAgreementContext } from "@/lib/admin/seller-proceeds/record-agreement.vm";
 import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { notify } from "@/lib/ui/notify";
 import {
   ConfirmActionDialog,
   Notice,
@@ -20,7 +21,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
 import { RecordAgreementDialog } from "./record-agreement-dialog";
 
 const NextLink: StaffLinkComponent = Link;
@@ -159,11 +159,11 @@ export function LotSellerProceedsSection({
             startSaving(async () => {
               const result = await markSettledOutsideAction({ lotId, reason });
               if (result.ok) {
-                toast.success("Marked as settled outside LAX.");
+                notify.success("Marked as settled outside LAX.");
                 setSettling(false);
                 router.refresh();
               } else if (!handleStaffStepUp(result)) {
-                toast.error(result.error);
+                notify.error(result.error);
                 // Someone marked it first: close and show their mark.
                 if (result.status === 409) {
                   setSettling(false);

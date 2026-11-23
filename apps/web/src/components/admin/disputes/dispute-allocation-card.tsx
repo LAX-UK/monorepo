@@ -191,7 +191,7 @@ function EditableAllocation({
           {mismatch ? (
             <CircleAlert aria-hidden className="size-3.5" />
           ) : (
-            <CircleCheck aria-hidden className="size-3.5 text-staff-success" />
+            <CircleCheck aria-hidden className="size-3.5 text-staff-success-fg" />
           )}
           {money(check.allocatedPence)} of {money(found.amountPence)}
         </span>

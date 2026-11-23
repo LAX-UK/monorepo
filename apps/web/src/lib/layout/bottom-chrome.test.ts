@@ -4,6 +4,7 @@ import {
   isHideDashboardTabBarRoute,
   pageBottomPadding,
   showsPublicBottomBar,
+  workspaceToastMobileOffset,
 } from "@/lib/layout/bottom-chrome";
 import { describe, expect, it } from "vitest";
 
@@ -66,6 +67,18 @@ describe("bottom-chrome", () => {
       ]) {
         expect(showsPublicBottomBar(path)).toBe(false);
       }
+    });
+  });
+
+  describe("workspaceToastMobileOffset", () => {
+    it("lifts a phone toast above the workspace tab bar and the safe area", () => {
+      const offset = workspaceToastMobileOffset("/selling/consignments");
+      expect(offset?.bottom).toContain("--bottom-nav-height");
+      expect(offset?.bottom).toContain("safe-area-inset-bottom");
+    });
+
+    it("keeps the toaster's own offset where the tab bar is hidden", () => {
+      expect(workspaceToastMobileOffset("/selling/new")).toBeUndefined();
     });
   });
 });
