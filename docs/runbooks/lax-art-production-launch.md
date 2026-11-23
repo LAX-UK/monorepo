@@ -98,6 +98,10 @@ rules {
 }
 ```
 
+These two rules are for the `www.thelax.art` era only. When the site moves to `lax.art`, both are
+retired and `www.lax.art → lax.art` is added; see
+[thelax-art-seo-migration.md](./thelax-art-seo-migration.md#cutover).
+
 Exclude nothing else: legacy-path redirects happen in the Art middleware (one hop after the host hop at most). Verify with `curl -sI https://thelax.art/about-us.html` → `301 location: https://www.thelax.art/about-us.html`, then that URL → `301 /about`.
 
 ## 4. OIDC

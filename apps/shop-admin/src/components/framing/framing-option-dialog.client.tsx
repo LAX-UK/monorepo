@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffFormDialog } from "@/components/staff-form-dialog";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import type { FieldErrors } from "@/lib/form-validation";
 import {
@@ -33,6 +32,7 @@ import {
   Notice,
   StaffButton,
   StaffCheckbox,
+  StaffFormDialog,
   TextInput,
 } from "@auction/staff-ui";
 import { useId, useState } from "react";

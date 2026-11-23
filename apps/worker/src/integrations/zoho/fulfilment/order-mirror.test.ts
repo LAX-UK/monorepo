@@ -149,12 +149,12 @@ describe("OrderMirror", () => {
         matchOn: "LAX_Mirror_Key",
       },
     ]);
-    // The group shows the run's prints sold too.
+    // The group's Print_Sold is Zoho's checkbox: ticked once any of the run is sold.
     expect(byModule(m.saves, "Print_Products")).toEqual([
       {
         module: "Print_Products",
         id: "pp-1",
-        fields: { Print_Sold: 4 },
+        fields: { Print_Sold: true },
         matchOn: "Print_Group_ID",
       },
     ]);
@@ -287,7 +287,11 @@ describe("OrderMirror", () => {
         fulfilment: { status: "cancelled", carrier: null, trackingNumber: null },
       }),
       rows: [
-        { id: "pp-1", module: "Print_Products", fields: { Print_Group_ID: GROUP, Print_Sold: 1 } },
+        {
+          id: "pp-1",
+          module: "Print_Products",
+          fields: { Print_Group_ID: GROUP, Print_Sold: true },
+        },
         {
           id: "led-1",
           module: "Edition_Ledgers",
@@ -307,8 +311,100 @@ describe("OrderMirror", () => {
         id: "led-1",
         fields: { Assigned_To_Client: 0, Print_Sold: 0 },
       },
-      { module: "Print_Products", id: "pp-1", fields: { Print_Sold: 0 } },
+      { module: "Print_Products", id: "pp-1", fields: { Print_Sold: false } },
     ]);
+  });
+
+  describe("the group's Print_Sold checkbox", () => {
+    const group = (fields: Record<string, unknown>): Row[] => [
+      { id: "pp-1", module: "Print_Products", fields: { Print_Group_ID: GROUP, ...fields } },
+      {
+        id: "led-1",
+        module: "Edition_Ledgers",
+        fields: {
+          LAX_Mirror_Key: `group:${GROUP}`,
+          Assigned_To_Client: 0,
+          Assigned_To_Artist: 0,
+          Assigned_To_LAX: 0,
+          Print_Sold: 0,
+        },
+      },
+    ];
+    const none = { collector: 0, artist: 0, lax: 0 };
+    const groupWrites = async (rows: Row[], sales: RunSales) => {
+      const m = build({ rows, sales });
+      await m.mirror.deliver("order-1");
+      return byModule(m.saves, "Print_Products").map(({ id, fields }) => ({ id, fields }));
+    };
+
+    it("is ticked when any of the run is sold, while the ledger keeps the count", async () => {
+      const m = build({
+        rows: group({ Print_Sold: false }),
+        sales: { collector: 2, artist: 0, lax: 1 },
+      });
+      await m.mirror.deliver("order-1");
+      expect(byModule(m.saves, "Print_Products").map((s) => s.fields)).toEqual([
+        { Print_Sold: true },
+      ]);
+      expect(byModule(m.saves, "Edition_Ledgers")[0]?.fields).toMatchObject({ Print_Sold: 3 });
+    });
+
+    it("is cleared when nothing of the run is sold", async () => {
+      expect(await groupWrites(group({ Print_Sold: true }), none)).toEqual([
+        { id: "pp-1", fields: { Print_Sold: false } },
+      ]);
+    });
+
+    it("writes nothing when Zoho already agrees, however it reads the box back", async () => {
+      expect(
+        await groupWrites(group({ Print_Sold: true }), { collector: 1, artist: 0, lax: 0 }),
+      ).toEqual([]);
+      expect(
+        await groupWrites(group({ Print_Sold: "true" }), { collector: 1, artist: 0, lax: 0 }),
+      ).toEqual([]);
+      expect(await groupWrites(group({ Print_Sold: false }), none)).toEqual([]);
+      // A box Zoho answers null for, or leaves out, is unticked: nothing sold, nothing to write.
+      expect(await groupWrites(group({ Print_Sold: null }), none)).toEqual([]);
+      expect(await groupWrites(group({}), none)).toEqual([]);
+    });
+
+    it("ticks a box Zoho answers null for once a print is sold", async () => {
+      expect(
+        await groupWrites(group({ Print_Sold: null }), { collector: 0, artist: 1, lax: 0 }),
+      ).toEqual([{ id: "pp-1", fields: { Print_Sold: true } }]);
+    });
+
+    it("in dry_run logs the checkbox it would set and writes nothing", async () => {
+      const m = build({ mode: "dry_run", rows: group({ Print_Sold: false }) });
+      expect(await m.mirror.deliver("order-1")).toEqual({ outcome: "skipped", reason: "dry_run" });
+      expect(m.saves).toEqual([]);
+      expect(m.log.info).toHaveBeenCalledWith(
+        {
+          order: "LAX-S-10482",
+          module: "Print_Products",
+          recordId: "pp-1",
+          fields: { Print_Sold: true },
+        },
+        "order mirror would update, nothing written",
+      );
+      expect(m.log.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          module: "Edition_Ledgers",
+          fields: { Assigned_To_Client: 3, Assigned_To_Artist: 1, Print_Sold: 4 },
+        }),
+        "order mirror would update, nothing written",
+      );
+    });
+
+    it("in dry_run plans nothing for the group when Zoho already agrees", async () => {
+      const m = build({ mode: "dry_run", rows: group({ Print_Sold: true }) });
+      await m.mirror.deliver("order-1");
+      expect(
+        m.log.info.mock.calls
+          .map(([detail]) => detail)
+          .filter((d) => d?.module === "Print_Products"),
+      ).toEqual([]);
+    });
   });
 
   it("makes the dispatch record once a print is picked and follows it to delivered", async () => {

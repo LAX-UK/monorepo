@@ -60,6 +60,7 @@ export class CrmSubjectLifecycleHandler {
     if (notesAndTasks) return notesAndTasks;
     // Purchases still waiting for a Contact exist only in the ledger: drop them and their fields.
     await this.deps.linkRepo.eraseHeldDealsBySubject(subjectId);
+    await this.eraseRefundStatesForSubject(subjectId);
     const cascade = await this.cascadeDeleteDealsForSubject(subjectId, link);
     if (cascade) return cascade;
 
@@ -123,6 +124,33 @@ export class CrmSubjectLifecycleHandler {
         action: "delete",
       }),
     };
+  }
+
+  /**
+   * The ledger's record of what the worker wrote to the subject's deals' refund fields. The deals
+   * themselves are deleted below; the rows are marked erased so no later refund event writes to
+   * them. Found by the deal they belong to and by subject, so a merged subject's are found too.
+   */
+  private async eraseRefundStatesForSubject(subjectId: string): Promise<void> {
+    const entityIds = new Set<string>();
+    for (const deal of await this.deps.linkRepo.listActiveDealLinksBySubject(subjectId)) {
+      entityIds.add(deal.entityId);
+    }
+    for (const row of await this.deps.linkRepo.listActiveLinksBySubject(subjectId, [
+      CRM_ENTITY.dealRefundState,
+    ])) {
+      entityIds.add(row.entityId);
+    }
+    for (const entityId of entityIds) {
+      const row = await this.deps.linkRepo.findByEntity(CRM_ENTITY.dealRefundState, entityId);
+      if (!row || row.erasedAt) continue;
+      await this.deps.linkRepo.tombstone({
+        entityType: CRM_ENTITY.dealRefundState,
+        entityId,
+        tombstoneModule: CRM_TOMBSTONE_MODULE,
+        tombstoneRecordId: CRM_TOMBSTONE_RECORD_ID,
+      });
+    }
   }
 
   /**

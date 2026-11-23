@@ -56,6 +56,7 @@ describe.skipIf(!workerUrl)("CRM Shop refund and fulfilment sync (integration)",
           orderTotalPence: 1000,
         })),
       },
+      paymentRefundReader: { findByPaymentId: vi.fn() },
       dealSourceReader: { isDeliveryInFlight: vi.fn().mockResolvedValue(false) },
     });
   }

@@ -48,6 +48,7 @@ import {
 import { createZohoCrmGateway } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import { setZohoTokenRefreshObserver } from "../integrations/zoho/oauth-token-refresh.js";
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
+import { ZohoScopeHealth } from "../integrations/zoho/zoho-scope-health.js";
 import { ZohoTokenHealthMonitor } from "../integrations/zoho/zoho-token-health.js";
 import { runIdentityOutboxRelayJob } from "../jobs/identity-outbox-relay.job.js";
 import { marketingEventsOutcomeTotal } from "../jobs/marketing-event-processor.js";
@@ -122,6 +123,8 @@ export type WorkerContainer = {
   deps: WorkerBootstrapDeps;
   bootedAt: number;
   heartbeatKeys: string[];
+  /** Zoho OAuth scopes Zoho has refused in this process; readiness lists them. */
+  zohoScopeHealth: ZohoScopeHealth;
   marketingEventsOutcomeTotal: typeof marketingEventsOutcomeTotal;
   marketingEventsCapiBatchSize: typeof marketingEventsCapiBatchSize;
   webhookWorkers: ReturnType<typeof registerWebhookWorker>;
@@ -393,7 +396,8 @@ export function createWorkerContainer(): WorkerContainer {
       new Date(),
     )
     .catch((error: unknown) => log.warn({ err: error }, "zoho_sync_modes_report_failed"));
-  const zohoArtworkSync = createZohoArtworkSyncRuntime({ env, db, log });
+  const zohoScopeHealth = new ZohoScopeHealth({ log });
+  const zohoArtworkSync = createZohoArtworkSyncRuntime({ env, db, log, zohoScopeHealth });
   const zohoArtworkWriteback = createZohoArtworkWriteback({ env, db, log });
   const zohoArtworkListing = createZohoArtworkListing({ env, db, log });
   const zohoArtworkLocation = createZohoArtworkLocation({ env, db, log });
@@ -762,6 +766,7 @@ export function createWorkerContainer(): WorkerContainer {
     deps,
     bootedAt,
     heartbeatKeys,
+    zohoScopeHealth,
     marketingEventsOutcomeTotal,
     marketingEventsCapiBatchSize,
     webhookWorkers,

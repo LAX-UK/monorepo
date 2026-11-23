@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { parseArgs } from "node:util";
 import {
+  buildHostMoveTargets,
   buildVerificationTargets,
   checkDestination,
   checkRedirectHop,
+  expectedHostMoveTarget,
   expectedLegacyTarget,
+  hostMoveRowsByPath,
   parityGaps,
+  stripArgSeparators,
 } from "./lib/legacy-redirect-verify.mjs";
 import { buildLegacyExport } from "./lib/legacy-thelax-export.mjs";
 import {
@@ -446,5 +452,138 @@ describe("legacy redirect verification", () => {
         ["many-to-one", "/artists/mr-phantom"],
       ],
     );
+  });
+});
+
+describe("thelax.art → lax.art host-move verification", () => {
+  const LAX_ART = "https://lax.art";
+  const data = {
+    rows: [
+      { from: "/", to: "/", type: "page" },
+      { from: "/about-us", to: "/collector-hub/about-us", type: "page" },
+      { from: "/glossary", to: "/collector-hub/glossary", type: "page" },
+      { from: "/glossary?word=A&order=1", to: "/collector-hub/glossary", type: "page" },
+      { from: "/paintings", to: "/paintings", type: "page" },
+      { from: "/prints", to: "/prints", type: "page" },
+      { from: "/prev-auction", to: "https://lax.bid/archive", type: "page" },
+      { from: "/site-map", to: "/", type: "page" },
+    ],
+  };
+  const redirects = { "/uds/stock/1.jpg": "https://cdn.example/1.jpg", "/about-us": "/x" };
+  const hop = (response, target) => checkRedirectHop(response, target, LAX_ART);
+
+  it("ignores the `--` that pnpm passes through", () => {
+    const argv = ["--", "--base-url", "https://www.thelax.art", "--mode", "host-move"];
+    assert.throws(() =>
+      parseArgs({
+        args: argv,
+        options: { "base-url": { type: "string" }, mode: { type: "string" } },
+      }),
+    );
+    const { values } = parseArgs({
+      args: stripArgSeparators(argv),
+      options: { "base-url": { type: "string" }, mode: { type: "string" } },
+    });
+    assert.deepEqual({ ...values }, { "base-url": "https://www.thelax.art", mode: "host-move" });
+  });
+
+  it("expects every data-file row, the home page included, to redirect to its own target", () => {
+    const targets = buildHostMoveTargets({ data, gold: null, redirects });
+    assert.deepEqual(
+      targets.map((t) => [t.path, t.expected]),
+      [
+        ["/", { path: "/", redirect: true }],
+        ["/about-us", { path: "/collector-hub/about-us", redirect: true }],
+        ["/glossary", { path: "/collector-hub/glossary", redirect: true }],
+        ["/glossary?word=A&order=1", { path: "/collector-hub/glossary", redirect: true }],
+        ["/paintings", { path: "/paintings", redirect: true }],
+        ["/prints", { path: "/artworks", redirect: true, anotherProduct: true }],
+        ["/prev-auction", { path: "https://lax.bid/archive", redirect: true }],
+        ["/site-map", { path: "/", redirect: true }],
+      ],
+    );
+    const home = targets[0];
+    assert.equal(hop({ status: 301, location: `${LAX_ART}/` }, home).outcome, "pass");
+    assert.match(hop({ status: 200 }, home).issues[0], /expected 301, got 200/);
+    const glossary = targets[3];
+    assert.equal(
+      hop({ status: 301, location: `${LAX_ART}/collector-hub/glossary` }, glossary).outcome,
+      "pass",
+    );
+    assert.equal(
+      hop({ status: 301, location: `${LAX_ART}/collector-hub/glossary?word=A` }, glossary).outcome,
+      "fail",
+    );
+    assert.equal(
+      hop({ status: 301, location: "https://www.thelax.art/collector-hub/about-us" }, targets[1])
+        .outcome,
+      "fail",
+      "a hop that stays on thelax.art is a chain, not a pass",
+    );
+    assert.equal(
+      hop({ status: 301, location: "https://shop.lax.art/artworks" }, targets[5]).outcome,
+      "pass",
+    );
+    assert.equal(
+      hop({ status: 301, location: "https://lax.bid/archive" }, targets[6]).outcome,
+      "pass",
+    );
+  });
+
+  it("resolves gold-list paths by path only, then media, then keeps path and query", () => {
+    const byPath = hostMoveRowsByPath(data.rows);
+    assert.deepEqual(expectedHostMoveTarget("/About-Us/?page=2", byPath, redirects), {
+      path: "/collector-hub/about-us",
+      redirect: true,
+    });
+    assert.deepEqual(expectedHostMoveTarget("/glossary?word=Z", byPath, redirects), {
+      path: "/collector-hub/glossary",
+      redirect: true,
+    });
+    assert.deepEqual(expectedHostMoveTarget("/uds/stock/1.jpg", byPath, redirects), {
+      path: "https://cdn.example/1.jpg",
+      redirect: true,
+    });
+    const kept = expectedHostMoveTarget("/artworks?medium=oil", byPath, redirects);
+    assert.deepEqual(kept, { path: "/artworks", redirect: true, search: "?medium=oil" });
+    const target = { sources: ["gold"], expected: kept };
+    assert.equal(
+      hop({ status: 301, location: `${LAX_ART}/artworks?medium=oil` }, target).outcome,
+      "pass",
+    );
+    assert.equal(hop({ status: 301, location: `${LAX_ART}/artworks` }, target).outcome, "fail");
+
+    const targets = buildHostMoveTargets({
+      data,
+      gold: { entries: [{ path: "/about-us" }, { path: "/missing.html" }] },
+      redirects,
+    });
+    assert.deepEqual(targets.find((t) => t.path === "/about-us").sources, ["data-file", "gold"]);
+    assert.deepEqual(targets.at(-1), {
+      path: "/missing.html",
+      family: "unknown",
+      sources: ["gold"],
+      expected: { path: "/missing.html", redirect: true },
+    });
+  });
+
+  it("checks every row of the committed data file as a redirect", () => {
+    const file = JSON.parse(
+      readFileSync(
+        new URL("../../apps/art/src/lib/seo/thelax-art-redirects.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const targets = buildHostMoveTargets({ data: file, gold: null, redirects: {} });
+    assert.equal(targets.length, file.counts.total);
+    assert.ok(targets.every((t) => t.expected.redirect));
+    // The paths the same-host verifier expected to be served in place now move too.
+    for (const path of ["/", "/paintings", "/sculptures", "/site-map"]) {
+      const target = targets.find((t) => t.path === path);
+      assert.ok(target, path);
+      const location = new URL(target.expected.path, LAX_ART).toString();
+      assert.equal(hop({ status: 301, location }, target).outcome, "pass", path);
+      assert.equal(hop({ status: 200 }, target).outcome, "fail", path);
+    }
   });
 });

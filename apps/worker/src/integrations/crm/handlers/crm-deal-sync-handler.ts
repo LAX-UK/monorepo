@@ -2,12 +2,19 @@ import type {
   ClaimCrmRecordLinkInput,
   ICrmRecordLinkRepository,
 } from "@auction/persistence/interfaces";
-import type { CrmMappedIntent } from "../crm-event-mappers.js";
-import { CRM_ENTITY, CRM_FIELD } from "../crm-field-constants.js";
+import type { CrmDealRefundState, CrmMappedIntent } from "../crm-event-mappers.js";
+import {
+  CRM_DEAL_REFUND_FIELD_DEFAULTS,
+  CRM_ENTITY,
+  CRM_FIELD,
+  CRM_REFUND_STATUS,
+  type CrmDealRefundFieldNames,
+} from "../crm-field-constants.js";
 import {
   CrmGatewayError,
   crmDealNotLinkedError,
   crmNoteInFlightError,
+  crmRefundStateInFlightError,
   isDefiniteCrmRefusal,
 } from "../crm-gateway-error.js";
 import type { CrmFieldValue, CrmGateway } from "../crm-gateway.js";
@@ -47,12 +54,61 @@ export function readPendingNote(payload: Record<string, unknown> | null): CrmPen
     : null;
 }
 
+/**
+ * Ledger modules of a deal's refund state (entity `deal_refund_state`, keyed by the deal's entity
+ * id; never a Zoho record, so its id is `__none__`). Settled: the refund fields hold what its
+ * payload says. Pending: one delivery has claimed the deal's refund fields and is writing them; no
+ * other writes them meanwhile, so an older event's write never lands after a newer one's.
+ */
+export const CRM_REFUND_STATE_MODULE = "__refund_state__";
+export const CRM_REFUND_STATE_PENDING_MODULE = "__refund_state_pending__";
+
+/** How long a pending refund-state claim is left to its delivery, as for a pending note. */
+export const CRM_REFUND_STATE_PENDING_GRACE_MS = 10 * 60_000;
+
+/** The refund fields last written to a deal, and the event that wrote them. */
+export type CrmAppliedRefundState = { eventId: number; refundedPence: number };
+
+/** What a refund-state ledger row keeps: the settled state, and the event a pending claim is for. */
+export type CrmRefundStatePayload = {
+  applied: CrmAppliedRefundState | null;
+  claimEventId?: number;
+};
+
+function isAppliedRefundState(value: unknown): value is CrmAppliedRefundState {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return Number.isInteger(v.eventId) && Number.isInteger(v.refundedPence);
+}
+
+export function readRefundStatePayload(
+  payload: Record<string, unknown> | null,
+): CrmRefundStatePayload {
+  const applied = isAppliedRefundState(payload?.applied) ? payload.applied : null;
+  const claim = payload?.claimEventId;
+  return Number.isInteger(claim) ? { applied, claimEventId: claim as number } : { applied };
+}
+
+/** The Refund status picklist value for a refunded total. */
+export function refundStatusFor(refundedPence: number, totalPence: number): string {
+  if (refundedPence <= 0) return CRM_REFUND_STATUS.none;
+  return refundedPence >= totalPence ? CRM_REFUND_STATUS.fully : CRM_REFUND_STATUS.partly;
+}
+
+/** Integer pence to the pounds a Zoho currency field takes, at the boundary only. */
+export function penceToCrmCurrency(pence: number): number {
+  return Math.max(0, Math.trunc(pence)) / 100;
+}
+
 export type CrmDealSyncHandlerDeps = {
   gateway: CrmGateway;
   linkRepo: ICrmRecordLinkRepository;
   personHandler: CrmPersonSyncHandler;
   paidBuyerHandler: CrmPaidBuyerHandler;
   dealSourceReader: CrmDealSourceReader;
+  /** API names of the deal's Refund status and Refunded so far fields. */
+  refundFields?: CrmDealRefundFieldNames;
+  now?: () => Date;
 };
 
 export class CrmDealSyncHandler {
@@ -321,6 +377,119 @@ export class CrmDealSyncHandler {
       keepErased: true,
     });
     return noteAdded(zohoRecordId);
+  }
+
+  /**
+   * Brings a deal's Refund status and Refunded so far fields up to the refund state an event read
+   * from LAX (the cumulative total, never a delta), so a replay writes the same values.
+   *
+   * Order-safe: the ledger keeps the event that last wrote the fields, and an older event writes
+   * nothing (`refund_state_superseded`), so it never lowers Refunded so far. A newer event writes
+   * what LAX holds then, which is lower only when a refund was taken back (reversed) in LAX. The
+   * write is made under a claim on the ledger row, as a note is: two deliveries never write the
+   * fields at once, so an older value never lands after a newer one.
+   */
+  async applyRefundState(dealEntityId: string, state: CrmDealRefundState): Promise<CrmSyncResult> {
+    const link = await this.deps.linkRepo.findByEntity(CRM_ENTITY.deal, dealEntityId);
+    if (!link || link.erasedAt) return { outcome: "skipped", reason: "deal_link_missing" };
+    if (!isRealZohoLink(link.zohoModule, link.zohoRecordId)) {
+      return { outcome: "skipped", reason: "deal_held_until_contact" };
+    }
+    if (link.subjectId) {
+      const blocked = await this.guardSubjectForDeal(link.subjectId);
+      if (blocked) return blocked;
+    }
+    const row = await this.deps.linkRepo.findByEntity(CRM_ENTITY.dealRefundState, dealEntityId);
+    // Erasure removed the deal and its refund state.
+    if (row?.erasedAt) return { outcome: "skipped", reason: "subject_erased" };
+    const stored = readRefundStatePayload(row?.heldPayload ?? null);
+    const now = this.deps.now?.() ?? new Date();
+    const pending = row?.zohoModule === CRM_REFUND_STATE_PENDING_MODULE;
+    const newest = Math.max(
+      stored.applied?.eventId ?? -1,
+      pending ? (stored.claimEventId ?? -1) : -1,
+    );
+    if (newest > state.eventId) return { outcome: "skipped", reason: "refund_state_superseded" };
+
+    let from: ClaimCrmRecordLinkInput["from"];
+    if (pending) {
+      // Left to the delivery that claimed it until the grace period runs out.
+      const cutOff = new Date(now.getTime() - CRM_REFUND_STATE_PENDING_GRACE_MS);
+      if (row && row.updatedAt >= cutOff)
+        return { outcome: "retry", error: crmRefundStateInFlightError() };
+      from = {
+        zohoModule: CRM_REFUND_STATE_PENDING_MODULE,
+        zohoRecordId: CRM_TOMBSTONE_RECORD_ID,
+        updatedBefore: cutOff,
+      };
+    } else {
+      // Taken over only while the row is still as it was read: any later write moves updatedAt on.
+      from = {
+        zohoModule: CRM_REFUND_STATE_MODULE,
+        zohoRecordId: CRM_TOMBSTONE_RECORD_ID,
+        // No row was read: only an insert may claim it, never a row another delivery wrote since.
+        updatedBefore: row ? new Date(row.updatedAt.getTime() + 1) : new Date(0),
+      };
+    }
+    const subject = link.subjectId ? { subjectId: link.subjectId } : {};
+    const settle = (applied: CrmAppliedRefundState | null) =>
+      this.deps.linkRepo.upsertLink({
+        entityType: CRM_ENTITY.dealRefundState,
+        entityId: dealEntityId,
+        zohoModule: CRM_REFUND_STATE_MODULE,
+        zohoRecordId: CRM_TOMBSTONE_RECORD_ID,
+        heldPayload: { applied },
+        ...subject,
+        // An erasure that ran while the fields were being written stays done.
+        keepErased: true,
+      });
+    const claimed = await this.deps.linkRepo.claimLink({
+      entityType: CRM_ENTITY.dealRefundState,
+      entityId: dealEntityId,
+      zohoModule: CRM_REFUND_STATE_PENDING_MODULE,
+      zohoRecordId: CRM_TOMBSTONE_RECORD_ID,
+      heldPayload: { applied: stored.applied, claimEventId: state.eventId },
+      ...subject,
+      now,
+      from,
+    });
+    if (!claimed) return { outcome: "retry", error: crmRefundStateInFlightError() };
+
+    const names = this.deps.refundFields ?? CRM_DEAL_REFUND_FIELD_DEFAULTS;
+    const refundedPence = Math.max(0, state.refundedPence);
+    let result: Awaited<ReturnType<CrmGateway["updateById"]>>;
+    try {
+      result = await this.deps.gateway.updateById({
+        module: "Deals",
+        recordId: link.zohoRecordId,
+        fields: {
+          [names.status]: refundStatusFor(refundedPence, state.totalPence),
+          [names.refundedSoFar]: penceToCrmCurrency(refundedPence),
+        },
+      });
+    } catch (error) {
+      // The claim is let go: whatever reached Zoho, the retry writes the same values again.
+      await settle(stored.applied);
+      throw error;
+    }
+    if (result.status === "error") {
+      await settle(stored.applied);
+      throw new CrmGatewayError({
+        code: result.code ?? "ERROR",
+        message: result.message ?? "deal_refund_fields_failed",
+        status: 400,
+        retryable: false,
+      });
+    }
+    await settle({ eventId: state.eventId, refundedPence });
+    return {
+      outcome: "success",
+      providerReference: formatProviderReference({
+        module: "Deals",
+        recordId: link.zohoRecordId,
+        action: "update",
+      }),
+    };
   }
 
   /** The deal is not in the ledger: retried while the event that creates it is still to run. */
