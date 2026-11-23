@@ -1,0 +1,100 @@
+Verdict: FIX FIRST
+
+# Review: PR #1615, one staff colour bridge for the shared controls; LAX Admin's copy deleted (TCM-7)
+
+- Plan: `docs/design/ux-audit-2026-11-18/phase-4-fix-plan.md`, group 1.8, PR 2.
+- Audit row: TCM-7.
+- Head reviewed: `14e20bbe` on `fix/staff-ui-colour-bridge`, base `main` @ `a6e7e84c`.
+- Reviewed independently: I ran every gate myself and took my own screenshots. Nothing on the PR branch was changed.
+
+## Findings
+
+1. **Blocker: the bridge's `error` and `on-error` pair fails AA in dark mode, in both admins.**
+   - The mapping is `--color-error: var(--lax-danger)` with `--color-on-error: var(--lax-on-danger)`. In dark mode that is white text on #ef6a5e: **3.05:1**. Light mode is fine: white on #b42318 is 6.57:1.
+   - This is a regression from main, measured in the harness:
+
+     | App | Dark `bg-error` / `text-on-error` on main | Contrast on main | With #1615 | Contrast with #1615 |
+     |---|---|---|---|---|
+     | LAX Admin | #f6a49c / #111313 | 9.51:1 | #ef6a5e / #ffffff | 3.05:1 |
+     | Bid admin | #ffb4ab / #690005 | passes AA | #ef6a5e / #ffffff | 3.05:1 |
+
+   - Who reads the pair:
+     - `@auction/ui` `Button` `variant="destructive"` (`bg-error text-on-error`), on any staff surface.
+     - Bid's `impersonation-banner.tsx` (`bg-error … text-on-error`). Today it renders outside `StaffShell`, so the bridge doesn't reach it yet. Plan PR 1.8.6 moves it into the shell's banner slot on staff tokens, and it would then ship at 3.05:1.
+   - Fix (one line): `--color-on-error: var(--lax-on-ink)`, in both lists. That gives 6.57:1 in light and 6.12:1 in dark, and matches the existing `--color-on-success: var(--lax-on-ink)`.
+   - Mapping `--color-error` to `--lax-danger-solid` instead is not an option: `text-error` on the surface would then drop to 3.27:1 in dark.
+   - Please add a token test that checks each fill/on pair (`primary`, `error`, `success`) for at least 4.5:1 in both themes, so the bridge can't drift below AA again.
+
+2. **TCM-7 is fixed for every kit layer. A bare portalled control in Bid admin still draws Bid's palette (not blocking; the PR overstates this).** In LAX Admin the bridge sits on `<body>`, so everything matches. In Bid admin it reaches only elements under a `[data-staff-ui]` node. That covers the shell and every kit portal that spreads `STAFF_LAYER` or `useStaffLayer()`: `EnumSelect`, `EntityPicker`, `DateInput`, `DateRangeFilter`, `ViewsMenu`, `CommandMenu`, `StaffDialog` and the others.
+   - A bare `@auction/ui` `SelectContent`, `PopoverContent` or `DropdownMenuContent` portalled to `<body>` by Bid admin code still draws Bid's public palette.
+   - Measured in Bid dark, with a bare `Select`:
+     - trigger: #181a1a with text #ededeb (LAX)
+     - its own listbox: #0f1111 with text #f2f1df (Bid public)
+   - On main the two matched, so this is a new mismatch within one control.
+   - I found no such call site under the staff shell today: `app/admin`, `components/admin` and `components/shell` import only LAX or kit layers. That makes it latent.
+   - The PR body's claim that "a Select, Popover, Input or Alert in Bid admin draws exactly what it draws in LAX Admin" holds only for marked layers.
+   - Suggestions:
+     - Say this in the bridge comment: app-owned portals must spread `useStaffLayer()`, which #1614 exports.
+     - Optionally, add a guardrail against bare `@auction/ui/components/{select,popover,dropdown-menu}` imports under `app/admin` and `components/admin`.
+
+3. **Bid's public palette is unchanged (verified).** I compiled Bid web's real `globals.css` with `@tailwindcss/postcss`, on main and on this PR.
+   - `:root, :host` has 251 `--color-*` declarations in both, with no value differences.
+   - The only addition is the 39-name `[data-staff-ui]` block. Bid's later `@theme` wins over the `@theme reference` block.
+   - In LAX Admin, `:root` loses the 29 deleted colours, and utilities compile to `var(--color-surface, var(--lax-surface))`, as the PR describes.
+   - `next build` for `apps/shop-admin` passes.
+
+4. **The visible change matches the plan's TCM-7 risk note. Every other pair I measured is AA.**
+   - Bid admin dark:
+     - input: #0f1111 / #f2f1df → #181a1a / #ededeb
+     - container box: #333534 → #141616
+     - muted text: #c9c5bc → #a4a7a7, which is 7.49:1 on #141616
+   - LAX Admin light:
+     - body text: #1c170d → #181a1a
+     - muted text: #474747 → #5b5e5e, which is 5.9:1 on #f3f3f2
+     - container: #eeeeee → #f3f3f2
+   - Primary (ink with on-ink) and success (#1b6b2f with white is 6.58:1; #86d59a with #111313 is 10.65:1) pass in both themes. So does `text-error` on the surface (5.74:1 in dark).
+   - The colour rule holds: `link`, `primary` and `ring` are ink, not navy, inside staff UI. No new colour is introduced; every value is a `var(--lax-*)`.
+
+5. **Out of scope, for a later PR: `--color-secondary` is not bridged.**
+   - The only staff code that reads it is `components/admin/catalog/catalog-breadcrumbs.tsx` (`text-secondary`, Bid's navy).
+   - `CatalogBreadcrumbs` is exported from `components/admin/catalog/index.ts` but rendered nowhere, so nothing shows today.
+   - Delete it in the dead-code PR (1.9.1), or add `secondary` and `on-secondary` to the bridge before anything renders it.
+
+6. **LAX Admin's `<body data-staff-ui="">` is the right call. It's in `layout.tsx` and `global-error.tsx`.**
+   - The sign-in and root error pages now get the bridge, and the kit's base styles: the same Outfit stack, the 1.75 icon stroke and the staff motion timings.
+   - In the harness, the "outside the shell" page renders with LAX values in both themes and has no horizontal scroll at 375px.
+   - Worth the glance on test that the PR already lists.
+
+7. **Design is SOLID and clean, with two nits.**
+   - The kit now owns the staff palette, and apps keep only their public palettes. That is the right direction of dependency.
+   - The duplicated 39-name list is forced by Tailwind (`@theme reference` cannot also scope a selector), and the token test keeps the two copies identical.
+   - Nit: `block("[data-staff-ui]")` takes the first `[data-staff-ui] {` in `theme.css`. A second one, for the base styles, follows about 45 lines later. If someone reorders the file, the test fails loudly rather than passing wrongly, but a marker comment would make it robust.
+   - Nit: the deleted LAX Admin copy mapped `--color-input-border` to `--color-staff-control-border`. The bridge maps it to `--lax-control-edge`. Both resolve to the same value, #8a8d8d / #6e7272, so this is fine.
+
+8. **Gates I ran on the PR head all pass.** The first biome run failed only on my own untracked harness file; the re-run without it passed.
+   - `packages/staff-ui` `vitest run --maxWorkers=2`: 88 files, 737 tests.
+   - `tsc --noEmit` and `build` for staff-ui.
+   - `biome check` for staff-ui and shop-admin.
+   - `packages/branding` vitest: 351 tests.
+   - `verify-status-pill-contrast`.
+   - `apps/shop-admin`: tsc, vitest (182 files, 1985 tests), and `next build`.
+   - `apps/web`: tsc, and admin vitest (448 files, 3267 tests).
+   - Lints: `lint:ui-guardrails`, `lint:staff-legacy-shell`, `lint:staff-list-template`, `lint:staff-route-composition`, `lint:datetime` and `lint:brand-name`.
+
+9. **Screenshots.**
+   - Setup: Playwright against a Vite harness rendering the real `StaffShell` and the shared `@auction/ui` controls (`Input`, `Select` open, `Checkbox`, `Alert` default and destructive, a `surface-container` box, error and primary fills, a link), plus a LAX "outside the shell" page. Each is compiled with the app's real `globals.css`.
+   - Coverage, for main, this PR, #1614 and the two merged: Bid admin and LAX Admin × light and dark × 1280 and 375px.
+   - Results:
+     - no horizontal scroll at 375px
+     - no console errors apart from the harness favicon 404
+     - the error-fill and Select-listbox findings above are visible in Bid dark
+   - Screenshots are not committed (scratch only).
+
+10. **#1614 and #1615 do not conflict. Merge #1614 first.**
+    - Both touch `packages/staff-ui/src/theme.css`, in adjacent hunks:
+      - #1614 rewrites the `[data-staff-product="bid"]` block.
+      - this PR inserts the bridge after it.
+    - Git auto-merges them with no conflict.
+    - On the merged tree, staff-ui has 89 files and 744 tests passing, and tsc passes. The harness shows the navy drawer bar and the LAX controls together.
+    - `next build` for `apps/web` (Bid) passes on the merged tree.
+    - Merge #1614 first: it is ready, and this PR needs finding 1 fixed. Then rebase this PR onto it.
