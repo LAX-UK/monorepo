@@ -103,7 +103,9 @@ export function CoverSlotPanel({
         </Notice>
       ) : null}
 
-      {showUpload ? (
+      {showUpload && !canEdit ? <ChosenValue>No picture yet</ChosenValue> : null}
+
+      {showUpload && canEdit ? (
         <div className="flex flex-col gap-3">
           <StaffSingleImage
             kind="sale_cover"
@@ -112,13 +114,13 @@ export function CoverSlotPanel({
               if (key) void take({ kind: "upload", key }, key);
             }}
             noun={`${name} cover picture`}
-            disabled={!canEdit || measuring}
+            disabled={measuring}
           />
           <div className="flex flex-wrap items-center gap-2">
             <StaffButton
               variant="secondary"
               size="sm"
-              disabled={!canEdit || measuring}
+              disabled={measuring}
               onClick={() => setLotDialog(true)}
             >
               Use a lot photo
@@ -200,19 +202,27 @@ export function CoverSlotPanel({
                     {sourceSummary(draft, lots)}
                   </span>
                 </div>
-                {canEdit ? (
-                  <div className="flex flex-wrap gap-1">
-                    <StaffButton size="sm" variant="secondary" onClick={() => setLotDialog(true)}>
-                      Use a lot photo
-                    </StaffButton>
-                    <StaffButton size="sm" variant="secondary" onClick={() => setMode("upload")}>
-                      Upload instead
-                    </StaffButton>
-                    <StaffButton size="sm" variant="ghost" onClick={() => onSet(null)}>
-                      Remove
-                    </StaffButton>
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap gap-1">
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    edits
+                    onClick={() => setLotDialog(true)}
+                  >
+                    Use a lot photo
+                  </StaffButton>
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    edits
+                    onClick={() => setMode("upload")}
+                  >
+                    Upload instead
+                  </StaffButton>
+                  <StaffButton size="sm" variant="ghost" edits onClick={() => onSet(null)}>
+                    Remove
+                  </StaffButton>
+                </div>
               </div>
             </Field>
             <Field
@@ -223,7 +233,6 @@ export function CoverSlotPanel({
               <TextInput
                 value={draft.alt}
                 maxLength={ALT_MAX}
-                disabled={!canEdit}
                 onChange={(event) => onPatch({ alt: event.target.value })}
               />
             </Field>

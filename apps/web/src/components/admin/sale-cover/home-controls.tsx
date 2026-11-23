@@ -50,7 +50,7 @@ function pinPlace(view: CoverView, pinned: boolean): string {
 export function HomeControls({ view, home, saleTitle, saleStatus, canEdit, onChange }: Props) {
   const pinId = useId();
   const blocked = pinBlockedReason(view, saleStatus);
-  const pinDisabled = !canEdit || (blocked !== null && !home.pinned);
+  const pinDisabled = blocked !== null && !home.pinned;
   const titleWarning = titleLengthWarning(saleTitle);
 
   return (
@@ -80,7 +80,6 @@ export function HomeControls({ view, home, saleTitle, saleStatus, canEdit, onCha
             value={home.subtitle}
             maxLength={SALE_SUBTITLE_MAX_LENGTH}
             placeholder="British and European paintings and works on paper"
-            disabled={!canEdit}
             onChange={(event) => onChange({ subtitle: event.target.value })}
           />
         </Field>
@@ -97,7 +96,6 @@ export function HomeControls({ view, home, saleTitle, saleStatus, canEdit, onCha
         >
           <DateInput
             value={home.consignmentDay}
-            disabled={!canEdit}
             onValueChange={(day) => onChange({ consignmentDay: day })}
           />
         </Field>

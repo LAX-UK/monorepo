@@ -488,6 +488,25 @@ describe("SaleCoverTab", () => {
       expect(screen.queryByRole("button", { name: /Move .* down/ })).not.toBeInTheDocument();
       expect(screen.getByTestId("preview-desktop")).toBeInTheDocument();
     });
+
+    it("shows the slot's values as read-only text, not greyed controls (STF-69)", () => {
+      render_({ view, canEdit: false });
+      for (const name of ["Use a lot photo", "Upload instead", "Remove"]) {
+        expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+      }
+      const subtitle = screen.getByRole("textbox", { name: /Subtitle/ });
+      expect(subtitle).toHaveValue("Shown under the title");
+      expect(subtitle).toHaveAttribute("readonly");
+      expect(subtitle).not.toBeDisabled();
+      expect(screen.getByRole("textbox", { name: /Alt text/ })).toHaveAttribute("readonly");
+      expect(screen.queryByRole("button", { name: "Choose from a calendar" })).toBeNull();
+    });
+
+    it("says an empty slot has no picture yet, without an upload", () => {
+      render_({ view: coverView({ slots: {} }), canEdit: false });
+      expect(screen.getByText("No picture yet", { selector: "p" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Use a lot photo" })).not.toBeInTheDocument();
+    });
   });
 });
 
