@@ -10,6 +10,7 @@ import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
 import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
 import Video from "yet-another-react-lightbox/plugins/video";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import { LIGHTBOX_STYLES } from "./lightbox-styles";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import "yet-another-react-lightbox/plugins/counter.css";
@@ -99,9 +100,7 @@ export function MediaLightbox({
       animation={animation ?? { fade: 250, swipe: 300 }}
       on={{ view: ({ index: i }) => onIndexChange(i) }}
       carousel={{ finite: items.length <= 1 }}
-      styles={{
-        container: { backgroundColor: "rgb(0 0 0 / 0.92)" },
-      }}
+      styles={LIGHTBOX_STYLES}
       controller={{ closeOnBackdropClick: true }}
     />
   );
