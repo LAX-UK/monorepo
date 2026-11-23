@@ -173,6 +173,10 @@
       "types": "./dist/marketing-account-entry.d.ts",
       "default": "./dist/marketing-account-entry.js"
     },
+    "./lax-avatar": {
+      "types": "./dist/lax-avatar.d.ts",
+      "default": "./dist/lax-avatar.js"
+    },
     "./marketing-alphabet-filter": {
       "types": "./dist/marketing-alphabet-filter.d.ts",
       "default": "./dist/marketing-alphabet-filter.js"
@@ -393,6 +397,7 @@
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "@vitejs/plugin-react": "^4.7.0",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

@@ -136,10 +136,16 @@ export {
 export { ACCOUNT_ENTRY_NAME_MAX, cutAccountEntryName } from "./account-entry-name.js";
 export {
   MarketingAccountEntry,
-  MarketingAvatar,
   type MarketingAccountEntryProps,
   type MarketingAccountEntryViewer,
 } from "./marketing-account-entry.js";
+export {
+  LaxAvatar,
+  laxAvatarInitials,
+  type LaxAvatarPerson,
+  type LaxAvatarSize,
+} from "./lax-avatar.js";
+export { accountMenuLabel } from "./account-display-name.js";
 export {
   MarketingAttentionStrip,
   type MarketingAttentionStripProps,
@@ -387,11 +393,11 @@ export {
   type MarketingInfoStripProps,
 } from "./marketing-info-strip.js";
 export {
-  MarketingAuthenticatedAccountMenu,
-  MarketingGuestAccountMenu,
-  type MarketingAccountNavItem,
-  type MarketingAuthenticatedAccountMenuProps,
-  type MarketingGuestAccountMenuProps,
+  LAX_ACCOUNT_MENU_LABEL,
+  MarketingAccountMenuRows,
+  type MarketingAccountMenu,
+  type MarketingAccountMenuLink,
+  type MarketingAccountMenuProductLink,
 } from "./marketing-account-menu.js";
 export {
   MarketingVideoPoster,

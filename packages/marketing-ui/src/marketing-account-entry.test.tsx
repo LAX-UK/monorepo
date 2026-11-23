@@ -1,8 +1,9 @@
 import { DropdownMenuItem } from "@auction/ui/components/dropdown-menu";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutAccountEntryName } from "./account-entry-name.js";
 import { MarketingAccountEntry } from "./marketing-account-entry.js";
+import { LAX_ACCOUNT_MENU_LABEL } from "./marketing-account-menu.js";
 
 function open(trigger: HTMLElement) {
   fireEvent.keyDown(trigger, { key: "Enter" });
@@ -77,6 +78,25 @@ describe("MarketingAccountEntry signed out", () => {
 describe("MarketingAccountEntry signed in", () => {
   const viewer = { displayName: "Bartholomew-Alexander Montgomery", email: "a@example.com" };
 
+  it("names the button Account menu and the person's full name", () => {
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} />);
+    expect(
+      screen.getByRole("button", { name: "Account menu, Bartholomew-Alexander Montgomery" }),
+    ).toBeInTheDocument();
+  });
+
+  it("names the button with the email when there is no name", () => {
+    render(
+      <MarketingAccountEntry
+        viewer={{ displayName: " ", email: "sam@example.com" }}
+        {...SIGNED_OUT}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Account menu, sam@example.com" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the avatar initials, the first name cut at 12 characters and a chevron", () => {
     render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} />);
     const trigger = screen.getByRole("button", { name: /Account menu/ });
@@ -85,7 +105,7 @@ describe("MarketingAccountEntry signed in", () => {
     expect(trigger.querySelectorAll("svg")).toHaveLength(1);
   });
 
-  it("opens the menu items the product supplied", () => {
+  it("opens a whole menu body the product supplied when it has no shared menu", () => {
     render(
       <MarketingAccountEntry
         viewer={viewer}
@@ -124,5 +144,90 @@ describe("MarketingAccountEntry signed in", () => {
     });
     expect(trigger).toHaveTextContent("Northbank Gallery");
     expect(screen.queryByTestId("account-entry-name")).toBeNull();
+  });
+});
+
+describe("MarketingAccountEntry shared menu", () => {
+  const viewer = { displayName: "Ana Silva", email: "ana@example.com" };
+  const menu = {
+    items: [
+      { href: "/account/enquiries", label: "Enquiries" },
+      { href: "/account/favourites", label: "Favourites" },
+    ],
+    productLinks: [
+      { id: "art", href: "https://lax.art", label: "lax.art", current: true },
+      { id: "shop", href: "https://shop.example", label: "LAX Shop" },
+    ],
+    laxAccountHref: "https://account.example/account",
+    logoutHref: "/api/auth/logout",
+  };
+
+  function openMenu() {
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} menu={menu} />);
+    open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
+  }
+
+  it("shows who is signed in, the product's pages, other products, LAX Account, then Sign out", () => {
+    openMenu();
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    expect(screen.getByText("ana@example.com")).toBeInTheDocument();
+    expect(screen.getByText("LAX products")).toBeInTheDocument();
+    const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(names).toEqual(["Enquiries", "Favourites", "LAX Shop", "LAX Account", "Sign out"]);
+  });
+
+  it("links LAX Account with the same label in every product", () => {
+    openMenu();
+    expect(LAX_ACCOUNT_MENU_LABEL).toBe("LAX Account");
+    expect(screen.getByRole("menuitem", { name: "LAX Account" })).toHaveAttribute(
+      "href",
+      "https://account.example/account",
+    );
+  });
+
+  it("keeps LAX Account and Sign out when the product has no pages of its own", () => {
+    render(
+      <MarketingAccountEntry
+        viewer={viewer}
+        {...SIGNED_OUT}
+        menu={{ laxAccountHref: "/lax", logoutHref: "/logout" }}
+      />,
+    );
+    open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
+    const names = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(names).toEqual(["LAX Account", "Sign out"]);
+    expect(screen.queryByText("LAX products")).toBeNull();
+  });
+
+  it("signs out by posting the sign-out form", () => {
+    const submit = vi.fn();
+    const original = HTMLFormElement.prototype.requestSubmit;
+    HTMLFormElement.prototype.requestSubmit = submit;
+    try {
+      openMenu();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('form[action="/api/auth/logout"]')).toHaveAttribute(
+        "method",
+        "post",
+      );
+    } finally {
+      HTMLFormElement.prototype.requestSubmit = original;
+    }
+  });
+
+  it("has no axe violations, closed and open", async () => {
+    const axe = (await import("axe-core")).default;
+    const options = {
+      runOnly: {
+        type: "tag" as const,
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+      },
+      rules: { "color-contrast": { enabled: false } },
+    };
+    render(<MarketingAccountEntry viewer={viewer} {...SIGNED_OUT} menu={menu} />);
+    expect((await axe.run(document.body, options)).violations).toEqual([]);
+    open(screen.getByRole("button", { name: "Account menu, Ana Silva" }));
+    expect((await axe.run(document.body, options)).violations).toEqual([]);
   });
 });
