@@ -114,3 +114,30 @@ Head after fixes: `f9820060` on `fix/art-lax-palette-aliases`. Two normal commit
 | `biome check` (pre-commit) on the changed files | clean |
 
 Lenis, fonts, layout and the lax.art logo are untouched.
+
+## Final recheck
+Verdict: SHIP
+
+Rechecked on 23 Nov 2026 at head `f9820060` (`fix/art-lax-palette-aliases`), merged locally with current `main` (`dde38e4e`). Nothing on the PR branch was changed.
+
+- **Blocker (door lockups recoloured in light): fixed, with evidence.** `packages/marketing-ui/src/marketing-header.css` pins `.lax-logo-ink { color: #1c170d }` in light; dark keeps #1627's light cream. `.lax-logo-ink` is used only by `MarketingProductDoor`, and product doors render only in lax.art and Shop. Bid imports the stylesheet but renders no door, so nothing else is affected.
+- **My own measurement:** `turbo build --filter=@auction/art...` (18 of 18) and `next start` of the PR merged with `main`, then Playwright on Chromium, home page, reduced motion:
+
+  | Scheme | Width | Both door lockups (`.lax-logo-ink` and its SVG) | Body text | Header and footer `.lax-logo` |
+  |---|---|---|---|---|
+  | light | 375 / 1280 | rgb(28, 23, 13), the base value | rgb(24, 26, 26) | rgb(0, 0, 0); hero tone rgb(255, 255, 255) |
+  | dark | 375 / 1280 | rgb(242, 241, 223), the base value | rgb(237, 237, 235) | rgb(242, 241, 223); hero tone rgb(250, 250, 250) |
+
+  - Page heights: 4,250px at 375 and 3,483px at 1280, the same in both schemes.
+  - My four screenshots (light and dark at 375 full page and at 1280) are **byte-identical** to the committed `review-shots/fix-*.png`. So the committed evidence matches the PR merged with current `main`.
+  - The hero-tone logo reads `--color-hero-foreground`, which this PR does not touch.
+- **Nit (guard the invariant): done.** `lax-logo-colour.test.ts` pins the light rule and rejects `--color-on-surface` and `currentColor`. It passes (3 of 3) on the merged tree.
+- **Contrast (AA):** no token value changed after the review. The review's ratios stand: the lowest is 4.73 (dark muted on surface-container-high), and every pair is at least 4.5. The door ink is the base value, so its contrast is unchanged.
+- **Lenis untouched.** The diff against `main` is five files: `apps/art/src/app/base.css`, `apps/art/src/app/footer.css`, `scripts/ci/verify-art-theme.test.mjs`, `packages/marketing-ui/src/marketing-header.css` and `lax-logo-colour.test.ts`. None is a motion file.
+- **Gates on the merged tree:** `node --test scripts/ci/verify-art-theme.test.mjs` 6 pass; `lax-logo-colour.test.ts` 3 pass; art build passes.
+- **CI:** all 38 checks on `f9820060` succeeded or were skipped by path filter. That includes `ci-result`, `build`, `static-checks`, the 8 web vitest shards, `art-browser-gates`, `account-browser-gates` and `browser-gates`.
+- **Mergeable:** GitHub reports `clean`. `git merge-tree` with `dde38e4e` is clean. Merging #1634 then #1635, in either order, is also clean, because the two branches carry the identical `marketing-header.css` hunk.
+
+Non-blocking:
+- The PR body still says "Stacked on #1627 … the base is that branch", and that the door lockups are "pinned in #1627". Both are out of date. #1627 has merged, and the light pin is now in this PR's `marketing-header.css`. Consider correcting the description. It doesn't affect the code.
+- The TCM-31 nit (dark links and ring vs text) stays deferred, as agreed.
