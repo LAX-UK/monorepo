@@ -285,3 +285,137 @@ Revised on branch `docs/zoho-catalogue-master` (commit `dc81da5b`), with the own
 | R8. Base price and floor | `LAX_Price_Floor` read-only and visible only to Print manager and Administrator; validation rule at entry; who may change the price; no LAX review for a change while live (1.3, 3.1, 9.1). |
 | R9. Security | Dedicated least-privilege integration profile; Administrator edits of `LAX_*` logged with who and alerted; clearance tied to the cleared value; scope-health check before PR 2 (1.2, 3.1, 6). |
 | R10. Smaller gaps | `Total_Edition` labelled "as applied by LAX"; `Print_Sold` usage stated; PR 6 moved to `docs/design/id-conventions-outside-catalogue.md`. **Clock change: no change needed.** The nightly job runs at 02:30 Europe/London (`zoho-artwork-sync.job.ts:10-11`); the London spring change skips 01:00–02:00 and the autumn change repeats it, so 02:30 occurs exactly once on both nights (noted in 2.5). |
+
+## Final recheck
+
+Verdict: CHANGES RECOMMENDED
+
+Rechecked on 2026-11-23: `docs/design/zoho-catalogue-master.md` at `dc81da5b` (branch
+`docs/zoho-catalogue-master`, which already merges `origin/main` at `f9b2e8ed`) against `origin/main`
+at `f9b2e8ed`. The PR branch was not changed.
+
+The revision resolves the substance of B1 to B6 and most of B7, and it applies the owner's decisions
+of 2026-11-22 as given. Four things are still wrong or contradict another part of the doc. None of
+them reopens a decision. Each one is a small doc fix, and the fixes should land before the design is
+approved, because the test plan and the PR plan build on the parts affected.
+
+### Remaining issues
+
+**F1. The worked apportionment example contradicts its own rule and totals (section 1.3).** The
+sequence given for 10 / 10 / 4 is `C, A, L, C, A, C, A, C, A, C, A, L, C, A, C, A, C, A, C, A, C, A, L, C`.
+That sequence has only three `L`s and eleven `C`s in 24 prints, and it gives 5/4/1 after ten prints,
+while the text says 4/4/2 and ends at 10/10/4. The largest-shortfall rule as specified (shortfall =
+part × n − sum × given, exact integers, ties collector → artist → LAX) gives
+`C A L C A C A C A L C A C A L C A C A C A L C A`. Its running totals after 1, 2, 3, 5, 10 and 24 prints
+are 1/0/0, 1/1/0, 1/1/1, 2/2/1, 4/4/2 and 10/10/4, which match the doc, and its largest gap is 2/3 of a
+print, which also matches. So the stated totals and bound are right and only the listed sequence is
+wrong. Test plan item 1 says "10 / 10 / 4 reproduces the sequence and totals in 1.3", so as written that
+test cannot pass. Replace the sequence. (I also checked the "within one print" claim by brute force for
+every ratio with parts 0 to 25 and n up to 200. The worst gap was 14/17, at 1 / 25 / 25, so the bound
+holds.)
+
+**F2. B7 still has a gap: the outbound group mirror stays live through apply, verify and canary
+(sections 4.3 and 4.4).** The group mirror overwrites `Total_Edition_Quantity`, the three allocations,
+`Edition_Type` and `Linked_Original_Artwork` from LAX whenever Zoho differs ("LAX overwrites it on the
+next event", `docs/integrations/zoho.md` line 387). It writes edition-row counts for open runs too
+(`drizzle-print-group-facts.reader.ts:52-84`, `plan-print-group.ts:37-38`). It fires on
+`shop.editions.allocated` and `shop.artwork.updated`, and those keep firing during the cut-over because
+sales continue. The doc moves the `group` trigger to `dry_run` only at step 11 (4.4: "switched to
+`dry_run` at the flip (shadow, 4.3 step 11)"). That leaves four problems:
+- After step 5, the next group event on a converted open run writes counts back into the fields that
+  `matched_open_convert` blanked. That breaks rule 6, and step 6 ("must show only `matched`") can fail
+  for reasons that have nothing to do with the apply. If Zoho applies validation rules to API writes,
+  the open-run rule created in step 1 refuses those writes instead, and the mirror dead-letters them.
+  Either way the result is noise during the cut-over.
+- In the canary (step 9), staff edits in Zoho to runs on the allow-list are overwritten by the live
+  mirror on the next sale or listing update.
+- Step 7 lifts the Zoho freeze for every run, because field permissions cannot be set per record. Step
+  9 says "Runs not on the list stay under the freeze", which contradicts step 7. Edits to runs that are
+  not on the list are neither applied nor protected during the canary week.
+- The rollback "between step 5 and step 9" relies on "the next outbound mirror run" to reverse the open
+  conversion. That assumes the mirror is live, which is the source of the first problem.
+
+Fix: put the `group` trigger into `dry_run` (shadow) at the step 3 freeze, not at step 11. Say what
+happens to Zoho edits on runs that are not on the allow-list between steps 7 and 10. One option: they
+stay `Waiting for LAX`, the inbound pass reports them in `dry_run`, and they are applied at step 10.
+Another option is to keep step 7 until step 10. Make the step 5–9 rollback an explicit re-mirror (or
+the revert script in `--apply`), not "the next mirror run". Add a sandbox check of whether Zoho
+validation rules fire on API writes, since several steps depend on it.
+
+**F3. `Print_Products.Print_Sold` is described out of date (sections 1.3 and 6).** On `main` since
+#1588 (`f9b2e8ed`, already merged into the PR branch), `Print_Products.Print_Sold` is a **checkbox**,
+ticked while any print of the main run is sold. Only `Edition_Ledgers.Print_Sold` holds the count
+(`plan-order.ts`, `groupSold`; `zoho.md` lines 399 and 429). The design still says the run's
+`Print_Sold` is "the run's total sold; Zoho reports use it for totals … Both are written in the same
+pass from the same count", and the section 6 checklist says "Confirm `Print_Sold` is a number on
+`Print_Products` and `Edition_Ledgers`". The R10 answer ("`Print_Sold` usage stated") is therefore now
+wrong. Fix: describe the run's field as the sold checkbox, point totals at `Edition_Ledgers.Print_Sold`,
+correct the checklist, and say whether companion runs (which now get their own `Print_Products` record
+and ledger) get the checkbox. Today #1588 ticks it only for the main run.
+
+**F4. `LAX_Run_Ref` is an identity code derived from fields that can still change (sections 1.3, 1.4,
+3.1, 6).** `LAX_Run_Ref` = `<Print_Group_ID>-<SIZE>-<PAPER>`. It is unique, and a Zoho change to it is
+"never applied" (3.1). The companion ledger is keyed on it (`run:{LAX_Run_Ref}`), and the migration
+matches companions on it. But `Print_Size` and `Print_Paper` are only locked once a run has
+authorised editions (a hold), and section 6 has no validation rule for them. A size or paper change
+before that point would make LAX either rewrite an identity code and a mirror key, leaving the old
+ledger orphaned, or keep a reference that no longer describes the run. Fix: pick one rule and state it.
+Either fix `LAX_Run_Ref` when it is first written and never re-derive it, or lock `Print_Size` and
+`Print_Paper` with a validation rule once `LAX_Run_Ref` is filled (the fix is a new companion run, as
+3.1 already says for runs with editions). Also add it to the test plan.
+
+### Nits (not blocking)
+
+- Rule numbering now collides. The design's new rules 6 to 8 share numbers with the owners' convention
+  rules, and 9.9 ("Rule 6 says at print fulfilment") and 10.2 ("To match rule 6") now read as the
+  design's rule 6 ("one field, one meaning"). Write "owners' rule 6" in both places.
+- `OpenSplit` is cited as `edition-run.ts:27` in 4.2 and as `:28` in 10.2. The type is on line 28;
+  line 27 is its doc comment.
+- Section 6 limits the integration profile to "write only the `LAX_*` fields, identity codes, …". But
+  the apply step writes Zoho-owned fields (`matched_fill`: `Run_Role`, `Print_Size`, `Base_Price`, …),
+  creates `lax_only` `Print_Products` records including `Main_Print_Run`, and LAX writes
+  `Artists.Artist_Code1`. Either grant those rights for the cut-over and remove them afterwards, or
+  list them.
+- `shop_artwork` also has a listing-level `print_frame` column (`shop-commerce.ts:351`). The SKU's
+  frame falls back to it when no framing option was sold (`frameCodeOf`, `plan-order.ts:66-76`).
+  Section 1.7 and the migration do not say how it maps to `Frames_Offered`.
+
+### Blocking findings: status
+
+| Finding | Status |
+| --- | --- |
+| B1 | Resolved. One physical spec per run (rule 8). Single `Print_Size` / `Print_Paper`, one `Base_Price`, `Frames_Offered` multi-select. Companion runs have their own record, ledger and SKUs. Consistent across 1.3, 1.5, 1.7, 2.2, 3.1, 4.1, 6, 7 and 9. The migration needs no choice, because the listing columns are single (`shop-commerce.ts:346-351`, confirmed). |
+| B2 | Resolved. Separate `Open_Ratio_*` fields. Numbered fields are numbered-only (rule 6, layout and validation rules). `matched_open_convert` with 70/30 → 0/70/30. Old-meaning reports are listed. F2 is the one way the old mirror could undo this during the cut-over. |
+| B3 | Resolved in substance: cumulative largest shortfall, never taken back, ties collector → artist → LAX, a ratio change starts a new period, `Held_For_Collector` on the ledger, unsold held prints transfer to `COL` on the original's sale and sold ones stay `LAX`. All consistent in 1.3, 1.4, 1.5, 4.4, 7, 8, 9.8 and 10.2. The worked sequence is wrong (F1). |
+| B4 | Resolved. LAX owns the consignor. `LAX_Consignor` is read-only. `Proposed_Consignor` is only a suggestion and is hidden once `LAX_Consignor` is filled. The consignor hold is removed. Consistent in 1.2, 2.4, 2.6, 5, 6 and 8. |
+| B5 | Resolved. Rule 7, `LAX_*` limit fields, entry validation rules (function-based ones to be confirmed in the sandbox), `LAX_Sync_State` and a multi-line `LAX_Sync_Issue`, several reasons per record, `waits_for` with a LAX-side re-check and the 15-minute safety net, dependants re-queued, and a separate `HoldCard` built from kit parts that exist (`Notice`, `IssueList`, `RelativeTime`, `AttentionList`, `CopyButton`, `StaffButtonLink` are all in `packages/staff-ui`). |
+| B6 | Resolved. No raise after `LAX_First_Sale`: a validation rule refuses it, and a hold is the backstop. A raise before the first sale creates the extra prints. Consistent in 1.3, 2.2, 3.1, 6, 7 and 8. |
+| B7 | Mostly resolved: freeze → final dry run → apply → verify → canary allow-list → live → shadow → retire, with rollback per stage and a tested revert script. Still open: F2. |
+
+### Owner decisions of 2026-11-22: applied as given
+
+One physical spec per run, with companion runs: yes. Separate `Open_Ratio_*` fields: yes. Cumulative
+largest-shortfall apportionment with ties collector → artist → LAX: yes (rule and totals right, example
+sequence wrong, F1). Unsold held-for-collector prints transfer to the collector when the original sells,
+and sold ones stay LAX's: yes. `Edition_Ledgers.Held_For_Collector`: yes. LAX owns the consignor: yes. No
+growth of a numbered edition after its first sale: yes. Migration freeze, canary and rollback: yes, with
+the ordering gap in F2.
+
+### Code claims rechecked on `origin/main` `f9b2e8ed`
+
+Confirmed: `shop_artwork` single `print_size` / `print_paper` / `print_price_pence`
+(`shop-commerce.ts:346-351`); `framingOptionId` (`:802`, `:1071`); `shop_sales_channel` `shop` / `art`
+(`:38`), which also sits on `shop_order` (`:898`), so a `gallery` value is an order channel as 2.3 needs;
+`CompanionRun` (`edition-run.ts:51`); `OpenSplit` (`:28`) and its check (`:191-196`); `Math.round` artist
+share (`:271`); `LAX_STANDARD_ALLOCATION` (`:63`); `printLabel` (`:362`); the consignor sentence
+(`consignor-agreement.ts:8-9`); `ConflictCard` "Needs a decision" (`conflict-card.client.tsx:43-58`);
+`ZohoDeliveryMode` with `canary` (`zoho-crm-config.ts:28`); unique `zoho_product_id`
+(`artwork-register.ts:69`); the notice key's minute fallback (`zoho-artwork-notice.ts:24-30`); the rate
+limit only on `/webhooks/zoho/qc` (`app.ts:209`); `30 2 * * *` Europe/London
+(`zoho-artwork-sync.job.ts:10-11`); `X-API-CREDITS-REMAINING` (`zoho-crm-gateway.ts:338`);
+`zoho-scope-health.ts` exists; `catalogueStatus: "zoho"` (`field-ownership.ts:17`); "From Zoho"
+(`zoho-owned-details.tsx:18`, `sourced-field.tsx:6`); "Open in Zoho" (`sold-while-live.ts:77`);
+`WhereItIs` in the kit; the group mirror's count fields (`drizzle-print-group-facts.reader.ts:52-84`).
+Out of date: `Print_Products.Print_Sold` (F3). The "five" "Edit in Zoho" buttons: four buttons or menu
+items in `apps/shop-admin` plus two lock-message labels in `lock-messages.ts:49-50`. PR 4 should rename
+all of them.
