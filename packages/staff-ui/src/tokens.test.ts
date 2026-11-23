@@ -152,3 +152,47 @@ describe("staff tokens", () => {
     expect(css).toMatch(/:root:has\(\[data-staff-bulk-bar\]\)\s*\{\s*scroll-padding-bottom/);
   });
 });
+
+describe("the staff colour bridge (TCM-7)", () => {
+  function block(selector: string): Map<string, string> {
+    const start = css.indexOf(`${selector} {`);
+    expect(start, selector).toBeGreaterThan(-1);
+    const body = css.slice(start, css.indexOf("\n}\n", start));
+    return new Map(
+      [...body.matchAll(/(--color-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1] ?? "", m[2] ?? ""]),
+    );
+  }
+  const registered = block("@theme reference");
+  const scoped = block("[data-staff-ui]");
+
+  it("names the same colours, with the same values, in both lists", () => {
+    expect([...scoped.entries()]).toEqual([...registered.entries()]);
+  });
+
+  it("covers the names the shared controls read", () => {
+    for (const name of [
+      "--color-surface",
+      "--color-on-surface",
+      "--color-on-surface-variant",
+      "--color-outline",
+      "--color-outline-variant",
+      "--color-primary",
+      "--color-on-primary",
+      "--color-surface-container",
+      "--color-error",
+      "--color-input-border",
+      "--color-page-bg",
+    ]) {
+      expect(scoped.has(name), name).toBe(true);
+    }
+  });
+
+  it("aliases the LAX system layer only: no colour of its own", () => {
+    expect(scoped.size).toBeGreaterThan(30);
+    for (const [name, value] of scoped) {
+      const ref = /^var\(--(lax-[\w-]+)\)$/.exec(value)?.[1];
+      expect(ref, name).toBeDefined();
+      expect(declared(laxRoot, ref ?? ""), `${name} → ${ref}`).toBeDefined();
+    }
+  });
+});

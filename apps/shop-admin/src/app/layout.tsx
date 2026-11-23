@@ -22,7 +22,9 @@ export default async function ShopAdminRootLayout({ children }: { children: Reac
       className={[montserrat.variable, outfit.variable, className].filter(Boolean).join(" ")}
       {...themeAttributes}
     >
-      <body className="min-h-screen bg-staff-canvas text-staff-fg antialiased">{children}</body>
+      <body data-staff-ui="" className="min-h-screen bg-staff-canvas text-staff-fg antialiased">
+        {children}
+      </body>
     </html>
   );
 }
