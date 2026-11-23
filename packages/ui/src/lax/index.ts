@@ -105,6 +105,14 @@ export { SelectionBar } from "./selection-bar.js";
 export { ToggleRow } from "./toggle-row.js";
 export type { ToggleRowProps } from "./toggle-row.js";
 export { EmptyState } from "./empty-state.js";
+export {
+  ERROR_STATE_COPY,
+  TRY_AGAIN_IN_A_MOMENT,
+  errorPageDescription,
+  homePageLinkLabel,
+} from "./error-copy.js";
+export { GLOBAL_ERROR_PAGE_COLORS, GlobalErrorPage } from "./global-error-page.js";
+export type { GlobalErrorPageProps } from "./global-error-page.js";
 export { FileAttachment } from "./file-attachment.js";
 export type { FileAttachmentProps } from "./file-attachment.js";
 export { FilePickerButton } from "./file-picker-button.js";
