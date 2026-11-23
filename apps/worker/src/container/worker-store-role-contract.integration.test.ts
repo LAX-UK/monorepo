@@ -50,6 +50,7 @@ import {
   DrizzleUnsoldLotFollowUpRepository,
   DrizzleWebhookEventRepository,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueMigrationStore,
   DrizzleZohoCatalogueSyncStore,
   DrizzleZohoListingLock,
   DrizzleZohoListingRunStore,
@@ -126,6 +127,7 @@ const STORES: Record<string, Store> = {
   DrizzleAtgSyncStore,
   DrizzleZohoArtworkSyncStore,
   DrizzleZohoCatalogueSyncStore,
+  DrizzleZohoCatalogueMigrationStore,
   DrizzleZohoListingSourceReader,
   DrizzleZohoListingRunStore,
   DrizzleZohoLocationSourceReader,
@@ -369,6 +371,35 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     ["role-contract"],
     today,
   ],
+  // The cut-over report checks its step, and a line needs a class or a finding.
+  "DrizzleZohoCatalogueMigrationStore.startRun": () => [
+    { runId: "role-contract", step: "migrate_dry_run", startedAt: today },
+  ],
+  "DrizzleZohoCatalogueMigrationStore.finishRun": () => [
+    "role-contract",
+    { status: "finished", finishedAt: today, summary: {} },
+  ],
+  "DrizzleZohoCatalogueMigrationStore.record": () => [
+    "role-contract",
+    "migrate_dry_run",
+    [
+      {
+        subject: "run:role-contract",
+        class: "blocked",
+        finding: null,
+        laxArtworkId: null,
+        zohoRecordId: null,
+        code: null,
+        title: null,
+        detail: {},
+        error: null,
+      },
+    ],
+    today,
+  ],
+  "DrizzleZohoCatalogueMigrationStore.outcomesOf": () => ["role-contract"],
+  "DrizzleZohoCatalogueMigrationStore.outcomesOfStep": () => ["migrate_apply"],
+  "DrizzleZohoCatalogueMigrationStore.latestRun": () => ["migrate_apply"],
   "DrizzleZohoListingRunStore.record": () => [
     {
       runId: NIL,

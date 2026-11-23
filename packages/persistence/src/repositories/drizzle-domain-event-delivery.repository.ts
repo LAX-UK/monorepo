@@ -70,6 +70,17 @@ function skippedFilter(input: {
           ${input.reason === undefined ? sql`` : sql`AND d2.last_error = ${input.reason}`}`;
 }
 
+/** Deliveries not yet finished, or given up on: pending, retryable or dead-lettered. */
+function openFilter(input: { consumer: string; eventTypes: readonly string[] }) {
+  const eventTypeList = sql.join(
+    input.eventTypes.map((eventType) => sql`${eventType}`),
+    sql`, `,
+  );
+  return sql`d2.consumer = ${input.consumer}
+          AND d2.status IN ('pending', 'retryable', 'dead_lettered')
+          AND e.event_type IN (${eventTypeList})`;
+}
+
 export class DrizzleDomainEventDeliveryRepository implements IDomainEventDeliveryRepository {
   constructor(private readonly db: Database) {}
 
@@ -204,6 +215,48 @@ export class DrizzleDomainEventDeliveryRepository implements IDomainEventDeliver
       RETURNING d.id
     `);
     return rowsFromExecuteResult(rows).length;
+  }
+
+  async closeOpenForEventTypes(input: {
+    consumer: string;
+    eventTypes: readonly string[];
+    reason: string;
+    limit: number;
+    now?: Date;
+  }): Promise<number> {
+    if (input.eventTypes.length === 0) return 0;
+    const now = input.now ?? new Date();
+    const rows = await this.db.execute(sql`
+      UPDATE domain_event_delivery d
+      SET status = 'skipped', next_retry_at = NULL, lease_expires_at = NULL,
+          last_error = ${redactDeliveryError(input.reason)}, updated_at = ${now}
+      WHERE d.id IN (
+        SELECT d2.id
+        FROM domain_event_delivery d2
+        INNER JOIN domain_events e ON e.id = d2.event_id
+        WHERE ${openFilter(input)}
+        ORDER BY d2.id
+        LIMIT ${input.limit}
+        FOR UPDATE OF d2 SKIP LOCKED
+      )
+      RETURNING d.id
+    `);
+    return rowsFromExecuteResult(rows).length;
+  }
+
+  async countOpenForEventTypes(input: {
+    consumer: string;
+    eventTypes: readonly string[];
+  }): Promise<number> {
+    if (input.eventTypes.length === 0) return 0;
+    const result = await this.db.execute(sql`
+      SELECT COUNT(*)::int AS open
+      FROM domain_event_delivery d2
+      INNER JOIN domain_events e ON e.id = d2.event_id
+      WHERE ${openFilter(input)}
+    `);
+    const [row] = rowsFromExecuteResult(result) as unknown as { open: number }[];
+    return Number(row?.open ?? 0);
   }
 
   async countSkippedForEventTypes(input: {

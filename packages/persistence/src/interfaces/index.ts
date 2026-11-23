@@ -1486,6 +1486,14 @@ export type {
   ZohoCatalogueUnseenPage,
   ZohoCatalogueUnseenRecord,
 } from "./zoho-catalogue-sync.js";
+export type {
+  IZohoCatalogueMigrationReport,
+  ZohoCatalogueMigrationOutcome,
+  ZohoCatalogueMigrationOutcomeInput,
+  ZohoCatalogueMigrationRunRow,
+  ZohoCatalogueMigrationRunStatus,
+  ZohoCatalogueMigrationStep,
+} from "./zoho-catalogue-migration.js";
 
 export type {
   DeliveryLedgerStatus,

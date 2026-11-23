@@ -1,10 +1,22 @@
-import { StockCodeError, printCodeForOriginal } from "@auction/artwork-register-contracts";
+import {
+  type ArtworkRegisterEntry,
+  StockCodeError,
+  printCodeForOriginal,
+} from "@auction/artwork-register-contracts";
 import type { IArtworkRegisterRepository } from "@auction/persistence/interfaces";
+import { GROUP_MIRROR_SKIP } from "@auction/types";
 import type { Logger } from "pino";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
 import type { CrmSyncResult } from "../../crm/crm-sync-result.js";
-import { type PrintGroupFieldOptions, planLedger, planPrintProduct } from "./plan-print-group.js";
-import type { PrintGroupFactsReader } from "./print-group-facts.js";
+import {
+  type PrintGroupFieldOptions,
+  type ZohoPrintGroupState,
+  planLedger,
+  planPrintProduct,
+  shadowDifferences,
+  wantedPrintProduct,
+} from "./plan-print-group.js";
+import type { PrintGroupFacts, PrintGroupFactsReader } from "./print-group-facts.js";
 import type { ZohoPrintModules } from "./zoho-print-modules.js";
 
 export type PrintGroupMirrorDeps = {
@@ -42,30 +54,68 @@ function fatal(code: string, message: string): CrmSyncResult {
 export class PrintGroupMirror {
   constructor(private readonly deps: PrintGroupMirrorDeps) {}
 
-  async deliver(printsArtworkId: string): Promise<CrmSyncResult> {
-    const { facts: reader, register, zoho, mode } = this.deps;
+  /**
+   * What the mirror would write for the listing now, field by field against Zoho, without writing:
+   * the revert's dry run of the re-mirror (design zoho-catalogue-master 4.3, rollback).
+   */
+  async preview(
+    printsArtworkId: string,
+  ): Promise<
+    | { planned: true; code: string; wouldWrite: Record<string, { lax: unknown; zoho: unknown }> }
+    | { planned: false; result: CrmSyncResult }
+  > {
+    const prepared = await this.prepare(printsArtworkId);
+    if ("result" in prepared) return { planned: false, result: prepared.result };
+    const { code, facts, state, fields } = prepared;
+    return {
+      planned: true,
+      code,
+      wouldWrite: shadowDifferences(
+        wantedPrintProduct(code, facts, fields),
+        state.printProduct?.fields ?? null,
+      ),
+    };
+  }
+
+  /** The group the listing maps to and what Zoho holds for it, or why it is not mirrored. */
+  private async prepare(printsArtworkId: string): Promise<
+    | { result: CrmSyncResult }
+    | {
+        facts: PrintGroupFacts;
+        original: ArtworkRegisterEntry;
+        code: string;
+        holder: ArtworkRegisterEntry | null;
+        state: ZohoPrintGroupState;
+        fields: PrintGroupFieldOptions;
+      }
+  > {
+    const { facts: reader, register, zoho } = this.deps;
     const facts = await reader.read(printsArtworkId);
-    if (!facts?.original) return { outcome: "skipped", reason: "not_a_print_of_an_original" };
+    if (!facts?.original) {
+      return { result: { outcome: "skipped", reason: GROUP_MIRROR_SKIP.notAPrintOfAnOriginal } };
+    }
     if (!facts.isMainRun) {
       // Proof and companion listings share their main run's original, so they would map to the
       // same group and overwrite its numbers with their own.
       this.deps.log.info({ printsArtworkId }, "print group left to the main run");
-      return { outcome: "skipped", reason: "not_the_main_run" };
+      return { result: { outcome: "skipped", reason: GROUP_MIRROR_SKIP.notTheMainRun } };
     }
     if (facts.otherMainRunsOnOriginal > 0) {
       // Two main runs from one original share a group code, so whichever wrote last would win.
       // Nothing is written until staff have settled which listing is the group.
-      return fatal(
-        "original_has_several_main_runs",
-        "More than one main-run listing is made from this original, so its print group cannot be mirrored",
-      );
+      return {
+        result: fatal(
+          "original_has_several_main_runs",
+          "More than one main-run listing is made from this original, so its print group cannot be mirrored",
+        ),
+      };
     }
     if (!facts.original.zohoProductId) {
-      return { outcome: "skipped", reason: "original_not_in_register" };
+      return { result: { outcome: "skipped", reason: GROUP_MIRROR_SKIP.originalNotInRegister } };
     }
     const original = await register.findByZohoProductId(facts.original.zohoProductId);
     if (original?.kind !== "original") {
-      return { outcome: "skipped", reason: "original_not_in_register" };
+      return { result: { outcome: "skipped", reason: GROUP_MIRROR_SKIP.originalNotInRegister } };
     }
 
     let code: string;
@@ -73,26 +123,43 @@ export class PrintGroupMirror {
       code = printCodeForOriginal(original.stockCode);
     } catch (error) {
       if (!(error instanceof StockCodeError)) throw error;
-      return fatal("stock_code_unusable", error.message);
+      return { result: fatal("stock_code_unusable", error.message) };
     }
     // Checked before any Zoho write, so a clash can never overwrite another group's record.
     const holder = await register.findByStockCode(code);
     if (holder && holder.sourceOriginalId !== original.id) {
-      return fatal(
-        "print_code_taken_by_other_original",
-        `${code} already belongs to a print of a different original`,
-      );
+      return {
+        result: fatal(
+          "print_code_taken_by_other_original",
+          `${code} already belongs to a print of a different original`,
+        ),
+      };
     }
 
     const state = await zoho.readGroup(code);
     const fields = this.deps.fields ?? { collectorShare: false };
+    return { facts, original, code, holder, state, fields };
+  }
+
+  async deliver(printsArtworkId: string): Promise<CrmSyncResult> {
+    const { register, zoho, mode } = this.deps;
+    const prepared = await this.prepare(printsArtworkId);
+    if ("result" in prepared) return prepared.result;
+    const { facts, original, code, holder, state, fields } = prepared;
     const productWrite = planPrintProduct(code, facts, state, fields);
     if (mode === "dry_run") {
+      // In shadow (the catalogue cut-over) this is the comparison with Zoho: what LAX would have
+      // written, field by field, against what Zoho holds now. Zoho's edits show up here.
+      const differences = shadowDifferences(
+        wantedPrintProduct(code, facts, fields),
+        state.printProduct?.fields ?? null,
+      );
       this.deps.log.info(
         {
           printsArtworkId,
           code,
           printProductWrite: productWrite !== null,
+          wouldWrite: differences,
           ledgerWrite: state.printProduct
             ? planLedger(code, facts, state, state.printProduct.id, fields) !== null
             : true,
@@ -100,7 +167,7 @@ export class PrintGroupMirror {
         },
         "print group planned, nothing written",
       );
-      return { outcome: "skipped", reason: "dry_run" };
+      return { outcome: "skipped", reason: GROUP_MIRROR_SKIP.dryRun };
     }
 
     let wrote = 0;
@@ -142,6 +209,6 @@ export class PrintGroupMirror {
 
     return wrote > 0
       ? { outcome: "success", providerReference: `Print_Products:${printProductId}` }
-      : { outcome: "skipped", reason: "print_group_already_in_sync" };
+      : { outcome: "skipped", reason: GROUP_MIRROR_SKIP.alreadyInSync };
   }
 }

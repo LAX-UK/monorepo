@@ -36,6 +36,11 @@ const FRAMING_FRAME: Record<string, PrintFrameCode> = {
   natural_oak: "FRN",
 };
 
+/** The SKU frame code of a catalogue frame (`shop_framing_option.frame`), or null for none. */
+export function catalogueFrameCode(frame: string): PrintFrameCode | null {
+  return FRAMING_FRAME[frame] ?? null;
+}
+
 /** Paper names staff write, matched as words; one match only, or the paper is not known. */
 const PAPER_NAMES: [RegExp, PrintPaperCode][] = [
   [/\bcotton\b/i, "COT"],
@@ -294,7 +299,9 @@ export function ledgerCounts(
 /** Zoho may read a number back as text, so values are compared as text. */
 const sameValue = (wanted: CrmFieldValue, current: unknown): boolean => {
   if (current === null || current === undefined) return false;
-  const value = typeof wanted === "object" && wanted !== null ? wanted.id : wanted;
+  if (Array.isArray(wanted)) return false;
+  const value =
+    typeof wanted === "object" && wanted !== null && "id" in wanted ? wanted.id : wanted;
   return String(value) === String(current);
 };
 
