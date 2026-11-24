@@ -4,7 +4,7 @@ import type {
   ArtEditorialStorySummary,
 } from "@/lib/editorial/art-editorial.types";
 import { editorialPageHref } from "@/lib/editorial/editorial-page-routes";
-import { formatDate, formatDayMonthOnly } from "@auction/datetime";
+import { LONDON_TIME_ZONE, formatDate, formatDateRange } from "@auction/datetime";
 import { isSafeEditorialHref } from "@auction/shop-contracts";
 
 export type EditorialCardVm = {
@@ -75,8 +75,8 @@ export function buildPlacementCards(
     }));
 }
 
-const dayMonth = (date: Date) => formatDayMonthOnly(date, "UTC", { engineSept: true });
-const dayMonthYear = (date: Date) => formatDate(date, "UTC", { month: "short", engineSept: true });
+/** Exhibition dates are calendar days, read in London like every lax.art date. */
+const dayMonthYear = (date: Date) => formatDate(date, LONDON_TIME_ZONE);
 
 function parseIsoDate(value: string | null): Date | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -84,19 +84,17 @@ function parseIsoDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** “12 Mar – 4 May 2026”, “From 12 Mar 2026”, “Until 4 May 2026”; null when undated. */
+/**
+ * The shared range ("3–9 Nov 2026", "12 Mar – 4 May 2026", "1 Dec 2025 – 15 Jan 2026"),
+ * "From 12 Mar 2026", "Until 4 May 2026"; null when undated (CSW-100).
+ */
 export function formatExhibitionDates(
   startsOn: string | null,
   endsOn: string | null,
 ): string | null {
   const start = parseIsoDate(startsOn);
   const end = parseIsoDate(endsOn);
-  if (start && end) {
-    if (start.getTime() === end.getTime()) return dayMonthYear(start);
-    const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
-    const from = sameYear ? dayMonth(start) : dayMonthYear(start);
-    return `${from} – ${dayMonthYear(end)}`;
-  }
+  if (start && end) return formatDateRange(start, end, LONDON_TIME_ZONE);
   if (start) return `From ${dayMonthYear(start)}`;
   if (end) return `Until ${dayMonthYear(end)}`;
   return null;

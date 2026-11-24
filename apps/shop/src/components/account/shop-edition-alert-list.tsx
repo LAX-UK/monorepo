@@ -6,7 +6,7 @@ import { ShopCommerceButton } from "@/components/shop-commerce-button";
 import { ShopNotice } from "@/components/shop-notice";
 import { SHOP_MEDIA_LABELS } from "@/lib/media/shop-media-labels";
 import { FOCUS_RING } from "@auction/branding";
-import { formatDate, runtimeTimeZone } from "@auction/datetime";
+import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { EditionAlert } from "@auction/shop-contracts";
 import { cn } from "@auction/ui";
 import Link from "next/link";
@@ -37,7 +37,7 @@ function AlertRow({ alert }: { alert: EditionAlert }) {
         </p>
         <p className="shop-alerts__meta">
           {alert.artistName} · Asked on{" "}
-          {formatDate(new Date(alert.createdAt), runtimeTimeZone(), {
+          {formatDate(new Date(alert.createdAt), LONDON_TIME_ZONE, {
             month: "short",
             engineSept: true,
           })}
