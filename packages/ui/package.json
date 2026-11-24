@@ -38,6 +38,10 @@
       "types": "./dist/lax/global-error-page.d.ts",
       "default": "./dist/lax/global-error-page.js"
     },
+    "./lax/route-error-state": {
+      "types": "./dist/lax/route-error-state.d.ts",
+      "default": "./dist/lax/route-error-state.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
