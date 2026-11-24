@@ -1,8 +1,10 @@
--- Rollback for 0416_zoho_bid_items. Roll back the application release first: the previous
--- release neither reads nor writes what 0416 adds. Refused while the register holds a Bid item
--- (kind object): those rows, their stock codes and the lots made from them cannot be rolled back by
+-- Rollback for 0416_zoho_bid_items. Roll back the application release first: the previous release
+-- neither reads nor writes what 0416 adds. Refused while the register holds a Bid item (kind
+-- object): those rows, their stock codes and the lots made from them cannot be rolled back by
 -- dropping columns; turn ZOHO_BID_ITEMS_MODE off and decide with the owner first. Restricted
--- material holds are closed as the record gone; the hold history stays.
+-- material holds are closed as the record gone; the hold history stays. The
+-- `design-decorative-arts` category stays: it is a known LAX Bid department that lots may already
+-- use (lot_categories refuses its delete).
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';

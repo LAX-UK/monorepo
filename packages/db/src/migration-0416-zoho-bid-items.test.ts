@@ -47,12 +47,21 @@ describe("migration 0416 Zoho Bid items", () => {
   });
 
   it("is additive: columns with a default or nullable, wider checks, and no data written", () => {
-    const statements = migration.replace(/--.*$/gm, "");
+    const statements = migration
+      .replace(/--.*$/gm, "")
+      .replace(/INSERT INTO "category"[^;]*ON CONFLICT DO NOTHING;/, "");
     expect(statements).not.toMatch(/\bINSERT\b|\bUPDATE\b|\bDELETE\b|DROP TABLE|DROP COLUMN/);
     expect(migration).toContain(`"item_type" text DEFAULT 'artwork' NOT NULL`);
     for (const column of NEW_COLUMNS) {
       expect(migration).toContain(`ADD COLUMN IF NOT EXISTS "${column}"`);
     }
+  });
+
+  it("adds the default Bid object category, which only the seeds had (review finding 6)", () => {
+    expect(migration).toMatch(
+      /INSERT INTO "category" \("id", "name", "slug", "sort_order"\)\s+VALUES \('c1000016-0000-4000-8000-000000000016', 'Design & Decorative Arts', 'design-decorative-arts', 16\)\s+ON CONFLICT DO NOTHING;/,
+    );
+    expect(rollback).not.toMatch(/DELETE FROM "category"/);
   });
 
   it("accepts LAX-OBJ stock codes for objects only", () => {

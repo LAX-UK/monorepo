@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ArtworkOfferLock,
   type ArtworkRegisterEntry,
+  BID_LOT_CATEGORY_MAP,
   auctionOfferBlockers,
   bidLotPrefill,
 } from "@auction/artwork-register-contracts";
@@ -444,6 +445,24 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await ownerDb.delete(sale).where(eq(sale.id, saleId));
       await ownerDb.delete(legalEntity).where(eq(legalEntity.id, sellerId));
       await ownerDb.delete(user).where(eq(user.id, userId));
+    });
+
+    it("has every LAX Bid category the Bid item map names, from migrations alone", async () => {
+      // Review finding 6: `design-decorative-arts` was only in the dev and demo seeds. CI runs this
+      // on a database built by db:migrate with no seed, as production is.
+      const slugs = new Set<string>([
+        BID_LOT_CATEGORY_MAP.watch.default,
+        BID_LOT_CATEGORY_MAP.jewellery.default,
+        BID_LOT_CATEGORY_MAP.object.default,
+        ...Object.values(BID_LOT_CATEGORY_MAP.object.byObjectType),
+      ]);
+      const found = await workerDb.execute<{ slug: string }>(
+        sql`select slug from category where slug in (${sql.join(
+          [...slugs].map((slug) => sql`${slug}`),
+          sql`, `,
+        )})`,
+      );
+      expect(new Set(found.rows.map((row) => row.slug))).toEqual(slugs);
     });
 
     it("registers a watch from Zoho intake with a LAX-OBJ code from the maker registry", async () => {

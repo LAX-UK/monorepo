@@ -1,7 +1,7 @@
 -- Zoho catalogue master, Bid items (design: docs/design/zoho-catalogue-master.md, sections 1.2,
 -- 2.4, 5 and 10.3, PR 5). Additive: the running release neither reads nor writes what is new
--- here, and every new behaviour is behind ZOHO_BID_ITEMS_MODE (default off). The number is
--- provisional: it is renumbered at ship time after the migrations merged before it.
+-- here, and every new behaviour is behind ZOHO_BID_ITEMS_MODE (default off). Numbered after
+-- 0414 (#1689) and 0415 (#1693).
 --   artwork_register.kind              gains `object`: a watch, jewel or object from Zoho Products,
 --                                      with a LAX-OBJ stock code (10.3, approved 2026-11-23); the
 --                                      stock code check accepts OBJ, for objects only.
@@ -17,6 +17,11 @@
 --   artwork_register_event.type        gains `restricted_material_cleared` and
 --                                      `restricted_material_clearance_lapsed` (the history).
 --   zoho_catalogue_hold.waits_for      gains `restricted_material_cleared`.
+--   category                           gains `design-decorative-arts` (the department in
+--                                      @auction/domain), the default LAX Bid category of a Bid
+--                                      object: until now it existed only in the dev and demo seeds,
+--                                      so an object's lot got no category in production. Same id
+--                                      as the seeds; nothing is written when it is already there.
 SET LOCAL lock_timeout = '30s';
 --> statement-breakpoint
 ALTER TABLE "artwork_register" DROP CONSTRAINT IF EXISTS "artwork_register_kind_check";
@@ -82,3 +87,7 @@ ALTER TABLE "zoho_catalogue_hold" DROP CONSTRAINT IF EXISTS "zoho_catalogue_hold
 ALTER TABLE "zoho_catalogue_hold" ADD CONSTRAINT "zoho_catalogue_hold_waits_for_check" CHECK (
   "waits_for" IN ('zoho_edit', 'basket_closed', 'original_in_register', 'reservation_done', 'restricted_material_cleared')
 );
+--> statement-breakpoint
+INSERT INTO "category" ("id", "name", "slug", "sort_order")
+VALUES ('c1000016-0000-4000-8000-000000000016', 'Design & Decorative Arts', 'design-decorative-arts', 16)
+ON CONFLICT DO NOTHING;
