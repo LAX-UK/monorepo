@@ -10,6 +10,7 @@ export function inlinePayoutTransactions(): PayoutTransferTransactions {
     payoutRepoForTx: (root) => ({
       ...root,
       findByIdForUpdate: root.findByIdForUpdate ?? root.findById,
+      hasLineInUnallocatedDispute: root.hasLineInUnallocatedDispute ?? (async () => false),
     }),
   };
 }

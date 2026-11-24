@@ -2,7 +2,7 @@ import type { ILaxAdminRoleReader } from "@auction/persistence/interfaces";
 import {
   ADMINISTRATOR_STAFF_ROLE,
   NO_STAFF_ROLES,
-  type StaffRole,
+  type StaffRoles,
   hasStaffRole,
 } from "@auction/types";
 
@@ -29,7 +29,7 @@ export async function targetIsStaffAccount(
  * staff account. Returns the refusal to send, or null when the actor may go on.
  */
 export async function refuseUnlessAdminForStaffTarget(
-  actor: { staffRoles?: readonly StaffRole[] | undefined },
+  actor: { staffRoles?: StaffRoles | undefined },
   target: { id: string; role: string; staffRoles?: readonly string[] | undefined },
   laxAdminRoles: Pick<ILaxAdminRoleReader, "holdsAnyCurrent">,
   message: string,
