@@ -244,3 +244,65 @@ node --test scripts/ci/home-lighthouse/*.test.mjs        # 66 pass
 (cd apps/web && pnpm exec vitest run src/app/api/revalidate/route.test.ts src/lib/cache/revalidate-request.test.ts src/components/sections/home/sections/home-sections-view.test.tsx)   # 8 pass
 # every static-checks guard (above); CI: runs 45443673227 (home-lighthouse 138623730540) and 45448454986
 ```
+
+## Final recheck (head e288717a)
+
+Rechecked head `e288717a` (PR base `87515672`). `origin/main` is now 5 commits ahead (`8b428be1`). The branch still merges cleanly (`git merge-tree`). One of those commits (#1700) changes `packages/domain/src/home-state.ts`, but only `HOME_SECTION_ORDER` (it adds `notableResults` to betweenSeasons and `departments` to upcoming). The resolver and `HOME_STATE_WINDOWS` are unchanged. On a local merge with `origin/main` and a rebuilt `@auction/domain`, all 66 home-lighthouse tests and the 8 web tests pass.
+
+### Blocking items from the last recheck
+
+1. **CI red: `route.test.ts`.** Fixed. With `route.test.ts` put back to its `3573d365` version, it fails again (1 failed, 3 passed). On the head, `route.test.ts`, `revalidate-request.test.ts` and `home-sections-view.test.tsx` pass (8 of 8). In CI, all 8 `web vitest` shards are green.
+2. **States drifted.** Fixed. CI job `home-lighthouse` 138640632552 (run 45448454986) logs "The home page shows the <state> state." for all five states. Every pair took between 22 and 31 readings, and each pair saw only its planned state. The log ends with "Every state held while it was measured". Each guard was reverted on its own and the tests run:
+   - `LIFECYCLE_EXECUTION_OWNER: worker` removed from the job: `workflow.test` fails (1).
+   - The API cache key pattern changed from `catalogue:*`: `api-cache.test` fails (3).
+   - `driftFrom` made to return nothing: 2 tests fail.
+3. **Pictures.** Fixed. In CI, every pair loaded 8 to 15 pictures, all from `test.lax.bid:8443`, all HTTP 200, and none from Unsplash. Each check was reverted on its own:
+   - Each of the three `imageProblems` checks (picture from another host, non-200 picture, no picture) disabled in turn: 1 test fails each.
+   - The `sale.cover_images` rewrite removed: 1 test fails. This closes the test gap from the last recheck, because the sale and lot updates are now asserted separately.
+   - The `media_asset` upsert neutralised: 1 test fails.
+
+Findings 1 to 7 and the nits from the first review were each proven by a revert in the last recheck. The code behind them has not changed since, apart from `move-sales.mjs`, which now moves only status and dates, and its tests still pass.
+
+### CI-equivalent checks (local, on the head)
+
+- `node --test scripts/ci/home-lighthouse/*.test.mjs`: 66 pass. The full "CI script unit tests" step: 163 pass, 0 fail, 2 skipped (both pre-existing).
+- Every static-checks guard passes:
+  - `biome check .`, queue registry, ui-guardrails, client-boundary, admin-capability-drift, web-guardrails, web-hop-links, lib-admin-boundaries, staff-legacy-shell, bid-public-kit, web-barrel-imports, staff-route-composition, staff-list-template, datetime, e2e-portfolio, **e2e-tags**, z-schema-transform, test-mocks, client-copy, brand-name, seller-commission, compositor, route-js-budget, legal-names.
+  - `lint:deps`, check-layers, check-shop-api-layers, shop-architecture, seo-migration, docker-patches, identity-exit-criteria, reusable-workflow permissions, orphan scripts, identity lockfile and route DIP coverage.
+- `tsc --noEmit` for apps/web: only the pre-existing TS2307 `@auction/api/app`. In CI, `static-checks` (including `turbo typecheck --affected`) is green.
+- CI on this head: all 43 check runs succeeded or were skipped as expected, and `ci-result` is green.
+- Screenshots: none taken, because the PR has no visual change. The only UI change is the `data-home-state` attribute, which `home-sections-view.test.tsx` covers.
+
+### Measured (CI run 45448454986, medians of 3)
+
+| State | Mobile LCP / TBT / CLS (report-only) | Desktop LCP / TBT / CLS |
+|---|---|---|
+| live | 6498 / 310 / 0.017 | 1306 / 0 / 0 |
+| justEnded | 6620 / 359 / 0.017 | 1386 / 0 / 0 |
+| upcoming | 6468 / 300 / 0.017 | 1280 / 0 / 0 |
+| recentResults | 6631 / 299 / 0.017 | 1315 / 0 / 0 |
+| betweenSeasons | 6581 / 313 / 0.017 | 1305 / 0 / 0 |
+
+Desktop enforces the spec budget and passes in all five states. Mobile misses LCP by about 4.5s and TBT by about 100 to 160ms in every state. It is report-only, the numbers are recorded in `budget.mjs`, and the spec's limits are not loosened. This matches the spec's H14 intent: the gate is in place, and the mobile debt is visible on every run.
+
+### Remaining (non-blocking, follow-ups)
+
+- **Mobile is over budget in every state.** This is the real performance work H14 points at, and it should be tracked as its own issue, separate from this gate.
+- **`run.mjs` crashes if a pair writes no reports.** If `lhci` crashes before writing any report, `median([])` is `undefined`, and `printSummary` throws on `.toFixed` before it prints the list of failures. The job still fails, because the error exits non-zero, but the readable reason is lost. Making `median` return `NaN` for an empty list would fix it. This does not hide a failure, so I did not push it.
+
+### Commands run
+
+```
+git fetch origin main review-notes-pr1698-review pull/1698/head:pr1698 && git checkout pr1698
+git merge-tree --write-tree origin/main pr1698          # clean
+pnpm install --frozen-lockfile && pnpm turbo run build --filter='./packages/*' --concurrency=2
+node --test scripts/ci/home-lighthouse/*.test.mjs        # 66 pass; then each revert above (git checkout -- . after each)
+(cd apps/web && pnpm exec vitest run <route, revalidate-request, home-sections-view> --maxWorkers=2)   # 8 pass; route.test at 3573d365: 1 fails
+<the static-checks guard commands, one by one>           # all pass
+<the "CI script unit tests" command from ci.yml>         # 163 pass, 2 skipped
+(cd apps/web && pnpm exec tsc --noEmit -p .)             # pre-existing TS2307 only
+local merge with origin/main, rebuild @auction/domain, rerun the node and web tests   # 66 + 8 pass (merge not pushed)
+# CI: check runs for e288717a, home-lighthouse job 138640632552 log read via the GitHub API
+```
+
+Verdict: SHIP
