@@ -141,3 +141,23 @@ WebFetch developers.google.com/.../structured-data/event and schema.org/EventSta
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+All on PR branch `feat/bid-image-sitemap-event-jsonld`. Evidence for each: the new tests fail with the fix reverted and pass with it. Final run: tsc clean, biome clean, vitest `--maxWorkers=2` on `src/lib/seo`, `src/lib/media`, `src/lib/marketing`, `src/app/sitemap.test.ts` = 90 files, 541 tests pass; the five `check-*` scripts pass.
+
+| # | Finding | Fix commit | Evidence |
+|---|---------|-----------|----------|
+| 1 | Hybrid sale with no venue got a made-up `Place` | `0cb55949` | Hybrid without usable address is online-only; empty address fields omitted; legacy `locationAddress` used. Tests: "hybrid without a venue address as online only", "legacy free-form address", "never emits an empty streetAddress". |
+| 2 | `image:loc` not XML-escaped | `17ddb03d` | `sitemapImageLoc` escapes `& < > " '`. Tests: `sitemapImageLoc` XML-escapes; sitemap test with `&` checks rendered XML has no bare `&`. |
+| 3 | Rich Results Test not run | n/a | Not fixable from a cloud job. PR body states it is run on the test site after merge and keeps the wording that online-only Event results are not promised until then. |
+| 4 | Invalid `EventCompleted` | `0cb55949` | Ended sales now `EventScheduled`; test changed to "keeps a valid schema.org status for an ended sale". |
+| 5 | Relative `image:loc` on sale entries | `17ddb03d` | Sale previews go through `sitemapImageLoc`. Test: root-relative preview becomes `${BASE}/images/x.jpg`. |
+
+Nits:
+- Duplicated absolute-URL logic: new `absoluteMediaUrl` in `lib/media` (`17ddb03d`), used by sitemap and Event `image` (which now drops `data:`/`blob:`; test in `sale.test.ts` and `absolute-media-url.test.ts`).
+- Next internal import: comment added in `sitemap.test.ts` (`17ddb03d`).
+- Lot with no images: test asserts exactly 4 `image:loc` (`17ddb03d`).
+- Needless `?.`: removed (`17ddb03d`, `0cb55949`).
+- Video thumbnail raw cover: now absolute via `absoluteMediaUrl` (`81f2cae7`); test `saleroom-page.seo.test.ts` fails without it.
+- ItemList output change: noted in the PR body.
