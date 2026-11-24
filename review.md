@@ -176,3 +176,51 @@ Nits:
 - `artistNames` closure: removed; lots are returned paired with their names.
 
 Checks: `tsc --noEmit` clean, `biome check .` clean, all static-checks lints incl. `lint:e2e-tags` exit 0, affected tests (`--maxWorkers=2`): web 171, marketing-ui 790 passed.
+
+## Final recheck (head 3c076bfa)
+
+Independent recheck of `feat/bid-for-you-row` at `3c076bfa`. I read the full diff `c9dc9a33..3c076bfa` and re-ran everything from a clean install and build. The branch is 1 commit behind `origin/main` (`9cd61ee3`, unrelated), and `git merge-tree` merges it cleanly.
+
+### Findings
+
+| # | Status | Evidence |
+|---|---|---|
+| 1 `loadForYouRow` untested | **Fixed** | `for-you.server.test.ts` exercises the real loader with its five dependencies mocked. Each mutation below was applied locally, run, then reverted, and each turns a test red. `statuses += "ended"`: 1 fail. Interests reversed before the walk: 1 fail. `limit: 8`: 1 fail. The public-category skip and the no-interests `null` are both asserted. |
+| 2 "No room while loading" not tested | **Fixed** | The fetch never resolves, with no hint, with hint `0`, and with only another buyer's hint. `setExpectRow(userId !== null)` (the old M9): 3 fail. |
+| 3 Screenshots / reserved height | **Open** | Not touched since the first review: `git diff 2f1aad63 HEAD -- docs/design/screenshots/bid-for-you` is empty. I re-opened `signed-in-1440-light-row.png`. It is still 1440×791, clipped through the Bid buttons, with the 4th card in hover ("Quick look", underlined title) and the dev indicator showing. 768 and 320 are still missing, and there is no in-context or full-page signed-in shot. `FOR_YOU_RESERVED_HEIGHT` is still the unmeasured `min-h-[1000px] lg:min-h-[790px]`. |
+| 4 Stale browser-wide hint | **Fixed** (optional skeleton not done) | The hint key is `bid:for-you:will-show:<userId>`. Saving interests clears every `bid:for-you:will-show:*` key and leaves other keys alone. Mutations: one shared key for all users, 2 fail. No clear on save, 1 fail. Clearing every localStorage key, 1 fail. |
+
+### Nits
+
+- **429 path: fixed.** `fetchForYouRow` now throws on any non-OK response, and the component leaves the hint alone. Returning `null` on non-OK again: 1 fail.
+- **403/404 logging: fixed.** Those statuses answer `data: null` with no log, and a 500 still logs. Making the check always false: 2 fail.
+- **`artistNames` closure: fixed.** Each lot is now paired with its names, covered by the "names each card's artist" test.
+
+### Regressions
+
+- None found.
+- The original mutations are still caught: M1 (`>= 1`) fails 5 tests, M7 (fetching when signed out) fails 1. The 401 path, rate limit, placement, copy and link code is unchanged from the first review.
+- The 401 and 429 bodies now go through the throw path. Both are covered, and both still render nothing.
+
+### Checks run on `3c076bfa`
+
+- `pnpm install --frozen-lockfile`, then `turbo build` of the web and marketing-ui dependencies: OK.
+- PR test files (5 files, `--maxWorkers=2`): 34/34 pass.
+- Affected web directories (`lib/home-sections`, `api/me`, `components/sections/home`, `components/dashboard`, `(marketing)/(home)`), `--maxWorkers=2`: 84 files, 439 tests, all pass.
+- marketing-ui, full suite: 790/790 pass.
+- `tsc --noEmit` for web and for marketing-ui: clean.
+- `biome check .`: 0 errors. The 3 warnings are pre-existing, in `packages/staff-ui/.../changes-table.contrast.test.ts`, which this PR doesn't touch. The changed files alone are clean.
+- Every static-checks script in `ci.yml` exits 0: `lint:e2e-tags`, `lint:e2e-portfolio`, `ui-guardrails`, `client-boundary`, `admin-capability-drift`, `brand-name`, `client-copy`, `compositor`, `datetime`, `deps`, `legal-names`, `lib-admin-boundaries`, `route-js-budget`, `seller-commission`, `staff-legacy-shell`, `bid-public-kit`, `web-barrel-imports`, `staff-route-composition`, `staff-list-template`, `test-mocks`, `web-guardrails`, `web-hop-links`, `z-schema-transform`, `layers`, plus `lint-queue-registry`.
+
+### Remaining items
+
+1. **Finding 3 (not mechanical, so not fixed here).** This needs a production build (`next build && next start`) against a seeded stack with a signed-in buyer:
+   - Measure the filled row's `getBoundingClientRect().height` at 375, 768 and 1440.
+   - Set `FOR_YOU_RESERVED_HEIGHT` per breakpoint from those numbers. 768 is currently covered by the 1000px value, which was never measured.
+   - Retake the screenshots without the dev overlay or a hover, at 1440, 768, 375 and 320, light and dark.
+   - Show the row in context below the live or hang section, plus a signed-in buyer with no row.
+
+   Until then, a buyer whose row was kept gets a layout shift of unknown size when it loads, and the §8 screenshot requirement is unmet.
+2. Optional, from finding 4: a lot-card skeleton instead of the empty `aria-hidden` box.
+
+Verdict: FIX FIRST. The code is ready to ship. Only finding 3 remains: the reserved height has not been measured, and the §8 screenshots are missing.
