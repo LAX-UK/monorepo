@@ -46,14 +46,14 @@ export const REGISTER_CONSIGNOR_LAX = "lax";
 /** One artwork in the register, as the queues list it. */
 export const AdminRegisterArtworkSummarySchema = Type.Object({
   registerId: Type.String({ format: "uuid" }),
-  /** The Zoho Product, for "Edit in Zoho". */
+  /** The Zoho Product, for "Open in Zoho". */
   zohoProductId: Type.String(),
   title: Type.String(),
   artistName: Type.String(),
   artistCode: Type.String(),
   stockCode: Type.String(),
   kind: Type.Union([Type.Literal("original"), Type.Literal("print")]),
-  /** The Zoho module the record lives in, for "Edit in Zoho". */
+  /** The Zoho module the record lives in, for "Open in Zoho". */
   zohoModule: Type.Union([Type.Literal("Products"), Type.Literal("Print_Products")]),
   missing: Type.Array(GapSchema),
   /** When Zoho last changed the Product. */
@@ -346,7 +346,7 @@ export const AdminRegisterDetailSchema = Type.Object({
   zohoProductId: Type.String(),
   stockCode: Type.String(),
   kind: Type.Union([Type.Literal("original"), Type.Literal("print")]),
-  /** The Zoho module the record lives in, for "Edit in Zoho". */
+  /** The Zoho module the record lives in, for "Open in Zoho". */
   zohoModule: Type.Union([Type.Literal("Products"), Type.Literal("Print_Products")]),
   title: Type.String(),
   artistName: Type.String(),

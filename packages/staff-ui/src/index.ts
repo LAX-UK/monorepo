@@ -106,6 +106,33 @@ export type { KeyValueItem } from "./display/key-value-list.js";
 export { Timeline } from "./display/timeline.js";
 export { SourceMark, SourcedField } from "./display/sourced-field.js";
 export type { SourcedFieldProps } from "./display/sourced-field.js";
+export {
+  FROM_ZOHO_SOURCE,
+  FromZohoSection,
+  NOT_IN_ZOHO_YET,
+  OPEN_IN_ZOHO_HINT,
+  OPEN_IN_ZOHO_LABEL,
+  OpenInZohoButton,
+  openInZohoState,
+} from "./display/open-in-zoho.js";
+export type { OpenInZohoState } from "./display/open-in-zoho.js";
+export {
+  HOLD_CARD_TITLE,
+  HOLD_CLEARS_BY,
+  HoldCard,
+  holdCardIntro,
+  oldestOpenedAt,
+} from "./display/hold-card.js";
+export type { HoldReason, HoldWaitsFor } from "./display/hold-card.js";
+export { ConflictCard } from "./display/conflict-card.js";
+export { ACCEPT_ZOHO_LABEL, KEEP_LAX_LABEL, joinLabels } from "./display/zoho-kit-copy.js";
+export type { ConflictDecision } from "./display/zoho-kit-copy.js";
+export {
+  CatalogueChangeView,
+  CatalogueChanges,
+  UPDATE_FAILED_MESSAGE,
+} from "./display/catalogue-changes.js";
+export type { CatalogueChange, CatalogueChangeViewProps } from "./display/catalogue-changes.js";
 export { ChangesTable } from "./display/changes-table.js";
 export type { ChangesRow } from "./display/changes-table.js";
 export { WhereItIsChip, WhereItIsSection } from "./display/where-it-is.js";

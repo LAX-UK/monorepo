@@ -5,7 +5,7 @@ import type {
   AdminZohoLinkOutcome,
   AdminZohoLinkRow,
 } from "@auction/shop-contracts";
-import type { ChangesRow } from "@auction/staff-ui";
+import { type ChangesRow, joinLabels } from "@auction/staff-ui";
 
 export type LinkRule = NonNullable<AdminZohoLinkRow["rule"]>;
 export type NoMatchReason = NonNullable<AdminZohoLinkRow["reason"]>;
@@ -85,13 +85,6 @@ export function changeRows(comparison: readonly AdminZohoLinkComparison[]): Chan
   }));
 }
 
-/** "Title and size", "title, size and year": field names as a sentence fragment. */
-export function joinFields(labels: readonly string[]): string {
-  const lower = labels.map((label) => label.toLowerCase());
-  if (lower.length <= 1) return lower.join("");
-  return `${lower.slice(0, -1).join(", ")} and ${lower[lower.length - 1]}`;
-}
-
 /** The line under one link's table: what changes, that the web address stays, and where it goes. */
 export function linkFootnote(input: {
   comparison: readonly AdminZohoLinkComparison[];
@@ -121,7 +114,7 @@ export function bulkSummary(plan: ReturnType<typeof planBulkLink>) {
     .map((item) => ({
       row: item.row,
       candidate: item.candidate,
-      fields: joinFields(item.candidate.differences.map((difference) => difference.label)),
+      fields: joinLabels(item.candidate.differences.map((difference) => difference.label)),
     }));
   const live = plan.linkable.filter((item) => item.row.listing.published).length;
   return { linked: plan.linkable.length, changed, live, drafts: plan.linkable.length - live };
