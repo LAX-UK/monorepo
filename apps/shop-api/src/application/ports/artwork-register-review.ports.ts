@@ -221,6 +221,13 @@ export type ZohoCatalogueRunSummary = {
     code: string;
   }[];
   oldestHoldAt: Date | null;
+  /** Live: records LAX Shop refused because `PRINT_CATALOGUE_MASTER` is still `lax`; absent when none. */
+  flagsOutOfOrder?: number;
+  /**
+   * Live: the allow-list's full pass waits after full passes that failed or stopped in a row, so
+   * this check ran incremental; absent otherwise.
+   */
+  fullPassPending?: { failures: number; retryAt: Date };
 };
 
 /** The catalogue-master sync's passes (dry run), as LAX Admin's Last check reads them. */

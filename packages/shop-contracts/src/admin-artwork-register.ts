@@ -248,6 +248,21 @@ export const AdminCatalogueCheckRunSchema = Type.Object({
     }),
   ),
   oldestHoldAt: Type.Union([Type.String({ format: "date-time" }), Type.Null()]),
+  /**
+   * Live: records LAX Shop refused because shop-api is still on `PRINT_CATALOGUE_MASTER=lax` while
+   * the worker is live (flags out of order). Nothing was applied; absent when none.
+   */
+  flagsOutOfOrder: Type.Optional(Type.Integer({ minimum: 1 })),
+  /**
+   * Live: the allow-list's full pass waits after full passes that failed or stopped in a row, so
+   * this check ran incremental; the next full pass runs at `retryAt` or at night. Absent otherwise.
+   */
+  fullPassPending: Type.Optional(
+    Type.Object({
+      failures: Type.Integer({ minimum: 1 }),
+      retryAt: Type.String({ format: "date-time" }),
+    }),
+  ),
 });
 
 export const AdminRegisterLastCheckSchema = Type.Object({

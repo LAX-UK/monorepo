@@ -118,6 +118,21 @@ export const printCatalogueApplyAnswerSchema = z.object({
 });
 export type PrintCatalogueApplyAnswer = z.infer<typeof printCatalogueApplyAnswerSchema>;
 
+/**
+ * Which side masters the print catalogue on the running shop-api (`PRINT_CATALOGUE_MASTER`), read
+ * by the cut-over preflight (`zoho:catalogue-cutover-preflight`) over the same machine route, so the
+ * flag order is checked against the running system, never the operator's shell.
+ */
+export const PRINT_CATALOGUE_MASTER_SUBROUTE = "/zoho-print-catalogue/master";
+
+export const PRINT_CATALOGUE_MASTERS = ["lax", "zoho"] as const;
+export type PrintCatalogueMaster = (typeof PRINT_CATALOGUE_MASTERS)[number];
+
+export const printCatalogueMasterAnswerSchema = z.object({
+  printCatalogueMaster: z.enum(PRINT_CATALOGUE_MASTERS),
+});
+export type PrintCatalogueMasterAnswer = z.infer<typeof printCatalogueMasterAnswerSchema>;
+
 /** A `Print_Products` run with the name and identity the apply needs. */
 export type PrintCatalogueSource = PrintRunRecord & {
   name: string | null;

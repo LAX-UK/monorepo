@@ -2,6 +2,7 @@ import {
   type ArtworkRegisterEntry,
   type CodeRegistry,
   type HoldWaitsFor,
+  InventoryPeerRefusedError,
   type StockCodeSeries,
   deletedPrintRunHolds,
   laxSyncIssue,
@@ -15,6 +16,7 @@ import type {
   IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncWatermark,
+  ZohoCatalogueEndedPass,
   ZohoCatalogueHoldCloser,
   ZohoCatalogueModule,
   ZohoCatalogueOutcomeInput,
@@ -38,6 +40,8 @@ import type {
 import {
   zohoCatalogueCreditFloorGauge,
   zohoCatalogueDriftGauge,
+  zohoCatalogueFlagsOutOfOrderGauge,
+  zohoCatalogueFullPassFailuresGauge,
   zohoCatalogueHoldsGauge,
   zohoCatalogueLastIncrementalGauge,
   zohoCatalogueOldestHoldAgeGauge,
@@ -93,6 +97,65 @@ export const DELETED_RUN_CHECK_LIMIT = 200;
 /** Ledger rows read per page while looking for deleted runs. */
 export const DELETED_RUN_PAGE_SIZE = 200;
 
+/**
+ * After a full live pass fails or stops (credit floor, scope, a Zoho error) under the allow-list in
+ * force, the 15-minute checks go back to incremental and the next full pass waits this long,
+ * doubled for each further one in a row, up to `FULL_PASS_RETRY_MAX_MS`. The nightly pass still
+ * runs as always, so a failure that keeps happening spends credits once a night and once per
+ * backoff, not every 15 minutes.
+ */
+export const FULL_PASS_RETRY_BASE_MS = 60 * 60_000;
+export const FULL_PASS_RETRY_MAX_MS = 8 * 60 * 60_000;
+
+/** Full live passes failed or stopped in a row before `zoho_catalogue_full_pass_failing`. */
+export const FULL_PASS_FAILURE_ALERT_AFTER = 2;
+
+/** How many recent full passes are read to count the ones that failed in a row. */
+export const FULL_PASS_HISTORY = 20;
+
+/** LAX Shop's refusal while it still masters the print catalogue (`PRINT_CATALOGUE_MASTER=lax`). */
+export const PRINT_CATALOGUE_MASTER_IS_LAX = "print_catalogue_master_is_lax";
+
+/** Why the allow-list's full pass waits: the ones that failed in a row, and when it runs again. */
+export type FullPassBackoff = {
+  failures: number;
+  lastStatus: Exclude<ZohoCatalogueRunStatus, "running" | "finished">;
+  lastAttemptAt: Date;
+  retryAt: Date;
+};
+
+/**
+ * The full passes that failed or stopped in a row under this allow-list, newest first, up to the
+ * last one that finished (or one under another list). Null when none did.
+ */
+export function fullPassBackoff(
+  passes: readonly ZohoCatalogueEndedPass[],
+  fingerprint: string,
+): FullPassBackoff | null {
+  let failures = 0;
+  for (const pass of passes) {
+    if (pass.status === "finished" || pass.detail.allowlist !== fingerprint) break;
+    failures += 1;
+  }
+  const last = passes[0];
+  if (failures === 0 || !last || last.status === "finished") return null;
+  const delay = Math.min(FULL_PASS_RETRY_BASE_MS * 2 ** (failures - 1), FULL_PASS_RETRY_MAX_MS);
+  return {
+    failures,
+    lastStatus: last.status,
+    lastAttemptAt: last.startedAt,
+    retryAt: new Date(last.startedAt.getTime() + delay),
+  };
+}
+
+/** True when LAX Shop refused the live apply because it still masters the print catalogue. */
+export function isFlagsOutOfOrder(error: unknown): boolean {
+  return (
+    error instanceof InventoryPeerRefusedError &&
+    error.refusal.error === PRINT_CATALOGUE_MASTER_IS_LAX
+  );
+}
+
 export type CatalogueSyncDeps = {
   mode: CatalogueSyncModeSetting;
   /** Print run ids on `ZOHO_PRINT_CATALOGUE_ALLOWLIST` (the canary of the later live switch). */
@@ -147,10 +210,13 @@ type PassState = {
   pendingIssued: Map<string, number>;
   highest: Map<string, number | null>;
   siblings: Map<string, CatalogueSiblingRun[]>;
+  /** Records LAX Shop refused because it still masters the print catalogue (flags out of order). */
+  flagsOutOfOrder: number;
 };
 
 function newPass(): PassState {
   return {
+    flagsOutOfOrder: 0,
     read: { Products: 0, Print_Products: 0 },
     registry: null,
     pendingIssued: new Map(),
@@ -244,7 +310,7 @@ export class ZohoCatalogueSyncService {
       if (!locked.acquired) return this.busy("Print_Products", run);
       return { outcome: locked.value, mode: "live", settled: true };
     } catch (error) {
-      return this.failed("Print_Products", run, error);
+      return this.failed("Print_Products", run, error, pass);
     }
   }
 
@@ -281,7 +347,7 @@ export class ZohoCatalogueSyncService {
       if (!locked.acquired) return this.busy("Products", product);
       return { outcome: locked.value, mode: "live", settled: true };
     } catch (error) {
-      return this.failed("Products", product, error);
+      return this.failed("Products", product, error, pass);
     }
   }
 
@@ -340,12 +406,23 @@ export class ZohoCatalogueSyncService {
     module: ZohoCatalogueModule,
     record: CatalogueOriginal | CataloguePrintRun,
     error: unknown,
+    pass: PassState,
   ): RecordResult {
     const message = error instanceof Error ? error.message : String(error);
-    this.deps.log.warn(
-      { alert: "zoho_catalogue_apply_failed", module, recordId: record.id, error: message },
-      "Zoho catalogue record not applied; the next pass reads it again",
-    );
+    const outOfOrder = isFlagsOutOfOrder(error);
+    if (outOfOrder) {
+      // One alert per pass (`zoho_catalogue_flags_out_of_order`), not one per record.
+      pass.flagsOutOfOrder += 1;
+      this.deps.log.debug(
+        { module, recordId: record.id },
+        "Zoho catalogue record not applied: LAX Shop still masters the print catalogue",
+      );
+    } else {
+      this.deps.log.warn(
+        { alert: "zoho_catalogue_apply_failed", module, recordId: record.id, error: message },
+        "Zoho catalogue record not applied; the next pass reads it again",
+      );
+    }
     return {
       outcome: {
         module,
@@ -355,7 +432,10 @@ export class ZohoCatalogueSyncService {
         outcome: "skipped",
         reason: "apply_failed",
         holds: [],
-        detail: { error: message },
+        detail: {
+          error: message,
+          ...(outOfOrder ? { refusal: PRINT_CATALOGUE_MASTER_IS_LAX } : {}),
+        },
         zohoModifiedAt: record.modifiedAt,
       },
       mode: "live",
@@ -372,10 +452,11 @@ export class ZohoCatalogueSyncService {
     waitsFor: readonly HoldWaitsFor[];
     scopeRef?: string | null;
     runId?: string;
-  }): Promise<{ rechecked: number }> {
-    if (this.deps.mode !== "live" || !this.deps.holds) return { rechecked: 0 };
+  }): Promise<{ rechecked: number; flagsOutOfOrder: number }> {
+    if (this.deps.mode !== "live" || !this.deps.holds) return { rechecked: 0, flagsOutOfOrder: 0 };
     const runId = input.runId ?? `recheck:${input.waitsFor.join("+")}:${this.now().toISOString()}`;
     let rechecked = 0;
+    let flagsOutOfOrder = 0;
     let afterRecordId: string | null = null;
     for (;;) {
       const page = await this.deps.holds.recordsWaitingFor({
@@ -394,13 +475,16 @@ export class ZohoCatalogueSyncService {
           const product = await this.deps.reader.fetchOriginal(record.zohoRecordId);
           if (product) results.push(await this.processOriginal(product, pass, "recheck_lax"));
         }
+        flagsOutOfOrder += pass.flagsOutOfOrder;
         rechecked += 1;
       }
       await this.recordResults(runId, results);
       afterRecordId = page.at(-1)?.zohoRecordId ?? null;
       if (page.length < RECHECK_PAGE_SIZE) break;
     }
-    return { rechecked };
+    // Inside a pass the pass alerts once for all; a re-check job on its own alerts here.
+    if (!input.runId) this.alertFlagsOutOfOrder(runId, flagsOutOfOrder);
+    return { rechecked, flagsOutOfOrder };
   }
 
   /** A print notice: reads that run from Zoho and reports it. Not limited by the credit floor. */
@@ -425,8 +509,10 @@ export class ZohoCatalogueSyncService {
       return;
     }
     if (await this.alreadyAssessed("Print_Products", run)) return;
-    const result = await this.processRun(run, newPass(), "recheck_zoho");
+    const pass = newPass();
+    const result = await this.processRun(run, pass, "recheck_zoho");
     await this.recordResults(`notice:${input.eventKey}`, [result]);
+    this.alertFlagsOutOfOrder(`notice:${input.eventKey}`, pass.flagsOutOfOrder);
     await this.deps.ledger.markSeen(
       this.passMode,
       [seenRecord("Print_Products", run, this.assessedIn(result))],
@@ -456,8 +542,10 @@ export class ZohoCatalogueSyncService {
     const product = await this.deps.reader.fetchOriginal(input.productId);
     if (!product) return; // the artwork sync reports a deleted Product
     if (await this.alreadyAssessed("Products", product)) return;
-    const result = await this.processOriginal(product, newPass(), "recheck_zoho");
+    const pass = newPass();
+    const result = await this.processOriginal(product, pass, "recheck_zoho");
     await this.recordResults(`notice:${input.eventKey}`, [result]);
+    this.alertFlagsOutOfOrder(`notice:${input.eventKey}`, pass.flagsOutOfOrder);
     await this.deps.ledger.markSeen(
       this.passMode,
       [seenRecord("Products", product, this.assessedIn(result))],
@@ -489,15 +577,66 @@ export class ZohoCatalogueSyncService {
     }
     await this.alertReconcileLag();
     const startedAt = this.now();
+    let pending: FullPassBackoff | null = null;
     if (await this.allowlistChangedSinceFullPass()) {
+      const fingerprint = allowlistFingerprint(this.deps.allowlist);
+      pending = await this.fullPassBackoffNow();
+      if (!pending || startedAt.getTime() >= pending.retryAt.getTime()) {
+        this.deps.log.info(
+          { allowlist: fingerprint, failuresInARow: pending?.failures ?? 0 },
+          "zoho catalogue allow-list changed since the last full live pass: running a full pass now",
+        );
+        return this.runFullPass(`full:live:${startedAt.toISOString().slice(0, 16)}`, startedAt);
+      }
+      // The last full pass failed or stopped: incremental until the backoff ends or the night.
       this.deps.log.info(
-        { allowlist: allowlistFingerprint(this.deps.allowlist) },
-        "zoho catalogue allow-list changed since the last full live pass: running a full pass now",
+        {
+          allowlist: fingerprint,
+          failuresInARow: pending.failures,
+          lastStatus: pending.lastStatus,
+          retryAt: pending.retryAt.toISOString(),
+        },
+        "zoho catalogue full pass for the allow-list waits after a failed one: running incremental",
       );
-      return this.runFullPass(`full:live:${startedAt.toISOString().slice(0, 16)}`, startedAt);
+    } else if (this.deps.mode === "live") {
+      zohoCatalogueFullPassFailuresGauge.set(0);
     }
     const runId = `incremental:${this.passMode}:${startedAt.toISOString().slice(0, 16)}`;
-    return this.runPass("incremental", runId, startedAt, since);
+    return this.runPass("incremental", runId, startedAt, since, pending);
+  }
+
+  /** The full live passes that failed or stopped in a row under the allow-list in force. */
+  private async fullPassBackoffNow(): Promise<FullPassBackoff | null> {
+    const passes = await this.deps.report.recentFullPasses("live", FULL_PASS_HISTORY);
+    const pending = fullPassBackoff(passes, allowlistFingerprint(this.deps.allowlist));
+    zohoCatalogueFullPassFailuresGauge.set(pending?.failures ?? 0);
+    return pending;
+  }
+
+  /** After a full live pass that did not finish: counts the failures in a row and alerts from 2. */
+  private async afterFullPassNotFinished(runId: string): Promise<void> {
+    const pending = await this.fullPassBackoffNow();
+    if (!pending || pending.failures < FULL_PASS_FAILURE_ALERT_AFTER) return;
+    this.deps.log.warn(
+      {
+        alert: "zoho_catalogue_full_pass_failing",
+        runId,
+        failuresInARow: pending.failures,
+        lastStatus: pending.lastStatus,
+        allowlist: allowlistFingerprint(this.deps.allowlist),
+        nextFullPassAt: pending.retryAt.toISOString(),
+      },
+      "Zoho catalogue full live pass failed or stopped again; the 15-minute checks stay incremental until the next attempt",
+    );
+  }
+
+  /** One alert for the records LAX Shop refused because the flags are out of order. */
+  private alertFlagsOutOfOrder(runId: string, count: number): void {
+    if (count === 0) return;
+    this.deps.log.warn(
+      { alert: "zoho_catalogue_flags_out_of_order", runId, records: count },
+      "Zoho catalogue sync is live but LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax): nothing was applied; set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3) or ZOHO_PRINT_CATALOGUE_MODE back to dry_run",
+    );
   }
 
   /** 02:30 London: every record of both modules (full sweep, drift count, alerts). */
@@ -531,6 +670,7 @@ export class ZohoCatalogueSyncService {
     runId: string,
     startedAt: Date,
     since: ReadonlyMap<ZohoCatalogueModule, Date | null>,
+    fullPassPending: FullPassBackoff | null = null,
   ): Promise<CatalogueRunResult> {
     const { report, log } = this.deps;
     await report.startRun({ runId, kind, mode: this.passMode, startedAt });
@@ -547,7 +687,8 @@ export class ZohoCatalogueSyncService {
       // The safety net of the LAX-side re-check hook (3.3): holds waiting for LAX state.
       if (this.deps.mode === "live") {
         this.checkCredits();
-        await this.recheckWaiting({ waitsFor: LAX_SIDE_WAITS, runId });
+        const recheck = await this.recheckWaiting({ waitsFor: LAX_SIDE_WAITS, runId });
+        pass.flagsOutOfOrder += recheck.flagsOutOfOrder;
       }
     } catch (caught) {
       if (caught instanceof CreditFloorReached) status = "stopped_credit_floor";
@@ -572,9 +713,29 @@ export class ZohoCatalogueSyncService {
           ? { allowlist: allowlistFingerprint(this.deps.allowlist) }
           : {}),
         ...(error ? { error } : {}),
+        // Records LAX Shop refused: the worker is live but shop-api is still on lax.
+        ...(pass.flagsOutOfOrder > 0 ? { flagsOutOfOrder: pass.flagsOutOfOrder } : {}),
+        // The allow-list's full pass waits after a failed one; this check ran incremental.
+        ...(fullPassPending
+          ? {
+              fullPassPending: {
+                failures: fullPassPending.failures,
+                lastStatus: fullPassPending.lastStatus,
+                retryAt: fullPassPending.retryAt.toISOString(),
+              },
+            }
+          : {}),
       },
     });
     zohoCatalogueCreditFloorGauge.set(status === "stopped_credit_floor" ? 1 : 0);
+    if (this.deps.mode === "live") {
+      zohoCatalogueFlagsOutOfOrderGauge.set(pass.flagsOutOfOrder);
+      this.alertFlagsOutOfOrder(runId, pass.flagsOutOfOrder);
+      if (kind === "nightly") {
+        if (status === "finished") zohoCatalogueFullPassFailuresGauge.set(0);
+        else await this.afterFullPassNotFinished(runId);
+      }
+    }
     if (status === "stopped_credit_floor") {
       log.warn(
         {

@@ -83,7 +83,9 @@ type OtherCatalogueReason =
   | "run_ref_not_derivable"
   | "not_found_in_zoho"
   | "would_issue_stock_code"
-  | "first_import";
+  | "first_import"
+  | "apply_failed"
+  | "record_busy";
 
 export const CATALOGUE_OTHER_REASON_LABEL: Record<OtherCatalogueReason, string> = {
   // Skips.
@@ -102,6 +104,8 @@ export const CATALOGUE_OTHER_REASON_LABEL: Record<OtherCatalogueReason, string> 
   run_not_readable: "The run could not be read",
   run_ref_not_derivable: "No run reference can be made from its size and paper",
   not_found_in_zoho: "Deleted in Zoho",
+  apply_failed: "Not applied yet: read again on the next check",
+  record_busy: "Busy in another check: read again on the next one",
   // Creates.
   would_issue_stock_code: "LAX would issue the stock code",
   first_import: "First time LAX reads this run",
@@ -114,6 +118,45 @@ const REASON_LABEL: Readonly<Record<string, string>> = {
 
 export function catalogueReasonLabel(reason: string): string {
   return Object.hasOwn(REASON_LABEL, reason) ? (REASON_LABEL[reason] as string) : "Another reason";
+}
+
+export type CatalogueRunNotice = {
+  id: "flags_out_of_order" | "full_pass_pending";
+  tone: "warning" | "danger";
+  title: string;
+  detail: string;
+};
+
+/**
+ * What a live pass asks the integration owner to act on: the flags out of order (the worker is
+ * live while shop-api is still on `PRINT_CATALOGUE_MASTER=lax`, so nothing is applied and the
+ * check re-reads from the same point), and the allow-list's full pass waiting after failed ones.
+ */
+export function catalogueRunNotices(
+  run: AdminCatalogueCheckRun,
+  formatTime: (iso: string) => string,
+): CatalogueRunNotice[] {
+  const notices: CatalogueRunNotice[] = [];
+  if (run.flagsOutOfOrder) {
+    const records = run.flagsOutOfOrder === 1 ? "1 record" : `${run.flagsOutOfOrder} records`;
+    notices.push({
+      id: "flags_out_of_order",
+      tone: "danger",
+      title: "Flags out of order: nothing was applied",
+      detail: `LAX Shop refused ${records} because it still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax) while the sync from Zoho is live. Set PRINT_CATALOGUE_MASTER=zoho on shop-api (cut-over step 3), or put the sync back to dry run. Each check reads these records again until then.`,
+    });
+  }
+  if (run.fullPassPending) {
+    const { failures, retryAt } = run.fullPassPending;
+    const times = failures === 1 ? "The last full check" : `The last ${failures} full checks`;
+    notices.push({
+      id: "full_pass_pending",
+      tone: failures >= 2 ? "danger" : "warning",
+      title: "Full check waiting after a failed one",
+      detail: `${times} after the allow-list changed did not finish, so this check read only recent changes. The next full check runs at ${formatTime(retryAt)} or at night, whichever is first.`,
+    });
+  }
+  return notices;
 }
 
 /** The headline figures of a pass; a dry run always says what LAX would do. */

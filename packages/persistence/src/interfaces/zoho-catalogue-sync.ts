@@ -106,6 +106,12 @@ export interface IZohoCatalogueSyncReport {
    * The live sync keeps the allow-list it ran under there, so a changed list starts a full pass.
    */
   lastFinishedFullPassDetail(mode: ZohoCatalogueSyncMode): Promise<Record<string, unknown> | null>;
+  /**
+   * The newest full (nightly) passes that ended in this mode, any status but `running`, newest
+   * first, at most `limit`. The live sync counts the full passes that failed or stopped in a row
+   * under the allow-list in force, and backs off before running another one.
+   */
+  recentFullPasses(mode: ZohoCatalogueSyncMode, limit: number): Promise<ZohoCatalogueEndedPass[]>;
   /** A pass's outcomes counted per module in SQL (uncapped), and its oldest held record. */
   passFigures(runId: string): Promise<ZohoCataloguePassFigures>;
   /**
@@ -114,6 +120,14 @@ export interface IZohoCatalogueSyncReport {
    */
   purgeExpired(policy: ZohoCatalogueRetention): Promise<{ outcomes: number; runs: number }>;
 }
+
+/** A full pass that ended: how, when it started, and the detail it recorded. */
+export type ZohoCatalogueEndedPass = {
+  runId: string;
+  status: Exclude<ZohoCatalogueRunStatus, "running">;
+  startedAt: Date;
+  detail: Record<string, unknown>;
+};
 
 export type ZohoCataloguePassFigures = {
   byModule: Record<ZohoCatalogueModule, ZohoCatalogueSummary>;
@@ -233,6 +247,13 @@ export type ZohoCatalogueRunSummary = {
   }[];
   /** The oldest Zoho modified time among held records in the pass, or null when none is held. */
   oldestHoldAt: Date | null;
+  /** Live: records LAX Shop refused because `PRINT_CATALOGUE_MASTER` is still `lax`; absent when none. */
+  flagsOutOfOrder?: number;
+  /**
+   * Live: the allow-list's full pass waits after full passes that failed or stopped in a row, so
+   * this check ran incremental; absent otherwise.
+   */
+  fullPassPending?: { failures: number; retryAt: Date };
 };
 
 /** Reads the passes for LAX Admin's Last check. Nothing here changes a pass. */

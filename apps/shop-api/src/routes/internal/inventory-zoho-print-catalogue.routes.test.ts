@@ -49,7 +49,9 @@ function app(configured = true, printCatalogueMaster: "lax" | "zoho" = "zoho") {
   });
   const ask = (payload: unknown, headers: Record<string, string> = machine) =>
     instance.inject({ method: "POST", url: URL, headers, payload: payload as object });
-  return { ask, apply };
+  const master = (headers: Record<string, string> = machine) =>
+    instance.inject({ method: "GET", url: `${URL}/master`, headers });
+  return { ask, apply, master };
 }
 
 describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing", () => {
@@ -101,6 +103,25 @@ describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing
       const response = await ask(copyBack);
       expect(response.statusCode).toBe(200);
       expect(apply).toHaveBeenCalledWith(copyBack);
+    });
+  });
+
+  describe("which side masters the print catalogue (read by the cut-over preflight)", () => {
+    it("answers the running flag, uncached, and changes nothing", async () => {
+      for (const flag of ["lax", "zoho"] as const) {
+        const { master, apply } = app(true, flag);
+        const response = await master();
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ printCatalogueMaster: flag });
+        expect(response.headers["cache-control"]).toBe("no-store");
+        expect(apply).not.toHaveBeenCalled();
+      }
+    });
+
+    it("is closed until the credential is configured, and refuses a wrong one", async () => {
+      expect((await app(false).master()).statusCode).toBe(503);
+      const wrong = await app().master({ ...machine, "x-inventory-client-secret": "x".repeat(40) });
+      expect(wrong.statusCode).toBe(401);
     });
   });
 });

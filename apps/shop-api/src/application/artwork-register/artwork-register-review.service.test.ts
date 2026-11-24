@@ -465,6 +465,35 @@ describe("ArtworkRegisterReviewService", () => {
     });
   });
 
+  it("carries a live pass's flags out of order and the full pass waiting into Last check", async () => {
+    const counts = { create: 0, update: 0, unchanged: 0, hold: 0, skipped: 2, stale: 0 };
+    const incremental = {
+      runId: "incremental:live:2026-11-23T10:00",
+      kind: "incremental" as const,
+      mode: "live" as const,
+      status: "finished" as const,
+      startedAt: T0,
+      finishedAt: T0,
+      readProducts: 0,
+      readPrintProducts: 2,
+      creditsRemaining: null,
+      byOutcome: { Products: counts, Print_Products: counts },
+      reasons: [],
+      wouldIssue: [],
+      oldestHoldAt: null,
+      flagsOutOfOrder: 2,
+      fullPassPending: { failures: 2, retryAt: T0 },
+    };
+    const latestRun = vi.fn(async (kind: "incremental" | "nightly") =>
+      kind === "incremental" ? incremental : null,
+    );
+    const { service: s } = service({ catalogueRuns: { latestRun } });
+    expect((await s.lastCheck()).catalogue?.incremental).toMatchObject({
+      flagsOutOfOrder: 2,
+      fullPassPending: { failures: 2, retryAt: T0.toISOString() },
+    });
+  });
+
   it("presents the latest listing pass and the writes that gave up", async () => {
     const failures = [
       { registerId: ID, stockCode: "LAX-ORI-PH-GAC-26-0001", code: "INVALID_DATA" },

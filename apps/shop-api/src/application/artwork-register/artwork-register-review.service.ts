@@ -470,5 +470,14 @@ function presentCatalogueRun(run: ZohoCatalogueRunSummary | null): AdminCatalogu
     reasons: run.reasons,
     wouldIssue: run.wouldIssue,
     oldestHoldAt: run.oldestHoldAt?.toISOString() ?? null,
+    ...(run.flagsOutOfOrder ? { flagsOutOfOrder: run.flagsOutOfOrder } : {}),
+    ...(run.fullPassPending
+      ? {
+          fullPassPending: {
+            failures: run.fullPassPending.failures,
+            retryAt: run.fullPassPending.retryAt.toISOString(),
+          },
+        }
+      : {}),
   };
 }
