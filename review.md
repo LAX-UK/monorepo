@@ -227,3 +227,82 @@ vitest: http-headers 37 | identity-rp 81 | packages/auth 709 | account 1113 | ap
 ```
 
 Not run locally: gitleaks, actionlint, E2E and the database-backed integration tests.
+
+## Final recheck (head 068dc74f1)
+
+Branch `fix/bff-visitor-ip-and-next-redirect`. It was 5 commits behind `origin/main`, so I merged main
+(merge commit `068dc74f1`, no rebase) and pushed it normally. The only conflict was the CI script unit
+test list in `.github/workflows/ci.yml`. The resolution keeps main's new `home-lighthouse/*.test.mjs`
+glob (and its domain build step) and this PR's `verify-prod-client-ip-topology.test.mjs`. Main's other
+changes (auth two-step gate, backup codes, bid projection, home strip) touch none of this PR's files.
+Nothing in the tree still references the deleted hosted helpers.
+
+### Each finding, proven by reverting the fix locally (scratch worktree, never pushed)
+
+| # | Reverted | Result with fix / without |
+|---|----------|---------------------------|
+| 1 | `packages/auth/src/magic-link-callback.ts` to `063e6c6d` | `magic-link-callback.test.ts`: 16/16 pass; without the fix 11 fail |
+| 2a | `apps/web/src/lib/http/client-ip-token-config.ts` to `063e6c6d` | 10/10 pass; without the fix 1 fails (a token that is long enough only with its quotes is refused) |
+| 2b | `serverClientIpHeaders` sending the token as stored | `client-ip.test.ts`: 35/35 pass; without the fix 1 fails ("sends the token the way the API reads it") |
+| 3 | `nginx/nginx.conf` and `docker-compose.prod.yml` to `063e6c6d` | `verify-prod-client-ip-topology.test.mjs`: 3/3 pass; without the fix 3 fail |
+| 4 | `apps/api/src/middleware/rate-limit.ts` to `063e6c6d` | `rate-limit.test.ts`: 19/19 pass; without the fix 4 fail |
+| Nit 1 | `packages/identity-rp/src/safe-return-path.ts` to `063e6c6d` | `safe-return-path.test.ts`: 28/28 pass; without the fix 4 fail |
+
+### Re-read of the fixes (security)
+
+- **Finding 1.** The magic-link parser now uses `staysOnOwnOrigin`. That check rejects raw control
+  characters, rejects control characters, `//` and `\` after every decode step, and asserts the origin.
+  A fresh adversarial probe of `isSafeNextPath` and `isSafeMagicLinkNextPath` (raw, encoded and
+  double-encoded control characters, CRLF, encoded slashes and backslashes, leading whitespace,
+  U+2028, a fragment `//`, dot segments, overlong UTF-8, a malformed `%`) found no accepted value
+  that leaves the origin. Both functions return the same answer on every probe. A fullwidth solidus is
+  accepted, but it resolves on-origin, as the first review noted.
+- **Finding 2.** One helper, `normalizeServerClientIpToken`, has the same semantics as the old API
+  `trimEmptyToUndefined` (trim, strip one pair of matching quotes, trim again). Three places use it:
+  the API env, the web start-up assert and the sending side. The sending-side normalisation sits in
+  the shared `serverClientIpHeaders`, so every caller benefits.
+- **Finding 3.** nginx sets `DO-Connecting-IP` from `$remote_addr` and blanks `CF-Connecting-IP` on all
+  14 of its 14 `proxy_pass` locations. The trusted range for the API is exactly the compose subnet
+  `172.28.0.0/24`. No service declares its own network. Client-sent `x-lax-client-ip*` headers still
+  pass through nginx. They have no effect, because the API also requires the shared token,
+  compared timing-safely. The runbook records the App Platform requirement (web's egress address must
+  be inside `API_TRUSTED_PROXY_CIDRS`). That requirement is operational and outside this repo.
+- **Finding 4.** `POST /bids` and `PUT`/`DELETE /lots/:id/auto-bid` with a bearer token are counted per
+  hashed session, then per address at 10× the budget. A request denied by its session bucket does
+  not count against the address. The address bucket still catches a flood of fresh made-up tokens. I
+  confirmed that the `/bids/*` mount runs on the bare `/bids` POST, so `c.req.path` is `/bids` and the
+  new branch is reached. Anonymous callers and bearer callers share the address counter but have
+  different caps. That has no practical effect, because anonymous bid writes are rejected by
+  `requireAuth` anyway.
+- **Nit 1.** web `isSafeNextPath` is now identity-rp's `safeRelativeReturnPath`, plus an exact-match
+  requirement (so trimmed input is rejected) and web's own blocked prefixes. The stricter identity-rp
+  rule (no encoded `//` or `\`) applies only to the path part, so queries like `?x=a//b` still pass.
+  The account, shop, shop-admin, shop-identity and art suites are green with it.
+
+### Commands run (head `068dc74f1`, `--maxWorkers=2`)
+
+```text
+tsc --noEmit: api, web, account, auth (app), packages/auth, identity-rp, http-headers   # all 0
+pnpm exec biome check .                                                                 # clean
+pnpm turbo run lint --affected                                                          # 50/50
+Every static-checks run step of ci.yml (incl. lint:e2e-tags, lint:e2e-portfolio, lint:test-mocks,
+  lint:deps, layers, shop layers, route DIP coverage, identity lockfile, workflow permissions,
+  orphan scripts, CI script unit tests incl. the topology test)                         # all rc=0
+Local Postgres 16 + Redis, CI env vars, db:migrate + db:roles, then vitest with integration enabled:
+  apps/api 790 files / 8109 passed, 0 skipped (integration ran)
+  apps/web 1618 files / 10831 passed, 10 skipped
+  packages/auth 66 / 719 | identity-rp 10 / 81 | http-headers 2 / 37
+  apps/account 125 / 1113 | apps/shop 137 / 833 | apps/shop-admin 204 / 2136
+  apps/shop-identity 23 / 194 | apps/art 117 / 882                                       # all pass
+```
+
+Not run locally: gitleaks and actionlint (binaries unavailable), and E2E.
+
+### Remaining (none blocking)
+
+- Operational, at App Platform cutover: web's egress address as seen by the API must be inside
+  `API_TRUSTED_PROXY_CIDRS`, and `API_SSR_CLIENT_IP_TOKEN` must be set on both services. Otherwise
+  P0-2 silently reverts to the shared bucket. The runbook covers this.
+- Nit 4 (placeholder origin names) is still cosmetic and deliberately left as is.
+
+Verdict: SHIP
