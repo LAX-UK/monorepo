@@ -54,6 +54,18 @@ describe("Table scroll region (CSW-84)", () => {
     expect(screen.getByRole("table", { name: "Your works, newest first" })).toBeInTheDocument();
   });
 
+  it("keeps the region named when the caption carries its own id", () => {
+    render(
+      <Table>
+        <TableCaption id="works-caption">Your works, newest first</TableCaption>
+        <Rows />
+      </Table>,
+    );
+    const region = screen.getByRole("region", { name: "Your works, newest first" });
+    expect(region).toHaveAttribute("aria-labelledby", "works-caption");
+    expect(document.getElementById("works-caption")?.tagName).toBe("CAPTION");
+  });
+
   it("takes the table's aria-label when there is no caption", () => {
     render(
       <Table aria-label="Sales">

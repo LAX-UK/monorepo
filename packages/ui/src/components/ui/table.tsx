@@ -6,13 +6,10 @@ type TableProps = React.HTMLAttributes<HTMLTableElement> & {
   scrollContainer?: boolean;
 };
 
-/** The caption's id, so the scroll region can take the caption as its name. */
-const CaptionIdContext = React.createContext<string | undefined>(undefined);
+type CaptionElement = React.ReactElement<React.HTMLAttributes<HTMLTableCaptionElement>>;
 
-function hasCaption(children: React.ReactNode): boolean {
-  return React.Children.toArray(children).some(
-    (child) => React.isValidElement(child) && child.type === TableCaption,
-  );
+function isCaption(child: React.ReactNode): child is CaptionElement {
+  return React.isValidElement(child) && child.type === TableCaption;
 }
 
 /**
@@ -22,14 +19,25 @@ function hasCaption(children: React.ReactNode): boolean {
  */
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className, scrollContainer = true, children, ...props }, ref) => {
-    const captionId = `${React.useId()}-caption`;
+    const generatedId = `${React.useId()}-caption`;
+    const caption = React.Children.toArray(children).find(isCaption);
+    // A caller's own caption id wins; otherwise the caption takes the generated one. The id is
+    // set on the caption element here rather than through context, so the table stays usable
+    // from a server component.
+    const captionId = caption?.props.id ?? generatedId;
+    const content =
+      scrollContainer && caption && !caption.props.id
+        ? React.Children.map(children, (child) =>
+            isCaption(child) ? React.cloneElement(child, { id: captionId }) : child,
+          )
+        : children;
     const table = (
       <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props}>
-        {children}
+        {content}
       </table>
     );
     if (!scrollContainer) return table;
-    const name = hasCaption(children)
+    const name = caption
       ? { "aria-labelledby": captionId }
       : props["aria-label"]
         ? { "aria-label": props["aria-label"] }
@@ -37,16 +45,14 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // A named section is a region landmark; without a name it would be an anonymous one.
     const Wrapper = name ? "section" : "div";
     return (
-      <CaptionIdContext.Provider value={captionId}>
-        <Wrapper
-          // A scroll container takes focus so a keyboard can scroll it.
-          tabIndex={0}
-          {...name}
-          className="relative w-full overflow-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {table}
-        </Wrapper>
-      </CaptionIdContext.Provider>
+      <Wrapper
+        // A scroll container takes focus so a keyboard can scroll it.
+        tabIndex={0}
+        {...name}
+        className="relative w-full overflow-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {table}
+      </Wrapper>
     );
   },
 );
@@ -137,11 +143,9 @@ const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
   React.HTMLAttributes<HTMLTableCaptionElement>
 >(({ className, ...props }, ref) => {
-  const captionId = React.useContext(CaptionIdContext);
   return (
     <caption
       ref={ref}
-      id={captionId}
       className={cn("mt-4 text-sm text-on-surface-variant", className)}
       {...props}
     />
