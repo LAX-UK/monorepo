@@ -12,10 +12,11 @@ import type { LegalEntity } from "@auction/types";
 
 type Props = {
   entity: LegalEntity;
+  canManageConnect: boolean;
 };
 
 /** Stripe Connect status for the organisation, what is still due, and the support tools. */
-export function LegalEntityStripeTab({ entity }: Props) {
+export function LegalEntityStripeTab({ entity, canManageConnect }: Props) {
   const stripeAccount = presentStripeConnectAccount(entity.stripeConnectAccountId);
   const disabledReason = presentStripeDisabledReason(entity.stripeConnectDisabledReason);
   const requirements = presentStripeRequirementsForEntity(entity);
@@ -74,7 +75,7 @@ export function LegalEntityStripeTab({ entity }: Props) {
       </Section>
       <Section title="Support tools">
         <div className="flex flex-col gap-4">
-          <AdminStripeConnectActions entity={entity} />
+          <AdminStripeConnectActions entity={entity} canManage={canManageConnect} />
           <AdminTechnicalIdDisclosure items={technicalIds} />
         </div>
       </Section>
