@@ -57,3 +57,13 @@ In the same harness as the fields above, the "Description" text area computes to
   - At 1280px every field is 14px.
   - There's no horizontal scroll and nothing is clipped, in either theme.
 - Not run: a physical iPhone, and e2e.
+
+## Fixes after review
+
+Fixed on `fix/field-text-local-overrides` in `228f3fa8`, after merging `origin/main` in (merge, no rebase).
+
+- **B1 (three wizard text areas at 14px), fixed.** `text-sm` is dropped from "Description" (`details-step.tsx`), "Condition" and "Notes for reviewers" (`pricing-step.tsx`); each is now `className="font-body"`, as the provenance notes are. `step-labels.test.tsx` gains a test over every step (basics, details, pricing, provenance) that no text input or text area carries `text-sm`, `text-xs` or `text-[<16px]`. Putting `text-sm` back on "Description" fails it. Rendered with the kit `Textarea` under Bid web's compiled `globals.css`: all three are 16px at 375px and 14px at 1280px, in light and dark, with no horizontal scroll (screenshots not committed).
+- **N1 (the phone field's country search box is 14px), not changed here.** It's the kit `CommandInput` (`packages/ui/src/components/ui/command.tsx`), so it belongs with 6.1 PR 1's kit follow-up, not this adoption PR. Logged here as the follow-up: give `CommandInput` the `text-base md:text-sm` step. Until then, the PR's "phone field fixed" covers the number input only.
+- **N2 (a repo-wide guard), done.** `scripts/field-text-size-guardrail.mjs` (with `node --test` cases) runs in `lint:ui-guardrails`. It rejects a bare `text-sm`, `text-xs` or `text-[<16px]` on `Input`, `Textarea`, `TextInput`, `TextArea`, `input` or `textarea` (text types only, multi-line tags included) in `apps/web`, `apps/art` and `apps/account`, outside admin paths. Breakpoint-prefixed sizes (`md:text-sm`) pass. It finds nothing on the fixed branch and flags the two `pricing-step.tsx` fields on the old code.
+
+Verification: `apps/web` vitest (`--maxWorkers=2`) on the submission wizard, phone number field, home and every test the PR touches: all pass. `tsc --noEmit` clean. `turbo run build --filter=@auction/web` (35 tasks, including `next build`) passes. `biome check` clean. `lint:ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `test-mocks`, `web-barrel-imports` and `client-boundary` pass.
