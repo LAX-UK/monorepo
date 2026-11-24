@@ -128,12 +128,9 @@ export function SaleRequestDialog({
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent
-        className="w-[calc(100%-2rem)] max-w-md gap-6 rounded-2xl border-border-hairline bg-surface p-6 sm:rounded-2xl"
-        closeClassName="flex size-11 items-center justify-center top-3 right-3 rounded-md focus-visible:ring-ring"
-      >
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md gap-6 rounded-2xl border-border-hairline bg-surface p-6 sm:rounded-2xl">
         <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-          <DialogHeader className="gap-1 pr-8 text-left">
+          <DialogHeader className="gap-1 pl-0 text-left">
             <DialogTitle className="font-headline text-xl leading-7">{draft.title}</DialogTitle>
             <DialogDescription>
               {artworkTitle}. You can sell {current} {current === 1 ? "edition" : "editions"} now.
