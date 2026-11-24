@@ -184,3 +184,9 @@ The environmental failures are the same set the earlier review and fix notes rec
 - As the PR body says, the P1-8 Checkout-session behaviour has only been checked against mocked Stripe. A manual check in Stripe test mode before release is still advisable.
 
 Verdict: SHIP
+
+## CI fix
+
+**Cause:** `worker-role-contract` failed in `worker-store-role-contract.integration.test.ts` ("reports the calls that never reached PostgreSQL") at the PR head. The PR adds `DrizzlePaymentRepository.applyHeldMoneyInTransaction`, and the probe called it with default arguments. Its `money` argument was missing, so the statement failed with `syntax error at or near ")"` before the privilege check ran, and the call counted as not proven.
+
+**Fix:** Added an `ARGUMENTS` entry for `applyHeldMoneyInTransaction` that passes a transaction, the nil payment id and a payment intent and charge id, so the UPDATE runs as `worker_app`. No new `worker_app` grants were needed, and the guard is unchanged. The test now reports `not proven (0 of 368)`. Checked against Postgres 16 with the CI migrate, seed and roles steps: the 21 worker role-contract suites pass (711 tests), and tsc, biome, `lint:test-mocks` and `check-layers` pass.
