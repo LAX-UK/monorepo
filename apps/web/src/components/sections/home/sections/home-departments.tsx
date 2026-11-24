@@ -7,6 +7,15 @@ import { MarketingCardMedia } from "@auction/marketing-ui/marketing-card-media";
 import { cn } from "@auction/ui/lib/utils";
 
 /**
+ * Desktop columns for the number of tiles shown, so the last row is never ragged: twelve tiles fill
+ * two rows of six, thirteen or fourteen two rows of seven. Written out as whole class names so
+ * Tailwind keeps them. Tiles appear only for departments with a picture, so the count varies.
+ */
+export function departmentGridColumns(count: number): string {
+  return count > 12 ? "lg:grid-cols-7" : "lg:grid-cols-6";
+}
+
+/**
  * What the house sells: one square tile per department with a picture, from the one list of
  * departments. A rail you swipe on a phone, a grid from tablet width.
  */
@@ -20,7 +29,12 @@ export function HomeDepartmentsSection({
         label="Department tiles"
         className="-mx-4 px-4 md:mx-0 md:overflow-visible md:px-0"
       >
-        <ul className="m-0 flex list-none snap-x snap-proximity gap-3 p-0 md:grid md:grid-cols-3 md:gap-6 lg:grid-cols-6">
+        <ul
+          className={cn(
+            "m-0 flex list-none snap-x snap-proximity gap-3 p-0 md:grid md:grid-cols-3 md:gap-6",
+            departmentGridColumns(departments.length),
+          )}
+        >
           {departments.map((department) => (
             <li
               key={department.id}
@@ -48,7 +62,7 @@ export function HomeDepartmentsSection({
                         src={department.imageUrl}
                         alt=""
                         label={department.name}
-                        sizes="(max-width: 768px) 38vw, 16vw"
+                        sizes="(max-width: 768px) 38vw, (max-width: 1024px) 30vw, 14vw"
                       />
                     </span>
                   </div>

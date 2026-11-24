@@ -1,4 +1,4 @@
-import type { Lot, Sale } from "@auction/types";
+import type { Lot, Sale, StaffRoles } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { SaleListReadService } from "./sale-list-read.service.js";
 
@@ -339,5 +339,55 @@ describe("SaleListReadService sold preview lots", () => {
     expect(invoices.findInvoicedSalePrices).toHaveBeenCalledWith(["sold"]);
     // The sale's 25% today would say £1,250; the invoice charged £1,200.
     expect(data[0]?.previewLots[0]?.checkoutPricing?.totalMajor).toBe("1200.00");
+  });
+});
+
+describe("SaleListReadService sealed preview lots", () => {
+  const lot = (id: string, over: Partial<Lot>): Lot =>
+    ({
+      ...lotRow(id, "s1"),
+      startingPrice: "100.00",
+      currentPrice: "750.00",
+      auctionType: "sealed",
+      ...over,
+    }) as Lot;
+  const lots = [
+    lot("open-sealed", {}),
+    lot("closed-sealed", { status: "ended", winnerId: "w" }),
+    lot("open-english", { auctionType: "english" }),
+  ];
+  const run = (viewer?: { role?: string; staffRoles?: StaffRoles }) =>
+    new SaleListReadService(
+      { list: vi.fn(async () => [sale("s1")]) } as never,
+      {
+        countLotsBySaleIds: vi.fn(async () => new Map([["s1", 3]])),
+        findPreviewLotsBySaleIds: vi.fn(async () => lots),
+      } as never,
+      { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      {
+        lookupByKeys: vi.fn(async () => new Map()),
+        buildGalleryImages: vi.fn(async () => []),
+        buildGalleryImagesWithLookup: vi.fn(async () => []),
+      } as never,
+    )
+      .listForPublicApi({ limit: 20, offset: 0 }, viewer)
+      .then(({ data }) => Object.fromEntries((data[0]?.previewLots ?? []).map((l) => [l.id, l])));
+
+  it("shows an anonymous viewer the starting price of an open sealed lot only", async () => {
+    const byId = await run();
+    expect(byId["open-sealed"]?.currentPrice).toBe("100.00");
+    expect(byId["closed-sealed"]?.currentPrice).toBe("750.00");
+    expect(byId["open-english"]?.currentPrice).toBe("750.00");
+  });
+
+  it("masks for a signed-in client too", async () => {
+    const byId = await run({ role: "client" });
+    expect(byId["open-sealed"]?.currentPrice).toBe("100.00");
+  });
+
+  it("shows staff the real price of an open sealed lot", async () => {
+    const byId = await run({ role: "staff", staffRoles: ["cataloguer"] });
+    expect(byId["open-sealed"]?.currentPrice).toBe("750.00");
+    expect(byId["open-english"]?.currentPrice).toBe("750.00");
   });
 });

@@ -309,6 +309,10 @@
       "types": "./dist/marketing-not-found.d.ts",
       "default": "./dist/marketing-not-found.js"
     },
+    "./marketing-notable-results": {
+      "types": "./dist/marketing-notable-results.d.ts",
+      "default": "./dist/marketing-notable-results.js"
+    },
     "./marketing-page-shell": {
       "types": "./dist/marketing-page-shell.d.ts",
       "default": "./dist/marketing-page-shell.js"

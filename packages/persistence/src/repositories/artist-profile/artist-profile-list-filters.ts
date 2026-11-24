@@ -4,6 +4,7 @@ import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, sql } from "driz
 import type { AdminArtistListOptions } from "../../interfaces/artist-profile-admin.reader.js";
 import { containsPattern } from "../../lib/like-pattern.js";
 import {
+  artistFeaturedWorkImageSubquery,
   artistHasPublicBrowseLotsExists,
   artistPublicCatalogLotCountSubquery,
   artistPublicResultCountSubquery,
@@ -25,6 +26,7 @@ export const lotCountExpr = sql<number>`(
 export const publicLotCountExpr = artistPublicCatalogLotCountSubquery();
 export const publicResultCountExpr = artistPublicResultCountSubquery();
 export const representativeWorkImageExpr = artistRepresentativeWorkImageSubquery();
+export const featuredWorkImageExpr = artistFeaturedWorkImageSubquery();
 export const aliasCountExpr = sql<number>`(
   select count(*)::int
   from artist_alias

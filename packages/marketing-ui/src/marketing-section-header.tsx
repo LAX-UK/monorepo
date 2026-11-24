@@ -1,6 +1,15 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
 
+/** The look of a section's title and subtitle at page size, shared by every product's sections. */
+export const MARKETING_SECTION_TITLE_CLASS =
+  "font-headline font-medium tracking-[-0.01em] text-on-surface";
+export const MARKETING_SECTION_PAGE_TITLE_CLASS =
+  "text-2xl leading-[30px] md:text-[40px] md:leading-[48px]";
+export const MARKETING_SECTION_PAGE_SUBTITLE_CLASS = "text-base leading-6 md:text-lg";
+/** The family rhythm above a section: 96px on a desktop, 64px on a phone. */
+export const MARKETING_SECTION_SPACING = "pt-16 md:pt-24";
+
 export type MarketingSectionHeaderProps = {
   heading: ReactNode;
   subtitle?: ReactNode;
