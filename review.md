@@ -64,3 +64,32 @@ Fixed on `fix/ui-sentence-case-nav-filters` in `5c0829c5`, after merging `origin
 - **N3 (`DashboardFilterChipRow` at 12px), no change.** This is intended, and it's noted for the 3.3 PR 4 size pass.
 
 Verification: `packages/ui` vitest (`--maxWorkers=2`) 103 files, 942 tests pass. `tsc --noEmit` and `build` pass. `apps/web` `tsc --noEmit` is clean. `biome check packages/ui` is clean. `lint:ui-guardrails`, `compositor`, `brand-name`, `bid-public-kit`, `web-guardrails`, `staff-legacy-shell`, `client-copy`, `test-mocks` and `deps` pass.
+
+## Conflict resolution
+
+`fix/ui-sentence-case-nav-filters` conflicted with `main` after #1671 (tile, progress and strip labels, TCM-14/CSW-108) landed. I merged `origin/main` (`2167ab99`..current) into the branch as merge commit `8e9f178a` (merge, no rebase, normal push).
+
+- **One conflict: `packages/ui/src/test/label-case.ts` (add/add).** #1671 added the same file on `main` with the caps-style check plus its own `axeViolations`. This PR (after N1) keeps only the caps check there and has `axeViolations` in `packages/ui/src/test/axe.ts`. The caps check is identical on both sides. I kept this PR's version, so there is still one shared axe helper, and pointed #1671's `label-case-tiles-progress.test.tsx` at `../../test/axe.js`. Its assertions are unchanged.
+- Everything else merged cleanly: #1671's kit changes (`auth-or-divider`, `bulk-action-bar`, `date-time-picker`, `kpi-tile`, `live-ticker`, `review-split-pane`, `stat-tile`, `upload-progress`, `wizard-context-strip`) and Shop's merchandise loading and error states. Where `main` and this PR both touch sentence-case labels, they touch different files, so `main`'s newer label changes stand as they are.
+- No other `axeViolations` definition is left in `packages/ui` (`grep "function axeViolations"` finds only `test/axe.ts`).
+
+Checks on `8e9f178a`:
+- `packages/ui`: `vitest run --maxWorkers=2` passes 104 files and 959 tests. `apps/shop` merchandise states: 1 file, 3 tests pass.
+- `turbo run typecheck` for `@auction/ui`, `@auction/shop`, `@auction/web` and `@auction/art` and their dependencies: all tasks pass.
+- `turbo run build --filter=@auction/web`: 35 of 35 tasks pass, including `next build`. The log has the usual "Dynamic server usage" notices for `/sell` routes.
+- `biome check packages/ui apps/shop/src/app/merchandise`: clean.
+- `lint:ui-guardrails`, `compositor`, `brand-name`, `bid-public-kit`, `web-guardrails`, `staff-legacy-shell`, `datetime`, `client-copy`, `legal-names`, `web-barrel-imports`, `test-mocks`, `deps`, `client-boundary` and `layers`: all pass.
+
+## Final recheck (head 8e9f178a)
+
+Verdict: SHIP
+
+- **B1 (`FilterRow` link chip badge touches its label): fixed and still in place after the merge.** `CHIP_BASE` in `filter-row.tsx` has `gap-2`, and the test in `label-case-navigation.test.tsx` checks it. In the browser, every label-to-badge gap is 8px: "All" + 3 and "Live now" + 12 in `FilterRow`, and "All lots" + 12 in both `SectionTabs` variants.
+- **N1: fixed.** There is one `axeViolations` in `test/axe.ts`. All its users in `packages/ui` import it, including the #1671 test that came in with the merge.
+- **N2 and N3: no change needed,** as noted in "Fixes after review". They are for later 3.3 slices.
+- **Screenshots.** I rendered all 10 components in the family under Bid web's compiled CSS from this head's `next build`, in Chromium with motion reduced, in light and dark at 1280px and 375px. Shots are not committed.
+  - No leaf text element has `text-transform: uppercase` or letter-spacing above 0.5px.
+  - At 375px there is no horizontal scroll (`scrollWidth` 375).
+  - Active states, fills and borders read correctly in both themes.
+- **Owner rules: met.** There is no change to fonts (Montserrat/Outfit), colour, navy use, the LAX identity or the lax.art logo.
+- Not run: signed-in Bid pages with live data, and e2e. These are the same as in the first review.
