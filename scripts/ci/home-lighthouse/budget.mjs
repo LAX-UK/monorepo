@@ -20,18 +20,19 @@ export const BUDGET = {
  * Remove the entry when the page is fast enough. Keyed by `${state}:${profile}`.
  */
 /**
- * Measured on the simulated mobile profile (median of 3) with local fixture pictures, so the
- * miss is the page itself: server-rendered HTML plus hydration, not the network. Desktop passes.
+ * CI medians of 3 on the simulated mobile profile (run 45443673227), with every state held for the
+ * whole run and every picture loaded (HTTP 200) from the local fixture host, so the miss is the
+ * page itself: render, hydration and the throttled image decode, not the network. Desktop passes.
  */
 const mobileMiss = (lcpMs, tbtMs) =>
   `LCP ${lcpMs}ms / TBT ${tbtMs}ms on the mobile profile (budget 2000ms / 200ms); hydration and render cost on the simulated mid-range phone`;
 
 export const REPORT_ONLY = {
-  "live:mobile": mobileMiss(5406, 869),
-  "justEnded:mobile": mobileMiss(5346, 565),
-  "upcoming:mobile": mobileMiss(5344, 755),
-  "recentResults:mobile": mobileMiss(5530, 756),
-  "betweenSeasons:mobile": mobileMiss(5538, 706),
+  "live:mobile": mobileMiss(6498, 337),
+  "justEnded:mobile": mobileMiss(6636, 300),
+  "upcoming:mobile": mobileMiss(6461, 270),
+  "recentResults:mobile": mobileMiss(6536, 276),
+  "betweenSeasons:mobile": mobileMiss(6543, 277),
 };
 
 export function assertionLevel(state, profile) {
