@@ -31,9 +31,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
   return (
     <Card className={cn("h-fit", className)}>
       <CardHeader>
-        <CardTitle className="font-label text-xs font-bold uppercase tracking-[0.18em]">
-          What you&apos;ll need
-        </CardTitle>
+        <CardTitle className="font-label text-xs font-bold">What you&apos;ll need</CardTitle>
         <CardDescription className="text-on-surface-variant">
           Have these ready for a smoother setup
           {totalMinutes > 0 ? ` (~${totalMinutes} minutes total)` : ""}.
@@ -73,7 +71,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
                 <h3
                   id={`org-sidebar-${section.stepKey}`}
                   className={cn(
-                    "font-label text-[11px] font-bold uppercase tracking-wide",
+                    "font-label text-[11px] font-bold",
                     isActive ? "text-on-surface" : "text-on-surface-variant",
                   )}
                 >

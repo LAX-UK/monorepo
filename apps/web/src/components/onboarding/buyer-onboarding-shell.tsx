@@ -53,7 +53,7 @@ export function BuyerOnboardingShell({
             </Link>
           ) : null}
           <div className="flex w-full flex-col items-center gap-2.5 px-9 sm:gap-3 sm:px-10">
-            <h1 className="text-balance font-body text-[26px] font-medium uppercase leading-[1.05] tracking-[0.5px] sm:text-[34px]">
+            <h1 className="text-balance font-body text-[26px] font-medium leading-[1.05] sm:text-[34px]">
               {title}
             </h1>
             {description ? (

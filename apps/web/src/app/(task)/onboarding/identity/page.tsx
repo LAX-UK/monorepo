@@ -34,7 +34,7 @@ export default async function IdentityOnboardingWhyPage({
         <span className="flex flex-col items-center gap-3">
           <span>{presentation.title}</span>
           {featuredLot ? (
-            <span className="flex h-[52px] items-center gap-2 rounded-full bg-inverse-surface py-1.5 pl-2 pr-4 text-xs normal-case leading-[18px] tracking-normal text-inverse-on-surface">
+            <span className="flex h-[52px] items-center gap-2 rounded-full bg-inverse-surface py-1.5 pl-2 pr-4 text-xs leading-[18px] text-inverse-on-surface">
               <MediaImage
                 src={featuredLot.images[0]}
                 alt=""
@@ -74,7 +74,7 @@ export default async function IdentityOnboardingWhyPage({
       </div>
       {presentation.showPreparation ? (
         <section className="flex flex-col items-center gap-6 rounded-lg border border-primary/20 bg-primary-container/20 px-6 py-6 sm:px-10">
-          <h2 className="text-xs font-medium uppercase leading-[22px]">Before you start</h2>
+          <h2 className="text-xs font-medium leading-[22px]">Before you start</h2>
           <div className="flex flex-col gap-3 sm:flex-row">
             {[
               {
