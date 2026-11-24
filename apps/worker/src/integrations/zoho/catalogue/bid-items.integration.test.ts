@@ -763,13 +763,16 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         register,
         log: log as unknown as Logger,
       });
-      expect((await gallery.sweep(clock)).recorded).toBe(1);
+      // The sweep looks at the whole register (other files share the database), so the jewel is
+      // checked by itself.
+      expect((await gallery.sweep(clock)).recorded).toBeGreaterThanOrEqual(1);
       const sold = await reload(jewel);
       expect(sold.offer).toEqual({ state: "sold", ref: { kind: "gallery_sale", id: jewelId } });
       await writeToZoho(sold);
       expect(zohoField(jewelId, "LAX_Listing")).toBe("Sold in the gallery");
-      // Recorded once: a second sweep finds nothing to do.
-      expect((await gallery.sweep(clock)).recorded).toBe(0);
+      // Recorded once: a second sweep leaves the jewel as it is.
+      await gallery.sweep(clock);
+      expect((await reload(jewel)).version).toBe(sold.version);
     });
   },
 );
