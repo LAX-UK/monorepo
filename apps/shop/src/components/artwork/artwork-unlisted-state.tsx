@@ -19,7 +19,10 @@ export function ArtworkUnlistedState({ editions }: { editions: readonly PublicAr
           : EDITION_UNLISTED_COPY.description
       }
       actions={
-        <Link href="/artworks?sort=newest" className={cn("shop-inline-link", FOCUS_RING)}>
+        <Link
+          href="/artworks?sort=newest"
+          className={cn("shop-inline-link shop-detail__action", FOCUS_RING)}
+        >
           {EDITION_UNLISTED_COPY.newEditionsLink}
         </Link>
       }
