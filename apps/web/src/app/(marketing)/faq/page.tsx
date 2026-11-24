@@ -12,7 +12,7 @@ import { breadcrumbJsonLd, faqPageJsonLd, jsonLdScript } from "@/lib/seo/structu
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Frequently Asked Questions",
+  title: "Frequently asked questions",
   description: `Frequently asked questions about buying, selling, accounts, and support on ${SITE_SEO_NAME}.`,
   path: "/faq",
 });
@@ -31,7 +31,7 @@ export default function FaqPage() {
         {jsonLdText}
       </script>
       <LegalPage
-        title="Frequently Asked Questions"
+        title="Frequently asked questions"
         breadcrumb={
           <MarketingBreadcrumb
             items={[

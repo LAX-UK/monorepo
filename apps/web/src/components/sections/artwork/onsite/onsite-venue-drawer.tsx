@@ -31,7 +31,7 @@ export function OnsiteVenueDrawer({ sale, children }: Props) {
       <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent side="right" className="w-[min(480px,100vw)] p-6 z-50">
         <SheetHeader className="mb-4">
-          <SheetTitle className="font-headline text-lg font-bold">Saleroom Location</SheetTitle>
+          <SheetTitle className="font-headline text-lg font-bold">Saleroom location</SheetTitle>
         </SheetHeader>
         <div className="space-y-4">
           <p className="font-body text-xs text-on-surface-variant leading-relaxed">

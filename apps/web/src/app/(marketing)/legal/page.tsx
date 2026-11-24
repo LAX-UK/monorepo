@@ -15,7 +15,7 @@ const policyIndex = legalPolicyRoutes.map((route) => ({
 
 export const metadata: Metadata = metadataForStatic({
   title: "Legal",
-  description: `Conditions of Business, Privacy Notice, Shipping & Logistics, and key policies for ${SITE_SEO_NAME}.`,
+  description: `Conditions of business, privacy notice, shipping & logistics, and key policies for ${SITE_SEO_NAME}.`,
   path: "/legal",
 });
 
@@ -27,7 +27,7 @@ export default function LegalHubPage() {
           path: "/legal",
           breadcrumbName: "Legal",
           pageName: "Legal",
-          description: `Conditions of Business, Privacy Notice, Shipping & Logistics, and key policies for ${SITE_SEO_NAME}.`,
+          description: `Conditions of business, privacy notice, shipping & logistics, and key policies for ${SITE_SEO_NAME}.`,
         })}
       </script>
       <LegalPage title="Legal" lastUpdated="21 April 2026" kicker={null} dividerUnderDate embedded>
