@@ -1,6 +1,9 @@
 import { type LotCardBidAction, lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
+import { CardLinkCue, CardLinkRaised } from "@auction/marketing-ui/card-link";
 import type { LotStatus } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
+import { cn } from "@auction/ui/lib/utils";
 import { Gavel } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,18 +16,32 @@ type Props = {
  * The full-width button in a lot card's action slot, on every lot grid. Its label names what it
  * does for this viewer (`lotCardBidAction`): "Bid", "Leave a bid", or the sale page's own register
  * step ("Register to bid", "Verify identity to bid", "Set up a buyer profile").
+ *
+ * "Bid" goes where the card goes (the lot), so it is drawn as a cue inside the card link, not a
+ * second link named only "Bid". The other steps go elsewhere and stay real links, raised above the
+ * card's link layer.
  */
 export function LotCardAction({ action }: Props) {
+  if (action.kind === "bid") {
+    return (
+      <CardLinkCue className={cn(buttonVariants({ variant: "secondary" }), "w-full")}>
+        <Gavel aria-hidden className="size-4" />
+        {action.label}
+      </CardLinkCue>
+    );
+  }
   return (
-    <ButtonLink
-      Link={Link}
-      href={action.href}
-      variant="secondary"
-      icon={<Gavel aria-hidden />}
-      className="w-full"
-    >
-      {action.label}
-    </ButtonLink>
+    <CardLinkRaised>
+      <ButtonLink
+        Link={Link}
+        href={action.href}
+        variant="secondary"
+        icon={<Gavel aria-hidden />}
+        className="w-full"
+      >
+        {action.label}
+      </ButtonLink>
+    </CardLinkRaised>
   );
 }
 

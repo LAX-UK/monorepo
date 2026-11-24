@@ -165,3 +165,32 @@ describe("MarketingWorkCard card link", () => {
     expect(screen.getByRole("link", { name: "Reed" }).getAttribute("href")).toBe("/artists/reed");
   });
 });
+
+describe("MarketingWorkCard picture", () => {
+  it("is hidden from assistive technology, so the title is read once, not again as the alt", () => {
+    render(
+      <MarketingWorkCard
+        href="/works/reed"
+        title="Reed Study"
+        media={<img src="/x.webp" alt="Reed Study" />}
+      />,
+    );
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getAllByText("Reed Study")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Reed Study" })).toBeInTheDocument();
+  });
+
+  it("leaves the status pill and badge exposed, as they were beside the picture link", () => {
+    render(
+      <MarketingWorkCard
+        href="/works/reed"
+        title="Reed Study"
+        media={<img src="/x.webp" alt="Reed Study" />}
+        mediaBadge={<span>Yours</span>}
+        mediaStatus={<span>Sold</span>}
+      />,
+    );
+    expect(screen.getByText("Yours").closest("[aria-hidden]")).toBeNull();
+    expect(screen.getByText("Sold").closest("[aria-hidden]")).toBeNull();
+  });
+});

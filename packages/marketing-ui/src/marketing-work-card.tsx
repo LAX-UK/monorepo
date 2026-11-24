@@ -81,7 +81,8 @@ export function MarketingWorkCard({
         className={styled ? styled.frame : "marketing-work-mat aspect-[4/5]"}
         data-media-style={mediaStyle}
       >
-        <div className={cn("absolute inset-0 block", styled ? styled.inset : "p-[7%]")}>
+        {/* The card's link names it; the picture's alt would read the title a second time. */}
+        <div aria-hidden className={cn("absolute inset-0 block", styled ? styled.inset : "p-[7%]")}>
           <span
             className={cn(
               "relative block size-full",

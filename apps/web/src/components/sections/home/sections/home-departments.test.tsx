@@ -37,3 +37,16 @@ describe("HomeDepartmentsSection", () => {
     expect(list?.className).not.toContain(unwanted);
   });
 });
+
+describe("HomeDepartmentsSection card link", () => {
+  it("gives each tile one link, the name, that fills the tile", () => {
+    const { container } = render(<HomeDepartmentsSection departments={departments(2)} />);
+    const tile = container.querySelector("article");
+    expect(tile?.querySelectorAll("a")).toHaveLength(1);
+    expect(tile).toHaveClass("relative");
+    const link = tile?.querySelector("a");
+    expect(link?.hasAttribute("data-card-link")).toBe(true);
+    expect(link).toHaveClass("after:absolute", "after:inset-0");
+    expect(link?.getAttribute("href")).toBe("/search?categoryId=d-0");
+  });
+});

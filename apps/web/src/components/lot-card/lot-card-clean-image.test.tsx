@@ -183,6 +183,14 @@ describe("sale page lot card: clean picture", () => {
     expect(card).toHaveClass("relative");
   });
 
+  it("hides the picture from assistive technology, so the title is read once, not again as the alt", () => {
+    renderSaleCard(true);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(pictureBox().box.querySelector("img")?.closest("[aria-hidden]")).not.toBeNull();
+    // The status pill is a sibling of the hidden picture, so it stays exposed.
+    expect(screen.getByTestId("status-pill").closest("[aria-hidden]")).toBeNull();
+  });
+
   it("raises the heart and the card's button above the link layer, and they do not open the lot", () => {
     renderSaleCard(true);
     const heart = screen.getByRole("button", { name: /watch|saved/i });
@@ -382,12 +390,15 @@ describe.each([
     expect(named?.style.viewTransitionName).toContain("lot-9");
   });
 
-  it("has the full-width button, Bid on an open lot", () => {
+  it("draws Bid on an open lot as a cue in the card's one link, not a second link", () => {
     renderSearch(View);
     const action = screen.getByTestId("lot-card-action");
-    expect(within(action).getByRole("link", { name: "Bid" }).getAttribute("href")).toContain(
-      "lot-9",
-    );
+    expect(within(action).queryByRole("link")).toBeNull();
+    expect(action).toHaveTextContent("Bid");
+    expect(action.querySelector("[aria-hidden]")).toHaveClass("pointer-events-none");
+    expect(action.closest(".z-10")).toBeNull();
+    const card = screen.getByTestId("lot-card");
+    expect(card.querySelectorAll("a[href*='lot-9']")).toHaveLength(1);
   });
 });
 
@@ -449,8 +460,8 @@ describe("artist page: the same lot card", () => {
     expect(screen.getByTestId("lot-card-lot-line")).toContainElement(
       screen.getByRole("button", { name: "Watch Harbour at Dusk" }),
     );
-    expect(
-      within(screen.getByTestId("lot-card-action")).getByRole("link", { name: "Bid" }),
-    ).toBeInTheDocument();
+    const action = screen.getByTestId("lot-card-action");
+    expect(within(action).queryByRole("link")).toBeNull();
+    expect(action).toHaveTextContent("Bid");
   });
 });

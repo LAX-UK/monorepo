@@ -1,6 +1,6 @@
 import { LotCardLotLine } from "@/components/lot-card/lot-card-lot-line";
 import type { DepartmentDisplayStyle } from "@auction/domain";
-import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "@auction/marketing-ui/card-link";
+import { CARD_LINK_CARD, CardLink } from "@auction/marketing-ui/card-link";
 import { lotCardMediaClasses } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
@@ -139,7 +139,8 @@ export function LotCard({
         {...mediaAttributes}
       >
         <MediaBox className="absolute inset-0 block">
-          <span className={cn("block size-full", frame.inset)}>
+          {/* The card's link names it; the picture's alt would read the title a second time. */}
+          <span aria-hidden className={cn("block size-full", frame.inset)}>
             <span className={cn("relative block size-full", frame.image)}>{media}</span>
           </span>
         </MediaBox>
@@ -176,9 +177,9 @@ export function LotCard({
       <div className="lot-card-foot flex min-w-0 flex-col gap-1.5">
         {meta}
         {action ? (
-          <CardLinkRaised className="mt-1 w-full min-w-0" data-testid="lot-card-action">
+          <div className="mt-1 w-full min-w-0" data-testid="lot-card-action">
             {action}
-          </CardLinkRaised>
+          </div>
         ) : null}
       </div>
     </article>

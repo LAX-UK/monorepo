@@ -96,7 +96,8 @@ export function MarketingArtistCard({
             work && !portrait ? "marketing-work-mat" : "bg-surface-container-low",
           )}
         >
-          <div className={cn("absolute inset-0 block", work && !portrait && "p-[7%]")}>
+          {/* The card's link names it; the picture's alt would read the name a second time. */}
+          <div aria-hidden className={cn("absolute inset-0 block", work && !portrait && "p-[7%]")}>
             {portrait ??
               (work ? (
                 <span className="relative block size-full [&_img]:!object-contain">{work}</span>

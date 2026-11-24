@@ -25,7 +25,7 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
         <MarketingCardMedia className="aspect-square bg-surface-container-low">
           <ArtMediaImage
             src={artist.imageUrl}
-            alt={artist.imageAlt}
+            alt=""
             monogram={marketingArtistInitials(artist.name)}
             sizes="(min-width: 48rem) 50vw, 100vw"
             className="absolute inset-0 size-full"
@@ -46,9 +46,7 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
       )}
       <div className="flex flex-col gap-3">
         <h3 className="font-headline text-2xl font-medium leading-tight text-on-surface md:text-[2rem]">
-          <CardLink href={artist.href} className="art-focus-ring">
-            {artist.name}
-          </CardLink>
+          <CardLink href={artist.href}>{artist.name}</CardLink>
         </h3>
         {artist.caption ? (
           <p className="text-sm leading-5 text-on-surface-variant">{artist.caption}</p>
