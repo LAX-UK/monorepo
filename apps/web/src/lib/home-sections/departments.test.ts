@@ -33,7 +33,7 @@ const withPictures = DEPARTMENTS.map((d) =>
 );
 
 describe("buildDepartments", () => {
-  it("shows all twelve departments from the one list, in its order", () => {
+  it("shows all fourteen departments from the one list, in its order", () => {
     const shown = buildDepartments(withPictures, []);
     expect(shown?.map((d) => d.name)).toEqual(DEPARTMENTS.map((d) => d.label));
   });
@@ -49,17 +49,17 @@ describe("buildDepartments", () => {
     );
     const names = buildDepartments(categories, [])?.map((d) => d.name);
     expect(names).not.toContain("Motor cars");
-    expect(names).toHaveLength(11);
+    expect(names).toHaveLength(13);
   });
 
-  it("leaves out a department with no category, and categories outside the twelve", () => {
+  it("leaves out a department with no category, and categories outside the fourteen", () => {
     const categories = [
       ...withPictures.filter((c) => c.slug !== "sculpture"),
       category("antiques", { heroImageKey: "staff/antiques.jpg" }),
     ];
     const names = buildDepartments(categories, [])?.map((d) => d.name);
     expect(names).not.toContain("Sculpture");
-    expect(names).toHaveLength(11);
+    expect(names).toHaveLength(13);
   });
 
   it("uses the staff picture before any lot's", () => {
