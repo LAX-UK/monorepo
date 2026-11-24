@@ -1,74 +1,137 @@
 Verdict: SHIP
 
-# Review of #1659: fix(ui): the base toaster's close button is 24px, and Alert takes its role from its variant (CSW-66, CSW-80)
+# Review of #1659: the base toaster close is 24px, and Alert takes its role from its variant (CSW-66, CSW-80)
 
-Reviewed at `210c053c` against `main` at `1edf444b` (re-checked: still applies cleanly on `2167ab99`). Independent review. The PR branch was not changed.
+Head reviewed: `210c053c` (one commit on top of `origin/main`).
 
 ## Plan and audit match
 
-- Plan: group 4.5, PR 2, "`@auction/ui`: the base toaster close at `size-6` (CSW-66). `Alert` role by variant (CSW-80)." Wave 4. This is an exact match.
-- CSW-66: `closeButton: cn("size-6!", u?.closeButton)` in the base `Toaster`. That's the lax toaster's size, and a caller's classes are kept.
-- CSW-80: the kit half. `alertRoleForVariant`: `destructive` gives `alert`, and everything else (default, warning, success, inverse) gives `status`. A caller's own `role` still wins, because `{...props}` comes after it. The other half of the row, "Account and lax.art move to lax `Notice`", is separate adoption work, and the PR doesn't claim it.
+- Plan 4.5, PR 2: "`@auction/ui`: the base toaster close at `size-6` (CSW-66). `Alert` role by variant (CSW-80)." The diff is
+  exactly those two changes plus their tests.
+- **CSW-66.** The base `Toaster` (`sonner.tsx`) now adds `size-6!` to Sonner's close button. This is the same class the lax
+  toaster already uses (`lax/toaster.tsx`). A caller's own `closeButton` classes are kept and merged. The base toaster is
+  Bid's public host (`apps/web/src/components/ui/toaster-host.tsx`). The lax toaster passes `size-6!` too, so for Account
+  and the Bid workspace the merged class is the same and nothing changes.
+- **CSW-80.** `Alert` takes its role from `alertRoleForVariant`: `destructive` → `alert`, everything else (including no
+  variant) → `status`, which is what lax `Notice` does. A caller's `role` still wins, because `{...props}` is spread after
+  it. All the sites the audit names now render `status`:
+  - Account `portfolio-notices.tsx:23`, `alerts-content.tsx:17`, `signed-in-devices-section.tsx:29` (`warning`);
+  - lax.art `account/page.tsx:23` (`inverse`), `preview/[token]/page.tsx:47` and `art-enquiry-panel.tsx:31`
+    (`warning`).
+- The second half of the row's fix, "Account and lax.art move to lax `Notice`", is not in plan PR 2, so this PR is right not
+  to do it.
 
-## Visual check (done myself)
+## Owner rules and visible change
 
-- I rendered the real `Toaster` and `Alert` from `main` and from this branch, with Bid web's compiled Tailwind CSS (`apps/web/src/app/globals.css`), in light and dark, at 375px and 1280px.
-- The toast close button measures 20×20 → 24×24 and stays on the toast's corner. Nothing else on the toast moves.
-- Alert roles in the DOM: `alert, alert` → `status, alert` (warning, destructive).
-- No look changes. Alert classes are untouched. Fonts, accents and the logo are untouched.
+- There is no colour, font or layout change to `Alert`. The role is not visible.
+- In the toaster, only the close button changes size, from 20px to 24px. The glyph stays 12px, and the colours, position
+  (Sonner's corner offset) and toast body stay the same.
+- No navy, no new face, no logo change. No dates are involved.
 
-## Accessibility
+## Every shared `Alert` call site (AST scan of `apps/` and `packages/`, 33 files, 48 elements)
 
-- Static notices are no longer read out as urgent on page load. Failures still interrupt. This matches lax `Notice`, which is `role="status"`.
-- A `status` region that is in the page from the start isn't announced, which is the intent. A notice inserted later is announced politely.
-- The 24px close meets WCAG 2.5.8 and the plan's toast spec ("24px close").
+- **Become `status`** (no variant, `default`, `warning`, `success` or `inverse`, with no caller role). This is right
+  for all of them. They are static or page-state notices.
+  - Bid web:
+    - `connect-workspace.tsx:275`
+    - `invitation-link-state.tsx:60`
+    - `consignment-agreement-panel.tsx:196,238`
+    - `kyc-verification-banner.tsx:28`
+    - `org-submitted-alert.tsx:28`
+    - `sof-compliance-client.tsx:167,176,195,326`
+    - `selling/artist/page.tsx:28`
+    - `org-type-step-client.tsx:87`
+    - `invitations/accept/[token]/page.tsx:37,98`
+    - `connect-inline-alert.tsx:16` when it is `polling_timed_out`
+  - Account:
+    - `sign-in-methods-section.tsx:43`
+    - `deletion-scheduled-banner.client.tsx:34`
+    - `data-export-panel.tsx:148`
+    - `backup-codes-panel.client.tsx:95`
+    - `signed-in-devices-section.tsx:29`
+    - `alerts-content.tsx:17`
+    - `portfolio-notices.tsx:23`
+    - `selling-parts.tsx:101`
+    - `delete-account-section.tsx:114,130`
+  - lax.art:
+    - `art-general-enquiry-panel.tsx:55,61`
+    - `art-enquiry-panel.tsx:31`
+    - `account/page.tsx:23`
+    - `preview/[token]/page.tsx:47`
+- **Stay `alert`** (`destructive`). This is right: they are failures.
+  - Bid:
+    - `form-error.tsx:7`
+    - `accept-staff-invitation-button.tsx:29`
+    - `org-type-step-client.tsx:73`
+    - `verify-email/page.tsx:90`
+  - Account:
+    - `sign-in-methods-section.tsx:53`
+    - `data-export-panel.tsx:157`
+    - `signed-in-devices-section.tsx:39`
+    - `delete-account-section.tsx:31`
+- **The caller's role wins, so nothing changes:**
+  - `role="alert"` on `consignment-agreement-panel.tsx:219`, `unsold-lot-choice-panel.tsx:126` and both enquiry sheets;
+  - `role="note"` on `deletion-scheduled-banner.client.tsx:56` and `complete-account-banner.client.tsx:28`;
+  - the dynamic role on `sign-in-method-flash.client.tsx:45`.
 
-## Regressions
+Follow-up, outside CSW-80's products and not blocking: two Bid notices still force `role="alert"` on a non-failure
+variant: `dashboard-fetch-warning-banner.tsx:11` and `auction-interests-settings-form.tsx:130`. They are page-load warnings,
+which is the same pattern CSW-80 describes. Drop the role there, or make them `destructive` if they really are failures.
 
-- Every existing test that asserted `getByRole("alert")` on a non-destructive `Alert` passes with this change:
-  - Bid web full suite: 1,580 files, 10,579 tests;
-  - Account, lax.art, Shop and marketing-ui full suites.
-- Note: the one failure in my first web run was a scratch harness file of mine in the worktree that tripped `sonner-import.contract.test.ts`. I removed it and re-ran the test, and it passes. It is not from this PR.
-- E2E specs that use `getByRole("alert")` (`checkout-pay`, `saleroom-clerk`, `admin-deliveries-*`, Shop `buyer-flow`, lax.art `art-journeys`) target error and failure states. Those are destructive, or they aren't the shared `Alert`. I found no spec that depends on a non-destructive `Alert` being `alert`.
-
-## Clean code and tests
-
-- It's a small, pure, exported mapping with unit tests, an axe run in both roles and a test that a caller's role wins.
-- The sonner test checks the class, not the computed size. That's acceptable for a jsdom unit, and the size was measured in Chromium above.
-
-## Tests and gates run
-
-- `packages/ui`: `vitest --maxWorkers=2` passes. `tsc` passes. Build passes (turbo build of `@auction/ui` and the app dependency graph).
-- Full `vitest --maxWorkers=2` in `apps/web`, `apps/account`, `apps/art`, `apps/shop` and `packages/marketing-ui` passes.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:web-barrel-imports`, `lint:client-boundary`, `lint:test-mocks` and `lint:deps`. All pass.
-
-## Nits (non-blocking)
-
-- The `AlertVariant` type could be exported so callers can type their variant props.
-
-## Conflicts and merge order
-
-There are no textual conflicts with the other six PRs, and it applies cleanly on `main`. It can merge any time. I suggest merging it early, as a kit PR.
-
-## Wave 4/5 set: conflicts and merge order (#1657–#1663)
-
-- **Textual conflicts:** none. Every pair of the seven branches merges cleanly with `git merge-tree`, and each applies cleanly on `main` `1edf444b`.
-- **Shared files:** #1657 and #1661 both add `axe-core` and edit `pnpm-lock.yaml`. They merge cleanly today. If the lockfile drifts, regenerate it with `pnpm install` rather than hand-merging.
-- **Semantic overlap:**
-  - #1658 changes the untyped button in `recommendation-watchlist-button.tsx`, which #1663 renames. Its own classes win, so the two don't interact.
-  - #1662 and #1659 both touch `@auction/ui`, but in different components.
-- **Suggested order:**
-  1. #1659 (SHIP);
-  2. #1660 (after its two fixes);
-  3. #1658 (after its fixes, as group 7's kit PR);
-  4. #1662 (after its fixes);
-  5. #1661 (SHIP);
-  6. #1657 (after its fix);
-  7. #1663 (after its fixes, with the e2e updates in the same PR).
-
-  Kit PRs go first, then adoption. Within the wave, any order is safe.
+Also note: the static load-error `destructive` notices are still read out on load. Examples are Account "We can't show your
+sign-in methods right now" and "We can't check your data copy right now". That is the deliberate rule here ("only a failure
+interrupts"), and it matches lax `Notice`'s `danger` tone, so I don't count it as a defect.
 
 ## Screenshots
 
-In `review-shots/`: before (`main`) and after (this PR), light and dark, 375px and 1280px. Files starting `touch-` were captured with touch emulation.
+`shots/1659-toast-{before,after}-{light,dark}-{375,1280}.png` show the base `Toaster` from `main` and from this PR,
+bundled into a harness with lax.art's compiled CSS. They show one plain toast and one success toast.
+
+- Measured close button: 20×20 before and 24×24 after, at every width and in both themes. The glyph is 12px in both.
+- The button keeps its corner position and contrast in light and dark, with no overlap with the title text.
+- At 375px there is no horizontal overflow.
+- The harness does not load Next's font files, so the toast text shows the fallback face. That is a harness limit, not
+  something this PR changes.
+
+## Accessibility
+
+- 24px meets WCAG 2.5.8 (Target Size, Minimum). It matches the lax toaster, so all toasts in the family now have the same
+  close target.
+- `role="status"` gives polite, atomic announcements. Notices already in the page on load are no longer announced
+  as urgent alerts. Failures still use `role="alert"`.
+- The axe run in the new test passes for both roles.
+
+## Tests and checks
+
+- `packages/ui` `vitest --maxWorkers=2`: 866 passed. The new tests cover:
+  - the role map;
+  - static `warning` → `status`, and `destructive` → `alert`;
+  - a caller's role winning;
+  - axe;
+  - the close button class with and without caller classes.
+- `apps/account` full `vitest --maxWorkers=2`: 122 files, 1,082 passed.
+- `apps/art` full suite: 869 passed.
+- `apps/web`: every folder that renders the shared `Alert`, plus `components/ui`: 83 files, 477 passed.
+- No e2e spec queries `role="alert"` for one of the notices that changes. I checked each `getByRole("alert")` and
+  `[role="alert"]` in the `e2e/` folders against the call-site list.
+- `tsc` is clean for `packages/ui`, `apps/account` and `apps/art`. The `packages/ui` build succeeds (turbo build of
+  Account's dependencies).
+- Guardrails all pass: biome, ui-guardrails, client-boundary, deps, layers, datetime, client-copy, brand-name, legal-names,
+  compositor, test-mocks, bid-public-kit and web-guardrails.
+
+## Code quality
+
+- `alertRoleForVariant` is a small pure function, typed against the cva variants and exported for the test. The
+  rule lives in one place, so a new variant defaults to `status` unless someone opts in. That is the safe default.
+- The toaster change follows the wrapper's existing "add to the slot, keep the caller's classes" pattern.
+- Nit: `alertRoleForVariant` is exported from `alert.tsx` but not from the package index. That is fine while only the
+  test uses it. Export it only if Bid's lax `Notice` wants the same mapping.
+
+## Earlier review on this branch
+
+The review in commit `4c1b46fb` was written independently, at the same time, and also says **SHIP**. Its `review-shots/`
+folder stays on this branch. We agree on both changes and on the verdict. This review adds:
+
+- the full `Alert` call-site list;
+- the measured close-button sizes;
+- the two Bid `role="alert"` warning banners as a follow-up.
