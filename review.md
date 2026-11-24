@@ -81,3 +81,20 @@ Verification on `7f041127`:
 - `lint:ui-guardrails`, `compositor`, `brand-name`, `bid-public-kit`, `web-guardrails`, `client-copy`, `legal-names`, `web-barrel-imports`, `test-mocks`, `datetime`, `staff-legacy-shell`, `deps`, `client-boundary`, `layers`: all pass.
 - Screenshots (not committed): `next start` of the head, `/faq` and `/shipping` in light and dark at 1280px and 375px, motion reduced. The `/faq` `h2`s read "Buying", "Selling", "Account & support", and so does the "On this page" entry. The sidebar reads "Shipping & logistics". `scrollWidth` matches the viewport at 375px. The header, footer, LAX logo and colours are as before, and the dark theme is applied.
 - The PR body is updated: the FAQ section, the sidebar label, the Part C carve-out, and the new test count.
+
+## Final recheck (head 68d48e06)
+Verdict: SHIP
+
+I re-checked the pushed head against every finding. `main` had moved on by 4 PRs (#1678, #1682, #1683, #1684) after the fixes commit, so the head is a second merge of `origin/main` (no conflicts, no rebase). `origin/main` is an ancestor of the head.
+
+- **B1: resolved.** `faq-data.ts` says "Account & support". On the built `/faq` the `h2`s read "Buying", "Selling", "Account & support", and so does the "On this page" entry, in light and dark at 1280px and 375px. The guard reads `faq-data.ts` and fails if the Title Case string comes back (checked by restoring it). `git grep` finds no "Account & Support" anywhere in the repo.
+- **N1: resolved as suggested.** The Part C heading is unchanged and pinned by a test. The PR body names it under "Left as they are, on purpose".
+- **N2: resolved.** The sidebar reads "Shipping & logistics" on `/shipping` and `/faq`. No "Shipping and logistics" or "Shipping & Logistics" is left outside the guard test's own negative assertions.
+- **N3: open by design.** It needs a legal decision, and the PR body says so.
+- **N4: resolved.** The guard covers the lot link and the `/legal` description, and fails on regression.
+- **#1683 interaction.** #1683 restyled side sheet titles in `marketing-ui`. The venue drawer's `SheetTitle` text "Saleroom location" is intact after the merge, and the guard still reads it.
+- **Scope and owner rules.** The PR diff against `main` is 13 files, all in `apps/web`. It is copy plus one test, with no CSS, token, font, colour or logo change. There is one LAX identity, navy is untouched, and the faces are Montserrat/Outfit.
+- **Gates on this head.** These pass: vitest `--maxWorkers=2` over the affected dirs (139 files, 859 pass, 10 skipped), typecheck and `next build` (35 of 35, clean `.next`), biome, the 14 UI and web lints, and `legacy-thelax` (23, run on the fixes commit).
+- **Screenshots (not committed).** `/faq` and `/shipping`, light and dark, 1280px and 375px, from a fresh build. `scrollWidth` equals the viewport at 375px on `/faq`, `/shipping`, `/about` and `/terms`.
+  - My first post-merge shots were unstyled. A leftover `next-server` from the earlier run was serving HTML that pointed at CSS from a newer build, which is a local tooling artefact. After a clean rebuild and server restart, the pages render as before.
+- **Not run:** E2E, and the onsite drawer live (it needs live onsite data). The guard test covers the drawer's string.
