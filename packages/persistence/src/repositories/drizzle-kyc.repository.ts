@@ -10,7 +10,7 @@ import {
 } from "@auction/db/schema";
 import { identityHeldSinceAfter } from "@auction/domain";
 import type { KycVerification } from "@auction/types";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { incrementBidProfileKycRetryCount, writeBidUserProfile } from "../bid-user-profile-sync.js";
 import type {
   CreateKycVerificationInput,
@@ -256,7 +256,10 @@ export class DrizzleKycRepository implements IKycRepository, IKycSessionReposito
     return rowToKyc(row);
   }
 
-  async getPendingExposure(userId: string): Promise<{ total: number; currency: string }> {
+  async getPendingExposure(
+    userId: string,
+    opts?: { excludeLotId?: string },
+  ): Promise<{ total: number; currency: string }> {
     const [bidsRow] = await this.db
       .select({
         total: sql<string | null>`coalesce(sum(${bid.amount}), 0)`,
@@ -268,6 +271,7 @@ export class DrizzleKycRepository implements IKycRepository, IKycSessionReposito
           eq(bid.bidderId, userId),
           eq(bid.isWinning, true),
           inArray(lot.status, ["active", "ended"]),
+          ...(opts?.excludeLotId ? [ne(bid.lotId, opts.excludeLotId)] : []),
         ),
       );
 

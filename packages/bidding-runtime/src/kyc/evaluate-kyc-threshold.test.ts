@@ -34,4 +34,24 @@ describe("evaluateKycThresholdRequirement", () => {
     expect(result.effectiveUserStatus).toBe("unverified");
     expect(result.requiresKyc).toBe(true);
   });
+
+  it("weighs the bid in flight on top of existing exposure", () => {
+    const input = {
+      userKycStatus: "unverified" as const,
+      latestSessionStatus: null,
+      exposureTotal: 0,
+      thresholdAmount: 1000,
+    };
+
+    expect(evaluateKycThresholdRequirement({ ...input, proposedAmount: 999 }).requiresKyc).toBe(
+      false,
+    );
+    expect(evaluateKycThresholdRequirement({ ...input, proposedAmount: 50_000 }).requiresKyc).toBe(
+      true,
+    );
+    expect(
+      evaluateKycThresholdRequirement({ ...input, exposureTotal: 600, proposedAmount: 400 })
+        .requiresKyc,
+    ).toBe(true);
+  });
 });

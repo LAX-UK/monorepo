@@ -8,11 +8,12 @@ import type { IAmlBidGate } from "./bid/aml-bid.gate.js";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderRoleGate } from "./bid/bidder-role.gate.js";
+import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import type { IBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
 import type { OperatorPlacementPolicy } from "./bid/operator-placement-policy.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
-import type { BidEligibilityCheckInput } from "./ports.js";
+import type { BidEligibilityCheckInput, KycThresholdBid } from "./ports.js";
 
 export type BidEligibilityRuleContext = {
   readonly input: BidEligibilityCheckInput;
@@ -38,15 +39,38 @@ export type BidEligibilityRuleDeps = {
   operatorPolicy: OperatorPlacementPolicy;
   saleRegistrationGate: SaleRegistrationBidGate;
   bidderRoleGate: IBidderRoleGate;
+  bidderSuspensionGate: IBidderSuspensionGate;
   biddingLimitGate: IBiddingLimitGate;
 };
+
+/** What the KYC threshold weighs: the bid, or the standing maximum when that is higher. */
+function kycBidOf(ctx: BidEligibilityRuleContext): KycThresholdBid {
+  return { amount: ctx.effectiveAmount, lotId: ctx.input.lotId };
+}
+
+/**
+ * A suspended account cannot bid, whichever channel carries the bid. Because standing maximums
+ * and scheduled absentee bids are re-checked through this same pipeline, a suspension also stops
+ * them competing or executing. `placedByUserId` is always the bidder, never an operator.
+ */
+function notSuspendedRule(deps: BidEligibilityRuleDeps): BidEligibilityRule {
+  return {
+    name: "not_suspended",
+    apply(ctx) {
+      return deps.bidderSuspensionGate.assertCanBid(ctx.input.placedByUserId);
+    },
+  };
+}
 
 function selfServiceIdentityRule(deps: BidEligibilityRuleDeps): BidEligibilityRule {
   return {
     name: "self_service_identity",
     async apply(ctx) {
       if (ctx.validatedOperatorChannel) return ok(undefined);
-      return deps.identityEligibilityGate.assertSelfServiceEligible(ctx.input.placedByUserId);
+      return deps.identityEligibilityGate.assertSelfServiceEligible(
+        ctx.input.placedByUserId,
+        kycBidOf(ctx),
+      );
     },
   };
 }
@@ -184,8 +208,14 @@ function operatorIdentityRule(deps: BidEligibilityRuleDeps): BidEligibilityRule 
     async apply(ctx) {
       if (!ctx.validatedOperatorChannel) return ok(undefined);
       return ctx.operatorBypass
-        ? deps.identityEligibilityGate.assertValidatedOperatorEligible(ctx.input.placedByUserId)
-        : deps.identityEligibilityGate.assertSelfServiceEligible(ctx.input.placedByUserId);
+        ? deps.identityEligibilityGate.assertValidatedOperatorEligible(
+            ctx.input.placedByUserId,
+            kycBidOf(ctx),
+          )
+        : deps.identityEligibilityGate.assertSelfServiceEligible(
+            ctx.input.placedByUserId,
+            kycBidOf(ctx),
+          );
     },
   };
 }
@@ -231,6 +261,7 @@ function biddingLimitsRule(deps: BidEligibilityRuleDeps): BidEligibilityRule {
 /** Ordered bid-eligibility pipeline. Add a new rule here instead of editing the service. */
 export function createBidEligibilityRules(deps: BidEligibilityRuleDeps): BidEligibilityRule[] {
   return [
+    notSuspendedRule(deps),
     selfServiceIdentityRule(deps),
     amlRule(deps),
     bidderRoleRule(deps),

@@ -47,7 +47,7 @@ describe("BidIdentityEligibilityGate", () => {
     const result = await gate.assertValidatedOperatorEligible("user-1");
 
     expect(result.isErr() && result.error.code).toBe("kyc_required");
-    expect(threshold.assertCanBid).toHaveBeenCalledWith("user-1");
+    expect(threshold.assertCanBid).toHaveBeenCalledWith("user-1", undefined);
     expect(findBidActorEligibility).not.toHaveBeenCalled();
   });
 
@@ -61,7 +61,7 @@ describe("BidIdentityEligibilityGate", () => {
     );
 
     expect((await gate.assertSelfServiceEligible("user-1")).isOk()).toBe(true);
-    expect(threshold.assertCanBid).toHaveBeenCalledWith("user-1");
+    expect(threshold.assertCanBid).toHaveBeenCalledWith("user-1", undefined);
     expect(findBidActorEligibility).not.toHaveBeenCalled();
   });
 
@@ -75,5 +75,21 @@ describe("BidIdentityEligibilityGate", () => {
     const result = await gate.assertSelfServiceEligible("missing");
 
     expect(result.isErr() && result.error.code).toBe("kyc_required");
+  });
+
+  it("passes the bid to the threshold check on both the self-service and operator paths", async () => {
+    const threshold = thresholdGate();
+    const gate = new BidIdentityEligibilityGate(
+      { findBidActorEligibility: vi.fn() } as IBidActorEligibilityReader,
+      threshold,
+      false,
+    );
+    const bid = { amount: 50_000, lotId: "lot-1" };
+
+    await gate.assertSelfServiceEligible("user-1", bid);
+    await gate.assertValidatedOperatorEligible("user-1", bid);
+
+    expect(threshold.assertCanBid).toHaveBeenNthCalledWith(1, "user-1", bid);
+    expect(threshold.assertCanBid).toHaveBeenNthCalledWith(2, "user-1", bid);
   });
 });

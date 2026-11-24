@@ -54,6 +54,7 @@ function rulesWith(recordOperators: string[] = []) {
     },
     saleRegistrationGate: pass,
     bidderRoleGate: new BidderRoleGate(roleReader),
+    bidderSuspensionGate: pass,
     biddingLimitGate: new PerLotBiddingLimitGate(),
   } as unknown as BidEligibilityRuleDeps;
   return createBidEligibilityRules(deps);

@@ -1,6 +1,7 @@
 import type { IBidActorEligibilityReader } from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "../bid-error.js";
+import type { KycThresholdBid } from "../ports.js";
 import type { IKycBidGate } from "./kyc-bid.gate.js";
 import type { SelfServiceIdentityEligibilityError } from "./self-service-identity-eligibility.error.js";
 import { SelfServiceIdentityEligibilityGate } from "./self-service-identity-eligibility.gate.js";
@@ -10,8 +11,12 @@ export { SelfServiceIdentityEligibilityGate } from "./self-service-identity-elig
 export { SelfServiceIdentityEligibilityError } from "./self-service-identity-eligibility.error.js";
 
 export interface IBidIdentityEligibilityGate {
-  assertSelfServiceEligible(userId: string): Promise<Result<void, BidError>>;
-  assertValidatedOperatorEligible(userId: string): Promise<Result<void, BidError>>;
+  /** Pass the `bid` being placed so the KYC threshold weighs it; omit it for non-bid checks. */
+  assertSelfServiceEligible(userId: string, bid?: KycThresholdBid): Promise<Result<void, BidError>>;
+  assertValidatedOperatorEligible(
+    userId: string,
+    bid?: KycThresholdBid,
+  ): Promise<Result<void, BidError>>;
 }
 
 function toBidError(error: SelfServiceIdentityEligibilityError): BidError {
@@ -29,9 +34,12 @@ export class BidIdentityEligibilityGate implements IBidIdentityEligibilityGate {
     this.strictGate = new SelfServiceIdentityEligibilityGate(actorReader);
   }
 
-  async assertSelfServiceEligible(userId: string): Promise<Result<void, BidError>> {
+  async assertSelfServiceEligible(
+    userId: string,
+    bid?: KycThresholdBid,
+  ): Promise<Result<void, BidError>> {
     if (!this.strictEnabled) {
-      return this.thresholdKycGate.assertCanBid(userId);
+      return this.thresholdKycGate.assertCanBid(userId, bid);
     }
 
     const result = await this.strictGate.assertSelfServiceEligible(userId);
@@ -41,7 +49,10 @@ export class BidIdentityEligibilityGate implements IBidIdentityEligibilityGate {
     return ok(undefined);
   }
 
-  assertValidatedOperatorEligible(userId: string): Promise<Result<void, BidError>> {
-    return this.thresholdKycGate.assertCanBid(userId);
+  assertValidatedOperatorEligible(
+    userId: string,
+    bid?: KycThresholdBid,
+  ): Promise<Result<void, BidError>> {
+    return this.thresholdKycGate.assertCanBid(userId, bid);
   }
 }

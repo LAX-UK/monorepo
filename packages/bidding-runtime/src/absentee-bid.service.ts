@@ -92,6 +92,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     }
     const identityResult = await this.identityEligibilityGate.assertSelfServiceEligible(
       input.userId,
+      { amount: input.maxAmount, lotId: input.lotId },
     );
     if (identityResult.isErr()) {
       return err({

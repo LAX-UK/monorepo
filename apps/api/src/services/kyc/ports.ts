@@ -1,3 +1,4 @@
+import type { KycThresholdBid } from "@auction/bidding-runtime";
 import type { KycVerification } from "@auction/types";
 import type {
   CreateKycSessionResult,
@@ -29,5 +30,5 @@ export interface IKycWebhookIngestService {
 /** Threshold enforcement for bidding and checkout paths. */
 export interface IKycGateService {
   getStatus(userId: string): Promise<KycStatusSummary>;
-  enforceThreshold(userId: string): Promise<void>;
+  enforceThreshold(userId: string, bid?: KycThresholdBid): Promise<void>;
 }
