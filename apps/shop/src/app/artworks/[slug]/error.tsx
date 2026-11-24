@@ -14,7 +14,8 @@ export default function ArtworkDetailError({ reset }: { reset: () => void }) {
       actions={
         <Button
           type="button"
-          className={shopButtonClassName("default", "standard")}
+          variant="cta"
+          className={shopButtonClassName("cta", "standard")}
           onClick={reset}
         >
           Try again

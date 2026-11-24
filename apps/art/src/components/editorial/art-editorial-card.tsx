@@ -63,7 +63,7 @@ export function ArtEditorialCard({
               <Button
                 key={action.href}
                 asChild
-                variant={index === 0 ? "default" : "secondaryOutline"}
+                variant={index === 0 ? "primary" : "secondaryOutline"}
                 size="lg"
               >
                 <ArtEditorialLink href={action.href}>{action.label}</ArtEditorialLink>

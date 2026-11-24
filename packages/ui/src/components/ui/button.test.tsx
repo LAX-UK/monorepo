@@ -75,6 +75,20 @@ describe("Button primary", () => {
     expect(classesOf("cta")).toBe(classesOf("primary"));
   });
 
+  it("is what a button with no variant draws (CSW-24)", () => {
+    render(<Button>Send enquiry</Button>);
+    const { className } = screen.getByRole("button", { name: "Send enquiry" });
+    expect(className).toBe(classesOf("primary"));
+    expect(className).toContain("bg-cta-bg");
+    expect(className).not.toContain("bg-primary");
+    expect(className).not.toMatch(/(^|\s)shadow(\s|$)/);
+  });
+
+  it("keeps the older filled look only when a page names it", () => {
+    render(<Button variant="default">Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("bg-primary");
+  });
+
   it("fills with the product's ink and its on-ink text, without a gradient or shadow", () => {
     const className = classesOf("primary");
     expect(className).toContain("bg-cta-bg");

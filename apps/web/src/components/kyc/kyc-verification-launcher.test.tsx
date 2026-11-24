@@ -105,4 +105,17 @@ describe("KycVerificationLauncher", () => {
     expect(createVeriffFrame).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /start verification/i })).toBeEnabled();
   });
+  it("draws the flat primary when no variant is passed, like the wizard steps beside it (CSW-24)", () => {
+    render(
+      <KycVerificationLauncher
+        returnUrl="https://test.lax.bid/verify-identity"
+        onStartSession={vi.fn()}
+        kycSummary={{ status: "unverified", requiresKyc: false } as never}
+      />,
+    );
+    const { className } = screen.getByRole("button", { name: /start verification/i });
+    expect(className).toContain("bg-cta-bg");
+    expect(className).not.toContain("bg-primary");
+    expect(className).not.toMatch(/(^|\s)shadow(\s|$)/);
+  });
 });

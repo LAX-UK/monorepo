@@ -14,7 +14,7 @@ export type ArtArtistFollowButtonProps = {
   initialFollowing: boolean;
   auth: ArtFavoriteAuth;
   /** Followed-artist lists keep the outline treatment once following (Figma 867:15613). */
-  followingVariant?: "default" | "secondaryOutline";
+  followingVariant?: "primary" | "secondaryOutline";
   /** Told whenever the following state changes, so a caption beside the button can follow it. */
   onActiveChange?: (active: boolean) => void;
   className?: string;
@@ -25,7 +25,7 @@ export function ArtArtistFollowButton({
   name,
   initialFollowing,
   auth,
-  followingVariant = "default",
+  followingVariant = "primary",
   onActiveChange,
   className,
 }: ArtArtistFollowButtonProps) {
