@@ -386,7 +386,6 @@ typecheck clean.
 were called.
 
 ## Final recheck (head 9524d44a)
-
 Verdict: FIX FIRST
 
 Rechecked PR head `9524d44a` (base `origin/main` `3b8aa2a9`, which the head already contains). The PR
