@@ -138,3 +138,27 @@ Opened all 16 screenshots (cropped with Playwright for viewing)
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+All on branch `feat/bid-home-notable-results` (merged with `origin/main` first, no conflicts). Test and lint results are in the PR body.
+
+| # | Finding | Fix commit | Evidence |
+|---|---|---|---|
+| 1 | Top prices missed in sales over 100 lots | `689efc62` | Ended sales are read with `sort: "hammerDesc"`. `get-home-hang.test.ts` fails without it. `lot-hammer-order.integration.test.ts` (local Postgres) builds a 180-lot sale whose top two lots are the oldest: the default order misses both, `hammerDesc` returns them first. `get-home-data.test.ts` (`df637602`) checks the read for every ended sale. |
+| 2 | Cap used `categoryId`, not the department | `ba5a170b` | `departmentKeyOf(categories)` in `departments.ts`, the same lookup the tiles use; `notableOrder` takes it. Tests in `departments.test.ts` (multi-category lots, archived department, no list) and an end-to-end case in `get-home-data.test.ts` that fails if the cap uses `categoryId`. |
+| 3 | Recent results lost its four lots | `ba5a170b` | Took the review's second option: the results band is allocated before Notable results. Pinned in `get-home-data.lot-pool.test.ts` (fails on the old slot order) and `get-home-data.test.ts` (between seasons: results 4, notable 8, no lot repeated with the hang). Cost: the last sale's best four are not in Notable results. |
+| 4 | Artist work image: no test, /artists changed, unsold fall-through, tie-break | `48b5fb50` | Directory ordering reverted. Homepage has its own `artistFeaturedWorkImageSubquery` (next-closing upcoming, else latest sold, else `null`; result-pending excluded via `lotResultPendingSql`) exposed as `featuredWorkImageUrl`. `artist-public-work-image.integration.test.ts` fails if the `end_time asc` tie-break is removed; it also covers sold-beats-older, sold-beats-unsold, unsold-only gives null, and the directory fallback unchanged. `artists.test.ts` covers the builder. Not covered: a re-offered lot with a winner (needs bid and consent rows). |
+| 5 | Screenshots did not prove the spec | `1f80a34f` | Harness committed (`harness/run.mjs`, README says how to run). It runs the real `getHomeData` and page components. New states: `between-few` (one row of four), `between-none` (no results in 12 months), cover and hang drawn, press drawn, fuller `upcoming`. `walk.txt` has the keyboard and screen reader walk. I opened all 32 images; no sideways scroll. The live and just-ended states are not drawn (not touched by this PR). |
+| 6 | Departments saw lots from up to 12 sales | `df637602` | `lotsBySale` keeps only the sales the page read before; notable-only sales are in a separate map. Before this PR the departments saw the cover, hang and results sales (two sales between seasons, not one as the review said). `get-home-data.test.ts` fails without it (a Drawings tile appeared from a notable-only sale). |
+
+Nits (`ba5a170b`, `28f08813`):
+
+- Rules applied twice: `notableOrder` no longer re-sorts; the builder trusts the pool's lots and rows and only orders cards by price (a comment says why).
+- Image size hint: `HomeLot` takes `sizes`; the four-across grid uses `(max-width: 768px) 50vw, 25vw`. Test in `home-notable-results.test.tsx`.
+- Duplicated markup: heading, subtitle and spacing classes are shared constants in `marketing-section-header.tsx`, used by `MarketingSection` and `MarketingNotableResults`.
+- Exported internal: `HomeLot` moved to `home-lot.tsx`.
+- Hidden cap on the year and the photo filter: both now explained in comments.
+- Performance: per-sale limit left at 100 on purpose. With `hammerDesc` the page holds the top prices, and the same read feeds the departments' pictures and the hang, so a smaller limit would change those.
+
+Seen while checking, outside this PR: the Recent results figures strip runs two values together at 320 and 375px, and the alerts band text is squeezed at 768px.
