@@ -162,3 +162,67 @@ Nits (`ba5a170b`, `28f08813`):
 - Performance: per-sale limit left at 100 on purpose. With `hammerDesc` the page holds the top prices, and the same read feeds the departments' pictures and the hang, so a smaller limit would change those.
 
 Seen while checking, outside this PR: the Recent results figures strip runs two values together at 320 and 375px, and the alerts band text is squeezed at 768px.
+
+## Final recheck (head 1f80a34f)
+
+Verdict: SHIP
+
+Rechecked on 2026-11-24 against `docs/design/bid-home-ux.md` on `main` (H7–H10, section 6). PR head `1f80a34f`, which already contains `origin/main` (`87515672`). GitHub reports the PR as mergeable (`clean`), and `git merge-tree` with `origin/main` shows no conflicts. No merge was needed, and I pushed nothing to the PR branch.
+
+### Each finding: rerun the scenario, then revert only the fix
+
+For each fix I reverted only that source hunk in my local checkout, ran the tests, and restored the file. Nothing was pushed.
+
+| # | Scenario rerun | Fix reverted → result |
+|---|---|---|
+| 1 | Ran `lot-hammer-order.integration.test.ts` against a local Postgres 16 with all migrations. It passes at 180 lots. I also raised it to **300 lots** locally, with the top two lots catalogued first: the default order still misses both, and `hammerDesc` still returns them first. Passes. | Removed `sort: "hammerDesc"` from `get-home-hang.ts`: **2 tests fail**, `get-home-hang.test.ts` (reads an ended sale dearest first) and `get-home-data.test.ts` (reads every ended sale dearest first). |
+| 2 | Wrote a temporary test (not committed): 300 sold lots across 5 departments, where the 120 dearest are all Paintings. Two thirds of them have a non-department sub-category (`oil-on-canvas`, `works-on-paper`) as their primary category. The top 8 were Paintings ×2, Sculpture ×2, Photography ×2, Digital art ×1, Mixed media ×1, all dearest first. Keying on `categoryId` instead gave **6 Paintings** in the 8. | Keyed `notableOrder` on `lot.categoryId` again: **2 tests fail**, `departments.test.ts` (caps by department, not by primary category) and `get-home-data.test.ts` (two paintings, each in two categories). |
+| 3 | `between` screenshot: Recent results shows its figures and 4 lot cards, and none of them appear in Notable results. | Moved the `notable` slot back before `results` in `get-home-data.lot-pool.ts`: **1 test fails**, `get-home-data.lot-pool.test.ts` (leaves the results band its lots). |
+| 4 | `artist-public-work-image.integration.test.ts` passes on local Postgres. The `/artists` directory subquery `artistRepresentativeWorkImageSubquery` is byte-identical to base `d79fd5a8`, so the directory does not change. | (a) Removed the `end_time asc` tie-break: **fails** (`closes-last.jpg` instead of `closes-next.jpg`). (b) Removed the on-sale/sold filter: **fails** (`unsold-newest.jpg` instead of `sold-new.jpg`). (c) Pointed `buildHomeArtists` at `workImageUrl`: **`artists.test.ts` fails**. |
+| 5 | Opened `between`, `between-few` and `between-none` at 1440 light, `upcoming` at 1440 dark, and `between` at 320 dark, cutting each page into tiles so I saw it from top to bottom. Also read `walk.txt` and the README. | n/a (documentation) |
+| 6 | Covered by the page-level test. | Fed `lotsBySale` all the sales again, including those read only for Notable results: **1 test fails**, `get-home-data.test.ts` (a department appears that only a notable-only sale had a picture for). |
+
+The nits are also in. `notableOrder` no longer re-sorts. The tablet `sizes` hint is pinned by `home-notable-results.test.tsx`. `HomeLot` is in its own file, the heading classes are shared, and the comments are there.
+
+### Screenshots, checked myself
+
+- **`between`:** cover, Recently sold hang, **Notable results** (two rows of 4, at most 2 per department: Roadster ×2, Chronograph ×2, Bronze ×2, Lounge chair ×2), Recent results (figures plus **4 lot cards**), Selling, Departments, **Artists** (3 works, 1 portrait), **In the press**. This is the full H10 order. The copy is exact.
+- **`between-few`:** Notable results shows **one row of 4**.
+- **`between-none`:** **no Notable results and no Recent results**. The order is cover, Selling, Departments, Artists, Press. No empty section is shown.
+- **`upcoming`:** Departments comes right after Coming up.
+- No page scrolls sideways at 320.
+
+### Guards and CI
+
+I ran every static-checks step locally on the head, and each exited 0:
+
+`biome check .`, `lint-queue-registry`, `lint:ui-guardrails`, `lint:client-boundary`, `lint:admin-capability-drift`, `lint:web-guardrails`, `lint:web-hop-links`, `lint:lib-admin-boundaries`, `lint:staff-legacy-shell`, `lint:bid-public-kit`, `lint:web-barrel-imports`, `lint:staff-route-composition`, `lint:staff-list-template`, `lint:datetime`, `lint:e2e-portfolio`, `lint:e2e-tags`, `lint:z-schema-transform`, `lint:test-mocks`, `lint:client-copy`, `lint:brand-name`, `lint:seller-commission`, `lint:compositor`, `lint:route-js-budget`, `lint:legal-names`, `lint:deps`, `lint:layers`.
+
+Local tests with `--maxWorkers=2`:
+
+- web `src/components/sections/home`, `src/lib/home-sections`, `src/components/sections/artists` and `src/components/marketing`: 338 passed. 10 were skipped; those are DB-gated suites.
+- marketing-ui: 777 passed.
+- Both new persistence integration tests passed against Postgres.
+
+CI on `1f80a34f`: all 41 check runs completed with `success`, including `static-checks`, `build`, `test`, all 8 web vitest shards, `browser-gates` and `ci-result`.
+
+### Notes (not blocking)
+
+- **The hang takes the year's best before Notable results does.** Each lot appears once, the hang takes up to 12 works and goes first, and the results band now takes 4 before Notable results. So when one or two sales dominate the year, Notable results shows lower prices than the sections around it. In `between-few` it shows £6,063 and less, under "The highest prices at LAX Bid in the last 12 months", while the "Recently sold" hang above it shows £46,875 and more. The spec rules require this, and with a normal year of several sales it matters less. Product may want to look at the subtitle or the pool order in a later PR.
+- **One branch has no integration test.** The re-offered (result-pending) lot in the artists' featured work is excluded through the shared `lotResultPendingSql`, but no integration test builds one. The PR body says so.
+- **Harness not rerun.** I did not regenerate the screenshots with the harness. I checked the committed images and the harness README.
+- **Outside this PR:** the Recent results figures run together at 320 and 375px, and the alerts band is squeezed at 768px. Both are listed in the screenshot README.
+
+### Commands run
+
+```
+git checkout -B feat/bid-home-notable-results origin/feat/bid-home-notable-results   # 1f80a34f
+git merge-base --is-ancestor origin/main HEAD; git merge-tree --write-tree HEAD origin/main   # up to date, clean
+pnpm install --frozen-lockfile; pnpm turbo run build --filter='@auction/web^...' --concurrency=2
+<every static-checks step listed above>                                              # all exit 0
+(apps/web) npx vitest run --maxWorkers=2 src/components/sections/home src/lib/home-sections src/components/sections/artists src/components/marketing
+(packages/marketing-ui) npx vitest run --maxWorkers=2
+service postgresql start; (packages/db) DATABASE_URL=... pnpm db:migrate
+(packages/persistence) npx vitest run lot-hammer-order.integration.test.ts artist-public-work-image.integration.test.ts   # also at LOTS=300
+per finding: revert only the fix hunk locally -> run its tests -> git checkout -- <file>
+```
