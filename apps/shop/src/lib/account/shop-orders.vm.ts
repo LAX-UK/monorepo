@@ -87,6 +87,7 @@ function isCancelled(order: OrderSummary): boolean {
 
 /** Where a paid order is now, in one label. Unpaid attempts keep their payment status. */
 export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresentation {
+  if (isReservedInGallery(order)) return { label: "Reserved for you", tone: "accent" };
   if (!isPlacedShopOrder(order)) return resolveShopOrderStatusPresentation(order.status);
   if (isCancelled(order)) return { label: "Cancelled", tone: "neutral" };
   if (order.status === "refunded") return { label: "Refunded", tone: "neutral" };
@@ -171,6 +172,29 @@ function reservedLabel(expiresAt: string, now: Date): string {
     : `Your editions are reserved until ${formatShopDateTime(expiresAt)}.`;
 }
 
+/**
+ * A print sold to the shopper in the gallery that they have not paid in full yet: it is reserved for
+ * them there and they pay the gallery. It is never an online checkout in progress.
+ */
+export function isReservedInGallery(
+  order: Pick<OrderSummary, "status" | "soldInGallery">,
+): boolean {
+  return order.soldInGallery === true && order.status === "pending_payment";
+}
+
+/**
+ * The shopper's online checkout waiting for payment, if any: what the basket offers to resume
+ * instead of starting another. A print reserved in the gallery is not one.
+ */
+export function pendingOnlineCheckout<T extends Pick<OrderSummary, "status" | "soldInGallery">>(
+  orders: readonly T[],
+): T | null {
+  return (
+    orders.find((order) => order.status === "pending_payment" && !isReservedInGallery(order)) ??
+    null
+  );
+}
+
 function isOpenUnpaid(
   order: OrderSummary,
   now: Date,
@@ -179,6 +203,7 @@ function isOpenUnpaid(
 } {
   return (
     order.status === "pending_payment" &&
+    !isReservedInGallery(order) &&
     Boolean(order.checkoutExpiresAt) &&
     Date.parse(order.checkoutExpiresAt as string) > now.getTime()
   );
@@ -242,8 +267,9 @@ export function shopFinishPaying(
 }
 
 export function buildShopOrderListVm(orders: readonly OrderSummary[], now: Date): ShopOrderListVm {
+  // A print reserved for the shopper in the gallery is listed too: it is theirs once they pay there.
   const rows = orders
-    .filter(isPlacedShopOrder)
+    .filter((order) => isPlacedShopOrder(order) || isReservedInGallery(order))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .map((order) => ({
       orderId: order.orderId,
@@ -592,6 +618,10 @@ export type ShopOrderDetailVm = {
   deliveryQuote: ShopDeliveryQuoteVm | null;
 };
 
+/** The order page for a print the gallery reserved for the shopper, until they pay the gallery. */
+export const RESERVED_IN_GALLERY_NOTICE =
+  "This print is reserved for you at the gallery. Pay the gallery to complete your purchase. Nothing is paid online.";
+
 export function buildShopOrderDetailVm(order: OrderSummary, now: Date): ShopOrderDetailVm {
   const placed = isPlacedShopOrder(order);
   const status = shopOrderProgressStatus(order);
@@ -610,9 +640,11 @@ export function buildShopOrderDetailVm(order: OrderSummary, now: Date): ShopOrde
         ? null
         : finishPaying
           ? `${finishPaying.reservedLabel} Pay before then to keep them.`
-          : order.status === "pending_payment"
-            ? "The time to pay for this order has run out."
-            : (resolveShopOrderStatusPresentation(order.status).hint ?? null),
+          : isReservedInGallery(order)
+            ? RESERVED_IN_GALLERY_NOTICE
+            : order.status === "pending_payment"
+              ? "The time to pay for this order has run out."
+              : (resolveShopOrderStatusPresentation(order.status).hint ?? null),
     timeline: buildShopOrderTimeline(order),
     lines: buildShopOrderLines(order),
     totals: buildShopOrderTotals(order),

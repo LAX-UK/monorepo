@@ -1,13 +1,16 @@
 import type { OrderStatus, OrderSummary } from "@auction/shop-contracts";
 import { describe, expect, it } from "vitest";
 import {
+  RESERVED_IN_GALLERY_NOTICE,
   buildShopOrderDetailVm,
   buildShopOrderLines,
   buildShopOrderListVm,
   buildShopOrderTimeline,
   buildShopOrderTotals,
   isPlacedShopOrder,
+  pendingOnlineCheckout,
   shopDeliveryQuote,
+  shopFinishPaying,
   shopOrderProgressStatus,
   shopOrderTitle,
 } from "./shop-orders.vm";
@@ -566,5 +569,38 @@ describe("buildShopOrderDetailVm", () => {
     expect(lapsed.finishPaying).toBeNull();
     expect(lapsed.notice).toBe("The time to pay for this order has run out.");
     expect(lapsed.invoiceHref).toBeNull();
+  });
+});
+
+describe("a print reserved for the shopper in the gallery", () => {
+  const reserved = () =>
+    order("pending_payment", {
+      soldInGallery: true,
+      fulfilment: "collect_new_cavendish",
+      checkoutExpiresAt: null,
+    });
+
+  it("is no online checkout: nothing to resume or finish paying", () => {
+    const gallery = reserved();
+    expect(pendingOnlineCheckout([gallery])).toBeNull();
+    expect(shopFinishPaying([gallery], NOW)).toBeNull();
+    const online = order("pending_payment", { checkoutExpiresAt: "2026-10-20T10:00:00.000Z" });
+    expect(pendingOnlineCheckout([gallery, online])?.orderId).toBe(online.orderId);
+  });
+
+  it("says it is reserved at the gallery, never that the time to pay ran out", () => {
+    const vm = buildShopOrderDetailVm(reserved(), NOW);
+    expect(vm.notice).toBe(RESERVED_IN_GALLERY_NOTICE);
+    expect(vm.status).toEqual({ label: "Reserved for you", tone: "accent" });
+    expect(vm.finishPaying).toBeNull();
+    expect(vm.invoiceHref).toBeNull();
+  });
+
+  it("is listed in the shopper's orders as reserved", () => {
+    const gallery = reserved();
+    const row = buildShopOrderListVm([gallery], NOW).rows.find(
+      (r) => r.orderId === gallery.orderId,
+    );
+    expect(row?.status.label).toBe("Reserved for you");
   });
 });

@@ -211,6 +211,11 @@ export type OrderRecord = {
   problemReports: Date[];
   /** Set on an order whose delivery is being quoted; absent otherwise. */
   deliveryQuote?: OrderDeliveryQuoteRecord | null;
+  /**
+   * A print sold in the gallery and recorded by staff. While it is Reserved (unpaid) the buyer pays
+   * the gallery, never online, so it is no checkout in progress. Absent means an online order.
+   */
+  soldInGallery?: boolean;
 };
 
 export const DEFAULT_ORDER_LIST_LIMIT = 50;
