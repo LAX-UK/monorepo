@@ -67,3 +67,39 @@ Fixed on `fix/field-text-local-overrides` in `228f3fa8`, after merging `origin/m
 - **N2 (a repo-wide guard), done.** `scripts/field-text-size-guardrail.mjs` (with `node --test` cases) runs in `lint:ui-guardrails`. It rejects a bare `text-sm`, `text-xs` or `text-[<16px]` on `Input`, `Textarea`, `TextInput`, `TextArea`, `input` or `textarea` (text types only, multi-line tags included) in `apps/web`, `apps/art` and `apps/account`, outside admin paths. Breakpoint-prefixed sizes (`md:text-sm`) pass. It finds nothing on the fixed branch and flags the two `pricing-step.tsx` fields on the old code.
 
 Verification: `apps/web` vitest (`--maxWorkers=2`) on the submission wizard, phone number field, home and every test the PR touches: all pass. `tsc --noEmit` clean. `turbo run build --filter=@auction/web` (35 tasks, including `next build`) passes. `biome check` clean. `lint:ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `test-mocks`, `web-barrel-imports` and `client-boundary` pass.
+
+## Final recheck (head 228f3fa8)
+Verdict: SHIP
+
+I re-read the whole review: the FIX FIRST review of `21ce884b` (B1, N1, N2) and the "Fixes after review" section. Then I checked the current PR head `228f3fa8`. It hasn't changed since the fixes, and it merges cleanly onto `origin/main` `ae0a039d`. The commits that landed since then (#1668, #1671) touch only `apps/shop` and `packages/ui`, not the fields here.
+
+### Every finding
+
+| Finding | Status on `228f3fa8` |
+|---|---|
+| **B1** Wizard "Description", "Condition" and "Notes for reviewers" kept `text-sm` | **Fixed.** Each is now `className="font-body"`. `step-labels.test.tsx` checks every step (basics, details, pricing, provenance) for a `text-sm`, `text-xs` or `text-[<16px]` on a text field. Rendered in Chromium, all three are 16px at 375px and 14px at 1280px. |
+| **N1** Country search box in `PhoneNumberField` is 14px | **Logged as a kit follow-up** for 6.1 PR 1 (`CommandInput` needs `text-base md:text-sm`), as the review asked. It's kit code and not in this PR's scope. The PR's "phone field fixed" covers the number input only, and the fixes section says so. |
+| **N2** No repo-wide guard | **Done.** `scripts/field-text-size-guardrail.mjs` runs inside `lint:ui-guardrails`, and its `node --test` cases pass (5 of 5). |
+
+I also ran my own check beyond the guardrail, which only reads inline tags. In `apps/web`, `apps/art` and `apps/account` (admin left out), no class constant holding `text-sm` or `text-xs` is passed to a field. The only shared one, onsite's `fieldClass`, is now `"font-body"`.
+
+### Checks on the head
+
+- `vitest run --maxWorkers=2`:
+  - the 4 changed `apps/web` test files: 19 tests pass;
+  - the wizard, phone field, artwork, condition report and home suites: 18 files, 77 tests pass;
+  - `apps/account` `src/components/selling`: 4 files, 14 tests pass.
+- `turbo run typecheck --filter=@auction/web` passes (34 tasks), and `apps/account` `tsc --noEmit` passes.
+- `turbo run build --filter=@auction/web --filter=@auction/account` passes: 37 tasks, including both `next build` runs.
+- `biome check` on the 16 changed files: clean.
+- All 22 `lint:*` guardrails pass, including `ui-guardrails` with the new field rule.
+- CI on `228f3fa8`: all 38 checks pass or are path-skipped. That includes `ci-result`, `browser-gates`, `account-browser-gates`, `ui-chromium`, `static-checks`, `build` and all 8 web vitest shards.
+- **Screenshots** (not committed): the real wizard steps (details, pricing, provenance), `PhoneNumberField` and `ConditionReportRequestForm` under Bid web's `globals.css` compiled with Tailwind 4, in Chromium, light and dark, at 375px (touch) and 1280px.
+  - At 375px all 15 text fields compute to 16px. That covers Medium, Dimensions, Signature note, Description, Asking price, Reserve, Condition, Notes for reviewers, the provenance and exhibition fields, the phone number and the condition-report note.
+  - At 1280px all 15 are 14px.
+  - There's no horizontal scroll, nothing is clipped, and there are no runtime errors in any of the four.
+  - Nothing else changes visually: no font, colour, accent or logo changes.
+
+Not run: a physical iPhone, and e2e beyond CI's browser gates.
+
+Nothing new is broken. Ship it.
