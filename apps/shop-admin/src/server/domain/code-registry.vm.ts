@@ -73,6 +73,24 @@ export function codeRegistryRows(
   }
 }
 
+/**
+ * The rows a search keeps: any whose code or name contains what was typed, ignoring case (for a
+ * collection, its artist's name and code too; for an artist, the Zoho artist ID).
+ */
+export function searchCodeRegistryRows(
+  rows: readonly CodeRegistryRow[],
+  query: string,
+): CodeRegistryRow[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...rows];
+  return rows.filter((row) => {
+    const words = [row.code, row.name];
+    if (row.kind === "collections") words.push(row.artistName, row.artistCode);
+    if (row.kind === "artists") words.push(row.zohoArtistId);
+    return words.some((word) => word.toLowerCase().includes(needle));
+  });
+}
+
 export type CodeFormField = "zohoArtistId" | "artistCode" | "code" | "name";
 
 export const CODE_FIELD_LABEL: Record<CodeFormField, string> = {

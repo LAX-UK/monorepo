@@ -11,6 +11,7 @@ import {
   type CodeRegistryKind,
   type CodeRegistryRow,
   codeRegistryRows,
+  searchCodeRegistryRows,
 } from "@/server/domain/code-registry.vm";
 import { type ZohoQueueQuery, zohoQueueHref } from "@/server/domain/zoho-register.vm";
 import type { AdminCodeRegistry, AdminRegisterCounts } from "@auction/shop-contracts";
@@ -22,6 +23,8 @@ import {
   SegmentedControl,
   StaffButton,
   StaffDate,
+  TableSearch,
+  searchChipLabel,
   useStaffCan,
 } from "@auction/staff-ui";
 import { Plus } from "@auction/staff-ui/icons";
@@ -117,7 +120,10 @@ export function CodeRegistryList({
   const { pending, ListLink, navigate, views } = useQueueFrame(query, counts, unlinked);
   const canManage = useStaffCan(MANAGE);
   const [adding, setAdding] = useState(false);
-  const rows = useMemo(() => codeRegistryRows(registry, kind), [registry, kind]);
+  const [search, setSearch] = useState("");
+  const all = useMemo(() => codeRegistryRows(registry, kind), [registry, kind]);
+  const rows = useMemo(() => searchCodeRegistryRows(all, search), [all, search]);
+  const searching = search.trim() !== "";
   const empty = CODE_REGISTRY_EMPTY[kind];
   const noun = CODE_REGISTRY_KIND_LABEL[kind].toLowerCase();
   // A collection needs an artist with a code; until there is one, there is nothing to add it to.
@@ -164,8 +170,24 @@ export function CodeRegistryList({
             }
           />
         }
+        search={
+          <TableSearch
+            fullWidth
+            live
+            value={search}
+            onSearch={setSearch}
+            label={`Search ${noun}`}
+            placeholder="Search by code or name"
+          />
+        }
+        activeFilters={
+          searching
+            ? [{ id: "q", label: searchChipLabel(search), onRemove: () => setSearch("") }]
+            : []
+        }
+        onClearFilters={() => setSearch("")}
         loading={pending}
-        filtered={false}
+        filtered={searching}
         resultCount={`${rows.length} ${rows.length === 1 ? noun.replace(/s$/, "") : noun}`}
         empty={{
           illustration: "plinth",

@@ -60,7 +60,10 @@ const REGISTRY: AdminCodeRegistry = {
     },
   ],
   makers: [],
-  uncodedArtists: [{ zohoArtistId: "z-2", name: "Noor Ali" }],
+  uncodedArtists: [
+    { zohoArtistId: "z-2", name: "Noor Ali" },
+    { zohoArtistId: "z-3", name: "Sam Okafor" },
+  ],
 };
 
 function show(
@@ -146,6 +149,11 @@ describe("From Zoho › Codes", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Add artist code" }));
     expect(dialog.queryByLabelText("Name")).toBeNull();
     fireEvent.click(dialog.getByRole("combobox"));
+    // A long list of artists: staff type to find one.
+    fireEvent.change(await screen.findByPlaceholderText("Search artists"), {
+      target: { value: "noor" },
+    });
+    expect(screen.queryByRole("option", { name: "Sam Okafor" })).toBeNull();
     fireEvent.click(await screen.findByRole("option", { name: "Noor Ali" }));
     fireEvent.change(dialog.getByLabelText("Code"), { target: { value: "na" } });
     fireEvent.click(dialog.getByRole("button", { name: "Add artist code" }));
@@ -154,6 +162,30 @@ describe("From Zoho › Codes", () => {
         expect.objectContaining({ zohoArtistId: "z-2", code: "NA" }),
       ),
     );
+  });
+
+  it("searches a registry by code or name, with a chip to clear it", async () => {
+    const many: AdminCodeRegistry = {
+      ...REGISTRY,
+      makers: [
+        { code: "ROL", name: "Rolex", addedAt: "2026-11-20T09:00:00.000Z" },
+        { code: "CAR", name: "Cartier", addedAt: "2026-11-20T09:00:00.000Z" },
+      ],
+    };
+    show("makers", ADMIN, many);
+    const table = () => screen.getByRole("table", { name: "Makers codes" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search makers" }), {
+      target: { value: "cart" },
+    });
+    await waitFor(() => expect(within(table()).queryByText("Rolex")).toBeNull());
+    expect(within(table()).getAllByText("Cartier")[0]).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search makers" }), {
+      target: { value: "rol" },
+    });
+    await waitFor(() => expect(within(table()).queryByText("Cartier")).toBeNull());
+    expect(within(table()).getAllByText("Rolex")[0]).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Search: rol/ }));
+    await waitFor(() => expect(within(table()).getAllByText("Cartier")[0]).toBeInTheDocument());
   });
 
   it("offers no collection until an artist has a code", () => {

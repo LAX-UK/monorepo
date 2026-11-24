@@ -21,7 +21,13 @@ import {
 } from "@/server/domain/code-registry.vm";
 import { fieldErrorsFromIssues } from "@/server/domain/stock-location.vm";
 import type { AdminCodeRegistry, AdminCodeRegistryWriteResult } from "@auction/shop-contracts";
-import { EnumSelect, Field, FormErrorSummary, StaffFormDialog, TextInput } from "@auction/staff-ui";
+import {
+  EntityPicker,
+  Field,
+  FormErrorSummary,
+  StaffFormDialog,
+  TextInput,
+} from "@auction/staff-ui";
 import { useId, useState } from "react";
 
 const DESCRIPTION: Record<CodeRegistryKind, string> = {
@@ -144,14 +150,17 @@ export function CodeRegistryDialog({
             }
             error={errors.zohoArtistId}
           >
-            <EnumSelect
+            <EntityPicker
               value={values.zohoArtistId || null}
-              onValueChange={(value) => set("zohoArtistId", value)}
+              onValueChange={(option) => set("zohoArtistId", option?.id ?? "")}
               options={registry.uncodedArtists.map((artist) => ({
-                value: artist.zohoArtistId,
+                id: artist.zohoArtistId,
                 label: artist.name,
               }))}
               placeholder="Choose an artist"
+              searchPlaceholder="Search artists"
+              emptyText={(query) => `No artist without a code matches "${query}".`}
+              invalid={Boolean(errors.zohoArtistId)}
             />
           </Field>
         ) : null}
@@ -162,14 +171,17 @@ export function CodeRegistryDialog({
             description="Only artists with a code can have collections."
             error={errors.artistCode}
           >
-            <EnumSelect
+            <EntityPicker
               value={values.artistCode || null}
-              onValueChange={(value) => set("artistCode", value)}
+              onValueChange={(option) => set("artistCode", option?.id ?? "")}
               options={registry.artists.map((artist) => ({
-                value: artist.code,
+                id: artist.code,
                 label: `${artist.name} (${artist.code})`,
               }))}
               placeholder="Choose an artist"
+              searchPlaceholder="Search artists"
+              emptyText={(query) => `No artist with a code matches "${query}".`}
+              invalid={Boolean(errors.artistCode)}
             />
           </Field>
         ) : null}
