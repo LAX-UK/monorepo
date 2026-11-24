@@ -132,3 +132,40 @@ node scripts/lint-queue-registry.mjs           # all OK
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fix commit: `a17fb445a` on `fix/payments-staff-only` (after merging `origin/main`, no rebase). Every finding was fixed as proposed.
+
+### Finding 1: no-money capture inside an open payment group
+- **Fix:** removed the `payment_group_id IS NOT NULL` clause from the payout predicate (`drizzle-payout.repository.ts`). Real group payments are still selected because group settlement captures each member with the group's payment intent. `markCapturedByAdmin` now refuses (409) a payment that belongs to a group.
+- **Tests:** `drizzle-payout.unsettled-capture.integration.test.ts` (real Postgres) now has an open-group payment with no charge or intent (must be excluded from find, lock and the seller list) and a group payment with an intent (must be included). With the repository change stashed it fails ("expected list to not include" the open-group payment). The service test "refuses (409) an invoice that belongs to a payment group" fails with the group check disabled.
+
+### Finding 2: no step-up and no audit on onboarding link and sync
+- **Fix:** both paths added to the step-up registry (`dangerous-staff-actions.ts`, enforced by the `/admin` gate, so the drift test covers them). `AdminStripeConnectApplicationService` now takes the actor and an event sink and publishes `legal_entity.stripe_connect_onboarding_link_created` / `legal_entity.stripe_connect_sync_requested` (actor, legal entity id) before calling Stripe; if the audit write fails Stripe is not called. The URL is never put in the event.
+- **Tests:** new `admin-stripe-connect-application.service.test.ts` (audit before Stripe, no URL, no Stripe call on audit failure); a route test through the real gate refusing a stale sign-in on both routes, which fails with the registry entries removed; `admin-misc.routes.test.ts` updated for the actor argument and a session id.
+
+### Finding 3: service refund test passed without the fix
+- **Fix:** the refund case now uses a `captured` fixture with a charge, runs for a client and for read-only staff, and asserts `createRefund` and `findById` are not called.
+- **Evidence:** with the capability check in `refundPayment` disabled, both new refund cases fail (they passed before). The old `payment.service.test.ts` "different seller legal entity" refund test, which no longer tested anything real, now asserts a read-only staff member is refused before any read.
+
+### Nits
+- `admin-access.ts` doc comment corrected (Bid staff only).
+- `_actingLegalEntityId` removed from `markCapturedByAdmin` and `refundPayment`, the interface, `PaymentService` and both route call sites; tests updated, and the route test asserts the acting entity is no longer forwarded.
+- The `unpaid` fixture now has `stripeChargeId: null`; a separate `paid` fixture carries the charge.
+- The "no staff role" connect route test now checks sync too, and the allowed case checks the actor is passed on both routes.
+- Product follow-up (invoices paid outside Stripe are never paid out, with no queue or alert) is not a code change; recorded in the PR body for a decision before launch.
+
+### Commands run
+```sh
+git merge origin/main                           # no conflicts
+pnpm install --frozen-lockfile; local Postgres + pnpm db:migrate + db:roles
+pnpm turbo run build --filter='@auction/api^...' --filter='@auction/persistence...' --filter='@auction/web^...'
+pnpm turbo run typecheck                        # 88/88 OK
+pnpm exec biome check .                         # OK (3 pre-existing warnings)
+# all 30 lint:* / ci:* guards from the review list incl. lint:e2e-tags: OK; lint-queue-registry: OK
+(apps/api) vitest run --maxWorkers=2 src/routes src/middleware src/services src/integration   # all pass
+(packages/persistence) vitest run --maxWorkers=2 drizzle-payout drizzle-buyer-default drizzle-staff-seller-proceeds drizzle-payment  # 19 files, 85 passed (real Postgres)
+(packages/types) vitest run                     # 340 passed
+(apps/web) vitest run src/lib/actions/admin src/lib/admin/finance src/lib/actions/admin-stripe-connect  # 348 passed
+```
