@@ -109,3 +109,92 @@ Verdict: FIX FIRST
 - `lint:layers`, `lint:deps`, `lint:test-mocks`, `lint:z-schema-transform`, `lint:admin-capability-drift`: pass.
 - `lint:datetime`: **fail** (finding 3).
 - All tests ran with `--maxWorkers=2` or fewer.
+
+## Fixes after review
+
+Fixed on `feat/zoho-catalogue-pr5-bid-items` (origin/main merged in first, no rebase; one push per fix). Every fix has a permanent test; the data, concurrency and idempotency ones run against Postgres.
+
+### Blocking
+
+1. **Restricted_Material change while another hold is open.** Fixed in `3404959c`.
+   - **Fix:** a new repository call, `applyRestrictedMaterialFromZoho`, runs on the hold path of `applyBidItem`. Under the row lock it writes only Zoho's `Restricted_Material` and ignores a read older than the register. When the value differs from the clearance, it drops the clearance and records `restricted_material_clearance_lapsed`. Nothing else on the held record is applied.
+   - **Tests:**
+     - `bid-item-register.integration.test.ts` covers Postgres behaviour: applied with the clearance lapsed, unchanged, stale, `not_a_bid_item`, the unknown value `Coral`, and a stale Ivory clearance refused with `value_changed`.
+     - `bid-items.integration.test.ts` reproduces your scenario as `worker_app`: clear Ivory, then one Zoho edit sets `Tortoiseshell` and `Maker_Code=QQQ9`. The register now reads Tortoiseshell with no clearance, `auctionOfferBlockers` blocks, and the stale clearance is refused. It then sets `Coral`, and a second pass changes nothing (idempotent).
+     - The test fails without the fix.
+2. **Publish and re-offer skipped the restricted-material check; the re-offer guard covered originals only.** Fixed in `3424fd71`.
+   - **Fix:** `checkOfferable` applies `bidItemOfferBlockers` to Bid items. It does so for a new place and for the place that already holds the offer (publishing a draft, or a re-offer to the underbidder). The refusal reason is the new `restricted_material`. `RegisterArtworkPlaceGuard` refuses Zoho Sold or Reserved for every one-off kind (`isOneOffKind`).
+   - **Tests:**
+     - `offer-lock.test.ts`: publishing a draft after the clearance lapsed is refused, a re-offer at the same lot is refused, cleared and None items are allowed, and Sold or Reserved Bid items are refused.
+     - `register-artwork-place.guard.test.ts`: a watch Sold or Reserved in Zoho is refused for the underbidder, and so is uncleared material.
+     - `bid-items.integration.test.ts`: `offers.offer(...)` is refused with `restricted_material` after the lapse.
+3. **`lint:datetime` red.** Fixed in `f148825e`.
+   - **Fix:** `laxEstimateText` formats the sale day with `formatDayMonthOnly(…, LONDON_TIME_ZONE)` from `@auction/datetime`.
+   - **Tests:** `bid-item.test.ts` checks the London day across the BST boundary and the house month spelling (`Sep`). `pnpm lint:datetime` passes.
+4. **The artwork sync could register an `LAX-OBJ` Product with no facts.** Fixed in `66699fa1`, and the offer side in `3424fd71`.
+   - **Fix:** `assessProduct` treats an `OBJ` code as `invalid_stock_code`, as before this PR, and leaves no stock code or kind in the change. `bidItemOfferBlockers(null)` now blocks.
+   - **Tests:** `assess-product.test.ts` (typed `LAX-OBJ` code refused), `bid-item.test.ts` and `offer-lock.test.ts` (an object without facts is blocked, an original is not).
+
+### Should fix before live
+
+5. **`LAX_Estimate` and `LAX_Consignor` went stale.** Fixed in `09571908` and `f80bf04c`.
+   - **Estimate:** `updateLotMarketingDetails` publishes a new `lot.estimate_changed` event (lot and sale ids, no PII) when the estimate really changes. The event is in the registry, the PII allowlist and the admin labels, and the Zoho listing consumer refreshes that lot's item.
+     - Tests: `lot.service.test.ts` (published on change, not for the same estimate or another field, published on clear) and `listing-triggers.test.ts`.
+   - **Consignor rename:** the only rename of a consignor party in LAX is the identity purge's pseudonym. The purge now writes `artwork_register.consignor_changed` in its transaction for each Bid item that party consigned (producer `shop-api` added to the registry).
+     - Test: `anonymise-shop-personal-data.integration.test.ts` (Postgres, `shop_app`). Only the purged client's watch is announced, not their original and not another client's watch.
+6. **Default category missing in production.** Fixed in `a7801735`.
+   - **Fix:** migration 0416 inserts `design-decorative-arts` with the seeds' id and `ON CONFLICT DO NOTHING`. The rollback keeps it, because lots may reference it.
+   - **Tests:**
+     - `migration-0416-zoho-bid-items.test.ts` checks the insert and that the rollback does not delete it.
+     - `bid-items.integration.test.ts` checks, after `db:migrate` alone, that every slug `BID_LOT_CATEGORY_MAP` names exists.
+7. **Places in design 1.2 for objects.** Fixed in `7e884315` (gallery); the rest is documented in `f485c89d`.
+   - **Gallery sale:** `planGallerySale`, `listGallerySaleCandidates` and the artwork sync's object branch now take Bid items. A watch sold in Zoho is recorded as sold in the gallery, so there is no nightly Status conflict.
+     - Tests: `sold-in-gallery.test.ts` and `bid-items.integration.test.ts` (Zoho Sold is recorded once, `LAX_Listing` shows "Sold in the gallery", a second sweep changes nothing).
+   - **Private sale and Sold privately:** deferred with private sale for Bid items, and now stated in `zoho.md` and the PR body.
+8. **Unsold differs from flow 2.4.** Not changed in code.
+   - **Why:** the design disagrees with itself (2.4 says Available / Not offered; 1.2 lists `Withdrawn` among the objects' places), and this run could not get the owner's sign-off.
+   - **Done instead:** the code keeps the originals' behaviour, and `zoho.md` and the PR body mark it as an owner decision.
+9. **"Offer at auction" hidden for objects in LAX Admin.** Documented in `f485c89d` as PR 4 scope (the registry, clearance and Bid item screens). Until then the API is the only path. Not changed here because no UI is in this PR.
+10. **The end-to-end test never ran in CI.** Fixed in `a50621a0`.
+    - **Fix:** `bid-items.integration.test.ts` is added to the `worker-role-contract` job's list.
+    - **Test:** `catalogue-ci-coverage.test.ts` fails when any catalogue `*.integration.test.ts` is missing from that job. It was checked by removing the entry and seeing the test fail.
+    - **Run:** the whole job list, on a fresh database built like CI's, passes: 19 files, 693 tests. One assertion in my new gallery step depended on the shared sweep count and was made per item (`c0e57f3d`).
+11. **Migration numbering.** Fixed in `5921b8bc`.
+    - **Fix:** the migration is now `0416_zoho_bid_items` (SQL, rollback, test file, schema, role and doc references). The journal entry is idx 407 with `when` 1814184000000, after #1693's `0415` (idx 406, 1814097600000) and #1689's `0414` (1814011200000). The rollback deletes its own `when`.
+    - **Test:** `migration-0416-zoho-bid-items.test.ts` asserts the entry sits after both.
+    - **Checks:** `migration-journal`, `db:migrate`, `db:roles` and `verify-migration-pairs` pass.
+12. **Auction Consignment deal.** Fixed in `6e1fa26f`.
+    - **Consignor changes to LAX stock, or to a client with no account:** the mapper sends `deal_stage` with the new `ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED` (default empty), so the deal no longer stays on the previous client. `forConsignment` returns `consignor: "lax"` instead of null.
+    - **A new client:** `deal_upsert` with `stageOnUpdate` moves the deal's Contact and stage. The ledger subject follows, so the earlier client's erasure cannot remove the new client's deal.
+    - **Start-up rules:** `zohoCrmAllowlistIssues` requires both consignment stages and the pipeline when `artwork_register.consignor_changed` is allowlisted, and the erasure rule applies to it.
+    - **Eligibility:** the consignor is patched `Eligibility_LAX_Bid`, never LAX Art.
+    - **Tests:** `bid-item-writes.test.ts` (mapper), `crm-deal-sync-handler.test.ts` (Bid eligibility; client A, then LAX, then client B reopens the deal with B's Contact and ledger subject), `zoho-crm-config.test.ts` (allowlist), and `bid-items.integration.test.ts` (`forConsignment` for LAX stock as `worker_app`).
+
+### Nits
+
+13. **Internal fields in events.** Fixed in `3ad6cc82`.
+    - **Fix:** `catalogue_changed` carries `bidDetailsForEvent(...)`, which leaves out `Serial_Number` and withholds the provenance text. The register keeps the full facts.
+    - **Tests:** `bid-item.test.ts` and `bid-item-register.integration.test.ts`, which reads the stored event payload in Postgres.
+14. **Leftover category fields.** Fixed in `3ad6cc82`.
+    - **Fix:** `toCatalogueBidFields` keeps only the fields of the item's own `Item_Type` (`ownCategoryFields`).
+    - **Tests:** `to-catalogue-records.test.ts` and `bid-item.test.ts`.
+15. **Proposed consignor returned after a consignor is set.** Fixed in `e923f1f4`: it is no longer returned once a consignor exists. Test: `artwork-consignor.service.integration.test.ts` (Postgres).
+16. **Clearance values and audit.** Fixed in `4aea432b` and `b0c2c950`.
+    - **Audit:** the clearance and its staff audit now commit in one transaction (`createRestrictedMaterialClearanceTransaction`; the register's transaction nests).
+    - **Values:** the fixed list is deliberate. An unknown Zoho value is an `unknown_code` hold fixed in Zoho. The list is now pinned to `RESTRICTED_MATERIAL_VALUES` by a test, so the two cannot drift.
+    - **Test:** `drizzle-restricted-material-clearance.integration.test.ts` (Postgres, `shop_app`). A failed audit leaves no clearance, and a successful one writes both.
+17. **`LAX_Estimate` sent early.** Fixed in `0c3065c9`: it is sent only for a published lot (scheduled or active). Tests: `bid-item-writes.test.ts` and `bid-items.integration.test.ts` (draft lot sends no estimate, publish does).
+18. **Switching back to off.** Documented in `f485c89d`, not changed in code.
+    - **Why:** `off` must not write to Zoho fields that may not exist.
+    - **Documented:** `zoho.md` says the two fields keep their last values and how to handle that.
+
+### Also done
+
+- Merged `origin/main` into the branch (no rebase).
+- Gates:
+  - Typecheck on 10 packages (47 tasks), and build for worker, api and shop-api: pass.
+  - `biome check .`: pass.
+  - Lints `datetime`, `deps`, `layers`, `admin-capability-drift`, `z-schema-transform`, `test-mocks`, `client-boundary` and `lib-admin-boundaries`: pass.
+  - `db:migrate`, the probe seeding and `db:roles` on a fresh database, then the `worker-app-role` contract: pass.
+- Still failing as on `origin/main`: `crm-deal-naming-reader.integration.test.ts` (`shop_order_line_target_xor` fixture).
+- The PR body is updated: migration number, the fixes, the owner decision on unsold, and the generated footer removed.
