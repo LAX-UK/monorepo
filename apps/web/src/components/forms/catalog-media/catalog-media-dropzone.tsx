@@ -53,9 +53,7 @@ export function CatalogMediaDropzone({
         }
       >
         <ImagePlus className="size-5 text-secondary" aria-hidden />
-        <span className="font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-          {title}
-        </span>
+        <span className="font-label text-xs font-semibold text-secondary">{title}</span>
         <span
           id={descriptionId}
           className="max-w-2xl text-center font-body text-sm text-on-surface-variant"
