@@ -87,3 +87,32 @@ pnpm run lint:ui-guardrails; pnpm run lint:bid-public-kit          # ok
 The seed integration test against a real Postgres was not run, because there is no database in this environment. All 20 screenshots are in the PR; I opened departments at 1440 light, 768 dark, 375 light and 320 dark, and cards at 1440 light and 375 dark.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Merged `origin/main` into the PR branch first (no conflicts, merge commit `18eb04bc`). Branch head after the fixes: `11e7cab8`. The first of the two screenshot commits (`a1434e41`) holds only the deletion of the old shots; the new ones are in `11e7cab8`.
+
+| # | Finding | Fix commit | Evidence |
+| --- | --- | --- | --- |
+| 1 | No production path for the Handbags & accessories category | `3f69c24d` | `0417_handbags_accessories_category.sql` (`INSERT ... ON CONFLICT DO NOTHING`, id `c1000020-…`), `0417_rollback.sql`, journal idx 409. New `migration-0417-handbags-accessories-category.test.ts` (journal, ledger row, exact insert, domain name, dev-seed id and name, rollback order and guards). The full chain through 0417 applies on a clean Postgres 16; the SQL run twice is a no-op; the rollback keeps the row while a lot references it and removes it otherwise. |
+| 2 | `lg:grid-cols-7` ragged at 12 tiles | `df8a3dc3` | `departmentGridColumns(count)` in `home-departments.tsx`; new `home-departments.test.tsx` (3, 12, 13, 14 tiles; the 12-tile case fails against the old constant). Screenshots `departments-12-tiles-before-fix-*` (7 + 5) against `departments-12-tiles-*` (6 + 6) and `departments-14-tiles-*` (7 + 7). |
+| 3 | Screenshots show states the PR does not touch | `11e7cab8` | 52 new shots plus a README in `docs/pr-screenshots/q1-jewellery-handbags/`, from the real home and lot pages (web and API on a migrated, demo-seeded Postgres), 1440/768/375/320, light and dark. Phone rail shown at its end (`-rail-end`). Lot pages of a jewellery and a handbag lot with three images show the Angles strip. I opened the 12-tile 1440 light, before-fix 1440 dark, 14-tile 1440 light, 768 dark, 375 light and 320 dark rail ends, and the 1440 and 375 lot pages. |
+
+Nits:
+
+| Nit | Fix commit | Evidence |
+| --- | --- | --- |
+| Dev seed name "Handbags & Accessories" | `2cc63040` | Now "Handbags & accessories"; asserted in the 0417 test against the domain label. |
+| Demo seed: no `archived: false` refresh | `2cc63040` | `onConflictDoUpdate` on slug, setting `archived: false` only. `ensureDepartments` is exported and covered by `demo-full-seed.departments.test.ts` with a recording db. `sortOrder` (domain index 12, 13) left as is: harmless, and keeps the demo in domain order. |
+| Hidden sell entries hand-copy id and label | `2cc63040` | `...departmentIdentity(...)`. The hidden-entries test now also asserts `slug`, which fails without the change. I kept a test rather than dropping it, because the slug is the new behaviour. |
+| `sizes` too small for 769–1023px | `df8a3dc3` | `(max-width: 768px) 38vw, (max-width: 1024px) 30vw, 14vw`. |
+| Labels wrap at 1440 | none | Seen in `departments-14-tiles-1440-*`: three labels wrap, tiles stay aligned. Left as is. |
+| Estimate truncated at 375 | none | Existing card behaviour. The card shots are dropped, as they showed no change. |
+| Malformed screenshot links in the PR body | PR body | Rewritten; the body lists the new shots. |
+| Handbags not a buyer-interest option | none | Recorded only, as the review said. |
+
+Differences from the review's proposal: migration number is `0417` (0416 is taken by `0416_zoho_bid_items` on main). The rollback also keeps the category while a lot, sale or artist uses it, since their foreign keys would otherwise refuse the delete and fail the rollback (0416's rollback keeps its category for the same reason). Finding 2 follows the review's `≤12 → 6`, `13–14 → 7` map exactly.
+
+Limits: the demo pictures live on a CDN the build environment cannot reach, so the shots use generated stand-in images (the README says so), and the lot pages' live bidding panel shows as loading because the websocket service was not run. The Postgres integration tests were not run.
+
+Checks run: `tsc` (web, db, domain), `biome check` on all changed files, `apps/web` lint, `lint:ui-guardrails`, `lint:bid-public-kit`, domain and db lints; vitest `--maxWorkers=2` for domain (3974 passed), db (seed, migrations 0414–0417, journal) and web (home-sections, marketing, lot-page, home components: 104 files, 700 passed). `verify-migration-pairs` needs a database and covers only 0137–0161, so 0417 is outside it.
