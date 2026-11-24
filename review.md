@@ -37,6 +37,25 @@ Re-run on the new head:
 - `biome` and the guardrail lints pass (`ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `test-mocks`, `deps`, `e2e-tags`, `layers`).
 - Playwright wasn't run (it needs the full stack). I read both e2e changes and they're correct.
 
+## Update 2: re-checked at head `50eed214`
+
+`50eed214` closes the last open point (old blocker 4):
+
+- The settings row people see is now "Watching" (`ALERT_ROW_COPY.watching.label`), with a test that no settings row says "watchlist" or "saved lot".
+- The email and domain comments name the switch "Watching".
+- Account's export heading is now "Watching and alerts".
+- "lots you watch" stays only as a verb inside sentences: the alert preset description and the export summary. It's consistent with the glossary.
+- The registry's unused `label` fields are still in place. That's harmless now that the shown row agrees, and can be cleaned up later.
+
+Re-run on `50eed214` merged onto `origin/main`:
+
+- `apps/web`: `vitest` passes for `lib/notifications` and `dashboard/settings` (12 files, 78 tests). `tsc` passes.
+- `apps/api`: the watched-lot reminder test passes.
+- `packages/identity-contracts`: `tsc` passes, and `vitest` passes (332 tests).
+- `biome` is clean.
+
+The verdict stays **SHIP**. The only open item is the mixed-apostrophe nit above.
+
 The original review, for head `dbb941dc`, follows unchanged for the record.
 
 ---
