@@ -116,10 +116,25 @@ export const FULL_PASS_HISTORY = 20;
 /** LAX Shop's refusal while it still masters the print catalogue (`PRINT_CATALOGUE_MASTER=lax`). */
 export const PRINT_CATALOGUE_MASTER_IS_LAX = "print_catalogue_master_is_lax";
 
+/**
+ * How long a record LAX Shop refused because the flags are out of order still holds the watermark,
+ * counted from its Zoho Modified_Time. Within it a quick fix of the flags applies the record on the
+ * next 15-minute check; after it the watermark moves on, so a weekend of misordered flags never
+ * makes every check re-read a growing window of Zoho. The record is not lost: it is never marked
+ * assessed, and the next full pass (the nightly one, or the retry after a pass that met refusals)
+ * reads and applies it.
+ */
+export const FLAGS_OUT_OF_ORDER_HOLD_MS = 60 * 60_000;
+
+/** How a full pass that counts as failed ended; `flags_out_of_order` finished but applied nothing. */
+export type FullPassFailure =
+  | Exclude<ZohoCatalogueRunStatus, "running" | "finished">
+  | "flags_out_of_order";
+
 /** Why the allow-list's full pass waits: the ones that failed in a row, and when it runs again. */
 export type FullPassBackoff = {
   failures: number;
-  lastStatus: Exclude<ZohoCatalogueRunStatus, "running" | "finished">;
+  lastStatus: FullPassFailure;
   lastAttemptAt: Date;
   retryAt: Date;
 };
@@ -134,18 +149,33 @@ export function fullPassBackoff(
 ): FullPassBackoff | null {
   let failures = 0;
   for (const pass of passes) {
-    if (pass.status === "finished" || pass.detail.allowlist !== fingerprint) break;
+    if (fullPassCompleted(pass) || pass.detail.allowlist !== fingerprint) break;
     failures += 1;
   }
   const last = passes[0];
-  if (failures === 0 || !last || last.status === "finished") return null;
+  if (failures === 0 || !last || fullPassCompleted(last)) return null;
   const delay = Math.min(FULL_PASS_RETRY_BASE_MS * 2 ** (failures - 1), FULL_PASS_RETRY_MAX_MS);
   return {
     failures,
-    lastStatus: last.status,
+    lastStatus: last.status === "finished" ? "flags_out_of_order" : last.status,
     lastAttemptAt: last.startedAt,
     retryAt: new Date(last.startedAt.getTime() + delay),
   };
+}
+
+/** Records LAX Shop refused in a pass because the flags were out of order, from its detail. */
+export function flagsOutOfOrderIn(detail: Readonly<Record<string, unknown>> | null): number {
+  const count = detail?.flagsOutOfOrder;
+  return typeof count === "number" && count > 0 ? count : 0;
+}
+
+/**
+ * A full pass that finished and applied what it read. One that finished while LAX Shop refused
+ * records (flags out of order) did not apply them, so it counts as failed: the records are read
+ * again by the next full pass, under the same backoff.
+ */
+function fullPassCompleted(pass: ZohoCatalogueEndedPass): boolean {
+  return pass.status === "finished" && flagsOutOfOrderIn(pass.detail) === 0;
 }
 
 /** True when LAX Shop refused the live apply because it still masters the print catalogue. */
@@ -199,6 +229,8 @@ type RecordResult = {
   mode: ZohoCatalogueSyncMode;
   /** False when the record must be read again (busy elsewhere, or the apply failed). */
   settled: boolean;
+  /** LAX Shop refused it because the flags are out of order: holds the watermark only briefly. */
+  flagsOutOfOrder?: boolean;
 };
 class ScopeMissing extends Error {}
 
@@ -440,6 +472,7 @@ export class ZohoCatalogueSyncService {
       },
       mode: "live",
       settled: false,
+      ...(outOfOrder ? { flagsOutOfOrder: true } : {}),
     };
   }
 
@@ -578,7 +611,7 @@ export class ZohoCatalogueSyncService {
     await this.alertReconcileLag();
     const startedAt = this.now();
     let pending: FullPassBackoff | null = null;
-    if (await this.allowlistChangedSinceFullPass()) {
+    if (await this.fullPassNeeded()) {
       const fingerprint = allowlistFingerprint(this.deps.allowlist);
       pending = await this.fullPassBackoffNow();
       if (!pending || startedAt.getTime() >= pending.retryAt.getTime()) {
@@ -599,7 +632,9 @@ export class ZohoCatalogueSyncService {
         "zoho catalogue full pass for the allow-list waits after a failed one: running incremental",
       );
     } else if (this.deps.mode === "live") {
-      zohoCatalogueFullPassFailuresGauge.set(0);
+      // Failed nightly passes under an unchanged list still count; only a full pass that
+      // finished zeroes the gauge.
+      await this.fullPassBackoffNow();
     }
     const runId = `incremental:${this.passMode}:${startedAt.toISOString().slice(0, 16)}`;
     return this.runPass("incremental", runId, startedAt, since, pending);
@@ -659,9 +694,11 @@ export class ZohoCatalogueSyncService {
    * dry run while the watermark moved past them, so the incremental check would never read them
    * again until the night; a full pass now applies them (design 4.3 step 10).
    */
-  private async allowlistChangedSinceFullPass(): Promise<boolean> {
+  private async fullPassNeeded(): Promise<boolean> {
     if (this.deps.mode !== "live") return false;
     const last = await this.deps.report.lastFinishedFullPassDetail("live");
+    // The last full pass met refusals (flags out of order): its records wait for the next one.
+    if (flagsOutOfOrderIn(last) > 0) return true;
     return last?.allowlist !== allowlistFingerprint(this.deps.allowlist);
   }
 
@@ -732,8 +769,11 @@ export class ZohoCatalogueSyncService {
       zohoCatalogueFlagsOutOfOrderGauge.set(pass.flagsOutOfOrder);
       this.alertFlagsOutOfOrder(runId, pass.flagsOutOfOrder);
       if (kind === "nightly") {
-        if (status === "finished") zohoCatalogueFullPassFailuresGauge.set(0);
-        else await this.afterFullPassNotFinished(runId);
+        if (status === "finished" && pass.flagsOutOfOrder === 0) {
+          zohoCatalogueFullPassFailuresGauge.set(0);
+        } else {
+          await this.afterFullPassNotFinished(runId);
+        }
       }
     }
     if (status === "stopped_credit_floor") {
@@ -798,7 +838,7 @@ export class ZohoCatalogueSyncService {
                 ? await this.processOriginal(record as CatalogueOriginal, pass, "recheck_zoho")
                 : await this.processRun(record as CataloguePrintRun, pass, "recheck_zoho");
             results.push(result);
-            if (!result.settled && record.modifiedAt) {
+            if (!result.settled && record.modifiedAt && this.holdsWatermark(result, record)) {
               // The watermark never passes a record that must be read again.
               if (!unsettled || record.modifiedAt < unsettled) unsettled = record.modifiedAt;
             }
@@ -826,6 +866,16 @@ export class ZohoCatalogueSyncService {
         await watermark.advance(module, this.passMode, to, this.now());
       }
     }
+  }
+
+  /**
+   * Whether a record that must be read again keeps the watermark before it. A busy record or a
+   * failed apply always does. A flags-out-of-order refusal does for `FLAGS_OUT_OF_ORDER_HOLD_MS`
+   * after its Zoho edit, then lets the watermark move on: the next full pass applies it.
+   */
+  private holdsWatermark(result: RecordResult, record: { modifiedAt: Date | null }): boolean {
+    if (!result.flagsOutOfOrder || !record.modifiedAt) return true;
+    return this.now().getTime() - record.modifiedAt.getTime() < FLAGS_OUT_OF_ORDER_HOLD_MS;
   }
 
   /**

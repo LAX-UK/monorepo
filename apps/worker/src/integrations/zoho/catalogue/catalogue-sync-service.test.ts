@@ -40,6 +40,7 @@ import {
   CATALOGUE_WATERMARK_OVERLAP_MS,
   type CatalogueSyncDeps,
   DELETED_RUN_CHECK_LIMIT,
+  FLAGS_OUT_OF_ORDER_HOLD_MS,
   FULL_PASS_RETRY_BASE_MS,
   FULL_PASS_RETRY_MAX_MS,
   PRINT_PRODUCTS_SCOPE,
@@ -840,6 +841,15 @@ describe("fullPassBackoff", () => {
     expect(many?.retryAt).toEqual(new Date(NOW.getTime() + FULL_PASS_RETRY_MAX_MS));
   });
 
+  it("counts a full pass that finished while LAX Shop refused records as failed", () => {
+    const refused = { ...pass("finished", 0), detail: { allowlist: "", flagsOutOfOrder: 3 } };
+    const backoff = fullPassBackoff([refused, pass("finished", -1)], "");
+    expect(backoff).toMatchObject({ failures: 1, lastStatus: "flags_out_of_order" });
+    expect(backoff?.retryAt).toEqual(new Date(NOW.getTime() + FULL_PASS_RETRY_BASE_MS));
+    // A clean finish after it ends the count.
+    expect(fullPassBackoff([pass("finished", 1), refused], "")).toBeNull();
+  });
+
   it("does not count failures under another allow-list", () => {
     expect(fullPassBackoff([pass("failed", 0, "a,b")], "")).toBeNull();
     expect(
@@ -872,6 +882,9 @@ describe("ZohoCatalogueSyncService live: a full pass for the allow-list that fai
       },
       heal: () => {
         fullReadFails = false;
+      },
+      breakAgain: () => {
+        fullReadFails = true;
       },
       kinds: () =>
         [...ctx.store.runs.values()]
@@ -941,6 +954,27 @@ describe("ZohoCatalogueSyncService live: a full pass for the allow-list that fai
     expect(store.runs.get(after.runId)?.detail).not.toHaveProperty("fullPassPending");
   });
 
+  it("keeps the failures gauge after failed nightly passes under an unchanged allow-list", async () => {
+    const { service, advance, heal, breakAgain, kinds } = liveSetup();
+    // A full pass finished under this list, so the checks after it are incremental.
+    heal();
+    expect(await service.runNightly()).toMatchObject({ status: "finished" });
+    // Then two nightly passes fail in a row.
+    breakAgain();
+    for (let night = 0; night < 2; night += 1) {
+      advance(24 * HOUR);
+      await expect(service.runNightly()).rejects.toThrow(/zoho_catalogue_pass_failed/);
+    }
+    expect(kinds()).toEqual(["nightly:finished", "nightly:failed", "nightly:failed"]);
+    expect((await zohoCatalogueFullPassFailuresGauge.get()).values[0]?.value).toBe(2);
+    advance(15 * 60_000);
+    const check = await service.runIncremental();
+    if (!check.ran) throw new Error("check did not run");
+    expect(check.runId.startsWith("incremental:live:")).toBe(true);
+    // Nothing finished since, so the gauge still says two in a row.
+    expect((await zohoCatalogueFullPassFailuresGauge.get()).values[0]?.value).toBe(2);
+  });
+
   it("counts a full pass stopped at the credit floor as failed, and the nightly pass still runs in full", async () => {
     let credits: number | null = 1_000;
     let clock = NOW;
@@ -983,7 +1017,7 @@ describe("ZohoCatalogueSyncService live: flags out of order (worker live, shop-a
       409,
     );
 
-  it("reports apply_failed with the refusal, holds the watermark, records it on the pass and alerts once", async () => {
+  it("reports apply_failed with the refusal, holds the watermark within the hold window, records it on the pass and alerts once", async () => {
     const applyRun = vi.fn(async () => Promise.reject(refusal()));
     const { service, store, log } = setup(
       {
@@ -1020,6 +1054,71 @@ describe("ZohoCatalogueSyncService live: flags out of order (worker live, shop-a
       expect.any(String),
     );
     expect((await zohoCatalogueFlagsOutOfOrderGauge.get()).values[0]?.value).toBe(2);
+  });
+
+  it("lets the watermark move on after the hold window, and the next full pass applies the refused records once the flags are fixed", async () => {
+    let flagsFixed = false;
+    let clock = new Date(at(6).getTime() + FLAGS_OUT_OF_ORDER_HOLD_MS + 15 * 60_000);
+    const applyRun = vi.fn(async (_run: unknown, outcome: unknown) => {
+      if (!flagsFixed) throw refusal();
+      return outcome;
+    });
+    const runs = [
+      printRun({ id: "7000000000000000001", modifiedAt: at(5) }),
+      printRun({ id: "7000000000000000002", modifiedAt: at(6) }),
+    ];
+    const { service, store, since } = setup(
+      { runs: [runs] },
+      {
+        ...liveDeps(applyRun as unknown as CatalogueLiveApply["applyRun"]),
+        now: () => clock,
+      },
+    );
+    store.marks.set("Products", at(1));
+    store.marks.set("Print_Products", at(1));
+    const advance = (ms: number) => {
+      clock = new Date(clock.getTime() + ms);
+    };
+
+    // The first live check is a full pass; every record is refused, and both are older than the
+    // hold window, so the watermark moves past them instead of pinning every later check.
+    const first = await service.runIncremental();
+    if (!first.ran) throw new Error("check did not run");
+    expect(first.runId.startsWith("full:live:")).toBe(true);
+    expect(store.marks.get("Print_Products")).toEqual(at(6));
+    // Not marked assessed, so a full pass reads and applies them again.
+    expect(
+      store.ledgerRows.get("Print_Products|7000000000000000001")?.assessedModifiedAt ?? null,
+    ).toBeNull();
+
+    // The next check is incremental from the moved watermark, and says a full pass waits.
+    advance(15 * 60_000);
+    const waiting = await service.runIncremental();
+    if (!waiting.ran) throw new Error("check did not run");
+    expect(waiting.runId.startsWith("incremental:live:")).toBe(true);
+    expect(since.Print_Products?.at(-1)).toEqual(
+      new Date(at(6).getTime() - CATALOGUE_WATERMARK_OVERLAP_MS),
+    );
+    expect(store.runs.get(waiting.runId)?.detail).toMatchObject({
+      fullPassPending: { failures: 1, lastStatus: "flags_out_of_order" },
+    });
+
+    // shop-api is switched to zoho; the retry after the backoff applies both records.
+    flagsFixed = true;
+    advance(FULL_PASS_RETRY_BASE_MS);
+    const retried = await service.runIncremental();
+    if (!retried.ran) throw new Error("check did not run");
+    expect(retried.runId.startsWith("full:live:")).toBe(true);
+    expect(store.runs.get(retried.runId)?.detail).not.toHaveProperty("flagsOutOfOrder");
+    expect(store.forRun(retried.runId).map((o) => o.reason)).not.toContain("apply_failed");
+    expect((await zohoCatalogueFullPassFailuresGauge.get()).values[0]?.value).toBe(0);
+
+    // Then incremental with nothing pending.
+    advance(15 * 60_000);
+    const after = await service.runIncremental();
+    if (!after.ran) throw new Error("check did not run");
+    expect(after.runId.startsWith("incremental:live:")).toBe(true);
+    expect(store.runs.get(after.runId)?.detail).not.toHaveProperty("fullPassPending");
   });
 
   it("alerts for a notice refused the same way, and keeps the generic alert for other failures", async () => {
