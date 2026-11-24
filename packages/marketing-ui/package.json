@@ -317,6 +317,10 @@
       "types": "./dist/marketing-read-more.d.ts",
       "default": "./dist/marketing-read-more.js"
     },
+    "./marketing-for-you-row": {
+      "types": "./dist/marketing-for-you-row.d.ts",
+      "default": "./dist/marketing-for-you-row.js"
+    },
     "./marketing-section-header": {
       "types": "./dist/marketing-section-header.d.ts",
       "default": "./dist/marketing-section-header.js"
