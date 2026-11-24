@@ -106,12 +106,7 @@ export function ArtGeneralEnquirySheet({
           {triggerLabel}
         </Button>
       )}
-      <MarketingSideSheet
-        open={open}
-        onOpenChange={setOpen}
-        title="Send an enquiry"
-        titleCase="sentence"
-      >
+      <MarketingSideSheet open={open} onOpenChange={setOpen} title="Send an enquiry">
         {state.status === "sent" ? (
           <div data-testid="art-general-enquire-sent">
             <ArtEnquiryConfirmation
