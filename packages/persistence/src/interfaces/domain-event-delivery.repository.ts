@@ -55,6 +55,23 @@ export interface IDomainEventDeliveryRepository {
     reason?: string;
     now?: Date;
   }): Promise<number>;
+  /**
+   * Closes the consumer's unfinished deliveries of these event types (pending, retryable or
+   * dead-lettered; never one being processed) as skipped for `reason`, at most `limit`, oldest
+   * first. Returns how many it closed.
+   */
+  closeOpenForEventTypes(input: {
+    consumer: string;
+    eventTypes: readonly string[];
+    reason: string;
+    limit: number;
+    now?: Date;
+  }): Promise<number>;
+  /** How many deliveries `closeOpenForEventTypes` with the same filter would close. */
+  countOpenForEventTypes(input: {
+    consumer: string;
+    eventTypes: readonly string[];
+  }): Promise<number>;
   /** How many deliveries `replaySkippedForEventTypes` with the same filter would put back. */
   countSkippedForEventTypes(input: {
     consumer: string;

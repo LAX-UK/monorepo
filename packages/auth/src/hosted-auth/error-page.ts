@@ -15,6 +15,17 @@ export function isBrowserNavigation(headers: HeaderReader): boolean {
 
 type ErrorCopy = { title: string; message: string };
 
+/**
+ * The way on from every hosted error page: start again at the product's sign-in, or contact support
+ * when starting again doesn't help (CSW-61).
+ */
+function errorPageActions(view: HostedAuthView): string {
+  return `<div class="auth-form">
+      <a class="btn btn-primary" id="start-again" href="${escapeHostedHtml(view.config.restartUrl)}">Start again</a>
+      <a class="btn btn-secondary" id="contact-support" href="${escapeHostedHtml(view.config.contactUrl)}">Contact support</a>
+    </div>`;
+}
+
 function errorCopy(status: number): ErrorCopy {
   if (status === 429) {
     return {
@@ -24,13 +35,13 @@ function errorCopy(status: number): ErrorCopy {
   }
   if (status === 401 || status === 403) {
     return {
-      title: "We couldn't verify that request",
+      title: "We couldn’t verify that request",
       message: "Your sign-in may have timed out. Start again to continue.",
     };
   }
   if (status === 404) {
     return {
-      title: "We can't find that page",
+      title: "We can’t find that page",
       message: "The link may be out of date. Start again to continue.",
     };
   }
@@ -41,7 +52,7 @@ function errorCopy(status: number): ErrorCopy {
     };
   }
   return {
-    title: "We couldn't complete that",
+    title: "We couldn’t complete that",
     message: "The link may have expired or already been used. Start again to get a new one.",
   };
 }
@@ -54,9 +65,7 @@ export function buildHostedErrorHtml(status: number, view: HostedAuthView): stri
     description: message,
     ...viewChrome(view),
     showDestination: false,
-    body: `<div class="auth-form">
-      <a class="btn btn-primary" id="start-again" href="${escapeHostedHtml(view.config.restartUrl)}">Start again</a>
-    </div>`,
+    body: errorPageActions(view),
   });
 }
 
@@ -110,22 +119,22 @@ const LINK_ERROR_COPY: Readonly<Record<LinkErrorKind, ErrorCopy>> = {
   },
   cancelled: {
     title: "Nothing was changed",
-    message: "The sign-in with your provider was cancelled. Start again when you're ready.",
+    message: "The sign-in with your provider was cancelled. Start again when you’re ready.",
   },
   mismatch: {
-    title: "That account doesn't match",
-    message: "The address on it isn't the one we expected. Start again with the right account.",
+    title: "That account doesn’t match",
+    message: "The address on it isn’t the one we expected. Start again with the right account.",
   },
   closed: {
-    title: "We can't create an account that way",
+    title: "We can’t create an account that way",
     message: "Start again with an account you already have.",
   },
   failed: {
-    title: "We couldn't finish that",
+    title: "We couldn’t finish that",
     message: "Nothing you did caused this. Start again in a moment.",
   },
   unknown: {
-    title: "We couldn't complete that",
+    title: "We couldn’t complete that",
     message: "The link may have expired or already been used. Start again to get a new one.",
   },
 };
@@ -148,8 +157,6 @@ export function buildHostedLinkErrorHtml(
     description: message,
     ...viewChrome(view),
     showDestination: false,
-    body: `<div class="auth-form">
-      <a class="btn btn-primary" id="start-again" href="${escapeHostedHtml(view.config.restartUrl)}">Start again</a>
-    </div>`,
+    body: errorPageActions(view),
   });
 }

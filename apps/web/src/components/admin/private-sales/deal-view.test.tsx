@@ -10,7 +10,6 @@ const move = vi.fn();
 const updateTerms = vi.fn();
 const nameBuyer = vi.fn();
 const notifySuccess = vi.fn();
-const handleStepUp = vi.fn((_failure: unknown) => false);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
@@ -29,9 +28,6 @@ vi.mock("@/lib/actions/admin/admin-private-sales", () => ({
 }));
 vi.mock("@/lib/ui/notify", () => ({
   notify: { success: (...args: unknown[]) => notifySuccess(...args), error: vi.fn() },
-}));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({
-  handleStaffStepUp: (failure: unknown) => handleStepUp(failure),
 }));
 vi.mock("@/components/admin/staff/platform-user-picker", () => ({
   PlatformUserPicker: ({
@@ -54,7 +50,6 @@ function renderView(deal = dealRecord()) {
 beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
-  handleStepUp.mockReturnValue(false);
   move.mockResolvedValue({ ok: true, data: dealRecord({ stage: "agreed" }) });
   updateTerms.mockResolvedValue({ ok: true, data: dealRecord() });
   nameBuyer.mockResolvedValue({ ok: true, data: dealRecord() });
@@ -195,8 +190,7 @@ describe("DealView: making a move", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("hands a stale sign-in to the step-up flow instead of showing an error", async () => {
-    handleStepUp.mockReturnValue(true);
+  it("asks to confirm it's them for a stale sign-in instead of showing an error", async () => {
     move.mockResolvedValue({
       ok: false,
       error: "Recent sign-in required",
@@ -214,7 +208,8 @@ describe("DealView: making a move", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/you may be asked to sign in again first/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Issue invoice" }));
-    await waitFor(() => expect(handleStepUp).toHaveBeenCalled());
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(stepUp).toHaveTextContent("To issue invoice, sign in again.");
     expect(within(dialog).queryByText(/didn't go through/)).toBeNull();
   });
 

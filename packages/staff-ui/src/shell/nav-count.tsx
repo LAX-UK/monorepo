@@ -29,6 +29,7 @@ export function NavCountPill({ value, tone }: { value: number; tone: StaffNavCou
     <span
       aria-hidden
       data-tone={tone}
+      data-staff-nav-reveal=""
       className={cn(
         "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-staff-xs font-medium tabular-nums",
         PILL_BY_TONE[tone],

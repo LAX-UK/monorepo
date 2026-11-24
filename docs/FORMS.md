@@ -44,6 +44,7 @@ Map Zod issues with `zodErrorToFieldErrors` so RHF can `setError` per field.
 
 ## UI primitives and allowed shortcuts
 
+- **Required and optional fields** — required is the default and is never marked with an asterisk. Mark an optional field with lax `Field`'s `optional` prop, which draws the one "Optional" tag; never type "(optional)" into a label. Kit controls inside a required `Field` (`TextInput`, `TextArea`, `NativeSelect`) set `aria-required` themselves (`fieldRequiredAttributes`).
 - **GET / server-only forms** (e.g. admin user directory search, marketing `/search`): native `<form method="get">` is fine. Use **`@auction/ui/components/input`** for visible fields so styling matches the design system; **hidden** `<input type="hidden" />` for preserving query params is acceptable.
 - **Native `<select>` for SSR-only forms** — `apps/web/src/components/ui/select-field.tsx` (`SelectField`) is the documented wrapper for simple server-rendered selects (labels + tokens). Prefer it over ad-hoc `<select className="…">` in new code.
 - **Command palette / combobox** — `apps/web/src/components/layout/command-palette.tsx` uses a single search field with ARIA listbox semantics. It uses the shared **`Input`** primitive for consistent focus rings and borders; it is not a full RHF form.

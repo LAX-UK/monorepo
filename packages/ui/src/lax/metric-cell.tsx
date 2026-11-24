@@ -168,7 +168,7 @@ export function MetricCell({
       className={cn(
         "@container relative min-w-0",
         linked &&
-          "transition-colors duration-150 ease-out hover:lax-overlay-hover active:lax-overlay-pressed has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:rounded-lax-card has-[a:focus-visible]:outline-lax-focus has-[a:focus-visible]:outline-solid",
+          "transition-colors hover:lax-overlay-hover active:lax-overlay-pressed has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:rounded-lax-card has-[a:focus-visible]:outline-lax-focus has-[a:focus-visible]:outline-solid",
         className,
       )}
     >
@@ -202,7 +202,7 @@ export function MetricCell({
           {linked ? (
             <ChevronRight
               aria-hidden
-              className="-ml-0.5 size-3 shrink-0 text-lax-subtle transition-transform duration-150 ease-out [[data-metric-cell]:hover_&]:translate-x-0.5 [[data-metric-cell]:hover_&]:text-lax-fg"
+              className="-ml-0.5 size-3 shrink-0 text-lax-subtle transition-transform [[data-metric-cell]:hover_&]:translate-x-0.5 [[data-metric-cell]:hover_&]:text-lax-fg"
             />
           ) : null}
         </dt>

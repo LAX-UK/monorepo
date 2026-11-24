@@ -5,7 +5,8 @@ import postcss from "postcss";
  *
  * Motion animates transform and opacity (and clip-path for existing reveals). It never uses
  * `transition: all`, and never transitions or keyframes a property that makes the browser lay out
- * or repaint the page: width, height, top, left, margin, box-shadow, filter or backdrop-filter.
+ * or repaint the page: width, height, top, left, margin, box-shadow, filter or backdrop-filter, and
+ * the grid track sizes (`grid-template-rows` / `-columns`, the 0fr to 1fr height reveal).
  *
  * `findCompositorViolations` reads one source file: CSS is parsed with postcss, so a declaration
  * is read whole even when its value wraps across lines; TS/TSX is scanned for class names and
@@ -35,6 +36,8 @@ export const BANNED_PROPERTIES = [
   "box-shadow",
   "filter",
   "backdrop-filter",
+  "grid-template-rows",
+  "grid-template-columns",
 ];
 
 const normalize = (name) => name.toLowerCase().replace(/^-webkit-/, "");

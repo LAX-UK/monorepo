@@ -42,6 +42,27 @@ function trimOrigin(origin: string): string {
   return origin.replace(/\/$/, "");
 }
 
+/** The contact page on every product site; Shop's redirects to its help page's contact section. */
+const PRODUCT_CONTACT_PATH = "/contact";
+
+/**
+ * The contact page of the product the person came from. Shop Admin is LAX Shop's staff side, so it
+ * uses Shop's. LAX Account has no signed-out contact page of its own and, like its Help page, uses
+ * the family contact page on Bid, which is also the fallback when the product is unknown.
+ */
+export function hostedContactUrl(
+  product: HostedAuthFlow["product"],
+  capabilities: HostedAuthCapabilities,
+): string {
+  const origin =
+    product === "shop" || product === "shop-admin"
+      ? capabilities.shopOrigin
+      : product === "art"
+        ? capabilities.artOrigin
+        : capabilities.bidOrigin;
+  return `${trimOrigin(origin)}${PRODUCT_CONTACT_PATH}`;
+}
+
 export function buildHostedAuthPageConfig(
   flow: HostedAuthFlow,
   capabilities: HostedAuthCapabilities,
@@ -63,7 +84,7 @@ export function buildHostedAuthPageConfig(
     loginPath: flow.loginPath,
     twoFactorPath: continuationHref("/two-factor", flow),
     restartUrl,
-    contactUrl: `${trimOrigin(capabilities.bidOrigin)}/contact`,
+    contactUrl: hostedContactUrl(flow.product, capabilities),
     allowedRedirectOrigins: flow.allowedRedirectOrigins,
     turnstileSiteKey: capabilities.turnstileSiteKey,
     requireEmailVerification: capabilities.requireEmailVerification,

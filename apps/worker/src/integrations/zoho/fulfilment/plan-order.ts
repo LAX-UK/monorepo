@@ -4,10 +4,11 @@ import {
   type PrintPaperCode,
   type PrintSizeCode,
   buildPrintSku,
+  catalogueFrameSkuCode,
   formatEditionLabel,
-  isPrintFrameCode,
   isPrintPaperCode,
   isPrintSizeCode,
+  listingFrameSkuCode,
   printAllocationCode,
 } from "@auction/artwork-register-contracts";
 import type { CrmFieldValue } from "../../crm/crm-gateway.js";
@@ -28,13 +29,6 @@ export type PrintSku = {
 };
 
 export type SkuResult = { ok: true; value: PrintSku } | { ok: false; reason: string };
-
-/** The catalogue frames (shop_framing_option.frame) and the SKU code each is sold under. */
-const FRAMING_FRAME: Record<string, PrintFrameCode> = {
-  black_wood: "FRB",
-  white_wood: "FRW",
-  natural_oak: "FRN",
-};
 
 /** Paper names staff write, matched as words; one match only, or the paper is not known. */
 const PAPER_NAMES: [RegExp, PrintPaperCode][] = [
@@ -63,11 +57,8 @@ export function paperCodeOf(text: string | null): PrintPaperCode | null {
  * else unframed. An edition the artist framed is described in words, so it has no code to guess.
  */
 export function frameCodeOf(line: PrintLineFacts): PrintFrameCode | null {
-  if (line.framing && !line.framing.released) return FRAMING_FRAME[line.framing.frame] ?? null;
-  const listed = (line.printFrame ?? "").trim().toUpperCase();
-  if (isPrintFrameCode(listed)) return listed;
-  if (line.framedByArtist) return null;
-  return listed === "" || listed === "UNFRAMED" ? "UNF" : null;
+  if (line.framing && !line.framing.released) return catalogueFrameSkuCode(line.framing.frame);
+  return listingFrameSkuCode({ printFrame: line.printFrame, framedByArtist: line.framedByArtist });
 }
 
 /** The print's SKU in its group, or why it cannot be worked out. A SKU is never guessed. */
@@ -294,7 +285,9 @@ export function ledgerCounts(
 /** Zoho may read a number back as text, so values are compared as text. */
 const sameValue = (wanted: CrmFieldValue, current: unknown): boolean => {
   if (current === null || current === undefined) return false;
-  const value = typeof wanted === "object" && wanted !== null ? wanted.id : wanted;
+  if (Array.isArray(wanted)) return false;
+  const value =
+    typeof wanted === "object" && wanted !== null && "id" in wanted ? wanted.id : wanted;
   return String(value) === String(current);
 };
 

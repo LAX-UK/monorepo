@@ -7,7 +7,7 @@ import {
   type ErasureField,
   validateErasure,
 } from "@/lib/admin/data-requests/enquiry-erasure";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import {
   Field,
@@ -58,6 +58,7 @@ export function EraseEnquiriesDialog({
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const stepUp = useAdminStepUp();
 
   const errors = attempted ? validateErasure(draft, email) : {};
   const summary = (Object.keys(errors) as ErasureField[]).flatMap((field) =>
@@ -77,8 +78,9 @@ export function EraseEnquiriesDialog({
     if (result.ok && result.data) {
       onOpenChange(false);
       onDone(result.data);
+    } else if (!result.ok && stepUp.handle(result, "erase these enquiries")) {
+      // The "Confirm it's you" dialog opens over this one; what was typed stays.
     } else {
-      if (!result.ok) handleStaffStepUp(result);
       setFailure(result.ok ? NO_ANSWER : result.error);
     }
   }
@@ -165,6 +167,7 @@ export function EraseEnquiriesDialog({
           />
         </Field>
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

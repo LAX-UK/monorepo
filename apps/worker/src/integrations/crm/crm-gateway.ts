@@ -15,7 +15,8 @@ export type CrmModule =
 /** A lookup value; `module` names the parent module of a Note. */
 export type CrmLookupValue = { id: string; module?: { api_name: string } };
 
-export type CrmFieldValue = string | number | boolean | null | CrmLookupValue;
+/** A multi-select picklist is sent as the list of its values. */
+export type CrmFieldValue = string | number | boolean | null | CrmLookupValue | readonly string[];
 
 export type CrmRecordAction = "insert" | "update" | "upsert" | "delete";
 

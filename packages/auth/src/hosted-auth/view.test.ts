@@ -19,13 +19,31 @@ describe("buildHostedAuthPageConfig", () => {
     expect(config.restartUrl).toBe("http://localhost:3050/login");
   });
 
-  it("points the contact link at the family contact page on Bid", () => {
+  it("points LAX Account's contact link at the family contact page on Bid", () => {
     const flow = parseHostedAuthFlow(new URLSearchParams("client_id=lax-account-web"));
     const config = buildHostedAuthPageConfig(flow, {
       ...EMPTY_HOSTED_AUTH_CAPABILITIES,
       bidOrigin: "https://lax.bid/",
     });
     expect(config.contactUrl).toBe("https://lax.bid/contact");
+  });
+
+  it.each([
+    ["lax-shop-web", "https://shop.lax.test/contact"],
+    ["lax-shop-admin", "https://shop.lax.test/contact"],
+    ["lax-art-web", "https://lax.art.test/contact"],
+    ["lax-bid-web", "https://lax.bid/contact"],
+    ["lax-account-web", "https://lax.bid/contact"],
+    ["not-a-client", "https://lax.bid/contact"],
+  ])("sends %s's contact link to %s", (clientId, expected) => {
+    const flow = parseHostedAuthFlow(new URLSearchParams(`client_id=${clientId}`));
+    const config = buildHostedAuthPageConfig(flow, {
+      ...EMPTY_HOSTED_AUTH_CAPABILITIES,
+      shopOrigin: "https://shop.lax.test/",
+      artOrigin: "https://lax.art.test",
+      bidOrigin: "https://lax.bid/",
+    });
+    expect(config.contactUrl).toBe(expected);
   });
 });
 

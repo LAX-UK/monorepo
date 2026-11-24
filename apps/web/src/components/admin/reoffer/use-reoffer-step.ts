@@ -1,10 +1,9 @@
 "use client";
 
 import { CONFLICT_COPY } from "@/lib/admin/reoffer/reoffer-copy";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import { notify } from "@/lib/ui/notify";
-import { useStaffStepUp } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -27,7 +26,7 @@ export function useReofferStep() {
   const router = useRouter();
   const [failure, setFailure] = useState<{ message: string; code: string | null } | null>(null);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const submit = (step: Step) => {
     setFailure(null);

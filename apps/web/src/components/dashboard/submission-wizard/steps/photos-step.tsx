@@ -29,7 +29,7 @@ export function PhotosStep({ form }: StepProps) {
               </span>
             </div>
             <p className="mb-2 font-body text-xs text-on-surface-variant">
-              First image is the primary catalog image when approved. Include overall, detail, and
+              First image is the primary catalogue image when approved. Include overall, detail, and
               signature or markings where relevant.{" "}
               <Link href="/sell#photos" className="text-link underline underline-offset-4">
                 Photo tips
@@ -48,7 +48,7 @@ export function PhotosStep({ form }: StepProps) {
                 onChange={field.onChange}
                 maxFiles={20}
                 emptyTitle="No photos yet"
-                emptyDescription="Upload photos, then drag to reorder. The first image is the primary catalog image."
+                emptyDescription="Upload photos, then drag to reorder. The first image is the primary catalogue image."
               />
             </FormControl>
             <FormMessage />
