@@ -148,3 +148,26 @@ All commands were run on the PR head unless noted, with `DATABASE_URL` pointing 
   - fan-out dispatch reverted: no test fails (finding 5).
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fix commits on `fix/disputes-and-staff-2fa-reset`: `0ed8dad2` (the fixes and their tests), `e6de286b` and `87d540c1` (test fakes and types kept in step). The branch was merged with `origin/main` first (`4ba5e582`, no rebase). Each new test was run with its fix reverted, and failed.
+
+| # | Finding | Fix | Evidence |
+|---|---|---|---|
+| 1 | Scheduled payouts not held | The transfer step, under the payout lock, keeps a payout `scheduled` and asks Stripe for nothing while any sale line is in a dispute awaiting allocation (new `hasLineInUnallocatedDispute`, same predicate as `isDisputeAwaitingAllocation`). I put it in the transfer step rather than in `listScheduledPayoutsAwaitingTransfer`: it is the one choke point, so the resume step, a payout made and sent in the same run, and staff retries are all covered, and the check reads under the lock. The bulk run reports it as `transfer_skipped`. | `apps/api/.../payout-dispute-hold.integration.test.ts` (real Postgres: held with zero Stripe calls, then goes on once allocated) and the repository test in `drizzle-payout.dispute-hold.integration.test.ts`. With the check removed, the held case fails. |
+| 2 | Private-sale charges hold nothing | Chosen option: no candidate rows; match the deal's `private_sale_deal_payment` charge or payment intent against unallocated cases. Applied in `unsettledReleased()` (deal not offered to a run) and in the payout-level hold (a payout already carrying the deal's line). | New case in `drizzle-private-sale-deal-payment.repository.integration.test.ts` (charge match, payment-intent match, release on no-loss close and on allocation). With the `NOT EXISTS` removed it fails. |
+| 3 | Email overstated | With 1 and 2 fixed the sentence is true, so it stays. The entity name now follows the candidate count. | Worker test below. |
+| 4 | No real-Postgres or route tests for P1-3 | `staff-target.integration.test.ts` uses the real user reader and real role directory for reset, change, cancel and record view (client services refused with Identity and audit untouched; administrator succeeds; ended assignment and plain client still allowed). Route tests drive the real services through the real guards. | Integration test fails with the fail-closed query reverted (unknown role case). Route tests added in both `*.routes.test.ts`. |
+| 5 | Registry consumer and dispatch untested | Registry entry added. New `notification-fanout.dispute-needs-allocation.test.ts` feeds a `dispute_case.needs_allocation` row through `processNotificationFanout`. | With the dispatch branch disabled both tests fail; with the registry entry removed `catalog.test.ts` fails. |
+
+Nits:
+- Repeated check: one helper `refuseUnlessAdminForStaffTarget` now serves all four entry points.
+- Redundant parameter: `targetIsStaffAccount` takes only the target (its id).
+- Future-dated roles: I kept counting a LAX Admin role that has not started, and documented it as deliberate fail-closed behaviour, rather than loosening it to match Bid's in-force reading.
+- Unknown roles: new `holdsAnyCurrent` on the role reader counts any directory row not ended, so an unknown role name reads as staff.
+- Recipients: the finance-only alert is stated in the PR description.
+- Wording: "a combined payment" when the charge has candidates.
+- Identity-side rule: still a follow-up, unchanged.
+
+Checks on the final head: `tsc` (all 88 turbo tasks), `biome ci` (3 existing warnings in untouched files), all 24 `lint:*` guards including `lint:e2e-tags`, and the CI static scripts. Suites with `--maxWorkers=2`: types 341, email 263, finance-runtime 261 (4 skipped), persistence 1180 passed, worker 2618 passed, api 8106 passed, plus 381 re-run after the last fake fix. Remaining failures are the same ones that fail on `main`: persistence 2 (consignment agreement versions, staff seller proceeds reader), worker 8 (Books refunds and payout bills), api 1 (`record-signed-agreement.integration.test.ts`).
