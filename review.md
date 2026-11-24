@@ -98,3 +98,17 @@ node check-plan.mjs   # planHomeState checked against the real resolveHomeState 
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fix commits on `perf/bid-home-lighthouse-ci`: `8c96e5ff` (main fix), `7ede1164` (purge route), `3573d365` (report-only numbers). Evidence: the gate was run end to end locally (Postgres 16, Redis 7, production build, `run.mjs`) twice; both runs reached all 5 states and measured all 10 state/profile pairs, and the second exited 0. The numbers are in the PR body. Unit tests: 43 node tests pass; each fix has a test that fails without it.
+
+1. **State switch.** Fixed in `8c96e5ff` and `7ede1164`. The gate now purges with `POST /api/revalidate` (CI-only `WEB_REVALIDATE_SECRET`) and then polls. One difference from the review: the route refused `catalogue-home` with HTTP 400, and the home page's reads carry only that tag, so the review's tag list could not work as written. I allowed `catalogue-home` in `parseRevalidateTags` (a one-line app change, still behind the secret), with `revalidate-request.test.ts`, which fails without it. Evidence: log lines "The home page shows the <state> state." for all five states.
+2. **One state hid the rest.** Fixed in `8c96e5ff` (`measure-states.mjs`, `measure-states.test.mjs`). The summary separates "did not reach state" from "over the speed budget".
+3. **Mobile over budget.** Fixed in `3573d365`. All five mobile pairs miss (LCP 5344 to 5538ms, TBT 565 to 869ms); they are `REPORT_ONLY` with those numbers. Desktop passes in every state (LCP 1149 to 1326ms, TBT 4 to 11ms). The PR body now has the table.
+4. **LCP image.** Fixed in `8c96e5ff`. Seeded sale covers and lot images are rewritten to five fixtures in `apps/web/public/demo/home-lighthouse`. Test: `move-sales.test.mjs`. Mobile LCP stayed about 5.4s with local images, so the miss is not network.
+5. **Paths filter.** Fixed in `8c96e5ff` (`workflow.test.mjs`).
+6. **Resolver copy.** Fixed in `8c96e5ff`. The tests use the real `resolveHomeState` for 1, 2, 3, 12 and 24 sales, and the unit-test step builds `@auction/domain` first.
+7. **Superuser.** Fixed in `8c96e5ff`. `session_replication_role` is gone; `move-sales.test.mjs` fails if it comes back.
+
+Nits: `deleted_at is null` added; the `upcoming` plan leads with the scheduled sale so it works with one sale; `wait-on@8.0.5` pinned; `home-lighthouse-paths` added to `ci-result` needs; the empty-wrapper caveat is documented in `wait-for-state.mjs`. No UI changed, so no screenshots were retaken.
