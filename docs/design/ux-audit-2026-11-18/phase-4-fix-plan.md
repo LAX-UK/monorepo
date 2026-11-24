@@ -840,6 +840,10 @@ first, as a code-only PR, and then each app adopts it in its own PR.
      Account and Bid labels follow.
   2. Account and Bid web: the country picker as `NativeSelect` (CSW-20).
   3. `@auction/ui/lax`: `PasswordInput`, adopted by Bid activation and Account. Hosted mirrors it (CSW-21).
+     The reveal is 44px wide and the field's height: 44px square on touch screens and phones (`lax-target`, like every
+     lax control), and 44px × the field height (34–36px) with a mouse, which is above the WCAG 2.2 24px minimum and keeps
+     password fields in line with the rest of the form. A form that wants 44px at every pointer passes `size="lg"` to all
+     its fields. Owner to confirm that 44px wide is enough with a mouse.
   4. Checkbox adoption, one surface per PR (CSW-18).
   5. hosted-auth and Bid web: agree to the terms once, after the owner decides (CSW-22).
 

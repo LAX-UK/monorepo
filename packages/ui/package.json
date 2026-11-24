@@ -551,6 +551,10 @@
       "types": "./dist/lax/money-input.d.ts",
       "default": "./dist/lax/money-input.js"
     },
+    "./lax/password-input": {
+      "types": "./dist/lax/password-input.d.ts",
+      "default": "./dist/lax/password-input.js"
+    },
     "./lax/meter": {
       "types": "./dist/lax/meter.d.ts",
       "default": "./dist/lax/meter.js"
