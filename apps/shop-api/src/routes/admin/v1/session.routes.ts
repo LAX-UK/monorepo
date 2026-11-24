@@ -15,6 +15,8 @@ const StaffSessionSchema = Type.Object({
     thirdPartySales: Type.Boolean(),
     originalSales: Type.Boolean(),
     merchandise: Type.Boolean(),
+    /** Optional so an admin reading an older shop-api treats it as off. */
+    gallerySales: Type.Optional(Type.Boolean()),
   }),
 });
 

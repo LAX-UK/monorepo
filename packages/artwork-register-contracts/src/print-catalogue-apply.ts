@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PrintRunRecord } from "./catalogue-holds.js";
+import type { MoveRefusalCode } from "./move-originals.js";
 import { editionTypeFromZoho } from "./print-run-plan.js";
 import { type RunRole, runRoleFromZoho } from "./print-run.js";
 import {
@@ -117,6 +118,29 @@ export const printCatalogueApplyAnswerSchema = z.object({
   refusal: z.object({ code: z.enum(PRINT_CATALOGUE_REFUSALS), message: z.string() }).nullable(),
 });
 export type PrintCatalogueApplyAnswer = z.infer<typeof printCatalogueApplyAnswerSchema>;
+
+/**
+ * Which side masters the print catalogue on the running shop-api (`PRINT_CATALOGUE_MASTER`), read
+ * by the cut-over preflight (`zoho:catalogue-cutover-preflight`) over the same machine route, so the
+ * flag order is checked against the running system, never the operator's shell.
+ */
+export const PRINT_CATALOGUE_MASTER_SUBROUTE = "/zoho-print-catalogue/master";
+
+export const PRINT_CATALOGUE_MASTERS = ["lax", "zoho"] as const;
+export type PrintCatalogueMaster = (typeof PRINT_CATALOGUE_MASTERS)[number];
+
+/**
+ * LAX Shop's refusal of a live apply while it still masters the print catalogue
+ * (`PRINT_CATALOGUE_MASTER=lax`). shop-api sends it and the worker recognises it (flags out of
+ * order), so both sides use this one constant.
+ */
+export const PRINT_CATALOGUE_MASTER_IS_LAX =
+  "print_catalogue_master_is_lax" satisfies MoveRefusalCode;
+
+export const printCatalogueMasterAnswerSchema = z.object({
+  printCatalogueMaster: z.enum(PRINT_CATALOGUE_MASTERS),
+});
+export type PrintCatalogueMasterAnswer = z.infer<typeof printCatalogueMasterAnswerSchema>;
 
 /** A `Print_Products` run with the name and identity the apply needs. */
 export type PrintCatalogueSource = PrintRunRecord & {

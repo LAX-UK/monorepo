@@ -1,6 +1,9 @@
 import {
   INVENTORY_INTERNAL_PREFIX,
   PRINT_CATALOGUE_APPLY_SUBROUTE,
+  PRINT_CATALOGUE_MASTER_IS_LAX,
+  PRINT_CATALOGUE_MASTER_SUBROUTE,
+  type PrintCatalogueMasterAnswer,
   printCatalogueApplyRequestSchema,
 } from "@auction/artwork-register-contracts";
 import type { FastifyInstance } from "fastify";
@@ -48,12 +51,32 @@ export async function registerInventoryZohoPrintCatalogueRoutes(
         parsed.data.dryRun !== true
       ) {
         return reply.status(409).send({
-          error: "print_catalogue_master_is_lax",
+          error: PRINT_CATALOGUE_MASTER_IS_LAX,
           message:
             "LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax), so it does not take Zoho's values.",
         });
       }
       return reply.send(await deps.printCatalogue.apply(parsed.data));
+    },
+  );
+
+  // Read only: which side masters the print catalogue here, for the cut-over preflight.
+  app.get(
+    `${INVENTORY_INTERNAL_PREFIX}${PRINT_CATALOGUE_MASTER_SUBROUTE}`,
+    async (request, reply) => {
+      const status = inventoryMachineStatus(request, deps.machine);
+      if (status === 503) {
+        return reply.status(503).send({
+          error: "not_configured",
+          message: "Applying Zoho's print catalogue to LAX Shop is not set up.",
+        });
+      }
+      if (status === 401) return reply.status(401).send({ error: "unauthorized" });
+      reply.header("cache-control", "no-store");
+      const answer: PrintCatalogueMasterAnswer = {
+        printCatalogueMaster: deps.printCatalogueMaster,
+      };
+      return reply.send(answer);
     },
   );
 }

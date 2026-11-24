@@ -84,6 +84,8 @@ export type AdminSessionPayload = {
     thirdPartySales: boolean;
     originalSales: boolean;
     merchandise: boolean;
+    /** Absent from an older shop-api, which records no gallery sales. */
+    gallerySales?: boolean;
   };
 };
 

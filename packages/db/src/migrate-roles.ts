@@ -172,6 +172,14 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
   /** Each addition of prints to an open edition; history is never edited. */
   "shop_edition_stock_batch",
 ] as const;
+/**
+ * Gallery print sales (0414): LAX Admin records the sale, then marks it paid in full or cancels it
+ * while the print is reserved. The row is the only record of the payment method and the terminal
+ * or transfer reference finance reconciles against, so shop_app never deletes it. Neither the
+ * worker nor the Bid API is granted anything: the Zoho order mirror and the books read the shop
+ * order, never this table.
+ */
+export const SHOP_GALLERY_SALE_TABLES = ["shop_gallery_sale"] as const;
 export const API_DENY_TABLES = [
   /**
    * The Zoho catalogue sync's report (0411): written by the worker, read by LAX Admin (shop_app).
@@ -253,6 +261,7 @@ export const API_DENY_TABLES = [
   ...AUTH_LEGAL_ACCEPTANCE_TABLES,
   ...SHOP_COMMERCE_TABLES,
   ...SHOP_COMMERCE_APPEND_ONLY_TABLES,
+  ...SHOP_GALLERY_SALE_TABLES,
 ] as const;
 /** Identity-backed read models exposed to the Bid API without write privileges. */
 /**
@@ -497,6 +506,8 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
       "fulfilment_vat_pence",
       "total_pence",
       "paid_at",
+      // Where the order was paid: a gallery sale (0414) is held from the books for finance.
+      "sales_channel",
     ],
   ],
   [
@@ -789,6 +800,7 @@ export const WORKER_DENY_TABLES = [
   ...SHOP_SSF_RECEIVER_TABLES,
   ...SHOP_COMMERCE_TABLES,
   ...SHOP_COMMERCE_APPEND_ONLY_TABLES,
+  ...SHOP_GALLERY_SALE_TABLES,
   /** Staff courier refund requests are the API's alone (migration 0395). */
   ...API_DELIVERY_REFUND_TABLES,
 ] as const;
@@ -1869,6 +1881,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of SHOP_COMMERCE_APPEND_ONLY_TABLES) {
           await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT");
+        }
+        for (const tableName of SHOP_GALLERY_SALE_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT, UPDATE");
+          await revokeIfExists(client, "shop_app", tableName, "DELETE, TRUNCATE");
         }
         await grantIfExists(client, "shop_app", "domain_events", "INSERT, SELECT");
         for (const tableName of SHOP_EMAIL_OUTBOX_TABLES) {

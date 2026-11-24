@@ -196,6 +196,7 @@ function orderRowToRecord(order: typeof shopOrder.$inferSelect, extras: OrderExt
     refunds,
     problemReports: extras.problemReports,
     deliveryQuote: extras.deliveryQuote,
+    soldInGallery: order.salesChannel === "gallery",
   };
 }
 

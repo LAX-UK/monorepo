@@ -554,7 +554,10 @@ describe.skipIf(!hasShopIntegrationDb)(
       expect(held.items.map((item) => [item.orderId, item.heldOutOfSweep])).toEqual([
         [created.orderId, true],
       ]);
-      expect((await reader.getOrderDetail(created.orderId)).heldOutOfSweep).toBe(true);
+      const heldDetail = await reader.getOrderDetail(created.orderId);
+      expect(heldDetail.heldOutOfSweep).toBe(true);
+      // An online checkout is a LAX Shop order: the admin offers no gallery refund for it.
+      expect(heldDetail.salesChannel).toBe("shop");
 
       const retry = createRetryCheckoutCleanupHandler({
         uow: createDrizzleShopUnitOfWork(db, "off"),

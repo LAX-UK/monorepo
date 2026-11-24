@@ -131,7 +131,9 @@ describe("staff picker lookups", () => {
     ["account_manager", "artworks", 200],
     ["catalogue_editor", "artworks", 200],
     ["broker", "artworks", 403],
-    ["operations", "artworks", 403],
+    // Operations change orders, so they choose the print of a gallery sale.
+    ["operations", "artworks", 200],
+    ["finance", "artworks", 403],
     ["broker", "editions", 200],
     ["operations", "editions", 200],
     ["account_manager", "editions", 200],

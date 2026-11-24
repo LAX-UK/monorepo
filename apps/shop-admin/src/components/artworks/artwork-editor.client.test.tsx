@@ -918,7 +918,7 @@ describe("a lax.art original made from a Zoho record", () => {
     expect(screen.queryByLabelText("Title")).toBeNull();
     expect(screen.queryByLabelText(/Medium/)).toBeNull();
     expect(screen.getByLabelText(/Description/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /Edit in Zoho/ })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: /Open in Zoho/ })[0]).toHaveAttribute(
       "href",
       "https://crm.example/Products/1",
     );
@@ -945,7 +945,7 @@ describe("a lax.art original made from a Zoho record", () => {
     const notice = screen.getByText("Not ready to publish").closest("[role=status]") as HTMLElement;
     expect(notice).toHaveTextContent("Zoho has no image for this artwork. Add one in Zoho.");
     expect(notice).toHaveTextContent("Zoho has no size for this artwork. Add it in Zoho.");
-    expect(within(notice).getByRole("link", { name: /Edit in Zoho/ })).toBeInTheDocument();
+    expect(within(notice).getByRole("link", { name: /Open in Zoho/ })).toBeInTheDocument();
   });
 
   it("tells staff what to do next on arrival, and lets them dismiss it", () => {

@@ -18,7 +18,15 @@ import {
   REGISTER_PLACE_VALUES,
   ZOHO_DRIFT_LISTS,
 } from "@auction/shop-contracts";
-import { type SortState, type TimelineEvent, decodeSort, encodeSort } from "@auction/staff-ui";
+import {
+  ACCEPT_ZOHO_LABEL,
+  type ConflictDecision,
+  KEEP_LAX_LABEL,
+  type SortState,
+  type TimelineEvent,
+  decodeSort,
+  encodeSort,
+} from "@auction/staff-ui";
 import { bidLotUrl } from "../../lib/offer-at-auction-links";
 import type { CodeRegistryKind } from "./code-registry.vm";
 import { type RawSearchParams, listHref, oneOf, singleParam } from "./list-url-state";
@@ -315,7 +323,7 @@ export function presentConflictValue(
 export const RESOLUTION_LABEL = {
   kept_lax: "Kept the LAX value",
   accepted_zoho: "Accepted the Zoho value",
-} as const;
+} as const satisfies Record<ConflictDecision, string>;
 
 /**
  * The CRM record's page, from the shared CRM address template; null without one. An original is a
@@ -652,10 +660,9 @@ export function buildRegisterTimeline(events: readonly AdminRegisterEvent[]): Ti
 // ---------------------------------------------------------------------------------------------
 // Deciding a conflict.
 
-export type ConflictDecision = keyof typeof RESOLUTION_LABEL;
-
-export const KEEP_LAX_LABEL = "Keep LAX value";
-export const ACCEPT_ZOHO_LABEL = "Accept Zoho value";
+// The kit owns the decision and its button labels; the confirmation uses the same words.
+export type { ConflictDecision };
+export { ACCEPT_ZOHO_LABEL, KEEP_LAX_LABEL };
 
 /**
  * The words of the confirmation for one decision. Keeping LAX's value sends it back to Zoho (the

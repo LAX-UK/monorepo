@@ -30,6 +30,7 @@ export default async function ThirdPartySalesPage({
     return <AdminFailedPage title="Third-party sales" status={result.status} />;
   }
   const capabilities = session.status === "ok" ? session.data.capabilities : [];
+  const gallerySalesOn = session.status === "ok" && session.data.features.gallerySales === true;
 
   return (
     <ThirdPartySalesList
@@ -38,6 +39,7 @@ export default async function ThirdPartySalesPage({
       loadFailed={result.status === "failed"}
       canRecord={capabilities.includes("third_party_sale.write")}
       canApproveFees={capabilities.includes("fee.approve")}
+      canRecordGallery={gallerySalesOn && capabilities.includes("order.write")}
     />
   );
 }

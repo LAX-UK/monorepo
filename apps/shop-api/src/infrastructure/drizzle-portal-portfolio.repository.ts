@@ -27,6 +27,7 @@ import type {
 } from "../application/ports/portal-portfolio.reader.js";
 import { PORTAL_ME_LIST_LIMIT } from "../domain/portal-me-list-limit.js";
 import { liveEditionSnapshots } from "./edition-snapshot-source.js";
+import { orderStorefrontChannelSql } from "./order-storefront-channel.js";
 import { portalPartyRows, resolvePortalPartyScope } from "./portal-party-scope.js";
 import { portalPayoutRows } from "./portal-payout-scope.js";
 
@@ -75,7 +76,7 @@ export function createDrizzlePortalPortfolioRepository(db: Database): PortalPort
           orderId: shopOrder.id,
           orderLineId: shopOrderLine.id,
           orderStatus: shopOrder.status,
-          orderChannel: shopOrder.salesChannel,
+          orderChannel: orderStorefrontChannelSql,
           paidAt: shopOrder.paidAt,
           unitPricePence: shopOrderLine.unitPricePence,
           fulfilmentStatus: shopFulfilment.status,
@@ -126,7 +127,7 @@ export function createDrizzlePortalPortfolioRepository(db: Database): PortalPort
       .select({
         orderLineId: shopOrderLine.id,
         orderId: shopOrderLine.orderId,
-        channel: shopOrder.salesChannel,
+        channel: orderStorefrontChannelSql,
         artworkId: shopOrderLine.artworkId,
         editionNumber: shopOrderLine.editionNumber,
         unitPricePence: shopOrderLine.unitPricePence,
@@ -152,7 +153,7 @@ export function createDrizzlePortalPortfolioRepository(db: Database): PortalPort
       .select({
         orderLineId: shopOrderLine.id,
         orderId: shopOrderLine.orderId,
-        channel: shopOrder.salesChannel,
+        channel: orderStorefrontChannelSql,
         artworkId: shopOrderLine.artworkId,
         unitPricePence: shopOrderLine.unitPricePence,
         createdAt: shopOrderLine.createdAt,
@@ -199,7 +200,7 @@ export function createDrizzlePortalPortfolioRepository(db: Database): PortalPort
     return db
       .select({
         orderId: shopOrder.id,
-        channel: shopOrder.salesChannel,
+        channel: orderStorefrontChannelSql,
         status: shopOrder.status,
         totalPence: shopOrder.totalPence,
         shippingPence: shopOrder.fulfilmentSurchargePence,
@@ -219,7 +220,7 @@ export function createDrizzlePortalPortfolioRepository(db: Database): PortalPort
         refundId: shopRefund.id,
         orderId: shopRefund.orderId,
         orderLineId: shopRefund.orderLineId,
-        channel: shopOrder.salesChannel,
+        channel: orderStorefrontChannelSql,
         amountPence: shopRefund.amountPence,
         status: shopRefund.status,
         createdAt: shopRefund.createdAt,

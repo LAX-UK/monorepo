@@ -46,6 +46,7 @@ import { registerAdminEditionFramingRoutes } from "./routes/admin/v1/edition-fra
 import { registerAdminEditionRunRoutes } from "./routes/admin/v1/edition-runs.routes.js";
 import { registerAdminFramingTaskRoutes } from "./routes/admin/v1/framing-tasks.routes.js";
 import { registerAdminFramingRoutes } from "./routes/admin/v1/framing.routes.js";
+import { registerAdminGallerySaleRoutes } from "./routes/admin/v1/gallery-sales.routes.js";
 import { registerAdminHealthRoutes } from "./routes/admin/v1/health.routes.js";
 import { registerAdminHomeCoverRoutes } from "./routes/admin/v1/home-cover.routes.js";
 import { registerAdminHomeFeatureRoutes } from "./routes/admin/v1/home-features.routes.js";
@@ -288,6 +289,9 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
         }
         if (options.deps.env.SHOP_ORIGINALS_ENABLED) {
           void registerAdminOriginalSaleRoutes(adminScope, options.deps.admin);
+        }
+        if (options.deps.env.SHOP_GALLERY_SALES_ENABLED) {
+          void registerAdminGallerySaleRoutes(adminScope, options.deps.admin);
         }
         if (options.deps.env.SHOP_MERCHANDISE_ENABLED) {
           void registerAdminMerchandiseRoutes(adminScope, options.deps.admin);

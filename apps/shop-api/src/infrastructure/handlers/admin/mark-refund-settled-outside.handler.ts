@@ -10,11 +10,8 @@ import { withAdminIdempotency } from "../../../application/admin/with-admin-idem
 import type { ShopUnitOfWorkFactory } from "../../../application/ports/shop-unit-of-work.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
-import {
-  applyPayoutEffectsForRefund,
-  recomputeOrderRefundStatus,
-} from "../../refund-settlement.js";
 import { loadOrderRefunds } from "./load-order-refunds.js";
+import { settleRefundOutsideLax } from "./refund-settled-outside.js";
 
 export type MarkRefundSettledOutsideCommand = {
   refundId: string;
@@ -121,25 +118,15 @@ export function createMarkRefundSettledOutsideHandler(deps: {
             );
           }
 
-          await db
-            .update(shopRefund)
-            .set({
-              status: "succeeded",
-              lastError: null,
-              settledOutsideAt: now,
-              settledOutsideReference: reference,
-              settledOutsideReason: reason,
-              settledOutsideBySubjectId: command.actorSubjectId,
-              updatedAt: now,
-            })
-            .where(eq(shopRefund.id, refund.id));
-
-          const { succeededTotal } = await recomputeOrderRefundStatus(
-            db,
-            refund.orderId,
-            order.totalPence,
-          );
-          await applyPayoutEffectsForRefund(db, refund.orderId, order.totalPence, succeededTotal);
+          await settleRefundOutsideLax(tx, {
+            refundId: refund.id,
+            orderId: refund.orderId,
+            orderTotalPence: order.totalPence,
+            reference,
+            reason,
+            actorSubjectId: command.actorSubjectId,
+            now,
+          });
 
           await tx.audit.append({
             actorSubjectId: command.actorSubjectId,
@@ -153,17 +140,6 @@ export function createMarkRefundSettledOutsideHandler(deps: {
               ...(refund.orderLineId ? { orderLineId: refund.orderLineId } : {}),
               reference,
               reason,
-            },
-          });
-          await tx.events.append({
-            aggregateType: "shop_refund",
-            aggregateId: refund.id,
-            eventType: "shop.refund.completed",
-            payload: {
-              schemaVersion: 1,
-              refundId: refund.id,
-              orderId: refund.orderId,
-              status: "succeeded",
             },
           });
 

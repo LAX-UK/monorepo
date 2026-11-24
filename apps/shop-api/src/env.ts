@@ -1,4 +1,5 @@
 import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
+import { PRINT_CATALOGUE_MASTERS } from "@auction/artwork-register-contracts";
 import { legalEntityFor } from "@auction/branding";
 import { STAFF_STEP_UP_MAX_AGE_SECONDS } from "@auction/identity-contracts";
 import { parseFinancialYearEnd } from "@auction/shop-domain";
@@ -83,7 +84,7 @@ export const shopApiEnvSchema = z.object({
    * today. `zoho`: Shop Admin refuses edits to them with 409 managed_in_zoho; only the worker's
    * Zoho print catalogue apply changes them. Set back to `lax` by the revert.
    */
-  PRINT_CATALOGUE_MASTER: z.enum(["lax", "zoho"]).default("lax"),
+  PRINT_CATALOGUE_MASTER: z.enum(PRINT_CATALOGUE_MASTERS).default("lax"),
   INVENTORY_MACHINE_CLIENT_ID: z.preprocess(
     (val) => (val === "" ? undefined : val),
     z.string().min(1).optional(),
@@ -252,6 +253,15 @@ export const shopApiEnvSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   SHOP_ORIGINALS_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  /**
+   * Gallery print sales (design: docs/design/zoho-catalogue-master.md, 2.3): staff record a print
+   * sold in the gallery from LAX Admin's "Record a sale made outside the shop" dialog. Off until
+   * the owners switch it on; the dialog then offers "Sold by LAX in the gallery".
+   */
+  SHOP_GALLERY_SALES_ENABLED: z
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),

@@ -67,4 +67,31 @@ describe("CatalogueCheckSection", () => {
     expect(screen.getByText("Stopped: LAX may not read Print_Products in Zoho")).toBeTruthy();
     expect(screen.getByText(/^Started /)).toBeTruthy();
   });
+
+  it("says plainly when the flags are out of order or the full check waits after failed ones", () => {
+    render(
+      <CatalogueCheckSection
+        catalogue={{
+          incremental: {
+            ...nightly,
+            kind: "incremental",
+            mode: "live",
+            flagsOutOfOrder: 3,
+            fullPassPending: { failures: 2, retryAt: "2026-11-23T12:00:00.000Z" },
+          },
+          nightly,
+        }}
+      />,
+    );
+    expect(screen.getByText("Flags out of order: nothing was applied")).toBeTruthy();
+    expect(screen.getByText(/refused 3 records .*PRINT_CATALOGUE_MASTER=lax/)).toBeTruthy();
+    expect(screen.getByText("Full check waiting after a failed one")).toBeTruthy();
+    expect(screen.getByText(/The last 2 full checks after the allow-list changed/)).toBeTruthy();
+  });
+
+  it("shows no notice for a pass with nothing out of order", () => {
+    render(<CatalogueCheckSection catalogue={{ incremental: null, nightly }} />);
+    expect(screen.queryByText(/Flags out of order/)).toBeNull();
+    expect(screen.queryByText(/Full check waiting/)).toBeNull();
+  });
 });

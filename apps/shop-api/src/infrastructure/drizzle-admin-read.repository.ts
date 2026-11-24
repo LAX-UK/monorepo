@@ -3,6 +3,7 @@ import {
   shopArtist,
   shopArtwork,
   shopFulfilment,
+  shopGallerySale,
   shopGuestCustomer,
   shopOrder,
   shopParty,
@@ -17,6 +18,7 @@ import {
 import {
   OPEN_EDITION_LOW_STOCK_AT,
   type OverviewKpiKey,
+  gallerySaleStatus,
   isHeldOutOfCheckoutSweep,
 } from "@auction/shop-domain";
 import {
@@ -34,6 +36,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -80,7 +83,19 @@ function orderFilterConditions(input: AdminOrderListFilters): SQL[] {
   }
   if (input.checkout === "held") {
     conditions.push(
-      and(eq(shopOrder.status, "pending_payment"), isNull(shopOrder.checkoutExpiresAt)) as SQL,
+      // A gallery sale waits for staff, never for the sweep (isHeldOutOfCheckoutSweep).
+      and(
+        eq(shopOrder.status, "pending_payment"),
+        isNull(shopOrder.checkoutExpiresAt),
+        ne(shopOrder.salesChannel, "gallery"),
+      ) as SQL,
+    );
+  }
+  if (input.channel) conditions.push(eq(shopOrder.salesChannel, input.channel));
+  if (input.payment) {
+    // A payment method is a gallery sale's; the reconciliation view by day and method.
+    conditions.push(
+      sql`exists (select 1 from ${shopGallerySale} where ${shopGallerySale.orderId} = ${shopOrder.id} and ${shopGallerySale.paymentMethod} = ${input.payment})`,
     );
   }
   if (input.createdFrom) {
@@ -105,6 +120,8 @@ function orderFilterConditions(input: AdminOrderListFilters): SQL[] {
       sql`${shopUserProfile.name} ILIKE ${contains}`,
       sql`${shopGuestCustomer.email} ILIKE ${contains}`,
       sql`${shopGuestCustomer.name} ILIKE ${contains}`,
+      // A gallery sale's terminal or transfer reference, as finance reads it off the statement.
+      sql`exists (select 1 from ${shopGallerySale} where ${shopGallerySale.orderId} = ${shopOrder.id} and ${shopGallerySale.paymentReference} ILIKE ${contains})`,
       // The name kept on an erased guest's order is for the invoice only, never for finding them.
       sql`(${shopOrder.personalDataErasedAt} IS NULL AND ${shopOrder.deliveryRecipientName} ILIKE ${contains})`,
     );
@@ -173,6 +190,15 @@ export function createDrizzleAdminReadRepository(
             buyerEmail: shopUserProfile.email,
             guestName: shopGuestCustomer.name,
             guestEmail: shopGuestCustomer.email,
+            // The key keeps a Reserved sale (every other column still null) from reading as none.
+            gallery: {
+              orderId: shopGallerySale.orderId,
+              paidInFullAt: shopGallerySale.paidInFullAt,
+              cancelledAt: shopGallerySale.cancelledAt,
+              paymentMethod: shopGallerySale.paymentMethod,
+              paymentReference: shopGallerySale.paymentReference,
+            },
+            galleryBuyerName: shopParty.displayName,
             createdAtMicros: createdAtMicros(shopOrder.createdAt),
           })
           .from(shopOrder)
@@ -180,7 +206,9 @@ export function createDrizzleAdminReadRepository(
             shopUserProfile,
             eq(shopUserProfile.identitySubjectId, shopOrder.identitySubjectId),
           )
-          .leftJoin(shopGuestCustomer, eq(shopGuestCustomer.id, shopOrder.guestCustomerId));
+          .leftJoin(shopGuestCustomer, eq(shopGuestCustomer.id, shopOrder.guestCustomerId))
+          .leftJoin(shopGallerySale, eq(shopGallerySale.orderId, shopOrder.id))
+          .leftJoin(shopParty, eq(shopParty.id, shopOrder.buyerPartyId));
         const [rows, countRows] = await Promise.all([
           listed
             .where(
@@ -212,23 +240,38 @@ export function createDrizzleAdminReadRepository(
             createdAt: row.order.createdAt,
           })),
           limit,
-          ({ order, buyerName, buyerEmail, guestName, guestEmail }) => ({
-            orderId: order.id,
-            reference: order.reference,
-            status: order.status,
-            totalPence: order.totalPence,
-            fulfilment: order.fulfilment,
-            buyerSubjectId: order.identitySubjectId,
-            ...orderBuyer(order.identitySubjectId, {
+          ({ order, buyerName, buyerEmail, guestName, guestEmail, gallery, galleryBuyerName }) => {
+            const buyer = orderBuyer(order.identitySubjectId, {
               buyerName,
               buyerEmail,
               guestName,
               guestEmail,
-            }),
-            createdAt: order.createdAt.toISOString(),
-            paidAt: order.paidAt?.toISOString() ?? null,
-            heldOutOfSweep: isHeldOutOfCheckoutSweep(order),
-          }),
+            });
+            const isGallery = order.salesChannel === "gallery";
+            return {
+              orderId: order.id,
+              reference: order.reference,
+              status: order.status,
+              totalPence: order.totalPence,
+              fulfilment: order.fulfilment,
+              buyerSubjectId: order.identitySubjectId,
+              ...buyer,
+              // A walk-in or a client with no account has no profile: the party's name is theirs.
+              ...(isGallery && !buyer.buyerName ? { buyerName: galleryBuyerName ?? null } : {}),
+              createdAt: order.createdAt.toISOString(),
+              paidAt: order.paidAt?.toISOString() ?? null,
+              heldOutOfSweep: isHeldOutOfCheckoutSweep(order),
+              salesChannel: order.salesChannel,
+              gallerySale:
+                isGallery && gallery
+                  ? {
+                      status: gallerySaleStatus(gallery),
+                      paymentMethod: gallery.paymentMethod,
+                      paymentReference: gallery.paymentReference,
+                    }
+                  : null,
+            };
+          },
         );
         return {
           ...page,

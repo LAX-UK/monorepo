@@ -85,10 +85,18 @@ export function planHoldDeferral(input: { began: Date; now: Date }): HoldDeferra
  * ceiling fails, its hold is cleared (the sweep only reads orders with one) and it stays waiting
  * for payment with its prints reserved, for staff to look at. A new checkout always has a hold, so
  * a payment still pending without one is such an order.
+ *
+ * A gallery sale (0414) never had a checkout hold: while Reserved it waits for staff to record the
+ * payment or cancel it, so it is never held out of the sweep.
  */
 export function isHeldOutOfCheckoutSweep(order: {
   status: string;
   checkoutExpiresAt: Date | null;
+  salesChannel?: string;
 }): boolean {
-  return order.status === "pending_payment" && order.checkoutExpiresAt === null;
+  return (
+    order.salesChannel !== "gallery" &&
+    order.status === "pending_payment" &&
+    order.checkoutExpiresAt === null
+  );
 }

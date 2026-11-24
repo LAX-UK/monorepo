@@ -35,6 +35,9 @@ import type {
 } from "./crm-readers.js";
 import type { CrmShopEnquiryRecord } from "./crm-shop-enquiry-reader.js";
 
+/** The owner of a gallery order with no LAX account behind it (shop-domain galleryOrderSubject). */
+export const GALLERY_ORDER_SUBJECT_PREFIX = "gallery:";
+
 export type DomainEventRowForCrm = {
   id: number;
   eventType: string;
@@ -628,6 +631,12 @@ export function mapDomainEventToCrmIntent(
         totalPence: number;
         paidAt: string;
       };
+      // A gallery sale with no client account (a walk-in, or a client with no LAX account) is
+      // owned by `gallery:<key>`, which nobody signs in as: no Zoho deal or contact is made for it
+      // until a client is attached (design 2.3). Its prints still mirror to Zoho (order mirror).
+      if (p.identitySubjectId.startsWith(GALLERY_ORDER_SUBJECT_PREFIX)) {
+        return { kind: "skip", reason: "gallery_sale_without_client_account" };
+      }
       const dealKey = shopOrderDealKey(p.orderId);
       const dealConfig = requireDealConfig(ctx, ctx.dealStageShopPaid);
       if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };

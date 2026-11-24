@@ -22,6 +22,11 @@ import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
 import { refundFrameWithPrint } from "./framing-refund.js";
 import { loadOrderRefunds } from "./load-order-refunds.js";
+import {
+  type GalleryRefundInput,
+  galleryRefundSettlement,
+  settleRefundOutsideLax,
+} from "./refund-settled-outside.js";
 import { applyReturnedEditionStock } from "./returned-edition-stock.js";
 
 export type CancelAfterPossessionResult = {
@@ -39,6 +44,8 @@ export type CancelAfterPossessionCommand = {
   editionId: string;
   actorSubjectId: string;
   idempotencyKey: string;
+  /** A gallery sale only: how the gallery paid the refund. Required for one, refused otherwise. */
+  galleryRefund?: GalleryRefundInput;
   now?: Date;
 };
 
@@ -106,6 +113,7 @@ export function createCancelAfterPossessionHandler(deps: { uow: ShopUnitOfWorkFa
           if (order.status !== "paid" && order.status !== "partially_refunded") {
             throw new ShopApiError(SHOP_API_ERROR_CODES.CONFLICT, "Order is not cancellable", 409);
           }
+          const gallery = await galleryRefundSettlement(tx, order.id, command.galleryRefund);
 
           const refunds = await loadOrderRefunds(db, order.id);
           const remaining = remainingRefundablePence({
@@ -183,6 +191,20 @@ export function createCancelAfterPossessionHandler(deps: { uow: ShopUnitOfWorkFa
             idempotencyKey: `cancellation:${command.idempotencyKey}`,
             actorSubjectId: command.actorSubjectId,
           });
+
+          if (gallery) {
+            // Paid back at the gallery: settled now, never sent to Stripe.
+            for (const refundId of [refund.id, ...(frameRefund ? [frameRefund.refundId] : [])]) {
+              await settleRefundOutsideLax(tx, {
+                refundId,
+                orderId: order.id,
+                orderTotalPence: order.totalPence,
+                ...gallery,
+                actorSubjectId: command.actorSubjectId,
+                now,
+              });
+            }
+          }
 
           await db
             .update(shopPayoutLedger)

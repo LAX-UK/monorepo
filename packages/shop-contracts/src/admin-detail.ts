@@ -1,4 +1,5 @@
 import { type Static, Type } from "@sinclair/typebox";
+import { OrderChannelSchema } from "./admin-list.js";
 import { FramingTaskStatusSchema } from "./framing-task-admin.js";
 
 export const AdminClientPartySchema = Type.Object({
@@ -268,6 +269,11 @@ export const AdminOrderDetailSchema = Type.Object({
       Type.Null(),
     ]),
   ),
+  /**
+   * Where the order was made: LAX Shop, lax.art, or in the gallery (a gallery sale, paid and
+   * refunded at the gallery, never through Stripe). Optional for responses from an older shop-api.
+   */
+  salesChannel: Type.Optional(OrderChannelSchema),
   stripeCheckoutSessionId: Type.Union([Type.String(), Type.Null()]),
   stripePaymentIntentId: Type.Union([Type.String(), Type.Null()]),
   paidAt: Type.Union([Type.String(), Type.Null()]),

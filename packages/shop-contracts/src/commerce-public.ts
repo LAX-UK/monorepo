@@ -334,6 +334,12 @@ export const OrderSummarySchema = Type.Object(
     invoiceNumber: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     /** Present while the delivery to an address outside the UK is being quoted. */
     deliveryQuote: Type.Optional(OrderDeliveryQuoteSchema),
+    /**
+     * True for a print sold to the shopper in the gallery and recorded by staff. While it is unpaid
+     * the print is reserved for them there and they pay the gallery: it is never a checkout in
+     * progress and has no online payment to finish. Absent for an online order.
+     */
+    soldInGallery: Type.Optional(Type.Boolean()),
     /** Problems the shopper reported on this order, oldest first. */
     problemReports: Type.Optional(
       Type.Array(

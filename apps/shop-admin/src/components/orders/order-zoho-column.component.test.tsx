@@ -58,7 +58,7 @@ const COLUMNS_KEY = "staff.columns.orders";
 /** A saved choice that shows every column, in the form Display writes. */
 const ALL_SHOWN = JSON.stringify({
   hidden: [],
-  known: ["order", "status", "buyer", "total", "created", "zoho"],
+  known: ["order", "status", "buyer", "channel", "total", "created", "zoho"],
 });
 
 function row(orderId: string, n: number) {
