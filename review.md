@@ -149,3 +149,64 @@ Fix commit: `b26a3f898` on `fix/bid-proxy-rules` (merged with current `main` fir
 | Nit 4 | Legacy `MIN(created_at)` fallback note | Added to the PR body as a cutover note | PR body |
 
 Checks, all on the fixed head merged with `origin/main`: `biome check .` clean (3 pre-existing warnings); turbo typecheck 63/63; all 29 static-checks guards pass, including `lint:e2e-tags`; vitest `--maxWorkers=2` against Postgres: domain 3985, bidding-runtime 122, persistence 1180, db 1166 (441 skipped), apps/api 8105, apps/worker 2622, all passing. The PR body was updated.
+
+## Final recheck (head 64f010b6)
+
+Head `64f010b6` is `b26a3f89` plus a merge of current `origin/main` (`e5ce9cd5`: #1717 client-IP start-up check, #1709 card links). The merge was clean, with no migration-number clash (`0417` on main, `0418` here). It was pushed as a normal merge commit. Everything below ran on that head against local Postgres 16, after `db:migrate` and `db:roles`.
+
+### Each finding against a test that fails without its fix
+
+Reverts were local only and never pushed. Packages are consumed through `dist`, so each revert was rebuilt before the test ran.
+
+| # | Finding | Revert | Result |
+|---|---|---|---|
+| 1 | Leader reserve lift bypassed the pipeline | `auto-bid.service.ts` back to `5f3e369a` | "reserve lift is broadcast and extends the end time…" and "keeps the tie time of an unchanged maximum" fail (2 failed / 10 passed). Fixed. |
+| 2 | Absentee tie time (P2-3) | `absentee-bid.service.ts` + `drizzle-absentee-bid.repository.ts` | "equal absentee maximums: the earlier booking wins…" fails. Fixed. Reverting either half alone still passes. That is by design (the booking time alone, or the booking order alone, gives the right winner), but neither half has its own test. |
+| 3 | `now()` tie time | `clock_timestamp()` back to `now()` in `drizzle-bid.repository.ts` | "two maximums set in one transaction are told apart…" fails. Fixed. |
+| Nit 1 | Migration `lock_timeout` | `0418` back to `'30s'` | `migration-0418-lock-timeout.test.ts` fails. Fixed. |
+
+`raiseOwnMaximum` cannot be reached from a client. The HTTP and idempotent executor paths build the placement input field by field, and only `AutoBidService` sets the flag.
+
+### New issue introduced by the Finding 1 fix
+
+**R1. FIX FIRST.** In `apps/api/src/services/auto-bid.service.ts:126-147` and `packages/bidding-runtime/src/bid/place-bid-pipeline.ts:212-226`, the decision to lift uses the lot read *outside* the lock, and the pipeline does not recheck it under the lock. The old in-transaction code did recheck it.
+
+`prepareOwnMaximumRaise` checks only that the caller still leads. Under the `raiseOwnMaximum` flag, `applyStrategyBidValidation` skips the increment check, so nothing stops a lift that a previous request has already made.
+
+- **Failure (reproduced with a scratch integration test, deleted):**
+  1. A leads at £110 with a £400 maximum. The reserve is £500, and the lot ends in 30 seconds.
+  2. Two identical concurrent `PUT /lots/:id/auto-bid` requests arrive with a £600 maximum (a double submit or a client retry).
+  3. Both return ok.
+  4. The result is two £500 bid rows, two bid broadcasts (two bid-milestone events and notifications), and an end time extended by 60 seconds instead of 30.
+- **On `main`:** a repeated PUT from the leader was a settings-only update and idempotent, so this is a regression. The lift path also ignores `idempotencyKey`.
+- **Related case:** a raise request that read the lot before the price passed the reserve can add a below-current-price £500 row to the bid history. In a scratch test the final price and leader were still correct (£810, A).
+- **Fix:**
+  - In `prepareOwnMaximumRaise`, recompute the lift under the lock from the locked `lotRow`: `settleProxyPrice` with `lotRow.reservePrice` must still be greater than `lotRow.currentPrice`, and `input.amount` should equal that value.
+  - Otherwise throw a distinct code (for example `lift_not_needed`). `AutoBidService` treats that code like "no lift" and runs the settings-only transaction.
+  - Add an integration test: two concurrent identical leader raises produce exactly one lifted row, one broadcast and one anti-snipe extension. That test fails today.
+
+This is a control-flow change across two layers, plus a concurrency test. It is not mechanical, so it is not fixed here.
+
+### Checks (head 64f010b6)
+
+```
+pnpm exec biome check .                                             # ok (3 pre-existing warnings)
+pnpm turbo run typecheck --filter='...[origin/main]' --concurrency=2   # 63/63
+every static-checks guard in ci:verify, incl. lint:e2e-tags, lint:bid-public-kit, lint-queue-registry  # 29/29 pass
+vitest --maxWorkers=2:
+  packages/domain           3985 passed, 1 skipped
+  packages/bidding-runtime  122 passed
+  packages/persistence      1180 passed, 19 skipped
+  packages/db               1169 passed, 438 skipped
+  apps/api (incl. integration, DATABASE_URL set)  790 files, 8107 passed, 1 skipped
+  apps/worker               2622 passed, 571 skipped
+bid.proxy-rules.integration.test.ts  12/12
+```
+
+No regressions found in the suites. e2e and the web build were not run.
+
+Verdict: FIX FIRST
+
+Remaining items:
+- R1: recheck the reserve lift under the lot lock and fall back to the settings-only update, so concurrent or retried leader raises lift once. Add a concurrency integration test.
+- Optional: one test per half of the absentee fix (booking-time stamp, replay order).
