@@ -27,7 +27,7 @@ const scheduled = (slot) => ({
 const STATE_SLOTS = {
   live: { lead: [active(), ended(30 * DAY_MS)], rest: scheduled },
   justEnded: { lead: [ended(24 * HOUR_MS), ended(30 * DAY_MS)], rest: scheduled },
-  upcoming: { lead: [ended(120 * DAY_MS), ended(200 * DAY_MS)], rest: scheduled },
+  upcoming: { lead: [scheduled(0), ended(120 * DAY_MS)], rest: scheduled },
   recentResults: {
     lead: [ended(20 * DAY_MS), ended(60 * DAY_MS)],
     rest: () => ended(200 * DAY_MS),

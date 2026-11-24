@@ -154,8 +154,11 @@ jobs:
       - name: Build identity-contracts for CI script imports
         run: pnpm --filter @auction/identity-contracts build
 
+      - name: Build domain for the home Lighthouse state-plan tests
+        run: pnpm --filter @auction/domain... build
+
       - name: CI script unit tests
-        run: node --test scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/home-lighthouse/budget.test.mjs scripts/ci/home-lighthouse/state-plan.test.mjs
+        run: node --test scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/home-lighthouse/*.test.mjs
 
       - name: Reusable workflow permission contracts
         run: node scripts/ci/verify-reusable-workflow-permissions.mjs
@@ -1338,10 +1341,16 @@ jobs:
           filters: |
             home:
               - "apps/web/**"
+              - "apps/api/**"
               - "packages/marketing-ui/**"
               - "packages/ui/**"
               - "packages/branding/**"
+              - "packages/domain/**"
+              - "packages/validators/**"
+              - "packages/types/**"
+              - "packages/db/**"
               - "scripts/ci/home-lighthouse/**"
+              - "scripts/ci/start-e2e-web.mjs"
               - "pnpm-lock.yaml"
               - ".github/workflows/ci.yml"
 
@@ -1407,6 +1416,9 @@ jobs:
       FULL_BUYER_ONBOARDING_ENABLED: "false"
       MARKETING_PROMPTS_ENABLED: "false"
       PLAYWRIGHT_BASE_URL: http://localhost:3000
+      # A CI-only value, not a secret: the web app's purge route reads it, and the gate calls the
+      # route after each state change so the page shows the new state at once.
+      WEB_REVALIDATE_SECRET: ci-home-lighthouse-revalidate-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -1446,7 +1458,7 @@ jobs:
           PORT=3001 pnpm --filter @auction/api start > /tmp/lighthouse-logs/api.log 2>&1 &
           PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
           PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
-          npx --yes wait-on http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
+          npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
       - name: Lighthouse on the home page in each state
         run: |
           CHROME_PATH="$(pnpm --filter @auction/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())" | tail -n 1)" \
@@ -1481,6 +1493,7 @@ jobs:
       - build
       - docker-images
       - identity-acceptance-preflight
+      - home-lighthouse-paths
       - home-lighthouse
     if: always()
     steps:

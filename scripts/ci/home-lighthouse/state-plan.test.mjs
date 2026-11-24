@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HOME_STATE_WINDOWS, resolveHomeState } from "../../../packages/domain/dist/index.js";
 import { HOME_STATES } from "./budget.mjs";
 import { planHomeState } from "./state-plan.mjs";
 
@@ -7,24 +8,23 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const now = new Date("2026-11-24T12:00:00.000Z");
 const ids = ["a", "b", "c", "d", "e"];
+const saleCounts = [1, 2, 3, 12, 24];
 
-/** The state the plan resolves to, by the same priority and windows as resolveHomeState. */
+/** The state the page resolves to for the plan, by the real resolver (packages/domain). */
 function resolve(plan) {
-  const nowMs = now.getTime();
-  const age = (s) => nowMs - s.endTime.getTime();
-  const ended = plan.filter((s) => s.status === "ended");
-  if (plan.some((s) => s.status === "active")) return "live";
-  if (ended.some((s) => age(s) <= 72 * HOUR_MS)) return "justEnded";
-  if (plan.some((s) => s.status === "scheduled" && s.startTime.getTime() - nowMs <= 60 * DAY_MS)) {
-    return "upcoming";
-  }
-  if (ended.some((s) => age(s) <= 90 * DAY_MS)) return "recentResults";
-  return "betweenSeasons";
+  return resolveHomeState({ now, sales: plan }).state;
 }
 
 for (const state of HOME_STATES) {
   test(`plan for ${state} resolves to ${state}`, () => {
     assert.equal(resolve(planHomeState(state, ids, now)), state);
+  });
+
+  test(`plan for ${state} resolves to ${state} for ${saleCounts.join(", ")} sales`, () => {
+    for (const count of saleCounts) {
+      const saleIds = Array.from({ length: count }, (_, i) => `sale-${i}`);
+      assert.equal(resolve(planHomeState(state, saleIds, now)), state, `${count} sales`);
+    }
   });
 
   test(`plan for ${state} keeps every sale's dates in order`, () => {
@@ -35,7 +35,7 @@ for (const state of HOME_STATES) {
 }
 
 test("a single sale still resolves to the requested state", () => {
-  for (const state of ["live", "justEnded", "recentResults", "betweenSeasons"]) {
+  for (const state of HOME_STATES) {
     assert.equal(resolve(planHomeState(state, ["only"], now)), state);
   }
 });
@@ -47,6 +47,26 @@ test("only the live plan has an active sale, and betweenSeasons keeps results in
   );
   const band = planHomeState("betweenSeasons", ids, now);
   assert.ok(band.every((s) => now - s.endTime <= 365 * DAY_MS));
+});
+
+test("the plan follows the real windows: a sale just inside justEndedHours still resolves justEnded", () => {
+  const nowMs = now.getTime();
+  const sale = (hoursAgo) => ({
+    id: "x",
+    status: "ended",
+    startTime: new Date(nowMs - (hoursAgo + 24) * HOUR_MS),
+    endTime: new Date(nowMs - hoursAgo * HOUR_MS),
+  });
+  assert.equal(
+    resolveHomeState({ now, sales: [sale(HOME_STATE_WINDOWS.justEndedHours - 1)] }).state,
+    "justEnded",
+  );
+  assert.notEqual(
+    resolveHomeState({ now, sales: [sale(HOME_STATE_WINDOWS.justEndedHours + 1)] }).state,
+    "justEnded",
+  );
+  // The plan's justEnded lead (24h) must stay inside the real window.
+  assert.ok(24 <= HOME_STATE_WINDOWS.justEndedHours);
 });
 
 test("an unknown state is refused", () => {
