@@ -53,6 +53,11 @@ function Journey({ stages }: { stages: ApplicationVm["journey"] }) {
   );
 }
 
+/** The application page's title and line, shared with the page shown to someone with none. */
+export const APPLICATION_PAGE_TITLE = "Your artist application";
+export const APPLICATION_PAGE_DESCRIPTION =
+  "Your application to be represented by London Art Exchange, and where it stands.";
+
 /**
  * The artist's application to join the gallery, as the Selling area shows it: the status badge
  * and reference, where it is, the gallery's question or reason, and the one next step. The form

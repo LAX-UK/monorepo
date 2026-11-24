@@ -14,6 +14,10 @@ const loadSellingPage = vi.fn();
 vi.mock("@/server/application/load-selling", () => ({
   loadSellingPage: (tool: SellingTool) => loadSellingPage(tool),
 }));
+const laxArtPublicUrl = { value: "https://lax.art" as string | undefined };
+vi.mock("@/server/container", () => ({
+  getLaxAccountContainer: () => ({ config: { laxArtPublicUrl: laxArtPublicUrl.value } }),
+}));
 // The shell reads the session; the states inside it are what these tests are about.
 vi.mock("./account-shell", () => ({
   AccountShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
@@ -79,7 +83,6 @@ describe("SellingNoAccessState", () => {
     ["sales", "Sales"],
     ["payouts", "Payouts"],
     ["artworks", "Artworks"],
-    ["application", "Application"],
   ] as const)("names the %s page, says who it is for and goes back to Home", (tool, page) => {
     render(<SellingNoAccessState tool={tool} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
@@ -91,10 +94,29 @@ describe("SellingNoAccessState", () => {
     );
   });
 
-  it("has no axe violations", async () => {
+  it("tells someone with no application how to start one, not that they lack access", () => {
+    const { container } = render(
+      <SellingNoAccessState tool="application" applyHref="https://lax.art/for-artists/apply" />,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your artist application");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No application yet");
+    expect(container.textContent).not.toMatch(/access/i);
+    expect(container.querySelector("[data-empty-state='easel']")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Apply on lax.art" }).getAttribute("href")).toBe(
+      "https://lax.art/for-artists/apply",
+    );
+  });
+
+  it("leaves out the apply link when lax.art is not configured", () => {
+    render(<SellingNoAccessState tool="application" />);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No application yet");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it.each(["sales", "application"] as const)("has no axe violations (%s)", async (tool) => {
     const { container } = render(
       <main>
-        <SellingNoAccessState tool="sales" />
+        <SellingNoAccessState tool={tool} applyHref="https://lax.art/for-artists/apply" />
       </main>,
     );
     expect(await axeViolations(container)).toEqual([]);
@@ -110,6 +132,17 @@ describe("openSellingPage", () => {
     render(opened.instead as React.ReactElement);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "You don't have access to Payouts",
+    );
+  });
+
+  it("shows someone with no application the page's own empty state, linking to lax.art", async () => {
+    loadSellingPage.mockResolvedValue({ status: "forbidden" });
+    const opened = await openSellingPage("application");
+    if (!("instead" in opened)) throw new Error("expected a state to show instead");
+    render(opened.instead as React.ReactElement);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your artist application");
+    expect(screen.getByRole("link", { name: "Apply on lax.art" }).getAttribute("href")).toBe(
+      "https://lax.art/for-artists/apply",
     );
   });
 
