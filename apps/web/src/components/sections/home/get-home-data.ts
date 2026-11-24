@@ -117,17 +117,28 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const sellingSaleId = homeState.sections.includes("selling")
     ? homeState.resultsBandSaleIds[0]
     : undefined;
-  const loaded = await getHomeHangSales(
-    [
-      ...new Set([
-        ...coverSaleIds(homeState, allSales),
-        ...hangSaleIds(homeState),
-        ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
-        ...(resultsSaleId ? [resultsSaleId] : []),
-        ...(sellingSaleId ? [sellingSaleId] : []),
-      ]),
-    ],
-    rows,
+  const pageSaleIds = [
+    ...new Set([
+      ...coverSaleIds(homeState, allSales),
+      ...hangSaleIds(homeState),
+      ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
+      ...(resultsSaleId ? [resultsSaleId] : []),
+      ...(sellingSaleId ? [sellingSaleId] : []),
+    ]),
+  ];
+  // The Coming up cards' preview strips read their sales' lots in the same parallel read, and
+  // only when the section shows; a sale the page already read is not read twice.
+  const stripSaleIds = homeState.sections.includes("comingUp")
+    ? homeState.comingUpSaleIds
+        .slice(0, HOME_SECTION_LIMITS.comingUp.max)
+        .filter((id) => !pageSaleIds.includes(id))
+    : [];
+  const loadedAll = await getHomeHangSales([...pageSaleIds, ...stripSaleIds], rows);
+  const loaded = loadedAll.filter((entry) => !stripSaleIds.includes(entry.sale.id));
+  const comingUpLots = new Map(
+    loadedAll
+      .filter((entry) => stripSaleIds.includes(entry.sale.id))
+      .map((entry) => [entry.sale.id, showable(entry.lots)]),
   );
   const lotsBySale = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
   const hangPlan = planHomeHang(homeState, loaded);
@@ -179,6 +190,12 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     rows,
     lotsBySale,
     placed: { rail: allocated.rail, results: allocated.results },
+    claimedLotIds: new Set(
+      [...cover.lots, ...allocated.hang, ...allocated.rail, ...allocated.results].map(
+        (lot) => lot.id,
+      ),
+    ),
+    comingUpLots,
     artistNames,
     ...extras,
   };

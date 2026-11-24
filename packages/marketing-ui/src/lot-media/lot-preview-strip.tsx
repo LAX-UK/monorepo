@@ -1,0 +1,80 @@
+import { cn } from "@auction/ui";
+import type { ReactNode } from "react";
+
+/**
+ * The lot preview strip (spec H6): a few of a sale's lots as small pictures under a card's meta
+ * line. Presentational: the page chooses the lots and draws each picture (`alt=""`, lazy, with
+ * the strip's `sizes`); the strip lays them out.
+ *
+ * Each picture sits whole on the mat in a 1:1 box (the one-frame look at thumbnail size), 6px
+ * apart. The boxes have a fixed ratio, so the strip never shifts the page as pictures load.
+ * Decorative: the card's own link names the sale, and the lot count is already in its meta line.
+ */
+export type LotPreviewStripItem = { id: string; picture: ReactNode };
+
+export type LotPreviewStripProps = {
+  items: readonly LotPreviewStripItem[];
+  /** Lots beyond the pictures shown, as a "+N" tile; 0 or less shows none. A row card only. */
+  moreCount?: number;
+  /** A feature card shows its fifth picture from 768px; a row card shows four and the tile. */
+  variant: "row" | "feature";
+  className?: string;
+};
+
+/** What a strip's pictures are drawn across: a row card's thumbnail is a few percent of the page. */
+export const LOT_PREVIEW_STRIP_SIZES = "(min-width:1024px) 7vw, (min-width:640px) 12vw, 22vw";
+
+const ROW_ITEMS = 4;
+const FEATURE_ITEMS = 5;
+
+/** How many pictures a variant shows at most. */
+export function lotPreviewStripLimit(variant: "row" | "feature"): number {
+  return variant === "feature" ? FEATURE_ITEMS : ROW_ITEMS;
+}
+
+const BOX = "marketing-work-mat lax-card-media relative aspect-square overflow-hidden rounded-sm";
+
+export function LotPreviewStrip({
+  items,
+  moreCount = 0,
+  variant,
+  className,
+}: LotPreviewStripProps) {
+  const feature = variant === "feature";
+  const shown = items.slice(0, lotPreviewStripLimit(variant));
+  if (shown.length === 0) return null;
+  const tile = !feature && moreCount > 0;
+  return (
+    <div
+      data-lot-preview-strip={variant}
+      aria-hidden="true"
+      className={cn(
+        "m-0 grid gap-[6px]",
+        // A row card always has five columns, so its pictures are the same size beside a card with a tile.
+        feature ? "grid-cols-4 md:grid-cols-5" : "grid-cols-5",
+        className,
+      )}
+    >
+      {shown.map((item, index) => (
+        <div
+          key={item.id}
+          data-lot-preview-thumb=""
+          // A feature card's fifth picture waits for 768px, where its row has the room.
+          className={cn(BOX, feature && index === FEATURE_ITEMS - 1 && "hidden md:block")}
+        >
+          <div className="absolute inset-0 p-[7%] [&_img]:!object-contain [&_img]:size-full">
+            {item.picture}
+          </div>
+        </div>
+      ))}
+      {tile ? (
+        <div
+          data-lot-preview-more=""
+          className="flex aspect-square items-center justify-center rounded-sm bg-surface-container font-body text-[13px] font-medium tabular-nums leading-none text-on-surface-variant"
+        >
+          +{moreCount}
+        </div>
+      ) : null}
+    </div>
+  );
+}

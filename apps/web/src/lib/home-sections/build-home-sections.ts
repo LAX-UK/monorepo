@@ -29,6 +29,10 @@ export type HomeSectionsSource = {
   lotsBySale: ReadonlyMap<string, readonly Lot[]>;
   /** The lots the lot-bearing sections were given, after each lot was placed once. */
   placed: { rail: readonly Lot[]; results: readonly Lot[] };
+  /** Ids of every lot the cover, hang, rail and results took, so no card repeats one. */
+  claimedLotIds?: ReadonlySet<string>;
+  /** Lots read for the coming-up sales, for their preview strips (never read per card). */
+  comingUpLots?: ReadonlyMap<string, readonly Lot[]>;
   artistNames: ArtistNames;
   categories: readonly Category[];
   artists: readonly PublicArtistDirectoryRow[];
@@ -141,7 +145,11 @@ const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   inThisSale: railBuilder("inThisSale"),
   highlightsFromNextSale: railBuilder("highlightsFromNextSale"),
   topLotsOfSale: railBuilder("topLotsOfSale"),
-  comingUp: (source) => buildComingUp(source.rows, source.state.comingUpSaleIds, source.now),
+  comingUp: (source) =>
+    buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
+      lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
+      claimed: source.claimedLotIds ?? new Set(),
+    }),
   recentResults: resultsBand,
   departments: (source) =>
     buildDepartments(source.categories, [...source.lotsBySale.values()].flat()),

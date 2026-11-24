@@ -218,3 +218,44 @@ describe("the selling band and the results band", () => {
     });
   });
 });
+
+describe("buildHomeSections: Coming up strips", () => {
+  const live = hangSale({ id: "live", status: "active" });
+  const next = hangSale({
+    id: "next",
+    status: "scheduled",
+    startTime: new Date("2026-11-10T18:00:00.000Z"),
+  });
+  const lotsOf = (saleId: string, n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      hangLot({
+        id: `${saleId}${i}`,
+        saleId,
+        lotNumber: i + 1,
+        status: "scheduled",
+        categoryId: `d${i}`,
+      }),
+    );
+
+  it("draws a card's strip from the lots read for it, leaving out lots the page placed", () => {
+    const railLots = lotsOf("live", 4);
+    const input = source({
+      sales: [live, next],
+      lotsBySale: new Map([["live", railLots]]),
+      placed: { rail: railLots, results: [] },
+      claimedLotIds: new Set(["next0"]),
+      comingUpLots: new Map([["next", lotsOf("next", 5)]]),
+    });
+    const strip = buildHomeSections(input).comingUp?.rows[0]?.strip;
+    expect(strip?.lots.map((lot) => lot.id)).toEqual(["next1", "next2", "next3", "next4"]);
+  });
+
+  it("shows no strip when the page placed so many lots that fewer than four remain", () => {
+    const input = source({
+      sales: [live, next],
+      claimedLotIds: new Set(["next0", "next1"]),
+      comingUpLots: new Map([["next", lotsOf("next", 5)]]),
+    });
+    expect(buildHomeSections(input).comingUp?.rows[0]?.strip).toBeNull();
+  });
+});

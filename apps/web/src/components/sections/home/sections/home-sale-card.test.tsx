@@ -133,3 +133,51 @@ describe("HomeSaleCard", () => {
     });
   });
 });
+
+describe("HomeSaleCard lot preview strip", () => {
+  const strip = {
+    lots: [1, 2, 3, 4].map((n) => ({ id: `l${n}`, src: `/lot-${n}.jpg` })),
+    moreCount: 8,
+  };
+
+  it("draws the strip under the meta line: lazy, alt empty, sized to the thumbnails", () => {
+    const { container } = render(
+      <HomeSaleCard row={{ ...row, strip }} variant="row" signedIn={false} />,
+    );
+    const thumbs = container.querySelectorAll("[data-lot-preview-thumb] img");
+    expect(thumbs).toHaveLength(4);
+    for (const img of thumbs) {
+      expect(img.getAttribute("alt")).toBe("");
+      expect(img.getAttribute("loading")).toBe("lazy");
+      expect(img.getAttribute("sizes")).toBe(
+        "(min-width:1024px) 7vw, (min-width:640px) 12vw, 22vw",
+      );
+    }
+    expect(container.querySelector("[data-lot-preview-more]")?.textContent).toBe("+8");
+    const meta = screen.getByText("Online · 6 lots");
+    const stripEl = container.querySelector("[data-lot-preview-strip]") as HTMLElement;
+    expect(meta.compareDocumentPosition(stripEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It is inside the card, which has one link.
+    expect(stripEl.querySelector("a")).toBeNull();
+  });
+
+  it("draws no strip, and no placeholder, without one", () => {
+    const { container } = render(
+      <HomeSaleCard row={{ ...row, strip: null }} variant="row" signedIn={false} />,
+    );
+    expect(container.querySelector("[data-lot-preview-strip]")).toBeNull();
+    const absent = render(<HomeSaleCard row={row} variant="row" signedIn={false} />);
+    expect(absent.container.querySelector("[data-lot-preview-strip]")).toBeNull();
+  });
+
+  it("shows five thumbnails on a feature card", () => {
+    const five = {
+      lots: [1, 2, 3, 4, 5].map((n) => ({ id: `l${n}`, src: `/l${n}.jpg` })),
+      moreCount: 0,
+    };
+    const { container } = render(
+      <HomeSaleCard row={{ ...row, strip: five }} variant="feature" signedIn={false} />,
+    );
+    expect(container.querySelectorAll("[data-lot-preview-thumb]")).toHaveLength(5);
+  });
+});
