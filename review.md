@@ -103,3 +103,18 @@ I also ran my own check beyond the guardrail, which only reads inline tags. In `
 Not run: a physical iPhone, and e2e beyond CI's browser gates.
 
 Nothing new is broken. Ship it.
+
+### Addendum: rechecked against newer `main` (`a445557a`)
+
+`main` has moved on to `a445557a`, which includes #1674 (onsite and telephone amounts use the kit `MoneyInput`). #1674 touches `onsite-participation-forms.tsx`. `228f3fa8` still merges cleanly onto it, and the result still ships.
+
+- The onsite `fieldClass` is still `font-body`. `MoneyInput` adds no local size, so it takes the kit's `text-lax-field`. `sale-telephone-booking-panel.tsx` (new on `main`) passes the field guard.
+- **Tests (merged tree, `--maxWorkers=2`):**
+  - `apps/web`: 36 files and 160 tests pass, including #1674's onsite, `lib/onsite`, `lib/forms` and telephone tests.
+  - `apps/account` `src/components/selling`: 14 tests pass.
+- **Static checks:** web and account `tsc --noEmit` is clean. `biome check` is clean. `turbo run build --filter=@auction/web --filter=@auction/account` passes 37 of 37 tasks. The 8 named guardrails and the field guard's `node --test` cases (5 of 5) pass.
+- **Regression check:** putting `text-sm` back on "Condition" fails `step-labels.test.tsx` and `lint:ui-guardrails`. The file was restored afterwards.
+- **Font sizes** under the built CSS, light and dark:
+  - At 375px (touch) every field is 16px: the wizard's Description, Condition, Reviewer notes and Provenance, the condition report note, the onsite input, the phone number, `MoneyInput` and Account's sale request note.
+  - At 1280px all of them are 14px.
+  - There's no horizontal scroll.
