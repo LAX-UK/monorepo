@@ -1,6 +1,8 @@
 import {
   ADMIN_REFUND_NOTE_MAX_LENGTH,
   ADMIN_REFUND_REASONS,
+  type AdminGalleryRefund,
+  AdminGalleryRefundSchema,
   type AdminRefundReason,
   FULFILMENT_CARRIER_MAX_LENGTH,
   FULFILMENT_TRACKING_NUMBER_MAX_LENGTH,
@@ -57,6 +59,8 @@ const RequestRefundBodySchema = Type.Object({
   amountPence: Type.Integer({ minimum: 1 }),
   reason: Type.Optional(Type.Union(ADMIN_REFUND_REASONS.map((reason) => Type.Literal(reason)))),
   note: Type.Optional(Type.String({ maxLength: ADMIN_REFUND_NOTE_MAX_LENGTH })),
+  /** A gallery sale only: how the gallery paid the refund (it never goes through Stripe). */
+  galleryRefund: Type.Optional(AdminGalleryRefundSchema),
 });
 
 const RetryRefundBodySchema = Type.Object({
@@ -86,6 +90,8 @@ const MarkPayoutPaidBodySchema = Type.Object({
 const CancelAfterPossessionBodySchema = Type.Object({
   orderLineId: Type.String({ format: "uuid" }),
   editionId: Type.String({ format: "uuid" }),
+  /** A gallery sale only: how the gallery paid the refund (it never goes through Stripe). */
+  galleryRefund: Type.Optional(AdminGalleryRefundSchema),
 });
 
 export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: AdminRoutesDeps) {
@@ -204,11 +210,16 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
       requireShopStaffCapability(request, "refund.write");
       requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
       const subject = requireShopAdminSubject(request);
-      const body = request.body as { orderLineId: string; editionId: string };
+      const body = request.body as {
+        orderLineId: string;
+        editionId: string;
+        galleryRefund?: AdminGalleryRefund;
+      };
       const idempotencyKey = requireIdempotencyKey(request);
       const result = await deps.cancelAfterPossession({
         orderLineId: body.orderLineId,
         editionId: body.editionId,
+        ...(body.galleryRefund ? { galleryRefund: body.galleryRefund } : {}),
         actorSubjectId: subject,
         idempotencyKey,
       });
@@ -243,6 +254,7 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         amountPence: number;
         reason?: AdminRefundReason;
         note?: string;
+        galleryRefund?: AdminGalleryRefund;
       };
       const idempotencyKey = requireIdempotencyKey(request);
       const result = await deps.requestRefund({
@@ -253,6 +265,7 @@ export async function registerAdminOperationsRoutes(app: FastifyInstance, deps: 
         ...(body.orderLineId !== undefined ? { orderLineId: body.orderLineId } : {}),
         ...(body.reason !== undefined ? { reason: body.reason } : {}),
         ...(body.note?.trim() ? { note: body.note.trim() } : {}),
+        ...(body.galleryRefund ? { galleryRefund: body.galleryRefund } : {}),
       });
       return {
         id: result.refundId,

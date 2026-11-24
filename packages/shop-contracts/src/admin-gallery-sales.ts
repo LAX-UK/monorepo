@@ -45,6 +45,17 @@ export const AdminPayGallerySaleBodySchema = Type.Object({
 });
 export type AdminPayGallerySaleBody = Static<typeof AdminPayGallerySaleBodySchema>;
 
+/**
+ * How the gallery paid back a gallery sale's buyer: a refund or a cancellation of one is paid at
+ * the gallery, never through Stripe, so it is recorded as settled with its own method and
+ * reference. Required on a refund of a gallery order and refused on any other.
+ */
+export const AdminGalleryRefundSchema = Type.Object({
+  method: PaymentMethodSchema,
+  reference: Type.Optional(PaymentReferenceSchema),
+});
+export type AdminGalleryRefund = Static<typeof AdminGalleryRefundSchema>;
+
 export const AdminGallerySaleResultSchema = Type.Object({
   orderId: Type.String({ format: "uuid" }),
   orderReference: Type.String(),

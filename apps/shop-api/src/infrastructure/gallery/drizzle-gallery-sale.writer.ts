@@ -13,6 +13,7 @@ import {
   type VatPolicy,
   checkGalleryPayment,
   galleryOrderSubject,
+  galleryReservationNeedsClient,
   gallerySaleStatus,
 } from "@auction/shop-domain";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
@@ -168,6 +169,9 @@ export function createDrizzleGallerySaleWriter(
     async recordSale(command) {
       if (!Number.isInteger(command.unitPricePence) || command.unitPricePence <= 0) {
         throw validation("Enter what the buyer pays, in pounds");
+      }
+      if (galleryReservationNeedsClient(command)) {
+        throw validation("Choose the client the print is reserved for, or record the full payment");
       }
       const payment =
         command.paidInFull || command.paymentMethod !== null

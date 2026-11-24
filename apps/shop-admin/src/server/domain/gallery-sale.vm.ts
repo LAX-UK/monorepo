@@ -10,8 +10,11 @@ import {
   GALLERY_PAYMENT_REFERENCE_LABELS,
   GALLERY_PAYMENT_REFERENCE_MAX_LENGTH,
   GALLERY_SALE_STATUS_LABELS,
-  galleryPaymentNeedsReference,
+  type GalleryPaymentProblem,
+  checkGalleryPayment,
+  galleryReservationNeedsClient,
 } from "@auction/shop-domain";
+import { formatStaffMoney } from "@auction/staff-ui";
 import { checkSaleAmount } from "./sales-records.vm";
 
 /*
@@ -52,7 +55,8 @@ export const ORDER_CHANNEL_LABELS: Record<AdminOrderChannel, string> = {
 };
 
 export type GallerySaleFormValues = {
-  print: { id: string; label: string } | null;
+  /** The prints listing, with its listing price (Base_Price) when it has one. */
+  print: { id: string; label: string; pricePence?: number | null } | null;
   pricePence: number | null;
   client: { id: string; label: string } | null;
   fulfilment: AdminGallerySaleFulfilment | null;
@@ -63,7 +67,13 @@ export type GallerySaleFormValues = {
 
 export type GallerySaleErrors = Partial<
   Record<
-    "print" | "price" | "fulfilment" | "paidInFull" | "paymentMethod" | "paymentReference",
+    | "print"
+    | "price"
+    | "client"
+    | "fulfilment"
+    | "paidInFull"
+    | "paymentMethod"
+    | "paymentReference",
     string
   >
 >;
@@ -72,40 +82,57 @@ export type GallerySaleCheck =
   | { ok: true; body: AdminRecordGallerySaleBody }
   | { ok: false; errors: GallerySaleErrors };
 
-/** The payment fields alone: used by the sale form and by "Record full payment". */
+/** shop-domain's payment problem, in staff's words for the method chosen. */
+function paymentProblemMessage(
+  problem: GalleryPaymentProblem,
+  method: AdminGalleryPaymentMethod | null,
+): string {
+  if (problem.field === "paymentMethod") return "Choose how the buyer paid.";
+  const label = (galleryReferenceLabel(method) ?? "reference").toLowerCase();
+  return problem.code === "too_long"
+    ? `Enter the ${label} in ${GALLERY_PAYMENT_REFERENCE_MAX_LENGTH} characters or fewer.`
+    : `Enter the ${label}, so finance can match the payment.`;
+}
+
+/**
+ * The payment fields alone: used by the sale form and by "Record full payment". The rule is
+ * shop-domain's `checkGalleryPayment`, the one shop-api applies; only the words are LAX Admin's.
+ */
 export function checkGalleryPaymentFields(input: {
   paymentMethod: AdminGalleryPaymentMethod | null;
   paymentReference: string;
 }):
   | { ok: true; paymentMethod: AdminGalleryPaymentMethod; paymentReference: string | null }
   | { ok: false; errors: Pick<GallerySaleErrors, "paymentMethod" | "paymentReference"> } {
-  if (!input.paymentMethod) {
-    return { ok: false, errors: { paymentMethod: "Choose how the buyer paid." } };
+  const checked = checkGalleryPayment(input);
+  if (checked.ok) return checked;
+  const errors: Pick<GallerySaleErrors, "paymentMethod" | "paymentReference"> = {};
+  for (const problem of checked.problems) {
+    errors[problem.field] = paymentProblemMessage(problem, input.paymentMethod);
   }
-  if (!galleryPaymentNeedsReference(input.paymentMethod)) {
-    return { ok: true, paymentMethod: input.paymentMethod, paymentReference: null };
-  }
-  const reference = input.paymentReference.trim();
-  const label = (galleryReferenceLabel(input.paymentMethod) ?? "reference").toLowerCase();
-  if (!reference) {
-    return {
-      ok: false,
-      errors: { paymentReference: `Enter the ${label}, so finance can match the payment.` },
-    };
-  }
-  if (reference.length > GALLERY_PAYMENT_REFERENCE_MAX_LENGTH) {
-    return {
-      ok: false,
-      errors: {
-        paymentReference: `Enter the ${label} in ${GALLERY_PAYMENT_REFERENCE_MAX_LENGTH} characters or fewer.`,
-      },
-    };
-  }
-  return { ok: true, paymentMethod: input.paymentMethod, paymentReference: reference };
+  return { ok: false, errors };
 }
 
 /**
- * Checks the gallery sale form and builds the request. The client is optional (a walk-in buyer);
+ * What the amount field says under its label: the listing price of the print chosen, and a warning
+ * when the amount typed differs from it, since VAT and the invoice follow the amount.
+ */
+export function galleryPriceDescription(
+  listingPence: number | null | undefined,
+  amountPence: number | null,
+): string {
+  const base = "In pounds, VAT included, as on LAX Shop.";
+  if (typeof listingPence !== "number") return base;
+  const listing = formatStaffMoney(listingPence);
+  if (amountPence !== null && amountPence !== listingPence) {
+    return `Differs from the listing price of ${listing}. Check it: the invoice and VAT follow this amount.`;
+  }
+  return `${base} Listing price ${listing}.`;
+}
+
+/**
+ * Checks the gallery sale form and builds the request. The client is optional for a sale paid in
+ * full (a walk-in buyer) and required for a Reserved one, so someone can be chased for payment;
  * how the buyer paid is asked only when the sale is paid in full, since until then the print is
  * Reserved and the payment is recorded later.
  */
@@ -118,6 +145,13 @@ export function checkGallerySale(
   if (!price.ok) errors.price = price.message;
   if (!values.fulfilment) errors.fulfilment = "Choose the gallery the print is collected from.";
   if (!values.paidInFull) errors.paidInFull = "Say whether the buyer has paid in full.";
+  if (
+    values.paidInFull === "no" &&
+    galleryReservationNeedsClient({ paidInFull: false, clientPartyId: values.client?.id })
+  ) {
+    errors.client =
+      "Choose the client the print is reserved for. A walk-in buyer pays in full there and then.";
+  }
   const payment =
     values.paidInFull === "yes"
       ? checkGalleryPaymentFields(values)

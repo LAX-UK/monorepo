@@ -188,6 +188,55 @@ describe("recording a sale made outside the shop, with gallery sales on", () => 
   });
 });
 
+describe("review fixes on the gallery form", () => {
+  it("keeps focus on the error summary with the reference field shown (finding 3)", async () => {
+    const dialog = renderDialog();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Yes, paid in full/ }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Card terminal" }));
+    expect(within(dialog).getByLabelText("Terminal receipt number")).toBeInTheDocument();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Record gallery sale" }));
+      const summary = await within(dialog).findByRole("alert");
+      await waitFor(() => expect(summary.contains(document.activeElement)).toBe(true));
+      // Give React Hook Form's own focus pass its turn: it must not take focus to the input.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(summary.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement?.tagName).not.toBe("INPUT");
+    }
+    expect(recordGallerySale).not.toHaveBeenCalled();
+  });
+
+  it("asks for the client of a sale not paid in full, and sends nothing (finding 7)", async () => {
+    const dialog = renderDialog();
+    await choose(within(dialog).getByRole("combobox", { name: "Print" }), /Vessel Study/);
+    fireEvent.change(within(dialog).getByLabelText("Amount the buyer pays"), {
+      target: { value: "450" },
+    });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Brunswick" }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Not yet/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Record gallery sale" }));
+    const message =
+      "Choose the client the print is reserved for. A walk-in buyer pays in full there and then.";
+    expect((await within(dialog).findAllByText(message)).length).toBe(2);
+    expect(recordGallerySale).not.toHaveBeenCalled();
+  });
+
+  it("starts the amount at the print's listing price and says when it differs (finding 8)", async () => {
+    searchArtworkOptions.mockResolvedValue([
+      { id: "a-1", label: "Vessel Study", description: "Test Artist", pricePence: 45_000 },
+    ]);
+    const dialog = renderDialog();
+    await choose(within(dialog).getByRole("combobox", { name: "Print" }), /Vessel Study/);
+    const amount = within(dialog).getByLabelText("Amount the buyer pays") as HTMLInputElement;
+    await waitFor(() => expect(amount.value).toMatch(/450/));
+    expect(within(dialog).getByText(/Listing price £450\.00\./)).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: "45" } });
+    expect(
+      await within(dialog).findByText(/Differs from the listing price of £450\.00/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("recording a sale made outside the shop, with gallery sales off", () => {
   it("is today's third-party sale dialog, with no choice", () => {
     render(<RecordThirdPartySaleDialog open onOpenChange={vi.fn()} />);

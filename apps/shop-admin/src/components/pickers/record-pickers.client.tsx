@@ -9,12 +9,14 @@ import type { LookupOption } from "@/server/domain/lookup-options.vm";
 import { type EntityOption, EntityPicker } from "@auction/staff-ui";
 
 /** The picker hands back what it listed; keep the parts a form needs to show the choice again. */
-function toLookupOption(option: EntityOption): LookupOption {
+function toLookupOption(option: EntityOption & { pricePence?: unknown }): LookupOption {
   return {
     id: option.id,
     label: option.label,
     ...(option.description ? { description: option.description } : {}),
     ...(typeof option.meta === "string" ? { meta: option.meta } : {}),
+    // An artwork's listing price, so the gallery sale can start from it.
+    ...(typeof option.pricePence === "number" ? { pricePence: option.pricePence } : {}),
   };
 }
 

@@ -4,6 +4,7 @@ import {
   checkGalleryPayment,
   galleryOrderSubject,
   galleryPaymentNeedsReference,
+  galleryReservationNeedsClient,
   gallerySaleStatus,
   isGalleryOrderSubject,
 } from "./gallery-sale.js";
@@ -70,5 +71,13 @@ describe("gallery order subject", () => {
     expect(isGalleryOrderSubject("gallery:")).toBe(false);
     expect(isGalleryOrderSubject("guest:abc")).toBe(false);
     expect(isGalleryOrderSubject("user_123")).toBe(false);
+  });
+});
+
+describe("galleryReservationNeedsClient", () => {
+  it("lets a walk-in buyer pay in full, but reserves a print only for a client", () => {
+    expect(galleryReservationNeedsClient({ paidInFull: true, clientPartyId: null })).toBe(false);
+    expect(galleryReservationNeedsClient({ paidInFull: false, clientPartyId: null })).toBe(true);
+    expect(galleryReservationNeedsClient({ paidInFull: false, clientPartyId: "p-1" })).toBe(false);
   });
 });

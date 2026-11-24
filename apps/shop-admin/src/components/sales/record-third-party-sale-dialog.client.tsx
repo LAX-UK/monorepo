@@ -16,6 +16,7 @@ import {
   GALLERY_PAYMENT_OPTIONS,
   type GallerySaleFormValues,
   checkGallerySale,
+  galleryPriceDescription,
   galleryReferenceLabel,
   gallerySaleOutcome,
 } from "@/server/domain/gallery-sale.vm";
@@ -187,6 +188,9 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
   const form = useForm<GallerySaleFormValues>({
     mode: "onSubmit",
     reValidateMode: "onChange",
+    // The error summary takes focus (forms rule). Left on, React Hook Form would then move focus to
+    // the reference input, the one registered field, and scroll the summary out of view.
+    shouldFocusError: false,
     defaultValues: {
       print: null,
       pricePence: null,
@@ -201,6 +205,8 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
   const { errors, submitCount } = form.formState;
   const paidInFull = form.watch("paidInFull");
   const paymentMethod = form.watch("paymentMethod");
+  const print = form.watch("print");
+  const pricePence = form.watch("pricePence");
   const referenceLabel = galleryReferenceLabel(paymentMethod);
 
   const submit = form.handleSubmit(async (values) => {
@@ -224,6 +230,7 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
         errors={summaryOf(errors, [
           { field: "print", id: ids.print },
           { field: "pricePence", id: ids.price },
+          { field: "client", id: ids.client },
           { field: "fulfilment", id: ids.fulfilment },
           { field: "paidInFull", id: ids.paidInFull },
           { field: "paymentMethod", id: ids.paymentMethod },
@@ -242,12 +249,26 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
           <Controller
             control={form.control}
             name="print"
-            render={({ field }) => <ArtworkPicker value={field.value} onChange={field.onChange} />}
+            render={({ field }) => (
+              <ArtworkPicker
+                value={field.value}
+                onChange={(option) => {
+                  field.onChange(option);
+                  // The amount starts at the print's listing price (design 2.3) until staff type
+                  // one of their own.
+                  if (option?.pricePence !== undefined && !priceTyped.current) {
+                    form.setValue("pricePence", option.pricePence, {
+                      shouldValidate: submitCount > 0,
+                    });
+                  }
+                }}
+              />
+            )}
           />
         </Field>
         <Field
           label="Amount the buyer pays"
-          description="In pounds, VAT included, as on LAX Shop."
+          description={galleryPriceDescription(print?.pricePence, pricePence)}
           id={ids.price}
           error={errors.pricePence?.message}
         >
@@ -269,9 +290,14 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
         </Field>
         <Field
           label="Client"
-          optional
-          description="Leave empty for a walk-in buyer: the invoice then reads Gallery customer."
+          optional={paidInFull !== "no"}
+          description={
+            paidInFull === "no"
+              ? "Who the print is reserved for, so the gallery can follow up the payment."
+              : "Leave empty for a walk-in buyer: the invoice then reads Gallery customer."
+          }
           id={ids.client}
+          error={errors.client?.message}
         >
           <Controller
             control={form.control}
@@ -319,7 +345,10 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
               <StaffRadioGroup
                 aria-label="Has the buyer paid in full?"
                 value={field.value ?? ""}
-                onValueChange={(value) => field.onChange(value)}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  if (submitCount > 0) void form.trigger("client");
+                }}
               >
                 <ChoiceRow
                   htmlFor={`${ids.paidInFull}-yes`}
@@ -331,7 +360,7 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
                   htmlFor={`${ids.paidInFull}-no`}
                   control={<StaffRadio id={`${ids.paidInFull}-no`} value="no" />}
                   label="Not yet"
-                  description="The print is reserved for the buyer. Record the payment from Orders when it is complete."
+                  description="The print is reserved for the client. Record the payment from Orders when it is complete."
                 />
               </StaffRadioGroup>
             )}

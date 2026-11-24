@@ -69,6 +69,18 @@ export function checkGalleryPayment(input: {
   return { ok: true, paymentMethod: method, paymentReference: reference };
 }
 
+/**
+ * A sale not paid in full reserves the print for its buyer with no end date (staff record the
+ * payment or cancel), so it must be someone LAX can chase: a client. A walk-in buyer with no client
+ * record pays in full there and then.
+ */
+export function galleryReservationNeedsClient(input: {
+  paidInFull: boolean;
+  clientPartyId: string | null | undefined;
+}): boolean {
+  return !input.paidInFull && !input.clientPartyId;
+}
+
 /** How a gallery sale stands: Reserved until paid in full, then Sold; or Cancelled while reserved. */
 export type GallerySaleStatus = "reserved" | "sold" | "cancelled";
 

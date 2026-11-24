@@ -4,6 +4,7 @@ import {
   checkGalleryPaymentFields,
   checkGallerySale,
   galleryPaymentSummary,
+  galleryPriceDescription,
   galleryReferenceLabel,
   gallerySaleOutcome,
 } from "./gallery-sale.vm";
@@ -145,5 +146,67 @@ describe("gallery payment words", () => {
     expect(gallerySaleOutcome({ ...base, status: "cancelled", editionNumber: null })).toBe(
       "Gallery sale LAX-S-10041 cancelled: the print is back on sale",
     );
+  });
+});
+
+describe("a Reserved gallery sale (review finding 7)", () => {
+  it("needs a client: a walk-in buyer pays in full there and then", () => {
+    expect(
+      checkGallerySale(
+        filled({ client: null, paidInFull: "no", paymentMethod: null, paymentReference: "" }),
+      ),
+    ).toEqual({
+      ok: false,
+      errors: {
+        client:
+          "Choose the client the print is reserved for. A walk-in buyer pays in full there and then.",
+      },
+    });
+    expect(checkGallerySale(filled({ client: null, paidInFull: "yes" })).ok).toBe(true);
+  });
+});
+
+describe("galleryPriceDescription (review finding 8)", () => {
+  it("names the listing price, and warns when the amount typed differs from it", () => {
+    expect(galleryPriceDescription(undefined, null)).toBe(
+      "In pounds, VAT included, as on LAX Shop.",
+    );
+    expect(galleryPriceDescription(45_000, 45_000)).toBe(
+      "In pounds, VAT included, as on LAX Shop. Listing price £450.00.",
+    );
+    expect(galleryPriceDescription(45_000, 4_500)).toBe(
+      "Differs from the listing price of £450.00. Check it: the invoice and VAT follow this amount.",
+    );
+  });
+});
+
+describe("checkGalleryPaymentFields uses shop-domain's rule (review finding 11)", () => {
+  it("words each of the domain's problems for the method chosen", () => {
+    expect(checkGalleryPaymentFields({ paymentMethod: null, paymentReference: "" })).toEqual({
+      ok: false,
+      errors: { paymentMethod: "Choose how the buyer paid." },
+    });
+    expect(
+      checkGalleryPaymentFields({ paymentMethod: "bank_transfer", paymentReference: " " }),
+    ).toEqual({
+      ok: false,
+      errors: {
+        paymentReference: "Enter the transfer reference, so finance can match the payment.",
+      },
+    });
+    expect(
+      checkGalleryPaymentFields({
+        paymentMethod: "card_terminal",
+        paymentReference: "x".repeat(121),
+      }),
+    ).toEqual({
+      ok: false,
+      errors: {
+        paymentReference: "Enter the terminal receipt number in 120 characters or fewer.",
+      },
+    });
+    expect(
+      checkGalleryPaymentFields({ paymentMethod: "cash", paymentReference: "ignored" }),
+    ).toEqual({ ok: true, paymentMethod: "cash", paymentReference: null });
   });
 });

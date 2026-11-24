@@ -1,5 +1,6 @@
 import {
   domainEvent,
+  shopArtwork,
   shopEdition,
   shopGallerySale,
   shopOrder,
@@ -78,6 +79,15 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
         "edition",
       );
     return { db, artworkId: imported.artworkId, writer, eventsOf, lineOf, orderOf, editionOf };
+  }
+
+  /** A client with no LAX account: a Reserved sale needs someone to chase for payment. */
+  async function clientParty(db: ReturnType<typeof createShopDb>, label: string) {
+    const [party] = await db
+      .insert(shopParty)
+      .values({ displayName: `Test Client ${integrationSuffix(label)}` })
+      .returning();
+    return requireDefined(party, "client").id;
   }
 
   const walkIn = (artworkId: string) => ({
@@ -282,6 +292,7 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
     );
     const reserved = await writer.recordSale({
       ...walkIn(artworkId),
+      clientPartyId: await clientParty(db, "gal-cancel"),
       paidInFull: false,
       paymentMethod: null,
       paymentReference: null,
@@ -329,11 +340,41 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
+  it("reserves a print only for a client: a walk-in sale not paid in full is refused (finding 7)", async () => {
+    const { db, artworkId, writer } = await listing("gal-walkin-res", 1);
+    const before = await db.select({ id: shopOrder.id }).from(shopOrder);
+    await expect(
+      writer.recordSale({
+        ...walkIn(artworkId),
+        paidInFull: false,
+        paymentMethod: null,
+        paymentReference: null,
+      }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    // Nothing was written: no order, and the print is still on sale for a paid walk-in.
+    expect((await db.select({ id: shopOrder.id }).from(shopOrder)).length).toBe(before.length);
+    expect((await writer.recordSale(walkIn(artworkId))).status).toBe("sold");
+  });
+
+  it("gives the print's listing price with the artwork lookup, for the sale to start from (finding 8)", async () => {
+    const { db, artworkId } = await listing("gal-lookup", 1);
+    const [row] = await db
+      .select({ title: shopArtwork.title })
+      .from(shopArtwork)
+      .where(eq(shopArtwork.id, artworkId));
+    const items = await createDrizzleAdminReadRepository(db).lookups.searchArtworks({
+      q: requireDefined(row, "artwork").title,
+      limit: 10,
+    });
+    expect(items.find((item) => item.artworkId === artworkId)?.printPricePence).toBe(45_000);
+  });
+
   it("lists gallery sales by channel and payment method, and never as held out of the sweep", async () => {
     const { db, artworkId, writer } = await listing("gal-list", 2);
     const sold = await writer.recordSale(walkIn(artworkId));
     const reserved = await writer.recordSale({
       ...walkIn(artworkId),
+      clientPartyId: await clientParty(db, "gal-list"),
       paidInFull: false,
       paymentMethod: null,
       paymentReference: null,
@@ -354,6 +395,7 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
       heldOutOfSweep: false,
       gallerySale: { status: "reserved", paymentMethod: null },
     });
+    expect(byId.get(reserved.orderId)?.buyerName).toMatch(/^Test Client/);
 
     const terminal = await repo.orders.listOrders({
       channel: "gallery",

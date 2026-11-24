@@ -632,6 +632,7 @@ export {
   galleryOrderSubject,
   galleryPaymentNeedsReference,
   gallerySaleStatus,
+  galleryReservationNeedsClient,
   isGalleryOrderSubject,
   isGalleryPaymentMethod,
   type GalleryPaymentMethod,
