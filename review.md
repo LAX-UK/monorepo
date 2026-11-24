@@ -271,3 +271,68 @@ Fixed on `feat/ui-button-default-primary` in `9e0938d7` and `9f066785`, after me
 - `tsc` passes for `packages/ui`, `apps/art`, `apps/shop` and `apps/web`.
 - `next build` passes for `apps/art` and `apps/shop`.
 - `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
+
+## Final recheck (head 9f066785)
+Verdict: SHIP
+
+Re-checked on `9f066785`, the current PR head. It merges cleanly with today's `main` (`1df7caeb`, which now includes #1659 and #1661).
+
+### Every finding from both reviews
+
+| Finding | Source | Status on `9f066785` |
+|---|---|---|
+| Shop half of CSW-24: `ShopAccountLinkButton` defaults to `"default"` | both reviews, must fix | **Fixed.** Defaults to `primary`, type `"primary" \| "outline" \| "secondaryOutline"`. |
+| `KycVerificationLauncher` default splits organisation onboarding | this review, must fix; earlier review, should fix | **Fixed.** Defaults to `primary`. Test added. |
+| lax.art `"default"` primaries: `triggerVariant`, `followingVariant`, `index === 0` on editorial card and selling routes | this review, must fix | **Fixed.** All are `primary`. `primary-actions.csw24.test.tsx` pins them, and the second route stays `secondaryOutline`. |
+| lax.art and Bid `global-error` | this review | **No change needed.** On `main`, lax.art uses `GlobalErrorPage`, which doesn't use the shared `Button`. No Bid `global-error-shell` uses it either. |
+| Orphaned JSDoc in `button.tsx` | this review, nit | **Fixed.** The note now sits on the `variant` map. |
+| Shop artwork error passes `"default"` to `shopButtonClassName` | this review, nit | **Fixed.** `variant="cta"` with `shopButtonClassName("cta", "standard")`. |
+| PR body leaves out `wizard-nav`, `date-time-picker`, buyer-agent `LoadingButton`, `LoadingButton` pass-through | earlier review, must fix | **Fixed.** All four are listed in the PR description. |
+| No test pins the converted sites | this review | **Fixed.** Four tests: `button.test.tsx`, `shop-account-link-button.test.tsx`, `kyc-verification-launcher.test.tsx`, `primary-actions.csw24.test.tsx`. |
+| Chip-like `default` uses (`art-help-index`, `date-range-picker`, `analytics-debug-panel`) | this review | **Correctly kept** on `default`. |
+| `export-button.tsx` allows `"default"`; deprecating `variant="default"` | both reviews, later | **Open as planned.** Named in the PR's residual risk. It defaults to `outline`, so nothing draws the old look. |
+
+### Every call site whose look changes is intended
+
+- The kit default change reaches the same 35 untyped sites both reviews listed. All are primary actions, or set their own fill. The PR's five wrapper changes add:
+  - Shop account link buttons (4 pages);
+  - the Bid KYC launcher (3 callers);
+  - lax.art "Send a message", "Following" and the first editorial and selling actions.
+- I re-scanned for `variant="default"` and `? "default"` on `9f066785`. Every remaining use is one of these:
+  - the chip-like toggles above;
+  - a non-Button component (Alert, Badge, Countdown, Toggle, EmptyState, accordion, back link);
+  - `bid-blocker-notice.tsx:37`.
+- No call site changes look by accident. Account still gets no teal, and the admins are unaffected.
+- **New follow-up, not blocking:** in `apps/web/src/components/bid/bid-blocker-notice.tsx:37`, the "email" action passes `variant="default"` to `SendVerificationEmailButton`. The "link" action in the same switch is `variant="primary"`. So a bid-blocker notice draws its one action in the old look or the new one, depending on the blocker.
+  - Neither review caught it, and this PR doesn't touch it, so it isn't a regression. Bid isn't in CSW-24's audit row.
+  - Fix it in the later group 7 PR that deprecates `variant="default"`.
+
+### Screenshots and computed styles
+
+These are in `final-shots/` on this branch: production builds of Shop and lax.art on `9f066785`, light and dark (`lax_theme` cookie), at 375px with touch and at 1280px.
+
+| Page | Primary | Light | Dark |
+|---|---|---|---|
+| Shop `/signed-out` | "Sign in again" | `rgb(0,0,0)` / `rgb(242,241,223)`, no shadow (all box-shadow layers transparent), 44px | `rgb(246,244,238)` / black, 44px |
+| Shop `/sign-in-error` | "Try again" | same | same |
+| Shop `/account/disabled` | "Contact support" | same | same |
+| Shop `/artworks/boom` (stub answers 500) | "Try again" | same, 44px touch / 36px desktop | same. It's dark with the cookie set. |
+| lax.art `/for-artists` | "Apply to join" | same, 44px | same |
+
+- The outline buttons beside them ("Continue browsing", "Return home") keep their own look and `shadow-sm`. No horizontal scroll at 375px. Outfit throughout, logo unchanged, and no navy (the CTA is ink).
+- I couldn't render the CMS-driven lax.art pages (`/how-to-sell`, `/contact`) offline: they answer "Page unavailable" without content. The selling-route, enquiry-trigger and follow-button changes rely on `primary-actions.csw24.test.tsx` and the computed captures in the fixes log.
+
+### Gates on `9f066785`
+
+- `vitest run --maxWorkers=2`, all pass:
+  - `packages/ui`: 101 files, 914 tests;
+  - `apps/art`: 116 files, 879 tests;
+  - `apps/shop`: 131 files, 813 tests;
+  - `apps/web` `kyc`, `onboarding`, `connect`, `(task)`, `auth` and `bid`: 26 files, 105 tests.
+- `tsc --noEmit` is clean for `packages/ui`, `apps/art`, `apps/shop` and `apps/web`.
+- `next build` passes for `apps/shop` and `apps/art`.
+- `biome check` on the changed files.
+- 14 guardrail lints pass: `ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`.
+- CI on `9f066785`: all 41 checks pass, including `ci-result`, `static-checks`, `build`, `test`, `ui-chromium`, `browser-gates`, `art-browser-gates` and `account-browser-gates`.
+
+Every blocking item from both reviews is fixed, and nothing new broke. The `bid-blocker-notice` split is a pre-existing follow-up.
