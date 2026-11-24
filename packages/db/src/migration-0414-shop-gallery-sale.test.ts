@@ -24,9 +24,9 @@ describe("migration 0414 shop gallery sale", () => {
     const entry = journal.entries[at];
     const previous = journal.entries[at - 1];
     expect(at).toBeGreaterThan(0);
-    // 0413 is #1688's (the catalogue flip), merged ahead of this one. Until it lands, 0412 is the
-    // entry before; idx 405 is left for it either way, so the two never share an idx or `when`.
-    expect(["0412_zoho_catalogue_migration", "0413_zoho_catalogue_flip"]).toContain(previous?.tag);
+    // 0413 is #1688's (the catalogue flip), merged ahead of this one: never the same idx or `when`.
+    expect(previous?.tag).toBe("0413_zoho_catalogue_flip");
+    expect(entry?.idx).toBe((previous?.idx ?? 0) + 1);
     expect(entry?.idx).toBe(406);
     expect(entry?.when).toBe(1814011200000);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);

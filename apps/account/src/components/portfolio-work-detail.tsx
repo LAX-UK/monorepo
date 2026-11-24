@@ -2,7 +2,6 @@ import { Button } from "@/components/account-button";
 import { formatDate } from "@/lib/format-date";
 import { formatMinorUnits } from "@/lib/format-money";
 import type { WorkDetailVm } from "@/server/domain/portfolio-work-detail.vm";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { StatusBadge } from "@auction/ui/components/status-badge";
 import {
   Table,
@@ -14,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { CARD, CARD_PADDING, CARD_TITLE } from "./account-ui";
 import { CurrencyAmounts, WorkThumbnail } from "./portfolio-parts";
 import { ProductText } from "./product-name";
@@ -60,7 +60,6 @@ function AcquisitionRecord({ work }: { work: WorkDetailVm }) {
       </dl>
       {work.costLines.length === 0 ? (
         <EmptyState
-          variant="plain"
           size="compact"
           headingLevel="h3"
           illustration="ledger"
@@ -109,7 +108,6 @@ function Documents({ work }: { work: WorkDetailVm }) {
     <Section id="documents" heading="Documents">
       {work.documents.length === 0 ? (
         <EmptyState
-          variant="plain"
           size="compact"
           headingLevel="h3"
           illustration="ledger"

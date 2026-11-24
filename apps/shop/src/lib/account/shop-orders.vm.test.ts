@@ -139,7 +139,7 @@ describe("buildShopOrderListVm", () => {
     expect(vm.finishPaying).toMatchObject({
       orderId: payable.orderId,
       totalLabel: "£100.00",
-      reservedLabel: "Your editions are reserved until 10:30.",
+      reservedLabel: "Your editions are reserved until 10:30 BST.",
     });
     expect(buildShopOrderListVm([lapsed], NOW).finishPaying).toBeNull();
   });
@@ -309,7 +309,7 @@ describe("buildShopOrderTimeline", () => {
     ]);
     const dispatched = steps?.find((step) => step.id === "dispatched");
     expect(dispatched).toMatchObject({
-      dateLabel: "16 Oct 2026, 15:00",
+      dateLabel: "16 Oct 2026, 15:00 BST",
       detail: "Royal Mail · Tracking number AB123456789GB",
       link: { label: "Track parcel" },
     });
@@ -372,7 +372,7 @@ describe("buildShopOrderTimeline", () => {
     expect(steps?.at(-1)).toMatchObject({
       label: "Problem reported",
       state: "done",
-      dateLabel: "26 Oct 2026, 09:00",
+      dateLabel: "26 Oct 2026, 09:00 GMT",
       detail: "Our team will reply by email.",
     });
   });

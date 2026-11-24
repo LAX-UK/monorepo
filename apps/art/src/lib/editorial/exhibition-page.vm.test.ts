@@ -184,6 +184,23 @@ describe("buildExhibitionPress", () => {
   });
 });
 
+describe("buildExhibitionPress dates", () => {
+  it("reads a late-evening publish time on London's calendar, not UTC's (CSW-100)", () => {
+    const [press] = buildExhibitionPress([
+      {
+        slug: "late",
+        kind: "press",
+        title: "Late",
+        standfirst: null,
+        coverUrl: null,
+        featured: false,
+        publishedAt: "2026-06-30T23:30:00.000Z",
+      },
+    ]);
+    expect(press?.dateLabel).toBe("1 July 2026");
+  });
+});
+
 describe("buildExhibitionReveals", () => {
   const summary = {
     slug: "fragments",
@@ -203,7 +220,7 @@ describe("buildExhibitionReveals", () => {
       {
         key: "fragments",
         eyebrow: ["Featured exhibition", "London"],
-        meta: ["16 Apr – 20 Apr 2026"],
+        meta: ["16–20 Apr 2026"],
         title: "Fragments of a Familiar World",
         summary: "A visual exploration.",
         href: "/exhibitions/fragments",

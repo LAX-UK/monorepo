@@ -29,7 +29,7 @@ export function ShopBasketCancelNotice() {
           when you are ready.
         </p>
         <button type="button" className="shop-focus-ring text-sm underline" onClick={dismiss}>
-          Dismiss
+          Close
         </button>
       </div>
     </output>

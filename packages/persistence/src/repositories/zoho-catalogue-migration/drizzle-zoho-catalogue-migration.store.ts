@@ -8,6 +8,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import type {
   IZohoCatalogueMigrationReport,
+  IZohoCatalogueRecordLock,
   IZohoCutoverLock,
   IZohoCutoverWorkerModes,
   ZohoCatalogueJournalEntry,
@@ -285,54 +286,84 @@ export class DrizzleZohoCutoverWorkerModes implements IZohoCutoverWorkerModes {
 export const ZOHO_CUTOVER_LOCK_KEY = "zoho_catalogue_cutover";
 
 /**
- * The cut-over lock: a session-level advisory lock on one dedicated pool connection, tried (never
- * waited for), held while `fn` runs and unlocked when it settles. No transaction is open while
- * `fn` runs: it makes Zoho calls for minutes. A process that dies ends its session, and Postgres
- * frees the lock with it; a connection that failed is destroyed rather than reused.
+ * Runs `fn` holding a session-level advisory lock on one dedicated pool connection, tried (never
+ * waited for), or returns `acquired: false` when another session holds it. No transaction is open
+ * while `fn` runs: it may make Zoho calls. A process that dies ends its session, and Postgres frees
+ * the lock with it; a connection that failed is destroyed rather than reused.
  */
+export async function tryWithAdvisoryLock<T>(
+  pool: ZohoListingLockPool,
+  key: string,
+  fn: () => Promise<T>,
+): Promise<{ acquired: true; value: T } | { acquired: false }> {
+  const client = await pool.connect();
+  let destroy = false;
+  let held = false;
+  const onError = () => {
+    destroy = true;
+  };
+  client.on("error", onError);
+  try {
+    let result: unknown;
+    try {
+      result = await client.query("select pg_try_advisory_lock(hashtext($1)) as locked", [key]);
+    } catch (error) {
+      destroy = true;
+      throw error;
+    }
+    held = (result as { rows?: { locked?: boolean }[] }).rows?.[0]?.locked === true;
+    if (!held) return { acquired: false };
+    return { acquired: true, value: await fn() };
+  } finally {
+    if (held && !destroy) {
+      try {
+        await client.query("select pg_advisory_unlock(hashtext($1))", [key]);
+      } catch {
+        destroy = true;
+      }
+    }
+    client.off("error", onError);
+    client.release(destroy);
+  }
+}
+
+function requirePool(pool: ZohoListingLockPool, name: string): void {
+  if (typeof pool?.connect !== "function") {
+    throw new Error(
+      `${name}: needs the pg pool (see zohoListingLockPool), not a database or transaction`,
+    );
+  }
+}
+
+/** The cut-over lock: one apply or revert apply at a time (`tryWithAdvisoryLock`). */
 export class DrizzleZohoCutoverLock implements IZohoCutoverLock {
   constructor(private readonly pool: ZohoListingLockPool) {
-    if (typeof pool?.connect !== "function") {
-      throw new Error(
-        "DrizzleZohoCutoverLock: needs the pg pool (see zohoListingLockPool), not a database or transaction",
-      );
-    }
+    requirePool(pool, "DrizzleZohoCutoverLock");
   }
 
-  async tryWithLock<T>(
+  tryWithLock<T>(
     fn: () => Promise<T>,
   ): Promise<{ acquired: true; value: T } | { acquired: false }> {
-    const client = await this.pool.connect();
-    let destroy = false;
-    let held = false;
-    const onError = () => {
-      destroy = true;
-    };
-    client.on("error", onError);
-    try {
-      let result: unknown;
-      try {
-        result = await client.query("select pg_try_advisory_lock(hashtext($1)) as locked", [
-          ZOHO_CUTOVER_LOCK_KEY,
-        ]);
-      } catch (error) {
-        destroy = true;
-        throw error;
-      }
-      held = (result as { rows?: { locked?: boolean }[] }).rows?.[0]?.locked === true;
-      if (!held) return { acquired: false };
-      return { acquired: true, value: await fn() };
-    } finally {
-      if (held && !destroy) {
-        try {
-          await client.query("select pg_advisory_unlock(hashtext($1))", [ZOHO_CUTOVER_LOCK_KEY]);
-        } catch {
-          destroy = true;
-        }
-      }
-      client.off("error", onError);
-      client.release(destroy);
-    }
+    return tryWithAdvisoryLock(this.pool, ZOHO_CUTOVER_LOCK_KEY, fn);
+  }
+}
+
+/**
+ * The live inbound sync's lock per Zoho record (design 3.3, PR 3b): a notice, a pass and a LAX-side
+ * re-check never apply the same record at once. A record another session holds is left for the
+ * next pass (its version is not marked assessed), never waited for.
+ */
+export class DrizzleZohoCatalogueRecordLock implements IZohoCatalogueRecordLock {
+  constructor(private readonly pool: ZohoListingLockPool) {
+    requirePool(pool, "DrizzleZohoCatalogueRecordLock");
+  }
+
+  tryWithRecordLock<T>(
+    module: "Products" | "Print_Products",
+    zohoRecordId: string,
+    fn: () => Promise<T>,
+  ): Promise<{ acquired: true; value: T } | { acquired: false }> {
+    return tryWithAdvisoryLock(this.pool, `zoho_catalogue_record:${module}:${zohoRecordId}`, fn);
   }
 }
 

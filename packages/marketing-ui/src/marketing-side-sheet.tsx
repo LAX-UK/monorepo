@@ -21,9 +21,8 @@ import { useSplitOverlayOpenLg } from "./hooks/use-split-overlay-open.js";
 export type MarketingSideSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Sentence case: "Send an enquiry", not "SEND AN ENQUIRY" or "Send An Enquiry". */
   title: string;
-  /** `sentence` sets the title as a plain heading (Figma enquiry panels); `label` is the default 12px label style. */
-  titleCase?: "label" | "sentence";
   description?: string;
   children: ReactNode;
   /** Sticky actions below the scroll body. */
@@ -33,17 +32,14 @@ export type MarketingSideSheetProps = {
   className?: string;
 };
 
-const TITLE_CLASS = {
-  label: "font-label text-xs font-medium text-on-surface",
-  sentence: "text-2xl font-medium leading-8 text-on-surface",
-} as const;
+/** One title style for every side sheet (CSW-71): a 24/32 sentence-case heading. */
+const TITLE_CLASS = "text-2xl font-medium leading-8 text-on-surface";
 
 /** Bottom sheet below `lg`, 576px right side sheet at `lg+` — task panels (enquiry, forms). */
 export function MarketingSideSheet({
   open,
   onOpenChange,
   title,
-  titleCase = "label",
   description,
   children,
   footer,
@@ -59,7 +55,6 @@ export function MarketingSideSheet({
     },
     [onOpenChange, returnFocusRef],
   );
-  const titleClass = TITLE_CLASS[titleCase];
   const { mobile, desktop } = useSplitOverlayOpenLg(open, handleOpenChange);
 
   return (
@@ -74,7 +69,7 @@ export function MarketingSideSheet({
           )}
         >
           <BottomSheetHeader className="shrink-0 border-b border-border-hairline px-6 py-4 text-left">
-            <BottomSheetTitle className={titleClass}>{title}</BottomSheetTitle>
+            <BottomSheetTitle className={TITLE_CLASS}>{title}</BottomSheetTitle>
             <BottomSheetDescription
               className={cn("text-sm text-on-surface-variant", !description && "sr-only")}
             >
@@ -96,7 +91,7 @@ export function MarketingSideSheet({
           )}
         >
           <SheetHeader className="shrink-0 border-b border-border-hairline px-6 py-5 pr-14 text-left">
-            <SheetTitle className={titleClass}>{title}</SheetTitle>
+            <SheetTitle className={TITLE_CLASS}>{title}</SheetTitle>
             <SheetDescription
               className={cn("text-sm text-on-surface-variant", !description && "sr-only")}
             >

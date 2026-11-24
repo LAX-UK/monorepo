@@ -34,7 +34,7 @@ export const BUY_JOURNEY_STEPS: readonly MarketingProcessStep[] = [
   },
   {
     id: "register",
-    title: "Register your account",
+    title: "Create account",
     icon: UserPlus,
     description: (
       <>

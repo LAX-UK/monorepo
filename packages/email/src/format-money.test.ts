@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoneyMajor } from "./format-money.js";
+import { formatGbpPence, formatMoneyMajor } from "./format-money.js";
 
 describe("formatMoneyMajor", () => {
   it("formats a major-unit amount in the platform currency", () => {
@@ -16,5 +16,13 @@ describe("formatMoneyMajor", () => {
     expect(formatMoneyMajor(undefined)).toBeNull();
     expect(formatMoneyMajor("")).toBeNull();
     expect(formatMoneyMajor("Another bidder placed a higher bid")).toBeNull();
+  });
+});
+
+describe("formatGbpPence", () => {
+  it("writes integer pence to the penny with thousands separators", () => {
+    expect(formatGbpPence(125_000)).toBe("£1,250.00");
+    expect(formatGbpPence(3_000)).toBe("£30.00");
+    expect(formatGbpPence(1)).toBe("£0.01");
   });
 });

@@ -54,7 +54,7 @@ import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-const fieldClass = "font-body text-sm";
+const fieldClass = "font-body";
 
 type Entity = {
   id: string;

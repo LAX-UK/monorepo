@@ -306,7 +306,7 @@ export function PressMentionTypePlaceholder({
     >
       <Art {...props} />
       {normalizedLabel ? (
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-container/90 to-transparent px-4 pb-3 pt-8 text-center font-label text-[10px] uppercase tracking-[0.12em] text-on-surface-variant/70">
+        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-container/90 to-transparent px-4 pb-3 pt-8 text-center font-label text-[10px] text-on-surface-variant/70">
           {normalizedLabel}
         </span>
       ) : null}

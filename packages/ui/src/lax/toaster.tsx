@@ -15,13 +15,16 @@ const TEXT_STEP: Record<LaxDensity, string> = { staff: "text-lax-13", client: "t
  * person must act on belongs on the page, not in a toast.
  *
  * The toaster renders at the end of `<body>`, outside the shell, so it takes the density as a
- * prop. `mobileOffset` lifts it above a phone's bottom tab bar.
+ * prop. `mobileOffset` lifts it above a phone's bottom tab bar; `offset` (24px on every side by
+ * default) lets a host lift it on desktop too, above something docked at the bottom edge.
  */
 export function Toaster({
   density = "client",
+  offset = 24,
   mobileOffset,
 }: {
   density?: LaxDensity;
+  offset?: ComponentProps<typeof BaseToaster>["offset"];
   mobileOffset?: ComponentProps<typeof BaseToaster>["mobileOffset"];
 }) {
   const text = TEXT_STEP[density];
@@ -31,7 +34,7 @@ export function Toaster({
       richColors={false}
       closeButton
       duration={TOAST_DURATION_MS}
-      offset={24}
+      offset={offset}
       {...(mobileOffset === undefined ? {} : { mobileOffset })}
       toastOptions={{
         classNames: {
@@ -46,6 +49,8 @@ export function Toaster({
             "size-6! border-lax-line! bg-lax-raised! text-lax-muted! hover:text-lax-fg! lax-focus",
           cancelButton:
             "group-[.toast]:rounded-lax-control group-[.toast]:bg-lax-sunken group-[.toast]:text-lax-fg",
+          // Sonner's spinner keeps its light-theme grey, faint on the dark raised surface.
+          loader: "[&_.sonner-loading-bar]:bg-lax-muted!",
           success: "[&_[data-icon]]:text-lax-success-dot",
           error: "[&_[data-icon]]:text-lax-danger-dot",
         },

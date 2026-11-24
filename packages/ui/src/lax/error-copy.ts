@@ -34,6 +34,14 @@ export function errorPageDescription(product: LaxBrandProduct): string {
   return `We couldn’t load ${LAX_PRODUCT_NAMES[product]}. ${TRY_AGAIN_IN_A_MOMENT}`;
 }
 
+/**
+ * The small line under a route error that support can match to a log: "Reference 3141592653".
+ * The value is the digest Next gives the error.
+ */
+export function errorReferenceLine(digest: string): string {
+  return `Reference ${digest}`;
+}
+
 /** The way out of an error page: "Go to the LAX Shop home page". */
 export function homePageLinkLabel(product: LaxBrandProduct): string {
   return `Go to the ${LAX_PRODUCT_NAMES[product]} home page`;

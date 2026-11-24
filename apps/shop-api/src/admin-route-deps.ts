@@ -17,6 +17,7 @@ import type { ZohoSyncHealthService } from "./application/artwork-register/zoho-
 import type { DeliveryQuoteStaffService } from "./application/delivery-quote-staff/delivery-quote-staff.service.js";
 import type { DeliveryRegionsService } from "./application/delivery-regions/delivery-regions.service.js";
 import type { EditionRunServices } from "./application/edition-runs/edition-run-services.js";
+import type { PrintCatalogueMaster } from "./application/edition-runs/zoho-print-catalogue.service.js";
 import type { EnquiryInboxService } from "./application/enquiry-inbox.service.js";
 import type { EditionFramingService } from "./application/framing/edition-framing.service.js";
 import type { FramingService } from "./application/framing/framing.service.js";
@@ -181,6 +182,11 @@ export type AdminRoutesDeps = {
   >;
   /** Runs of prints: change a draft's run, edition facts, open edition stock, linked listings. */
   editionRuns: Omit<EditionRunServices, "recorder" | "originalPrintsRecorder">;
+  /**
+   * `PRINT_CATALOGUE_MASTER`: `zoho` refuses Shop Admin edits to the Zoho-owned print fields with
+   * 409 managed_in_zoho (the freeze, design zoho-catalogue-master 4.3 step 3). Default `lax`.
+   */
+  printCatalogueMaster?: PrintCatalogueMaster;
   /** Packing: the pick list, confirming the print in hand, swaps and certificates. */
   printFulfilment: PrintFulfilmentServices;
   artistCatalogue: ArtistCatalogueWriter;

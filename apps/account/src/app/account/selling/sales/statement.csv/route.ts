@@ -1,6 +1,5 @@
 import { loadSellingPage } from "@/server/application/load-selling";
 import { loadSalesSection } from "@/server/application/load-selling-sections";
-import { ACCOUNT_ROUTES } from "@/server/domain/account-settings.vm";
 import {
   SELLING_ROUTES,
   salesStatementUnavailableHref,
@@ -12,9 +11,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * The sales statement for the chosen period as a CSV file. The file opens by navigation, so a
- * failure is never answered with a bare text page: someone without the Sales tool goes Home, as
- * the Selling pages send them, and an outage lands on the designed "statement unavailable" page,
- * whose "Try again" asks for the same file.
+ * failure is never answered with a bare text page: someone without the Sales tool lands on the
+ * Sales page, which tells them it isn't theirs to open, and an outage lands on the designed
+ * "statement unavailable" page, whose "Try again" asks for the same file.
  */
 export async function GET(request: NextRequest) {
   const period = parseSalesPeriod(request.nextUrl.searchParams.get("period") ?? undefined);
@@ -27,7 +26,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(login, 303);
   }
   if (context.status === "forbidden") {
-    return NextResponse.redirect(new URL(ACCOUNT_ROUTES.overview, request.url), 303);
+    return NextResponse.redirect(new URL(SELLING_ROUTES.sales, request.url), 303);
   }
   if (context.status !== "ok") return unavailable();
   const loaded = await loadSalesSection(context.handle, period);

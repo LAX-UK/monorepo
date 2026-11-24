@@ -155,6 +155,11 @@ export const MOVE_REFUSAL_CODES = [
   "not_configured",
   "artwork_offered_elsewhere",
   "lot_not_draft",
+  /**
+   * LAX Shop still masters the print catalogue (`PRINT_CATALOGUE_MASTER=lax`), so it refuses a
+   * live apply from Zoho: one owner per field. The worker leaves the record unapplied and retries.
+   */
+  "print_catalogue_master_is_lax",
 ] as const;
 export type MoveRefusalCode = (typeof MOVE_REFUSAL_CODES)[number];
 

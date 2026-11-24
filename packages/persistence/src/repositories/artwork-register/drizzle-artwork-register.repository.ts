@@ -75,6 +75,25 @@ import { appendRegisterEvent } from "./register-event-writer.js";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
+/** True when LAX issued the record's stock code (its `created` history entry says so). */
+async function stockCodeIssuedByLax(
+  executor: Pick<Database, "select">,
+  registerId: string,
+): Promise<boolean> {
+  const [issued] = await executor
+    .select({ id: event.id })
+    .from(event)
+    .where(
+      and(
+        eq(event.registerId, registerId),
+        eq(event.type, "created"),
+        sql`${event.payload}->>'issuedByLax' = 'true'`,
+      ),
+    )
+    .limit(1);
+  return issued !== undefined;
+}
+
 /**
  * Built over a connection pool, every write opens its own transaction. Built over an open
  * transaction (the register shares the product's database), each write becomes a savepoint inside
@@ -249,7 +268,7 @@ export class DrizzleArtworkRegisterRepository
     actor: RegisterActor,
     now: Date,
   ): Promise<IssueRegisterEntryResult> {
-    const result = await this.insertEntry(tx, entry, actor, now);
+    const result = await this.insertEntry(tx, entry, actor, now, { issuedByLax: true });
     if (result.ok) return result;
     const duplicateProduct = result.reason === "duplicate_zoho_product";
     return {
@@ -289,6 +308,7 @@ export class DrizzleArtworkRegisterRepository
     entry: NewArtworkRegisterEntry,
     actor: RegisterActor,
     now: Date,
+    options: { issuedByLax?: boolean } = {},
   ): Promise<CreateRegisterEntryResult> {
     if (!(await this.sourceOriginalIsValid(tx, entry))) {
       return { ok: false, reason: "source_original_invalid" };
@@ -330,6 +350,8 @@ export class DrizzleArtworkRegisterRepository
     await this.record(tx, row.id, "created", actor, now, {
       stockCode: row.stockCode,
       zohoProductId: row.zohoProductId,
+      // The code was issued by LAX (`issue`, `issuePrintGroup`): never replaced by Zoho's (10.2).
+      ...(options.issuedByLax ? { issuedByLax: true } : {}),
     });
     // A code that came from Zoho is already there; only one LAX issued needs sending.
     if (actor !== "zoho") {
@@ -623,6 +645,11 @@ export class DrizzleArtworkRegisterRepository
       if (input.resolution === "accepted_zoho") {
         if (open.field === "catalogueStatus" || !canAcceptZohoValue(open.field))
           return { ok: false, reason: "cannot_accept_field" };
+        // "Accept Zoho's" stays only for a legacy code that came from Zoho; one LAX issued is
+        // never replaced (design 10.2).
+        if (await stockCodeIssuedByLax(tx, open.registerId)) {
+          return { ok: false, reason: "code_issued_by_lax" };
+        }
         const taken = await this.applyZohoStockCode(tx, open, input.now);
         if (!taken.ok) return taken;
         applied = taken.applied;
@@ -917,6 +944,10 @@ export class DrizzleArtworkRegisterRepository
       });
       return { status: "recorded" };
     });
+  }
+
+  async isStockCodeIssuedByLax(registerId: string): Promise<boolean> {
+    return stockCodeIssuedByLax(this.db, registerId);
   }
 
   private async moveAlreadyRecorded(

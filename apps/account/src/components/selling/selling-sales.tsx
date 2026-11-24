@@ -10,7 +10,6 @@ import {
   type SalesPeriod,
 } from "@/server/domain/selling/selling-sales.vm";
 import { cn } from "@auction/ui";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import {
   Table,
   TableBody,
@@ -20,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import {
   CELL,
   EDGE,
@@ -167,7 +167,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
         headingLevel="h2"
         title="No sales yet"
         description="When an edition you sell is bought, it appears here with the LAX fees and what you are paid."
-        action={
+        actions={
           <a
             href={SELLING_ROUTES.payouts}
             className="inline-flex min-h-11 items-center underline underline-offset-4"
@@ -201,7 +201,7 @@ export function SellingSales({ page }: { page: SalesPageVm }) {
           headingLevel="h2"
           title="No sales in this period"
           description="Choose another period to see its sales."
-          action={
+          actions={
             <a
               href={SELLING_ROUTES.sales}
               className="inline-flex min-h-11 items-center underline underline-offset-4"

@@ -2,6 +2,7 @@ import type { createDb } from "@auction/db";
 import { DrizzleArtworkRegisterRepository } from "@auction/persistence/repositories";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
+import type { CatalogueRecheckHook } from "../integrations/zoho/catalogue/catalogue-live-apply.js";
 import { createZohoCrmGatewayWithCoql } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import { createDrizzleOrderFulfilmentFactsReader } from "../integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.js";
 import { createDrizzlePrintGroupFactsReader } from "../integrations/zoho/fulfilment/drizzle-print-group-facts.reader.js";
@@ -32,6 +33,8 @@ export function createZohoFulfilmentMirror(deps: {
   env: WorkerEnv;
   db: ReturnType<typeof createDb>;
   log: Logger;
+  /** The catalogue's LAX-side re-check hook, when its sync runs live. */
+  catalogueRecheck?: CatalogueRecheckHook;
 }): ZohoFulfilmentMirror | undefined {
   const { env, db, log } = deps;
   const mode = env.ZOHO_FULFILMENT_MIRROR_MODE;
@@ -69,5 +72,6 @@ export function createZohoFulfilmentMirror(deps: {
       collectorShare: fields.collectorShare,
       log,
     }),
+    ...(deps.catalogueRecheck ? { recheck: deps.catalogueRecheck } : {}),
   });
 }

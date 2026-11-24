@@ -1,6 +1,7 @@
 import type {
   MigrationZohoLedger,
   MigrationZohoRun,
+  ZohoSyncShown,
   ZohoWrite,
 } from "@auction/artwork-register-contracts";
 import type { CrmCoqlQuery, CrmFieldValue, CrmGateway } from "../../../crm/crm-gateway.js";
@@ -43,6 +44,36 @@ export const MIGRATION_LEDGER_FIELDS = [
 ] as const;
 
 const SKU_FIELDS = ["id", "SKU", "Linked_Print_Product_Group"] as const;
+
+/**
+ * The live inbound sync's read of one run before it writes back (PR 3b): the migration's fields
+ * and what Zoho shows of LAX's sync. Read only in `live` mode, so the dry run's queries, which run
+ * before the Zoho admin has made every field, never name these.
+ */
+export const LIVE_PRINT_RUN_FIELDS = [
+  ...MIGRATION_PRINT_RUN_FIELDS,
+  "LAX_Sync_State",
+  "LAX_Sync_Issue",
+] as const;
+
+const LIVE_PRODUCT_FIELDS = [
+  "id",
+  "Reference_Stock_Code",
+  "LAX_Sync_State",
+  "LAX_Sync_Issue",
+] as const;
+
+/** A run as the live sync reads it: the migration's record and LAX's sync as Zoho shows it. */
+export type LiveZohoRun = MigrationZohoRun & ZohoSyncShown;
+
+/** A Product's LAX-owned fields as the live sync reads them. */
+export type LiveZohoProduct = ZohoSyncShown & { id: string; stockCode: string | null };
+
+export function toLiveZohoRun(row: Record<string, unknown>): LiveZohoRun | null {
+  const run = toMigrationZohoRun(row);
+  if (!run) return null;
+  return { ...run, laxSyncState: text(row.LAX_Sync_State), laxSyncIssue: text(row.LAX_Sync_Issue) };
+}
 
 /** Lookup fields: written as `{ id }`. */
 const LOOKUPS = new Set([
@@ -155,6 +186,41 @@ export class CrmCatalogueMigrationZoho implements CatalogueMigrationZoho {
     );
     const row = page.rows[0];
     return row ? toMigrationZohoLedger(row) : null;
+  }
+
+  /** One run with LAX's sync as Zoho shows it (live sync only). */
+  async liveRun(id: string): Promise<LiveZohoRun | null> {
+    const page = await this.gateway.queryCoql(
+      `select ${LIVE_PRINT_RUN_FIELDS.join(", ")} from Print_Products where id = '${escapeCoqlString(id)}' limit 1`,
+    );
+    const row = page.rows[0];
+    return row ? toLiveZohoRun(row) : null;
+  }
+
+  /** A Product's stock code and LAX's sync as Zoho shows them (live sync only). */
+  async liveProduct(id: string): Promise<LiveZohoProduct | null> {
+    const page = await this.gateway.queryCoql(
+      `select ${LIVE_PRODUCT_FIELDS.join(", ")} from Products where id = '${escapeCoqlString(id)}' limit 1`,
+    );
+    const row = page.rows[0];
+    const found = row ? lookupId(row.id) : null;
+    if (!row || !found) return null;
+    return {
+      id: found,
+      stockCode: text(row.Reference_Stock_Code),
+      laxSyncState: text(row.LAX_Sync_State),
+      laxSyncIssue: text(row.LAX_Sync_Issue),
+    };
+  }
+
+  /** Writes LAX-owned fields (`LAX_Sync_State`, `LAX_Sync_Issue`) to a Product. */
+  async updateProduct(id: string, write: ZohoWrite): Promise<void> {
+    const result = await this.gateway.updateById({
+      module: "Products",
+      recordId: id,
+      fields: toCrmFields(write),
+    });
+    if (result.status !== "success") throw refused("Products", result.code, result.message);
   }
 
   async updatePrintRun(id: string, write: ZohoWrite): Promise<void> {

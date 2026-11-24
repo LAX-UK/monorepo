@@ -38,9 +38,7 @@ export function SaleroomDisplayClock({ sessionStartedAt, sessionStatus }: Props)
         {formatClockTime(now)}
       </p>
       {showLiveSince && liveSinceLabel ? (
-        <p className="text-xs uppercase tracking-widest text-white/40">
-          Live since {liveSinceLabel}
-        </p>
+        <p className="text-xs text-white/40">Live since {liveSinceLabel}</p>
       ) : null}
     </div>
   );

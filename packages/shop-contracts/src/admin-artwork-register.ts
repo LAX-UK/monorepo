@@ -212,7 +212,7 @@ const CatalogueModuleSchema = Type.Union([
  */
 export const AdminCatalogueCheckRunSchema = Type.Object({
   kind: Type.Union([Type.Literal("incremental"), Type.Literal("nightly")]),
-  mode: Type.Literal("dry_run"),
+  mode: Type.Union([Type.Literal("dry_run"), Type.Literal("live")]),
   status: Type.Union([
     Type.Literal("running"),
     Type.Literal("finished"),

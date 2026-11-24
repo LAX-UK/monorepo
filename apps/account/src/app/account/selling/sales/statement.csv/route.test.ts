@@ -51,11 +51,11 @@ describe("GET /account/selling/sales/statement.csv", () => {
     expect(loadSalesSection).not.toHaveBeenCalled();
   });
 
-  it("sends someone without the Sales tool Home, as the Selling pages do", async () => {
+  it("sends someone without the Sales tool to the Sales page, which says why it is closed", async () => {
     loadSellingPage.mockResolvedValue({ status: "forbidden" });
     const res = await get();
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe("https://account.test/account");
+    expect(res.headers.get("location")).toBe("https://account.test/account/selling/sales");
   });
 
   it("still sends a signed-out person to sign in and back to Sales", async () => {

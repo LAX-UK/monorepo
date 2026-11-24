@@ -11,6 +11,7 @@ import {
   claimsCompanionRun,
   claimsMainRun,
   classifyMigrationRun,
+  liveRunWriteBack,
   migrationClassCounts,
   migrationIsSettled,
   migrationIsVerified,
@@ -620,5 +621,89 @@ describe("MIGRATION_BLOCK_ACTIONS", () => {
   it("tells staff what to do for every block, frames_not_coded included", () => {
     for (const block of MIGRATION_BLOCKS) expect(MIGRATION_BLOCK_ACTIONS[block]).toMatch(/\w/);
     expect(MIGRATION_BLOCK_ACTIONS.frames_not_coded).toMatch(/frame code/);
+  });
+});
+
+describe("liveRunWriteBack (the live sync's write-back, PR 3b)", () => {
+  const ids = { printGroupId: GROUP, runRef: MAIN_REF };
+  const applied = { laxSyncState: "Applied", laxSyncIssue: null };
+
+  it("writes nothing when Zoho already shows LAX's codes, limits and Applied", () => {
+    expect(
+      liveRunWriteBack({
+        lax: laxRun(),
+        zoho: { ...zohoRun(), ...applied },
+        ids,
+        syncState: "Applied",
+        syncIssue: "",
+      }),
+    ).toBeNull();
+  });
+
+  it("writes only the LAX-owned fields that differ, and the sync state", () => {
+    const write = liveRunWriteBack({
+      lax: laxRun({
+        limits: {
+          firstSaleAt: new Date("2026-03-01T10:00:00Z"),
+          highestNumber: 7,
+          allocated: { COL: 3, ART: 2, LAX: 2 },
+        },
+      }),
+      zoho: { ...zohoRun(), laxSyncState: "Waiting for LAX", laxSyncIssue: null },
+      ids,
+      syncState: "Applied",
+      syncIssue: "",
+    });
+    expect(write).toEqual({
+      LAX_Highest_Number_Allocated: 7,
+      LAX_Allocated_COL: 3,
+      LAX_Allocated_ART: 2,
+      LAX_Sync_State: "Applied",
+    });
+  });
+
+  it("writes Print_Group_ID and LAX_Run_Ref once, never over a value Zoho already holds", () => {
+    const first = liveRunWriteBack({
+      lax: laxRun(),
+      zoho: { ...zohoRun({ printGroupId: null, runRef: null }), ...applied },
+      ids,
+      syncState: "Applied",
+      syncIssue: "",
+    });
+    expect(first).toEqual({ Print_Group_ID: GROUP, LAX_Run_Ref: MAIN_REF });
+    const edited = liveRunWriteBack({
+      lax: laxRun(),
+      zoho: { ...zohoRun({ runRef: `${GROUP}-A3-COT` }), ...applied },
+      ids,
+      syncState: "Applied",
+      syncIssue: "",
+    });
+    expect(edited).toBeNull();
+  });
+
+  it("on a hold writes only the sync state and every reason, nothing applied", () => {
+    const write = liveRunWriteBack({
+      lax: null,
+      zoho: { ...zohoRun({ laxHighestNumberAllocated: 0 }), ...applied },
+      ids: null,
+      syncState: "Held",
+      syncIssue: "Edition size 20 is below the 24 numbers already allocated.",
+    });
+    expect(write).toEqual({
+      LAX_Sync_State: "Held",
+      LAX_Sync_Issue: "Edition size 20 is below the 24 numbers already allocated.",
+    });
+  });
+
+  it("clears the issue once the hold is gone", () => {
+    expect(
+      liveRunWriteBack({
+        lax: laxRun(),
+        zoho: { ...zohoRun(), laxSyncState: "Held", laxSyncIssue: "old reason" },
+        ids,
+        syncState: "Applied",
+        syncIssue: "",
+      }),
+    ).toEqual({ LAX_Sync_State: "Applied", LAX_Sync_Issue: null });
   });
 });

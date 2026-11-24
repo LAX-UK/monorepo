@@ -55,7 +55,7 @@ export function PricingStep({ form }: StepProps) {
             <FormControl>
               <Textarea
                 rows={3}
-                className="font-body text-sm"
+                className="font-body"
                 placeholder="Marks, repairs, framing, or conservation notes."
                 autoCapitalize="sentences"
                 enterKeyHint="next"
@@ -75,7 +75,7 @@ export function PricingStep({ form }: StepProps) {
             <FormControl>
               <Textarea
                 rows={3}
-                className="font-body text-sm"
+                className="font-body"
                 autoCapitalize="sentences"
                 enterKeyHint="done"
                 {...field}

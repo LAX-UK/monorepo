@@ -1502,7 +1502,17 @@ export type {
   ZohoCatalogueMigrationRunRow,
   ZohoCatalogueMigrationRunStatus,
   ZohoCatalogueMigrationStep,
+  IZohoCatalogueRecordLock,
 } from "./zoho-catalogue-migration.js";
+export type {
+  CodeRegistryActor,
+  ICodeRegistryStore,
+  IZohoCatalogueHoldStore,
+  ZohoCatalogueHoldCloser,
+  ZohoCatalogueHoldModule,
+  ZohoCatalogueHoldReconcile,
+  ZohoCatalogueOpenHold,
+} from "./zoho-catalogue-hold.js";
 
 export type {
   DeliveryLedgerStatus,

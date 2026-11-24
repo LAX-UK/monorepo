@@ -360,6 +360,12 @@ export const shopArtwork = pgTable(
     printSize: text("print_size"),
     printPaper: text("print_paper"),
     printFrame: text("print_frame"),
+    /**
+     * Prints listings, once Zoho is the print catalogue master (0413): the frames Zoho offers for
+     * the run (`Frames_Offered`), as LAX applied them. Null before; the listing's own framing
+     * options decide then.
+     */
+    framesOffered: text("frames_offered").array(),
     zohoProductId: text("zoho_product_id"),
     /** Where the work is offered: LAX Shop or lax.art. Never `gallery` (a check since 0414). */
     salesChannel: shopSalesChannelEnum("sales_channel")

@@ -1,4 +1,5 @@
 import type { IZohoCatalogueSyncReport } from "@auction/persistence/interfaces";
+import type { CatalogueRecheckJobData } from "../integrations/zoho/catalogue/catalogue-recheck-queue.js";
 import type { ZohoCatalogueSyncService } from "../integrations/zoho/catalogue/catalogue-sync-service.js";
 
 /**
@@ -35,6 +36,8 @@ export type ZohoCatalogueSyncJobs = {
   runIncrementalCheck: () => Promise<void>;
   runNightlyCheck: () => Promise<void>;
   runRetentionPurge: () => Promise<void>;
+  /** A LAX-side change asked for the holds waiting for it to be checked again (3.3). */
+  runRecheck: (input: CatalogueRecheckJobData) => Promise<void>;
   /** Sets the gauges a restart would reset from what the store already knows. */
   seedGauges: () => Promise<void>;
 };
@@ -77,6 +80,9 @@ export function createZohoCatalogueSyncJobs(
     },
     runRetentionPurge: async () => {
       await purgeZohoCatalogueSyncResults(retention);
+    },
+    runRecheck: async (input) => {
+      await service.recheckWaiting(input);
     },
     seedGauges: () => service.seedGauges(),
   };

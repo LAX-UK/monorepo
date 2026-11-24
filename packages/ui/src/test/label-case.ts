@@ -15,13 +15,3 @@ export function elementsWithCapsStyle(root: Element): string[] {
   }
   return found;
 }
-
-/** axe on the WCAG 2.2 AA tags. jsdom cannot paint, so contrast is left to the browser checks. */
-export async function axeViolations(root: Element): Promise<string[]> {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(root, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((v) => `${v.id}: ${v.help}`);
-}

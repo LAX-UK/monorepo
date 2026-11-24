@@ -9,7 +9,10 @@ export type ZohoCatalogueMigrationStep =
   | "migrate_dry_run"
   | "migrate_apply"
   | "revert_dry_run"
-  | "revert_apply";
+  | "revert_apply"
+  /** The revert after the flip (0413): copies Zoho's print fields back into LAX Shop first. */
+  | "copy_back_dry_run"
+  | "copy_back_apply";
 export type ZohoCatalogueMigrationRunStatus = "running" | "finished" | "refused" | "failed";
 
 /** One row per run of the migrate or revert script. */

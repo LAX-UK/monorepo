@@ -1,12 +1,13 @@
 import {
-  type ArtistCodeEntry,
   type CodeRegistry,
-  type CollectionCodeEntry,
-  parseStockCode,
+  EMPTY_CODE_REGISTRY,
+  type RegistryBackfillRow,
+  planRegistryBackfill,
 } from "@auction/artwork-register-contracts";
 import type { Database } from "@auction/db";
 import { artworkRegister } from "@auction/db/schema";
-import { and, isNotNull } from "drizzle-orm";
+import type { ICodeRegistryStore } from "@auction/persistence/interfaces";
+import { isNotNull } from "drizzle-orm";
 
 /** Reads the code registry the catalogue conventions check against. */
 export interface CodeRegistryReader {
@@ -14,54 +15,72 @@ export interface CodeRegistryReader {
 }
 
 /**
- * Until the registries are stored (PR 3 backfills them from the codes already issued), the dry
- * run uses exactly that backfill: every artist code and every artist and collection pair found in
- * the register's stock codes. Read-only. An artist with two codes in the register keeps the first
- * (by code), as the backfill will report the other.
+ * Until the registries are stored (the backfill, `zoho:code-registry-backfill`), the dry run uses
+ * exactly what the backfill would store: every conforming artist code and every artist and
+ * collection pair found in the register's stock codes (`planRegistryBackfill`). Read-only.
  */
-export function deriveCodeRegistry(
-  rows: readonly {
-    stockCode: string;
-    artistCode: string;
-    artistZohoId: string | null;
-    artistName: string;
-  }[],
-): CodeRegistry {
-  const artists = new Map<string, ArtistCodeEntry>();
-  const coded = new Set<string>();
-  const collections = new Map<string, CollectionCodeEntry>();
-  for (const row of [...rows].sort((a, b) => a.stockCode.localeCompare(b.stockCode))) {
-    const parts = parseStockCode(row.stockCode);
-    if (!parts) continue;
-    if (row.artistZohoId && !artists.has(parts.artist) && !coded.has(row.artistZohoId)) {
-      artists.set(parts.artist, {
-        code: parts.artist,
-        zohoArtistId: row.artistZohoId,
-        name: row.artistName,
-      });
-      coded.add(row.artistZohoId);
-    }
-    const key = `${parts.artist}-${parts.second}`;
-    if (!collections.has(key)) {
-      collections.set(key, { artistCode: parts.artist, code: parts.second, name: parts.second });
-    }
-  }
-  return { artists: [...artists.values()], collections: [...collections.values()], makers: [] };
+export function deriveCodeRegistry(rows: readonly RegistryBackfillRow[]): CodeRegistry {
+  return planRegistryBackfill(rows, EMPTY_CODE_REGISTRY).add;
 }
 
-export function createDrizzleDerivedCodeRegistryReader(db: Database): CodeRegistryReader {
+/** Every stock code in the register with the artist it names, for the backfill and the dry run. */
+export async function readRegisterCodes(db: Database): Promise<RegistryBackfillRow[]> {
+  return db
+    .select({
+      stockCode: artworkRegister.stockCode,
+      artistZohoId: artworkRegister.artistZohoId,
+      artistName: artworkRegister.artistName,
+    })
+    .from(artworkRegister)
+    .where(isNotNull(artworkRegister.stockCode));
+}
+
+/** The registry derived from the register, and the register's codes it is derived from. */
+export type DerivedCodeRegistryReader = CodeRegistryReader & {
+  rows(): Promise<RegistryBackfillRow[]>;
+};
+
+export function createDrizzleDerivedCodeRegistryReader(db: Database): DerivedCodeRegistryReader {
+  return {
+    rows: () => readRegisterCodes(db),
+    async read() {
+      return deriveCodeRegistry(await readRegisterCodes(db));
+    },
+  };
+}
+
+/**
+ * The stored registry with what the backfill would add to it from the register now, read together.
+ * A code that reaches the register after the backfill (an off-list original taken in from a typed
+ * code during the canary) is so known at once, without waiting for the backfill to run again; the
+ * backfill's own rules decide, so nothing that clashes with a stored entry is added.
+ */
+export function storedWithDerived(
+  stored: CodeRegistry,
+  rows: readonly RegistryBackfillRow[],
+): CodeRegistry {
+  const { add } = planRegistryBackfill(rows, stored);
+  return {
+    artists: [...stored.artists, ...add.artists],
+    collections: [...stored.collections, ...add.collections],
+    makers: [...stored.makers, ...add.makers],
+  };
+}
+
+/**
+ * The registry the catalogue sync checks against: the stored one (0413) together with what the
+ * register adds to it (see `storedWithDerived`), or, before the backfill has stored anything, the
+ * one derived from the register as the dry run always has, so deploying changes nothing.
+ */
+export function createStoredOrDerivedCodeRegistryReader(
+  stored: Pick<ICodeRegistryStore, "read" | "hasEntries">,
+  derived: Pick<DerivedCodeRegistryReader, "rows">,
+): CodeRegistryReader {
   return {
     async read() {
-      const rows = await db
-        .select({
-          stockCode: artworkRegister.stockCode,
-          artistCode: artworkRegister.artistCode,
-          artistZohoId: artworkRegister.artistZohoId,
-          artistName: artworkRegister.artistName,
-        })
-        .from(artworkRegister)
-        .where(and(isNotNull(artworkRegister.stockCode)));
-      return deriveCodeRegistry(rows);
+      const rows = await derived.rows();
+      if (!(await stored.hasEntries())) return deriveCodeRegistry(rows);
+      return storedWithDerived(await stored.read(), rows);
     },
   };
 }

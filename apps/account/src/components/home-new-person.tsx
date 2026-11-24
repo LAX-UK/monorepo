@@ -1,6 +1,6 @@
 import { Button } from "@/components/account-button";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { EMPTY_STATE } from "./account-ui";
 
 /** Home for someone with no works yet: where to start, with the three products as the actions. */
@@ -12,7 +12,7 @@ export function HomeNewPerson({ products }: { products: AccountProductVm[] }) {
       headingLevel="h2"
       title="Start your collection"
       description="Works you buy on lax.art, LAX Shop and LAX Bid all appear here, with what you paid and their documents."
-      action={
+      actions={
         products.length > 0 ? (
           <>
             {products.map((product) => (

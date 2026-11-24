@@ -154,7 +154,9 @@ export type ResolveConflictResult =
         /** Zoho's stock code is not a LAX stock code, or would turn an original into a print. */
         | "invalid_stock_code"
         /** Another artwork already holds Zoho's stock code. */
-        | "stock_code_taken";
+        | "stock_code_taken"
+        /** LAX issued this stock code: only a legacy code from Zoho may be replaced (10.2). */
+        | "code_issued_by_lax";
     };
 
 export type RecordCatalogueStatusWrittenInput = {
@@ -344,6 +346,11 @@ export interface IArtworkRegisterRepository
    * this artwork and that no other artwork holds it; otherwise the conflict stays open.
    */
   resolveConflict(input: ResolveConflictInput): Promise<ResolveConflictResult>;
+  /**
+   * True when LAX issued the record's stock code, so "Accept Zoho's" is not offered: only a legacy
+   * code that came from Zoho before the switch may be replaced by Zoho's (design 10.2).
+   */
+  isStockCodeIssuedByLax(registerId: string): Promise<boolean>;
 }
 
 export type RecordMoveConfirmedInput = {

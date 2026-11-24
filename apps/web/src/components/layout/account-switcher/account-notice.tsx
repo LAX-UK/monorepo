@@ -48,7 +48,7 @@ export function AccountNotice({ message }: Props) {
         size="link"
         type="button"
         onClick={() => setOpen(false)}
-        aria-label="Dismiss"
+        aria-label="Close"
         className="-my-1 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface sm:size-7"
       >
         <X className="size-4" strokeWidth={1.75} aria-hidden />

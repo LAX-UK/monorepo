@@ -44,6 +44,11 @@ export type SellingApplicationVm =
 
 const dateOrNull = (value: string | null) => (value ? formatDate(value) : null);
 
+/** Where an artist starts an application: lax.art's apply form, or null when lax.art is not configured. */
+export function artistApplyHref(artPublicUrl: string | undefined): string | null {
+  return artPublicUrl ? `${artPublicUrl}/for-artists/apply` : null;
+}
+
 /**
  * The Selling area's view of an artist application. Writing and answering happen on lax.art,
  * where the form is, so the action leads there; an accepted artist goes on to their artworks.
@@ -52,7 +57,7 @@ export function buildSellingApplication(
   state: MyArtistApplicationState,
   artPublicUrl: string | undefined,
 ): SellingApplicationVm {
-  const applyHref = artPublicUrl ? `${artPublicUrl}/for-artists/apply` : null;
+  const applyHref = artistApplyHref(artPublicUrl);
   const application = state.application;
   if (!application) return { kind: "none", applyHref };
 

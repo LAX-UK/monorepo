@@ -7,7 +7,10 @@ export type ZohoCatalogueMigrationStep =
   | "migrate_dry_run"
   | "migrate_apply"
   | "revert_dry_run"
-  | "revert_apply";
+  | "revert_apply"
+  /** The revert after the flip: Zoho's print fields copied back into LAX Shop first (4.3). */
+  | "copy_back_dry_run"
+  | "copy_back_apply";
 export type ZohoCatalogueMigrationRunStatus = "running" | "finished" | "refused" | "failed";
 
 /** One line of a run's report: a LAX print run with its class, or another finding. */
@@ -158,4 +161,16 @@ export interface IZohoCutoverWorkerModes {
  */
 export interface IZohoCutoverLock {
   tryWithLock<T>(fn: () => Promise<T>): Promise<{ acquired: true; value: T } | { acquired: false }>;
+}
+
+/**
+ * One Zoho record applied at a time by the live inbound sync (design 3.3, PR 3b). Tried, never
+ * waited for: a record another session holds is left for the next pass.
+ */
+export interface IZohoCatalogueRecordLock {
+  tryWithRecordLock<T>(
+    module: "Products" | "Print_Products",
+    zohoRecordId: string,
+    fn: () => Promise<T>,
+  ): Promise<{ acquired: true; value: T } | { acquired: false }>;
 }

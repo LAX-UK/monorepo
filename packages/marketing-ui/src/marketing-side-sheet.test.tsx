@@ -40,22 +40,15 @@ describe("MarketingSideSheet", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("draws a 12px label title by default and a heading-size title on request", () => {
-    const { rerender } = render(
-      <MarketingSideSheet open onOpenChange={() => {}} title="Send an enquiry">
+  it("draws one sentence-case heading title, with no caps or wide tracking (CSW-71)", () => {
+    render(
+      <MarketingSideSheet open onOpenChange={() => {}} title="More options">
         <p>Body</p>
       </MarketingSideSheet>,
     );
-    const label = screen.getByRole("heading", { name: "Send an enquiry" }).className;
-    expect(label).toContain("text-xs");
-    expect(label).not.toMatch(/uppercase|tracking-/);
-    rerender(
-      <MarketingSideSheet open onOpenChange={() => {}} title="Send an enquiry" titleCase="sentence">
-        <p>Body</p>
-      </MarketingSideSheet>,
-    );
-    expect(screen.getByRole("heading", { name: "Send an enquiry" }).className).toContain(
-      "text-2xl",
-    );
+    const title = screen.getByRole("heading", { name: "More options" }).className;
+    expect(title).toContain("text-2xl");
+    expect(title).toContain("leading-8");
+    expect(title).not.toMatch(/uppercase|tracking-|text-xs/);
   });
 });

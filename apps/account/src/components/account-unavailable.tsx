@@ -1,25 +1,33 @@
 import { Button } from "@/components/account-button";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { AccountShell } from "./account-shell";
 
 /**
- * Shown when the session store cannot be reached. Retry is a plain link back to the same page
- * (the pages are dynamic), so it works without client JavaScript and re-runs the session load.
+ * The session store cannot be reached: the shared askew state as the page's h1. Retry is a plain
+ * link back to the same page (the pages are dynamic), so it works without client JavaScript and
+ * re-runs the session load. The page loads with it, so it is not announced.
  */
-export function AccountUnavailable({ retryHref }: { retryHref: string }) {
+export function AccountUnavailableState({ retryHref }: { retryHref: string }) {
   return (
-    <AccountShell>
-      <div className="flex w-full flex-col items-start gap-4 py-6">
-        <h1 className="font-headline text-3xl font-semibold tracking-tight sm:text-4xl">
-          We can't reach your account right now
-        </h1>
-        <p className="max-w-prose text-base leading-7 text-on-surface-variant">
-          You're still signed in. This is a temporary problem on our side, so nothing has been
-          changed. Please try again in a moment.
-        </p>
+    <EmptyState
+      layout="page"
+      illustration="askew"
+      title="We can’t reach your account right now"
+      description="You’re still signed in. This is a temporary problem on our side, so nothing has been changed. Try again in a moment."
+      actions={
         <Button asChild variant="cta" size="lg">
           <a href={retryHref}>Try again</a>
         </Button>
-      </div>
+      }
+    />
+  );
+}
+
+/** Shown when the session store cannot be reached, in the Account shell. */
+export function AccountUnavailable({ retryHref }: { retryHref: string }) {
+  return (
+    <AccountShell>
+      <AccountUnavailableState retryHref={retryHref} />
     </AccountShell>
   );
 }

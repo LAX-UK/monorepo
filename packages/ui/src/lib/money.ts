@@ -49,3 +49,91 @@ export function formatPenceAsPounds(pence: number): string {
 export function formatGbp(pence: number): string {
   return GBP.format(pence / 100);
 }
+
+/** The one separator between two amounts: an en dash with a space either side. */
+export const MONEY_RANGE_SEPARATOR = " – ";
+
+const currencyFormats = new Map<string, Intl.NumberFormat>();
+
+/** The en-GB format for a currency at 0 or 2 decimals, made once per pair. */
+function currencyFormat(currency: string, digits: 0 | 2): Intl.NumberFormat {
+  const key = `${currency}:${digits}`;
+  let format = currencyFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    currencyFormats.set(key, format);
+  }
+  return format;
+}
+
+const hasPence = (minor: number) => minor % 100 !== 0;
+
+/** Whole units unless the amount has a fraction, which it keeps, so nothing is rounded away. */
+function formatWholeMinor(minor: number, currency: string): string {
+  return currencyFormat(currency, hasPence(minor) ? 2 : 0).format(minor / 100);
+}
+
+/**
+ * Two ends in one form: whole units, or both to the penny when either end has pence
+ * ("£99.50 – £150.00"), so a range never shows its ends differently. One figure when they agree.
+ */
+function formatMinorRange(low: number, high: number, currency: string): string {
+  const format = currencyFormat(currency, hasPence(low) || hasPence(high) ? 2 : 0);
+  if (low === high) return format.format(low / 100);
+  return `${format.format(low / 100)}${MONEY_RANGE_SEPARATOR}${format.format(high / 100)}`;
+}
+
+/**
+ * "£340": an amount in whole pounds, for browsing, filters and estimates, where pence are noise.
+ * An amount that is not a whole number of pounds keeps its pence ("£99.50"), so nothing is ever
+ * rounded away. The one copy of this rule: Shop's `formatGbpPenceForDisplay` calls it.
+ *
+ * Takes non-negative integer pence. A fraction of a penny is not money; it falls to the penny
+ * format and `Intl` rounds it (1.5 gives "£0.02"), so callers must pass integer pence.
+ */
+export function formatGbpWhole(pence: number): string {
+  return formatWholeMinor(pence, "GBP");
+}
+
+/**
+ * A price filter or band, from non-negative integer pence: "£500 – £5,000", "From £500",
+ * "Up to £5,000", one figure when both ends agree, or null when neither end is set. One wording
+ * for every product's price chips and presets (CSW-103).
+ *
+ * Whole pounds, unless an end has pence: then both ends show them ("£99.50 – £150.00"), so the
+ * two ends always read alike and nothing is rounded away.
+ */
+export function formatPriceRange(range: {
+  minPence?: number | null | undefined;
+  maxPence?: number | null | undefined;
+}): string | null {
+  const { minPence, maxPence } = range;
+  const hasMin = minPence != null;
+  const hasMax = maxPence != null;
+  if (hasMin && hasMax) return formatMinorRange(minPence, maxPence, "GBP");
+  if (hasMin) return `From ${formatGbpWhole(minPence)}`;
+  if (hasMax) return `Up to ${formatGbpWhole(maxPence)}`;
+  return null;
+}
+
+/**
+ * A lot's estimate, from non-negative integer minor units: "£4,000 – £6,000", or one figure when
+ * both ends agree, with the spaced en dash everywhere (cards, lot page, lists) (CSW-104). An
+ * estimate keeps its own currency when the catalogue gives one ("€4,000 – €6,000").
+ *
+ * Whole pounds, as CSW-104 asks, for every estimate in whole pounds, which is every real one. It
+ * departs from the row's "drops pence" in one case: an estimate with pence shows them on both
+ * ends ("£99.50 – £150.00") rather than rounding a figure the auction house set.
+ */
+export function formatEstimateRange(estimate: {
+  lowPence: number;
+  highPence: number;
+  currency?: string;
+}): string {
+  return formatMinorRange(estimate.lowPence, estimate.highPence, estimate.currency ?? "GBP");
+}

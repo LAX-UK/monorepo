@@ -89,7 +89,7 @@ export function buildEnquiryConfirmation(input: {
           }
         : {
             kind: "account",
-            label: "Create an account",
+            label: "Create account",
             href: input.registerHref ?? "/register",
             note: "With a LAX Account you can save works, follow artists and keep your enquiries in one place.",
           },

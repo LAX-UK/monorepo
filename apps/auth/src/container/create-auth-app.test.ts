@@ -274,7 +274,7 @@ describe("auth HTTP app composition", () => {
     const html = await response.text();
     expect(html).toContain("<h1>Confirm it&#39;s you</h1>");
     expect(html).toContain("Before you sign out another device, we need you to sign in again.");
-    expect(html).not.toContain("Sign up");
+    expect(html).not.toContain("Create account");
   });
 
   it("asks which account to use when a live session meets a bare sign-in or sign-up visit", async () => {

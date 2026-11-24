@@ -233,7 +233,7 @@ describe("Confirm it's you after the provider's real prompt=login redirect", () 
     expect(html).toContain("<h1>Confirm it&#39;s you</h1>");
     expect(html).toContain('data-email="sam@example.com"');
     expect(html).toContain("Before you sign out another device, we need you to sign in again.");
-    expect(html).not.toContain("Sign up");
+    expect(html).not.toContain("Create account");
   });
 
   it("is the ordinary sign-in when the provider's record is not read", async () => {

@@ -68,12 +68,12 @@ export const CatalogMediaCard = forwardRef<HTMLLIElement, Props>(function Catalo
         <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {orderLabel ? (
-              <span className="rounded-full bg-surface-container-lowest/95 px-2 py-1 font-label text-[10px] font-semibold uppercase tracking-wide text-on-surface shadow-sm">
+              <span className="rounded-full bg-surface-container-lowest/95 px-2 py-1 font-label text-[10px] font-semibold text-on-surface shadow-sm">
                 {orderLabel}
               </span>
             ) : null}
             {primaryLabel ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-semibold uppercase tracking-wide text-on-primary shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-semibold text-on-primary shadow-sm">
                 <Star className="size-3" aria-hidden />
                 {primaryLabel}
               </span>

@@ -194,3 +194,23 @@ export const ZOHO_ACCEPTABLE_FIELDS = ["stockCode"] as const satisfies readonly 
 export function canAcceptZohoValue(field: RegisterConflictField): boolean {
   return (ZOHO_ACCEPTABLE_FIELDS as readonly RegisterConflictField[]).includes(field);
 }
+
+/**
+ * Whether "Accept Zoho's" is offered on a conflict: only for a field Zoho's value can replace, and
+ * for the stock code only when it is a legacy code that came from Zoho. A code LAX issued is never
+ * replaced by Zoho's (design zoho-catalogue-master 10.2): the conflict keeps only "Keep LAX's".
+ */
+export function canAcceptZohoConflict(
+  field: RegisterConflictField,
+  context: { stockCodeIssuedByLax: boolean },
+): boolean {
+  if (!canAcceptZohoValue(field)) return false;
+  return !(field === "stockCode" && context.stockCodeIssuedByLax);
+}
+
+/** The register history entry that says LAX issued the record's stock code (`issue`). */
+export function stockCodeIssuedByLaxIn(
+  events: readonly { type: string; payload?: Record<string, unknown> | null }[],
+): boolean {
+  return events.some((event) => event.type === "created" && event.payload?.issuedByLax === true);
+}
