@@ -34,7 +34,7 @@ export default async function SellingSalesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [opened, params] = await Promise.all([openSellingPage("sales"), searchParams]);
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   const period = parseSalesPeriod(params.period);
   return (
     <AccountShell width="wide">

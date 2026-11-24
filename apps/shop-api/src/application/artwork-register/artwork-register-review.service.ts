@@ -2,11 +2,12 @@ import {
   type ArtworkRegisterEntry,
   REOPEN_REFUSAL_MESSAGE,
   WHERE_IT_IS_CHIPS,
-  canAcceptZohoValue,
+  canAcceptZohoConflict,
   catalogueGapsOf,
   deriveWhereItIs,
   isSoldInZoho,
   soldWhere,
+  stockCodeIssuedByLaxIn,
   zohoModuleOf,
 } from "@auction/artwork-register-contracts";
 import {
@@ -97,7 +98,8 @@ export type ResolveConflictOutcome =
         | "already_resolved"
         | "cannot_accept_field"
         | "invalid_stock_code"
-        | "stock_code_taken";
+        | "stock_code_taken"
+        | "code_issued_by_lax";
     };
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
@@ -179,13 +181,17 @@ export function presentArtworkSummary(entry: ArtworkRegisterEntry): AdminRegiste
   };
 }
 
-export function presentConflict(conflict: RegisterConflictRecord): AdminRegisterConflict {
+export function presentConflict(
+  conflict: RegisterConflictRecord,
+  stockCodeIssuedByLax = false,
+): AdminRegisterConflict {
   return {
     conflictId: conflict.id,
     field: conflict.field,
     zohoValue: scalarOf(conflict.zohoValue),
     laxValue: scalarOf(conflict.laxValue),
-    canAcceptZoho: canAcceptZohoValue(conflict.field),
+    // "Accept Zoho's" only for a legacy stock code from Zoho; one LAX issued is kept (10.2).
+    canAcceptZoho: canAcceptZohoConflict(conflict.field, { stockCodeIssuedByLax }),
     status: conflict.status,
     resolution: conflict.resolution,
     resolvedAt: iso(conflict.resolvedAt),
@@ -266,10 +272,16 @@ export class ArtworkRegisterReviewService {
       this.counts(),
     ]);
     return {
-      items: queued.items.map(({ conflict, entry }) => ({
-        conflict: presentConflict(conflict),
-        artwork: presentArtworkSummary(entry),
-      })),
+      items: await Promise.all(
+        queued.items.map(async ({ conflict, entry }) => ({
+          conflict: presentConflict(
+            conflict,
+            conflict.field === "stockCode" &&
+              (await this.deps.resolver.isStockCodeIssuedByLax(entry.id)),
+          ),
+          artwork: presentArtworkSummary(entry),
+        })),
+      ),
       total: queued.total,
       page,
       pageSize: limit,
@@ -394,7 +406,9 @@ export class ArtworkRegisterReviewService {
       missing: catalogueGapsOf(entry),
       zohoModifiedAt: iso(entry.zohoModifiedAt),
       createdAt: entry.createdAt.toISOString(),
-      conflicts: conflicts.map(presentConflict),
+      conflicts: conflicts.map((conflict) =>
+        presentConflict(conflict, stockCodeIssuedByLaxIn(events)),
+      ),
       // Newest first, as the page reads it.
       events: events.map((event) => presentRegisterEvent(event, names)).reverse(),
       gallerySale: soldWhere(entry.offer) === "gallery" ? presentGallerySale(entry) : null,
@@ -418,7 +432,10 @@ export class ArtworkRegisterReviewService {
       kind: "resolved",
       result: {
         registerId: result.conflict.registerId,
-        conflict: presentConflict(result.conflict),
+        conflict: presentConflict(
+          result.conflict,
+          await this.deps.resolver.isStockCodeIssuedByLax(result.conflict.registerId),
+        ),
       },
     };
   }

@@ -77,6 +77,13 @@ export const shopApiEnvSchema = z.object({
     (val) => (val === "" ? undefined : val),
     z.string().url().optional(),
   ),
+  /**
+   * Who masters the print catalogue fields of LAX Shop's prints listings (design
+   * zoho-catalogue-master 4.3 step 3, the freeze). `lax` (default): Shop Admin edits them as
+   * today. `zoho`: Shop Admin refuses edits to them with 409 managed_in_zoho; only the worker's
+   * Zoho print catalogue apply changes them. Set back to `lax` by the revert.
+   */
+  PRINT_CATALOGUE_MASTER: z.enum(["lax", "zoho"]).default("lax"),
   INVENTORY_MACHINE_CLIENT_ID: z.preprocess(
     (val) => (val === "" ? undefined : val),
     z.string().min(1).optional(),

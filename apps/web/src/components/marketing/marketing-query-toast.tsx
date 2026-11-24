@@ -23,7 +23,7 @@ function MarketingQueryToastInner({
   durationMs = 8000,
   className,
   children,
-  dismissLabel = "Dismiss",
+  dismissLabel = "Close",
 }: MarketingQueryToastProps) {
   const searchParams = useSearchParams();
   const router = useRouter();

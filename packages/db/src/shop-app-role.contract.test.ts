@@ -253,7 +253,7 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
     },
   );
 
-  it("records, pays and cancels gallery sales, and never deletes one (0413)", async () => {
+  it("records, pays and cancels gallery sales, and never deletes one (0414)", async () => {
     await withShopClient(async (client) => {
       const rows = await readTablePrivileges(client, SHOP_GALLERY_SALE_TABLES, [
         "SELECT",

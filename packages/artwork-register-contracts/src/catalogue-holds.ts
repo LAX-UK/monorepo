@@ -58,6 +58,7 @@ export const HOLD_REASONS = [
   "run_link_locked",
   "print_spec_locked",
   "base_price_below_floor",
+  "base_price_missing",
   // Print runs: state only LAX can see.
   "original_link_missing",
   "original_not_in_register",
@@ -67,6 +68,8 @@ export const HOLD_REASONS = [
   "companion_main_run_mismatch",
   "original_has_several_main_runs",
   "run_deleted_with_sales",
+  // LAX Shop's own run rules refused the change (live sync, PR 3b).
+  "lax_shop_refused",
   // Products.
   "stock_code_part_locked",
   "stock_code_typed",
@@ -174,6 +177,11 @@ export type PrintRunLaxState = {
   /** Prints of each holder already reserved or sold (`LAX_Allocated_*`). */
   allocated: Record<PrintAllocationCode, number>;
   priceFloorPence: number | null;
+  /**
+   * The price LAX Shop's listing sells the prints at, or null when it has none (or no listing).
+   * Optional: absent reads as none.
+   */
+  laxPricePence?: number | null;
   framesInUse: readonly FrameUse[];
   /** The other runs of the same original, from Zoho and the register. */
   siblingRuns: readonly SiblingRun[];
@@ -493,6 +501,19 @@ function originalHolds(record: PrintRunRecord, state: PrintRunLaxState): Catalog
 function priceHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueHold[] {
   const floor = state.priceFloorPence;
   const price = record.basePricePence;
+  const laxPrice = state.laxPricePence ?? null;
+  // A blank Base_Price would clear the price of prints LAX already offers (priced, or sold).
+  if (price === null && (laxPrice !== null || state.firstSaleAt !== null)) {
+    return [
+      hold(
+        "Base_Price",
+        "base_price_missing",
+        null,
+        laxPrice,
+        "Base_Price is blank, but LAX already offers these prints at a price. Fill in Base_Price.",
+      ),
+    ];
+  }
   if (floor === null || price === null || price >= floor) return [];
   return [
     hold(
@@ -508,7 +529,8 @@ function priceHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueH
 /**
  * Every hold on a `Print_Products` record: the plan on its own (numbered counts or open ratio
  * parts), LAX's limits (not below the numbers allocated, no raise of a numbered size after the
- * first sale, allocations not below what each holder has, price not below the floor), the locks
+ * first sale, allocations not below what each holder has, price not below the floor and not
+ * blanked once the prints are priced or sold), the locks
  * (type after the first sale, original link, role and main run once in LAX, size and paper once
  * `LAX_Run_Ref` is written), and what only LAX can see (original not yet in the register, a
  * removed frame still in use, a duplicate size and paper, a wrong or second main run, unknown
@@ -547,6 +569,25 @@ export function deletedPrintRunHolds(state: { hasEditionsOrOrders: boolean }): C
       "This run was deleted in Zoho but has editions or orders in LAX. LAX keeps it and has withdrawn it from sale. Restore it from the Zoho recycle bin.",
     ),
   ];
+}
+
+/**
+ * The hold for a run LAX Shop refused to change (its run rules: for example a numbered plan once
+ * prints have been offered). LAX keeps the listing as it is and says why; nothing is overwritten.
+ */
+export function laxShopRefusedHold(input: {
+  field: string;
+  zohoValue: unknown;
+  laxValue: unknown;
+  message: string;
+}): CatalogueHold {
+  return hold(
+    input.field,
+    "lax_shop_refused",
+    input.zohoValue,
+    input.laxValue,
+    `LAX Shop cannot apply this: ${input.message} LAX keeps its current values. Change it back in Zoho, or ask a Print manager.`,
+  );
 }
 
 /* ------------------------------------------------------------------------------------------ */

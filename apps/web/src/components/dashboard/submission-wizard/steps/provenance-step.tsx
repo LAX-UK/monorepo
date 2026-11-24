@@ -72,7 +72,7 @@ export function ProvenanceStep({ form }: StepProps) {
                     <FormItem>
                       <FormLabel>Note</FormLabel>
                       <FormControl>
-                        <Textarea rows={2} className="font-body text-sm" {...field} />
+                        <Textarea rows={2} className="font-body" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -158,7 +158,7 @@ export function ProvenanceStep({ form }: StepProps) {
                     <FormItem>
                       <FormLabel>Note (optional)</FormLabel>
                       <FormControl>
-                        <Textarea rows={2} className="font-body text-sm" {...field} />
+                        <Textarea rows={2} className="font-body" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

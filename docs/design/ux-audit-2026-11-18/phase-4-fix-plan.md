@@ -840,6 +840,10 @@ first, as a code-only PR, and then each app adopts it in its own PR.
      Account and Bid labels follow.
   2. Account and Bid web: the country picker as `NativeSelect` (CSW-20).
   3. `@auction/ui/lax`: `PasswordInput`, adopted by Bid activation and Account. Hosted mirrors it (CSW-21).
+     The reveal is 44px wide and the field's height: 44px square on touch screens and phones (`lax-target`, like every
+     lax control), and 44px × the field height (34–36px) with a mouse, which is above the WCAG 2.2 24px minimum and keeps
+     password fields in line with the rest of the form. A form that wants 44px at every pointer passes `size="lg"` to all
+     its fields. Owner to confirm that 44px wide is enough with a mouse.
   4. Checkbox adoption, one surface per PR (CSW-18).
   5. hosted-auth and Bid web: agree to the terms once, after the owner decides (CSW-22).
 
@@ -997,7 +1001,7 @@ PR that closes it is opened. If the check shows the row is not real, it is close
 | CSW-23 | Primary button colour and label on Bid, Shop, lax.art and Account. |
 | CSW-43 | Shop merchandise error and loading, with the flag on. |
 | CSW-44 | `curl -I` on an unknown Shop artist slug: 200 or 404. |
-| CSW-59 | The installed Bid app opened offline. |
+| CSW-59 | The installed Bid app opened offline. The worker is registered by `PushBootstrap` for signed-in people only, so check signed in; a signed-out install still gets the browser error until a follow-up registers the worker for installed (`display-mode: standalone`) sessions. |
 | CSW-73 | The lax dialog handle on a phone. |
 | CSW-85 | The Bid cookie banner at 375px. |
 | CSW-89 | The lax.art thumbnail strip at 375px. |

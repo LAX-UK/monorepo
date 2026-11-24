@@ -81,7 +81,6 @@ export function ArtEnquirySheet({
         open={open}
         onOpenChange={onOpenChange}
         title="Send an enquiry"
-        titleCase="sentence"
         returnFocusRef={triggerRef}
       >
         <div data-testid="art-enquiry-sheet">

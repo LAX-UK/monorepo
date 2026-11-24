@@ -20,6 +20,7 @@ import {
   type ZohoProductImages,
 } from "../integrations/zoho/artwork/zoho-artwork-sync-service.js";
 import { CoqlZohoCatalogueReader } from "../integrations/zoho/artwork/zoho-catalogue-reader.js";
+import type { CatalogueRecheckHook } from "../integrations/zoho/catalogue/catalogue-live-apply.js";
 import { createZohoCoqlQuery } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import type { ZohoScopeHealth } from "../integrations/zoho/zoho-scope-health.js";
 import {
@@ -44,6 +45,8 @@ export function createZohoArtworkSyncRuntime(deps: {
   log: Logger;
   /** Where a Zoho scope the picture sync is refused is reported. */
   zohoScopeHealth?: ZohoScopeHealth;
+  /** The LAX-side re-check of the catalogue sync's holds, when it runs live. */
+  catalogueRecheck?: CatalogueRecheckHook;
 }): ZohoArtworkSyncRuntime {
   const { env, db, log, zohoScopeHealth } = deps;
   const store = new DrizzleZohoArtworkSyncStore(db);
@@ -64,6 +67,24 @@ export function createZohoArtworkSyncRuntime(deps: {
       soldWhileLive,
       log,
     }),
+    // Live, the catalogue master takes new originals' intake (LAX issues their stock codes); a
+    // Product off the canary's allow-list still comes in here, as before the flip.
+    ...(env.ZOHO_PRINT_CATALOGUE_MODE === "live"
+      ? {
+          intakeByCatalogue: (productId: string) =>
+            env.ZOHO_PRINT_CATALOGUE_ALLOWLIST.length === 0 ||
+            env.ZOHO_PRINT_CATALOGUE_ALLOWLIST.includes(productId),
+        }
+      : {}),
+    ...(deps.catalogueRecheck
+      ? {
+          onOriginalCreated: (productId: string) =>
+            deps.catalogueRecheck?.request({
+              waitsFor: ["original_in_register"],
+              scopeRef: productId,
+            }) ?? Promise.resolve(),
+        }
+      : {}),
     log,
   });
   return {

@@ -27,7 +27,7 @@ const CONTENT = {
     title: "Discover art worth collecting",
     description:
       "Discover exceptional art, follow artists, and find pieces worth collecting, all in one place.",
-    cta: "Sign up",
+    cta: "Create account",
     image: "/images/marketing-prompts/signup.webp",
     imageAvif: "/images/marketing-prompts/signup.avif",
     imageAlt: "",

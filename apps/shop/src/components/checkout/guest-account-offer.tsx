@@ -22,7 +22,7 @@ export function GuestAccountOffer({ email, headingId }: { email: string; heading
         size="lg"
         className={shopButtonClassName("outline", "standard", "shop-guest-offer__action")}
       >
-        <a href={guestCreateAccountHref(email)}>Create your LAX account</a>
+        <a href={guestCreateAccountHref(email)}>Create account</a>
       </Button>
     </section>
   );

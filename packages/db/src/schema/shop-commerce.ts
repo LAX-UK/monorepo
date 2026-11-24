@@ -37,11 +37,11 @@ export const shopSaleStateEnum = pgEnum("shop_sale_state", [
 
 /**
  * Where a sale was made: LAX Shop online, lax.art, or in the gallery (a print sold in person and
- * recorded by staff in LAX Admin, 0413).
+ * recorded by staff in LAX Admin, 0414).
  */
 export const shopSalesChannelEnum = pgEnum("shop_sales_channel", ["shop", "art", "gallery"]);
 
-/** How a buyer paid in the gallery (0413). */
+/** How a buyer paid in the gallery (0414). */
 export const shopGalleryPaymentMethodEnum = pgEnum("shop_gallery_payment_method", [
   "card_terminal",
   "bank_transfer",
@@ -360,8 +360,14 @@ export const shopArtwork = pgTable(
     printSize: text("print_size"),
     printPaper: text("print_paper"),
     printFrame: text("print_frame"),
+    /**
+     * Prints listings, once Zoho is the print catalogue master (0413): the frames Zoho offers for
+     * the run (`Frames_Offered`), as LAX applied them. Null before; the listing's own framing
+     * options decide then.
+     */
+    framesOffered: text("frames_offered").array(),
     zohoProductId: text("zoho_product_id"),
-    /** Where the work is offered: LAX Shop or lax.art. Never `gallery` (a check since 0413). */
+    /** Where the work is offered: LAX Shop or lax.art. Never `gallery` (a check since 0414). */
     salesChannel: shopSalesChannelEnum("sales_channel")
       .$type<"shop" | "art">()
       .default("shop")
@@ -455,7 +461,7 @@ export const shopArtwork = pgTable(
       "shop_artwork_hors_commerce_approval_ck",
       sql`(${table.horsCommerceApprovedBySubjectId} IS NULL) = (${table.horsCommerceApprovedAt} IS NULL) AND (${table.horsCommerceApprovedAt} IS NULL OR ${table.proofType} = 'hc')`,
     ),
-    // `gallery` is where an order was made, never where a work is offered (0413).
+    // `gallery` is where an order was made, never where a work is offered (0414).
     check("shop_artwork_sales_channel_not_gallery", sql`${table.salesChannel}::text <> 'gallery'`),
   ],
 );
@@ -1784,7 +1790,7 @@ export const shopThirdPartySale = pgTable(
 );
 
 /**
- * A print sold in the gallery and recorded by staff in LAX Admin (0413): the shop order it made
+ * A print sold in the gallery and recorded by staff in LAX Admin (0414): the shop order it made
  * (sales channel `gallery`), how the buyer paid and the reference that matches it to the card
  * terminal or bank statement. The order carries the edition, invoice, VAT and fulfilment exactly as
  * an online order; this row holds only what the gallery adds. The print is Reserved until the sale
@@ -1915,7 +1921,7 @@ export const shopOriginalSale = pgTable(
     /** Who staff confirmed the invoice goes to when they issued it (Books' contact and email). */
     invoiceRecipientEmail: text("invoice_recipient_email"),
     invoiceRecipientName: text("invoice_recipient_name"),
-    /** An original is sold on lax.art or the Shop; never `gallery` (a check since 0413). */
+    /** An original is sold on lax.art or the Shop; never `gallery` (a check since 0414). */
     salesChannel: shopSalesChannelEnum("sales_channel")
       .$type<"shop" | "art">()
       .default("art")
@@ -1940,7 +1946,7 @@ export const shopOriginalSale = pgTable(
       "shop_original_sale_invoice_issuer_chk",
       sql`${table.invoiceIssuer} IN ('stripe', 'books')`,
     ),
-    // Gallery sales of originals stay as they are (design 2.3); `gallery` is for print orders (0413).
+    // Gallery sales of originals stay as they are (design 2.3); `gallery` is for print orders (0414).
     check(
       "shop_original_sale_sales_channel_not_gallery",
       sql`${table.salesChannel}::text <> 'gallery'`,

@@ -4,19 +4,10 @@ import { LAX_PRODUCT_NAMES, type LaxBrandProduct, laxLockup } from "@auction/bra
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../test/axe.js";
 import { ERROR_STATE_COPY, TRY_AGAIN_IN_A_MOMENT } from "./error-copy.js";
 import { GLOBAL_ERROR_PAGE_COLORS } from "./global-error-page-colors.js";
 import { GlobalErrorPage } from "./global-error-page.js";
-
-async function axeViolations(container: Element) {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(container, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom does not lay out or paint, so contrast is checked in the browser captures.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((v) => `${v.id}: ${v.help}`);
-}
 
 const PRODUCTS: readonly LaxBrandProduct[] = ["bid", "shop", "art", "account"];
 

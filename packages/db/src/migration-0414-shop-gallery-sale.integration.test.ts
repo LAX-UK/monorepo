@@ -19,7 +19,7 @@ const script = (name: string) =>
  * rolled back, so nothing it writes is left behind.
  */
 describe.skipIf(!migrationUrl)(
-  "migration 0413 shop gallery sale (Postgres)",
+  "migration 0414 shop gallery sale (Postgres)",
   { timeout: 30_000 },
   () => {
     let client: pg.Client;
@@ -39,7 +39,7 @@ describe.skipIf(!migrationUrl)(
       const order = await client.query<{ id: string }>(
         `insert into shop_order (identity_subject_id, fulfilment, merchandise_subtotal_pence,
          fulfilment_surcharge_pence, total_pence, idempotency_key, sales_channel)
-       values ('gallery:mig-0413', 'collect_new_cavendish', 45000, 0, 45000, 'mig-0413', 'gallery')
+       values ('gallery:mig-0414', 'collect_new_cavendish', 45000, 0, 45000, 'mig-0414', 'gallery')
        returning id`,
       );
       orderId = order.rows[0]?.id as string;
@@ -115,9 +115,9 @@ describe.skipIf(!migrationUrl)(
       // Rows other suites left are cleared inside this transaction, which is always rolled back.
       await client.query("DELETE FROM shop_gallery_sale");
       await client.query("SAVEPOINT before_rollback");
-      await client.query(script("0413_rollback.sql").replace(/DELETE FROM drizzle[^;]*;/, ""));
+      await client.query(script("0414_rollback.sql").replace(/DELETE FROM drizzle[^;]*;/, ""));
       // A second run finds nothing to drop and changes nothing.
-      await client.query(script("0413_rollback.sql").replace(/DELETE FROM drizzle[^;]*;/, ""));
+      await client.query(script("0414_rollback.sql").replace(/DELETE FROM drizzle[^;]*;/, ""));
       const gone = await client.query("select to_regclass('public.shop_gallery_sale') as t");
       expect(gone.rows[0]?.t).toBeNull();
       // The label stays, so the gallery order is still readable.
@@ -127,7 +127,7 @@ describe.skipIf(!migrationUrl)(
       );
       expect(channel.rows[0]?.c).toBe("gallery");
       // Re-running the migration restores the table (idempotent).
-      await client.query(script("0413_shop_gallery_sale.sql").replace(/SET LOCAL[^;]*;/, ""));
+      await client.query(script("0414_shop_gallery_sale.sql").replace(/SET LOCAL[^;]*;/, ""));
       await client.query("ROLLBACK TO SAVEPOINT before_rollback");
 
       await client.query(
@@ -135,7 +135,7 @@ describe.skipIf(!migrationUrl)(
        values ($1, 'cash', 'staff:mig')`,
         [orderId],
       );
-      await expect(client.query(script("0413_rollback.sql"))).rejects.toThrow(
+      await expect(client.query(script("0414_rollback.sql"))).rejects.toThrow(
         /shop_gallery_sale has rows/,
       );
     });

@@ -27,6 +27,7 @@ type EditionRuns = AdminRoutesDeps["editionRuns"];
 async function buildApp(
   role: ShopStaffRole,
   overrides: { [K in keyof EditionRuns]?: Partial<EditionRuns[K]> } = {},
+  printCatalogueMaster: "lax" | "zoho" = "lax",
 ) {
   vi.mocked(verifyBearerToken).mockReset();
   vi.mocked(verifyBearerToken).mockResolvedValue({
@@ -51,6 +52,7 @@ async function buildApp(
       },
       admin: {
         ...base.admin,
+        printCatalogueMaster,
         editionRuns: {
           runs: { ...runs.runs, ...overrides.runs },
           facts: { ...runs.facts, ...overrides.facts },
@@ -402,5 +404,70 @@ describe("admin edition run routes", () => {
       expect(setApart).not.toHaveBeenCalled();
       await app.close();
     });
+  });
+
+  it("refuses Zoho-owned run edits with 409 managed_in_zoho once Zoho is the print catalogue master", async () => {
+    const replace = vi.fn(async () => ({ version: "2026-10-01T10:00:00.000Z" }));
+    const create = vi.fn();
+    const createCompanionListing = vi.fn();
+    const app = await buildApp(
+      "catalogue_editor",
+      { runs: { replace }, printsFromOriginal: { create }, listings: { createCompanionListing } },
+      "zoho",
+    );
+    const run = await app.inject({
+      method: "PUT",
+      url: `/admin/v1/artworks/${ARTWORK}/run`,
+      headers,
+      payload: {
+        spec: { type: "lax_standard" },
+        proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+        expectedVersion: "2026-10-01T10:00:00.000Z",
+      },
+    });
+    expect(run.statusCode).toBe(409);
+    expect(run.json()).toMatchObject({ code: "shop.managed_in_zoho" });
+    const prints = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/prints`,
+      headers,
+      payload: { title: "Prints", run: { spec: { type: "lax_standard" } } },
+    });
+    expect(prints.statusCode).toBe(409);
+    expect(replace).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(createCompanionListing).not.toHaveBeenCalled();
+  });
+
+  it("refuses a proof listing with 409 managed_in_zoho once Zoho is the master", async () => {
+    const createProofListing = vi.fn();
+    const app = await buildApp("shop_admin", { listings: { createProofListing } }, "zoho");
+    const response = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/proof-listings`,
+      headers,
+      payload: { proofType: "ap", count: 1, owner: "lax", printPricePence: 30_000 },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: "shop.managed_in_zoho" });
+    expect(createProofListing).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("keeps the same edits open while LAX is the master (the default)", async () => {
+    const replace = vi.fn(async () => ({ version: "2026-10-01T10:00:00.000Z" }));
+    const app = await buildApp("catalogue_editor", { runs: { replace } });
+    const run = await app.inject({
+      method: "PUT",
+      url: `/admin/v1/artworks/${ARTWORK}/run`,
+      headers,
+      payload: {
+        spec: { type: "lax_standard" },
+        proofsKept: { ap: 0, pp: 0, hc: 0, bat: 0 },
+        expectedVersion: "2026-10-01T10:00:00.000Z",
+      },
+    });
+    expect(run.statusCode).toBe(200);
+    expect(replace).toHaveBeenCalledOnce();
   });
 });

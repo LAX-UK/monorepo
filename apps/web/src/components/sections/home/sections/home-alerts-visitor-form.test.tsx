@@ -37,4 +37,13 @@ describe("HomeAlertsVisitorForm", () => {
       "home-alerts-problem",
     );
   });
+
+  it("takes its phone text size from the kit field token, with no local override (CSW-2)", () => {
+    render(<HomeAlertsVisitorForm {...props} />);
+    const input = screen.getByLabelText("Your email address");
+    // The kit box sets the size and the input inherits it.
+    expect(input.parentElement?.className.split(/\s+/)).toContain("text-lax-field");
+    const local = input.className.split(/\s+/).filter((c) => /^(max-md:)?text-(base|sm)$/.test(c));
+    expect(local).toEqual([]);
+  });
 });

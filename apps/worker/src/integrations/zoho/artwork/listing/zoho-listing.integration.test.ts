@@ -129,6 +129,7 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
       now,
     }),
     sources,
+    lock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
     log,
     now,
   });

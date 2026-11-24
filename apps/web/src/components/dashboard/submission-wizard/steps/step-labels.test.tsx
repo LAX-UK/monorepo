@@ -26,13 +26,35 @@ function Harness({ step: StepComponent }: { step: Step }) {
   );
 }
 
+const STEPS = [
+  ["basics", (props: Parameters<Step>[0]) => <BasicsStep {...props} categories={[]} />],
+  ["details", DetailsStep],
+  ["pricing", PricingStep],
+  ["provenance", ProvenanceStep],
+] as const;
+
+describe("submission form fields", () => {
+  // iOS zooms on focus when a field's text is under 16px (CSW-2). The kit's `Input` and
+  // `Textarea` step from 16px on phones to 14px at md; a local `text-sm` or `text-xs` would pin
+  // the field to the small size on phones.
+  it.each(STEPS)("the %s step's text fields keep the kit's 16px phone size", (_name, step) => {
+    const { container } = render(<Harness step={step} />);
+    const fields = container.querySelectorAll(
+      "input:not([type='checkbox']):not([type='radio']):not([type='hidden']), textarea",
+    );
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) {
+      const classes = field.className.split(/\s+/);
+      const name = field.getAttribute("name") ?? field.id;
+      expect(classes, name).not.toContain("text-sm");
+      expect(classes, name).not.toContain("text-xs");
+      expect(field.className, name).not.toMatch(/(^|\s)text-\[(1[0-5]|[0-9])px\]/);
+    }
+  });
+});
+
 describe("submission form labels", () => {
-  it.each([
-    ["basics", (props: Parameters<Step>[0]) => <BasicsStep {...props} categories={[]} />],
-    ["details", DetailsStep],
-    ["pricing", PricingStep],
-    ["provenance", ProvenanceStep],
-  ] as const)("the %s step labels are sentence case at 12px or more", (_name, step) => {
+  it.each(STEPS)("the %s step labels are sentence case at 12px or more", (_name, step) => {
     const { container } = render(<Harness step={step} />);
     const labels = container.querySelectorAll("label");
     expect(labels.length).toBeGreaterThan(0);

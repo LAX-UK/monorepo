@@ -201,6 +201,12 @@ export async function registerAdminArtworkRegisterRoutes(
             "Another artwork already uses Zoho's stock code, so it cannot be accepted. The conflict stays open.",
             409,
           );
+        case "code_issued_by_lax":
+          throw new ShopApiError(
+            SHOP_API_ERROR_CODES.CONFLICT,
+            "LAX issued this stock code, so Zoho's cannot replace it. Keep LAX's: it is written back to Zoho.",
+            409,
+          );
         case "cannot_accept_field":
           throw new ShopApiError(
             SHOP_API_ERROR_CODES.VALIDATION,

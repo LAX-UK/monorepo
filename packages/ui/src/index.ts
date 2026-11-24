@@ -1,5 +1,14 @@
 export { cn } from "./lib/utils.js";
-export { formatGbp, formatPenceAsPounds, parsePounds, parsePoundsToPence } from "./lib/money.js";
+export {
+  MONEY_RANGE_SEPARATOR,
+  formatEstimateRange,
+  formatGbp,
+  formatGbpWhole,
+  formatPenceAsPounds,
+  formatPriceRange,
+  parsePounds,
+  parsePoundsToPence,
+} from "./lib/money.js";
 export type { ParsedPence } from "./lib/money.js";
 export { readCookie } from "./lib/read-cookie.js";
 export { TAP_AREA } from "./lib/tap-area.js";

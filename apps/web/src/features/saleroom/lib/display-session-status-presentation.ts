@@ -11,19 +11,19 @@ export type DisplaySessionStatusPresentation = {
 
 const DISPLAY_STATUS_MAP: Record<DisplaySessionStatus, DisplaySessionStatusPresentation> = {
   live: {
-    label: "LIVE",
+    label: "Live",
     className: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40",
   },
   paused: {
-    label: "PAUSED",
+    label: "Paused",
     className: "bg-amber-500/20 text-amber-100 border-amber-400/40",
   },
   ended: {
-    label: "ENDED",
+    label: "Ended",
     className: "bg-white/10 text-white/70 border-white/20",
   },
   standby: {
-    label: "STANDBY",
+    label: "Standby",
     className: "bg-white/10 text-white/70 border-white/20",
   },
 };

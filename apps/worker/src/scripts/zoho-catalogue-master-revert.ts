@@ -6,12 +6,19 @@
  * all, including Zoho edits made since the apply, and writes nothing; `--apply` is refused unless
  * the running worker reports its group mirror live again and its inbound print sync not live, and
  * while another apply or revert apply runs.
+ *
+ * After the flip (4.3, "after step 9"), `--copy-back [--dry-run | --apply]` first copies Zoho's
+ * print fields into LAX Shop's listings (edits made in Zoho since the flip are kept), while the
+ * group mirror is still shadowed; the revert's `--apply` is refused until it has run.
  */
 import { writeFileSync } from "node:fs";
 import { closeDb, createDb } from "@auction/db";
 import { DrizzleZohoCatalogueMigrationStore } from "@auction/persistence/repositories";
 import pino from "pino";
-import { createCatalogueRevertService } from "../container/create-zoho-catalogue-migration.js";
+import {
+  createCatalogueCopyBackService,
+  createCatalogueRevertService,
+} from "../container/create-zoho-catalogue-migration.js";
 import { loadWorkerEnv } from "../env.js";
 import { migrationReportCsv } from "../integrations/zoho/catalogue/migration/migration-csv.js";
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
@@ -26,11 +33,18 @@ async function main(): Promise<void> {
   if (!url) throw new Error("DATABASE_URL_WORKER or DATABASE_URL is required");
   const db = createDb(url);
   try {
-    const service = createCatalogueRevertService({ env, db, log: pino(), apply: args.apply });
-    const summary = args.apply
-      ? // Checks the running worker's modes (as it reports them), never this shell's.
-        await service.apply()
-      : await service.dryRun();
+    let summary: { runId: string; status: string };
+    if (args.copyBack) {
+      // After the flip: Zoho's edits into LAX first, while the group mirror is still shadowed.
+      const copyBack = createCatalogueCopyBackService({ env, db, log: pino() });
+      summary = args.apply ? await copyBack.apply() : await copyBack.dryRun();
+    } else {
+      const service = createCatalogueRevertService({ env, db, log: pino(), apply: args.apply });
+      summary = args.apply
+        ? // Checks the running worker's modes (as it reports them), never this shell's.
+          await service.apply()
+        : await service.dryRun();
+    }
     if (args.csv) {
       const outcomes = await new DrizzleZohoCatalogueMigrationStore(db).outcomesOf(summary.runId);
       writeFileSync(args.csv, migrationReportCsv(outcomes));

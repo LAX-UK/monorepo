@@ -20,7 +20,7 @@ function sizeScroller(el: HTMLElement, { scrollWidth, clientWidth, scrollLeft = 
 type Sizes = { scrollWidth: number; clientWidth: number; scrollLeft?: number };
 
 function renderTabs(active = "profile") {
-  render(<SectionTabs ariaLabel="Organisation" casing="sentence" active={active} items={ITEMS} />);
+  render(<SectionTabs ariaLabel="Organisation" active={active} items={ITEMS} />);
   const nav = screen.getByRole("navigation", { name: "Organisation" });
   return { nav, scroller: nav.parentElement as HTMLElement };
 }

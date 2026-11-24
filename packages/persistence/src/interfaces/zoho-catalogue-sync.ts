@@ -3,7 +3,7 @@
  * and print runs on `Print_Products`. Until the flip it only runs as a dry run, so these are its
  * report and its bookkeeping, never the catalogue itself.
  */
-export type ZohoCatalogueSyncMode = "dry_run";
+export type ZohoCatalogueSyncMode = "dry_run" | "live";
 export type ZohoCatalogueModule = "Products" | "Print_Products";
 
 export type ZohoCatalogueOutcomeKind =
@@ -101,6 +101,11 @@ export interface IZohoCatalogueSyncReport {
   finishRun(runId: string, end: ZohoCatalogueRunEnd): Promise<void>;
   /** When the last incremental pass that finished started, or null before any. */
   lastFinishedIncrementalAt(mode: ZohoCatalogueSyncMode): Promise<Date | null>;
+  /**
+   * The detail of the newest full (nightly) pass that finished in this mode, or null before any.
+   * The live sync keeps the allow-list it ran under there, so a changed list starts a full pass.
+   */
+  lastFinishedFullPassDetail(mode: ZohoCatalogueSyncMode): Promise<Record<string, unknown> | null>;
   /** A pass's outcomes counted per module in SQL (uncapped), and its oldest held record. */
   passFigures(runId: string): Promise<ZohoCataloguePassFigures>;
   /**

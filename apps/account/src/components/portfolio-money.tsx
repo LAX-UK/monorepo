@@ -32,7 +32,6 @@ import {
   moneyProductOf,
   moneySectionOf,
 } from "@auction/lax-ecosystem";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import { StatusBadge } from "@auction/ui/components/status-badge";
 import {
   Table,
@@ -43,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { Fragment } from "react";
 import { FilterToolbar } from "./filter-toolbar.client";
 import { ProductName } from "./product-name";
@@ -297,7 +297,7 @@ export function PortfolioMoney({
           headingLevel="h2"
           title="No money entries match these filters"
           description="Try a different filter, or clear them to see everything."
-          action={
+          actions={
             <a href={action} className="inline-flex min-h-11 items-center underline">
               Clear all filters
             </a>

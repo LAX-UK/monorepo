@@ -28,7 +28,7 @@ export type SectionTocProps<Id extends string = string> = {
 
 const linkClass = (isActive: boolean) =>
   cn(
-    "-mb-px inline-flex min-h-[var(--tap-target-min,44px)] items-center gap-2 border-b-2 pb-2 font-label text-sm font-medium uppercase tracking-[var(--text-label-caps-tracking-tight,0.18em)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+    "-mb-px inline-flex min-h-[var(--tap-target-min,44px)] items-center gap-2 border-b-2 pb-2 font-label text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
     isActive
       ? "border-on-surface text-on-surface"
       : "border-transparent text-on-surface-variant hover:text-on-surface",

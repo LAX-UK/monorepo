@@ -797,8 +797,12 @@ describe("migrate-roles invariants", () => {
 
   it("lets LAX Admin read the artwork register and only decide conflicts, never change records", () => {
     expect([...SHOP_ARTWORK_REGISTER_READ_TABLES].sort()).toEqual([
+      "artwork_code_registry_artist",
+      "artwork_code_registry_collection",
+      "artwork_code_registry_maker",
       "artwork_register",
       "zoho_artwork_sync_outcome",
+      "zoho_catalogue_hold",
       "zoho_catalogue_sync_outcome",
       "zoho_catalogue_sync_run",
       "zoho_listing_sync_run",
@@ -826,7 +830,7 @@ describe("migrate-roles invariants", () => {
     ]);
   });
 
-  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0413)", () => {
+  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0414)", () => {
     expect([...SHOP_GALLERY_SALE_TABLES]).toEqual(["shop_gallery_sale"]);
     for (const table of SHOP_GALLERY_SALE_TABLES) {
       expect([...SHOP_COMMERCE_TABLES]).not.toContain(table);

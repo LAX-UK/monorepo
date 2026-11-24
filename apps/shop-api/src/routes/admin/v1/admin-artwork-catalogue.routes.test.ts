@@ -68,6 +68,8 @@ type Overrides = {
   artists?: Partial<ArtistCatalogueWriter>;
   listArtists?: ReturnType<typeof vi.fn>;
   artCache?: ArtCacheInvalidator;
+  importArtwork?: ReturnType<typeof vi.fn>;
+  printCatalogueMaster?: "lax" | "zoho";
 };
 
 async function buildApp(role: ShopStaffRole, overrides: Overrides = {}) {
@@ -105,6 +107,8 @@ async function buildApp(role: ShopStaffRole, overrides: Overrides = {}) {
         artworkCatalogue: { ...base.admin.artworkCatalogue, ...overrides.writer },
         artistCatalogue: { ...base.admin.artistCatalogue, ...overrides.artists },
         artCache: overrides.artCache ?? base.admin.artCache,
+        printCatalogueMaster: overrides.printCatalogueMaster ?? "lax",
+        ...(overrides.importArtwork ? { importArtwork: overrides.importArtwork as never } : {}),
       },
     }),
     logger: false,
@@ -700,6 +704,121 @@ describe("admin artwork catalogue routes", () => {
       expect(unknown.statusCode).toBe(400);
       await app.close();
     });
+  });
+});
+
+describe("the freeze on creating print runs while Zoho is the print catalogue master", () => {
+  const IMPORT = {
+    importKey: "zoho-5000001",
+    slug: "harbour-at-dusk",
+    title: "Harbour at dusk",
+    description: null,
+    primaryImageUrl: null,
+    artistSlug: "ada-artist",
+    artistDisplayName: "Ada Artist",
+    eligibleForEditionAllocation: true,
+    printPricePence: 45_000,
+  };
+
+  it("refuses POST /artworks with a run with 409 shop.managed_in_zoho (R4)", async () => {
+    const createArtwork = vi.fn();
+    const app = await buildApp("shop_admin", {
+      writer: { createArtwork },
+      printCatalogueMaster: "zoho",
+    });
+    const response = await app.inject({ ...writes[0], headers });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: "shop.managed_in_zoho" });
+    expect(createArtwork).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("refuses POST /artworks of an original saved with prints", async () => {
+    const createArtwork = vi.fn();
+    const app = await buildApp("shop_admin", {
+      writer: { createArtwork },
+      printCatalogueMaster: "zoho",
+    });
+    const payload = {
+      ...(writes[0].payload as Record<string, unknown>),
+      run: null,
+      prints: { title: "Harbour at dusk", run: { spec: { type: "lax_standard" } } },
+    };
+    const response = await app.inject({ ...writes[0], payload, headers });
+    expect(response.statusCode).toBe(409);
+    expect(createArtwork).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("still creates an original with no prints under zoho", async () => {
+    const createArtwork = vi.fn(async () => ({
+      artworkId: ARTWORK,
+      slug: "harbour-at-dusk",
+      version: VERSION,
+      refreshesArt: false,
+    }));
+    const app = await buildApp("shop_admin", {
+      writer: { createArtwork },
+      printCatalogueMaster: "zoho",
+    });
+    const payload = { ...(writes[0].payload as Record<string, unknown>), run: null };
+    const response = await app.inject({ ...writes[0], payload, headers });
+    expect(response.statusCode).toBe(200);
+    expect(createArtwork).toHaveBeenCalledOnce();
+    await app.close();
+  });
+
+  it("refuses an import of a run of prints under zoho, and keeps an original's import open", async () => {
+    const importArtwork = vi.fn(async () => ({
+      artworkId: ARTWORK,
+      created: true,
+      editionCount: 24,
+    }));
+    const app = await buildApp("shop_admin", { importArtwork, printCatalogueMaster: "zoho" });
+    for (const payload of [IMPORT, { ...IMPORT, printPricePence: null }]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/admin/v1/artworks/import",
+        headers,
+        payload,
+      });
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ code: "shop.managed_in_zoho" });
+    }
+    expect(importArtwork).not.toHaveBeenCalled();
+    const original = await app.inject({
+      method: "POST",
+      url: "/admin/v1/artworks/import",
+      headers,
+      payload: { ...IMPORT, eligibleForEditionAllocation: false, printPricePence: null },
+    });
+    expect(original.statusCode).toBe(200);
+    expect(importArtwork).toHaveBeenCalledOnce();
+    await app.close();
+  });
+
+  it("keeps the same creates open while LAX is the master", async () => {
+    const createArtwork = vi.fn(async () => ({
+      artworkId: ARTWORK,
+      slug: "harbour-at-dusk",
+      version: VERSION,
+      refreshesArt: false,
+    }));
+    const importArtwork = vi.fn(async () => ({
+      artworkId: ARTWORK,
+      created: true,
+      editionCount: 24,
+    }));
+    const app = await buildApp("shop_admin", { writer: { createArtwork }, importArtwork });
+    expect((await app.inject({ ...writes[0], headers })).statusCode).toBe(200);
+    const imported = await app.inject({
+      method: "POST",
+      url: "/admin/v1/artworks/import",
+      headers,
+      payload: IMPORT,
+    });
+    expect(imported.statusCode).toBe(200);
+    await app.close();
   });
 });
 

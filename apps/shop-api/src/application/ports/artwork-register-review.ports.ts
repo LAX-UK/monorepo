@@ -166,9 +166,12 @@ export interface ConflictResolver {
           | "already_resolved"
           | "cannot_accept_field"
           | "invalid_stock_code"
-          | "stock_code_taken";
+          | "stock_code_taken"
+          | "code_issued_by_lax";
       }
   >;
+  /** True when LAX issued the record's stock code: "Accept Zoho's" is then not offered (10.2). */
+  isStockCodeIssuedByLax(registerId: string): Promise<boolean>;
 }
 
 export type SyncRunSummary = {
@@ -197,7 +200,7 @@ type CatalogueOutcomeCounts = Record<
 export type ZohoCatalogueRunSummary = {
   runId: string;
   kind: "incremental" | "nightly";
-  mode: "dry_run";
+  mode: "dry_run" | "live";
   status: "running" | "finished" | "stopped_credit_floor" | "scope_missing" | "failed";
   startedAt: Date;
   finishedAt: Date | null;

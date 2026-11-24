@@ -81,7 +81,7 @@ export function AccountToast({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Dismiss"
+            aria-label="Close"
             className="-mr-1 shrink-0 max-sm:size-11"
             onClick={() => setOpen(false)}
           >

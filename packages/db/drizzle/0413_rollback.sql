@@ -1,33 +1,56 @@
--- Rollback for 0413_shop_gallery_sale. Roll back the application release first: the previous
--- release neither reads nor writes shop_gallery_sale and never records a gallery order.
---
--- Refused while any gallery sale is recorded: the payment method and terminal or transfer
--- reference live only in shop_gallery_sale, and finance reconciles card terminal statements
--- against them. Export them first (select * from shop_gallery_sale), then delete the rows by hand
--- if the rollback must go ahead. The orders themselves stay: they are paid shop orders with their
--- invoices, and an older shop-api reads them as any other order.
---
--- 'gallery' stays on shop_sales_channel: PostgreSQL cannot drop an enum label (as 0245), and the
--- gallery orders keep it.
+-- Rollback for 0413_zoho_catalogue_flip. Roll back the application release first: the previous
+-- release neither reads nor writes what 0413 adds. Run the revert of the flip first if the inbound
+-- print sync was ever live (docs/integrations/zoho.md, "Revert after the flip"): the holds and the
+-- frames Zoho offers are lost here, and the live reports are deleted so the dry-run-only checks can
+-- come back. The code registries are lost; the dry run derives them from the register again.
 BEGIN;
 
 SET LOCAL lock_timeout = '30s';
--- Dynamic SQL, so a second run (the table already dropped) plans nothing against it.
+ALTER TABLE "shop_artwork" DROP COLUMN IF EXISTS "frames_offered";
+DROP TABLE IF EXISTS "artwork_code_registry_maker";
+DROP TABLE IF EXISTS "artwork_code_registry_collection";
+DROP TABLE IF EXISTS "artwork_code_registry_artist";
+DROP TABLE IF EXISTS "zoho_catalogue_hold";
+
+-- The report tables of 0411 and 0412 are changed only where they still exist (a rollback past
+-- them has already dropped them).
 DO $$
-DECLARE
-  has_rows boolean := false;
 BEGIN
-  IF to_regclass('public.shop_gallery_sale') IS NOT NULL THEN
-    EXECUTE 'SELECT EXISTS (SELECT 1 FROM "shop_gallery_sale")' INTO has_rows;
+  IF to_regclass('public.zoho_catalogue_migration_outcome') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_migration_outcome" WHERE "step" IN ('copy_back_dry_run', 'copy_back_apply');
+    ALTER TABLE "zoho_catalogue_migration_outcome" DROP CONSTRAINT IF EXISTS "zoho_catalogue_migration_outcome_step_check";
+    ALTER TABLE "zoho_catalogue_migration_outcome" ADD CONSTRAINT "zoho_catalogue_migration_outcome_step_check" CHECK (
+      "step" IN ('migrate_dry_run', 'migrate_apply', 'revert_dry_run', 'revert_apply')
+    );
   END IF;
-  IF has_rows THEN
-    RAISE EXCEPTION 'shop_gallery_sale has rows: export them before rolling back 0413';
+  IF to_regclass('public.zoho_catalogue_migration_run') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_migration_run" WHERE "step" IN ('copy_back_dry_run', 'copy_back_apply');
+    ALTER TABLE "zoho_catalogue_migration_run" DROP CONSTRAINT IF EXISTS "zoho_catalogue_migration_run_step_check";
+    ALTER TABLE "zoho_catalogue_migration_run" ADD CONSTRAINT "zoho_catalogue_migration_run_step_check" CHECK (
+      "step" IN ('migrate_dry_run', 'migrate_apply', 'revert_dry_run', 'revert_apply')
+    );
+  END IF;
+  IF to_regclass('public.zoho_catalogue_sync_outcome') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_sync_outcome" WHERE "mode" = 'live';
+    ALTER TABLE "zoho_catalogue_sync_outcome" DROP CONSTRAINT IF EXISTS "zoho_catalogue_sync_outcome_mode_check";
+    ALTER TABLE "zoho_catalogue_sync_outcome" ADD CONSTRAINT "zoho_catalogue_sync_outcome_mode_check" CHECK ("mode" IN ('dry_run'));
+  END IF;
+  IF to_regclass('public.zoho_catalogue_sync_run') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_sync_run" WHERE "mode" = 'live';
+    ALTER TABLE "zoho_catalogue_sync_run" DROP CONSTRAINT IF EXISTS "zoho_catalogue_sync_run_mode_check";
+    ALTER TABLE "zoho_catalogue_sync_run" ADD CONSTRAINT "zoho_catalogue_sync_run_mode_check" CHECK ("mode" IN ('dry_run'));
+  END IF;
+  IF to_regclass('public.zoho_catalogue_sync_record') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_sync_record" WHERE "mode" = 'live';
+    ALTER TABLE "zoho_catalogue_sync_record" DROP CONSTRAINT IF EXISTS "zoho_catalogue_sync_record_mode_check";
+    ALTER TABLE "zoho_catalogue_sync_record" ADD CONSTRAINT "zoho_catalogue_sync_record_mode_check" CHECK ("mode" IN ('dry_run'));
+  END IF;
+  IF to_regclass('public.zoho_catalogue_sync_state') IS NOT NULL THEN
+    DELETE FROM "zoho_catalogue_sync_state" WHERE "mode" = 'live';
+    ALTER TABLE "zoho_catalogue_sync_state" DROP CONSTRAINT IF EXISTS "zoho_catalogue_sync_state_mode_check";
+    ALTER TABLE "zoho_catalogue_sync_state" ADD CONSTRAINT "zoho_catalogue_sync_state_mode_check" CHECK ("mode" IN ('dry_run'));
   END IF;
 END $$;
-DROP TABLE IF EXISTS "shop_gallery_sale";
-ALTER TABLE "shop_original_sale" DROP CONSTRAINT IF EXISTS "shop_original_sale_sales_channel_not_gallery";
-ALTER TABLE "shop_artwork" DROP CONSTRAINT IF EXISTS "shop_artwork_sales_channel_not_gallery";
-DROP TYPE IF EXISTS "public"."shop_gallery_payment_method";
 DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813924800000;
 
 COMMIT;

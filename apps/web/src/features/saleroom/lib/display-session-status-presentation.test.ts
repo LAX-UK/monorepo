@@ -8,18 +8,18 @@ import {
 describe("displaySessionStatusPresentation", () => {
   it("maps live session to emerald AV styling", () => {
     expect(displaySessionStatusPresentation("live")).toEqual({
-      label: "LIVE",
+      label: "Live",
       className: "bg-emerald-500/20 text-emerald-100 border-emerald-400/40",
     });
   });
 
   it("maps paused to amber AV styling", () => {
-    expect(displaySessionStatusPresentation("paused").label).toBe("PAUSED");
+    expect(displaySessionStatusPresentation("paused").label).toBe("Paused");
     expect(displaySessionStatusPresentation("paused").className).toContain("amber");
   });
 
   it("maps pending to standby AV styling", () => {
-    expect(displaySessionStatusPresentation("pending").label).toBe("STANDBY");
+    expect(displaySessionStatusPresentation("pending").label).toBe("Standby");
   });
 });
 

@@ -12,7 +12,7 @@ export const CUTOVER_WORKER_REPORT_EVERY_MS = 60_000;
 export const CUTOVER_WORKER_FRESH_MS = 5 * 60_000;
 
 /** Which cut-over write is asking: the migration's apply, or the revert's. */
-export type CutoverGuardStep = "migrate_apply" | "revert_apply";
+export type CutoverGuardStep = "migrate_apply" | "revert_apply" | "copy_back_apply";
 
 const describe = (w: ZohoCutoverWorkerModes) =>
   `${w.instanceId} (group mirror ${w.groupMode}, fulfilment ${w.fulfilmentMode}, catalogue ${w.catalogueMode})`;
@@ -45,6 +45,20 @@ export function cutoverGuardRefusal(
     const writing = running.filter((w) => w.groupMode !== "shadow");
     if (writing.length > 0) {
       return `The running print group mirror is not in the cut-over's shadow on ${writing.map(describe).join("; ")}: set ZOHO_FULFILMENT_MIRROR_MODE=live and ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run on the worker and restart it (an old instance drops out ${CUTOVER_WORKER_FRESH_MS / 60_000} minutes after it stops)`;
+    }
+    return null;
+  }
+  if (step === "copy_back_apply") {
+    // The revert after the flip copies Zoho's edits into LAX first: the inbound sync must not be
+    // applying behind it, and the group mirror must still be shadowed, or the next sale would
+    // write LAX's older values over the Zoho edits before they are copied.
+    const live = running.filter((w) => w.catalogueMode === "live");
+    if (live.length > 0) {
+      return `The inbound print sync is live on ${live.map(describe).join("; ")}: set ZOHO_PRINT_CATALOGUE_MODE=off on the worker and restart it first`;
+    }
+    const writing = running.filter((w) => w.groupMode === "live");
+    if (writing.length > 0) {
+      return `The print group mirror is live on ${writing.map(describe).join("; ")}: keep ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run until the copy-back has run, then lift it and run the revert`;
     }
     return null;
   }

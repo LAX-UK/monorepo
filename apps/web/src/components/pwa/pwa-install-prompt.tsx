@@ -91,7 +91,7 @@ export function PwaInstallPrompt() {
           size="icon"
           onClick={onDismiss}
           className="shrink-0 text-on-surface-variant"
-          aria-label="Dismiss install prompt"
+          aria-label="Close"
         >
           <X className="size-4" aria-hidden />
         </Button>

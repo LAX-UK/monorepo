@@ -173,7 +173,7 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
   "shop_edition_stock_batch",
 ] as const;
 /**
- * Gallery print sales (0413): LAX Admin records the sale, then marks it paid in full or cancels it
+ * Gallery print sales (0414): LAX Admin records the sale, then marks it paid in full or cancels it
  * while the print is reserved. The row is the only record of the payment method and the terminal
  * or transfer reference finance reconciles against, so shop_app never deletes it. Neither the
  * worker nor the Bid API is granted anything: the Zoho order mirror and the books read the shop
@@ -194,6 +194,11 @@ export const API_DENY_TABLES = [
   "zoho_catalogue_migration_outcome",
   "zoho_catalogue_migration_journal",
   "zoho_catalogue_cutover_worker",
+  /** The flip (0413): the hold store and LAX's code registries. The worker writes; LAX Admin reads. */
+  "zoho_catalogue_hold",
+  "artwork_code_registry_artist",
+  "artwork_code_registry_collection",
+  "artwork_code_registry_maker",
   /**
    * Consignor agreements (0407): only LAX Admin (shop_app) records what a consignor agreed and who
    * consigned each original. The Bid API reads neither, and they are the only record of it.
@@ -702,6 +707,11 @@ export const SHOP_ARTWORK_REGISTER_READ_TABLES = [
   /** The catalogue sync's dry-run report and its passes (0411), for Last check. */
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
+  /** The flip (0413): open holds and their history, and LAX's code registries, read only. */
+  "zoho_catalogue_hold",
+  "artwork_code_registry_artist",
+  "artwork_code_registry_collection",
+  "artwork_code_registry_maker",
 ] as const;
 export const SHOP_ARTWORK_REGISTER_CONFLICT_TABLES = ["artwork_register_conflict"] as const;
 /**
@@ -1048,6 +1058,20 @@ export const WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES = [
   "zoho_catalogue_cutover_worker",
 ] as const;
 /**
+ * The flip (0413): the hold store. The live inbound sync opens holds, marks them checked and
+ * closes them (INSERT, SELECT, UPDATE); a closed hold is the record's history, never deleted.
+ */
+export const WORKER_ZOHO_CATALOGUE_HOLD_TABLES = ["zoho_catalogue_hold"] as const;
+/**
+ * LAX's code registries (0413), append-only: the registry backfill adds entries (INSERT) and the
+ * catalogue sync reads them (SELECT). Never UPDATE or DELETE: a code is never renamed or reused.
+ */
+export const WORKER_CODE_REGISTRY_TABLES = [
+  "artwork_code_registry_artist",
+  "artwork_code_registry_collection",
+  "artwork_code_registry_maker",
+] as const;
+/**
  * The catalogue sync's retention purge (apps/worker, `zoho-catalogue-retention`) deletes results
  * and passes past retention. The watermarks and the ledger of records are never deleted.
  */
@@ -1340,6 +1364,8 @@ export const WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS = [
       "print_paper",
       "print_price_pence",
       "print_price_floor_pence",
+      // 0413: the frames Zoho offers, as applied by LAX Shop (Frames_Offered).
+      "frames_offered",
     ],
   ],
 ] as const;
@@ -2165,6 +2191,12 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
+        }
+        for (const tableName of WORKER_ZOHO_CATALOGUE_HOLD_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
+        }
+        for (const tableName of WORKER_CODE_REGISTRY_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT");
         }
         for (const tableName of WORKER_ZOHO_BOOKS_TABLES) {
           // Start from nothing so a table-level grant from an earlier run is removed, then grant by column.

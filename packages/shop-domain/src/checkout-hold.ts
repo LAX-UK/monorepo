@@ -86,7 +86,7 @@ export function planHoldDeferral(input: { began: Date; now: Date }): HoldDeferra
  * for payment with its prints reserved, for staff to look at. A new checkout always has a hold, so
  * a payment still pending without one is such an order.
  *
- * A gallery sale (0413) never had a checkout hold: while Reserved it waits for staff to record the
+ * A gallery sale (0414) never had a checkout hold: while Reserved it waits for staff to record the
  * payment or cancel it, so it is never held out of the sweep.
  */
 export function isHeldOutOfCheckoutSweep(order: {

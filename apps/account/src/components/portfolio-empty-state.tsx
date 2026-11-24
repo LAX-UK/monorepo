@@ -2,7 +2,7 @@ import { Button } from "@/components/account-button";
 import { EMPTY_STATE } from "@/components/account-ui";
 import type { AccountProductVm } from "@/server/domain/account-products.vm";
 import type { PortfolioEmptyState as EmptyStateKind } from "@auction/lax-ecosystem";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { ProductText } from "./product-name";
 
 export const NO_DOCUMENTS_NOTE =
@@ -35,7 +35,7 @@ export function PortfolioEmptyState({
           />
         }
         description="Once you have bought or consigned a work, you'll see it here with what you paid and its documents."
-        action={
+        actions={
           products.length > 0 ? (
             <>
               {products.map((product) => (
@@ -57,7 +57,7 @@ export function PortfolioEmptyState({
         headingLevel="h2"
         title="Pay to add your works to your portfolio"
         description="Your purchases are waiting for payment. Once they are paid, they appear here with their documents."
-        action={
+        actions={
           payHref ? (
             <Button asChild variant="cta">
               <a href={payHref}>Pay now</a>

@@ -69,6 +69,10 @@ describe("buildPlacementCards", () => {
 describe("formatExhibitionDates", () => {
   it("formats ranges within and across years", () => {
     expect(formatExhibitionDates("2026-03-12", "2026-05-04")).toBe("12 Mar – 4 May 2026");
+    // One month reads as the shared range does everywhere (CSW-100).
+    expect(formatExhibitionDates("2026-11-03", "2026-11-09")).toBe("3–9 Nov 2026");
+    // A summer day is still that day: the date is read in London, not shifted.
+    expect(formatExhibitionDates("2026-07-01", "2026-07-31")).toBe("1–31 Jul 2026");
     expect(formatExhibitionDates("2025-12-01", "2026-01-15")).toBe("1 Dec 2025 – 15 Jan 2026");
   });
 

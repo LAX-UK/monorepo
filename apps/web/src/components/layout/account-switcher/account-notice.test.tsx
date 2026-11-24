@@ -30,7 +30,7 @@ describe("AccountNotice", () => {
 
   it("can be dismissed", () => {
     render(<AccountNotice message="Switched." />);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("account-notice")).toBeNull();
   });
 });

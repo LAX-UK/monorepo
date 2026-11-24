@@ -71,6 +71,7 @@ export function createMinimalShopApiTestDeps(
       NODE_ENV: "test",
       PORT: 3011,
       DATABASE_URL_SHOP: "postgresql://shop:shop@localhost:5432/auction",
+      PRINT_CATALOGUE_MASTER: "lax",
       SHOP_EDITION_ORDER_LIMIT: 2,
       SHOP_EXPORT_PAYMENT_ENABLED: false,
       SHOP_GUEST_QUOTE_HOLD_WORKING_DAYS: 1,
@@ -125,6 +126,15 @@ export function createMinimalShopApiTestDeps(
       },
       lookup: { findByZohoProductIds: async () => [] },
       qcReady: { markPassed: async () => "unmatched" as const },
+      printCatalogue: {
+        apply: async () => ({
+          outcome: "unchanged" as const,
+          listingArtworkId: null,
+          changed: [],
+          refusal: null,
+        }),
+      },
+      printCatalogueMaster: "lax",
       machine: { clientId: undefined, clientSecret: undefined },
     },
     identitySubjectExport: {
@@ -378,7 +388,10 @@ export function createMinimalShopApiTestDeps(
           countConsignors: async () => ({ none: 0, lax: 0, clients: [] }),
         },
         register: { findById: async () => null, listEvents: async () => [] },
-        resolver: { resolveConflict: async () => ({ ok: false, reason: "not_found" }) },
+        resolver: {
+          resolveConflict: async () => ({ ok: false, reason: "not_found" }),
+          isStockCodeIssuedByLax: async () => false,
+        },
         runs: { latestNightlyRun: async () => null },
         listingRuns: { latestRun: async () => null, countFailedDeliveries: async () => 0 },
         staffNames: { namesFor: async () => new Map() },

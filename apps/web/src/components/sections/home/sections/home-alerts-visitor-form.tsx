@@ -72,7 +72,6 @@ export function HomeAlertsVisitorForm({ action, outcome, message, consent }: Pro
             {...(serverInvalid ? { "aria-describedby": PROBLEM_ID } : {})}
             onChange={() => errors.clear("email")}
             boxClassName="max-md:h-lax-control-lg"
-            className="max-md:text-base"
           />
         </Field>
         <Button type="submit" variant="primary" size="md" className="max-md:h-lax-control-lg">

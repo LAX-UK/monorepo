@@ -30,9 +30,7 @@ export function TocNav({
         className,
       )}
     >
-      <p className="mb-3 font-label text-[0.65rem] font-bold uppercase tracking-widest text-on-surface-variant">
-        Contents
-      </p>
+      <p className="mb-3 font-label text-[0.65rem] font-bold text-on-surface-variant">Contents</p>
       <ol className="space-y-2 text-sm">
         {items.map((item) => (
           <li key={item.id}>

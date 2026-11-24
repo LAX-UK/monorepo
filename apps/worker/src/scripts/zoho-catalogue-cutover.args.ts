@@ -3,6 +3,8 @@ export type CatalogueCutoverArgs = {
   apply: boolean;
   /** Where to write the run's report as CSV, if anywhere. */
   csv?: string;
+  /** Revert only: the copy-back of Zoho's edits into LAX after the flip (4.3, "after step 9"). */
+  copyBack?: boolean;
 };
 
 /**
@@ -14,7 +16,9 @@ export function parseCatalogueCutoverArgs(
   argv: readonly string[],
   script: string,
 ): CatalogueCutoverArgs {
-  const usage = `usage: ${script} [--dry-run | --apply] [--csv <path>]`;
+  const copyBackAllowed = script === "zoho:catalogue-master-revert";
+  const usage = `usage: ${script} ${copyBackAllowed ? "[--copy-back] " : ""}[--dry-run | --apply] [--csv <path>]`;
+  let copyBack = false;
   let dryRun = false;
   let apply = false;
   let csv: string | undefined;
@@ -22,11 +26,12 @@ export function parseCatalogueCutoverArgs(
     const arg = argv[i] as string;
     if (arg === "--") continue;
     if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--copy-back" && copyBackAllowed) copyBack = true;
     else if (arg === "--apply") apply = true;
     else if (arg === "--csv" && argv[i + 1] !== undefined && !argv[i + 1]?.startsWith("--")) {
       csv = argv[++i];
     } else throw new Error(`unknown or incomplete option: ${arg}\n${usage}`);
   }
   if (dryRun && apply) throw new Error(`--dry-run and --apply cannot both be given\n${usage}`);
-  return { apply, ...(csv === undefined ? {} : { csv }) };
+  return { apply, ...(csv === undefined ? {} : { csv }), ...(copyBack ? { copyBack } : {}) };
 }

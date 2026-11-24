@@ -22,6 +22,8 @@ export const SHOP_API_ERROR_CODES = {
   STAFF_FORBIDDEN: "shop.staff_forbidden",
   FEATURE_DISABLED: "shop.feature_disabled",
   IDEMPOTENCY_CONFLICT: "shop.idempotency_conflict",
+  /** The field is Zoho's (the print catalogue master): change it in Zoho, it arrives here by itself. */
+  MANAGED_IN_ZOHO: "shop.managed_in_zoho",
   RATE_LIMITED: "shop.rate_limited",
   /** The email at guest checkout belongs to a LAX account; the person signs in instead. */
   ACCOUNT_EXISTS: "shop.account_exists",

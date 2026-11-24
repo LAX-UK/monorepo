@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { axeViolations } from "../test/axe.js";
 import { Field } from "./field.js";
 import { TextArea, TextInput } from "./input.js";
 import { NativeSelect } from "./native-select.js";
@@ -9,16 +10,6 @@ import { NativeSelect } from "./native-select.js";
  * screen readers with `aria-required` on every kit control; only optional fields carry a visible
  * mark, the "Optional" tag that `Field` draws.
  */
-async function axeViolations(container: Element) {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(container, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom does not lay out or paint, so contrast is checked in the browser.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
-}
-
 const COUNTRIES = [
   { value: "GB", label: "United Kingdom" },
   { value: "US", label: "United States" },

@@ -85,7 +85,7 @@ export function ConditionReportRequestForm({
                     {...field}
                     maxLength={CONDITION_REPORT_REQUEST_NOTE_MAX}
                     placeholder="e.g. focus on frame, signature, or restoration"
-                    className="min-h-20 font-body text-sm"
+                    className="min-h-20 font-body"
                     disabled={busy}
                   />
                 </FormControl>

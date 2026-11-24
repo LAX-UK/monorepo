@@ -63,7 +63,7 @@ export default function AboutPage() {
         </p>
 
         <MarketingSectionReveal index={0}>
-          <LegalH2>Our Foundation</LegalH2>
+          <LegalH2>Our foundation</LegalH2>
           <p>
             {SITE_HOUSE_NAME} was incorporated in 2020 with the intention of establishing a more
             structured and disciplined approach to the sale of fine art and collectible assets. From
