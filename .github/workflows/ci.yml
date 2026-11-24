@@ -1436,7 +1436,7 @@ jobs:
             pnpm --filter @auction/db db:configure-oidc-clients
       - name: Build Bid
         run: >-
-          pnpm turbo run build
+          pnpm turbo run build --concurrency=2
           --filter=@auction/api
           --filter=@auction/auth-app
           --filter=@auction/web
