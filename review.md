@@ -236,4 +236,9 @@ Results:
   - Nothing renders it. The shown empty state is "Nothing watched yet" in `watching-view.tsx:322`.
   - It's dead copy, like the unused registry labels. Delete it or align it in a follow-up.
 - The mixed-apostrophe nit from the earlier update still stands: "We couldn't load the lots you’re watching" (`dashboard-copy.ts:160`) and the fetch-error sentence. Leave it to the CSW-49 apostrophe lint.
-- GitHub shows the PR as `blocked`, because it's waiting for the required approval. It's not a CI problem.
+- The PR body is stale.
+  - It still says "No e2e names the old strings".
+  - It gives the heart error as "We couldn’t update Watching", which is now "We couldn’t change Watching for this lot".
+  - It doesn't mention the API, worker, Account, email-comment and glossary changes.
+  - Updating it before merge would keep the record accurate.
+- GitHub reports the PR as mergeable (`clean`) now that CI has finished.
