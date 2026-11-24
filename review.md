@@ -1,7 +1,7 @@
 # Review: PR #1705, LAX Bid and sign-in end-to-end test plan
 
 Reviewed `docs/design/bid-auth-e2e-test-plan.md` on `docs/bid-auth-e2e-test-plan` against the
-cutover plan (`docs/bid-production-cutover.md` on `docs/bid-production-cutover`) and the three
+cutover plan (`docs/design/bid-production-cutover.md` on `docs/bid-production-cutover`) and the three
 audits (`audit.md` on `review-notes-audit-auth-account`, `review-notes-audit-bid-journey` and
 `review-notes-audit-payments-staff`). Changes are in commit `6320a583` on the PR branch.
 
@@ -10,7 +10,7 @@ audits (`audit.md` on `review-notes-audit-auth-account`, `review-notes-audit-bid
 - LAX Account was in scope "only where Bid links to it". There were no flows for its sign-up,
   magic link, passkeys, 2FA set-up, backup codes, signed-in devices, email change, organisations
   card, data download or deletion.
-- None of the 31 P0/P1 audit findings had a regression flow. Some were near misses: backup codes
+- None of the 27 P0/P1 audit findings had a regression flow. Some were near misses: backup codes
   appeared only as "works once" in I-12, and nothing checked the proxy-maximum leak, the seller
   self-capture or the 2FA policy bypass on first sign-in.
 - No KYC-threshold flow, and nothing on the staff 2FA policy switch, read-only staff or finance
