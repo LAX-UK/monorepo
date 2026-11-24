@@ -1,0 +1,158 @@
+# Review: PR #1708, "For you" row (H11 / F3 / F4)
+
+Reviewed head `2f1aad63` (`feat/bid-for-you-row`) against `docs/design/bid-home-ux.md` H11, F3, F4, §6 and §8 on `main`.
+
+## Summary
+
+The behaviour matches H11:
+
+- Only signed-in buyers with saved interests get the row.
+- Interests are read in the buyer's own order (the repository sorts by `sort_order`).
+- The first interest with 4 or more public scheduled or active lots wins.
+- The copy is exact. The F4 label lives in one shared constant.
+- "Change interests" goes to `/settings#interests`, the real edit form (`InterestsSettings`, `id="interests"`).
+- In every other case nothing renders.
+
+The data side is sound:
+
+- The API reads only the caller's own interests (`/users/me/category-interests` with the caller's session).
+- It returns 401 when signed out and allows 30 reads a minute per user.
+- Responses are `private, no-store`.
+- The lots come from the anonymous public list (`requirePublicParentSale`), so draft or unannounced sales, test sales and unpublished lots are excluded.
+- The page keeps `revalidate = 60`, and `getHomeData` is untouched.
+- Signed-out visitors fetch nothing and render nothing.
+
+There are two problems:
+
+- The server loader that enforces "public lots only" and "upcoming/live only" has no test. Two mutations to it pass the whole suite (findings 1 and 2).
+- The screenshots don't prove the row's placement or the reserved height, and they include dev overlays and a hover state (finding 3).
+
+Neither problem is mechanical enough to fix on the branch for the author.
+
+## Findings
+
+1. **`loadForYouRow` is untested, so the privacy and status rules have no regression guard.** `apps/web/src/lib/home-sections/for-you.server.ts:16-44`
+   - The route test mocks `loadForYouRow`, and `for-you.test.ts` tests only `pickForYouRow`. Nothing runs the function that picks the statuses, the category, the anonymous data source and the interest-to-department mapping.
+   - **Failure scenario (reproduced):**
+     - Changing `statuses: ["active", "scheduled"]` to `["active", "scheduled", "ended"]` leaves all 18 tests green. The row would then fill with finished lots, breaking H11's "upcoming or live".
+     - Reordering `state.categoryIds` (for example, sorting it) also leaves all 18 green. That breaks "first interest".
+     - A future swap of `fetchHomeLots` for an authed fetch (which could return non-public lots to staff accounts) would also go unnoticed.
+   - **Fix:** add `for-you.server.test.ts`, mocking `fetchHomeLots`, `getServerCategoryInterests`, `getPublicCategories`, `getLotMediaTreatments` and `cachedResolveArtistNames`. Assert that:
+     - `fetchHomeLots` is called with `{ categoryId, statuses: ["active","scheduled"], limit: 4 }`, in interest order;
+     - interests whose category is not in the public list are skipped;
+     - the result is `null` with no interests.
+
+2. **The "no room while loading" test does not test that.** `apps/web/src/components/sections/home/sections/home-for-you.test.tsx:72-78`
+   - The test is named "keeps no room for a buyer whose last answer was no row". It checks the DOM only after the fetch has already settled, so it never looks at the loading state.
+   - **Failure scenario (reproduced):** changing `setExpectRow(Boolean(userId) && readWillShow())` to `setExpectRow(Boolean(userId))` (`home-for-you.tsx:50`) passes every test. With that change, every signed-in buyer, including those with no interests, gets a blank 1000px/790px block during load, then a large shift when it collapses. That is the flash the PR says it prevents.
+   - **Fix:** make the fetch never resolve (`new Promise(() => {})`) with the hint unset or `"0"`. Then assert that the container stays empty after the layout effect, as the "room kept" test does in reverse.
+
+3. **The screenshots don't show what the spec and the PR claim.** `docs/design/screenshots/bid-for-you/*.png`
+   - I opened all eight.
+     - The signed-in images are crops of the row alone, so they don't show it "right after the live or hang section" (H11, §6).
+     - The signed-out images show only the first viewport. At 1440 that is the cover alone. At 375 the next band shows with no gap, but no image shows a signed-in buyer without a row.
+     - `signed-in-1440-light-row.png` cuts off through the cards' Bid buttons at the bottom edge.
+     - The 4th card is in hover state ("Quick look" chip, underlined title).
+     - The Next dev indicator shows in all of them. At 375 a floating avatar bubble and the bottom tab bar cover lots 3 and 4.
+   - §8 asks for 1440, 768, 375 and 320. 768 and 320 are missing, and the PR says so.
+   - **Failure scenario:**
+     - The reserved height (`FOR_YOU_RESERVED_HEIGHT = "min-h-[1000px] lg:min-h-[790px]"`, `packages/marketing-ui/src/marketing-for-you-row.tsx:25`) was "measured from the filled row". The 1440 image the measurement came from is 791px tall and clipped mid-button, so the real row is taller (about 800–830px by the card geometry). Below the row, the page jumps by the difference on every load where room is kept.
+     - At 768 (two or three columns, below `lg`) the 1000px value was never measured.
+   - **Fix:**
+     - Retake from a production build (`next build && next start`) without the dev overlay, with no hover.
+     - Show full-page or row-in-context screenshots at all four widths, light and dark.
+     - Measure the row's bounding box with `element.getBoundingClientRect().height` at 375, 768 and 1440, and set the `min-h` per breakpoint from those numbers.
+
+4. **A stale "will show" hint makes a blank block appear, then collapse.** `apps/web/src/components/sections/home/sections/home-for-you.tsx:15,48-50,61`
+   - The hint is one browser-wide key (`bid:for-you:will-show`), not per user and not per interest set.
+   - **Failure scenario:** a buyer whose row showed yesterday removes their interests, or their department's lots all end. On a shared device, buyer A had a row and buyer B, with no interests, signs in. On the next home load, a blank 1000px/790px area shows under the hang section, then collapses when the API answers `null`. That is a flash and a large layout shift for a signed-in buyer, and H11 says "Otherwise: nothing shows". Visitors aren't affected.
+   - **Fix:**
+     - Key the hint by user id (`bid:for-you:will-show:<id>`).
+     - Clear it when interests are saved in `AuctionInterestsSettingsForm`.
+     - Optionally, render a skeleton of lot cards (`HomeLotGrid` skeleton) rather than an empty `aria-hidden` box, so a kept space at least reads as loading.
+
+## Nits
+
+- `home-for-you.tsx:56-66`: the 429 path goes through `fetchForYouRow`, which returns `null`, so `rememberWillShow(false)` runs. A rate-limited reload then forgets that this buyer has a row, and the next load shifts. Treat non-OK responses as "unknown" and leave the hint alone.
+- `route.ts:27-29`: staff or seller accounts without a Bid profile make `getServerCategoryInterests` throw on every home load, and every one is logged with `console.error`. Make a 403/404 from the interests read answer `null` without the error log.
+- `marketing-for-you-row.tsx:22`: the comment says the height was "measured from the filled row", and the PR body says 997px at 375. The constant is 1000px. Fine, but see finding 3.
+- `for-you-rate-limit.ts`: the in-memory limiter is per instance, the same as the other web limiters (`contact`, `private-sales`, onsite actions). That's acceptable, but noted: with N instances the effective limit is 30·N.
+- `for-you.server.ts:30-42`: `artistNames` is a mutable closure written per interest and read by `toCard`. It's correct today only because `pickForYouRow` returns right after the matching interest's fetch. Returning `{ lots, artistNames }` from `lotsFor` would make that explicit.
+
+## Checked and correct
+
+- **Who:**
+  - `HomeForYou` returns `null` and fetches nothing when signed out or while the session is pending (`home-for-you.tsx:53-55,69`). Mutation M7 (removing the guard) is caught.
+  - The API returns 401 with no reads when signed out (`route.ts:16-17`). Mutation M2 is caught.
+- **Own interests only:**
+  - `getServerCategoryInterests` calls `authedServerFetch("/users/me/category-interests")` with the caller's session. No user id comes from the request.
+  - The repository orders by `sort_order, category_id` (`drizzle-category-interests.repository.ts:26`), so "first interest" is the buyer's order.
+- **Rule:**
+  - `pickForYouRow` takes the first interest with `>= 4` lots, caps at 4 and reads lazily.
+  - Mutation M1 (`>= 1`) is caught by 2 tests.
+- **Public only:**
+  - `fetchHomeLots` goes through `catalogueFetch` with no cookies or auth, so the API treats it as anonymous. `listLotsForPublicApi` adds `requirePublicParentSale`: sale status `scheduled/active/ended` (or an ATG-owned draft, the same as the rest of the home page), `is_test = false`, not deleted. Lot statuses are limited to the requested `active,scheduled`.
+  - Draft (unannounced) sales, cancelled sales, test sales and draft (unpublished) lots cannot appear.
+  - Departments come from `getPublicCategories`, so non-public categories are dropped.
+- **Copy:**
+  - "From <department>", "Because you chose <department>" and "Change interests" are exact.
+  - The label is one exported constant (F4). Mutation M6 (changing the label) is caught.
+- **Link:**
+  - `bidSettingsHref("interests")` gives `/settings#interests`, and `bid-settings-sections.tsx:97` renders the editable interests form with that id.
+  - `/settings/interests` also redirects there. Mutation M5 is caught.
+- **Placement:**
+  - `<HomeForYou>` sits directly after the live/hang branch and before `HomeSectionsView` in `page.tsx:92`, in every state (§6).
+- **Cache:**
+  - `revalidate = 60` is kept, and `getHomeData` is unchanged.
+  - The row is a client fetch (H11 "Loading").
+  - The endpoint answers `Cache-Control: private, no-store` on 200, 401 and 429.
+  - (Pre-existing and out of scope: `getHomeData` already reads the session cookie, and the page awaits `searchParams`.)
+- **Visitors:**
+  - No space is kept and nothing renders. The SSR output and first client render are both `null`, so there's no hydration mismatch.
+- **Rate limit:**
+  - 30 per minute per user id, 429 with `Retry-After: 60`, using the shared `createInMemorySlidingWindowRateLimiter`.
+  - The sibling `/api/me/menu-context` has no limit, so this is stricter than its closest neighbour. Mutation M3 is caught.
+- **Cards:**
+  - The row uses `HomeLotGrid` with `homeLotCard`, the standard lot cards that go through `CardLink`. Watch state is passed through.
+- **F3:**
+  - `MarketingForYouRow` is presentation only in `@auction/marketing-ui`, exported at `./marketing-for-you-row`.
+  - The product supplies the department, the href, the `Link` and the cards.
+  - Web's `globals.css` `@source` covers `packages/marketing-ui/src`, so the `min-h-[…]` classes are generated.
+- **Accessibility:**
+  - The section is labelled by its `h2`, and the "Change interests" link has an sr-only " for <department>" suffix.
+- **Static checks:**
+  - Everything listed in "Commands run" passes, including `lint:e2e-tags`.
+  - `tsc --noEmit` (web) and `biome check` on the changed files are clean.
+
+## Commands run
+
+```
+git fetch origin main feat/bid-for-you-row && git checkout FETCH_HEAD
+git diff --stat origin/main...HEAD; git diff origin/main...HEAD -- '*.ts' '*.tsx' '*.json'
+pnpm install --frozen-lockfile
+pnpm turbo run build --filter=@auction/marketing-ui^... --filter=@auction/web^...
+(apps/web) npx vitest run src/lib/home-sections/for-you.test.ts src/app/api/me/for-you/route.test.ts \
+  src/components/sections/home/sections/home-for-you.test.tsx            # 15 passed
+(packages/marketing-ui) npx vitest run src/marketing-for-you-row.test.tsx # 3 passed
+# Mutations (each reverted after its run with `git checkout -- .`):
+#  M1 pick >= 1                     -> 2 failed   (caught)
+#  M2 drop auth check               -> 1 failed   (caught)
+#  M3 drop rate limit               -> 1 failed   (caught)
+#  M4 statuses += "ended"           -> all pass   (NOT caught, finding 1)
+#  M5 wrong Change interests href   -> 1 failed   (caught)
+#  M6 change label text             -> 2 failed   (caught)
+#  M7 render/fetch when signed out  -> 1 failed   (caught)
+#  M8 reorder interests             -> all pass   (NOT caught, finding 1)
+#  M9 always reserve room           -> all pass   (NOT caught, finding 2)
+pnpm run lint:e2e-tags lint:e2e-portfolio lint:web-guardrails lint:client-boundary lint:deps lint:layers \
+  lint:bid-public-kit lint:route-js-budget lint:compositor lint:client-copy lint:brand-name lint:test-mocks \
+  lint:ui-guardrails lint:web-barrel-imports lint:datetime lint:web-hop-links   # all exit 0
+(apps/web) npx tsc --noEmit -p .                                              # clean
+pnpm biome check <changed source dirs>                                        # clean
+python3 (PNG header read) for screenshot sizes; opened screenshots in an image viewer
+grep/sed reads of: get-home-data.ts, settings-links.ts, bid-settings-sections.tsx, category-interests.server.ts,
+  drizzle-category-interests.repository.ts, home-fetchers.ts, catalogue-fetch.ts, lot-public-api.ts,
+  lot-list-filters.ts, catalog-public-visibility.ts, api/me/menu-context/route.ts, globals.css
+```
+
+Verdict: FIX FIRST
