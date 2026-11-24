@@ -216,4 +216,35 @@ describe.skipIf(!HAS_DB)("payment capture and transfer receipts (integration)", 
       });
     });
   });
+
+  it("takes held money into an invoice already in review only when it holds no other money", async () => {
+    await inRolledBack(async (tx) => {
+      const repo = new DrizzlePaymentRepository(tx);
+      const id = await seedPayment(tx, { status: "requires_manual_review" });
+      expect(
+        await repo.applyHeldMoneyInTransaction(tx, id, {
+          stripePaymentIntentId: "pi_first",
+          stripeChargeId: "ch_first",
+        }),
+      ).toBe(true);
+      expect(await readRow(tx, id)).toMatchObject({
+        status: "requires_manual_review",
+        stripePaymentIntentId: "pi_first",
+      });
+      // Other money is refused, and the same money again is accepted (a replay).
+      expect(
+        await repo.applyHeldMoneyInTransaction(tx, id, {
+          stripePaymentIntentId: "pi_second",
+          stripeChargeId: null,
+        }),
+      ).toBe(false);
+      expect(
+        await repo.applyHeldMoneyInTransaction(tx, id, {
+          stripePaymentIntentId: "pi_first",
+          stripeChargeId: "ch_first",
+        }),
+      ).toBe(true);
+      expect((await readRow(tx, id))?.stripePaymentIntentId).toBe("pi_first");
+    });
+  });
 });

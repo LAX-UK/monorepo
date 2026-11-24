@@ -311,7 +311,19 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
         stripePaymentIntentId: money.stripePaymentIntentId,
         ...(money.stripeChargeId ? { stripeChargeId: money.stripeChargeId } : {}),
       })
-      .where(and(eq(payment.id, id), inArray(payment.status, ["pending", "authorized"])))
+      .where(
+        and(
+          eq(payment.id, id),
+          or(
+            inArray(payment.status, ["pending", "authorized"]),
+            // Already in review with no money recorded (or this very money): the money joins it.
+            and(
+              eq(payment.status, "requires_manual_review"),
+              sql`coalesce(nullif(${payment.stripePaymentIntentId}, ''), ${money.stripePaymentIntentId}) = ${money.stripePaymentIntentId}`,
+            ),
+          ),
+        ),
+      )
       .returning({ id: payment.id });
     return rows.length > 0;
   }

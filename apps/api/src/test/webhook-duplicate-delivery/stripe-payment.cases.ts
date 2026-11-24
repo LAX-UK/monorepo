@@ -122,6 +122,7 @@ export const stripePaymentCases: DeliveryCase[] = [
       const deps = stub<StripePaymentWebhookDeps>({
         transactionRunner: runner,
         payments: stub({ findById: async () => paymentRow }),
+        paymentRefunds: stub({ lockPaymentInTransaction: async () => true }),
         paymentCapture: stub({ capture }),
         paymentEligibility: null,
       });

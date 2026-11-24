@@ -184,7 +184,8 @@ export interface IPaymentLifecycleRepository {
   applyCancelledInTransaction(tx: Database, id: string): Promise<boolean>;
   /**
    * Money arrived for an invoice its account cannot pay yet (held): the invoice goes to
-   * manual review with the money recorded on it, never captured. Only while still unpaid.
+   * manual review with the money recorded on it, never captured. Only while still unpaid; an
+   * invoice already in review takes it only when it holds no other money.
    */
   applyHeldMoneyInTransaction(
     tx: Database,
