@@ -1,15 +1,17 @@
 "use client";
 
-import { ShopCommerceButton, ShopCommerceOutlineLink } from "@/components/shop-commerce-button";
-import { laxThemeIsDarkInBrowser } from "@auction/marketing-ui/theme/lax-theme";
+import { readLaxTheme } from "@auction/marketing-ui/theme/lax-theme";
+import { GlobalErrorPage } from "@auction/ui/lax";
 import * as Sentry from "@sentry/nextjs";
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { montserrat, outfit } from "./fonts";
-// This page replaces the root layout, so it loads the stylesheets its buttons and page frame use.
-import "./base.css";
-import "./catalogue.css";
-import "./elements.css";
 
+/**
+ * Replaces the root layout when it throws, so the shared crash page styles itself inline and this
+ * module imports the fonts itself (the layout's `@font-face` rules never reach it). The layout's
+ * theme bootstrap does not run either, so the visitor's saved LAX theme is read here, before the
+ * first paint; with none saved the page follows the device's setting.
+ */
 export default function ShopGlobalError({
   error,
   reset,
@@ -17,27 +19,20 @@ export default function ShopGlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [scheme, setScheme] = useState<"light" | "dark" | undefined>(undefined);
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
-  // The root layout, which reads the theme cookie, did not run: apply the visitor's theme here.
   useLayoutEffect(() => {
-    document.documentElement.classList.toggle("dark", laxThemeIsDarkInBrowser());
+    setScheme(readLaxTheme() ?? undefined);
   }, []);
+
   return (
-    <html lang="en" className={`${montserrat.variable} ${outfit.variable}`}>
-      <body>
-        <main id="main-content" className="shop-page shop-page--error">
-          <h1>Something went wrong</h1>
-          <p>We could not load the shop. Try again or return home.</p>
-          <div className="flex flex-wrap gap-3">
-            <ShopCommerceButton type="button" onClick={reset}>
-              Try again
-            </ShopCommerceButton>
-            <ShopCommerceOutlineLink href="/">Return home</ShopCommerceOutlineLink>
-          </div>
-        </main>
-      </body>
-    </html>
+    <GlobalErrorPage
+      product="shop"
+      reset={reset}
+      scheme={scheme}
+      htmlClassName={`${montserrat.variable} ${outfit.variable}`}
+    />
   );
 }

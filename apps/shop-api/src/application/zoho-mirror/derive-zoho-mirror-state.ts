@@ -6,6 +6,7 @@ import type {
 import {
   ARTWORK_LISTING_SKIP,
   ARTWORK_WRITEBACK_SKIP,
+  GROUP_MIRROR_SKIP,
   ORDER_EVENTS_THAT_SET_PRINTS,
   ORDER_MIRROR_SKIP,
   ZOHO_ARTWORK_LISTING_CONSUMER,
@@ -73,8 +74,16 @@ const WHOLE_ORDER = "order";
 const LISTING = "listing";
 
 const READING: Record<ZohoMirrorEntity, LedgerReading> = {
+  // `zoho_fulfilment` also carries the print group events. Once Zoho is the print catalogue
+  // master the migration closes those still open as superseded: nothing to send, not a failure.
+  // During the cut-over's shadow the group half writes nothing on purpose while the order half
+  // stays live, so a shadowed group event is not a dry run of the order either.
   order: {
-    inSync: [ORDER_MIRROR_SKIP.alreadyInSync],
+    inSync: [
+      ORDER_MIRROR_SKIP.alreadyInSync,
+      GROUP_MIRROR_SKIP.supersededByZohoMaster,
+      GROUP_MIRROR_SKIP.shadowZohoMaster,
+    ],
     dryRun: [ORDER_MIRROR_SKIP.dryRun],
     failed: [ORDER_MIRROR_SKIP.printsNotMirrored],
     off: [],

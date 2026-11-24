@@ -119,7 +119,7 @@ export const KYC_ATTENTION_REQUIRED_HINT =
   "Required when your bidding exposure reaches our verification threshold.";
 
 export const KYC_FLOW_CANCELED_MESSAGE =
-  "Verification was canceled. You can continue when you are ready.";
+  "Verification was cancelled. You can continue when you are ready.";
 
 export type KycCompliancePillTone = "ok" | "warn" | "danger" | "info";
 

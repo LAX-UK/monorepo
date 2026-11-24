@@ -2,7 +2,7 @@
 
 import { rebookCollectionAction } from "@/lib/actions/admin/admin-collection-desk";
 import { deskRefusalMessage, instantDayLabel, visitWhen } from "@/lib/admin/collections/desk.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { londonDateKey } from "@auction/domain";
 import { Notice, StaffButton, StaffDialog, formatStaffTime, toast } from "@auction/staff-ui";
 import type { DeskBookingView } from "@auction/types";
@@ -78,6 +78,7 @@ function RebookForm({
   const [reasonError, setReasonError] = useState<string | undefined>();
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const stepUp = useAdminStepUp();
   const required = needsReason || slot?.full === true;
   const asked = override || required;
 
@@ -104,7 +105,7 @@ function RebookForm({
       router.refresh();
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (stepUp.handle(result, "rebook this visit")) return;
     if (result.errorCode === "slot_full" || result.errorCode === "notice_passed") {
       setNeedsReason(true);
       setReasonError(deskRefusalMessage(result.errorCode, result.error));
@@ -155,6 +156,7 @@ function RebookForm({
             : "Rebook"}
         </StaffButton>
       </div>
+      {stepUp.dialog}
     </div>
   );
 }

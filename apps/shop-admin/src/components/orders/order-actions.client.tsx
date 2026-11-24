@@ -330,7 +330,7 @@ export function RetryRefundButton({ refundId, label }: { refundId: string; label
         onConfirm={async () => {
           const ok = await action.run(
             () => retryOrderRefund({ refundId, idempotencyKey: action.idempotencyKey }),
-            "Refund sent again",
+            `Refund of ${label} sent again`,
             `retry the refund of ${label}`,
           );
           if (ok) setConfirming(false);

@@ -263,3 +263,28 @@
     --lax-density-control: var(--lax-control-lg);
   }
 }
+
+/*
+ * Field text: the type step inside a text input, text area or select. 14px on a computer. On a
+ * phone or any touch screen it is 16px, the size below which iOS zooms the page in on focus and
+ * leaves it zoomed. That holds for client density and for a page that sets no density (a public
+ * form); staff density keeps 14px at every width, after the touch step so it wins inside a staff
+ * shell on a tablet.
+ */
+:root {
+  --lax-field-text: var(--lax-text-14);
+  --lax-field-text-line: var(--lax-text-14--line);
+}
+
+@media (max-width: 47.99rem), (pointer: coarse) {
+  :root,
+  [data-lax-density="client"] {
+    --lax-field-text: var(--lax-text-16);
+    --lax-field-text-line: var(--lax-text-16--line);
+  }
+}
+
+[data-lax-density="staff"] {
+  --lax-field-text: var(--lax-text-14);
+  --lax-field-text-line: var(--lax-text-14--line);
+}

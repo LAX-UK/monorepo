@@ -19,8 +19,11 @@ const STAGGER =
   /animation-delay|transition-delay|\bdelay-\d+\b|stagger|row-enter|tab-crossfade|nth-child\([^)]*\)[^{]*\{[^}]*animation/;
 const LITERAL = /\bduration-\d+\b|(?:animation|transition)[^;\n]*\b\d+(?:\.\d+)?m?s\b/;
 
-/** Files with a literal duration from before the motion tokens; the list only shrinks. */
-const KNOWN_LITERALS = ["components/artworks/artwork-media-field.client.tsx"];
+/**
+ * Files with a literal duration from before the motion tokens; the list only shrinks. The media
+ * field's upload bar was the last one: it is now the kit ProgressBar on the staff tokens (TCM-22).
+ */
+const KNOWN_LITERALS: string[] = [];
 
 /**
  * LAX Admin moves less (docs/design/motion.md, MO11): rows never stagger or enter, and its panels,

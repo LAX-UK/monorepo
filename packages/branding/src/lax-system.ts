@@ -73,3 +73,14 @@ export const LAX_DENSITY = {
   client: { text: 14, lineHeight: 20, control: 36, controlOnTouch: 44, row: 64 },
 } as const;
 export type LaxDensity = keyof typeof LAX_DENSITY;
+
+/**
+ * Text inside a field (input, text area, select), in px. 16px on phones and touch screens, the
+ * size below which iOS zooms the page in on focus; staff density keeps the desktop step at every
+ * width. Read as `text-lax-field` in the kits.
+ */
+export const LAX_FIELD_TEXT = {
+  desktop: { text: 14, lineHeight: 20 },
+  touch: { text: 16, lineHeight: 24 },
+  staff: { text: 14, lineHeight: 20 },
+} as const;

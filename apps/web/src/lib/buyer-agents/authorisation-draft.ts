@@ -1,5 +1,5 @@
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
-import { parsePoundsToPence } from "@auction/staff-ui";
+import { parsePounds } from "@auction/ui/lib/money";
 import {
   type AuthoriseBuyerAgentInput,
   BUYER_AGENT_BID_LIMIT_MAX,
@@ -40,12 +40,8 @@ export const EMPTY_AUTHORISATION_DRAFT: AuthorisationDraft = {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Pounds from what was typed ("£10,000.50" → 10000.5); `null` when empty, NaN when unreadable. */
-export function parsePounds(text: string): number | null {
-  const parsed = parsePoundsToPence(text);
-  if (parsed.ok) return parsed.pence / 100;
-  return parsed.reason === "empty" ? null : Number.NaN;
-}
+/** Pounds from what was typed: the kit's one reading of an amount (`@auction/ui`). */
+export { parsePounds };
 
 /** Field errors in the words a person reads; empty when the draft can be sent. */
 export function validateAuthorisationDraft(

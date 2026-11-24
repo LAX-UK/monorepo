@@ -26,6 +26,22 @@ describe("ZOHO_FULFILMENT_MIRROR_MODE", () => {
     expect(loadWorkerEnv().ZOHO_FULFILMENT_MIRROR_MODE).toBe("off");
   });
 
+  it("runs the print group half in the same mode unless the cut-over shadows it", () => {
+    stubEnv({});
+    expect(loadWorkerEnv().ZOHO_PRINT_GROUP_MIRROR_MODE).toBe("follow");
+    vi.unstubAllEnvs();
+    stubEnv({
+      ...SETTINGS,
+      ZOHO_FULFILMENT_MIRROR_MODE: "live",
+      ZOHO_PRINT_GROUP_MIRROR_MODE: "dry_run",
+    });
+    expect(loadWorkerEnv().ZOHO_PRINT_GROUP_MIRROR_MODE).toBe("dry_run");
+    vi.unstubAllEnvs();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stubEnv({ ZOHO_PRINT_GROUP_MIRROR_MODE: "live" });
+    expect(() => loadWorkerEnv()).toThrow("Invalid worker environment variables");
+  });
+
   it("accepts dry_run and live once the Zoho credentials are there", () => {
     for (const mode of ["dry_run", "live"]) {
       stubEnv({ ...SETTINGS, ZOHO_FULFILMENT_MIRROR_MODE: mode });

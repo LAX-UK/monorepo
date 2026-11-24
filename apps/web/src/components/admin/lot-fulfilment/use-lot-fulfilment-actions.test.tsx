@@ -23,6 +23,7 @@ vi.mock("@/lib/ui/notify", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 const row = (step: string): LotFulfilmentStaffRow => ({

@@ -221,7 +221,7 @@ export function ConsignmentsView({
           onClear={() => setDraft({ ...draft, sentBy: null, sale: null, stage: null })}
         >
           {senders.length > 1 ? (
-            <Field label="Sent by">
+            <Field label="Sent by" optional quiet>
               <NativeSelect
                 value={draft.sentBy ?? ANY}
                 onValueChange={(value) =>
@@ -235,7 +235,7 @@ export function ConsignmentsView({
             </Field>
           ) : null}
           {sales.length > 1 ? (
-            <Field label="Sale">
+            <Field label="Sale" optional quiet>
               <NativeSelect
                 value={draft.sale ?? ANY}
                 onValueChange={(value) =>

@@ -9,7 +9,6 @@ const move = vi.fn();
 const onDone = vi.fn();
 
 vi.mock("@/lib/actions/admin/admin-private-sales", () => ({ dealMoveAction: vi.fn() }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: () => false }));
 
 function renderDialog(action: StaffDealAction, stage: "invoiced" | "paid" = "paid") {
   return render(

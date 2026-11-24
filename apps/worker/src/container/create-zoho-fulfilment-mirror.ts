@@ -12,6 +12,18 @@ import { CrmZohoOrderRecords } from "../integrations/zoho/fulfilment/zoho-order-
 import { CrmZohoPrintModules } from "../integrations/zoho/fulfilment/zoho-print-modules.js";
 
 /**
+ * The mode the print group half runs in: the fulfilment mirror's, unless the catalogue cut-over
+ * has put it in shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run` with the fulfilment mirror live),
+ * where it writes nothing and skips with its own reason. `off` and `dry_run` stay as they are.
+ */
+export function printGroupMirrorMode<M extends WorkerEnv["ZOHO_FULFILMENT_MIRROR_MODE"]>(
+  mode: M,
+  groupSetting: WorkerEnv["ZOHO_PRINT_GROUP_MIRROR_MODE"],
+): M | "shadow" {
+  return mode === "live" && groupSetting === "dry_run" ? "shadow" : mode;
+}
+
+/**
  * Builds the fulfilment mirror to Zoho. With the mode off nothing is built, so neither Zoho nor
  * Shop's tables are ever touched. The environment schema makes the Zoho credentials required
  * otherwise, and `live` must pass the org check.
@@ -24,6 +36,13 @@ export function createZohoFulfilmentMirror(deps: {
   const { env, db, log } = deps;
   const mode = env.ZOHO_FULFILMENT_MIRROR_MODE;
   if (mode === "off") return undefined;
+  const groupMode = printGroupMirrorMode(mode, env.ZOHO_PRINT_GROUP_MIRROR_MODE);
+  if (groupMode !== mode) {
+    log.info(
+      { groups: groupMode, orders: mode },
+      "print group mirror in shadow (ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run): it logs what it would write",
+    );
+  }
   const gateway = createZohoCrmGatewayWithCoql(env);
   const register = new DrizzleArtworkRegisterRepository(db);
   const fields = { collectorShare: env.ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS === "on" };
@@ -32,7 +51,7 @@ export function createZohoFulfilmentMirror(deps: {
       facts: createDrizzlePrintGroupFactsReader(db),
       register,
       zoho: new CrmZohoPrintModules(gateway, fields),
-      mode,
+      mode: groupMode,
       fields,
       now: () => new Date(),
       log,

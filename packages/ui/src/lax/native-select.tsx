@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { fieldRequiredAttributes } from "./field-required.js";
 import { useField } from "./field.js";
 import { fieldBox } from "./styles.js";
 
@@ -36,13 +37,18 @@ export function NativeSelect<T extends string>({
   const describedBy = props["aria-describedby"] ?? field?.describedBy;
   return (
     <div
-      className={cn(fieldBox, "lax-target relative h-lax-control-md px-0 text-lax-14", className)}
+      className={cn(
+        fieldBox,
+        "lax-target relative h-lax-control-md px-0 text-lax-field",
+        className,
+      )}
     >
       <select
         id={id ?? field?.controlId}
         disabled={disabled ?? field?.disabled}
         aria-invalid={field?.invalid || undefined}
         {...(describedBy ? { "aria-describedby": describedBy } : {})}
+        {...fieldRequiredAttributes(field, props.required)}
         {...props}
         value={value}
         onChange={(event) => {
