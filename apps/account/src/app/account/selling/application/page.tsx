@@ -28,7 +28,7 @@ async function ApplicationSection({ handle }: { handle: SessionHandle }) {
 /** For artists who applied to join the gallery: where the application stands. */
 export default async function SellingApplicationPage() {
   const opened = await openSellingPage("application");
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   return (
     <AccountShell width="wide">
       <SellingPageHeader

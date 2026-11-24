@@ -17,7 +17,6 @@ import {
   LAX_PRODUCT_IDS,
   type holdingsFilterOptions,
 } from "@auction/lax-ecosystem";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import {
   Table,
   TableBody,
@@ -27,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { FilterToolbar } from "./filter-toolbar.client";
 import { HoldingGroupPhoneCard, HoldingGroupTable } from "./holding-group-views";
 import {
@@ -283,7 +283,7 @@ export function PortfolioHoldings({
           headingLevel="h3"
           title="No works match these filters"
           description="Try a different filter, or clear them to see every work."
-          action={
+          actions={
             <a href={action} className="inline-flex min-h-11 items-center underline">
               Clear all filters
             </a>

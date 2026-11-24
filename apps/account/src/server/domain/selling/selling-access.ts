@@ -71,6 +71,19 @@ const TOOL_ROLE: Record<SellingTool, keyof SellerAccess> = {
   application: "application",
 };
 
+/**
+ * Why a Selling page is closed to someone, in the words of who it is for. Selling roles come from
+ * the person's own records, not from someone who could grant them, so the line says who the page
+ * serves rather than whom to ask.
+ */
+export const SELLING_TOOL_AUDIENCE: Record<SellingTool, string> = {
+  editions: "This page is for people LAX has approved to sell editions on LAX Shop.",
+  sales: "This page is for sellers LAX pays for their sales.",
+  payouts: "This page is for sellers LAX pays for their sales.",
+  artworks: "This page is for artists the gallery represents.",
+  application: "This page shows an application to join the gallery, and your account has none.",
+};
+
 /** Whether the tool is offered in the Selling tabs. */
 export function showsSellingTool(access: SellerAccess, tool: SellingTool): boolean {
   return access[TOOL_ROLE[tool]] === "yes";

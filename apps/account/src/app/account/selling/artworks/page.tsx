@@ -33,7 +33,7 @@ async function ArtistSection({ handle }: { handle: SessionHandle }) {
 /** For artists: their works on LAX and every recorded sale of them. */
 export default async function SellingArtworksPage() {
   const opened = await openSellingPage("artworks");
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   return (
     <AccountShell width="wide">
       <SellingPageHeader

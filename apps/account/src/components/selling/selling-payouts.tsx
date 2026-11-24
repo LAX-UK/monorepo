@@ -2,7 +2,7 @@ import { AccountSection, EMPTY_STATE, LIST_ROW, ListCard } from "@/components/ac
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
 import type { PayoutsListVm } from "@/server/domain/selling/selling-payouts.vm";
 import { cn } from "@auction/ui";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { MONEY, SellingStatus, formatPence } from "./selling-parts";
 
 /** Each payout LAX has made or owes, newest first, with what was taken off. */

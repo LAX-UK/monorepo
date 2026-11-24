@@ -9,7 +9,7 @@ import { buildSourceNotices } from "@/server/domain/portfolio-composition";
 import { buildMoneyPage } from "@/server/domain/portfolio-money-page.vm";
 import { type PortfolioSearchParams, parseMoneyQuery } from "@/server/domain/portfolio-query";
 import { PORTFOLIO_ROUTES } from "@/server/domain/portfolio-routes";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 

@@ -14,8 +14,8 @@ import { withProductNames } from "./product-name";
  */
 export const CARD = "rounded-2xl border border-border-hairline bg-surface";
 export const CARD_PADDING = "p-4 sm:p-6";
-/** Empty states match the cards: solid hairline border on the white surface, not a dashed grey box. */
-export const EMPTY_STATE = "rounded-2xl border-solid border-border-hairline bg-surface";
+/** An empty state (lax `EmptyState`) sits in a card of its own: the cards' hairline, radius and surface. */
+export const EMPTY_STATE = CARD;
 export const SECTION_TITLE = "font-headline text-xl font-semibold text-on-surface";
 export const CARD_TITLE = "font-headline text-lg font-semibold text-on-surface";
 /**
