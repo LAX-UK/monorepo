@@ -2,6 +2,7 @@
 
 import { submitAbsenteeBidRequest } from "@/app/(marketing)/lot/[slug]/[id]/onsite-participation-actions";
 import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
+import { moneyFieldValue } from "@/lib/forms/money-field";
 import { useActionForm } from "@/lib/forms/use-action-form";
 import { zodFormResolver } from "@/lib/forms/zod-form-resolver";
 import {
@@ -11,6 +12,11 @@ import {
   buildAbsenteeMailto,
 } from "@/lib/onsite/participation-request-input";
 import { createTelephoneBooking } from "@/lib/telephone/telephone-booking-api";
+import {
+  type TelephoneBookingFormValues,
+  telephoneBookingFormSchema,
+  telephoneBookingRequestFields,
+} from "@/lib/telephone/telephone-booking-form";
 import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import { TelephoneParticipationGate } from "@/lib/telephone/telephone-participation-gate";
 import {
@@ -39,6 +45,7 @@ import {
 } from "@auction/ui/components/select";
 import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { MoneyInput } from "@auction/ui/lax/money-input";
 import { cn } from "@auction/ui/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Phone } from "lucide-react";
@@ -46,17 +53,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 
 const fieldClass = "font-body text-sm";
-
-const telephoneBookingFormSchema = z.object({
-  buyerLegalEntityId: z.string().uuid("Select a buyer profile"),
-  authorizedMax: z.string().optional(),
-  buyerNotes: z.string().max(2000).optional(),
-});
-
-type TelephoneBookingFormValues = z.infer<typeof telephoneBookingFormSchema>;
 
 type Entity = {
   id: string;
@@ -86,7 +84,7 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
   const { form, onSubmit, isSubmitting, rootError } = useActionForm<AbsenteeBidFormValues>({
     resolver: zodFormResolver(absenteeBidFormSchema),
     defaultValues: {
-      maxHammerBid: "",
+      maxHammerBidPence: null,
       name: "",
       email: "",
       phone: "",
@@ -124,12 +122,17 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
           {rootError ? <p className="text-sm text-error">{rootError}</p> : null}
           <FormField
             control={form.control}
-            name="maxHammerBid"
-            render={({ field }) => (
+            name="maxHammerBidPence"
+            render={({ field: { value, onChange, ...field } }) => (
               <FormItem>
                 <FormLabel>Maximum hammer bid</FormLabel>
                 <FormControl>
-                  <Input {...field} className={fieldClass} placeholder="e.g. £5,000" />
+                  <MoneyInput
+                    {...field}
+                    value={Number.isNaN(value) ? null : value}
+                    onValueChange={(_pence, parsed) => onChange(moneyFieldValue(parsed))}
+                    placeholder="e.g. £5,000"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -288,7 +291,7 @@ export function OnsiteTelephoneBidForm({
     resolver: zodResolver(telephoneBookingFormSchema),
     defaultValues: {
       buyerLegalEntityId: defaultEntity?.id ?? "",
-      authorizedMax: "",
+      authorizedMaxPence: null,
       buyerNotes: "",
     },
   });
@@ -296,19 +299,11 @@ export function OnsiteTelephoneBidForm({
   const onSubmit = form.handleSubmit((values) => {
     setRootError(null);
     startTransition(async () => {
-      const authorizedRaw = values.authorizedMax?.trim();
-      const authorizedMax =
-        authorizedRaw && authorizedRaw.length > 0 ? Number.parseFloat(authorizedRaw) : undefined;
-      if (authorizedRaw && (!Number.isFinite(authorizedMax) || (authorizedMax ?? 0) <= 0)) {
-        form.setError("authorizedMax", { message: "Enter a valid amount" });
-        return;
-      }
       const result = await createTelephoneBooking({
         saleId,
         buyerLegalEntityId: values.buyerLegalEntityId,
         lotIds: [lotId],
-        ...(authorizedMax != null ? { authorizedMax } : {}),
-        ...(values.buyerNotes?.trim() ? { buyerNotes: values.buyerNotes.trim() } : {}),
+        ...telephoneBookingRequestFields(values),
       });
       if (!result.ok) {
         setRootError(result.message);
@@ -394,12 +389,17 @@ export function OnsiteTelephoneBidForm({
             />
             <FormField
               control={form.control}
-              name="authorizedMax"
-              render={({ field }) => (
+              name="authorizedMaxPence"
+              render={({ field: { value, onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel>Authorised maximum (optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} className={fieldClass} placeholder="e.g. £5,000" />
+                    <MoneyInput
+                      {...field}
+                      value={Number.isNaN(value) ? null : value}
+                      onValueChange={(_pence, parsed) => onChange(moneyFieldValue(parsed))}
+                      placeholder="e.g. £5,000"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

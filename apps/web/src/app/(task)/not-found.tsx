@@ -1,20 +1,10 @@
-import { AppNotFound } from "@/components/app/app-not-found";
-import { NOT_FOUND_PRESETS } from "@/lib/ui/empty-state-copy";
+import { PageNotFound } from "@/components/not-found/page-not-found";
 
+/** The 404 under the focused task pages: the family not-found page, with Sign in first. */
 export default function TaskNotFound() {
-  const preset = NOT_FOUND_PRESETS.task;
   return (
-    <main id="main-content" className="min-h-[50vh] bg-surface">
-      <AppNotFound
-        kicker={preset.kicker}
-        title={preset.title}
-        description={preset.description}
-        primaryHref={preset.primaryHref}
-        primaryLabel={preset.primaryLabel}
-        secondaryHref={preset.secondaryHref}
-        secondaryLabel={preset.secondaryLabel}
-        illustration={preset.illustration}
-      />
+    <main id="main-content">
+      <PageNotFound kind="task" belowSiteHeader={false} />
     </main>
   );
 }

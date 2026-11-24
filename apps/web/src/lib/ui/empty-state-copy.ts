@@ -29,40 +29,6 @@ export const EMPTY_STATE_VOICE = {
 
 export type AppSegment = "marketing" | "dashboard" | "admin" | "task" | "root";
 
-export const NOT_FOUND_PRESETS = {
-  root: {
-    kicker: "404",
-    title: "This lot has left the saleroom",
-    description:
-      "The page you requested is not in the current catalogue. Return to the gallery or search for similar work.",
-    primaryHref: "/",
-    primaryLabel: "Back to gallery",
-    secondaryHref: "/search",
-    secondaryLabel: "Search lots",
-    illustration: "notFound" as const,
-  },
-  dashboard: {
-    kicker: "404 · Bid",
-    title: "That page doesn't exist",
-    description: "The address you opened isn't a known page. Go back or browse the catalogue.",
-    primaryHref: "/bids",
-    primaryLabel: "Back to My bids",
-    secondaryHref: "/search",
-    secondaryLabel: "Browse catalogue",
-    illustration: "lots" as const,
-  },
-  task: {
-    kicker: "404",
-    title: "That sign-in link isn't valid",
-    description: "The page may have expired or the URL is incorrect. Sign in again to continue.",
-    primaryHref: "/login",
-    primaryLabel: "Sign in",
-    secondaryHref: "/",
-    secondaryLabel: "Back to gallery",
-    illustration: "notFound" as const,
-  },
-} as const;
-
 export const ROUTE_ERROR_PRESETS = {
   marketing: {
     title: "Something went wrong",

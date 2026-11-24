@@ -539,6 +539,10 @@
       "types": "./dist/lax/menu.d.ts",
       "default": "./dist/lax/menu.js"
     },
+    "./lax/progress-bar": {
+      "types": "./dist/lax/progress-bar.d.ts",
+      "default": "./dist/lax/progress-bar.js"
+    },
     "./lax/money-input": {
       "types": "./dist/lax/money-input.d.ts",
       "default": "./dist/lax/money-input.js"
