@@ -11,7 +11,11 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createTwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import { buildDrizzleDatabase } from "./build-drizzle-database.js";
 import { DrizzleOidcRpSessionRepository } from "./oidc-session-adapters.js";
-import { createTwoFactorAuthorizeGateMiddleware } from "./two-factor-authorize-gate.middleware.js";
+import {
+  createDrizzleTwoFactorEnrolmentReader,
+  createTwoFactorAuthorizeGate,
+  createTwoFactorAuthorizeGateMiddleware,
+} from "./two-factor-authorize-gate.middleware.js";
 
 /**
  * An organisation member whose organisation requires two-step sign-in, after a social-only
@@ -94,10 +98,12 @@ describe.skipIf(!DATABASE_URL)("organisation two-step policy after a social-only
       `${AUTH_ROUTE_PATH}/*`,
       createTwoFactorAuthorizeGateMiddleware({
         auth,
-        db,
-        sessions: new DrizzleOidcRpSessionRepository(db),
-        readRequirement: createTwoFactorRequirementReader(store),
-        issuerOrigin: BASE_URL,
+        gate: createTwoFactorAuthorizeGate({
+          sessions: new DrizzleOidcRpSessionRepository(db),
+          readRequirement: createTwoFactorRequirementReader(store),
+          readEnrolment: createDrizzleTwoFactorEnrolmentReader(db),
+          issuerOrigin: BASE_URL,
+        }),
       }),
     );
     app.get(`${AUTH_ROUTE_PATH}/oauth2/authorize`, (c) => c.text("authorized"));

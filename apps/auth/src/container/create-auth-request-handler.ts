@@ -29,6 +29,7 @@ import {
   withSessionDataClearedOnLogout,
 } from "./better-auth-session-cookies.js";
 import type { DeviceSessionHook } from "./device-session-hook.js";
+import type { IssuedAuthorizationCodeGate } from "./issued-authorization-code-gate.js";
 import { type PasskeyRequestPorts, createPasskeyRequestPolicy } from "./passkey-request-policy.js";
 
 export { SECURITY_EFFECT_RETRY_DELAYS_MS };
@@ -58,6 +59,11 @@ export function createAuthRequestHandler(options: {
   /** Gives the browser its device marker and lets a new sign-in take over the browser's record. */
   deviceSessions: DeviceSessionHook;
   oidcSessions: Pick<OidcSessionCoordinator, "runTokenRequest" | "captureAuthorizationSession">;
+  /**
+   * The two-step gate, run on every response that carries an authorisation code, whichever
+   * endpoint issued it; see `createIssuedAuthorizationCodeGate`.
+   */
+  issuedCodeGate: IssuedAuthorizationCodeGate;
   /** Passkeys, when this environment offers them; see `createPasskeyRequestPolicy`. */
   passkeys?: PasskeyRequestPorts;
 }): AuthRequestHandler {
@@ -184,7 +190,8 @@ export function createAuthRequestHandler(options: {
         stampSocialAuthFromResponse(options.sessionStampStore, response),
       );
     }
-    if (await readAuthorizationCodeFromResponse(response, request.url)) {
+    const issuedCode = await readAuthorizationCodeFromResponse(response, request.url);
+    if (issuedCode) {
       // Fails closed: without a confirmed session the code must not be bound, so the client
       // gets an authorisation-server error instead of a code that no session owns.
       const codeSession = await options.auth.api
@@ -197,7 +204,18 @@ export function createAuthRequestHandler(options: {
           return null;
         });
       const identitySessionId = codeSession?.session?.id;
-      if (!identitySessionId) return createAuthorizationServerErrorResponse(response, request.url);
+      const subjectId = codeSession?.user?.id;
+      if (!identitySessionId || !subjectId) {
+        return createAuthorizationServerErrorResponse(response, request.url);
+      }
+      // After every stamp above, so a two-step verification in this same request counts.
+      const refused = await options.issuedCodeGate({
+        request,
+        response,
+        code: issuedCode,
+        subject: { identitySessionId, subjectId },
+      });
+      if (refused) return refused;
       await options.oidcSessions.captureAuthorizationSession(response, identitySessionId);
     }
     return withLinkErrorCodeOnly(response, request.url);
