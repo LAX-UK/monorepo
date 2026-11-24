@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ParsedBidUpdateFromRealtime } from "./lot-bid-update.js";
+import { bidOwnerUserId, isViewersBid } from "./public-bid.js";
 
 const moneyString = z.string();
 
@@ -10,18 +11,28 @@ const moneyString = z.string();
  * until the two agree.
  */
 
-/** Minimal bid row embedded in Redis `bid_placed` payloads (full object may include extra fields). */
+/**
+ * The bid in a `bid_placed` message. Anything not listed is stripped, so a whole bid row handed to
+ * the encoder cannot carry a maximum, an account or a clerk onto the channel.
+ *
+ * On Redis (publisher to gateway) the record still names the bidder, so the gateway can tell each
+ * socket whether the bid is its own. What a socket receives is {@link bidPlacedFrameForViewer}.
+ */
 export const lotRealtimeBidRecordSchema = z
   .object({
     id: z.string(),
     amount: moneyString,
     bidderId: z.string().optional(),
     placedByUserId: z.string().optional(),
+    /** Per-lot opaque bidder reference, the same one the lot's bid history shows. */
+    bidderRef: z.string().optional(),
+    /** Set per socket by the gateway: whether this is the receiving viewer's own bid. */
+    isViewerOwn: z.boolean().optional(),
     isAutoBid: z.boolean().optional(),
     autoBidStepAmount: z.string().nullable().optional(),
     placedVia: z.string().nullable().optional(),
   })
-  .passthrough();
+  .strip();
 
 export type LotRealtimeBidRecord = z.infer<typeof lotRealtimeBidRecordSchema>;
 
@@ -89,6 +100,49 @@ export const lotRealtimeRedisMessageSchema = z.union([
 ]);
 
 export type LotRealtimeRedisMessage = z.infer<typeof lotRealtimeRedisMessageSchema>;
+
+export type LotRealtimeBidPlacedPublic = z.infer<typeof lotRealtimeBidPlacedPublicSchema>;
+
+/** The socket a `bid_placed` frame is for: its signed-in user, and whether it is staff who may see bidders. */
+export type BidFrameViewer = {
+  userId?: string | null | undefined;
+  canSeeBidders: boolean;
+};
+
+/**
+ * The `bid_placed` frame one viewer receives. Staff who may see bidders get the message as
+ * published. Everyone else gets the bid's amount, channel and the per-lot bidder reference, with
+ * `isViewerOwn` saying whether it is theirs; only the bidder themselves also gets their user id and
+ * proxy step, and only the displaced bidder learns they were the one outbid.
+ */
+export function bidPlacedFrameForViewer(
+  message: LotRealtimeBidPlacedPublic,
+  viewer: BidFrameViewer,
+): LotRealtimeBidPlacedPublic {
+  if (viewer.canSeeBidders) return message;
+  const { bid, outbidUserId, ...rest } = message;
+  const own = isViewersBid(bid, viewer);
+  const owner = own ? bidOwnerUserId(bid) : undefined;
+  // A message from a publisher older than `bidderRef` still names nobody: the bid id stands in.
+  const bidderRef = bid.bidderRef ?? bid.id;
+  return {
+    ...rest,
+    bid: {
+      id: bid.id,
+      amount: bid.amount,
+      bidderId: owner ?? bidderRef,
+      ...(owner ? { placedByUserId: owner } : {}),
+      bidderRef,
+      isViewerOwn: own,
+      ...(bid.isAutoBid !== undefined ? { isAutoBid: bid.isAutoBid } : {}),
+      ...(own && bid.autoBidStepAmount !== undefined
+        ? { autoBidStepAmount: bid.autoBidStepAmount }
+        : {}),
+      ...(bid.placedVia !== undefined ? { placedVia: bid.placedVia } : {}),
+    },
+    ...(outbidUserId && viewer.userId === outbidUserId ? { outbidUserId } : {}),
+  };
+}
 
 export function parseLotRealtimeRedisMessage(raw: unknown): LotRealtimeRedisMessage | null {
   const parsed = lotRealtimeRedisMessageSchema.safeParse(raw);

@@ -1,4 +1,4 @@
-import type { Bid } from "@auction/types";
+import type { PublicBid } from "@auction/validators";
 import type { AutoBidSettings } from "../../auto-bid.service.js";
 import type { BiddingRouteOutcome } from "./bidding-route-http.js";
 
@@ -15,7 +15,7 @@ export interface IBiddingAutoBidHttpApplicationService {
     maxAutoBidAmount: number;
     autoBidStepAmount: number;
     idempotencyKey?: string;
-  }): Promise<BiddingRouteOutcome<Bid | AutoBidSettings>>;
+  }): Promise<BiddingRouteOutcome<PublicBid | AutoBidSettings>>;
 
   clearAutoBid(input: {
     lotId: string;
