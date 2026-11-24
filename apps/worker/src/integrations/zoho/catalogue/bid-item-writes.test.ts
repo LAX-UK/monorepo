@@ -30,11 +30,14 @@ describe("LAX_Consignor and LAX_Estimate", () => {
     });
   });
 
-  it("shows the open lot's estimate in its sale, and nothing once the lot has ended", () => {
-    const draft = object({ lot: lotIn("draft", "scheduled", { estimate }) });
-    expect(computeZohoListing(draft, NOW, links, { bidItems: true }).bidItem?.estimate).toBe(
+  it("shows the published lot's estimate in its sale, and nothing once the lot has ended", () => {
+    const published = object({ lot: lotIn("scheduled", "scheduled", { estimate }) });
+    expect(computeZohoListing(published, NOW, links, { bidItems: true }).bidItem?.estimate).toBe(
       "£2,000 – £3,000 (sale 12 Nov)",
     );
+    // Review finding 17: a draft lot in a sale is not published yet, so no estimate is sent.
+    const draft = object({ lot: lotIn("draft", "scheduled", { estimate }) });
+    expect(computeZohoListing(draft, NOW, links, { bidItems: true }).bidItem?.estimate).toBeNull();
     const ended = object({ lot: lotIn("ended", "ended", { estimate }) });
     expect(computeZohoListing(ended, NOW, links, { bidItems: true }).bidItem?.estimate).toBeNull();
     const noSale = object({ lot: lotIn("draft", null, { estimate }) });

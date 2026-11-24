@@ -534,7 +534,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       });
     });
 
-    it("prefills the draft lot from Zoho's facts and shows it, with the estimate", async () => {
+    it("prefills the draft lot from Zoho's facts and shows it, without the estimate yet", async () => {
       const watch = await reload(entries.watch);
       expect(auctionOfferBlockers(watch, null)).toEqual([]);
       const prefill = await makeLot(lotIds.watch, watch, ["6000.00", "8000.00"]);
@@ -553,7 +553,8 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await writeToZoho(watch);
       expect(zohoField(watchId, "LAX_Listing")).toBe("Draft lot in LAX Bid");
       expect(zohoField(watchId, "Status")).toBe("Available");
-      expect(zohoField(watchId, "LAX_Estimate")).toBe("£6,000 – £8,000 (sale 14 Dec)");
+      // Review finding 17: the estimate is sent once the lot is published, not while it is a draft.
+      expect(zohoField(watchId, "LAX_Estimate")).toBeNull();
     });
 
     it("publishing the lot shows In Auction and the sale in Zoho", async () => {

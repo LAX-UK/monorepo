@@ -66,18 +66,21 @@ export function computeZohoListing(
     : listing;
 }
 
-const OPEN_LOT: readonly string[] = ["draft", "scheduled", "active"];
+/** A lot attached to a sale and published (design 2.4); a draft lot's estimate is not sent yet. */
+const PUBLISHED_LOT: readonly string[] = ["scheduled", "active"];
 
 /**
- * A Bid item's `LAX_Consignor` (from the consignor LAX holds) and `LAX_Estimate` (the open lot's
- * estimate while it is in a sale; empty otherwise, and never the reserve).
+ * A Bid item's `LAX_Consignor` (from the consignor LAX holds) and `LAX_Estimate` (the lot's
+ * estimate once the lot is attached to a sale and published; empty otherwise, and never the
+ * reserve).
  */
 export function bidItemFields(facts: ListingFacts): {
   consignor: string | null;
   estimate: string | null;
 } {
   const { lot } = facts;
-  const inSale = lot !== null && !lot.deleted && OPEN_LOT.includes(lot.status) && lot.sale !== null;
+  const inSale =
+    lot !== null && !lot.deleted && PUBLISHED_LOT.includes(lot.status) && lot.sale !== null;
   return {
     consignor: laxConsignorText(facts.consignor ?? null),
     estimate: inSale
