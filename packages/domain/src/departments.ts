@@ -1,5 +1,5 @@
 /**
- * The twelve LAX Bid departments, once: their order, names and how their lots are shown. The
+ * The fourteen LAX Bid departments, once: their order, names and how their lots are shown. The
  * sell page, the home page, the cards and the lot page all read this list. A department's
  * category in the database is matched by `slug`.
  */
@@ -16,7 +16,7 @@ export const DEPARTMENT_DISPLAY_STYLES = [
  * How a department's lots are shown.
  * - wall: flat art, true proportions with a soft shadow
  * - object: sculpture and design, on a plain studio ground
- * - product: watches and coins, filling the frame
+ * - product: watches, coins, jewellery and handbags, filling the frame
  * - showcase: motor cars, a wide gallery
  * - document: books and manuscripts, page by page
  */
@@ -46,6 +46,8 @@ export const DEPARTMENTS: readonly Department[] = [
   { slug: "design-decorative-arts", label: "Design & decorative arts", displayStyle: "object" },
   { slug: "fine-prints", label: "Fine prints", displayStyle: "wall" },
   { slug: "books-manuscripts", label: "Books & manuscripts", displayStyle: "document" },
+  { slug: "jewellery", label: "Jewellery", displayStyle: "product" },
+  { slug: "handbags-accessories", label: "Handbags & accessories", displayStyle: "product" },
 ];
 
 const BY_SLUG: ReadonlyMap<string, Department> = new Map(
@@ -56,7 +58,7 @@ export function departmentBySlug(slug: string | null | undefined): Department | 
   return slug ? BY_SLUG.get(slug) : undefined;
 }
 
-/** The department's display style; a category outside the twelve is shown as a wall work. */
+/** The department's display style; a category outside the fourteen is shown as a wall work. */
 export function departmentDisplayStyle(slug: string | null | undefined): DepartmentDisplayStyle {
   return departmentBySlug(slug)?.displayStyle ?? DEFAULT_DEPARTMENT_DISPLAY_STYLE;
 }
@@ -76,7 +78,7 @@ export function departmentMediaTreatment(slug: string | null | undefined): LotMe
     : DEFAULT_LOT_MEDIA_TREATMENT;
 }
 
-/** Category id to treatment, for the categories that are one of the twelve departments. */
+/** Category id to treatment, for the categories that are one of the fourteen departments. */
 export type LotMediaTreatmentIndex = Readonly<Record<string, LotMediaTreatment>>;
 
 export function buildLotMediaTreatmentIndex(

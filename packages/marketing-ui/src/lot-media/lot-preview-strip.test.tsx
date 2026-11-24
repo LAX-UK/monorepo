@@ -1,5 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { LOT_CARD_MEDIA_FRAMES, type LotCardMediaFrame } from "./lot-card-media-frame.js";
 import {
   LOT_PREVIEW_STRIP_SIZES,
   LotPreviewStrip,
@@ -49,6 +50,31 @@ describe("LotPreviewStrip", () => {
     expect(thumb.className).toContain("aspect-square");
     expect(thumb.className).toContain("marketing-work-mat");
     expect(thumb.innerHTML).toContain("object-contain");
+  });
+
+  it("keeps a feature card with four pictures four columns wide, with no empty fifth column", () => {
+    const four = render(<LotPreviewStrip variant="feature" items={items(4)} />);
+    expect(four.container.firstElementChild?.className).toContain("grid-cols-4");
+    expect(four.container.firstElementChild?.className).not.toContain("md:grid-cols-5");
+    cleanup();
+    const five = render(<LotPreviewStrip variant="feature" items={items(5)} />);
+    expect(five.container.firstElementChild?.className).toContain("md:grid-cols-5");
+  });
+
+  it("takes its ground and inset from the lot card frame, so a change to the frame reaches it", () => {
+    const frames: Record<"wall", LotCardMediaFrame> = LOT_CARD_MEDIA_FRAMES;
+    const original = frames.wall;
+    frames.wall = { ...original, inset: "p-[3%]", ground: "studio" };
+    try {
+      const { container } = render(<LotPreviewStrip variant="row" items={items(4)} />);
+      const thumb = container.querySelector("[data-lot-preview-thumb]") as HTMLElement;
+      expect(thumb.className).toContain("marketing-studio-ground");
+      expect(thumb.className).not.toContain("marketing-work-mat");
+      expect(thumb.innerHTML).toContain("p-[3%]");
+      expect(thumb.innerHTML).not.toContain("p-[7%]");
+    } finally {
+      frames.wall = original;
+    }
   });
 
   it("renders nothing without pictures", () => {

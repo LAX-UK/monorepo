@@ -110,5 +110,9 @@ export function parsePublicArtistDirectoryRow(raw: unknown): PublicArtistDirecto
       typeof row.workImageUrl === "string" && row.workImageUrl.trim()
         ? row.workImageUrl.trim()
         : null,
+    featuredWorkImageUrl:
+      typeof row.featuredWorkImageUrl === "string" && row.featuredWorkImageUrl.trim()
+        ? row.featuredWorkImageUrl.trim()
+        : null,
   };
 }

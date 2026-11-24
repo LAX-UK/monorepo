@@ -75,10 +75,12 @@ function timeFor(sale: Sale, now: Date): HomeComingUpRow["time"] {
 
 /** What the strip draws from: the lots the page read for each coming-up sale, and the lots taken. */
 export type ComingUpLots = {
-  /** The lots read for a sale; a sale not in it falls back to its sales-list preview. */
+  /** The lots read for a sale; a sale not in it gets no strip (never a guess from its preview). */
   lotsBySale?: ReadonlyMap<string, readonly Lot[]>;
   /** Ids the cover, hang and rails already placed: each lot appears once on the page. */
   claimed?: ReadonlySet<string>;
+  /** Names a lot's department for the strip's per-department cap. */
+  departmentOf?: (lot: Lot) => string;
 };
 
 function rowFor(
@@ -103,6 +105,9 @@ function rowFor(
     hasLots || !deadline
       ? { href: salePath(sale), label: hasLots ? "Preview" : "View sale" }
       : { href: CONSIGN_HREF, label: "Consign a work" };
+  // A strip comes only from a full read of the sale: when the read failed there is no strip, not
+  // one ranked among the few lots the sales list previews.
+  const lots = pool.lotsBySale?.get(sale.id);
   return {
     id: sale.id,
     href: salePath(sale),
@@ -113,15 +118,17 @@ function rowFor(
     image: coverImage(sale),
     time: timeFor(sale, now),
     action,
-    strip: hasLots
-      ? buildLotStrip({
-          sale,
-          lots: pool.lotsBySale?.get(sale.id) ?? row.lots,
-          lotCount: row.lotCount,
-          layout,
-          claimed: pool.claimed ?? new Set(),
-        })
-      : null,
+    strip:
+      hasLots && lots
+        ? buildLotStrip({
+            sale,
+            lots,
+            lotCount: row.lotCount,
+            layout,
+            claimed: pool.claimed ?? new Set(),
+            departmentOf: pool.departmentOf ?? ((lot) => lot.categoryId),
+          })
+        : null,
     ...dates(sale, now),
   };
 }

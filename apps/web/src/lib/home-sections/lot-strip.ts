@@ -16,10 +16,6 @@ function lowEstimate(lot: Lot): number {
   return Number.isFinite(low) ? low : 0;
 }
 
-function departmentOf(lot: Lot): string {
-  return lot.categoryIds?.[0] ?? lot.categoryId;
-}
-
 function lotNumberOf(lot: Lot): number {
   return lot.lotNumber ?? Number.MAX_SAFE_INTEGER;
 }
@@ -43,7 +39,12 @@ function stripOrder(lots: readonly Lot[], featuredLotIds: readonly string[]): Lo
 }
 
 /** Takes `limit` lots in order, at most `cap` per department; a short list is topped up in order. */
-function capByDepartment(ordered: readonly Lot[], limit: number, cap: number): Lot[] {
+function capByDepartment(
+  ordered: readonly Lot[],
+  limit: number,
+  cap: number,
+  departmentOf: (lot: Lot) => string,
+): Lot[] {
   const perDepartment = new Map<string, number>();
   const chosen: Lot[] = [];
   for (const lot of ordered) {
@@ -73,6 +74,8 @@ export type StripInput = {
   layout: HomeComingUpLayout;
   /** Lots the cover, hang and rails already took: each lot appears once on the page. */
   claimed: ReadonlySet<string>;
+  /** Names a lot's department (`departmentKeyOf`), so the cap counts departments, not categories. */
+  departmentOf: (lot: Lot) => string;
 };
 
 /**
@@ -86,6 +89,7 @@ export function buildLotStrip({
   lotCount,
   layout,
   claimed,
+  departmentOf,
 }: StripInput): HomeLotStrip | null {
   // The catalogue is out once the sale is open to the public, scheduled or live.
   if (sale.status !== "scheduled" && sale.status !== "active") return null;
@@ -94,7 +98,7 @@ export function buildLotStrip({
     (lot) =>
       PREVIEW_STATUSES.has(lot.status) &&
       isPublicCatalogLot(lot, sale) &&
-      lot.images.length > 0 &&
+      Boolean(lot.images[0]) &&
       !claimed.has(lot.id),
   );
   if (candidates.length < STRIP_MIN_LOTS) return null;
@@ -102,6 +106,7 @@ export function buildLotStrip({
     stripOrder(candidates, sale.featuredLotIds ?? []),
     STRIP_SHOWN[layout],
     STRIP_PER_DEPARTMENT,
+    departmentOf,
   );
   return {
     lots: chosen.flatMap((lot) => {

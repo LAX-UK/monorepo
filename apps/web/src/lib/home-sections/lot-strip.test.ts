@@ -23,6 +23,7 @@ const input = (lots: Lot[], over: Record<string, unknown> = {}) => ({
   lotCount: lots.length,
   layout: "row" as const,
   claimed: new Set<string>(),
+  departmentOf: (l: Lot) => l.categoryId,
   ...over,
 });
 const ids = (s: ReturnType<typeof buildLotStrip>) => s?.lots.map((l) => l.id);
@@ -109,9 +110,28 @@ describe("buildLotStrip", () => {
     expect(ids(buildLotStrip(input(lots)))).toEqual(["l1", "l2", "l3", "l4"]);
   });
 
-  it("reads a lot's department from its first category", () => {
-    const lots = [1, 2, 3, 4].map((n) => lot(n, { categoryIds: ["cars", "x"], categoryId: "x" }));
-    expect(ids(buildLotStrip(input(lots, { layout: "feature" })))).toHaveLength(4);
+  it("caps by department, not by a lot's first category", () => {
+    // Three paintings whose first category is a style, and a watch and a car that rank lower.
+    const painting = (n: number, style: string, low: string) =>
+      lot(n, { ...est(low), categoryIds: [style, "paintings"], categoryId: style });
+    const lots = [
+      painting(1, "impressionism", "9000"),
+      painting(2, "old-masters", "8000"),
+      painting(3, "modern", "7000"),
+      lot(4, { ...est("100"), categoryIds: ["watches"], categoryId: "watches" }),
+      lot(5, { ...est("50"), categoryIds: ["cars"], categoryId: "cars" }),
+    ];
+    const departmentOf = (l: Lot) =>
+      l.categoryIds?.includes("paintings") ? "paintings" : l.categoryId;
+    expect(ids(buildLotStrip(input(lots, { departmentOf })))).toEqual(["l1", "l2", "l4", "l5"]);
+  });
+
+  it("counts a lot with an empty first picture as having none", () => {
+    const lots = [lot(1), lot(2), lot(3), lot(4, { images: [""] })].map((l, i) => ({
+      ...l,
+      categoryId: `d${i}`,
+    }));
+    expect(buildLotStrip(input(lots))).toBeNull();
   });
 
   it("adds a +N tile for the lots beyond the four on a row card", () => {

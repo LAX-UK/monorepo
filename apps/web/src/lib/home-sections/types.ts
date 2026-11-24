@@ -144,6 +144,7 @@ export type HomeSections = {
   highlightsFromNextSale?: HomeLotRail;
   topLotsOfSale?: HomeLotRail;
   comingUp?: HomeComingUp;
+  notableResults?: HomeLotRail;
   recentResults?: HomeResultsBand;
   departments?: HomeDepartment[];
   artists?: HomeArtistCard[];

@@ -3,7 +3,9 @@ import "server-only";
 import { getHomeCover, neutralHomeCover } from "@/components/sections/home/get-home-cover";
 import {
   allocateHomePageLots,
+  claimedLotIds,
   homePinnedSaleIds,
+  planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
   HomeJsonLdListEntry,
@@ -25,8 +27,9 @@ import {
   buildHomeSections,
   homeSellingNeedsStaffImage,
 } from "@/lib/home-sections/build-home-sections";
+import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { type HomeSaleFacts, liveTabSaleIds, resolveHomeState } from "@auction/domain";
@@ -95,6 +98,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     console.error("[getHomeData] data load failed", err);
   }
   try {
+    // "The last 12 months" is the newest 12 ended sales within the results window: a cap on the
+    // reads (one lot read per sale), generous at today's cadence of a sale or two a month.
     endedRows = await fetchHomeSales({ status: "ended", sort: "endDesc", limit: 12 });
   } catch (err) {
     console.error("[getHomeData] ended sales load failed", err);
@@ -117,30 +122,36 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const sellingSaleId = homeState.sections.includes("selling")
     ? homeState.resultsBandSaleIds[0]
     : undefined;
-  const pageSaleIds = [
-    ...new Set([
-      ...coverSaleIds(homeState, allSales),
-      ...hangSaleIds(homeState),
-      ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
-      ...(resultsSaleId ? [resultsSaleId] : []),
-      ...(sellingSaleId ? [sellingSaleId] : []),
-    ]),
-  ];
-  // The Coming up cards' preview strips read their sales' lots in the same parallel read, and
-  // only when the section shows; a sale the page already read is not read twice.
-  const stripSaleIds = homeState.sections.includes("comingUp")
-    ? homeState.comingUpSaleIds
-        .slice(0, HOME_SECTION_LIMITS.comingUp.max)
-        .filter((id) => !pageSaleIds.includes(id))
+  // The notable results rank the year's sold lots, so every sale in the results band is read.
+  const notableSaleIds = homeState.sections.includes("notableResults")
+    ? homeState.resultsBandSaleIds
     : [];
-  const loadedAll = await getHomeHangSales([...pageSaleIds, ...stripSaleIds], rows);
+  // Read alongside the lots: the departments' categories also name each notable lot's department.
+  const extrasRead = getHomeExtras(homeState.sections);
+  const pageSaleIds = new Set([
+    ...coverSaleIds(homeState, allSales),
+    ...hangSaleIds(homeState),
+    ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
+    ...(resultsSaleId ? [resultsSaleId] : []),
+    ...(sellingSaleId ? [sellingSaleId] : []),
+  ]);
+  // The Coming up cards' preview strips read their sales' lots in the same parallel read.
+  const stripSaleIds = planComingUpStripReads(homeState, [...pageSaleIds, ...notableSaleIds]);
+  const loadedAll = await getHomeHangSales(
+    [...new Set([...pageSaleIds, ...notableSaleIds, ...stripSaleIds])],
+    rows,
+  );
+  const extras = await extrasRead;
+  // The sales read only for the strips or the notable results stay out of the maps the other
+  // sections draw from, so the departments' pictures and the cover see the same sales as before.
   const loaded = loadedAll.filter((entry) => !stripSaleIds.includes(entry.sale.id));
   const comingUpLots = new Map(
     loadedAll
       .filter((entry) => stripSaleIds.includes(entry.sale.id))
       .map((entry) => [entry.sale.id, showable(entry.lots)]),
   );
-  const lotsBySale = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
+  const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
+  const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
   const hangPlan = planHomeHang(homeState, loaded);
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
   const cover = salesLoaded
@@ -159,6 +170,14 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     railLimit: HOME_SECTION_LIMITS.lotRail.max,
     railMin: HOME_SECTION_LIMITS.lotRail.min,
     railRow: HOME_SECTION_LIMITS.lotRail.row,
+    notableLots: notableOrder(
+      notableSaleIds.flatMap((id) => allLots.get(id) ?? []),
+      HOME_SECTION_LIMITS.notableResults.perDepartment,
+      departmentKeyOf(extras.categories),
+    ),
+    notableLimit: HOME_SECTION_LIMITS.notableResults.max,
+    notableMin: HOME_SECTION_LIMITS.notableResults.min,
+    notableRow: HOME_SECTION_LIMITS.notableResults.row,
     resultsLots: soldOrder(resultsSaleId ? (lotsBySale.get(resultsSaleId) ?? []) : []),
     resultsLimit: HOME_SECTION_LIMITS.resultsLots.max,
     resultsMin: HOME_SECTION_LIMITS.resultsLots.min,
@@ -172,7 +191,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
   );
 
-  const extras = await getHomeExtras(homeState.sections);
   const summary = rows.find((row) => row.sale.id === resultsSaleId)?.resultsSummary;
   const topLot = summary?.state === "final" ? summary.topLot : null;
   const topLotArtistId = topLot
@@ -180,6 +198,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     : undefined;
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
+    ...allocated.notable.map((lot) => lot.artistId),
     ...allocated.results.map((lot) => lot.artistId),
     topLotArtistId,
   ]);
@@ -189,12 +208,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
     rows,
     lotsBySale,
-    placed: { rail: allocated.rail, results: allocated.results },
-    claimedLotIds: new Set(
-      [...cover.lots, ...allocated.hang, ...allocated.rail, ...allocated.results].map(
-        (lot) => lot.id,
-      ),
-    ),
+    placed: { rail: allocated.rail, notable: allocated.notable, results: allocated.results },
+    claimedLotIds: claimedLotIds(allocated, cover.lots),
     comingUpLots,
     artistNames,
     ...extras,

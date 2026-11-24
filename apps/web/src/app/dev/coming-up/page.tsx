@@ -122,12 +122,15 @@ function withStrip(
       lotCount,
       layout,
       claimed: new Set(),
+      departmentOf: (lot) => lot.categoryId,
     }),
   });
 }
 
-const MIXED = ["painting", "watch", "car", "handbag", "painting", "watch"] as const;
-const ONE_KIND = ["painting", "painting", "painting", "painting", "painting", "painting"] as const;
+// Five different pictures first, so a feature card never shows one picture twice.
+const MIXED = ["painting", "watch", "car", "handbag", "cover", "watch"] as const;
+// A sale of only cars: the department cap lifts and the strip still shows.
+const ONLY_CARS = ["car", "car", "car", "car", "car", "car"] as const;
 
 SCENARIOS.push(
   {
@@ -149,7 +152,7 @@ SCENARIOS.push(
     comingUp: section([
       withStrip(1, "row", MIXED, 40),
       withStrip(2, "row", MIXED, 12),
-      withStrip(3, "row", ONE_KIND, 6),
+      withStrip(3, "row", ONLY_CARS, 6),
     ]),
   },
   {

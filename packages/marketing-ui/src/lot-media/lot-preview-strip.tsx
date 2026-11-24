@@ -1,5 +1,6 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
+import { lotCardMediaFrame, lotCardMediaGroundClass } from "./lot-card-media-frame.js";
 
 /**
  * The lot preview strip (spec H6): a few of a sale's lots as small pictures under a card's meta
@@ -32,7 +33,8 @@ export function lotPreviewStripLimit(variant: "row" | "feature"): number {
   return variant === "feature" ? FEATURE_ITEMS : ROW_ITEMS;
 }
 
-const BOX = "marketing-work-mat lax-card-media relative aspect-square overflow-hidden rounded-sm";
+/** The strip's pictures sit in the one frame every lot card uses (its ground and inset), at 1:1. */
+const STRIP_FRAME_STYLE = "wall";
 
 export function LotPreviewStrip({
   items,
@@ -44,6 +46,11 @@ export function LotPreviewStrip({
   const shown = items.slice(0, lotPreviewStripLimit(variant));
   if (shown.length === 0) return null;
   const tile = !feature && moreCount > 0;
+  const box = cn(
+    lotCardMediaGroundClass(STRIP_FRAME_STYLE),
+    "lax-card-media relative aspect-square overflow-hidden rounded-sm",
+  );
+  const { inset } = lotCardMediaFrame(STRIP_FRAME_STYLE);
   return (
     <div
       data-lot-preview-strip={variant}
@@ -51,7 +58,12 @@ export function LotPreviewStrip({
       className={cn(
         "m-0 grid gap-[6px]",
         // A row card always has five columns, so its pictures are the same size beside a card with a tile.
-        feature ? "grid-cols-4 md:grid-cols-5" : "grid-cols-5",
+        // A feature card with only four pictures stays four wide: no empty fifth column.
+        feature
+          ? shown.length >= FEATURE_ITEMS
+            ? "grid-cols-4 md:grid-cols-5"
+            : "grid-cols-4"
+          : "grid-cols-5",
         className,
       )}
     >
@@ -60,9 +72,9 @@ export function LotPreviewStrip({
           key={item.id}
           data-lot-preview-thumb=""
           // A feature card's fifth picture waits for 768px, where its row has the room.
-          className={cn(BOX, feature && index === FEATURE_ITEMS - 1 && "hidden md:block")}
+          className={cn(box, feature && index === FEATURE_ITEMS - 1 && "hidden md:block")}
         >
-          <div className="absolute inset-0 p-[7%] [&_img]:!object-contain [&_img]:size-full">
+          <div className={cn("absolute inset-0 [&_img]:!object-contain [&_img]:size-full", inset)}>
             {item.picture}
           </div>
         </div>

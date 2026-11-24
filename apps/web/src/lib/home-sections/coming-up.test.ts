@@ -170,6 +170,14 @@ describe("buildComingUp strips", () => {
     expect(list?.rows[0]?.strip).toBeNull();
   });
 
+  it("shows no strip when the sale's lot read is missing, not one from its sales-list preview", () => {
+    const preview = scheduled("a", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 20);
+    const withPreview = { ...preview, lots: lotsOf(6) };
+    const list = buildComingUp([withPreview], ["a"], now, { lotsBySale: new Map() });
+    expect(list?.rows[0]?.strip).toBeNull();
+    expect(buildComingUp([withPreview], ["a"], now)?.rows[0]?.strip).toBeNull();
+  });
+
   it("a sale with no lots has no strip", () => {
     const empty = scheduled("e", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 0);
     expect(buildComingUp([empty], ["e"], now)?.rows[0]?.strip).toBeNull();
