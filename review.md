@@ -1,77 +1,107 @@
 Verdict: FIX FIRST
 
-# Review of #1660: feat(datetime): one formatRelative, relative only within 24 hours (CSW-101 kit)
+# Review of #1660: datetime, one formatRelative, relative only within 24 hours (CSW-101 kit)
 
-Reviewed at `01e20f3c` against `main` at `1edf444b` (re-checked: still applies cleanly on `2167ab99`). Independent review. The PR branch was not changed.
+Head reviewed: `01e20f3c` (one commit on top of `origin/main`).
 
 ## Plan and audit match
 
-- Plan: group 5.2, PR 3, "`@auction/datetime`: one date-only and one relative formatter, with the product wrappers removed (CSW-95, CSW-101)". Wave 4.
-- The PR ships the kit half only and says so. That is acceptable under the plan's wave rule ("starting with each group's kit PR"), as long as the adoption PRs follow.
-- CSW-101 asks for "one `formatRelative` in `@auction/datetime` (date after 24 hours)". This matches: relative words only under 24 hours, then the house `formatDayMonth` ("29 Oct", "29 Sep 2025"). No `engineSept`.
-- The second half of CSW-101, "hide or reword past preview labels" (saleroom `Math.abs`), is not in this PR. It is adoption. The PR should name it as still open so the row is not closed early.
-- CSW-95: the PR says `formatDate` already exists. That's right. No change needed.
+- Plan 5.2, PR 3: "`@auction/datetime`: one date-only and one relative formatter, with the product wrappers removed
+  (CSW-95, CSW-101)". This PR is the **kit half only**. It adds `formatRelative` and removes no wrappers. The commit says
+  so ("CSW-101 kit", "Product wrappers move onto these one app at a time"). Splitting is reasonable, but:
+  - it closes no audit row by itself;
+  - CSW-95 (date-only) is only covered by pointing at the existing `formatDate`;
+  - the CSW-101 parts that are not kit work stay open: the saleroom `Math.abs` in `mappers.ts:55-66` and the stale
+    "Preview opens" label.
 
-## Correctness: DST, time zones, `@auction/datetime`
-
-Checked against the built `dist`, not only the unit tests:
-
-| Case | Result | OK |
-|---|---|---|
-| Spring forward, 2026-03-29 00:30Z to 23:00Z (London) | "22 hours ago" | yes, elapsed time is real milliseconds |
-| Autumn back, 2026-10-24 23:30Z to 2026-10-25 23:00Z | "23 hours ago" (23.5 h real) | yes |
-| Day after 24 h, New York zone | "22 Nov" in the given zone | yes |
-| Year boundary, 31 Dec to 1 Jan | "31 Dec 2026" | yes |
-| Unknown zone | throws `Invalid time zone` | acceptable, same as the other formatters |
-| Moment 200 ms in the future (`then` > `now`) | **"23 Nov"** | **no, see 1** |
-| Invalid `Date` | **"NaN hours ago"** | **no, see 2** |
-
-Relative counting uses epoch milliseconds, so DST can't skew it, and the day uses `formatDayMonth` in the zone given. It's built on `@auction/datetime` as the rules ask.
+  The PR body should list the adoption PRs that follow, and must not mark CSW-101 or CSW-95 closed.
+- The rule CSW-101 asks for is "one `formatRelative` in `@auction/datetime`, a date after 24 hours". It is implemented
+  correctly for past moments:
+  - "just now" under 1 minute;
+  - "N minutes ago" and "N hours ago", rounded down, with singular and plural;
+  - at 24 hours and after, `formatDayMonth` in the zone given: "29 Oct", or "29 Sep 2025" when the year is not `now`'s.
+- The signature `(then: Date, now: Date, zone: string)` matches the module's other formatters (`formatDayMonth` and
+  `formatWhen` take `date, zone, now`, though in a different order; see the nits). The date part reuses `formatDayMonth`,
+  so it is London-safe and has no `engineSept`. Owner rule "dates via @auction/datetime": met.
 
 ## Must fix
 
-1. **Clock skew shows today's date for something that just happened.** Any `then` later than `now` falls to `formatDayMonth`. A bid timestamped by the server and rendered against a client `now` a few hundred milliseconds behind reads "23 Nov" instead of "just now". It happens whenever server and client clocks differ. Proposed fix: treat a small future offset (under one minute) as "just now", and keep the date only for real future moments. Add a test for `then = now + 200ms`.
-2. **An invalid date reads "NaN hours ago".** `NaN` fails every comparison, so it falls through to the hours branch. Return an empty string, or throw like `formatDayMonth` does. Do the same as the module's other formatters, and add a test.
+1. **Clock skew turns "just now" into today's date.** Any `then` after `now`, even by a few milliseconds, goes to the date
+   branch. I checked this on the built `dist`:
 
-## Should fix (non-blocking)
+   ```
+   formatRelative(now + 1.5 s, now, "Europe/London") → "23 Nov"
+   ```
 
-- "just now" is lower case. It is right inside a sentence ("Last active just now"). Bid history shows the value alone in a cell, where house sentence case wants "Just now". Document that callers capitalise, or add a `{ standalone: true }` option at adoption time.
-- The `it.each` title `"says %ims ago as '%s'"` prints "says 59999ms ago". It's fine, but naming the cases would read better.
+   The main adopter is Bid's bid history, where `then` is a server timestamp and `now` is the browser clock. A bid placed
+   a second ago on a client whose clock is slightly behind would read "23 Nov" at the top of the list, while older bids
+   read "5 minutes ago". The test `now + 5 minutes → "23 Nov"` fixes this behaviour in place.
+   - Allow a small tolerance: anything up to about 1 minute in the future counts as "just now".
+   - Keep the date only for moments clearly in the future, which also covers CSW-101's sign-dropping case.
+   - Add tests for `now + 200ms` and for `now + 2 minutes`.
+2. **An invalid `Date` reads "NaN hours ago".** `NaN` fails every comparison and falls into the hours branch. I checked this
+   on `dist`: `formatRelative(new Date("x"), …)` returns `"NaN hours ago"`. The siblings throw on an invalid date
+   (`Intl.DateTimeFormat.format` raises a `RangeError`), and callers are expected to go through `toDate()` first. Either
+   throw the same way or return `""`, and add a test. Never print "NaN".
 
-## Clean code
+## Should fix / nits
 
-- Pure, small, one responsibility, no new dependency. `count()` is private. Good.
-- No callers yet, so the export is dead code until adoption. That's acceptable for a kit PR.
+- **Adoption fit.** The fallback is a bare "29 Oct". Account's current wording is "Last active on Tue 29 Sep 2026"
+  (`format-date.ts:75-82`), and Bid's bid history shows a bare relative phrase. After 24 hours "Last active 29 Oct" reads
+  fine, but the call site cannot tell whether it got a relative or a date result, so it cannot add "on". Consider
+  returning `{ text, relative: boolean }`, or documenting that callers must phrase around both forms. Decide this before
+  Account adopts it.
+- **Argument order.** `formatRelative(then, now, zone)` differs from `formatDayMonth(date, zone, now)` and
+  `formatWhen(date, zone, now)`. Using `(then, zone, now)` would match the module and avoid swapped-argument bugs. Both
+  args are `Date`, so the compiler would not catch a swap.
+- **Name clash.** `date-fns` also exports `formatRelative`, with different output ("last Friday at 7:26 p.m."), and
+  `bid-history.tsx:21` has a local `formatRelative`. A name like `formatTimeAgo` would make imports harder to confuse. This
+  is optional, but cheap now and expensive after adoption.
+- The module comment says "a page left open never says '23 days ago' about something that's still to come". The 24-hour
+  rule handles past moments, and the future branch handles moments still to come. Two sentences would read more clearly
+  than one.
+- "just now" is lowercase. That is right for the mid-sentence use ("Last active just now"). A standalone cell (bid
+  history) would need sentence case at the call site, so note that in the JSDoc.
 
-## Tests and gates run
+## Edge cases checked (built `dist`, London zone)
 
-- `packages/datetime`: `vitest run --maxWorkers=2`: 18 files, 286 tests pass. `tsc --noEmit` passes. `build` passes.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:web-barrel-imports`, `lint:client-boundary`, `lint:test-mocks` and `lint:deps`. All pass.
-- Screenshots: not applicable. There's no UI until adoption.
+| then / now | Result | OK? |
+|---|---|---|
+| 22 Nov 23:30 / 23 Nov 12:00 UTC | "12 hours ago" | yes |
+| 31 Dec 2025 23:30 / 1 Jan 2026 01:00 | "1 hour ago" | yes, relative across the new year |
+| 30 Dec 2025 23:30 / 1 Jan 2026 01:00 | "30 Dec 2025" | yes, the year is shown |
+| 1 Jan 2026 00:30 / 31 Dec 2026 23:59 | "1 Jan" | yes |
+| now + 1.5 s | "23 Nov" | **no** (Must fix 1) |
+| Invalid Date | "NaN hours ago" | **no** (Must fix 2) |
 
-## Owner rules
+The zone test (Tokyo vs London on 21/22 Nov) is good. It proves the day is read in the zone given.
 
-There's no visual surface. Fonts, accents and the logo are untouched.
+## UI, accessibility, screenshots
 
-## Conflicts and merge order
+There is no UI in this PR (a kit function with no call sites), so there are no screenshots and no visible change. Fonts,
+accent and logo rules do not apply. When it is adopted, wrap the relative text in `<time dateTime={iso}
+title={formatFullMoment(...)}>` so the exact moment stays available to assistive tech. Do that in the adoption PRs.
 
-There are no textual conflicts with #1657, #1658, #1659, #1661, #1662 or #1663, and it applies cleanly on `main`. It can merge first once the two fixes land.
+## Tests and checks
 
-## Wave 4/5 set: conflicts and merge order (#1657–#1663)
+- `packages/datetime` `vitest --maxWorkers=2`: 286 passed, including the new `relative.test.ts`.
+- `tsc` (package `typecheck`): clean. Package `build`: succeeds, and it emits `dist/relative.js` and `.d.ts`. It is
+  exported from the index.
+- Guardrails all pass: biome, ui-guardrails, client-boundary, deps, layers, datetime, client-copy, brand-name, legal-names,
+  compositor, test-mocks, bid-public-kit and web-guardrails.
+- Missing tests: future skew within tolerance, invalid date, and the exact 60s and 60m boundaries. 60s → "1 minute ago"
+  is covered. 60m → "1 hour ago" is covered.
 
-- **Textual conflicts:** none. Every pair of the seven branches merges cleanly with `git merge-tree`, and each applies cleanly on `main` `1edf444b`.
-- **Shared files:** #1657 and #1661 both add `axe-core` and edit `pnpm-lock.yaml`. They merge cleanly today. If the lockfile drifts, regenerate it with `pnpm install` rather than hand-merging.
-- **Semantic overlap:**
-  - #1658 changes the untyped button in `recommendation-watchlist-button.tsx`, which #1663 renames. Its own classes win, so the two don't interact.
-  - #1662 and #1659 both touch `@auction/ui`, but in different components.
-- **Suggested order:**
-  1. #1659 (SHIP);
-  2. #1660 (after its two fixes);
-  3. #1658 (after its fixes, as group 7's kit PR);
-  4. #1662 (after its fixes);
-  5. #1661 (SHIP);
-  6. #1657 (after its fix);
-  7. #1663 (after its fixes, with the e2e updates in the same PR).
+## Code quality
 
-  Kit PRs go first, then adoption. Within the wave, any order is safe.
+- It is small, pure and dependency-free, and it reuses `formatDayMonth`. That is single responsibility, with the date
+  format owned in one place.
+- The local `count` helper is the same as Account's `plural`. When Account adopts this, delete that copy.
+
+## Earlier review on this branch
+
+The review in commit `7338afcd` was written independently, at the same time, and also says **FIX FIRST** with the same
+two blockers (clock skew and NaN). I reached them on my own and reproduced both on the built package. This review adds:
+
+- the plan-scope note (kit half only, so no row closes yet);
+- the adoption, argument-order and name-clash nits.
