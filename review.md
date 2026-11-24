@@ -142,7 +142,7 @@ All fixes are on `feat/zoho-catalogue-master-3c`, one commit per finding, after 
 | `db:migrate`, probe seed, `db:roles`, `@auction/db test -- worker-app-role` | pass (54) |
 | Worker `src/integrations` and `src/container` with `worker_app` DB env (`--maxWorkers=2`) | 1813 passed; 1 file failed: `crm-deal-naming-reader.integration.test.ts` (`shop_order_line_target_xor`), the same on `main` as noted in the PR |
 | `worker-role-contract` CI file list, fresh DB each time | 3 of 3 pass |
-| `order-run-facts.integration.test.ts` | 14 pass |
+| `order-run-facts.integration.test.ts` | 13 pass |
 | shop-api print fulfilment (integration, application, routes) | 43 pass |
 | `@auction/artwork-register-contracts` vitest | 709 pass |
 | `turbo build lint typecheck` for the worker, shop-api and contracts | 39 of 39 |
