@@ -3,6 +3,7 @@
 import { HomeLotGrid } from "@/components/sections/home/sections/home-lot-grid";
 import { useAppSession } from "@/lib/auth/use-app-session";
 import type { ForYouRow } from "@/lib/home-sections/for-you";
+import { readWillShow, rememberWillShow } from "@/lib/home-sections/for-you-hint";
 import { fetchForYouRow } from "@/lib/home-sections/for-you.client";
 import { bidSettingsHref } from "@/lib/navigation/settings-links";
 import {
@@ -11,24 +12,6 @@ import {
   forYouHeading,
 } from "@auction/marketing-ui/marketing-for-you-row";
 import { useEffect, useLayoutEffect, useState } from "react";
-
-const WILL_SHOW_KEY = "bid:for-you:will-show";
-
-function readWillShow(): boolean {
-  try {
-    return window.localStorage.getItem(WILL_SHOW_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberWillShow(show: boolean): void {
-  try {
-    window.localStorage.setItem(WILL_SHOW_KEY, show ? "1" : "0");
-  } catch {
-    // Storage may be blocked; the row then simply appears when it loads.
-  }
-}
 
 type Load = { status: "idle" } | { status: "loaded"; row: ForYouRow | null };
 
@@ -46,7 +29,7 @@ export function HomeForYou({ watchedLotIds }: { watchedLotIds: readonly string[]
   const [expectRow, setExpectRow] = useState(false);
 
   useLayoutEffect(() => {
-    setExpectRow(Boolean(userId) && readWillShow());
+    setExpectRow(userId !== null && readWillShow(userId));
   }, [userId]);
 
   useEffect(() => {
@@ -58,9 +41,10 @@ export function HomeForYou({ watchedLotIds }: { watchedLotIds: readonly string[]
     (async () => {
       try {
         const row = await fetchForYouRow(controller.signal);
-        rememberWillShow(Boolean(row));
+        rememberWillShow(userId, Boolean(row));
         setLoad({ status: "loaded", row });
       } catch {
+        // A failed read says nothing about whether this buyer has a row: leave the hint alone.
         if (!controller.signal.aborted) setLoad({ status: "loaded", row: null });
       }
     })();

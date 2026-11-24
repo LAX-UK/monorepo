@@ -65,11 +65,11 @@ describe("HomeForYou", () => {
     fetchMock.mockResolvedValue(ok(null));
     const { container } = render(<HomeForYou watchedLotIds={[]} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await waitFor(() => expect(window.localStorage.getItem("bid:for-you:will-show")).toBe("0"));
+    await waitFor(() => expect(window.localStorage.getItem("bid:for-you:will-show:u2")).toBe("0"));
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("keeps no room for a buyer whose last answer was no row, and a failed read shows nothing", async () => {
+  it("a failed read shows nothing", async () => {
     session = { user: { id: "u3" }, pending: false };
     fetchMock.mockResolvedValue({ ok: false });
     const { container } = render(<HomeForYou watchedLotIds={[]} />);
@@ -77,14 +77,38 @@ describe("HomeForYou", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("keeps room while loading only when the last answer was a row", async () => {
+  it("a rate-limited read leaves the buyer's hint alone", async () => {
+    session = { user: { id: "u3" }, pending: false };
+    window.localStorage.setItem("bid:for-you:will-show:u3", "1");
+    fetchMock.mockResolvedValue({ ok: false, status: 429 });
+    render(<HomeForYou watchedLotIds={[]} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(document.querySelector("[data-home-section=forYou]")).toBeNull());
+    expect(window.localStorage.getItem("bid:for-you:will-show:u3")).toBe("1");
+  });
+
+  it("keeps room while loading only when this buyer's last answer was a row", async () => {
     session = { user: { id: "u4" }, pending: false };
-    window.localStorage.setItem("bid:for-you:will-show", "1");
+    window.localStorage.setItem("bid:for-you:will-show:u4", "1");
     fetchMock.mockReturnValue(new Promise(() => {}));
     const { container } = render(<HomeForYou watchedLotIds={[]} />);
     await waitFor(() =>
       expect(container.querySelector("[data-home-section=forYou]")).not.toBeNull(),
     );
+  });
+
+  it.each([
+    ["no hint", null],
+    ["a last answer of no row", "0"],
+    ["only another buyer's row", "other"],
+  ])("keeps no room while loading with %s", async (_name, hint) => {
+    session = { user: { id: "u5" }, pending: false };
+    if (hint === "other") window.localStorage.setItem("bid:for-you:will-show:u1", "1");
+    else if (hint) window.localStorage.setItem("bid:for-you:will-show:u5", hint);
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    const { container } = render(<HomeForYou watchedLotIds={[]} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("does not fetch while the session is still being read", async () => {
