@@ -192,6 +192,28 @@ export class DrizzleZohoCatalogueSyncStore
       .where(eq(runTable.runId, runId));
   }
 
+  /**
+   * When the inbound sync last decided a record live (the flip): the newest live result. The
+   * revert reads it to know whether Zoho's edits must be copied into LAX first.
+   */
+  async lastLiveActivityAt(): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ recordedAt: outcomeTable.recordedAt })
+      .from(outcomeTable)
+      .where(eq(outcomeTable.mode, "live"))
+      .orderBy(desc(outcomeTable.recordedAt))
+      .limit(1);
+    // Passes outlive their results (the newest of each kind is never purged).
+    const [pass] = await this.db
+      .select({ startedAt: runTable.startedAt })
+      .from(runTable)
+      .where(eq(runTable.mode, "live"))
+      .orderBy(desc(runTable.startedAt))
+      .limit(1);
+    const times = [row?.recordedAt, pass?.startedAt].filter((t): t is Date => t instanceof Date);
+    return times.length === 0 ? null : new Date(Math.max(...times.map((t) => t.getTime())));
+  }
+
   async lastFinishedIncrementalAt(mode: ZohoCatalogueSyncMode): Promise<Date | null> {
     const [row] = await this.db
       .select({ startedAt: runTable.startedAt })

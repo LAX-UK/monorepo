@@ -103,6 +103,11 @@ export type CatalogueRevertDeps = {
   groups: Pick<PrintGroupMirror, "deliver" | "preview">;
   log: Pick<Logger, "info" | "warn">;
   now?: () => Date;
+  /**
+   * After the flip: why the re-mirror must wait for the copy-back of Zoho's edits into LAX
+   * (`copyBackPending`), or null. Absent before 3b's wiring, as nothing ran live then.
+   */
+  flipPending?: () => Promise<string | null>;
 };
 
 /**
@@ -215,7 +220,9 @@ export class CatalogueRevertService {
           "catalogue cut-over runs left running by a process that ended were marked failed",
         );
       }
-      return this.run("revert_apply", await this.deps.guard("revert_apply"));
+      const refusal =
+        (await this.deps.guard("revert_apply")) ?? (await this.deps.flipPending?.()) ?? null;
+      return this.run("revert_apply", refusal);
     });
     if (locked.acquired) return locked.value;
     return this.run(

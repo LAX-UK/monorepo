@@ -108,6 +108,13 @@ class Refusal extends Error {
   }
 }
 
+/** Thrown at the end of a dry run to roll its writes back and answer with what they were. */
+class DryRun extends Error {
+  constructor(readonly answer: PrintCatalogueApplyAnswer) {
+    super("dry run");
+  }
+}
+
 /** Zoho's edition in LAX Shop's run terms. A 24 split 10 / 10 / 4 keeps a LAX standard run. */
 export function mainRunFromZoho(
   edition: PrintCatalogueFields["edition"],
@@ -342,13 +349,17 @@ export function createZohoPrintCatalogueService(deps: {
     async apply(request: PrintCatalogueApplyRequest): Promise<PrintCatalogueApplyAnswer> {
       try {
         return await uow.run(async (tx) => {
-          if (request.listingArtworkId) return update(tx, request, request.listingArtworkId);
-          if (!request.createIfMissing) {
-            return refused("listing_missing", "LAX Shop has no listing for this run.");
-          }
-          return create(tx, request);
+          const answer = request.listingArtworkId
+            ? await update(tx, request, request.listingArtworkId)
+            : request.createIfMissing
+              ? await create(tx, request)
+              : refused("listing_missing", "LAX Shop has no listing for this run.");
+          // A dry run answers what would change and rolls every write back.
+          if (request.dryRun) throw new DryRun(answer);
+          return answer;
         });
       } catch (error) {
+        if (error instanceof DryRun) return error.answer;
         if (error instanceof Refusal) return error.answer;
         if (error instanceof ShopDomainError) {
           return refused("run_invalid", `${error.message}.`);

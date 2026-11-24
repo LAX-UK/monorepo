@@ -431,7 +431,12 @@ export function createWorkerContainer(): WorkerContainer {
   const zohoArtworkWriteback = createZohoArtworkWriteback({ env, db, log });
   const zohoArtworkListing = createZohoArtworkListing({ env, db, log });
   const zohoArtworkLocation = createZohoArtworkLocation({ env, db, log });
-  const zohoFulfilment = createZohoFulfilmentMirror({ env, db, log });
+  const zohoFulfilment = createZohoFulfilmentMirror({
+    env,
+    db,
+    log,
+    ...(catalogueRecheck ? { catalogueRecheck } : {}),
+  });
   // What the catalogue cut-over's scripts check before they write to Zoho (design
   // zoho-catalogue-master 4.3): this worker's print modes, reported from the delivery loop.
   const cutoverModes = new CutoverModeReporter({

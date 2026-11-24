@@ -74,6 +74,11 @@ export const printCatalogueApplyRequestSchema = z.object({
   reason: z.enum(PRINT_CATALOGUE_APPLY_REASONS),
   /** False on the revert's copy-back: it changes existing listings and never makes one. */
   createIfMissing: z.boolean(),
+  /**
+   * True to answer what would change and write nothing: LAX Shop runs the change in its
+   * transaction and rolls it back (the copy-back's dry run).
+   */
+  dryRun: z.boolean().optional(),
 });
 export type PrintCatalogueApplyRequest = z.infer<typeof printCatalogueApplyRequestSchema>;
 
