@@ -13,6 +13,7 @@ import {
   isSkuInOffer,
   ledgerMirrorKey,
   offeredSkus,
+  runOfferOf,
   runRefFor,
   runRoleFromZoho,
   runSpecDiffersFromRef,
@@ -197,5 +198,30 @@ describe("rule 6: numbered plan and open ratio are separate", () => {
       artist: 10,
       lax: 4,
     });
+  });
+});
+
+describe("runOfferOf (the offer the order mirror checks SKUs against, PR 3c)", () => {
+  it("reads the record's one size, one paper and the frames it offers", () => {
+    expect(
+      runOfferOf(GROUP, { printSize: "A2", printPaper: "COT", framesOffered: ["FRB", "UNF"] }),
+    ).toEqual({ printGroupId: GROUP, size: "A2", paper: "COT", frames: ["FRB", "UNF"] });
+  });
+
+  it("is null while Zoho defines no size or paper, or one that is not a LAX code", () => {
+    expect(runOfferOf(GROUP, { printSize: null, printPaper: "COT", framesOffered: [] })).toBeNull();
+    expect(runOfferOf(GROUP, { printSize: "A2", printPaper: "", framesOffered: [] })).toBeNull();
+    expect(runOfferOf(GROUP, { printSize: "A0", printPaper: "COT", framesOffered: [] })).toBeNull();
+  });
+
+  it("leaves out a frame that is not a LAX code, so a SKU with it is refused", () => {
+    const offer = runOfferOf(GROUP, {
+      printSize: "A2",
+      printPaper: "COT",
+      framesOffered: ["UNF", "GOLD"],
+    });
+    expect(offer?.frames).toEqual(["UNF"]);
+    expect(skuOfferRefusal(`${GROUP}-A2-COT-UNF-COL`, offer as RunOffer)).toBeNull();
+    expect(skuOfferRefusal(`${GROUP}-A2-COT-FRB-COL`, offer as RunOffer)).toBe("frame_not_offered");
   });
 });

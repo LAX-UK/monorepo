@@ -123,3 +123,81 @@ describe("ZOHO_PRINT_CATALOGUE_MODE and its settings", () => {
     expect(() => loadWorkerEnv()).toThrow("Invalid worker environment variables");
   });
 });
+
+describe("ZOHO_ORDER_MIRROR_CATALOGUE_MODE (PR 3c)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  /** Step 10 of the cut-over: everything the order mirror's catalogue step needs to go live. */
+  const STEP_10 = {
+    ...CREDENTIALS,
+    ...LIVE_SETTINGS,
+    WEBHOOK_EVENTS_PROCESS: "true",
+    ZOHO_PRINT_CATALOGUE_MODE: "live",
+    ZOHO_FULFILMENT_MIRROR_MODE: "live",
+    ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS: "on",
+  };
+
+  it("is off unless set", () => {
+    stubEnv({});
+    expect(loadWorkerEnv().ZOHO_ORDER_MIRROR_CATALOGUE_MODE).toBe("off");
+  });
+
+  it("accepts dry_run beside any order mirror that runs, and live at step 10", () => {
+    stubEnv({
+      ...CREDENTIALS,
+      ZOHO_FULFILMENT_MIRROR_MODE: "live",
+      ZOHO_ORDER_MIRROR_CATALOGUE_MODE: "dry_run",
+    });
+    expect(loadWorkerEnv().ZOHO_ORDER_MIRROR_CATALOGUE_MODE).toBe("dry_run");
+    vi.unstubAllEnvs();
+    stubEnv({ ...STEP_10, ZOHO_ORDER_MIRROR_CATALOGUE_MODE: "live" });
+    expect(loadWorkerEnv().ZOHO_ORDER_MIRROR_CATALOGUE_MODE).toBe("live");
+  });
+
+  /** Fails to load, naming this setting among the problems. */
+  function refusedNaming(setting: string, values: Record<string, string>) {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stubEnv({ ZOHO_ORDER_MIRROR_CATALOGUE_MODE: "live", ...values });
+    expect(() => loadWorkerEnv()).toThrow("Invalid worker environment variables");
+    const flattened = error.mock.calls[0]?.[0] as { fieldErrors: Record<string, string[]> };
+    expect(flattened.fieldErrors[setting]?.join(" ")).toMatch(/ZOHO_ORDER_MIRROR_CATALOGUE_MODE/);
+  }
+
+  it.each([
+    [
+      "any mode while the order mirror is off",
+      "ZOHO_ORDER_MIRROR_CATALOGUE_MODE",
+      { ZOHO_ORDER_MIRROR_CATALOGUE_MODE: "dry_run" },
+    ],
+    [
+      "live while the order mirror is a dry run",
+      "ZOHO_FULFILMENT_MIRROR_MODE",
+      { ...STEP_10, ZOHO_FULFILMENT_MIRROR_MODE: "dry_run" },
+    ],
+    [
+      "live before the catalogue sync is live",
+      "ZOHO_PRINT_CATALOGUE_MODE",
+      { ...STEP_10, ZOHO_PRINT_CATALOGUE_MODE: "dry_run" },
+    ],
+    [
+      "live during the canary (allow-list set)",
+      "ZOHO_PRINT_CATALOGUE_ALLOWLIST",
+      { ...STEP_10, ZOHO_PRINT_CATALOGUE_ALLOWLIST: "1234567890" },
+    ],
+    [
+      "live while the collector-share fields are off",
+      "ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS",
+      { ...STEP_10, ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS: "off" },
+    ],
+    [
+      "live after a revert sets the group mirror back to follow",
+      "ZOHO_PRINT_GROUP_MIRROR_MODE",
+      { ...STEP_10, ZOHO_PRINT_GROUP_MIRROR_MODE: "follow" },
+    ],
+  ])("refuses %s", (_case, setting, values) => {
+    refusedNaming(setting, values);
+  });
+});
