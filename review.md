@@ -56,3 +56,42 @@ Fixed on `feat/ui-lax-password-input` at `ba7593c1` (after merging `origin/main`
 Checks after the fixes: `packages/ui` `vitest run --maxWorkers=2` (105 files, 955 tests pass), `tsc --noEmit` pass, `build` pass. `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor` and `lint:test-mocks` all pass. `biome check` is clean.
 
 Screenshots (not committed): a temporary Bid dev page showed revealed, error with Caps Lock, and disabled, at 375px (touch) and 1280px, light and dark. Each reveal says "Show password", with pressed true or false. Reveals measure 44 × 44 at 375px and 44 × 34 at 1280px. No horizontal overflow.
+
+## Final recheck (head ba7593c1)
+
+Verdict: SHIP
+
+Rechecked on `feat/ui-lax-password-input` at `ba7593c19af81dfb70ef855ead7fc4c595d7a155`. The PR branch was not changed. It merges cleanly into the current `origin/main` (`5eda92d1`). No commit since its base touches `packages/ui/package.json`, `packages/ui/src/lax/index.ts` or `docs/FORMS.md`. It also merges cleanly with #1677 and #1685.
+
+Blocking and should-fix items:
+
+1. **One name, state in `aria-pressed`** (blocking): fixed. Every reveal has `aria-label="Show password"`, revealed or not, and `aria-pressed` reads `true` or `false`. No "Hide password" name is left in the code. Only the icon changes (eye, then eye-off). This matches hosted sign-in (`packages/auth/src/hosted-auth/html.ts`).
+2. **44px with a mouse**: recorded as a decision in plan 6.4 PR 3 and `docs/FORMS.md`, with "Owner to confirm" open. Measured at 44 × 44 at 375px (touch) and 44 × 34 at 1280px, above the WCAG 2.2 24px minimum.
+3. **Disabled eye dims**: fixed.
+   - Light: rgb(127,130,130) disabled, against rgb(91,94,94) enabled.
+   - Dark: rgb(122,125,125) disabled, against rgb(164,167,167) enabled.
+4. **Caps Lock is announced**: fixed. Each field has an always-mounted, empty `<output>` (implicit `role="status"`). A keydown with Caps Lock on puts "Caps Lock is on" in it and adds its id to the field's `aria-describedby`, after the error id. Blur empties it and removes the id.
+5. **`boxClassName`**: documented on `PasswordInputProps`. It styles the wrapper, not the box. Tested.
+
+Checks on the head:
+
+- CI: every check run is green, including `browser-gates`, `ui-chromium`, `build`, `test`, `static-checks` and web vitest 1–8. `shop-v1-phase-smoke` was skipped, which is expected.
+- `packages/ui`:
+  - `vitest run --maxWorkers=2`: 105 files, 955 tests pass, 10 of them in `password-input.test.tsx`.
+  - `tsc --noEmit`: pass.
+  - `build`: pass, `dist/lax/password-input.js` emitted.
+- `biome check` on the changed files: clean.
+- Lints: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell`: all pass.
+
+Screenshots (independent, not committed):
+
+- Setup: a temporary page under Bid's `next dev` (removed afterwards) at client density. It had three `Field` + `PasswordInput`s: revealed with a hint, invalid with Caps Lock, and disabled.
+- I shot it at 375px (touch) and 1280px, light and dark.
+- Results:
+  - The box, error edge, inline error and disabled box match the other lax fields in both themes.
+  - The text is Outfit.
+  - The revealed field shows its text and the eye-off icon.
+  - "Caps Lock is on" sits 4px under the box, above the error.
+  - No horizontal overflow (0px).
+
+Nothing new broke. No product imports `PasswordInput` yet, so there's no visible change until the adoption PRs land.
