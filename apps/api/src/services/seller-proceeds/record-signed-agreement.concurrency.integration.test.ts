@@ -234,6 +234,7 @@ describe.skipIf(!url)(
           amount: "7750.00",
           platformFee: "0.00",
           status: "captured",
+          stripeChargeId: `ch_${lotId}`,
           invoiceId: invoice.id,
         })
         .returning({ id: payment.id });

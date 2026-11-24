@@ -179,6 +179,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
         // The old rule's 5% of hammer plus premium: kept for audit, never paid from.
         platformFee: (Math.round(totalPence * 0.05) / 100).toFixed(2),
         status: "captured",
+        stripeChargeId: `ch_${lotId}`,
         invoiceId: invoice.id,
       })
       .returning({ id: payment.id });
