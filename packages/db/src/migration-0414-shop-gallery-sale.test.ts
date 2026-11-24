@@ -11,21 +11,24 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0413_shop_gallery_sale";
+const TAG = "0414_shop_gallery_sale";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0413_rollback.sql");
+const rollback = read("0414_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 
-describe("migration 0413 shop gallery sale", () => {
+describe("migration 0414 shop gallery sale", () => {
   it("is journalled after the entry before it, and the rollback clears its ledger row", () => {
     const at = journal.entries.findIndex((e) => e.tag === TAG);
     const entry = journal.entries[at];
     const previous = journal.entries[at - 1];
     expect(at).toBeGreaterThan(0);
-    expect(previous?.tag).toBe("0412_zoho_catalogue_migration");
-    expect(entry?.idx).toBe((previous?.idx ?? 0) + 1);
+    // 0413 is #1688's (the catalogue flip), merged ahead of this one. Until it lands, 0412 is the
+    // entry before; idx 405 is left for it either way, so the two never share an idx or `when`.
+    expect(["0412_zoho_catalogue_migration", "0413_zoho_catalogue_flip"]).toContain(previous?.tag);
+    expect(entry?.idx).toBe(406);
+    expect(entry?.when).toBe(1814011200000);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
     expect(rollback).toContain(
       `DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${entry?.when};`,

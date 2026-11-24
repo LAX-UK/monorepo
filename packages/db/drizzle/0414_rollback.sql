@@ -1,4 +1,4 @@
--- Rollback for 0413_shop_gallery_sale. Roll back the application release first: the previous
+-- Rollback for 0414_shop_gallery_sale. Roll back the application release first: the previous
 -- release neither reads nor writes shop_gallery_sale and never records a gallery order.
 --
 -- Refused while any gallery sale is recorded: the payment method and terminal or transfer
@@ -21,13 +21,13 @@ BEGIN
     EXECUTE 'SELECT EXISTS (SELECT 1 FROM "shop_gallery_sale")' INTO has_rows;
   END IF;
   IF has_rows THEN
-    RAISE EXCEPTION 'shop_gallery_sale has rows: export them before rolling back 0413';
+    RAISE EXCEPTION 'shop_gallery_sale has rows: export them before rolling back 0414';
   END IF;
 END $$;
 DROP TABLE IF EXISTS "shop_gallery_sale";
 ALTER TABLE "shop_original_sale" DROP CONSTRAINT IF EXISTS "shop_original_sale_sales_channel_not_gallery";
 ALTER TABLE "shop_artwork" DROP CONSTRAINT IF EXISTS "shop_artwork_sales_channel_not_gallery";
 DROP TYPE IF EXISTS "public"."shop_gallery_payment_method";
-DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1813924800000;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1814011200000;
 
 COMMIT;

@@ -826,7 +826,7 @@ describe("migrate-roles invariants", () => {
     ]);
   });
 
-  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0413)", () => {
+  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0414)", () => {
     expect([...SHOP_GALLERY_SALE_TABLES]).toEqual(["shop_gallery_sale"]);
     for (const table of SHOP_GALLERY_SALE_TABLES) {
       expect([...SHOP_COMMERCE_TABLES]).not.toContain(table);

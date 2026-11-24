@@ -173,7 +173,7 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
   "shop_edition_stock_batch",
 ] as const;
 /**
- * Gallery print sales (0413): LAX Admin records the sale, then marks it paid in full or cancels it
+ * Gallery print sales (0414): LAX Admin records the sale, then marks it paid in full or cancels it
  * while the print is reserved. The row is the only record of the payment method and the terminal
  * or transfer reference finance reconciles against, so shop_app never deletes it. Neither the
  * worker nor the Bid API is granted anything: the Zoho order mirror and the books read the shop

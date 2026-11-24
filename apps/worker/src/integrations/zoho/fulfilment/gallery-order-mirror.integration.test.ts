@@ -15,7 +15,7 @@ const workerUrl = process.env.DATABASE_URL_WORKER;
 const GROUP = "LAX-PRT-MP-GAC-26-0037";
 
 /**
- * A gallery print sale (a shop order on the `gallery` channel, 0413) through the existing Zoho
+ * A gallery print sale (a shop order on the `gallery` channel, 0414) through the existing Zoho
  * order mirror, read as `worker_app` and run in dry run: nothing is sent to Zoho, and no real org
  * is involved. The mirror reads no buyer details, so a walk-in sale with no client mirrors like an
  * online order; a sale still Reserved (not paid in full) is not mirrored. Fixture data only.
