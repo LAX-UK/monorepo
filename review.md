@@ -1,0 +1,132 @@
+# Review: PR #1701, `CardLink` + Coming up (bid-home-ux H1, H2, H4, H5)
+
+Reviewed head `d7a6db00` against `docs/design/bid-home-ux.md` on `main` (sections 2 and 3b, and PR 1 in section 8). I checked the code, re-ran the tests and lints myself and opened the screenshots. I did not rely on the PR body.
+
+## Summary
+
+The scope is right. The diff touches only `home-sale-card.tsx` and its test, and adds `card-link.tsx`, its test, the barrel export and the `./card-link` subpath. `MarketingWorkCard`, `lot-card.tsx`, the department, artist and press cards and `art-hub-spotlight.tsx` are untouched. The pattern is mostly sound:
+
+- one real link (the title), stretched with `::after`;
+- Consign a work and Remind me raised to `z-10`;
+- the focus ring drawn on the card through `:has([data-card-link]:focus-visible)`;
+- hover, zoom and reduced motion all come from the kit's existing tokens and `hover-press.css`.
+
+The tests fail without the change, and Tailwind `@source` covers marketing-ui in every consuming app.
+
+Two defects block it:
+
+1. **The drawn "Preview" / "View sale" button cannot be clicked.** `buttonVariants` includes `relative`, so the cue paints above the link layer and swallows every click, cmd-click and middle-click on the most prominent target on the card. The jsdom tests cannot see this.
+2. **The `CardLink` API cannot be adopted by the Bid lot card without changing `CardLink`.** It hard-codes `next/link`, and `lot-card.tsx` needs its pluggable `LinkComponent` (search's view-transition link). This breaks the "build once, adopt without change" requirement of H3 and F1 before PR 2 starts.
+
+The focus-on-Remind-me screenshot also does not show what its name says, and the cue and Remind me now have different heights in the same row.
+
+## Findings
+
+### 1. Clicking the drawn Preview / View sale button does nothing (blocker)
+
+- **Where:** `packages/marketing-ui/src/card-link.tsx:88-93` (`CardLinkCue`), used at `apps/web/src/components/sections/home/sections/home-sale-card.tsx:122`.
+- **Cause:** the cue's class comes from `buttonVariants({ variant: "primary" })`, which starts with `relative`. I rendered the real component and printed it: `relative inline-flex shrink-0 select-none … lax-focus lax-target lax-press … hover:bg-lax-ink-hover …`. A positioned element with `z-index: auto` that comes later in the DOM paints above the title link's `::after` (inset 0, `z-index: auto`), so it is the hit-test target.
+- **Failure scenario:** a visitor clicks "Preview" on a Coming up card and nothing happens. Cmd-click, middle-click and "Copy link" on the button do nothing either. The button also shows its own hover colour and the `lax-press` scale while held, so it looks live. This is the card's primary call to action, so the most likely click fails, which defeats H1 and H2.
+- **Proof:** a minimal Chromium reproduction of the same structure (scratch script, not committed). `document.elementFromPoint` at the centre of the cue returns the `<a>` when the cue is static, and the `<span>` once it has `position: relative`. Remind me (`relative z-10`) correctly returns the `<button>`.
+- **Why the tests miss it:** jsdom does no layout or hit-testing. `expect(cue.closest("a")).toBeNull()` passes while the click is dead.
+- **Fix:**
+  - In `CardLinkCue`, merge `pointer-events-none` into the class with `cn(className, "pointer-events-none")`, so every future consumer is safe whatever look it passes. Optionally also add `static`.
+  - Add a browser test (Playwright, against the Coming up section or a small fixture page) that clicks the centre of the cue, the cover, the meta text and the card padding, and asserts navigation to the sale href. It should also click Remind me and Consign a work and assert they do not open the sale.
+  - Once the cue cannot be hovered, give it its hover look from the card (`.lax-card:hover` / `group-hover:`) if a hover state is wanted. Otherwise leave it at rest.
+
+### 2. `CardLink` cannot render through the Bid lot card's link component (H3/F1 adoptability)
+
+- **Where:** `packages/marketing-ui/src/card-link.tsx:2` and `:40-53`. `CardLink` always renders `next/link`'s `Link`.
+- **Failure scenario:** PR 2 moves `apps/web/src/components/lot-card/lot-card.tsx` onto `CardLink`. That card draws its title through a pluggable `LinkComponent?: ComponentType<LotCardLinkProps>`. Search passes `CatalogLotLink`, which renders `LotViewTransitionLink` so the lot's picture and title morph into the lot page (`apps/web/src/components/marketing/catalog-lot-views.tsx:99-101`, `:137`). `CardLink` has no way to accept that component. PR 2 would have to either change `CardLink` or drop the view transition on search, and the spec requires the API to be adoptable "without change". `MarketingWorkCard` and `art-hub-spotlight.tsx` (plain `next/link`) do fit as written.
+- **Fix:** let `CardLink` take the link component, as the kit's `ButtonLink` already does (`Link={Link}`). For example, add `Link?: ComponentType<…>` defaulting to `next/link`. Alternatively, also export the class string (`CARD_LINK_CLASS`) plus the `data-card-link` attribute, so any link component can be stretched. Add a test that renders `CardLink` with a custom link component and asserts the component received `href`, the stretch classes and `data-card-link`.
+
+### 3. The "focus on Remind me" screenshot does not show Remind me focused; no keyboard or reduced-motion evidence
+
+- **Where:** `docs/pr-screenshots/card-link-coming-up/coming-up-3-focus-remind-1440-{light,dark}.png`, and `coming-up-3-hover-1440-*.png`.
+- **What I saw:**
+  - In `focus-remind`, the second card has the whole-card ring, which means its title link is focused. The first card's Remind me shows no focus ring of its own.
+  - In `focus-link`, the first card is ringed.
+  - So the "remind" shot was taken one stop too far (or Tab skipped Remind me).
+  - The hover shot also still carries the card-2 focus ring, so hover and focus are mixed in one image.
+- **Why it matters:** the two things that most need proof are unproven:
+  - a raised control keeps its own ring while the card ring stays off;
+  - Remind me is in the tab order between card 1's link and card 2's link.
+
+  Section 7 also asks for reduced motion and keyboard only, and section 8 asks for a keyboard and screen reader walk. None of that is in the PR.
+- **Fix:**
+  - Retake `focus-remind` by tabbing from card 1's title to its Remind me. Before capturing, assert `document.activeElement` is the Remind me control and that card 1 shows no whole-card ring.
+  - Retake the hover shot with focus cleared (`blur()` / click on the page background first).
+  - Add one reduced-motion hover shot (no lift or zoom, underline kept).
+  - Record the Tab order (title → Consign a work if present → Remind me → next card) and the screen reader name ("Winter Evening Sale", link, with no "Preview" announced) in the PR.
+
+### 4. Preview (36px) and Remind me / Consign a work (44px) now differ in height in the same row
+
+- **Where:** `apps/web/src/components/sections/home/sections/home-sale-card.tsx:122` (the cue uses the default `size: "md"`) against `packages/marketing-ui/src/card-link.tsx:69` (`[&_:is(a,button)]:min-h-11` on raised controls).
+- **Failure scenario:** on any fine-pointer device, the black Preview button is visibly shorter than the Remind me button beside it. This shows in `coming-up-3-1440-light.png`, `coming-up-1-768-dark.png` and `coming-up-mix-375-dark.png`. Before the PR they were the same height. It is a visible regression in the row's alignment.
+- **Fix:** draw the cue at the same height as the raised controls, with `buttonVariants({ variant: "primary", size: "lg" })` (44px at every pointer). Raised controls must be at least 44px under H4, so the row should be 44px throughout.
+
+## Nits
+
+- `card-link.tsx:45`: the link sets `focus-visible:outline-none` and relies entirely on the card's `:has()` ring. If a consumer forgets `CARD_LINK_CARD`, or in a browser without `:has()`, keyboard focus is invisible. Consider moving the `outline-none` into `CARD_LINK_CARD` as `[&_[data-card-link]]:focus-visible:outline-none`, so the link keeps its own ring unless it sits in a proper card. Wrapping that in `@supports selector(:has(*))` would also cover old browsers.
+- `card-link.tsx:43` and `:49`: `data-card-link=""` comes before `{...link}`, so a stray prop could overwrite the attribute the focus ring depends on. Put it after the spread.
+- `home-sale-card.test.tsx:4-12` and `:102`: the `HomeSaleRemind` mock is always a `<button>`, so the signed-out branch (a sign-in `ButtonLink`, which adds a second link to the card) is never rendered. "A click on it opens nothing" only proves the click was not `preventDefault`ed, not that it lands on the control rather than the layer. That needs the browser test in finding 1.
+- `home-sale-card.test.tsx:118`: the regex `(^|\s)hover:` passes while the card carries `motion-safe:hover:ring-1`. That is fine (Tailwind v4 gates `hover:` behind `(hover: hover)`), but the test name implies there are no `hover:` utilities at all.
+- The `coming-up-mix-*` set is a mix of Preview and Consign cards, not the section 7 "mixed row (portrait painting, watch, car, handbag)". That case belongs to PR 4 (strip), but the name may mislead whoever reviews PR 4.
+
+## Checked and correct
+
+- **Scope (H1, H2, H4, H5 only):** the diff changes `home-sale-card.tsx` and its test, and adds `card-link.tsx`, its test, the index export and the `./card-link` package export, plus screenshots. These are unchanged: `MarketingWorkCard`, `lot-card.tsx`, the department, artist and press cards, `art-hub-spotlight.tsx`, `home-sale-remind.tsx`, `home-coming-up.tsx`.
+- **H1:**
+  - the existing title link is stretched (`after:absolute after:inset-0 after:content-['']`), and the article is `relative`;
+  - nothing positioned sits between the article and the link (`h3` and the content `div` are static);
+  - the title's `line-clamp` would not clip the layer, because the containing block is the article;
+  - the cover keeps `alt=""`;
+  - the no-cover card is still one link (test, plus the `nocover` screenshots).
+- **H2:**
+  - for an action going to the sale href, the action is drawn as an `aria-hidden` span with no second link, and the accessible name is the title only;
+  - Consign a work stays a real `ButtonLink` inside `relative z-10`, keeping its `sr-only` title;
+  - Remind me (`SaleroomFollowToggle`: a button when signed in, a sign-in link when signed out) is wrapped in `relative z-10`;
+  - my hit-test reproduction confirms a `z-10` control receives its own click.
+- **H4:**
+  - the card ring uses the same outline and `ring` colour as `FOCUS_RING`, on the card via `:has([data-card-link]:focus-visible)`, so it does not fire when Remind me or Consign has focus (from the selector; see finding 3 for the screenshot);
+  - `--color-ring` is defined for Shop and lax.art in light and dark, so the ring fits the family;
+  - hover uses `MARKETING_CARD_LIFT` and `lax-card-media` (`MarketingCardMedia`), gated in `hover-press.css` by `(hover: hover) and (pointer: fine)`;
+  - reduced motion (the OS setting plus `data-reduce-motion`) turns off the lift and zoom;
+  - raised controls get `min-h-11 min-w-11`, with a 12px gap (`gap-3`) between controls.
+- **H5:** text inside the card cannot be drag-selected. This is accepted and documented in the `CardLink` comment.
+- **Motion and colour:** no new motion tokens or colours. `check-colour-utilities` and `check-compositor-only` pass.
+- **Dark mode:** the cards, ring and buttons read correctly in every `*-dark.png` I opened (1-768, 3-1440 focus-link, mix-375).
+- **Tailwind `@source` (lesson #635):** `packages/marketing-ui/src/**/*.{ts,tsx}` is in `apps/web/src/app/globals.css`, `apps/shop/src/app/base.css`, `apps/art/src/app/base.css` and `apps/account/src/app/globals.css`. Those are all four apps that depend on `@auction/marketing-ui`.
+- **API fit, other than finding 2:**
+  - `MarketingWorkCard` has an article and static title, its overlay action is already `z-[2]`, and its `action` and subtitle slots are `div`s that `CardLinkRaised` can wrap;
+  - `art-hub-spotlight.tsx` already uses the same `::after` pattern with an `aria-hidden` cue that is not positioned, and `art-focus-ring` uses the same `--color-ring`.
+- **Tests fail without the change:** with `home-sale-card.tsx` reset to `main` and the PR's test kept, 7 of 10 tests fail (all of the new "whole-card link" block).
+- **Screenshots present:** all 56 base shots: {1, 2, 3, consign, mix, nocover, nocover3} × {1440, 768, 375, 320} × {light, dark}, plus focus and hover at 1440. The ones I opened show the states their names say, except `focus-remind` (finding 3).
+
+## Commands run
+
+```
+git fetch origin main pull/1701/head:pr1701 && git checkout pr1701
+pnpm install --frozen-lockfile --ignore-scripts
+npx turbo run build --filter=@auction/marketing-ui^... --concurrency=2
+npx turbo run build --filter=@auction/web^... --concurrency=2
+(packages/marketing-ui) npx vitest run src/card-link.test.tsx --maxWorkers=2                 # 6 passed
+(packages/marketing-ui) npx vitest run --maxWorkers=2                                        # 120 files, 781 passed
+(apps/web) npx vitest run src/components/sections/home/sections/home-sale-card.test.tsx --maxWorkers=2   # 10 passed
+(apps/web) npx vitest run src/components/sections/home src/lib/home-sections --maxWorkers=2  # 20 files, 104 passed
+# test-fails-without-change: main's home-sale-card.tsx + PR test -> 7 failed / 3 passed, then restored
+# rendered HomeSaleCard in vitest and printed the cue's className (contains `relative`)
+node <scratch>/hit-repro.cjs   # Chromium elementFromPoint: static cue -> <a>, relative cue -> <span>, z-10 Remind -> <button>
+npx biome check <6 changed source files>                       # clean
+pnpm --filter @auction/web lint                                # clean (biome + 6 scripts)
+pnpm --filter @auction/marketing-ui lint                       # clean
+node scripts/check-bid-public-kit.mjs                          # ok
+node scripts/check-undeclared-imports.mjs                      # passed
+node scripts/check-compositor-only.mjs                         # ok
+node scripts/check-web-guardrails.mjs                          # ok
+bash scripts/check-ui-guardrails.sh                            # ok
+(packages/marketing-ui) npx tsc -p tsconfig.json --noEmit      # 0
+(apps/web) npx tsc -p tsconfig.json --noEmit                   # 0
+```
+
+Verdict: FIX FIRST
