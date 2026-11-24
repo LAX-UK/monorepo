@@ -8,10 +8,9 @@ import { getServerLotReader } from "@/lib/catalog/catalog.server";
 import { fetchArtistsForSitemap } from "@/lib/data/http/artist.server";
 import { fetchPressHubMeta, getServerPressArchiveReader } from "@/lib/data/http/press.server";
 import { fetchSalesForSitemap } from "@/lib/data/http/sales.server";
-import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
-import { lotSitemapImages } from "@/lib/seo/sitemap-image";
+import { lotSitemapImages, sitemapImageLoc } from "@/lib/seo/sitemap-image";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { MetadataRoute } from "next";
@@ -99,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const freshnessBySaleId = new Map(pressFreshness.map((row) => [row.saleId, row]));
   const sales: MetadataRoute.Sitemap = saleRows.map((sale) => {
     const fresh = freshnessBySaleId.get(sale.id);
-    const preview = fresh?.previewImageSrc ? resolveMediaSrc(fresh.previewImageSrc) : null;
+    const preview = sitemapImageLoc(fresh?.previewImageSrc, base);
     return {
       url: `${base}${salePath(sale)}`,
       lastModified: fresh?.lastModified ?? now,
