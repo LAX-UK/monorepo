@@ -95,3 +95,12 @@ Screenshots (independent, not committed):
   - No horizontal overflow (0px).
 
 Nothing new broke. No product imports `PasswordInput` yet, so there's no visible change until the adoption PRs land.
+
+Main moved on during the recheck (to `78286c25`, with #1660, #1665, #1666, #1667, #1681 and #1686 merged). The PR still merges cleanly. On `main` with #1677, #1679 and #1685 merged in (a local check only, nothing pushed):
+
+- `packages/ui` vitest: 107 files, 991 tests pass.
+- `apps/web` `src/lib/pwa`, `src/lib/push` and `src/components/pwa`: 27 tests pass.
+- `tsc` passes in `packages/ui`, `apps/web` and `apps/shop`.
+- `biome check` and all the lints above pass, including #1667's field text-size guardrail.
+
+The verdict stands.
