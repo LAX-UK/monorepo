@@ -59,3 +59,27 @@ Fixed on `fix/account-lax-empty-states` at `e8800b13`, after merging `origin/mai
 3. **No-access state on the old look: named follow-up.** The PR body now lists moving `AccessDeniedState` onto lax `EmptyState` with the `lock` drawing as a kit PR.
 
 Checks: `apps/account` `vitest run --maxWorkers=2` 124 files, 1,102 tests pass; `tsc --noEmit` and `next build` pass; `biome check` clean; `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:brand-name`, `lint:client-copy`, `lint:legal-names`, `lint:test-mocks`, `lint:compositor` pass. Screenshots (not committed) of the application and sales states at 1280px and 375px, light and dark: no overflow, Montserrat and Outfit only, teal on the Account button, no navy.
+
+## Final recheck (head e8800b131)
+Verdict: SHIP
+
+Rechecked on the PR head `e8800b131dc3a6f93a8e07b9251b447ae43fc436`. The PR is 2 commits behind `origin/main` (`ae0a039d`, #1671 and #1668). It merges cleanly, and neither commit touches Account or the lax `EmptyState`.
+
+- **Blocking 1 ("You don't have access to Application"): fixed and confirmed.** A forbidden application page no longer uses `AccessDeniedState`. It shows the page's own h1 ("Your artist application") and its line, then the existing "No application yet" lax state, with "Apply on lax.art" when lax.art is configured. `SELLING_TOOL_AUDIENCE` is typed `Exclude<SellingTool, "application">`, so the old line can't come back without a type error. The tests cover the h1/h2, no "access" in the text, the apply link and its absence, `openSellingPage("application")` on forbidden, and axe.
+- **Should fix 2 (straight apostrophe in `accessDeniedTitle()`) and 3 (`AccessDeniedState` on the old centred look): named follow-ups.** Both are listed under "Follow-ups (kit, not in this PR)" in the PR body, as asked. They still show in the Sales no-access screenshots below, which is expected until the kit PR lands.
+- **Nothing new broke.** The other four role tools keep the no-access state, with their audience line and "Back to Home". The outage page and the empty states are unchanged since the first review.
+
+Checks on the head:
+- `apps/account` `vitest run --maxWorkers=2`: 124 files, 1,102 tests pass.
+- `tsc --noEmit`: pass.
+- `turbo run build --filter=@auction/account`: 14 tasks pass.
+- `packages/ui`: `lax/empty-state.test.tsx` 11 tests pass, and `tsc --noEmit` passes.
+- `biome check` on the 28 changed files: clean.
+- `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `brand-name`, `client-copy`, `legal-names`, `test-mocks` and `compositor`: pass.
+- CI: every check on the head is green (`ci-result`, `build`, `test`, `static-checks`, `browser-gates`, `account-browser-gates`, `art-browser-gates`, all vitest shards).
+
+Screenshots (not committed): I rendered the real `AccountUnavailableState`, `SellingNoAccessState` for sales, and `SellingNoAccessState` for application (with an apply link). I used Account's built CSS and fonts in Chromium at 1280px and 375px, light and dark.
+- Application: h1 "Your artist application", the easel state in the hairline card, h2 "No application yet", and a teal "Apply on lax.art". At 375px it stacks, with a full-width button.
+- Outage: the askew plate, the h1 with a curly apostrophe, and a teal "Try again".
+- Sales no-access: "You don't have access to Sales" with "Back to Home". This is follow-ups 2 and 3, as noted.
+- None of them overflows at 375px (0px). Fonts are Outfit and Montserrat only, teal is on Account buttons only, and there's no navy. The page header sits close to the card in my harness, because the harness has no `AccountShell` spacing. That isn't a finding.
