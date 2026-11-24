@@ -442,7 +442,8 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         sql`DELETE FROM zoho_catalogue_hold WHERE zoho_record_id IN (${watchId}, ${jewelId})`,
       );
       await ownerDb.delete(shopParty).where(eq(shopParty.id, partyId));
-      await ownerDb.execute(sql`DELETE FROM artwork_code_registry_maker WHERE code = ${makerCode}`);
+      // The maker code stays: the code registries are append-only (0415), and beforeAll picks a
+      // code free in this database, so a re-run takes another.
       await ownerDb.delete(sale).where(eq(sale.id, saleId));
       await ownerDb.delete(legalEntity).where(eq(legalEntity.id, sellerId));
       await ownerDb.delete(user).where(eq(user.id, userId));
