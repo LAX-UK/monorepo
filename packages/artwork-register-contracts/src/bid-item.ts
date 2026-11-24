@@ -219,10 +219,12 @@ export function bidLotPrefill(
 
 /**
  * Why a Bid item cannot be offered at auction beyond the place rules of an original: restricted
- * material not cleared for its value. Empty when it may go.
+ * material not cleared for its value. Empty when it may go. A Bid item with no facts in the
+ * register (never expected: only the catalogue sync registers objects) is blocked, since nobody
+ * can tell whether its material is restricted.
  */
 export function bidItemOfferBlockers(item: BidItemFacts | null | undefined): LockMessage[] {
-  if (!item) return [];
+  if (!item) return [lockMessage("restricted_material")];
   return restrictedMaterialBlocks(item) ? [lockMessage("restricted_material")] : [];
 }
 

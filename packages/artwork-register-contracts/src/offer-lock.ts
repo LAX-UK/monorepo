@@ -1,3 +1,4 @@
+import { bidItemOfferBlockers } from "./bid-item.js";
 import type { ArtworkRegisterEntry } from "./entry.js";
 import {
   type LockMessage,
@@ -23,13 +24,15 @@ const STATE_FOR_REF_KIND: Record<OfferPlaceRefKind, OfferState> = {
 
 /**
  * Why an offer is refused. `sold` is a sale made through LAX; `sold_in_gallery` is a sale only
- * Zoho knows about; `reserved_in_zoho` is a hold set by hand in Zoho.
+ * Zoho knows about; `reserved_in_zoho` is a hold set by hand in Zoho; `restricted_material` is a
+ * Bid item whose restricted material no Administrator has cleared for Zoho's current value.
  */
 export type OfferRefusalReason =
   | "offered_elsewhere"
   | "sold"
   | "sold_in_gallery"
-  | "reserved_in_zoho";
+  | "reserved_in_zoho"
+  | "restricted_material";
 
 const LOCK_REASON_FOR_PLACE: Partial<Record<OfferState, LockReason>> = {
   lax_art: "live_on_lax_art",
@@ -41,6 +44,7 @@ function lockReasonFor(reason: OfferRefusalReason, state: OfferState): LockReaso
   if (reason === "sold") return "sold_through_lax";
   if (reason === "sold_in_gallery") return "sold_in_gallery";
   if (reason === "reserved_in_zoho") return "reserved_in_zoho";
+  if (reason === "restricted_material") return "restricted_material";
   return LOCK_REASON_FOR_PLACE[state] ?? "live_on_lax_art";
 }
 
@@ -109,8 +113,8 @@ export function isOfferedAt(entry: ArtworkRegisterEntry, ref: OfferPlaceRef): bo
 
 /**
  * Whether an artwork may be offered at this place. Prints are sold in runs, not one place at a
- * time, so only originals and Bid items (one piece each) are governed. An artwork that is held or withdrawn may be offered; one
- * already offered at this place may be offered again (a retry); anything else is refused. Zoho's
+ * time, so only originals and Bid items (one piece each) are governed. An artwork that is held or
+ * withdrawn may be offered; one already offered at this place may be offered again (a retry); anything else is refused. Zoho's
  * own status counts too: Sold means it left the building, and Reserved holds back new offers
  * (an offer already made is left alone).
  */
@@ -127,13 +131,29 @@ export function checkOfferable(
     if (isReservedInZoho(entry.catalogueStatus)) {
       return { ok: false, error: new ArtworkOfferedElsewhereError("reserved_in_zoho", state) };
     }
-    return { ok: true };
+    return restrictedMaterialCheck(entry, state);
   }
-  if (isOfferedAt(entry, ref)) return { ok: true };
+  // Offered here already: a retry, a publish of the draft or a re-offer to the underbidder. The
+  // restricted-material rule still applies, because Zoho may have changed it since the lot was made.
+  if (isOfferedAt(entry, ref)) return restrictedMaterialCheck(entry, state);
   return {
     ok: false,
     error: new ArtworkOfferedElsewhereError(offerRefusalReason(entry.offer), state),
   };
+}
+
+/**
+ * A Bid item may only go to a lot (draft, publish, re-offer) while its restricted material is None
+ * or cleared for Zoho's current value (question 9.7). Originals have no restricted material.
+ */
+function restrictedMaterialCheck(
+  entry: ArtworkRegisterEntry,
+  state: OfferState,
+): { ok: true } | { ok: false; error: ArtworkOfferedElsewhereError } {
+  if (entry.kind !== "object" || bidItemOfferBlockers(entry.bidItem).length === 0) {
+    return { ok: true };
+  }
+  return { ok: false, error: new ArtworkOfferedElsewhereError("restricted_material", state) };
 }
 
 /** How a product points at its register entry: by id, or by the Zoho Product id it already holds. */

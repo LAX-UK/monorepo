@@ -1,6 +1,7 @@
 import {
   ArtworkOfferedElsewhereError,
   checkOfferable,
+  isOneOffKind,
   isReservedInZoho,
   isSoldInZoho,
 } from "@auction/artwork-register-contracts";
@@ -30,8 +31,9 @@ export class RegisterArtworkPlaceGuard implements IReofferArtworkPlaceGuard {
     const entry = await this.register.findById(link.registerId);
     if (!entry) return { ok: true };
     const ref = { kind: "bid_lot", id: lotId } as const;
-    // An original already sold (or held back for another buyer) in Zoho cannot go to a new buyer.
-    if (entry.kind === "original") {
+    // A one-off piece (an original or a Bid item) already sold, or held back for another buyer, in
+    // Zoho cannot go to a new buyer.
+    if (isOneOffKind(entry.kind)) {
       const reason = isSoldInZoho(entry.catalogueStatus)
         ? "sold_in_gallery"
         : isReservedInZoho(entry.catalogueStatus)

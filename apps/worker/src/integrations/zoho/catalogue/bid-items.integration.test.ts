@@ -697,6 +697,11 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         }),
       ).toEqual({ ok: false, reason: "value_changed" });
       expect(zohoField(jewelId, "LAX_Sync_State")).toBe("Held");
+      // Review finding 2: publishing (or re-offering) a lot runs the offer lock, which now refuses.
+      await expect(
+        offers.offer({ registerId: held.id }, { kind: "bid_lot", id: lotIds.jewel }, "staff:u1"),
+      ).rejects.toMatchObject({ reason: "restricted_material" });
+      expect((await reload(before)).offer.state).toBe("withdrawn");
 
       // The second reviewer's case: an unknown picklist value with the record still held.
       save(jewelId, { Restricted_Material: "Coral" });

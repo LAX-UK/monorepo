@@ -204,6 +204,13 @@ describe("restricted material (question 9.7)", () => {
     expect(
       auctionOfferBlockers({ ...base, kind: "print", bidItem: null }, null).map((b) => b.reason),
     ).toEqual(["print"]);
+    // Review finding 4: an object with no Bid item facts is blocked, not waved through.
+    expect(auctionOfferBlockers({ ...base, bidItem: null }, null).map((b) => b.reason)).toEqual([
+      "restricted_material",
+    ]);
+    expect(
+      auctionOfferBlockers({ ...base, kind: "original", bidItem: null }, null).map((b) => b.reason),
+    ).toEqual([]);
   });
 });
 
