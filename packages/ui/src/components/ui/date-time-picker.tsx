@@ -65,9 +65,7 @@ function DateTimePickerPanel({
         initialFocus
       />
       <div className="grid gap-1 border-t border-outline-variant/25 pt-3">
-        <span className="font-label text-[10px] uppercase tracking-widest text-on-surface-variant">
-          Time
-        </span>
+        <span className="font-label text-[10px] text-on-surface-variant">Time</span>
         <TimePicker value={timePart} disabled={disabled ?? false} onChange={onTimeChange} />
       </div>
       {showZoneLabel ? (

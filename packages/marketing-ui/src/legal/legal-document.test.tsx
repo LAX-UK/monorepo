@@ -83,3 +83,27 @@ describe("LegalPolicyPage", () => {
     expect(container.textContent).not.toContain("Effective date");
   });
 });
+
+describe("LegalPolicyPage tables (CSW-84)", () => {
+  it("puts each wide table in a focusable region named by its caption", () => {
+    const policy = LAX_ART_POLICIES.cookies;
+    render(
+      <LegalPolicyPage
+        document={policy.document}
+        release={policy.release}
+        draft={false}
+        hubLabel="Policies"
+        hubLinks={[]}
+      />,
+    );
+    const tables = screen.getAllByRole("table");
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      const caption = table.querySelector("caption")?.textContent ?? "";
+      expect(caption).not.toBe("");
+      const region = screen.getByRole("region", { name: caption });
+      expect(region).toContainElement(table);
+      expect(region).toHaveAttribute("tabindex", "0");
+    }
+  });
+});

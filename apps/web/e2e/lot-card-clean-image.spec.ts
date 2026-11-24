@@ -156,7 +156,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("lot grids: one lot card, nothing on the picture @smoke", () => {
-  test("no lot grid puts a watchlist button (or any control) inside a card's picture", async ({
+  test("no lot grid puts a save heart (or any control) inside a card's picture", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -169,6 +169,10 @@ test.describe("lot grids: one lot card, nothing on the picture @smoke", () => {
       `${salePath}?view=grid`,
       artistPath,
     ];
+    // The save heart's names (CSW-110). Counted across the grids, so a copy change that stops
+    // these matching fails the test instead of leaving the checks below with nothing to check.
+    const heartName = /^(Watch|Stop watching|Sign in to watch) /;
+    let heartsChecked = 0;
     for (const path of grids) {
       await page.goto(path);
       const cards = lotCards(page);
@@ -178,9 +182,10 @@ test.describe("lot grids: one lot card, nothing on the picture @smoke", () => {
       const inPicture = page.locator("[data-testid='lot-card-media'] button");
       expect(await inPicture.count(), `${path}: controls on a picture`).toBe(0);
       // And, whatever draws a lot grid, no save heart overlaps a lot's picture.
-      const overlaps = await page.evaluate(() => {
+      const overlaps = await page.evaluate((namePattern) => {
+        const name = new RegExp(namePattern);
         const hearts = [...document.querySelectorAll("button")].filter((b) =>
-          /watchlist/i.test(b.getAttribute("aria-label") ?? ""),
+          name.test(b.getAttribute("aria-label") ?? ""),
         );
         const pictures = [...document.querySelectorAll("img")]
           .map((img) => img.getBoundingClientRect())
@@ -191,16 +196,18 @@ test.describe("lot grids: one lot card, nothing on the picture @smoke", () => {
             (p) => h.left < p.right && h.right > p.left && h.top < p.bottom && h.bottom > p.top,
           );
         }).length;
-      });
+      }, heartName.source);
       expect(overlaps, `${path}: hearts on a picture`).toBe(0);
       // Each watchable card's heart is on its "Lot N" line.
-      const hearts = cards.getByRole("button", { name: /watchlist/ });
+      const hearts = cards.getByRole("button", { name: heartName });
+      heartsChecked += await hearts.count();
       for (const heart of await hearts.all()) {
         await expect(
           heart.locator("xpath=ancestor::*[@data-testid='lot-card-lot-line']"),
         ).toHaveCount(1);
       }
     }
+    expect(heartsChecked, "save hearts found on the lot grids").toBeGreaterThan(0);
   });
 });
 
@@ -226,7 +233,9 @@ test.describe("sale page lot card: clean picture @smoke", () => {
     await expect(box.getByRole("button")).toHaveCount(0);
 
     // The save heart sits on the "Lot N" line, under the picture, with a 44px tap area.
-    const heart = card.getByTestId("lot-card-lot-line").getByRole("button", { name: /watchlist/ });
+    const heart = card
+      .getByTestId("lot-card-lot-line")
+      .getByRole("button", { name: /^(Watch|Stop watching|Sign in to watch) / });
     await expect(heart).toBeVisible();
     const heartBox = await heart.boundingBox();
     expect(heartBox?.width).toBeGreaterThanOrEqual(44);

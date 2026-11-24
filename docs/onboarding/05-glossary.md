@@ -78,4 +78,6 @@ against `apps/auth`.
 
 **SKIP LOCKED.** Postgres feature used by the projector runner to safely poll `domain_events` from multiple worker instances without coordination. D8.
 
+**Watching (Bid) and Favourites (lax.art).** The words for lots or works a person keeps an eye on. This is a deliberate split, not drift (CSW-110). On Bid the page is "Watching", the action is "Watch", undoing it is "Stop watching", and a watched lot is "a lot you're watching". lax.art saves works as "Favourites". "Watchlist" stays in code names and API paths only, and in the legal text of the privacy notice. It is never used in Bid's interface copy. The sanctions "watchlist" in AML screening is a different thing and keeps its name.
+
 **Webhook event.** A row in `webhook_event`, written by the inbound webhook handler before the worker processes it. Distinct from a domain event — webhook events are external-to-internal; domain events are internal-to-external.

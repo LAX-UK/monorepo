@@ -43,6 +43,12 @@ describe("DataExportPanel", () => {
     expect(text).toContain("Request a full copy");
   });
 
+  it("names Bid's watched lots as Bid does, not as a watchlist (CSW-110)", () => {
+    const text = textOf(render({ kind: "ready_to_request", limited: null }));
+    expect(text).toContain("watched lots");
+    expect(text).not.toMatch(/watchlist/i);
+  });
+
   it("C shows progress, disables a second request and says why", () => {
     const html = render({
       kind: "preparing",

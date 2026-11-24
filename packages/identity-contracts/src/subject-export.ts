@@ -494,7 +494,7 @@ const BID_CATEGORIES = [
   ),
   category(
     "watchlist-and-alerts",
-    "Watchlist and alerts",
+    "Watching and alerts",
     ["provided"],
     "Lots you watch, sales and artists you follow, saved searches and reminders.",
     [

@@ -14,7 +14,7 @@ vi.mock("@/lib/watchlist/use-watchlist-toggle", () => ({
 }));
 
 describe("ArtworkWatchToggle", () => {
-  it("renders list-action appearance with Unwatch label and lot title aria-label", () => {
+  it("renders list-action appearance with Stop watching label and lot title aria-label", () => {
     render(
       <ArtworkWatchToggle
         lotId="l1"
@@ -26,9 +26,9 @@ describe("ArtworkWatchToggle", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Unwatch Blue Canvas Study" })).toHaveTextContent(
-      "Unwatch",
-    );
+    expect(
+      screen.getByRole("button", { name: "Stop watching Blue Canvas Study" }),
+    ).toHaveTextContent("Stop watching");
   });
 
   it("gives a signed-out visitor a short label that fits the lot page block, never a cut-off one", () => {
@@ -42,8 +42,8 @@ describe("ArtworkWatchToggle", () => {
       />,
     );
 
-    const link = screen.getByRole("link", { name: "Sign in to follow" });
-    expect(link).toHaveTextContent("Follow");
+    const link = screen.getByRole("link", { name: "Sign in to watch" });
+    expect(link).toHaveTextContent("Watch");
     expect(link.querySelector(".truncate")).toBeNull();
   });
 });

@@ -94,7 +94,7 @@ const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeConfig> = {
     template: null,
   },
   /**
-   * A reminder the person set on a watched lot: it follows their "Lots you watch" switches, in
+   * A reminder the person set on a watched lot: it follows their "Watching" switches, in
    * the app and by email.
    */
   watchlist_reminder: {

@@ -46,7 +46,10 @@ export function ProductSwitcher({
     <>
       <ProductMark product={current} />
       {collapsed ? null : (
-        <span className="min-w-0 flex-1 truncate text-left font-staff-display text-staff-sm font-semibold text-staff-fg">
+        <span
+          data-staff-nav-reveal=""
+          className="min-w-0 flex-1 truncate text-left font-staff-display text-staff-sm font-semibold text-staff-fg"
+        >
           {current.name}
         </span>
       )}
@@ -75,7 +78,13 @@ export function ProductSwitcher({
         )}
       >
         {label}
-        {collapsed ? null : <ChevronsUpDown aria-hidden className="size-4 text-staff-subtle" />}
+        {collapsed ? null : (
+          <ChevronsUpDown
+            aria-hidden
+            data-staff-nav-reveal=""
+            className="size-4 text-staff-subtle"
+          />
+        )}
       </StaffMenuTrigger>
       <StaffMenuContent align="start" className="w-72">
         <StaffMenuLabel>Staff tools</StaffMenuLabel>

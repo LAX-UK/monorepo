@@ -19,6 +19,17 @@
   text-underline-offset: 4px;
 }
 
+/* On a touch screen the detail state's links (back, and the one next step) are 44px targets.
+   The words, colour and underline stay; only the tap area grows. */
+@media (pointer: coarse) {
+  .shop-detail__back,
+  .shop-detail__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
 .shop-detail {
   display: grid;
   gap: 2rem;

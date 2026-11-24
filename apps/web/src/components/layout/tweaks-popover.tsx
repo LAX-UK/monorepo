@@ -127,7 +127,7 @@ function DensityRadio({ label, value }: { label: string; value: string }) {
     <label
       htmlFor={id}
       className={[
-        "flex min-h-10 cursor-pointer items-center justify-center rounded-sm border px-3 py-2 font-label text-xs font-semibold uppercase tracking-[0.08em] transition-colors has-[[data-state=checked]]:border-on-surface has-[[data-state=checked]]:bg-surface-container has-[[data-state=checked]]:text-on-surface",
+        "flex min-h-10 cursor-pointer items-center justify-center rounded-sm border px-3 py-2 font-label text-xs font-semibold transition-colors has-[[data-state=checked]]:border-on-surface has-[[data-state=checked]]:bg-surface-container has-[[data-state=checked]]:text-on-surface",
         "border-outline-variant/40 text-on-surface-variant hover:border-on-surface/60 hover:text-on-surface",
       ].join(" ")}
     >
@@ -144,10 +144,7 @@ export function ThemeTweakSection() {
       className="flex items-center justify-between gap-4 border-t border-outline-variant/40 pt-4"
     >
       <div>
-        <p
-          id="tweaks-theme-label"
-          className="font-label text-xs font-semibold uppercase tracking-[0.18em] text-on-surface"
-        >
+        <p id="tweaks-theme-label" className="font-label text-xs font-semibold text-on-surface">
           Dark mode
         </p>
         <p className="mt-1 text-xs text-on-surface-variant">Toggle the colour scheme.</p>

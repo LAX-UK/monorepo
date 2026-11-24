@@ -1,7 +1,7 @@
 import type { LaxIllustrationName } from "@auction/ui/components/lax-illustration";
 
 /** What kind of page was not found. Each kind has its own words; the layout is shared. */
-export type NotFoundKind = "page" | "lot" | "sale" | "artist";
+export type NotFoundKind = "page" | "lot" | "sale" | "artist" | "account" | "task";
 
 export type NotFoundLink = { href: string; label: string };
 
@@ -61,5 +61,26 @@ export const NOT_FOUND_COPY: Readonly<Record<NotFoundKind, NotFoundCopy>> = {
     illustration: "frame",
     search: false,
     links: [{ href: "/artists", label: "Browse artists" }],
+  },
+  /** Inside the client workspace. The first link, the account's home, is added where the page knows it. */
+  account: {
+    documentTitle: "Page not found",
+    title: "We can’t find that page",
+    description: "The link may be mistyped, or the page may have moved.",
+    illustration: "ticket",
+    search: false,
+    links: [{ href: "/search", label: "Search lots" }],
+  },
+  /** Under the focused task pages (sign-in, onboarding, invitations): sign in again first. */
+  task: {
+    documentTitle: "Page not found",
+    title: "We can’t find that page",
+    description: "The link may be mistyped or out of date. Sign in again to continue.",
+    illustration: "ticket",
+    search: false,
+    links: [
+      { href: "/login", label: "Sign in" },
+      { href: "/", label: "Go to the LAX Bid home page" },
+    ],
   },
 };

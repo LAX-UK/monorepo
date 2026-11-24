@@ -38,7 +38,7 @@ type Props = {
   contact: ArtEnquiryContact;
   triggerLabel?: string;
   /** The trigger button style; a page's one primary action keeps the default. */
-  triggerVariant?: "default" | "secondaryOutline";
+  triggerVariant?: "primary" | "secondaryOutline";
   /** Extra trigger classes, e.g. full width beside the primary action. */
   triggerClassName?: string;
   /** Replaces the default button, e.g. with the header's text-sized "Enquire" control. */
@@ -70,7 +70,7 @@ export function ArtGeneralEnquirySheet({
   contextLabel = null,
   contact: contactProp,
   triggerLabel = "Send a message",
-  triggerVariant = "default",
+  triggerVariant = "primary",
   triggerClassName,
   viewerKind: viewerKindProp,
   renderTrigger,

@@ -86,7 +86,7 @@ export function MarketingWatchlistHeart({
         onClick={onLoginClick}
         className={cn(shellClass, positionClass, className)}
         {...(useOverlayChrome ? overlayProps : {})}
-        aria-label={`Sign in to add ${lotTitle} to your watchlist`}
+        aria-label={`Sign in to watch ${lotTitle}`}
       >
         <Heart className="size-5 fill-transparent stroke-current" aria-hidden />
       </Button>

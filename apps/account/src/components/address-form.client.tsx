@@ -13,13 +13,7 @@ import {
 import type { AccountAddressInput } from "@auction/identity-contracts/account";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@auction/ui/components/select";
+import { NativeSelect } from "@auction/ui/lax/native-select";
 import { type ReactNode, useId, useMemo, useState } from "react";
 
 type AddressFormProps = {
@@ -34,6 +28,9 @@ type AddressFormProps = {
 };
 
 type TextField = Exclude<keyof AddressFormValues, "country">;
+
+/** The country select at the text fields' 44px height and card surface. */
+const COUNTRY_FIELD = "h-11 bg-surface";
 
 /**
  * Add or edit one address. It checks the same rules the issuer applies (postcode shape per
@@ -131,23 +128,18 @@ export function AddressForm({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={countryId}>Country</Label>
-        <Select value={values.country} onValueChange={(value) => set("country", value)}>
-          <SelectTrigger
-            id={countryId}
-            className={FIELD}
-            aria-invalid={countryError ? true : undefined}
-            aria-describedby={countryError ? `${countryId}-error` : undefined}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="max-h-72">
-            {countries.map((country) => (
-              <SelectItem key={country.value} value={country.value}>
-                {country.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* The platform's own picker, so browser and password-manager autofill can set it. */}
+        <NativeSelect
+          id={countryId}
+          name="country"
+          autoComplete="country"
+          className={COUNTRY_FIELD}
+          value={values.country}
+          onValueChange={(value) => set("country", value)}
+          options={countries}
+          aria-invalid={countryError ? true : undefined}
+          aria-describedby={countryError ? `${countryId}-error` : undefined}
+        />
         {countryError ? (
           <p id={`${countryId}-error`} className="text-sm text-error">
             {countryError}

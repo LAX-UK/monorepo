@@ -45,8 +45,8 @@ export function WatchlistHeart({
   }
 
   const label = isPressed
-    ? `Remove ${lotTitle ?? "this lot"} from your watchlist`
-    : `Add ${lotTitle ?? "this lot"} to your watchlist`;
+    ? `Stop watching ${lotTitle ?? "this lot"}`
+    : `Watch ${lotTitle ?? "this lot"}`;
 
   return (
     <Button

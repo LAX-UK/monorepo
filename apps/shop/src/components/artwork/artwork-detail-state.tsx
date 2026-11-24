@@ -1,3 +1,4 @@
+import { LAX_PRODUCT_NAMES } from "@auction/branding";
 import type { LaxIllustrationName } from "@auction/ui/components/lax-illustration";
 import { EmptyState } from "@auction/ui/lax/empty-state";
 import Link from "next/link";
@@ -27,14 +28,14 @@ export function ArtworkDetailState({
   return (
     <main id="main-content" className="shop-page shop-page--detail">
       <Link href="/" className="shop-detail__back shop-focus-ring">
-        ← Back to Collect
+        ← Back to {LAX_PRODUCT_NAMES.shop}
       </Link>
       <EmptyState
         layout="page"
         illustration={illustration}
         title={
           <>
-            {/* The eyebrow repeats the title ("Not found" over "Artist not found"), so it is a
+            {/* The eyebrow repeats the title ("Not found" over "We can’t find that artist"), so it is a
                 visual line directly above it in the copy column, hidden from assistive tech. */}
             <span
               aria-hidden

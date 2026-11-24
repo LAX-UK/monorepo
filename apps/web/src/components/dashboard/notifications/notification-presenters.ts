@@ -173,7 +173,7 @@ export function notificationTypePresenter(type: string): NotificationPresentatio
     return { label: "New lots", Icon: Eye, tone: "info" };
   }
   if (type.startsWith("watchlist")) {
-    return { label: "Watchlist", Icon: Eye, tone: "info" };
+    return { label: "Watching", Icon: Eye, tone: "info" };
   }
   if (type === "condition_report_ready") {
     return { label: "Condition report", Icon: FileText, tone: "success" };

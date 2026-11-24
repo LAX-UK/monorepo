@@ -17,7 +17,7 @@ export const ALERT_ROW_COPY = {
     label: "Your work's sale ended",
     description: "When a lot you sell closes, sold or not",
   },
-  watching: { label: "Lots you watch", description: "When a watched lot opens or has news" },
+  watching: { label: "Watching", description: "When a watched lot opens or has news" },
   identity: {
     label: "Identity check",
     description: "When your identity check is approved or declined",

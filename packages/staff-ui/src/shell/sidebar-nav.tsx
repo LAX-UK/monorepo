@@ -52,6 +52,7 @@ export function SidebarNav({
               ) : (
                 <p
                   id={headingId}
+                  data-staff-nav-reveal=""
                   className="flex h-control-xs items-center px-2 text-staff-xs font-medium text-staff-subtle"
                 >
                   {group.title}
@@ -103,7 +104,9 @@ export function SidebarNav({
                       {collapsed && item.count ? <NavCountDot tone={countTone} /> : null}
                     </span>
                     {collapsed ? null : (
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <span data-staff-nav-reveal="" className="min-w-0 flex-1 truncate">
+                        {item.label}
+                      </span>
                     )}
                     {!collapsed && item.count ? (
                       <NavCountPill value={item.count} tone={countTone} />

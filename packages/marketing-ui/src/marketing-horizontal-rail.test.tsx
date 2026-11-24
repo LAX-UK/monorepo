@@ -58,8 +58,27 @@ describe("MarketingHorizontalRail", () => {
       renderRail();
       expect(screen.getByRole("button", { name: "Previous exhibition" })).toBeDisabled();
       expect(screen.getByRole("button", { name: "Next exhibition" })).toBeEnabled();
-      expect(screen.getByTestId("marketing-rail-controls")).toContainElement(
-        screen.getByTestId("marketing-rail-progress"),
+      const controls = screen.getByTestId("marketing-rail-controls");
+      expect(controls.querySelector("[data-progress-bar]")).not.toBeNull();
+      restore();
+    });
+
+    it("draws the scroll progress with the kit bar: a decorative track whose fill slides with transform", () => {
+      const restore = mockOverflow(3000);
+      renderRail();
+      const track = screen
+        .getByTestId("marketing-rail-controls")
+        .querySelector<HTMLElement>("[data-progress-bar]") as HTMLElement;
+      expect(track).toHaveAttribute("aria-hidden", "true");
+      expect(track).not.toHaveAttribute("role");
+      expect(track).toHaveClass("h-0.5", "w-full", "max-w-xs", "rounded-full");
+      const fill = track.firstElementChild as HTMLElement;
+      expect(fill).toHaveClass("transition-transform", "motion-reduce:transition-none");
+      expect(fill.className).not.toMatch(/transition-\[width\]/);
+      expect(fill.style.width).toBe("");
+      // At the start the bar still shows its 8% sliver, as it did as a width.
+      expect(fill.style.transform).toBe(
+        "translateX(calc(max(8%, var(--lax-progress-min, 0px)) - 100%))",
       );
       restore();
     });
