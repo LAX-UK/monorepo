@@ -93,11 +93,19 @@ describe.skipIf(!url)("consignor agreements (Postgres)", { timeout: 30_000 }, ()
     return id;
   }
 
+  /**
+   * Stock codes unique by construction: a collection code of this run's own and a counter for the
+   * number, so two records never share a code (a random number per record could repeat).
+   */
+  const series = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+  let issued = 0;
+
   async function artwork(): Promise<string> {
-    const n = String(Math.floor(Math.random() * 9000) + 1000);
+    issued += 1;
+    const n = String(issued).padStart(4, "0");
     const rows = await db.execute<{ id: string }>(
       sql`INSERT INTO artwork_register (zoho_product_id, stock_code, kind, title, artist_name, artist_code)
-          VALUES (${`csg-${randomUUID()}`}, ${`LAX-ORI-AAA-CSG-26-${n}`}, 'original', 'Work', 'Artist', 'AAA')
+          VALUES (${`csg-${randomUUID()}`}, ${`LAX-ORI-AAA-${series}-26-${n}`}, 'original', 'Work', 'Artist', 'AAA')
           RETURNING id`,
     );
     const id = rows.rows[0]?.id as string;

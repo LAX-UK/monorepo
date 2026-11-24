@@ -144,7 +144,8 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
     const created = await register.create(
       {
         zohoProductId: productId,
-        stockCode: `LAX-ORI-AR-PC-26-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+        // A collection code of this run's own: the one record never shares a code with another run.
+        stockCode: `LAX-ORI-AR-${suffix.slice(0, 4).toUpperCase()}-26-0001`,
         kind: "original",
         sourceOriginalId: null,
         title: "Harbour at dusk",
@@ -208,6 +209,23 @@ describe.skipIf(!url)("LAX listing on Zoho (Postgres)", { timeout: 30_000 }, () 
     await db.delete(legalEntity).where(eq(legalEntity.id, sellerId));
     await db.delete(user).where(eq(user.id, userId));
     await db.execute(sql`DELETE FROM domain_events WHERE aggregate_id = ${registerId}`);
+    if (!registerId) return;
+    // The record and its append-only events; that trigger is off only inside this transaction.
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`DELETE FROM artwork_register_conflict WHERE register_id = ${registerId}::uuid`,
+      );
+      await tx.execute(
+        sql`ALTER TABLE artwork_register_event DISABLE TRIGGER artwork_register_event_append_only`,
+      );
+      await tx.execute(
+        sql`DELETE FROM artwork_register_event WHERE register_id = ${registerId}::uuid`,
+      );
+      await tx.execute(
+        sql`ALTER TABLE artwork_register_event ENABLE TRIGGER artwork_register_event_append_only`,
+      );
+      await tx.execute(sql`DELETE FROM artwork_register WHERE id = ${registerId}::uuid`);
+    });
   });
 
   it("shows an upcoming Bid sale once the artwork is offered in it", async () => {

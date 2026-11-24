@@ -31,26 +31,72 @@ describe.skipIf(!url)(
     const register = new DrizzleArtworkRegisterRepository(db);
     const attention = new DrizzleSoldAttentionStore(db);
     const created: string[] = [];
+    const products: string[] = [];
 
+    // Remove every row this file made, children first: the register's foreign keys restrict
+    // deletes, and its events are append-only, so that trigger is off only inside this transaction.
+    // The sync's outcomes and the register's domain events name the rows by Product and record id.
     afterAll(async () => {
-      for (const id of created) {
-        await db.execute(
-          sql`DELETE FROM artwork_register_sold_attention WHERE register_id = ${id}`,
+      if (created.length === 0) return;
+      const ids = sql.join(
+        created.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      );
+      const aggregateIds = sql.join(
+        created.map((id) => sql`${id}`),
+        sql`, `,
+      );
+      const productIds = sql.join(
+        products.map((id) => sql`${id}`),
+        sql`, `,
+      );
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`DELETE FROM zoho_artwork_sync_outcome WHERE zoho_product_id IN (${productIds})`,
         );
-      }
+        await tx.execute(
+          sql`DELETE FROM domain_events
+              WHERE aggregate_type = 'artwork_register' AND aggregate_id IN (${aggregateIds})`,
+        );
+        await tx.execute(
+          sql`DELETE FROM artwork_register_sold_attention WHERE register_id IN (${ids})`,
+        );
+        await tx.execute(sql`DELETE FROM artwork_register_conflict WHERE register_id IN (${ids})`);
+        await tx.execute(
+          sql`ALTER TABLE artwork_register_event DISABLE TRIGGER artwork_register_event_append_only`,
+        );
+        await tx.execute(sql`DELETE FROM artwork_register_event WHERE register_id IN (${ids})`);
+        await tx.execute(
+          sql`ALTER TABLE artwork_register_event ENABLE TRIGGER artwork_register_event_append_only`,
+        );
+        await tx.execute(sql`DELETE FROM artwork_register WHERE id IN (${ids})`);
+      });
+      created.length = 0;
+      products.length = 0;
     });
 
-    /** A record made from a Zoho Product, on lax.art at `shop-<n>`; and that Product, now Sold. */
+    /**
+     * Stock codes unique by construction, not by luck: a collection code of this run's own (four
+     * capitals or digits, a standard code part) and a counter for the number, so no two calls in a
+     * run share a code, and afterAll removes the rows, so later runs find none. A random number
+     * per call collided with rows earlier runs had left in the shared database.
+     */
+    const series = randomUUID().replace(/-/g, "").slice(0, 4).toUpperCase();
+    let issued = 0;
+
+    /** A record made from a Zoho Product, on lax.art at `shop-<series>-<n>`; and that Product, now Sold. */
     async function listedOnLaxArt(): Promise<{ id: string; sold: CatalogueProduct }> {
-      const n = Math.floor(Math.random() * 9000) + 1000;
+      issued += 1;
+      const n = String(issued).padStart(4, "0");
       const base = product(1);
       const available: CatalogueProduct = {
         ...base,
         id: `gs-${randomUUID()}`,
-        stockCode: `LAX-ORI-${base.stockCode?.split("-")[2] ?? "PH"}-GAL-26-${n}`,
+        stockCode: `LAX-ORI-${base.stockCode?.split("-")[2] ?? "PH"}-${series}-26-${n}`,
         status: "Available",
         modifiedAt: LISTED,
       };
+      products.push(available.id);
       const entry = assessProduct(available).newEntry;
       if (!entry) throw new Error("fixture product cannot be created");
       const made = await register.create(entry, "zoho", LISTED);
@@ -60,7 +106,7 @@ describe.skipIf(!url)(
         registerId: made.entry.id,
         expectedVersion: made.entry.version,
         to: "lax_art",
-        ref: { kind: "shop_artwork", id: `shop-${n}` },
+        ref: { kind: "shop_artwork", id: `shop-${series}-${n}` },
         actor: "staff:s1",
         now: LISTED,
       });
