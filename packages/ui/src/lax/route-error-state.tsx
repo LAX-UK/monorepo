@@ -2,13 +2,25 @@
 
 import type { LaxBrandProduct } from "@auction/branding";
 import type * as React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useReportOnce } from "../lib/use-report-once.js";
 import { ButtonLink } from "./button-link.js";
 import { Button } from "./button.js";
 import { EmptyState } from "./empty-state.js";
 import { ERROR_STATE_COPY, errorReferenceLine, homePageLinkLabel } from "./error-copy.js";
 
 type RouteError = Error & { digest?: string };
+
+/**
+ * Next gives a string digest today. A number is read too, as `readNextErrorDigest` (the Sentry
+ * tag) does, so the reference on screen and the tag in Sentry always agree.
+ */
+function readDigest(error: RouteError): string | undefined {
+  const digest: unknown = error.digest;
+  if (typeof digest === "number") return Number.isFinite(digest) ? String(digest) : undefined;
+  if (typeof digest === "string") return digest.trim() || undefined;
+  return undefined;
+}
 
 /** One of the two ways out of a route error, for a product that draws its own buttons. */
 export type RouteErrorAction =
@@ -67,20 +79,6 @@ function defaultAction(action: RouteErrorAction, Link: React.ElementType | undef
   );
 }
 
-/** Reports each error once, even with an inline callback or React's development double effect. */
-function useReportOnce(error: RouteError, report: RouteErrorStateProps["report"]) {
-  const reportRef = useRef(report);
-  const reportedRef = useRef<RouteError | null>(null);
-  useEffect(() => {
-    reportRef.current = report;
-  });
-  useEffect(() => {
-    if (reportedRef.current === error) return;
-    reportedRef.current = error;
-    reportRef.current?.(error);
-  }, [error]);
-}
-
 /**
  * A client route that failed to render, in one wording for every client product (IDS-34):
  * "Something went wrong", the shared sentence, "Try again" and the way home, and a small
@@ -88,8 +86,12 @@ function useReportOnce(error: RouteError, report: RouteErrorStateProps["report"]
  * `report` so no route forgets to (CSW-50).
  *
  * One announcement rule (CSW-52): a full-page error (h1) moves focus to its heading, which
- * the screen reader then reads; a section error (h2, h3) is a polite status, so it never
- * interrupts. Neither is an assertive alert.
+ * the screen reader then reads; a section error (h2, h3) is announced through a polite live
+ * region that is mounted empty and filled after mount (a region mounted with its text is often
+ * not read), with the title and sentence only, not the buttons. Neither is an assertive alert.
+ *
+ * The page form does not render a landmark: put it inside the route's `<main>` (the layout's, or
+ * one of its own when the error replaces the whole page).
  */
 export function RouteErrorState({
   error,
@@ -117,11 +119,33 @@ export function RouteErrorState({
     heading.focus({ preventScroll: true });
   }, [isPage]);
 
+  // The section form's polite announcement: empty on the first render, then filled, so the
+  // region is in the accessibility tree before its text arrives. Refilled for a new error.
+  const [announcement, setAnnouncement] = useState("");
+  const announceText = typeof description === "string" ? `${title}. ${description}` : title;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new error is announced again
+  useEffect(() => {
+    if (isPage) return;
+    setAnnouncement("");
+    const frame = requestAnimationFrame(() => setAnnouncement(announceText));
+    return () => cancelAnimationFrame(frame);
+  }, [isPage, announceText, error]);
+
   const draw = renderAction ?? ((action: RouteErrorAction) => defaultAction(action, Link));
-  const digest = error.digest?.trim();
+  const digest = readDigest(error);
 
   return (
-    <div ref={rootRef} data-route-error role={isPage ? undefined : "status"} className={className}>
+    <div ref={rootRef} data-route-error className={className}>
+      {isPage ? null : (
+        <output
+          aria-live="polite"
+          aria-atomic="true"
+          className="sr-only"
+          data-route-error-announcement
+        >
+          {announcement}
+        </output>
+      )}
       <EmptyState
         layout={isPage ? "page" : "inline"}
         illustration="askew"

@@ -1,5 +1,5 @@
 import type { LaxBrandProduct } from "@auction/branding";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ERROR_STATE_COPY, errorReferenceLine, homePageLinkLabel } from "./error-copy.js";
@@ -107,17 +107,53 @@ describe("RouteErrorState", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("as a section, is a polite status and leaves focus where it was", () => {
+  it("as a section, announces politely after mount and leaves focus where it was", async () => {
     render(
       <main>
         <h1>Your works</h1>
         <RouteErrorState error={routeError()} reset={vi.fn()} product="account" headingLevel="h2" />
       </main>,
     );
-    expect(screen.getByRole("status")).toHaveTextContent(ERROR_STATE_COPY.error.title);
+    const region = screen.getByRole("status");
+    expect(region).toHaveAttribute("aria-live", "polite");
+    // Mounted empty, so the region is in the tree before its text arrives.
+    expect(region).toHaveTextContent(/^$/);
+    await waitFor(() =>
+      expect(region).toHaveTextContent(
+        `${ERROR_STATE_COPY.error.title}. ${ERROR_STATE_COPY.error.description}`,
+      ),
+    );
+    // The buttons are not part of the announcement.
+    expect(region).not.toContainElement(screen.getByRole("button", { name: "Try again" }));
     expect(screen.getByRole("heading", { level: 2 })).not.toHaveFocus();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("as a section, announces a new error again", async () => {
+    const { rerender } = render(
+      <RouteErrorState error={routeError()} reset={vi.fn()} product="shop" headingLevel="h3" />,
+    );
+    const region = screen.getByRole("status");
+    await waitFor(() => expect(region).toHaveTextContent(ERROR_STATE_COPY.error.title));
+    rerender(
+      <RouteErrorState error={routeError()} reset={vi.fn()} product="shop" headingLevel="h3" />,
+    );
+    expect(region).toHaveTextContent(/^$/);
+    await waitFor(() => expect(region).toHaveTextContent(ERROR_STATE_COPY.error.title));
+  });
+
+  it("reads a numeric digest as the reference, as the Sentry tag does", () => {
+    const error = Object.assign(new Error("boom"), { digest: 2718281828 as unknown as string });
+    render(<RouteErrorState error={error} reset={vi.fn()} product="bid" />);
+    expect(screen.getByText(errorReferenceLine("2718281828"))).toBeInTheDocument();
+  });
+
+  it("leaves out a blank digest", () => {
+    const { container } = render(
+      <RouteErrorState error={routeError("  ")} reset={vi.fn()} product="bid" />,
+    );
+    expect(container.querySelector("[data-route-error-reference]")).toBeNull();
   });
 
   it("draws the product's own buttons when given a renderer, with the kit's wording", () => {

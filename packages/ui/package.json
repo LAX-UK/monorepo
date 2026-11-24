@@ -639,6 +639,10 @@
       "types": "./dist/lib/status-presentation-bridge.d.ts",
       "default": "./dist/lib/status-presentation-bridge.js"
     },
+    "./lib/use-report-once": {
+      "types": "./dist/lib/use-report-once.d.ts",
+      "default": "./dist/lib/use-report-once.js"
+    },
     "./lib/wizard-copy": {
       "types": "./dist/lib/wizard-copy.d.ts",
       "default": "./dist/lib/wizard-copy.js"
