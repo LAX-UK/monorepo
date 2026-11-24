@@ -8,9 +8,9 @@ import {
 } from "./departments.js";
 
 describe("DEPARTMENTS", () => {
-  it("lists twelve departments with unique slugs", () => {
-    expect(DEPARTMENTS).toHaveLength(12);
-    expect(new Set(DEPARTMENTS.map((d) => d.slug)).size).toBe(12);
+  it("lists fourteen departments with unique slugs", () => {
+    expect(DEPARTMENTS).toHaveLength(14);
+    expect(new Set(DEPARTMENTS.map((d) => d.slug)).size).toBe(14);
   });
 });
 
@@ -28,12 +28,14 @@ describe("departmentDisplayStyle", () => {
     ["coins-medals", "product"],
     ["motor-cars", "showcase"],
     ["books-manuscripts", "document"],
+    ["jewellery", "product"],
+    ["handbags-accessories", "product"],
   ])("%s is %s", (slug, style) => {
     expect(departmentDisplayStyle(slug)).toBe(style);
   });
 
   it("shows anything else as a wall work", () => {
-    expect(departmentDisplayStyle("jewellery")).toBe("wall");
+    expect(departmentDisplayStyle("antiques")).toBe("wall");
     expect(departmentDisplayStyle(null)).toBe("wall");
   });
 });
@@ -53,7 +55,7 @@ describe("lot media treatment", () => {
     expect(departmentMediaTreatment("watches-clocks").pairsTwoFaces).toBe(false);
   });
 
-  it("leaves categories outside the twelve out of the index", () => {
+  it("leaves categories outside the fourteen out of the index", () => {
     expect(Object.keys(index).sort()).toEqual(["c-cars", "c-coins"]);
   });
 

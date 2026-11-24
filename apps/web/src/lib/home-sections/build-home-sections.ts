@@ -5,6 +5,7 @@ import { buildDepartments } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
+import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
 import { buildSelling } from "@/lib/home-sections/selling";
@@ -28,7 +29,7 @@ export type HomeSectionsSource = {
   /** Lots read for each sale the page draws from. */
   lotsBySale: ReadonlyMap<string, readonly Lot[]>;
   /** The lots the lot-bearing sections were given, after each lot was placed once. */
-  placed: { rail: readonly Lot[]; results: readonly Lot[] };
+  placed: { rail: readonly Lot[]; notable: readonly Lot[]; results: readonly Lot[] };
   artistNames: ArtistNames;
   categories: readonly Category[];
   artists: readonly PublicArtistDirectoryRow[];
@@ -75,6 +76,15 @@ const resultsBand: Builder<"recentResults"> = (source) => {
     treatments: source.treatments ?? {},
   });
 };
+
+const notableResults: Builder<"notableResults"> = (source) =>
+  buildNotableResults({
+    lots: source.placed.notable,
+    saleOf: (lot) => (lot.saleId ? (rowOf(source, lot.saleId)?.sale ?? null) : null),
+    artistNames: source.artistNames,
+    now: source.now,
+    treatments: source.treatments ?? {},
+  });
 
 /**
  * The lots the page already read for a sale: the full read when it made one, else the preview
@@ -142,6 +152,7 @@ const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   highlightsFromNextSale: railBuilder("highlightsFromNextSale"),
   topLotsOfSale: railBuilder("topLotsOfSale"),
   comingUp: (source) => buildComingUp(source.rows, source.state.comingUpSaleIds, source.now),
+  notableResults,
   recentResults: resultsBand,
   departments: (source) =>
     buildDepartments(source.categories, [...source.lotsBySale.values()].flat()),

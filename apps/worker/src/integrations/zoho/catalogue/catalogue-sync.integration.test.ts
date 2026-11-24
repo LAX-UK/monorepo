@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import { applyApplicationRoleGrants } from "@auction/db/migrate-roles";
 import {
@@ -18,7 +18,8 @@ const ownerUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const workerUrl = process.env.DATABASE_URL_WORKER;
 
 /** A Zoho-like id, unique per test run (the database is shared by every integration file). */
-const zid = (n: number) => `${Date.now()}${String(n).padStart(4, "0")}`;
+const zid = (n: number) =>
+  `${Date.now()}${String(randomInt(0, 1_000_000)).padStart(6, "0")}${String(n).padStart(4, "0")}`;
 
 /**
  * The catalogue dry run against real Postgres, connected as `worker_app` exactly as the worker is,
@@ -30,8 +31,9 @@ describe.skipIf(!ownerUrl || !workerUrl)(
   "Zoho catalogue sync dry run (Postgres, worker_app)",
   () => {
     const tag = randomUUID().slice(0, 8);
-    // A two- or three-letter artist code unique to this run, so the series is ours alone.
-    const artistCode = `Q${String.fromCharCode(65 + (Number.parseInt(tag.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (Number.parseInt(tag.slice(2, 4), 16) % 26))}`;
+    // An artist code free in this shared database's registry, so the series is ours alone. Its
+    // own letter, so no other file's code can match it, and chosen in beforeAll.
+    let artistCode = "";
     const ids = {
       artistZoho: zid(1),
       originalZoho: zid(2),
@@ -53,7 +55,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       order: randomUUID(),
       line: randomUUID(),
     };
-    const originalCode = `LAX-ORI-${artistCode}-GAC-26-0007`;
+    let originalCode = "";
     const T = new Date("2026-11-23T09:00:00.000Z");
     const at = (m: number) => new Date(T.getTime() + m * 60_000);
     let owner: pg.Pool;
@@ -64,6 +66,20 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       if (!ownerUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
       owner = new pg.Pool({ connectionString: ownerUrl });
       await applyApplicationRoleGrants(ownerUrl);
+      const taken = new Set(
+        (
+          await owner.query<{ code: string }>("select code from artwork_code_registry_artist")
+        ).rows.map((r) => r.code),
+      );
+      for (let i = 0; !artistCode; i += 1) {
+        const n = (Number.parseInt(tag.slice(0, 4), 16) + i * 7) % 676;
+        const candidate = `X${String.fromCharCode(65 + Math.floor(n / 26))}${String.fromCharCode(65 + (n % 26))}`;
+        const used = await owner.query("select 1 from artwork_register where artist_code = $1", [
+          candidate,
+        ]);
+        if (!taken.has(candidate) && used.rowCount === 0) artistCode = candidate;
+      }
+      originalCode = `LAX-ORI-${artistCode}-GAC-26-0007`;
       const ownerDb = createDb(ownerUrl);
       const register = new DrizzleArtworkRegisterRepository(ownerDb);
       const artist = {

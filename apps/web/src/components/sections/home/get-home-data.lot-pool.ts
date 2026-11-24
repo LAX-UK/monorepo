@@ -16,6 +16,12 @@ export type HomePageLotsInput = {
   railMin: number;
   /** The rail shows whole rows: its count is rounded down to a multiple of this. */
   railRow: number;
+  /** The year's notable sold lots in the order to take them, for the notable results row. */
+  notableLots?: readonly Lot[];
+  notableLimit?: number;
+  notableMin?: number;
+  /** The notable row shows whole rows, like the rail. */
+  notableRow?: number;
   /** The last sale's sold lots, best first, for the results band. */
   resultsLots?: readonly Lot[];
   resultsLimit: number;
@@ -39,18 +45,20 @@ export function homePinnedSaleIds(
 
 /**
  * Every lot appears once on the page, by priority: the hero, the hang under it, the sale rail,
- * then the results band.
+ * the results band, then the notable results. The band comes first so it keeps its four lot
+ * cards (spec section 1); the notable results take the year's best of what is left.
  */
-export function allocateHomePageLots(input: HomePageLotsInput): {
-  hang: Lot[];
-  rail: Lot[];
-  results: Lot[];
-} {
+export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
   const placed = place(input);
-  const whole = Math.floor(placed.rail.length / input.railRow) * input.railRow;
+  const rail = Math.floor(placed.rail.length / input.railRow) * input.railRow;
+  const notableRow = input.notableRow ?? 1;
+  const notable = Math.floor(placed.notable.length / notableRow) * notableRow;
+  if (rail === placed.rail.length && notable === placed.notable.length) return placed;
   // Lots left over from an unfinished last row go back to the pool for the sections after it.
-  return whole === placed.rail.length ? placed : place({ ...input, railLimit: whole });
+  return place({ ...input, railLimit: rail, notableLimit: notable });
 }
+
+export type PlacedLots = { hang: Lot[]; rail: Lot[]; notable: Lot[]; results: Lot[] };
 
 function place({
   hangLots = [],
@@ -58,16 +66,25 @@ function place({
   railLots = [],
   railLimit,
   railMin,
+  notableLots = [],
+  notableLimit = 0,
+  notableMin = 1,
   resultsLots = [],
   resultsLimit,
   resultsMin,
   heroLots = [],
-}: HomePageLotsInput): { hang: Lot[]; rail: Lot[]; results: Lot[] } {
+}: HomePageLotsInput): PlacedLots {
   const slots = allocateHomeLots<Lot>([
     { key: "hero", candidates: heroLots, limit: heroLots.length },
     { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
     { key: "rail", candidates: railLots, limit: railLimit, min: railMin },
     { key: "results", candidates: resultsLots, limit: resultsLimit, min: resultsMin },
+    { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
   ]);
-  return { hang: slots.hang ?? [], rail: slots.rail ?? [], results: slots.results ?? [] };
+  return {
+    hang: slots.hang ?? [],
+    rail: slots.rail ?? [],
+    notable: slots.notable ?? [],
+    results: slots.results ?? [],
+  };
 }

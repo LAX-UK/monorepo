@@ -37,6 +37,7 @@ export type HomeSectionId =
   | "highlightsFromNextSale"
   | "topLotsOfSale"
   | "comingUp"
+  | "notableResults"
   | "recentResults"
   | "departments"
   | "artists"
@@ -48,9 +49,23 @@ export type HomeSectionId =
 export const HOME_SECTION_ORDER: Readonly<Record<HomeState, readonly HomeSectionId[]>> = {
   live: ["inThisSale", "comingUp", "recentResults", "departments", "selling", "alerts"],
   justEnded: ["comingUp", "departments", "artists", "selling", "alerts"],
-  upcoming: ["highlightsFromNextSale", "comingUp", "recentResults", "selling", "alerts"],
+  upcoming: [
+    "highlightsFromNextSale",
+    "comingUp",
+    "departments",
+    "recentResults",
+    "selling",
+    "alerts",
+  ],
   recentResults: ["topLotsOfSale", "selling", "departments", "artists", "alerts"],
-  betweenSeasons: ["recentResults", "selling", "departments", "artists", "fromLaxAndPress"],
+  betweenSeasons: [
+    "notableResults",
+    "recentResults",
+    "selling",
+    "departments",
+    "artists",
+    "fromLaxAndPress",
+  ],
 };
 
 export type HomeSaleFacts = {

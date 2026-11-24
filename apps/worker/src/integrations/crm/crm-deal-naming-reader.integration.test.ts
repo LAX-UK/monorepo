@@ -17,6 +17,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("CRM deal naming reader as worker_app",
   const tag = randomUUID().slice(0, 8);
   const orderId = randomUUID();
   const guestId = randomUUID();
+  const productId = randomUUID();
+  const variantId = randomUUID();
   const subjectId = `guest:${tag}`;
   const reference = `LAX-S-TEST-${tag}`;
   let owner: pg.Pool;
@@ -36,9 +38,20 @@ describe.skipIf(!ownerUrl || !workerUrl)("CRM deal naming reader as worker_app",
        values ($1, $2, $3, $4, 'collect_new_cavendish', 1000, 0, 1000, $5)`,
       [orderId, reference, subjectId, guestId, `deal-naming:${tag}`],
     );
+    // A line is for an edition or a product variant, never neither (shop_order_line_target_xor).
+    // A product variant has no artwork, so no stock code or artwork kind, as the test expects.
+    await owner.query("insert into shop_product (id, slug, title) values ($1, $2, $3)", [
+      productId,
+      `deal-naming-${tag}`,
+      "Deal naming test product",
+    ]);
     await owner.query(
-      "insert into shop_order_line (order_id, unit_price_pence) values ($1, 1000)",
-      [orderId],
+      "insert into shop_product_variant (id, product_id, sku, price_pence) values ($1, $2, $3, 1000)",
+      [variantId, productId, `deal-naming-${tag}`],
+    );
+    await owner.query(
+      "insert into shop_order_line (order_id, product_variant_id, unit_price_pence) values ($1, $2, 1000)",
+      [orderId, variantId],
     );
   });
 
@@ -46,6 +59,8 @@ describe.skipIf(!ownerUrl || !workerUrl)("CRM deal naming reader as worker_app",
     if (!owner) return;
     await owner.query("delete from shop_order_line where order_id = $1", [orderId]);
     await owner.query("delete from shop_order where id = $1", [orderId]);
+    await owner.query("delete from shop_product_variant where id = $1", [variantId]);
+    await owner.query("delete from shop_product where id = $1", [productId]);
     await owner.query("delete from shop_guest_customer where id = $1", [guestId]);
     await owner.end();
   });
