@@ -156,3 +156,11 @@ I also checked these and found them correct:
   - **Full API suite:** 790 files, 8105 passed, 1 skipped, 0 failed. The `record-signed-agreement` integration failure from the first review was the missing `api_app` role, and it passes once roles are applied.
 
 Verdict: SHIP
+
+## CI fix
+
+**Cause:** PR #1714 added `DrizzleSaleRepository.transitionStatus(id, from, to)`. The worker store role-contract suite probes every public store method as `worker_app`. With no hand-written probe, it guessed the arguments, and the guessed `from` list never reached the UPDATE. The probe sent no statement, so the "reports the calls that never reached PostgreSQL" guard failed with one unreached call.
+
+**Fix:** Added an `ARGUMENTS` entry in `apps/worker/src/container/worker-store-role-contract.integration.test.ts`: `"DrizzleSaleRepository.transitionStatus": () => [NIL, ["active", "scheduled"], "ended"]`. The probe now runs the UPDATE past the privilege check. `worker_app` already has UPDATE on `sale`, so no grants or migration were needed. The guard is unchanged.
+
+**Verified locally against Postgres 16, as the CI job does:** the worker role-contract, store, and inline-db suites pass (0 unreached), as does the db worker-app-role suite. Worker tsc, biome, and the lint:deps, lint:layers, and admin-capability-drift guards are clean. origin/main was merged into the branch, with no rebase.
