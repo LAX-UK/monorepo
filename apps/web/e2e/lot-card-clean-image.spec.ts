@@ -289,8 +289,12 @@ test.describe("sale page lot card: clean picture @smoke", () => {
     await expect(card.getByTestId("lot-card-lot-line").getByRole("button")).toHaveCount(1);
 
     const href = await lotLink(card).getAttribute("href");
-    // The picture is not a link: the title's layer lies over it, so a tap on its centre opens the lot.
-    await pictureBox(card).tap();
+    // The picture is not a link: the title's layer lies over it, so a tap on its centre opens the
+    // lot. A tap at the point, not `locator.tap()`, whose check refuses a box the layer covers.
+    await pictureBox(card).scrollIntoViewIfNeeded();
+    const picture = await pictureBox(card).boundingBox();
+    if (!picture) throw new Error("the picture has no box");
+    await page.touchscreen.tap(picture.x + picture.width / 2, picture.y + picture.height / 2);
     await page.waitForURL((url) => url.pathname === new URL(href ?? "", page.url()).pathname);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await context.close();
@@ -312,6 +316,13 @@ test.describe("sale page lot card: clean picture @smoke", () => {
         const href = (await button.getAttribute("href")) ?? "";
         if (label === "Leave a bid") expect(href).toBe(withBidOpen(lotHref));
         else expect(href).not.toBe(lotHref);
+        seen += 1;
+      }
+      // "Bid" on an open lot: a cue drawn inside the card's link, hidden from assistive technology.
+      const slot = card.getByTestId("lot-card-action");
+      if ((await slot.count()) > 0 && (await cardButton(card).count()) === 0) {
+        await expect(slot).toHaveText("Bid");
+        await expect(slot.locator("span[aria-hidden]")).toHaveCount(1);
         seen += 1;
       }
     }
