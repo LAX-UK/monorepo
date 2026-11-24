@@ -130,3 +130,57 @@ Branch `fix/bid-payment-races`, main merged in (`ad1a3659`). Fix commits: `5ee8a
 - **Nit, layering (gateway owns ledger bookkeeping)** — not changed. Merging revoke, held sweep and expiry into one "close this invoice's checkouts" service touches paths outside this PR and was flagged as non-blocking; better as its own change.
 
 Evidence run: `tsc` api/persistence/worker pass; `biome check .` 0 errors (3 existing warnings); every `lint:*`/`ci:*` guard in `ci:verify` incl. `lint:e2e-tags` and the queue registry pass. Suites with `--maxWorkers=2`: the webhook-duplicate-delivery fixture failures were caused by this change (fixture lacked `findByIdInTransaction`) and are fixed in `235ee316` (68/68 pass). The other failures (api 1, persistence 2, worker 8) need an `api_app` DB role absent locally; the worker ones fail identically on the merge-base.
+
+## Final recheck (head 235ee316)
+
+Independent recheck of `fix/bid-payment-races` at `235ee316`. The branch merges cleanly with current `origin/main` (`e5ce9cd5`, 4 commits ahead of the PR base). No file overlaps, so nothing was merged or pushed to the PR branch.
+
+### Findings
+
+1. **A held invoice with an intent written at creation was captured.** Fixed. The handler no longer captures from `requires_manual_review` under any condition:
+   - A different recorded intent becomes `invoice_already_paid`.
+   - A replay of the money already held is a no-op.
+   - Anything else goes to `toManualReview`.
+
+   Reverting only `payment-intent-succeeded.handler.ts` to `ad1a3659` makes 3 tests fail: the integration test "money for the intent a checkout wrote on a review invoice at creation is held, never captured", and 2 handler unit tests (creation-time intent, replay no-op).
+2. **The compliance hold was written after the revoke, without a guard.** Fixed. `holdOpenForManualReview` (`pending`/`authorized` only, row count checked) runs before the revoke. An invoice that is captured, cancelled or refunded is skipped, with no revoke and no event. Proof:
+   - Reverting `checkout-orchestrator.ts` makes 5 tests fail: "writes the hold before it revokes the checkout", "announces no hold, and revokes nothing, for an invoice that was already captured", and 3 existing promote tests that now assert the guarded write.
+   - Removing the status guard from `holdOpenForManualReview` makes the persistence integration test "holds only an invoice that is still open for manual review" fail.
+3. **One failing session skipped the intent cancel.** Fixed. Every revoke step is tried, and the first error is raised at the end. Reverting `stripe-payment-gateway.ts` makes "still cancels the recorded intent when a ledger session fails to expire" fail.
+- **Nit: the race test did not prove the row lock.** Fixed. With `lockPaymentInTransaction` removed from `lockedPayment`, the barrier integration test "two events racing on a review invoice with no money" fails. It passes with the lock.
+- **Nits: second pool connection, and two reads.** Fixed. `findByIdInTransaction` reads under the lock on the transaction connection, and `unappliedWhenNotCaptured` uses the locked row.
+- **Nit: layering.** Deliberately left, as agreed. It does not block shipping.
+
+I checked the fix logic by reading the code:
+- The manual-review branch now runs after the amount-mismatch, terminal and paid-twice checks, all on the locked row.
+- The replay check requires a recorded charge, so the first arrival for a creation-time intent is always routed to `toManualReview`.
+- `applyHeldMoneyInTransaction`'s same-intent `coalesce` arm accepts it.
+
+### Regressions
+
+None found. Every revert was local only and restored with `git checkout`. Nothing reverted was pushed.
+
+### Commands run (head `235ee316`, Postgres 16, `DATABASE_URL` local)
+
+```
+pnpm install --frozen-lockfile; db build + db:migrate; turbo build --filter=@auction/api^...
+pnpm exec biome check .                    # 0 errors, 3 existing warnings
+turbo typecheck api/persistence/worker     # pass
+every ci:verify guard incl. lint:e2e-tags, lint:test-mocks, lint:layers, ci:identity-*, lint-queue-registry   # all 29 pass
+vitest --maxWorkers=2 stripe-webhook, stripe, payment-group, payment, stripe-payment-webhook.service, payment.service   # 68 files, 708/708 pass
+race integration file (verbose)            # 6/6 pass, none skipped
+apps/api full        --maxWorkers=2        # 789 files pass, 1 fail: record-signed-agreement (`set local role api_app`, role absent locally)
+packages/persistence --maxWorkers=2        # 187 pass, 2 fail: consignment-agreement-versions, staff-seller-proceeds reader (same api_app role)
+apps/worker          --maxWorkers=2        # 305 pass, 2 files fail: bid-refunds-books, payout-bills-books (api_app role missing / 22023); unrelated to this PR
+revert-to-prove: handler, orchestrator, gateway, repo guard, row lock -> each fails its tests as listed above; restored
+```
+
+The environmental failures are the same set the earlier review and fix notes recorded on the base commit.
+
+### Non-blocking observations
+
+- In the narrow race where an invoice is captured between the pending check and `holdOpenForManualReview`, `promotePendingToComplianceManualReview` still returns `manualReviewReason` to the caller. The buyer may briefly see an "under review" response for an invoice that is actually paid. No money or state is affected. It is cosmetic.
+- When the invoice is already in review, the promote path revokes again and republishes `payment.requires_manual_review`. This behaviour is unchanged from before the PR and is harmless.
+- As the PR body says, the P1-8 Checkout-session behaviour has only been checked against mocked Stripe. A manual check in Stripe test mode before release is still advisable.
+
+Verdict: SHIP
