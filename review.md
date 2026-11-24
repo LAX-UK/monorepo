@@ -226,3 +226,23 @@ pnpm exec biome check .                       # OK (3 pre-existing warnings)
 Verdict: FIX FIRST
 - Remaining 1 must be fixed before merge: the web admin Connect actions must route `step_up_required` to re-authentication, with a test.
 - Remaining 2 and 3 are small and should be fixed in the same pass.
+
+## Fixes after final recheck
+
+All three remaining items fixed in commit `3e306ed3` on `fix/payments-staff-only` (normal push; `origin/main` was already merged, nothing to merge).
+
+1. **Web Connect actions now hand `step_up_required` to re-authentication (must fix).**
+   - `admin-stripe-connect.actions.ts` returns `stepUpRequiredFailure()` when the API refuses with the step-up code, and now returns the shared `ActionResult` shape (status kept on other refusals).
+   - `admin-stripe-connect-actions.tsx` uses `useAdminStepUp()`: a stale sign-in opens the "Confirm it's you" dialog instead of the raw "That did not work" notice.
+   - Both actions added to `new-dangerous-routes.step-up.test.ts` (step-up passes through; other refusals keep no code). New component test covers the dialog for sync and link, and the in-place notice for other failures.
+2. **Both audit event types registered and labelled.** Added to `ALL_LIVE_DOMAIN_EVENT_TYPES` and the event metadata map (`piiClassification: "none"`, payload is only the entity id) in `packages/types/src/domain-event-catalog/registry.ts`, with labels in `domain-event-labels.ts`. New test checks both are live, labelled and offered in the audit action filter.
+3. **Web pre-check uses `PAYOUT_PROCESS_ACCESS`.** The actions pre-check it (unit test asserts the capability and that no service call is made on denial). The stripe tab loader computes `canManageConnect`, and the component renders nothing without it (test).
+
+### Evidence
+- Revert proof (local only, restored afterwards): with the three source changes and the registry/labels stashed, 9 of the new/extended web tests fail (step-up for both actions, capability pre-check, success shape, hidden buttons, step-up dialog for both, label/registry tests); with the fixes all pass.
+- `pnpm turbo run typecheck`: 88/88 OK. `pnpm exec biome check .`: OK (3 pre-existing warnings).
+- All 30 static guards from the previous list pass, including `lint:e2e-tags`, `lint:e2e-portfolio`, `lint:admin-capability-drift`, and `lint-queue-registry`.
+- `apps/web` vitest (`src/lib/actions src/lib/admin src/components/admin src/lib/auth/step-up src/app/admin`, `--maxWorkers=2`): 485 files, 3539 passed.
+- `packages/types` vitest: 340 passed.
+- `apps/api` vitest (`src/services/admin src/routes src/integration`, `--maxWorkers=2`): 213 files passed, 3 skipped, 2974 tests passed. A wider `src/middleware src/services` run was killed (out of memory), so it is not counted; this change does not touch API code.
+- Not run: real-Postgres persistence suites (no database server in this run; no persistence code changed) and `ci:auth-terraform-env` (needs external infra file).
