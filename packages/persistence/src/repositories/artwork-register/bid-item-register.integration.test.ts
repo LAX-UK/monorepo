@@ -1,7 +1,7 @@
 import { type BidItemFacts, bidItemArtist } from "@auction/artwork-register-contracts";
 import { createDb } from "@auction/db";
 import { sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DrizzleArtworkRegisterRepository } from "./index.js";
 
 /*
@@ -36,15 +36,18 @@ const watch = (over: Partial<BidItemFacts> = {}): BidItemFacts => ({
 describe.skipIf(!url)("Bid items in the register (Postgres)", { timeout: 30_000 }, () => {
   const repo = new DrizzleArtworkRegisterRepository(db);
 
-  beforeEach(async () => {
+  /** As the register repository's own tests: a clean register before each test and after the last. */
+  async function clean() {
     await db.execute(
       sql`UPDATE lot SET artwork_register_id = NULL WHERE artwork_register_id IS NOT NULL`,
     );
-    await db.execute(sql`DELETE FROM artwork_consignor_link`);
     await db.execute(sql`TRUNCATE artwork_register_conflict, artwork_register_event`);
     await db.execute(sql`UPDATE artwork_register SET source_original_id = NULL`);
     await db.execute(sql`DELETE FROM artwork_register`);
-  });
+  }
+
+  beforeEach(clean);
+  afterAll(clean);
 
   async function issued(zohoProductId = "7001", maker = "GEN", item = watch()) {
     const result = await repo.issue(

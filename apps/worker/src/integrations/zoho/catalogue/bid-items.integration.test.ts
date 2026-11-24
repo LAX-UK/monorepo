@@ -401,8 +401,46 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await ownerDb.insert(shopParty).values({ id: partyId, displayName: "Jane Consignor" });
     });
 
+    /**
+     * Removes what this file made, so the other packages' tests sharing the database (and the 0415
+     * and 0407 rollbacks, refused while a Bid item or a consignor exists) start clean. The history
+     * and consignor tables refuse deletes for every role, so the owner turns their triggers off for
+     * the clean-up, as the consignor agreement tests do.
+     */
     afterAll(async () => {
       await ownerDb.delete(lot).where(inArray(lot.id, [lotIds.watch, lotIds.jewel]));
+      const ids = Object.values(entries ?? {}).map((entry) => entry.id);
+      if (ids.length > 0) {
+        const list = sql.join(
+          ids.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        );
+        await ownerDb.transaction(async (tx) => {
+          await tx.execute(
+            sql`ALTER TABLE artwork_consignor_link DISABLE TRIGGER artwork_consignor_link_append_only`,
+          );
+          await tx.execute(
+            sql`ALTER TABLE artwork_register_event DISABLE TRIGGER artwork_register_event_append_only`,
+          );
+          await tx.execute(sql`DELETE FROM artwork_consignor_link WHERE register_id IN (${list})`);
+          await tx.execute(sql`DELETE FROM artwork_register_event WHERE register_id IN (${list})`);
+          await tx.execute(
+            sql`ALTER TABLE artwork_register_event ENABLE TRIGGER artwork_register_event_append_only`,
+          );
+          await tx.execute(
+            sql`ALTER TABLE artwork_consignor_link ENABLE TRIGGER artwork_consignor_link_append_only`,
+          );
+          await tx.execute(
+            sql`DELETE FROM artwork_register_conflict WHERE register_id IN (${list})`,
+          );
+          await tx.execute(sql`DELETE FROM artwork_register WHERE id IN (${list})`);
+        });
+      }
+      await ownerDb.execute(
+        sql`DELETE FROM zoho_catalogue_hold WHERE zoho_record_id IN (${watchId}, ${jewelId})`,
+      );
+      await ownerDb.delete(shopParty).where(eq(shopParty.id, partyId));
+      await ownerDb.execute(sql`DELETE FROM artwork_code_registry_maker WHERE code = ${makerCode}`);
       await ownerDb.delete(sale).where(eq(sale.id, saleId));
       await ownerDb.delete(legalEntity).where(eq(legalEntity.id, sellerId));
       await ownerDb.delete(user).where(eq(user.id, userId));
