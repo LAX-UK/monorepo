@@ -86,3 +86,85 @@ Overall the kit half of PR 4 is well put together. `OpenInZohoButton` and its fo
   - #1692 merges cleanly with #1690.
   - #1689 already conflicts with `origin/main` (`packages/db/drizzle/0413_rollback.sql`, `meta/_journal.json`). #1690 does not cause or change that.
   - None of the three adds "Edit in Zoho", nor its own `ConflictCard`, `CatalogueChanges` or `HoldCard`.
+
+## Fixes after review
+
+Branch `feat/zoho-catalogue-4b-staff-kit`, now at `9ece0108`. `origin/main` was merged in first (`0fb4f12b`), with no conflicts.
+
+Note on commit order: `a88a19c2` (finding 2) builds only together with `7331a753`. The kit index already exports names that the next commit adds. Review the two as one.
+
+1. **Must fix: HoldCard told staff to change Zoho when the hold waits on LAX.** Fixed in `7331a753`.
+   - The first line now comes from `holdCardIntro(holds)`:
+     - all `zoho_edit`: the old sentence ("Change it/them in Zoho and the hold clears by itself").
+     - none `zoho_edit`: "LAX is waiting for its own state to change; nothing to do in Zoho."
+     - mixed: "Change the Zoho values marked below; the rest clear by themselves."
+   - Every row now says what clears it. `HOLD_CLEARS_BY.zoho_edit` is "Change this in Zoho.", which is the mark the mixed sentence refers to.
+   - PRM-5 in `staff-design-standard.md` says so (`9ece0108`).
+   - Tests (`zoho-kit.test.tsx`):
+     - "sends staff to Zoho only when every hold waits for a Zoho edit".
+     - "says there is nothing to do in Zoho for a hold that waits on LAX".
+     - "marks the Zoho values to change when the holds are mixed".
+2. **Must fix: duplicated constants and helpers.** Fixed in `a88a19c2`.
+   - `KEEP_LAX_LABEL`, `ACCEPT_ZOHO_LABEL`, `ConflictDecision` and `joinLabels` now live once, in `packages/staff-ui/src/display/zoho-kit-copy.ts`. That module has no `"use client"`, so server view models can import plain values from it.
+   - `ConflictCard`, `CatalogueChanges` and the kit index use that module.
+   - `zoho-register.vm.ts` imports the labels and the type from `@auction/staff-ui` and re-exports them. `RESOLUTION_LABEL` is now `satisfies Record<ConflictDecision, string>`, so the two can't drift.
+   - The shop-admin `conflict-card.client.tsx` takes `ConflictDecision` from the kit.
+   - `zoho-link.vm.ts` drops `joinFields` and uses `joinLabels`.
+   - Tests:
+     - kit "the kit's shared words …" covers the labels and every `joinLabels` case.
+     - `zoho-link.vm.test.ts` "names the changed fields with the kit's one join helper".
+     - The `satisfies` check is enforced by `tsc`.
+3. **Should fix: `ZohoOwnedDetails` passed a URL as the record id.** Fixed in `81b74a65`.
+   - `ZohoOwnedDetails` takes `zohoRecordId`, and the editor passes `zohoLink.zohoProductId`.
+   - The "Not ready to publish" notice now builds its button with `openInZohoState({ recordId: zohoLink.zohoProductId, href: zohoUrl })`. So with no CRM address it shows the record id and Copy instead of nothing.
+   - Tests: new `zoho-owned-details.client.test.tsx`, covering "opens the linked Zoho Product …" and "shows the Zoho record id with Copy when there is no CRM address …".
+4. **Playwright for design row 4.** No change here, as agreed for a kit-only PR. These items are carried to the adoption PR's checklist:
+   - Playwright for read-only fields, the button and its states, HoldCard with several reasons and no accept button, light/dark/375px.
+   - Held / Transferred to the collector.
+   - `managed_in_zoho` refusals.
+   - Holds shown in Zoho.
+   - ED `##/TOTAL` labels.
+   - QR labels that are never a URL.
+5. **Nit: use `StaffButtonLink`.** Fixed in `7331a753`. Open in Zoho is now the secondary `StaffButtonLink` with `target="_blank"`, and PRM-5 names it.
+   - Test: "opens the Zoho record in a new tab" now checks that the link itself is the button, with the accessible name "Open in Zoho (opens in a new tab)".
+6. **Nit: the loading state wasn't announced.** Fixed in `7331a753`.
+   - The loading state is now `StaffButton`'s own `loading`: a spinner in place of the icon at the same width, `aria-busy`, and presses ignored.
+   - Hidden text " (loading)" is added, so it reads "Open in Zoho (loading)".
+   - Test: "is drawn busy at full size while the link loads, and says it is loading".
+7. **Nit: two warning icons in detail rows.** Fixed in `7331a753`. In `IssueList` rows with a `detail`, the tag badge uses `shape="dot"`, so the row's icon is the only warning icon.
+   - Test: "IssueList rows with a second line draw one warning icon".
+8. **Nit: only the oldest hold time was shown, picked by comparing strings.** Fixed in `7331a753`.
+   - Each row shows "Opened <RelativeTime>".
+   - The header's "Held since" uses `oldestOpenedAt`, which compares instants, so it handles any offset.
+   - Test: "shows when each hold opened, and finds the oldest by instant, not by text", with a `+01:00` timestamp that sorts wrong as text.
+9. **Nit: `CatalogueChanges.update` spun for ever on a rejection.** Fixed in `7331a753`.
+   - `try/catch/finally` resets `saving`. A thrown update shows `UPDATE_FAILED_MESSAGE` ("The update did not finish. Nothing was changed. Try again.") beside the difference, with Try again, which follows the form errors rule.
+   - Test: "stops spinning and keeps the difference when an update throws".
+
+All 7 new kit tests fail on the PR head and pass with the fixes.
+
+### Gates run after the fixes
+
+- Tests, with `--maxWorkers=2`:
+  - `packages/staff-ui`: 98 files, 852 passed.
+  - `apps/shop-admin` (`src/components/from-zoho`, `src/components/artworks`, `src/server/domain`): 77 files, 1017 passed.
+  - `packages/artwork-register-contracts`: 702 passed.
+  - `apps/web` `settlement-follow-up.vm`: 6 passed.
+- `turbo build` for shop-admin, staff-ui and web (38/38), then `turbo typecheck` for the same plus contracts (39/39).
+- `biome check .`: clean (the same 3 existing `staff-ui` warnings).
+- All of these pass: `lint:ui-guardrails`, `client-boundary`, `admin-capability-drift`, `deps`, `layers`, `web-guardrails`, `lib-admin-boundaries`, `staff-legacy-shell`, `web-barrel-imports`, `datetime`, `staff-route-composition`, `staff-list-template`, `test-mocks`, `client-copy`, `brand-name`, `compositor`.
+- **Screenshots (not committed):** a local Vite harness with shop-admin's `globals.css` (Montserrat / Outfit, the staff theme) and `staffThemeHtmlAttributes` for light and dark, at 1280px and 375px. It rendered:
+  - Open in Zoho: ready, loading, no address.
+  - HoldCard: mixed with 3 reasons, LAX-only, Zoho-only while the link loads, and with no address.
+  - The IssueList detail row.
+  - CatalogueChanges after an update threw.
+  - ConflictCard.
+  - ZohoOwnedDetails with and without a CRM address.
+
+  Results:
+  - No console errors, and no horizontal scroll at 375px.
+  - The fonts resolve to Outfit / Montserrat.
+  - HoldCard has no accept or keep button.
+  - The no-address ZohoOwnedDetails shows "Zoho record 5725767000001" with Copy.
+  - The established design is unchanged apart from the fixes above.
+- Nothing was run against a real Zoho org.
