@@ -33,3 +33,10 @@ test("a report-only entry keeps the limits and gives a reason", () => {
     );
   }
 });
+
+test("a report-only entry shows the measured numbers, and desktop is not excused", () => {
+  for (const [key, reason] of Object.entries(REPORT_ONLY)) {
+    assert.match(reason, /LCP \d+ms \/ TBT \d+ms/, key);
+    assert.ok(key.endsWith(":mobile"), `${key} is a mobile exception`);
+  }
+});
