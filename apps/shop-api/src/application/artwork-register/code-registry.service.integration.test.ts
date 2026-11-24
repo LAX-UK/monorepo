@@ -4,13 +4,14 @@ import {
   artworkCodeRegistryArtist,
   artworkCodeRegistryCollection,
   artworkCodeRegistryMaker,
+  artworkRegister,
   shopAdminAudit,
 } from "@auction/db/schema";
 import {
   DrizzleArtworkRegisterRepository,
   DrizzleCodeRegistryStore,
 } from "@auction/persistence/repositories";
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FieldValidationError } from "../../errors/field-validation-error.js";
@@ -20,7 +21,7 @@ import {
   createDrizzleCodeRegistryWritesFor,
 } from "../../infrastructure/drizzle-code-registry.js";
 import { createDrizzleShopUnitOfWork } from "../../infrastructure/drizzle-shop-transaction-effects.js";
-import { integrationSuffix, uniqueStockCode } from "../../test-support/shop-fixtures.js";
+import { integrationSuffix } from "../../test-support/shop-fixtures.js";
 import {
   createShopDb,
   hasShopIntegrationDb,
@@ -65,13 +66,23 @@ describe.skipIf(!hasShopIntegrationDb)("code registry service (Postgres)", () =>
     });
   }
 
-  /** An original from Zoho naming a new artist, as the inbound sync leaves it. */
-  async function artistFromZoho(name: string) {
-    const zohoArtistId = `za-${integrationSuffix("a")}`;
+  /** A legacy stock code: its artist part is not 2 to 3 letters, so it sets no artist code. */
+  const legacyStockCode = () =>
+    `LAX-ORI-${letters(6)}-${letters(4)}-26-${String(randomInt(1, 9999)).padStart(4, "0")}`;
+
+  /**
+   * An original from Zoho naming an artist, as the inbound sync leaves it. By default its stock code
+   * is a legacy one, so the artist has no code yet; pass a stock code to give the artist one.
+   */
+  async function artistFromZoho(
+    name: string,
+    options: { zohoArtistId?: string; stockCode?: string } = {},
+  ) {
+    const zohoArtistId = options.zohoArtistId ?? `za-${integrationSuffix("a")}`;
     const created = await new DrizzleArtworkRegisterRepository(owner()).create(
       {
         zohoProductId: `zoho-reg-${integrationSuffix("p")}`,
-        stockCode: uniqueStockCode("original"),
+        stockCode: options.stockCode ?? legacyStockCode(),
         kind: "original",
         sourceOriginalId: null,
         title: "Tide line",
@@ -89,7 +100,7 @@ describe.skipIf(!hasShopIntegrationDb)("code registry service (Postgres)", () =>
     return zohoArtistId;
   }
 
-  /** A fresh artist code that no other run has taken. */
+  /** A fresh artist code that no other run has taken or printed on a stock code. */
   async function freeArtistCode(): Promise<string> {
     for (;;) {
       const code = letters(3);
@@ -97,7 +108,11 @@ describe.skipIf(!hasShopIntegrationDb)("code registry service (Postgres)", () =>
         .select()
         .from(artworkCodeRegistryArtist)
         .where(eq(artworkCodeRegistryArtist.code, code));
-      if (!taken) return code;
+      const [issued] = await owner()
+        .select()
+        .from(artworkRegister)
+        .where(like(artworkRegister.stockCode, `LAX-%-${code}-%`));
+      if (!taken && !issued) return code;
     }
   }
 
@@ -205,6 +220,121 @@ describe.skipIf(!hasShopIntegrationDb)("code registry service (Postgres)", () =>
       }),
     );
     expect(unknownArtist).toBeInstanceOf(ShopApiError);
+  });
+
+  it("never gives a code already on issued stock codes, and never codes an artist twice", async () => {
+    // Artist X's stock codes carry a code the registry has not stored; artist Y has none.
+    const xCode = await freeArtistCode();
+    const xId = await artistFromZoho("Artist X", {
+      stockCode: `LAX-ORI-${xCode}-GAC-26-0001`,
+    });
+    const yId = await artistFromZoho("Artist Y");
+    const read = await service().read();
+    const offered = read.uncodedArtists.map((a) => a.zohoArtistId);
+    expect(offered).toContain(yId);
+    expect(offered).not.toContain(xId);
+
+    const refused = (promise: Promise<unknown>) =>
+      promise.then(
+        () => null,
+        (error: unknown) => error,
+      );
+    // Y may not take X's printed code.
+    await expect(
+      refused(
+        service().addArtist({
+          actorSubjectId: "admin-1",
+          idempotencyKey: key(),
+          zohoArtistId: yId,
+          code: xCode,
+        }),
+      ),
+    ).resolves.toMatchObject({ statusCode: 409 });
+    // X already has a code by its stock codes, so it is not given a second one.
+    await expect(
+      refused(
+        service().addArtist({
+          actorSubjectId: "admin-1",
+          idempotencyKey: key(),
+          zohoArtistId: xId,
+          code: await freeArtistCode(),
+        }),
+      ),
+    ).resolves.toMatchObject({ statusCode: 409 });
+    // A code on a stock code with no Zoho artist is issued too.
+    const orphan = await freeArtistCode();
+    await new DrizzleArtworkRegisterRepository(owner()).create(
+      {
+        zohoProductId: `zoho-reg-${integrationSuffix("p")}`,
+        stockCode: `LAX-ORI-${orphan}-AB-26-0001`,
+        kind: "original",
+        sourceOriginalId: null,
+        title: "Untitled",
+        artist: { zohoArtistId: null, name: "Unknown", code: orphan },
+        medium: "Oil",
+        dimensions: "10 × 10 cm",
+        year: 2025,
+        imageRefs: [],
+        catalogueStatus: "Available",
+      },
+      "zoho",
+      NOW,
+    );
+    await expect(
+      refused(
+        service().addArtist({
+          actorSubjectId: "admin-1",
+          idempotencyKey: key(),
+          zohoArtistId: yId,
+          code: orphan,
+        }),
+      ),
+    ).resolves.toMatchObject({ statusCode: 409 });
+    // X's printed collection is taken; a new one waits until X is stored (the backfill).
+    await expect(
+      refused(
+        service().addCollection({
+          actorSubjectId: "admin-1",
+          idempotencyKey: key(),
+          artistCode: xCode,
+          code: "GAC",
+          name: "Garden",
+        }),
+      ),
+    ).resolves.toMatchObject({ statusCode: 409 });
+    const notStored = await refused(
+      service().addCollection({
+        actorSubjectId: "admin-1",
+        idempotencyKey: key(),
+        artistCode: xCode,
+        code: "NEW",
+        name: "New",
+      }),
+    );
+    expect((notStored as FieldValidationError).issues[0]?.field).toBe("artistCode");
+    const stored = await owner()
+      .select()
+      .from(artworkCodeRegistryArtist)
+      .where(eq(artworkCodeRegistryArtist.zohoArtistId, yId));
+    expect(stored).toHaveLength(0);
+  });
+
+  it("shows and stores the same name when Zoho has two spellings of an artist", async () => {
+    const zohoArtistId = await artistFromZoho("Noor Al-Rashid");
+    await artistFromZoho("Noor Al-Rashid", { zohoArtistId });
+    await artistFromZoho("Noor Al Rashid", { zohoArtistId });
+    const read = await service().read();
+    expect(read.uncodedArtists).toContainEqual({ zohoArtistId, name: "Noor Al-Rashid" });
+    const code = await freeArtistCode();
+    const added = await service().addArtist({
+      actorSubjectId: "admin-1",
+      idempotencyKey: key(),
+      zohoArtistId,
+      code,
+    });
+    expect(added.registry.artists).toContainEqual(
+      expect.objectContaining({ code, name: "Noor Al-Rashid" }),
+    );
   });
 
   it("gives shop_app no way to rename or remove an entry", async () => {

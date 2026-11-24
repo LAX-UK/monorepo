@@ -1,4 +1,4 @@
-import type { CodeRegistry } from "@auction/artwork-register-contracts";
+import type { CodeRegistry, RegistryBackfillRow } from "@auction/artwork-register-contracts";
 import type { ShopTransactionEffects } from "./shop-unit-of-work.js";
 
 type Dated<T> = T & { addedAt: Date };
@@ -13,15 +13,24 @@ export type DatedCodeRegistry = {
 /** What LAX Admin reads about the registries, outside any write. */
 export type CodeRegistryReads = {
   registry(): Promise<DatedCodeRegistry>;
-  /** Artists the register knows from Zoho (id and name) that have no code yet, by name. */
-  uncodedArtists(): Promise<{ zohoArtistId: string; name: string }[]>;
+  /** Every artist the register knows from Zoho, with its name (`registerArtistName`'s rule). */
+  registerArtists(): Promise<RegisterArtist[]>;
+  /** Every stock code in the register with the artist it names: codes already issued. */
+  registerCodes(): Promise<RegistryBackfillRow[]>;
 };
+
+export type RegisterArtist = { zohoArtistId: string; name: string };
 
 /** The registry store bound to one unit of work, so an entry commits with its audit row. */
 export type CodeRegistryWrites = {
   read(): Promise<CodeRegistry>;
-  /** The artist's name as the register has it from Zoho, or null when no work names that artist. */
+  /**
+   * The artist's name as the register has it from Zoho (its most common spelling, then the first
+   * alphabetically: the same rule as `registerArtists`), or null when no work names that artist.
+   */
   registerArtistName(zohoArtistId: string): Promise<string | null>;
+  /** The register's stock codes, read in this unit of work (see `CodeRegistryReads`). */
+  registerCodes(): Promise<RegistryBackfillRow[]>;
   /** Adds entries not there yet (never changes one); how many of each were added. */
   add(
     entries: CodeRegistry,
