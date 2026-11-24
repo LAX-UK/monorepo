@@ -26,7 +26,7 @@ async function clickAt(page: Page, point: { x: number; y: number }) {
   await page.mouse.click(point.x, point.y);
 }
 
-test.describe("Coming up card link", () => {
+test.describe("Coming up card link @optin", () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!e2eEnabled, skipReason);
     await page.setViewportSize({ width: 1440, height: 900 });
