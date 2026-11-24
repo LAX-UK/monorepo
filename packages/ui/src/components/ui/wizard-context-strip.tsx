@@ -33,7 +33,7 @@ export function WizardContextStrip({
       {statusText ? (
         <p
           className={cn(
-            "mt-2 font-label text-[10px] uppercase tracking-wider",
+            "mt-2 font-label text-[10px]",
             statusTone === "error" ? "text-live-red" : "text-on-surface-variant",
           )}
           aria-live="polite"
