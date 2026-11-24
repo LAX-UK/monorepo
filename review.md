@@ -52,3 +52,37 @@ Fixed on `fix/web-offline-page` at `c687f1da` (after merging `origin/main` in, n
 4. **Signed-out installs don't register the worker**: recorded against CSW-59 in the plan's "Needs a browser check" table, naming the follow-up (register the worker for `display-mode: standalone` sessions). Registration itself is unchanged here, to keep the PR in scope.
 
 Checks after the fixes: `vitest run --maxWorkers=2 src/lib/pwa src/lib/push src/components/pwa` (4 files, 27 tests pass), `tsc --noEmit` pass, `next build` pass, and `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell` all pass. Browser check (real `sw.js`, offline context) at 375px and 1280px, light and dark: "You’re offline" at the original address, both brand faces loaded, "Try again" 44px, no horizontal overflow. Screenshots not committed.
+
+## Final recheck (head c687f1da)
+
+Verdict: SHIP
+
+Rechecked on `fix/web-offline-page` at `c687f1da7849b5b4d9171d2c8e361bfdf21e6345`. The PR branch was not changed. It merges cleanly into the current `origin/main` (`5eda92d1`, 9 commits past the PR's base). None of those commits touch `apps/web/public`, `apps/web/src/lib/pwa` or `packages/ui/package.json`. It also merges cleanly with #1679 and #1685.
+
+Blocking and should-fix items:
+
+1. **Stray `apps/web/src/lib/pwa/undefined`** (blocking): fixed. The file isn't in the PR diff, and `src/lib/pwa` holds only `offline-page.ts` and its two tests.
+2. **Fonts offline**: fixed. Both brand faces are inlined as `data:` URLs. Offline in Chromium, `document.fonts.check` is true for Montserrat 600 and Outfit at every size and theme, and the h1 renders in Montserrat.
+3. **A failed precache must not fail install**: fixed. I served `/offline.html` as a 500 during the first install. The worker still installed and activated, and the cache was empty. After one online navigation, the page was in `lax-bid-offline-v1`.
+4. **Signed-out installs**: recorded against CSW-59 in the plan's browser-check table, with the `display-mode: standalone` follow-up named.
+
+Checks on the head:
+
+- CI: every check run is green (`ci-result`, `build`, `test`, web vitest 1–8, `static-checks`, `ui-chromium`, `browser-gates`, `account-browser-gates`, `art-browser-gates`, docker images). `shop-v1-phase-smoke` was skipped, as it is for any PR that doesn't touch Shop v1 paths.
+- `apps/web`: `vitest run --maxWorkers=2 src/lib/pwa src/lib/push src/components/pwa` (4 files, 27 tests): pass. `tsc --noEmit`: pass. `next build`: pass.
+- `biome check` on the changed files: clean.
+- Lints: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell`: all pass.
+
+Screenshots (independent, not committed):
+
+- Setup: the real `public/sw.js` and `offline.html` served from localhost. I registered the worker, reloaded so the page was controlled, then cut the network and navigated to `/auctions/spring-sale`.
+- I ran this at 375px and 1280px, light and dark.
+- Results:
+  - "You’re offline" shows at the original address.
+  - The crash page's colours apply: page `#ffffff` in light and `#121414` in dark.
+  - "Try again" is 44px tall.
+  - No horizontal overflow (0px).
+  - The plain LAX mark.
+- With the network back, clicking "Try again" loaded the real page at the same address.
+
+Non-blocking note for a later PR: `precacheOfflinePage()` now skips the fetch when `/offline.html` is already in `lax-bid-offline-v1`. Once a device has the page, it keeps that copy until `OFFLINE_CACHE` is bumped, even after a new `sw.js` installs. Any future change to the page's copy or look has to bump the version. The drift test could enforce that, for example by deriving the cache name from a hash of the page.
