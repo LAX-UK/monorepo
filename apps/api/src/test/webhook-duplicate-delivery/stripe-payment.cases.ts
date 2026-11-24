@@ -121,7 +121,10 @@ export const stripePaymentCases: DeliveryCase[] = [
       const capture = vi.fn(async () => ({ captured: true, afterCommit: async () => {} }));
       const deps = stub<StripePaymentWebhookDeps>({
         transactionRunner: runner,
-        payments: stub({ findById: async () => paymentRow }),
+        payments: stub({
+          findById: async () => paymentRow,
+          findByIdInTransaction: async () => paymentRow,
+        }),
         paymentRefunds: stub({ lockPaymentInTransaction: async () => true }),
         paymentCapture: stub({ capture }),
         paymentEligibility: null,
