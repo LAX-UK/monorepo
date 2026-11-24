@@ -59,6 +59,13 @@ export { MediaImage, type MediaImageProps } from "./media/media-image.js";
 export { NEXT_IMAGE_QUALITY, nextImageSrcSet } from "./media/next-image-src-set.js";
 export { ResponsiveImg, type ResponsiveImgProps } from "./media/responsive-img.js";
 export { MediaImageServer, type MediaImageServerProps } from "./media/media-image.server.js";
+export {
+  CARD_LINK_CARD,
+  CardLink,
+  CardLinkCue,
+  CardLinkRaised,
+  type CardLinkProps,
+} from "./card-link.js";
 export { MarketingCardMedia } from "./marketing-card-media.js";
 export { MarketingCardShell } from "./marketing-card-shell.js";
 export {

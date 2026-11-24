@@ -1,10 +1,14 @@
 import type { HomeComingUpRow } from "@/lib/home-sections/types";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const remindClicked = vi.fn();
 
 vi.mock("./home-sale-remind", () => ({
   HomeSaleRemind: ({ signedIn }: { signedIn: boolean }) => (
-    <button type="button">{signedIn ? "Remind me (signed in)" : "Remind me"}</button>
+    <button type="button" onClick={remindClicked}>
+      {signedIn ? "Remind me (signed in)" : "Remind me"}
+    </button>
   ),
 }));
 
@@ -31,9 +35,7 @@ describe("HomeSaleCard", () => {
     const { container } = render(<HomeSaleCard row={row} variant="feature" signedIn={false} />);
     const img = container.querySelector("img");
     expect(img?.getAttribute("style")).toContain("object-position: 25% 75%");
-    expect(screen.getByRole("link", { name: /Preview/ }).getAttribute("href")).toBe(
-      "/sales/winter",
-    );
+    expect(screen.getByText("Preview")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Remind me" })).toBeTruthy();
     expect(screen.getByText(/in 4 days/)).toBeTruthy();
   });
@@ -61,5 +63,65 @@ describe("HomeSaleCard", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("article")?.className).toContain("md:max-w-[44rem]");
     expect(screen.getByRole("button", { name: "Remind me (signed in)" })).toBeTruthy();
+  });
+
+  describe("whole-card link", () => {
+    it.each(["feature", "row"] as const)(
+      "%s card has one link, the title, over the card",
+      (variant) => {
+        const { container } = render(<HomeSaleCard row={row} variant={variant} signedIn={false} />);
+        const links = screen.getAllByRole("link");
+        expect(links).toHaveLength(1);
+        expect(links[0]?.getAttribute("href")).toBe("/sales/winter");
+        expect(links[0]?.textContent).toBe("Winter Evening Sale");
+        expect(links[0]).toHaveClass("after:absolute", "after:inset-0");
+        expect(container.querySelector("article")).toHaveClass("relative");
+      },
+    );
+
+    it("draws Preview as the primary button, part of the card link and hidden from assistive technology", () => {
+      render(<HomeSaleCard row={row} variant="row" signedIn={false} />);
+      const cue = screen.getByText("Preview");
+      expect(cue.closest("a")).toBeNull();
+      expect(cue.getAttribute("aria-hidden")).toBe("true");
+      expect(cue.className).toContain("bg-lax-ink");
+      expect(screen.queryByRole("link", { name: /Preview/ })).toBeNull();
+    });
+
+    it("keeps Consign a work a real link above the layer when it goes elsewhere", () => {
+      const consign = { ...row, action: { href: "/sell", label: "Consign a work" } };
+      render(<HomeSaleCard row={consign} variant="row" signedIn={false} />);
+      const links = screen.getAllByRole("link");
+      expect(links).toHaveLength(2);
+      const action = screen.getByRole("link", { name: /Consign a work/ });
+      expect(action.getAttribute("href")).toBe("/sell");
+      expect(action.parentElement).toHaveClass("relative", "z-10");
+      expect(screen.getByRole("link", { name: "Winter Evening Sale" })).toBeTruthy();
+    });
+
+    it("keeps Remind me its own control above the layer, and a click on it opens nothing", () => {
+      remindClicked.mockClear();
+      render(<HomeSaleCard row={row} variant="row" signedIn />);
+      const remind = screen.getByRole("button", { name: "Remind me (signed in)" });
+      expect(remind.parentElement).toHaveClass("relative", "z-10");
+      expect(remind.closest("a")).toBeNull();
+      const notPrevented = fireEvent.click(remind);
+      expect(remindClicked).toHaveBeenCalledOnce();
+      expect(notPrevented).toBe(true);
+    });
+
+    it("is a link with no cover too", () => {
+      render(<HomeSaleCard row={{ ...row, image: null }} variant="feature" signedIn={false} />);
+      expect(screen.getAllByRole("link")).toHaveLength(1);
+    });
+
+    it("draws the focus ring around the card, and hovers only through the kit's tokens", () => {
+      const { container } = render(<HomeSaleCard row={row} variant="row" signedIn={false} />);
+      const card = container.querySelector("article");
+      expect(card?.className).toContain("has-[[data-card-link]:focus-visible]:outline-2");
+      expect(card).toHaveClass("lax-card", "lax-card-lift");
+      expect(container.querySelector(".lax-card-media")?.querySelector("img")).toBeTruthy();
+      expect(card?.className).not.toMatch(/(^|\s)hover:/);
+    });
   });
 });

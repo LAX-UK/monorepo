@@ -1,9 +1,17 @@
 import { BidResponsiveImg } from "@/components/media/bid-responsive-img";
 import type { HomeCardImage, HomeComingUpLayout, HomeComingUpRow } from "@/lib/home-sections/types";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { MARKETING_CARD_LIFT } from "@/lib/marketing/chrome";
 import { bidCardSrcSet } from "@/lib/media/bid-image-src-set";
+import {
+  CARD_LINK_CARD,
+  CardLink,
+  CardLinkCue,
+  CardLinkRaised,
+} from "@auction/marketing-ui/card-link";
 import { CoverTimeLine } from "@auction/marketing-ui/cover/cover-time-line";
+import { MarketingCardMedia } from "@auction/marketing-ui/marketing-card-media";
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 import { HomeSaleRemind } from "./home-sale-remind";
@@ -46,7 +54,9 @@ function Picture({
 /**
  * One coming-up sale: its staff-chosen cover (cropped at the focal point staff set), the date,
  * how it is held, and the two actions. A sale without a cover stands on the plain surface, so
- * the card never shows an empty plate.
+ * the card never shows an empty plate. A click anywhere on the card opens the sale: the title is
+ * its one link, stretched over the card (`CardLink`). The action is drawn as a button but is part
+ * of that link when it goes to the same sale; Consign a work and Remind me stay their own controls.
  */
 export function HomeSaleCard({ row, variant, signedIn }: Props) {
   const feature = variant === "feature";
@@ -55,20 +65,22 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
       data-sale-card={variant}
       className={cn(
         "flex overflow-hidden rounded-lax-card border border-border-hairline bg-surface",
+        CARD_LINK_CARD,
+        MARKETING_CARD_LIFT,
         feature ? "flex-col md:flex-row" : "h-full flex-col",
         // Without a cover the card is compact, so no half of it is left empty.
         feature && !row.image && "md:max-w-[44rem]",
       )}
     >
       {row.image ? (
-        <div
+        <MarketingCardMedia
           className={cn(
-            "relative shrink-0 overflow-hidden bg-surface-container",
+            "shrink-0 bg-surface-container",
             feature ? "aspect-[3/2] md:aspect-auto md:w-[46%] md:min-h-[320px]" : "aspect-[3/2]",
           )}
         >
           <Picture image={row.image} className="" variant={variant} />
-        </div>
+        </MarketingCardMedia>
       ) : null}
       <div
         className={cn(
@@ -96,12 +108,7 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
               feature ? "text-xl leading-7 md:text-[28px] md:leading-9" : "text-lg leading-7",
             )}
           >
-            <Link
-              href={row.href}
-              className={cn("rounded-sm underline-offset-4 hover:underline", FOCUS_RING)}
-            >
-              {row.title}
-            </Link>
+            <CardLink href={row.href}>{row.title}</CardLink>
           </h3>
           <p className="m-0 mt-1 font-body text-sm leading-5 text-on-surface-variant">{row.meta}</p>
           {row.time ? (
@@ -111,11 +118,21 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
           ) : null}
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-          <ButtonLink Link={Link} href={row.action.href} variant="primary">
-            {row.action.label}
-            <span className="sr-only"> {row.title}</span>
-          </ButtonLink>
-          <HomeSaleRemind saleId={row.id} saleHref={row.href} signedIn={signedIn} />
+          {row.action.href === row.href ? (
+            <CardLinkCue className={buttonVariants({ variant: "primary" })}>
+              {row.action.label}
+            </CardLinkCue>
+          ) : (
+            <CardLinkRaised>
+              <ButtonLink Link={Link} href={row.action.href} variant="primary">
+                {row.action.label}
+                <span className="sr-only"> {row.title}</span>
+              </ButtonLink>
+            </CardLinkRaised>
+          )}
+          <CardLinkRaised>
+            <HomeSaleRemind saleId={row.id} saleHref={row.href} signedIn={signedIn} />
+          </CardLinkRaised>
         </div>
       </div>
     </article>
