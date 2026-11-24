@@ -171,6 +171,34 @@ describe("the held out of clean-up filter", () => {
   });
 });
 
+describe("the gallery reconciliation filters", () => {
+  it("keeps the channel and the payment method in the URL and sends both to the API", () => {
+    const query = parseOrderListQuery({
+      channel: "gallery",
+      payment: "card_terminal",
+      from: "2026-11-24",
+      to: "2026-11-24",
+    });
+    expect(query).toEqual({
+      channel: "gallery",
+      payment: "card_terminal",
+      from: "2026-11-24",
+      to: "2026-11-24",
+    });
+    expect(hasActiveOrderFilters(query)).toBe(true);
+    expect(orderListApiQuery(query)).toEqual({
+      channel: "gallery",
+      payment: "card_terminal",
+      createdFrom: "2026-11-24",
+      createdTo: "2026-11-24",
+    });
+  });
+
+  it("drops a channel or method it does not know", () => {
+    expect(parseOrderListQuery({ channel: "ebay", payment: "cheque" })).toEqual({});
+  });
+});
+
 describe("hasActiveOrderFilters", () => {
   it("counts filters but not paging", () => {
     expect(hasActiveOrderFilters({})).toBe(false);

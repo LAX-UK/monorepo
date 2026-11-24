@@ -1,4 +1,8 @@
 import { type Static, Type } from "@sinclair/typebox";
+import {
+  ADMIN_GALLERY_PAYMENT_METHODS,
+  ADMIN_GALLERY_SALE_STATUSES,
+} from "./admin-gallery-sales.js";
 import { AdminWorkListCountsSchema } from "./admin-work-lists.js";
 import { createCursorListResponseSchema } from "./cursor-list.js";
 
@@ -30,6 +34,16 @@ export const ADMIN_ORDER_SEARCH_MAX_LENGTH = 100;
 export const ADMIN_ORDER_LIST_MAX_LIMIT = 100;
 
 const OrderStatusSchema = Type.Union(ADMIN_ORDER_STATUSES.map((status) => Type.Literal(status)));
+
+/** Where an order was made: LAX Shop online, lax.art, or in the gallery (recorded by staff). */
+export const ADMIN_ORDER_CHANNELS = ["shop", "art", "gallery"] as const;
+export type AdminOrderChannel = (typeof ADMIN_ORDER_CHANNELS)[number];
+export const OrderChannelSchema = Type.Union(
+  ADMIN_ORDER_CHANNELS.map((channel) => Type.Literal(channel)),
+);
+const GalleryPaymentMethodSchema = Type.Union(
+  ADMIN_GALLERY_PAYMENT_METHODS.map((method) => Type.Literal(method)),
+);
 const CalendarDateSchema = Type.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" });
 
 /**
@@ -45,6 +59,10 @@ export const AdminOrderListQuerySchema = Type.Object({
   checkout: Type.Optional(Type.Literal("held")),
   createdFrom: Type.Optional(CalendarDateSchema),
   createdTo: Type.Optional(CalendarDateSchema),
+  /** Keeps only orders made on this channel; `gallery` is the card terminal reconciliation view. */
+  channel: Type.Optional(OrderChannelSchema),
+  /** Keeps only gallery sales paid (or to be paid) this way; implies `channel=gallery`. */
+  payment: Type.Optional(GalleryPaymentMethodSchema),
   q: Type.Optional(Type.String({ maxLength: ADMIN_ORDER_SEARCH_MAX_LENGTH })),
   cursor: Type.Optional(Type.String({ maxLength: 512 })),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: ADMIN_ORDER_LIST_MAX_LIMIT })),
@@ -68,6 +86,19 @@ export const AdminOrderListItemSchema = Type.Object({
   heldOutOfSweep: Type.Optional(Type.Boolean()),
   /** "LAX-S-10482"; optional so the admin parses responses from an older shop-api. */
   reference: Type.Optional(Type.String()),
+  /** Where the order was made; absent from an older shop-api (read as `shop`). */
+  salesChannel: Type.Optional(OrderChannelSchema),
+  /** A gallery sale's payment, for matching it to the card terminal or bank statement. */
+  gallerySale: Type.Optional(
+    Type.Union([
+      Type.Object({
+        status: Type.Union(ADMIN_GALLERY_SALE_STATUSES.map((status) => Type.Literal(status))),
+        paymentMethod: Type.Union([GalleryPaymentMethodSchema, Type.Null()]),
+        paymentReference: Type.Union([Type.String(), Type.Null()]),
+      }),
+      Type.Null(),
+    ]),
+  ),
 });
 
 export const AdminOrderListSchema = Type.Object({

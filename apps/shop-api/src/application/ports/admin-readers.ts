@@ -41,6 +41,10 @@ export type AdminOrderListFilters = {
   createdFrom?: string;
   /** Inclusive last calendar day (UK time) an order may have been created on. */
   createdTo?: string;
+  /** Where the order was made: `gallery` is the card terminal and transfer reconciliation view. */
+  channel?: "shop" | "art" | "gallery";
+  /** Only gallery sales paid this way. */
+  payment?: "card_terminal" | "bank_transfer" | "cash";
   /** Free text: order number prefix, buyer email or name, delivery recipient name. */
   q?: string;
 };
@@ -65,6 +69,14 @@ export type AdminOrderListItem = {
   paidAt: string | null;
   /** The checkout sweep could not settle it and took it out of the sweep. */
   heldOutOfSweep: boolean;
+  /** Where the order was made: LAX Shop, lax.art or the gallery. */
+  salesChannel: "shop" | "art" | "gallery";
+  /** A gallery sale's status and payment, for matching it to the terminal or bank statement. */
+  gallerySale: {
+    status: "reserved" | "sold" | "cancelled";
+    paymentMethod: "card_terminal" | "bank_transfer" | "cash" | null;
+    paymentReference: string | null;
+  } | null;
 };
 
 /** A work list page with the per-status counts its views show (every filter but status). */

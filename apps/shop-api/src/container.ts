@@ -202,6 +202,7 @@ import { createDrizzleEditionFramingReader } from "./infrastructure/framing/driz
 import { createDrizzleEditionFramingUnitOfWork } from "./infrastructure/framing/drizzle-edition-framing.unit-of-work.js";
 import { createDrizzleFramingListReader } from "./infrastructure/framing/drizzle-framing.store.js";
 import { createDrizzleFramingUnitOfWork } from "./infrastructure/framing/drizzle-framing.unit-of-work.js";
+import { createGallerySaleCommands } from "./infrastructure/gallery/gallery-sale-commands.js";
 import { grantShopStaffRole } from "./infrastructure/grant-staff-role.js";
 import { createDrizzleGuestErasureStore } from "./infrastructure/guest-checkout/drizzle-guest-erasure.store.js";
 import { createAdjustMerchandiseStockHandler } from "./infrastructure/handlers/admin/adjust-merchandise-stock.handler.js";
@@ -253,6 +254,7 @@ import { resolveShopDocumentStorageConfig } from "./infrastructure/shop-document
 import { createShopFeatureFlagsReader } from "./infrastructure/shop-feature-flags-env.js";
 import { resolveShopMediaStorage } from "./infrastructure/shop-media-storage.js";
 import type { UnappliedMoneyLookup } from "./infrastructure/shop-unapplied-payment.js";
+import { loadShopVatPolicy } from "./infrastructure/shop-vat-policy.js";
 import { assertShopVatPolicyWhenPayoutsEnabled } from "./infrastructure/shop-vat-policy.js";
 import { createStripeShopConnectGateway } from "./infrastructure/stripe-shop-connect.gateway.js";
 import { createStripeShopInvoiceGateway } from "./infrastructure/stripe-shop-invoice.gateway.js";
@@ -528,6 +530,11 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
       },
     ),
   };
+  const gallerySales = createGallerySaleCommands({
+    uow: shopUow,
+    domainEventMode: eventMode,
+    vatPolicy: loadShopVatPolicy(env),
+  });
   const thirdPartySales = {
     recordSale: idempotentAdminCommand(
       { uow: shopUow },
@@ -928,6 +935,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         deliveryQuotes,
         exportPaymentEnabled: env.SHOP_EXPORT_PAYMENT_ENABLED,
         thirdPartySales,
+        gallerySales,
         originalSales: adminOriginalSales,
         linkArtistIdentity,
         unlinkArtistIdentity,

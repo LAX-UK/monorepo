@@ -26,6 +26,11 @@ export const AdminArtworkLookupItemSchema = Type.Object({
   artworkId: Type.String({ format: "uuid" }),
   title: Type.String(),
   artistName: Type.String(),
+  /**
+   * The listing price of one unframed print (Base_Price), in pence, VAT included; null when the
+   * listing has none. A gallery sale starts from it. Absent from an older shop-api.
+   */
+  printPricePence: Type.Optional(Type.Union([Type.Integer({ minimum: 0 }), Type.Null()])),
 });
 export const AdminArtworkLookupSchema = Type.Object({
   items: Type.Array(AdminArtworkLookupItemSchema),

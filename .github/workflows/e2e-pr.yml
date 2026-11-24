@@ -361,6 +361,11 @@ jobs:
       - name: Seed the stock location fixture artworks
         if: needs.changes.outputs.lax_admin == 'true'
         run: pnpm --filter @auction/shop-api seed:stock-location
+      # One prints listing with LAX prints on sale and one client, so the gallery sale checks below
+      # record real sales (with a client and without); that spec fails in CI without them.
+      - name: Seed the gallery sale fixture print and client
+        if: needs.changes.outputs.lax_admin == 'true'
+        run: pnpm --filter @auction/shop-api seed:gallery-sale
       # The release-alert send log spec (in the checks below) seeds its own fixture releases, one per
       # status, through seed:release-alert-sends on this job's DATABASE_URL, and fails rather than
       # skipping when it cannot.

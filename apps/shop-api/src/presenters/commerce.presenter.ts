@@ -161,6 +161,8 @@ export function presentOrder(record: OrderRecord, now: Date = new Date()): Order
     invoiceAvailable: record.paidAt !== null && record.invoiceNumber !== null,
     invoiceNumber: record.invoiceNumber,
     problemReports: record.problemReports.map((at) => ({ reportedAt: at.toISOString() })),
+    // Only a gallery sale carries it, so an online order's answer is as it was.
+    ...(record.soldInGallery ? { soldInGallery: true } : {}),
     ...(record.status === "pending_payment" && record.deliveryQuote
       ? {
           deliveryQuote: {

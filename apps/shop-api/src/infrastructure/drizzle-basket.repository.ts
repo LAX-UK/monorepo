@@ -307,7 +307,7 @@ async function upsertArtworkLine(
  * Refuses a framing choice the shopper could not have made on the edition's page: an option that
  * is not shown, or no option at all on an edition sold framed only.
  */
-async function assertFramingChoice(
+export async function assertFramingChoice(
   db: Database,
   artworkId: string,
   framingOptionId: string | null,

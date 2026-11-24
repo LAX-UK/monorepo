@@ -350,6 +350,7 @@ describe("admin auth and authz", () => {
               thirdPartySales: false,
               originalSales: true,
               merchandise: false,
+              gallerySales: false,
             }),
           },
         },

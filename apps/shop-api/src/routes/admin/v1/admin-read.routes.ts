@@ -85,11 +85,15 @@ const PARTY_LOOKUP_CAPABILITIES = [
   "consignor_agreement.manage",
 ] as const;
 
-/** Who may search for artworks: sale authority and original sales, and the catalogue itself. */
+/**
+ * Who may search for artworks: sale authority and original sales, the catalogue itself, and whoever
+ * records a gallery print sale (it makes an order, so `order.write`).
+ */
 const ARTWORK_LOOKUP_CAPABILITIES = [
   "sale_authority.write",
   "original_sale.write",
   "catalogue.write",
+  "order.write",
 ] as const;
 
 /** Who may search for editions: holds and third-party sales. */

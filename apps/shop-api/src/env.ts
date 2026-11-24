@@ -257,6 +257,15 @@ export const shopApiEnvSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   /**
+   * Gallery print sales (design: docs/design/zoho-catalogue-master.md, 2.3): staff record a print
+   * sold in the gallery from LAX Admin's "Record a sale made outside the shop" dialog. Off until
+   * the owners switch it on; the dialog then offers "Sold by LAX in the gallery".
+   */
+  SHOP_GALLERY_SALES_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  /**
    * Whether London Art Exchange Ltd issues digital certificates of authenticity in LAX Account, on
    * the artist's written authority. Off until the legal position is confirmed: with it off, such
    * certificates wait on the "to send" list instead of being issued.

@@ -31,7 +31,7 @@ const COLUMNS_KEY = "staff.columns.orders";
 /** Every column shown, in the form Display saves. */
 const ALL_SHOWN = JSON.stringify({
   hidden: [],
-  known: ["order", "status", "buyer", "total", "created", "zoho"],
+  known: ["order", "status", "buyer", "channel", "total", "created", "zoho"],
 });
 
 /**

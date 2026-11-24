@@ -14,6 +14,7 @@ import {
   SourcedExportCategory,
 } from "@auction/identity-contracts/subject-export-readers";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { orderStorefrontChannelSql } from "../../order-storefront-channel.js";
 import { portalPartyRows, resolvePortalPartyScope } from "../../portal-party-scope.js";
 import type { SubjectExportDeps } from "../subject-export-deps.js";
 import { erased, iso, isoRequired, pence, workRef } from "../subject-export-values.js";
@@ -258,7 +259,7 @@ export class OrdersCategory extends SourcedExportCategory {
             .select({
               id: shopOrder.id,
               reference: shopOrder.reference,
-              salesChannel: shopOrder.salesChannel,
+              salesChannel: orderStorefrontChannelSql,
               status: shopOrder.status,
               fulfilment: shopOrder.fulfilment,
               createdAt: shopOrder.createdAt,

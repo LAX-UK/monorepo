@@ -42,6 +42,7 @@ export function createRetryCheckoutCleanupHandler(deps: {
               reference: shopOrder.reference,
               status: shopOrder.status,
               checkoutExpiresAt: shopOrder.checkoutExpiresAt,
+              salesChannel: shopOrder.salesChannel,
               reaperDeferrals: shopOrder.reaperDeferrals,
             })
             .from(shopOrder)

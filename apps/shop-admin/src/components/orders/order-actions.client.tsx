@@ -1,7 +1,11 @@
 "use client";
 
 import { GuestErasureDialog } from "@/components/orders/guest-erasure-dialog.client";
-import { RefundDialog } from "@/components/orders/refund-dialog.client";
+import {
+  GalleryRefundFields,
+  RefundDialog,
+  checkGalleryRefund,
+} from "@/components/orders/refund-dialog.client";
 import { RefundedOutsideDialog } from "@/components/orders/refund-outside-dialog.client";
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { useAdminMutation } from "@/components/use-admin-mutation";
@@ -18,7 +22,11 @@ import {
   orderLineLabel,
   presentFramingTaskStatus,
 } from "@/server/domain/order-detail.vm";
-import type { AdminGuestErasureState, AdminOrderDetail } from "@auction/shop-contracts";
+import type {
+  AdminGalleryPaymentMethod,
+  AdminGuestErasureState,
+  AdminOrderDetail,
+} from "@auction/shop-contracts";
 import {
   type CancellationStockOutcome,
   type FramingTaskStatus,
@@ -27,8 +35,10 @@ import {
 } from "@auction/shop-domain";
 import {
   ConfirmActionDialog,
+  FormErrorSummary,
   OverflowMenu,
   StaffButton,
+  StaffFormDialog,
   StatusBadge,
   formatGbp,
   toast,
@@ -43,7 +53,7 @@ import {
   Undo2,
   XCircle,
 } from "@auction/staff-ui/icons";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 /**
  * The order page's actions. The refund button appears only for roles allowed to refund and only
@@ -387,12 +397,30 @@ export function FailedRefundActions({
 }
 
 /**
+ * What cancelling a gallery sale's line says: the same as online, except that the gallery pays
+ * the buyer back itself (card terminal, bank transfer or cash), never through Stripe.
+ */
+export function galleryCancelAfterPossessionDescription(
+  refundPence: number,
+  stock: CancellationStockOutcome,
+  framePence = 0,
+  frameMade = false,
+): string {
+  return cancelAfterPossessionDescription(refundPence, stock, framePence, frameMade).replace(
+    "to the customer's card",
+    "to the buyer at the gallery, not through Stripe,",
+  );
+}
+
+/**
  * A line's own actions: cancelling after possession needs the line's edition, taken from it, and
- * says exactly what it refunds.
+ * says exactly what it refunds. On a gallery sale it also asks how the gallery paid the buyer
+ * back, since that refund is paid at the gallery and recorded, never sent to Stripe.
  */
 export function OrderLineMenu({
   line,
   cancellation,
+  gallerySale = false,
 }: {
   line: Line;
   /** What cancelling does; null when the line cannot be cancelled. */
@@ -402,28 +430,110 @@ export function OrderLineMenu({
     frameMade: boolean;
     stock: CancellationStockOutcome;
   } | null;
+  /** The order is a gallery sale: its refund is paid at the gallery, not through Stripe. */
+  gallerySale?: boolean;
 }) {
   const mutation = useAdminMutation();
   const [confirming, setConfirming] = useState(false);
+  const idPrefix = useId();
+  const [galleryMethod, setGalleryMethod] = useState<AdminGalleryPaymentMethod | null>(null);
+  const [galleryReference, setGalleryReference] = useState("");
+  const [attempts, setAttempts] = useState(0);
   if (cancellation === null || !line.editionId) return null;
   const { refundPence, framePence, frameMade, stock } = cancellation;
   const editionId = line.editionId;
+  const menu = (
+    <OverflowMenu
+      size="icon-sm"
+      label={`Actions for ${orderLineLabel(line)}`}
+      actions={[
+        {
+          id: "cancel",
+          requires: "refund.write",
+          label: "Cancel after possession…",
+          icon: XCircle,
+          tone: "danger",
+          onSelect: () => setConfirming(true),
+        },
+      ]}
+    />
+  );
+  const failure = mutation.message ? (
+    <p role="alert" className="text-staff-sm text-staff-danger">
+      {mutation.message}
+    </p>
+  ) : null;
+
+  if (gallerySale) {
+    const checked = checkGalleryRefund({ method: galleryMethod, reference: galleryReference });
+    const errors = attempts > 0 && !checked.ok ? checked.errors : {};
+    const close = (open: boolean) => {
+      setConfirming(open);
+      if (!open) {
+        setGalleryMethod(null);
+        setGalleryReference("");
+        setAttempts(0);
+      }
+    };
+    const submit = async () => {
+      setAttempts((count) => count + 1);
+      if (!checked.ok) return;
+      const ok = await mutation.run(
+        () =>
+          cancelOrderAfterPossession({
+            orderLineId: line.orderLineId,
+            editionId,
+            galleryRefund: checked.galleryRefund,
+            idempotencyKey: mutation.idempotencyKey,
+          }),
+        `Item cancelled. Refund of ${formatGbp(refundPence + framePence)} recorded as paid at the gallery`,
+      );
+      if (ok) close(false);
+    };
+    return (
+      <>
+        {menu}
+        <StaffFormDialog
+          open={confirming}
+          onOpenChange={close}
+          title={`Cancel ${orderLineLabel(line)}?`}
+          description={galleryCancelAfterPossessionDescription(
+            refundPence,
+            stock,
+            framePence,
+            frameMade,
+          )}
+          submitLabel={`Cancel and record refund of ${formatGbp(refundPence + framePence)}`}
+          tone="danger"
+          pending={mutation.pending}
+          onSubmit={() => void submit()}
+        >
+          <FormErrorSummary
+            focusKey={attempts}
+            errors={[
+              ...(errors.method ? [{ fieldId: `${idPrefix}-method`, message: errors.method }] : []),
+              ...(errors.reference
+                ? [{ fieldId: `${idPrefix}-reference`, message: errors.reference }]
+                : []),
+            ]}
+          />
+          {failure}
+          <GalleryRefundFields
+            idPrefix={idPrefix}
+            method={galleryMethod}
+            reference={galleryReference}
+            errors={errors}
+            onMethodChange={setGalleryMethod}
+            onReferenceChange={setGalleryReference}
+          />
+        </StaffFormDialog>
+      </>
+    );
+  }
+
   return (
     <>
-      <OverflowMenu
-        size="icon-sm"
-        label={`Actions for ${orderLineLabel(line)}`}
-        actions={[
-          {
-            id: "cancel",
-            requires: "refund.write",
-            label: "Cancel after possession…",
-            icon: XCircle,
-            tone: "danger",
-            onSelect: () => setConfirming(true),
-          },
-        ]}
-      />
+      {menu}
       <ConfirmActionDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -445,11 +555,7 @@ export function OrderLineMenu({
           if (ok) setConfirming(false);
         }}
       >
-        {mutation.message ? (
-          <p role="alert" className="text-staff-sm text-staff-danger">
-            {mutation.message}
-          </p>
-        ) : null}
+        {failure}
       </ConfirmActionDialog>
     </>
   );

@@ -17,6 +17,11 @@ import {
   refundFrameWithPrint,
 } from "./framing-refund.js";
 import { loadOrderRefunds } from "./load-order-refunds.js";
+import {
+  type GalleryRefundInput,
+  galleryRefundSettlement,
+  settleRefundOutsideLax,
+} from "./refund-settled-outside.js";
 
 export type RequestRefundCommand = {
   orderId: string;
@@ -27,12 +32,15 @@ export type RequestRefundCommand = {
   /** Why staff refunded; kept in the audit entry for the order's timeline. */
   reason?: AdminRefundReason;
   note?: string;
+  /** A gallery sale only: how the gallery paid the refund. Required for one, refused otherwise. */
+  galleryRefund?: GalleryRefundInput;
   operatorContext?: import("../../../application/admin/operator-context.js").ShopOperatorContext;
 };
 
 export type RequestRefundResult = {
   refundId: string;
-  status: "pending";
+  /** `succeeded` for a gallery sale's refund, paid at the gallery and recorded as settled. */
+  status: "pending" | "succeeded";
   /** What was refunded for the frame sold with the print, in pence; 0 when the refund took none. */
   framingRefundPence: number;
 };
@@ -65,6 +73,7 @@ export function createRequestRefundHandler(deps: {
           if (order.status !== "paid" && order.status !== "partially_refunded") {
             throw new ShopApiError(SHOP_API_ERROR_CODES.CONFLICT, "Order is not refundable", 409);
           }
+          const gallery = await galleryRefundSettlement(tx, order.id, command.galleryRefund);
           let line:
             | { id: string; unitPricePence: number; kind: string; editionId: string | null }
             | undefined;
@@ -198,9 +207,22 @@ export function createRequestRefundHandler(deps: {
               amountPence: command.amountPence,
             },
           });
+          if (gallery) {
+            // Paid back at the gallery: settled now, never sent to Stripe.
+            for (const refundId of [refund.id, ...(frameRefund ? [frameRefund.refundId] : [])]) {
+              await settleRefundOutsideLax(tx, {
+                refundId,
+                orderId: command.orderId,
+                orderTotalPence: order.totalPence,
+                ...gallery,
+                actorSubjectId: command.actorSubjectId,
+                now: new Date(),
+              });
+            }
+          }
           return {
             refundId: refund.id,
-            status: "pending" as const,
+            status: gallery ? ("succeeded" as const) : ("pending" as const),
             framingRefundPence: frameRefund?.amountPence ?? 0,
           };
         },

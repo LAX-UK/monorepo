@@ -96,12 +96,15 @@ export function ThirdPartySalesList({
   page,
   canRecord,
   canApproveFees,
+  canRecordGallery = false,
   loadFailed = false,
 }: {
   state: WorkListState<"fee">;
   page: AdminThirdPartySaleList;
   canRecord: boolean;
   canApproveFees: boolean;
+  /** Gallery sales are on and this staff member may make an order: the dialog offers them. */
+  canRecordGallery?: boolean;
   loadFailed?: boolean;
 }) {
   const list = useWorkQueue({
@@ -384,7 +387,9 @@ export function ThirdPartySalesList({
         ) : null}
       </DetailPanel>
 
-      {recording ? <RecordThirdPartySaleDialog open onOpenChange={setRecording} /> : null}
+      {recording ? (
+        <RecordThirdPartySaleDialog open onOpenChange={setRecording} gallery={canRecordGallery} />
+      ) : null}
       {approvingSale && approvingFee ? (
         <ApproveFeeDialog
           sale={approvingSale}

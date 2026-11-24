@@ -1,6 +1,6 @@
 "use server";
 
-import type { AdminRefundReason } from "@auction/shop-contracts";
+import type { AdminGalleryRefund, AdminRefundReason } from "@auction/shop-contracts";
 import type { ShopReturnDisposition } from "@auction/shop-domain";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
@@ -70,25 +70,36 @@ export async function recordFulfilmentPossession(input: {
   });
 }
 
+/**
+ * Cancels a line after possession and refunds it. A gallery sale's refund is paid back at the
+ * gallery, so it carries how (`galleryRefund`); an online order's goes through Stripe and never does.
+ */
 export async function cancelOrderAfterPossession(input: {
   orderLineId: string;
   editionId: string;
+  galleryRefund?: AdminGalleryRefund;
   idempotencyKey?: string;
 }) {
   return forwardAdminJsonMutation<{ id: string; status: string; framingRefundPence?: number }>({
     bffPath: "cancellations",
     method: "POST",
-    jsonBody: { orderLineId: input.orderLineId, editionId: input.editionId },
+    jsonBody: {
+      orderLineId: input.orderLineId,
+      editionId: input.editionId,
+      ...(input.galleryRefund ? { galleryRefund: input.galleryRefund } : {}),
+    },
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });
 }
 
+/** Refunds an order. A gallery sale's refund carries how the gallery paid it back. */
 export async function requestOrderRefund(input: {
   orderId: string;
   amountPence: number;
   orderLineId?: string;
   reason?: AdminRefundReason;
   note?: string;
+  galleryRefund?: AdminGalleryRefund;
   idempotencyKey?: string;
 }) {
   return forwardAdminJsonMutation<{ id: string; status: string; framingRefundPence?: number }>({
@@ -100,6 +111,7 @@ export async function requestOrderRefund(input: {
       ...(input.orderLineId ? { orderLineId: input.orderLineId } : {}),
       ...(input.reason ? { reason: input.reason } : {}),
       ...(input.note ? { note: input.note } : {}),
+      ...(input.galleryRefund ? { galleryRefund: input.galleryRefund } : {}),
     },
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });

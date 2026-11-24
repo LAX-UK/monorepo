@@ -114,6 +114,7 @@ describe("admin read routes", () => {
       buyerSubjectId: "buyer",
       buyerName: "Ada Lovelace",
       buyerEmail: "ada@example.com",
+      salesChannel: "gallery",
       stripeCheckoutSessionId: null,
       stripePaymentIntentId: null,
       paidAt: "2026-01-01T00:00:00.000Z",
@@ -132,6 +133,8 @@ describe("admin read routes", () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json().orderId).toBe(ORDER_ID);
+    // A gallery sale says so, so LAX Admin asks how the gallery refunded the buyer.
+    expect(response.json().salesChannel).toBe("gallery");
     await app.close();
   });
 

@@ -4,6 +4,11 @@ import { keepStepUpDraft, takeStepUpDraft } from "@/components/step-up-reauth.cl
 import { useAdminAction } from "@/components/use-admin-action.client";
 import { requestOrderRefund } from "@/server/application/admin-operations-actions.server";
 import {
+  GALLERY_PAYMENT_OPTIONS,
+  checkGalleryPaymentFields,
+  galleryReferenceLabel,
+} from "@/server/domain/gallery-sale.vm";
+import {
   REFUND_REASON_OPTIONS,
   frameRefundWithPrint,
   refundSuccessMessage,
@@ -12,11 +17,16 @@ import {
 } from "@/server/domain/order-detail.vm";
 import { orderNumber } from "@/server/domain/order-list.vm";
 import {
+  ADMIN_GALLERY_PAYMENT_METHODS,
   ADMIN_REFUND_NOTE_MAX_LENGTH,
+  type AdminGalleryPaymentMethod,
+  type AdminGalleryRefund,
   type AdminOrderDetail,
   type AdminRefundReason,
 } from "@auction/shop-contracts";
 import {
+  ChoiceFieldset,
+  ChoiceRow,
   EntityPicker,
   EnumSelect,
   Field,
@@ -25,12 +35,15 @@ import {
   Notice,
   StaffButton,
   StaffDialog,
+  StaffRadio,
+  StaffRadioGroup,
   TextArea,
+  TextInput,
   formatGbp,
 } from "@auction/staff-ui";
 import { useEffect, useRef, useState } from "react";
 
-type Errors = Partial<Record<"amount" | "reason", string>>;
+type Errors = Partial<Record<"amount" | "reason" | "gallery-method" | "gallery-reference", string>>;
 
 /** What a refund kept for the return from signing in again: the form, never a request. */
 export type RefundDraft = {
@@ -38,7 +51,110 @@ export type RefundDraft = {
   amountPence: number | null;
   reason: AdminRefundReason | null;
   note: string;
+  /** A gallery sale's only: how the gallery paid the buyer back, and its reference. */
+  galleryMethod?: AdminGalleryPaymentMethod;
+  galleryReference?: string;
 };
+
+/** A gallery sale: paid, and so refunded, at the gallery rather than through Stripe. */
+export function isGallerySale(detail: Pick<AdminOrderDetail, "salesChannel">): boolean {
+  return detail.salesChannel === "gallery";
+}
+
+export type GalleryRefundErrors = { method?: string | undefined; reference?: string | undefined };
+
+/**
+ * How the gallery paid a gallery sale's buyer back, checked with the gallery payment rules (the
+ * ones shop-api applies) and built into the request's `galleryRefund`. Cash has no reference.
+ */
+export function checkGalleryRefund(input: {
+  method: AdminGalleryPaymentMethod | null;
+  reference: string;
+}): { ok: true; galleryRefund: AdminGalleryRefund } | { ok: false; errors: GalleryRefundErrors } {
+  const checked = checkGalleryPaymentFields({
+    paymentMethod: input.method,
+    paymentReference: input.reference,
+  });
+  if (checked.ok) {
+    return {
+      ok: true,
+      galleryRefund: checked.paymentReference
+        ? { method: checked.paymentMethod, reference: checked.paymentReference }
+        : { method: checked.paymentMethod },
+    };
+  }
+  const errors: GalleryRefundErrors = {};
+  if (checked.errors.paymentMethod) errors.method = "Choose how the gallery refunded the buyer.";
+  if (checked.errors.paymentReference) {
+    const label = (galleryReferenceLabel(input.method) ?? "reference").toLowerCase();
+    errors.reference = input.reference.trim()
+      ? checked.errors.paymentReference
+      : `Enter the refund's ${label}, so finance can match it.`;
+  }
+  return { ok: false, errors };
+}
+
+/**
+ * The gallery refund's questions: how the gallery paid the buyer back and, for the card terminal
+ * or a bank transfer, the refund's receipt number or transfer reference.
+ */
+export function GalleryRefundFields({
+  idPrefix,
+  method,
+  reference,
+  errors,
+  onMethodChange,
+  onReferenceChange,
+}: {
+  /** The method's group takes `${idPrefix}-method`, the reference `${idPrefix}-reference`. */
+  idPrefix: string;
+  method: AdminGalleryPaymentMethod | null;
+  reference: string;
+  errors: GalleryRefundErrors;
+  onMethodChange: (method: AdminGalleryPaymentMethod) => void;
+  onReferenceChange: (reference: string) => void;
+}) {
+  const methodId = `${idPrefix}-method`;
+  const referenceLabel = galleryReferenceLabel(method);
+  return (
+    <>
+      <ChoiceFieldset
+        legend="How did the gallery refund the buyer?"
+        id={methodId}
+        error={errors.method}
+      >
+        <StaffRadioGroup
+          aria-label="How did the gallery refund the buyer?"
+          value={method ?? ""}
+          onValueChange={(value) => onMethodChange(value as AdminGalleryPaymentMethod)}
+        >
+          {GALLERY_PAYMENT_OPTIONS.map((option) => (
+            <ChoiceRow
+              key={option.value}
+              htmlFor={`${methodId}-${option.value}`}
+              control={<StaffRadio id={`${methodId}-${option.value}`} value={option.value} />}
+              label={option.label}
+            />
+          ))}
+        </StaffRadioGroup>
+      </ChoiceFieldset>
+      {referenceLabel ? (
+        <Field
+          label={referenceLabel}
+          description="The refund's own, as printed on the terminal receipt or the bank statement, so finance can match it."
+          id={`${idPrefix}-reference`}
+          error={errors.reference}
+        >
+          <TextInput
+            value={reference}
+            onChange={(event) => onReferenceChange(event.currentTarget.value)}
+            autoComplete="off"
+          />
+        </Field>
+      ) : null}
+    </>
+  );
+}
 
 function refundDraftKey(orderId: string): string {
   return `refund:${orderId}`;
@@ -62,7 +178,21 @@ export function parseRefundDraft(
         ? (reason as AdminRefundReason)
         : null,
     note: typeof draft.note === "string" ? draft.note.slice(0, ADMIN_REFUND_NOTE_MAX_LENGTH) : "",
+    ...(typeof draft.galleryMethod === "string" &&
+    (ADMIN_GALLERY_PAYMENT_METHODS as readonly string[]).includes(draft.galleryMethod)
+      ? { galleryMethod: draft.galleryMethod as AdminGalleryPaymentMethod }
+      : {}),
+    ...(typeof draft.galleryReference === "string" && draft.galleryReference
+      ? { galleryReference: draft.galleryReference.slice(0, 200) }
+      : {}),
   };
+}
+
+/** The toast once a gallery refund is recorded: settled at once, as the gallery has paid it. */
+export function galleryRefundSuccessMessage(amountPence: number, framePence = 0): string {
+  return framePence > 0
+    ? `Refund of ${formatGbp(amountPence + framePence)} recorded as paid at the gallery: ${formatGbp(amountPence)} for the item and ${formatGbp(framePence)} for its frame`
+    : `Refund of ${formatGbp(amountPence)} recorded as paid at the gallery`;
 }
 
 /** Validates the refund before anything is sent; amounts are pence, shown as pounds. */
@@ -130,6 +260,9 @@ export function RefundDialog({
   const [amountTyped, setAmountTyped] = useState(false);
   const [reason, setReason] = useState<AdminRefundReason | null>(null);
   const [note, setNote] = useState("");
+  const gallery = isGallerySale(detail);
+  const [galleryMethod, setGalleryMethod] = useState<AdminGalleryPaymentMethod | null>(null);
+  const [galleryReference, setGalleryReference] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [submits, setSubmits] = useState(0);
   const [restored, setRestored] = useState(false);
@@ -142,6 +275,8 @@ export function RefundDialog({
         amountPence,
         reason,
         note,
+        ...(galleryMethod ? { galleryMethod } : {}),
+        ...(galleryReference ? { galleryReference } : {}),
       } satisfies RefundDraft),
   });
 
@@ -159,6 +294,8 @@ export function RefundDialog({
     setAmountTyped(draft.amountPence !== null);
     setReason(draft.reason);
     setNote(draft.note);
+    setGalleryMethod(draft.galleryMethod ?? null);
+    setGalleryReference(draft.galleryReference ?? "");
     setRestored(true);
     onOpenChangeRef.current(true);
   }, [orderId]);
@@ -174,9 +311,26 @@ export function RefundDialog({
       ? frameRefundWithPrint(detail, printLine, amountPence)
       : { framePence: 0, frameMade: false };
   const refundTotal = (amountPence ?? 0) + withFrame.framePence;
-  const live = submitted
-    ? validateRefund({ amountPence, amountText: amountTyped, reason, remainingPence: remaining })
-    : errors;
+  // A gallery sale's refund also says how the gallery paid the buyer back.
+  const galleryChecked = gallery
+    ? checkGalleryRefund({ method: galleryMethod, reference: galleryReference })
+    : null;
+  const validate = (): Errors => {
+    const found: Errors = validateRefund({
+      amountPence,
+      amountText: amountTyped,
+      reason,
+      remainingPence: remaining,
+    });
+    if (galleryChecked && !galleryChecked.ok) {
+      if (galleryChecked.errors.method) found["gallery-method"] = galleryChecked.errors.method;
+      if (galleryChecked.errors.reference) {
+        found["gallery-reference"] = galleryChecked.errors.reference;
+      }
+    }
+    return found;
+  };
+  const live = submitted ? validate() : errors;
 
   const reset = () => {
     setTarget("");
@@ -184,6 +338,8 @@ export function RefundDialog({
     setAmountTyped(false);
     setReason(null);
     setNote("");
+    setGalleryMethod(null);
+    setGalleryReference("");
     setErrors({});
     setSubmits(0);
     setRestored(false);
@@ -192,14 +348,10 @@ export function RefundDialog({
   const submit = async () => {
     setSubmits((count) => count + 1);
     setRestored(false);
-    const next = validateRefund({
-      amountPence,
-      amountText: amountTyped,
-      reason,
-      remainingPence: remaining,
-    });
+    const next = validate();
     setErrors(next);
     if (Object.keys(next).length > 0 || amountPence === null || !reason) return;
+    if (galleryChecked && !galleryChecked.ok) return;
     const ok = await action.run(
       () =>
         requestOrderRefund({
@@ -208,9 +360,13 @@ export function RefundDialog({
           ...(lineId ? { orderLineId: lineId } : {}),
           reason,
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(galleryChecked?.ok ? { galleryRefund: galleryChecked.galleryRefund } : {}),
           idempotencyKey: action.idempotencyKey,
         }),
-      (data) => refundSuccessMessage(amountPence, data.framingRefundPence ?? 0),
+      (data) =>
+        gallery
+          ? galleryRefundSuccessMessage(amountPence, data.framingRefundPence ?? 0)
+          : refundSuccessMessage(amountPence, data.framingRefundPence ?? 0),
       `refund ${formatGbp(refundTotal)}`,
     );
     if (ok) {
@@ -238,7 +394,11 @@ export function RefundDialog({
         // Most refunds are for the whole order, so the cursor starts on the amount.
         initialFocusRef={amountRef}
         title={`Refund order ${orderNumber(detail.orderId, detail.reference)}`}
-        description="The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed."
+        description={
+          gallery
+            ? "A gallery sale: the gallery pays the money back to the buyer by card terminal, bank transfer or cash, not through Stripe. Record how it was paid back. A refund cannot be undone once it has been recorded."
+            : "The payment provider returns the money to the card the customer paid with. A refund cannot be undone once it has been processed."
+        }
         footer={
           <>
             <StaffButton
@@ -249,7 +409,13 @@ export function RefundDialog({
               Cancel
             </StaffButton>
             <StaffButton variant="danger" type="submit" form="refund-form" loading={action.pending}>
-              {amountPence ? `Refund ${formatGbp(refundTotal)}` : "Refund"}
+              {gallery
+                ? amountPence
+                  ? `Record refund of ${formatGbp(refundTotal)}`
+                  : "Record refund"
+                : amountPence
+                  ? `Refund ${formatGbp(refundTotal)}`
+                  : "Refund"}
             </StaffButton>
           </>
         }
@@ -321,6 +487,16 @@ export function RefundDialog({
               placeholder="Choose a reason"
             />
           </Field>
+          {gallery ? (
+            <GalleryRefundFields
+              idPrefix="refund-gallery"
+              method={galleryMethod}
+              reference={galleryReference}
+              errors={{ method: live["gallery-method"], reference: live["gallery-reference"] }}
+              onMethodChange={setGalleryMethod}
+              onReferenceChange={setGalleryReference}
+            />
+          ) : null}
           <Field
             label="Note for the record"
             optional
