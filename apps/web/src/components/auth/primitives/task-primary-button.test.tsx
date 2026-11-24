@@ -1,0 +1,46 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { ActivateAccountButton } from "../activate-account-button";
+import { UnsubscribeForm } from "../unsubscribe-form";
+import { AuthSubmitButton } from "./submit-button";
+
+vi.mock("@/lib/data/http/email-unsubscribe.client", () => ({ confirmUnsubscribe: vi.fn() }));
+
+async function axeViolations(container: Element) {
+  const axe = (await import("axe-core")).default;
+  const results = await axe.run(container, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+    // jsdom does not lay out or paint, so contrast is checked in the browser.
+    rules: { "color-contrast": { enabled: false } },
+  });
+  return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
+}
+
+/** The 44px primary in the interface face, full width, as on hosted sign-in (CSW-25). */
+function expectTaskPrimary(element: HTMLElement) {
+  expect(element.className).toContain("min-h-11");
+  expect(element.className).toContain("w-full");
+  expect(element.className).toContain("bg-cta-bg");
+  expect(element.className).not.toContain("h-[60px]");
+  expect(element.className).not.toContain("font-headline");
+}
+
+describe("task page primary buttons (CSW-25)", () => {
+  it("draws the unsubscribe action at 44px, not 60px Montserrat", async () => {
+    const { container } = render(<UnsubscribeForm token="t" />);
+    expectTaskPrimary(screen.getByRole("button"));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("draws the activation link at 44px", () => {
+    render(<ActivateAccountButton token="t" />);
+    expectTaskPrimary(screen.getByRole("link", { name: "Continue" }));
+  });
+
+  it("draws the auth submit button at 44px and keeps a caller's classes", () => {
+    render(<AuthSubmitButton className="mt-4">Set password</AuthSubmitButton>);
+    const button = screen.getByRole("button", { name: "Set password" });
+    expectTaskPrimary(button);
+    expect(button.className).toContain("mt-4");
+  });
+});

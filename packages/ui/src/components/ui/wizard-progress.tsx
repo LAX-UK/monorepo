@@ -2,6 +2,7 @@
 
 import { List } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ProgressBar } from "../../lax/progress-bar.js";
 import { cn } from "../../lib/utils.js";
 import {
   BottomSheet,
@@ -255,15 +256,11 @@ export function WizardProgress({
         ) : null}
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      <div
-        className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-container-high"
-        aria-hidden
-      >
-        <div
-          className="h-full bg-primary transition-[width] duration-200 ease-out"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
+      <ProgressBar
+        percent={progressPercent}
+        className="mt-2 h-1 bg-surface-container-high"
+        fillClassName="rounded-none bg-primary"
+      />
     </nav>
   );
 }
