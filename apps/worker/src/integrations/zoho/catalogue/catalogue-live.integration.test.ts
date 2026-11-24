@@ -187,8 +187,9 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     const recheck = { request: vi.fn(async () => {}) };
 
     /** The year suffix of a stock code issued now, by this file's clock. The clock moves on past
-     * any live pass already recorded in the shared database (R3 below), which another file's
-     * passes can have put in a later year, so the year is read off the clock, not assumed. */
+     * any live pass already recorded in the shared database (R3 below), and on a database kept
+     * between runs this file's own earlier passes push it into a later year, so the year is read
+     * off the clock, not assumed. */
     const issuedYear = () => String(new Date(T.getTime() + day * DAY).getUTCFullYear()).slice(-2);
     const stamp = (m: number) => new Date(T.getTime() + day * DAY + m * 60_000).toISOString();
 
