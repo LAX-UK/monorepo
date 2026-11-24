@@ -124,21 +124,19 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     : [];
   // Read alongside the lots: the departments' categories also name each notable lot's department.
   const extrasRead = getHomeExtras(homeState.sections);
-  const loaded = await getHomeHangSales(
-    [
-      ...new Set([
-        ...coverSaleIds(homeState, allSales),
-        ...hangSaleIds(homeState),
-        ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
-        ...(resultsSaleId ? [resultsSaleId] : []),
-        ...(sellingSaleId ? [sellingSaleId] : []),
-        ...notableSaleIds,
-      ]),
-    ],
-    rows,
-  );
+  const pageSaleIds = new Set([
+    ...coverSaleIds(homeState, allSales),
+    ...hangSaleIds(homeState),
+    ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
+    ...(resultsSaleId ? [resultsSaleId] : []),
+    ...(sellingSaleId ? [sellingSaleId] : []),
+  ]);
+  const loaded = await getHomeHangSales([...new Set([...pageSaleIds, ...notableSaleIds])], rows);
   const extras = await extrasRead;
-  const lotsBySale = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
+  const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
+  // The sales read only for the notable results stay out of this map, so the other sections (the
+  // departments' pictures, the cover) see the same sales as before the notable results existed.
+  const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
   const hangPlan = planHomeHang(homeState, loaded);
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
   const cover = salesLoaded
@@ -158,7 +156,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     railMin: HOME_SECTION_LIMITS.lotRail.min,
     railRow: HOME_SECTION_LIMITS.lotRail.row,
     notableLots: notableOrder(
-      notableSaleIds.flatMap((id) => lotsBySale.get(id) ?? []),
+      notableSaleIds.flatMap((id) => allLots.get(id) ?? []),
       HOME_SECTION_LIMITS.notableResults.perDepartment,
       departmentKeyOf(extras.categories),
     ),
