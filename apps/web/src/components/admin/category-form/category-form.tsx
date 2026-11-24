@@ -108,7 +108,7 @@ export function AdminCategoryForm({
           );
           return;
         }
-        notify.success("Changes saved");
+        notify.success(`${values.name} saved`);
         router.refresh();
         return;
       }

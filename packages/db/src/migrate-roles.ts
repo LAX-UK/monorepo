@@ -181,6 +181,11 @@ export const API_DENY_TABLES = [
   "zoho_catalogue_sync_outcome",
   "zoho_catalogue_sync_run",
   "zoho_catalogue_sync_record",
+  /** The Zoho catalogue cut-over's report (0412): the worker's scripts only. */
+  "zoho_catalogue_migration_run",
+  "zoho_catalogue_migration_outcome",
+  "zoho_catalogue_migration_journal",
+  "zoho_catalogue_cutover_worker",
   /**
    * Consignor agreements (0407): only LAX Admin (shop_app) records what a consignor agreed and who
    * consigned each original. The Bid API reads neither, and they are the only record of it.
@@ -1019,6 +1024,20 @@ export const WORKER_ZOHO_CATALOGUE_SYNC_TABLES = [
   "zoho_catalogue_sync_record",
 ] as const;
 /**
+ * The Zoho catalogue cut-over (0412): the migrate and revert scripts record each run and what it
+ * found and wrote, and the apply's write-ahead journal of every Zoho field it writes with Zoho's
+ * value before it, which a revert reads back; the running worker reports its Zoho print modes,
+ * which the scripts check (INSERT, SELECT, UPDATE: lines and modes are upserts, journal rows are
+ * settled in place). Never deleted: the cut-over is kept as its own record. LAX Admin and the Bid
+ * API have no access.
+ */
+export const WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES = [
+  "zoho_catalogue_migration_run",
+  "zoho_catalogue_migration_outcome",
+  "zoho_catalogue_migration_journal",
+  "zoho_catalogue_cutover_worker",
+] as const;
+/**
  * The catalogue sync's retention purge (apps/worker, `zoho-catalogue-retention`) deletes results
  * and passes past retention. The watermarks and the ledger of records are never deleted.
  */
@@ -1313,6 +1332,18 @@ export const WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS = [
       "print_price_floor_pence",
     ],
   ],
+] as const;
+
+/**
+ * The Zoho catalogue migration seeds each print run's new Zoho fields from its LAX Shop listing:
+ * the proofs kept outside the run (`Proofs_*`) and the frames it sells with (`Frames_Offered`:
+ * the framing options offered on the listing, by their frame and status). Read only, by column;
+ * the tables stay denied to the worker as a whole.
+ */
+export const WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS = [
+  ["shop_artwork", ["proofs_kept_ap", "proofs_kept_pp", "proofs_kept_hc", "proofs_kept_bat"]],
+  ["shop_framing_edition_offer", ["option_id", "artwork_id"]],
+  ["shop_framing_option", ["id", "frame", "status"]],
 ] as const;
 
 /**
@@ -2118,6 +2149,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES) {
           await grantIfExists(client, "worker_app", tableName, "SELECT, DELETE");
         }
+        for (const tableName of WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES) {
+          await grantIfExists(client, "worker_app", tableName, "INSERT, SELECT, UPDATE");
+        }
         for (const tableName of WORKER_ZOHO_BOOKS_TABLES) {
           // Start from nothing so a table-level grant from an earlier run is removed, then grant by column.
           await revokeIfExists(client, "worker_app", tableName);
@@ -2209,6 +2243,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
         for (const [tableName, columns] of WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS) {
+          await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
+        }
+        for (const [tableName, columns] of WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
 

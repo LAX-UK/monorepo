@@ -219,7 +219,7 @@ describe("GET /account-action/done with only an error", () => {
     ["INVALID_TOKEN", "That link has expired"],
     ["account_already_linked_to_different_user", "That account is already in use"],
     ["access_denied", "Nothing was changed"],
-    ["state_mismatch", "We couldn&#39;t finish that"],
+    ["state_mismatch", "We couldn’t finish that"],
   ])("explains %s in plain words, on a page and not as JSON", async (code, title) => {
     const { app, actions } = setup();
     const response = await get(app, code);
@@ -233,14 +233,14 @@ describe("GET /account-action/done with only an error", () => {
   it("gives a code it does not know the general message and never shows what it said", async () => {
     const { app } = setup();
     const html = await (await get(app, "<script>alert(7)</script>")).text();
-    expect(html).toContain("We couldn&#39;t complete that");
+    expect(html).toContain("We couldn’t complete that");
     expect(html).not.toContain("alert(7)");
   });
 
   it("does not treat a name on the Object prototype as a known code", async () => {
     const { app } = setup();
     const html = await (await get(app, "constructor")).text();
-    expect(html).toContain("We couldn&#39;t complete that");
+    expect(html).toContain("We couldn’t complete that");
   });
 
   it("still sends a visit with no error and no provider to Security", async () => {

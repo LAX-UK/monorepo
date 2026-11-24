@@ -28,4 +28,10 @@ describe("the LAX logo's colour", () => {
     );
     expect(door).toMatch(/className="lax-logo-ink[^"]*">\s*<LaxLockup/);
   });
+
+  it("pins the product doors' lockups in light too, so they never take the text ink", () => {
+    expect(rule(".lax-logo-ink")).toMatch(/color:\s*#1c170d;/);
+    expect(css).not.toMatch(/\.lax-logo-ink\s*\{[^}]*--color-on-surface/);
+    expect(css).not.toMatch(/\.lax-logo-ink\s*\{[^}]*currentColor/i);
+  });
 });

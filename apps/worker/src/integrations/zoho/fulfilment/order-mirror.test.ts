@@ -35,7 +35,10 @@ function fakeZoho(seed: Row[] = []) {
     async save(module, id, fields, matchOn) {
       saves.push({ module, id, fields, matchOn });
       const flat = Object.fromEntries(
-        Object.entries(fields).map(([k, v]) => [k, typeof v === "object" && v ? v.id : v]),
+        Object.entries(fields).map(([k, v]) => [
+          k,
+          typeof v === "object" && v && "id" in v ? v.id : v,
+        ]),
       );
       const row = id
         ? rows.find((r) => r.id === id)

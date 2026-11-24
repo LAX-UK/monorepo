@@ -359,7 +359,7 @@ export function PurchasesView({
           onClear={() => setDraft({ ...draft, sale: null, wonBy: null })}
         >
           {vm.sales.length > 1 ? (
-            <Field label="Sale">
+            <Field label="Sale" optional quiet>
               <NativeSelect
                 value={draft.sale ?? ANY}
                 onValueChange={(value) =>
@@ -373,7 +373,7 @@ export function PurchasesView({
             </Field>
           ) : null}
           {vm.winners.length > 1 ? (
-            <Field label="Won by">
+            <Field label="Won by" optional quiet>
               <NativeSelect
                 value={draft.wonBy ?? ANY}
                 onValueChange={(value) =>

@@ -111,4 +111,28 @@ describe("LotSellerProceedsSection", () => {
     );
     expect(toastError).not.toHaveBeenCalled();
   });
+
+  it("a refusal that needs a fresh sign-in opens Confirm it's you, not a notice in the dialog", async () => {
+    refresh.mockClear();
+    toastError.mockClear();
+    markSettledOutsideAction.mockResolvedValue({
+      ok: false,
+      error: "Sign in again to continue.",
+      errorCode: "step_up_required",
+      status: 403,
+    });
+    const state = buildLotSellerProceeds(fixtureLotProceeds({ soldOnAtg: true }));
+    render(<LotSellerProceedsSection state={state} lotId="lot-1" canSettleOutside />);
+    fireEvent.click(screen.getByRole("button", { name: "Mark as settled outside LAX" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Paid by bank transfer per runbook" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as settled" }));
+    const confirm = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(confirm).toHaveTextContent("To mark this sale as settled outside LAX, sign in again.");
+    expect(screen.queryByText("That did not go through")).toBeNull();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });

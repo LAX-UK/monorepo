@@ -12,6 +12,7 @@ import {
 } from "./bid-lockup-parts.js";
 import { DESCRIPTOR_FONT_CAP_HEIGHT, DESCRIPTOR_GLYPHS } from "./descriptor-glyphs.js";
 import { LAX_MARK_BOUNDS, LAX_MARK_INK_PATHS, LAX_MARK_MIST_PATHS } from "./lax-mark-paths.js";
+import { LAX_MARK_INK, LAX_MARK_MIST } from "./lax-mark.js";
 import { TAGLINE_BOUNDS, TAGLINE_PATHS } from "./tagline-paths.js";
 
 /**
@@ -289,8 +290,8 @@ export function laxLockup(kind: LaxLockupKind): LaxLockup {
 
 export type LaxLockupColors = { ink: string; mist: string; descriptor: string };
 
-const INK: Readonly<Record<LaxLockupScheme, string>> = { light: "#010101", dark: "#ffffff" };
-const MIST = "#b9bac0";
+const INK: Readonly<Record<LaxLockupScheme, string>> = LAX_MARK_INK;
+const MIST = LAX_MARK_MIST;
 /** Bid's lockup navy and its dark-surface descriptor, kept exactly as in the master. */
 const BID_DESCRIPTOR: Readonly<Record<LaxLockupScheme, string>> = {
   light: "#202759",

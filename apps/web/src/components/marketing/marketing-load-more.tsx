@@ -1,4 +1,5 @@
 import { ButtonLink } from "@auction/ui/lax/button-link";
+import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 
@@ -80,15 +81,13 @@ export function MarketingLoadMore({
             {percent}% of {unitLabel} loaded
           </span>
         </p>
-        <div
-          className="relative h-[5px] w-full overflow-hidden bg-surface-container-high"
-          aria-hidden
-        >
-          <div
-            className="h-full bg-on-surface transition-[width] duration-300"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+        {/* "Showing 12/40" above is the readable value; the bar only shows it, so it has no
+            label and stays hidden from assistive tech. */}
+        <ProgressBar
+          percent={percent}
+          className="h-[5px] rounded-none bg-surface-container-high"
+          fillClassName="rounded-none bg-on-surface"
+        />
         {hasMore ? (
           <div className="flex justify-center">
             <ButtonLink

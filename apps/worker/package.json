@@ -18,6 +18,8 @@
     "reconcile:crm-links": "tsx --env-file=../../.env src/scripts/reconcile-crm-links.ts",
     "replay:crm-skipped": "tsx --env-file=../../.env src/scripts/replay-crm-skipped.ts",
     "zoho:catch-up-after-live": "tsx --env-file=../../.env src/scripts/zoho-catch-up-after-live.ts",
+    "zoho:catalogue-master-migrate": "tsx --env-file=../../.env src/scripts/zoho-catalogue-master-migrate.ts",
+    "zoho:catalogue-master-revert": "tsx --env-file=../../.env src/scripts/zoho-catalogue-master-revert.ts",
     "books:import-shop-history": "tsx --env-file=../../.env src/scripts/books-import-shop-history.ts",
     "books:backfill": "tsx --env-file=../../.env src/scripts/books-backfill.ts"
   },

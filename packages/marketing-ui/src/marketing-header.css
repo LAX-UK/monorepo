@@ -81,10 +81,12 @@
   }
 }
 
-/* Desktop mega-menu: full-bleed shelf under header (break out of max-width container). */
+/* Desktop mega-menu: full-bleed shelf under header (break out of max-width container).
+   It opens and closes with opacity and a 4px transform only, on the compositor (TCM-22; see
+   docs/design/motion.md, "Compositor only"). Its height is its content's from the first frame and
+   never animates. Closed, it is invisible, inert and takes no clicks, and it is positioned out of
+   the flow, so its height moves nothing on the page. */
 .header-megamenu {
-  display: grid;
-  grid-template-rows: 0fr;
   left: 0;
   width: 100dvw;
   margin-inline: calc(50% - 50dvw);
@@ -92,8 +94,7 @@
   opacity: 0;
   pointer-events: none;
   border-bottom: 1px solid var(--color-nav-border, transparent);
-  transition: grid-template-rows var(--motion-duration-md, 320ms) var(--motion-ease-emphasize),
-    transform var(--motion-duration-sm, 200ms) var(--motion-ease-emphasize), opacity
+  transition: transform var(--motion-duration-sm, 200ms) var(--motion-ease-emphasize), opacity
     var(--motion-duration-sm, 200ms) var(--motion-ease-decelerate);
 }
 
@@ -102,10 +103,6 @@
     width: 100%;
     margin-inline: 0;
   }
-}
-
-.header-megamenu > div {
-  min-height: 0;
 }
 
 .header-megamenu__inner {
@@ -119,7 +116,6 @@
 }
 
 .header-megamenu[data-open="true"] {
-  grid-template-rows: 1fr;
   transform: translateY(0);
   opacity: 1;
   pointer-events: auto;
@@ -181,12 +177,17 @@
 /* The wordmark is an inline SVG that paints with currentColor, so its tone is set here: the
    brand's own logo colours, obsidian in light and light cream in dark. They are brand primitives,
    not the page's text ink, so a change to the text colour never recolours the logo. A lockup
-   that otherwise takes its card's text colour (the product doors) adds .lax-logo-ink to keep the
-   light cream in dark. */
+   that otherwise takes its card's text colour (the product doors) adds .lax-logo-ink. In light it
+   keeps the doors' established lockup ink, #1c170d, pinned here so it no longer follows the
+   text colour; in dark it takes the light cream. */
 .lax-logo {
   display: block;
   line-height: 0;
   color: var(--color-brand-900);
+}
+
+.lax-logo-ink {
+  color: #1c170d;
 }
 
 html.dark .lax-logo,

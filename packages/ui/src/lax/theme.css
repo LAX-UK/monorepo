@@ -48,6 +48,12 @@
   --text-lax-ui: var(--lax-density-text, var(--lax-text-13));
   --text-lax-ui--line-height: var(--lax-density-text-line, var(--lax-text-13--line));
 
+  /* Motion (MO1, TCM-20): a bare `transition-*` utility times itself with the LAX hover token and
+     arrives on the LAX ease-out, so kit components name no duration for a hover change. Another
+     duration is a token utility (`duration-lax-enter` below), never a number. */
+  --default-transition-duration: var(--lax-motion-hover);
+  --default-transition-timing-function: var(--lax-ease-out);
+
   /* Radius: one role per step. */
   --radius-lax-badge: var(--lax-radius-badge);
   --radius-lax-control: var(--lax-radius-control);
@@ -119,6 +125,17 @@
   --color-lax-danger-solid-pressed: var(--lax-danger-solid-pressed);
   --color-lax-on-danger: var(--lax-on-danger);
   --color-lax-live-dot: var(--lax-live-dot);
+}
+
+/*
+ * Text inside a field (`text-lax-field`): 14px, and 16px on phones and touch screens outside
+ * staff density, so iOS never zooms the page on focus (lax-system.css, "Field text"). Inline, so
+ * the utility reads the token on the field itself and follows the density of the region it sits
+ * in, not the value resolved on the root.
+ */
+@theme inline {
+  --text-lax-field: var(--lax-field-text, var(--lax-text-14));
+  --text-lax-field--line-height: var(--lax-field-text-line, var(--lax-text-14--line));
 }
 
 /* Icons: one stroke weight, whatever size an icon is drawn at. Portalled layers (menus, tooltips,
@@ -225,4 +242,10 @@ html.tz-away .tz-chip-slot--inline:empty:not([data-settled]) {
 /* Plain text is a line high (20px), not a chip. */
 html.tz-away .tz-chip-slot--plain:empty:not([data-settled]) {
   min-height: 20px;
+}
+
+/* The enter duration (menus, disclosure chevrons) as a short utility, so the class names no
+   number and adds no bytes to the routes' JavaScript (docs/design/motion.md). */
+@utility duration-lax-enter {
+  transition-duration: var(--lax-motion-enter);
 }

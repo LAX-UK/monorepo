@@ -9,7 +9,7 @@ import {
   previousDay,
   timeRange,
 } from "@/lib/admin/collections/desk.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   DateInput,
   EmptyState,
@@ -48,6 +48,7 @@ export function DeskDay({
   });
   const [opening, setOpening] = useState(false);
   const [openFailure, setOpenFailure] = useState<string | null>(null);
+  const stepUp = useAdminStepUp();
   const href = (date: string) => collectionsHref("day", day.venueId, date);
   const visits = day.groups.reduce((sum, group) => sum + group.bookings.length, 0);
 
@@ -64,7 +65,7 @@ export function DeskDay({
     });
     setOpening(false);
     if (result.ok) router.refresh();
-    else if (!handleStaffStepUp(result)) setOpenFailure(result.error);
+    else if (!stepUp.handle(result, "open this day")) setOpenFailure(result.error);
   }
 
   return (
@@ -183,6 +184,7 @@ export function DeskDay({
             ))}
         </ul>
       )}
+      {stepUp.dialog}
     </div>
   );
 }

@@ -25,7 +25,10 @@ vi.mock("@/lib/actions/admin", () => ({
 vi.mock("@/lib/ui/notify", () => ({
   notify: { success: (title: string) => notifySuccess(title), error: vi.fn() },
 }));
-vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({ redirectToHostedReauth: vi.fn() }));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
+}));
 
 const lot = { id: "lot-1", title: "The Winter Study", status: "ended" as const, hasWinner: false };
 
