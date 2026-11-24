@@ -15,7 +15,7 @@ function UploadProgress({ value, label, className }: UploadProgressProps) {
     <div className={cn("grid gap-1", className)}>
       {label ? <p className="text-xs text-on-surface-variant">{label}</p> : null}
       <Progress value={clamped} aria-label={label ?? "Upload progress"} />
-      <p className="text-right font-label text-[10px] uppercase tracking-widest text-on-surface-variant">
+      <p className="text-right font-label text-[10px] text-on-surface-variant">
         {Math.round(clamped)}%
       </p>
     </div>
