@@ -2836,6 +2836,13 @@
       "when": 1813924800000,
       "tag": "0413_zoho_catalogue_flip",
       "breakpoints": true
+    },
+    {
+      "idx": 406,
+      "version": "7",
+      "when": 1814097600000,
+      "tag": "0415_artwork_code_registry_append_only",
+      "breakpoints": true
     }
   ]
 }
