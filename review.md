@@ -38,3 +38,15 @@ Reviewed head: `38fa3eae5` (branch `fix/shop-artist-slug-404`), against `origin/
 ## Overlap with open PRs (#1657 to #1669)
 
 - No shared files. #1657 edits `artists/[slug]/not-found.tsx`, and #1668 edits `merchandise/(index)/loading.tsx`, a list route that isn't an ancestor of `[slug]`. I merged #1670, #1668 and #1657 together locally: the merge is clean and `page-status.test.ts` still passes.
+
+## Fixes after review
+
+Fixed on `fix/shop-artist-slug-404` in `96f6f10f3`, after merging `origin/main` in (merge, no rebase).
+
+- **Blocking 1 (the root `loading.tsx` is never checked), fixed.** `appDir` is now `dirname(fileURLToPath(import.meta.url))`, with no trailing separator. The walk up from a page is a `loadingBoundaries(page, exists)` helper that checks every directory from the page's own up to and including the app root, then stops. A new test drives it with a fake `exists`: a root `loading.tsx` is found (`"."`), and so is one at `artists` and at `artists/[slug]`. A sibling route's boundary and one above `app` are not. I also checked it against the real tree: with an empty `apps/shop/src/app/loading.tsx` added, the guard test fails. With the file removed, it passes.
+- **Non-blocking: assert more slug routes, done.** "are found" now also requires `merchandise/[slug]` and `categories/[slug]`.
+- **Non-blocking: `isPrivate` only excludes `account/`, no change.** The review confirms this is correct.
+- **Non-blocking: duplicated `pages()` walker, no change.** It's a test file in another app, and as the review says, a shared util isn't worth a package dependency.
+- **† check (`curl -I` on test), still open.** It runs after deploy, as the plan's "Checks on test" says.
+
+Verification: `apps/shop` vitest (`--maxWorkers=2`) 131 files, 814 tests pass. `tsc -p tsconfig.json --noEmit` passes. `turbo run build --filter=@auction/shop` passes (17 tasks), and `/artists/[slug]` is still dynamic (ƒ). `biome check` is clean. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `brand-name`, `client-copy` and `test-mocks` pass. Screenshots: none taken, because the change is test-only and no rendered state changes.
