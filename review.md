@@ -201,3 +201,58 @@ Nits:
 Checks: `tsc --noEmit` clean in marketing-ui, web, art, shop; `biome check .` clean (3 existing warnings); all `lint:*` guards pass, including `lint:deps` (I first used `@testing-library/react` in an art test, which art does not declare, and switched to `renderToStaticMarkup`) and `lint:e2e-tags`; marketing-ui 799 passed; web lot-card, sections, marketing 629 passed (`--maxWorkers=2`).
 
 New observation, not fixed: on the phone department rail (375), the focus ring of a tile is clipped on three sides by the rail's `overflow`, so only the left edge shows (`department-focus-375.png`). The rail comes from the home page design, not this PR; it needs vertical padding or a negative-margin pair on `ScrollRegion`. Worth its own change.
+
+## Final recheck (head c264a423)
+
+I rechecked from scratch at `ce22a801` (fix commits `62f5fac4`, `902f2144`, `ce22a801` on top of the `origin/main` merge `b8e85aab`). One trivial, test-only issue remained, and I fixed it in `c264a423` (details under finding 1). The product code is the same as at `ce22a801`. The branch merges cleanly into the current `origin/main` (`4f6c03e4`, 5 commits ahead).
+
+### Each finding
+
+| # | Status | How I checked |
+|---|---|---|
+| 1 | **Fixed by me in `c264a423`** (test only) | CI `browser-gates` on `ce22a801` was still red: 2 failed, 105 passed, 6 skipped.<br><br>**(a) The phone tap.** `locator.tap()` on `lot-card-media` timed out. Playwright's actionability check reports that the title's `<a data-card-link>` "intercepts pointer events". That is the H3 layer doing its job, but `locator.tap()` refuses a covered box.<br><br>**(b) "Every card button".** It ended with `seen === 0`. On the seeded sale every open lot's action is now the "Bid" cue, so no card has an action link left to count.<br><br>**Fix.** The phone test taps the picture box's centre with `page.touchscreen.tap`. The button test also counts a link-less action slot, and asserts that it reads "Bid" and holds exactly one `aria-hidden` span (the cue).<br><br>**Proof.** On a scratch Bid page (not committed), `locator.tap()` on the picture times out exactly as in CI, and `touchscreen.tap` at its centre opens the lot. The slot of an open lot reads "Bid", has 0 links and 1 `aria-hidden` span. The seeded e2e stack needs the database, so I did not run it locally. `browser-gates` on `c264a423` is the confirmation. |
+| 2 | Fixed | CI `art-browser-gates` is green on `ce22a801`. The art gate sets `CARD_FIXTURE_REVIEW=1`, so the spec really runs there. Shop and art specs pass locally against `next dev`: Shop 16/16, art 18/18. |
+| 3 | Fixed | With the five source files reverted to `b8e85aab` (tests kept):<br>• marketing-ui: 2 fail (work card and artist card "hidden from assistive technology");<br>• web: 1 fails (the sale page lot card picture).<br><br>Chromium aria snapshots of an open card and a Leave-a-bid card show no `img`. Each card exposes only the heading link, the heart and, where present, "Leave a bid". |
+| 4 | Fixed | Reverting the spotlight fails 2 of 3 tests (one focus ring; portrait `alt=""`). The PR's `spotlight-focus-1440.png` shows one ring around the card and none on the name. |
+| 5 | Fixed | Reverted, web fails 7 tests: `LotCardAction` ×3, search grid and card view, artist grid, and the saleroom "Bid" label.<br><br>**Chromium, scratch page with an `active` lot and a "Leave a bid" lot:**<br>• Every click on the open card lands on `a[data-card-link]` and opens the lot: picture, estimate, padding (3px inside the corner) and the "Bid" cue.<br>• The heart is topmost at its centre and does not navigate.<br>• "Leave a bid" is topmost and goes to `&bid=open`, not to the card.<br>• Each card has one link to its lot.<br><br>**Tab order:** heart (own ring) → "Flow Field No. 7" (card ring, link outline `none`) → "Still Life" → "Leave a bid" (own ring). |
+| 6 | Fixed | I opened the spotlight focus, lot hover and department focus 375 shots. The 768/320 widths, real hover plus reduced motion, and department/artist/press/spotlight rest and focus shots are all present. The dev overlay is hidden. |
+
+**Browser.** The PR's own card-link specs pass against `next dev` in Chromium:
+- Bid: 8/8 (`public-chromium --no-deps`);
+- Shop: 16/16 (desktop and mobile);
+- lax.art: 18/18.
+
+Picture, meta and padding open the card on all three. The heart, artist link, Enquire and Follow keep their own jobs.
+
+**One-frame rule and 16 Nov decisions.** Unchanged since the first review. At rest the picture carries only the status pill, the heart sits on the "Lot N" line, and `lotCardMediaClasses` and `MediaBox` are untouched in the fix commits.
+
+### Checks at `ce22a801` (plus the spec at `c264a423`)
+
+- **`tsc --noEmit`:** 0 in marketing-ui, web, shop and art.
+- **Biome:** `biome check .` is 0.
+- **Static-checks guards:** every guard in `ci.yml` exits 0:
+  - `lint-queue-registry`, `ui-guardrails`, `client-boundary`, `admin-capability-drift`;
+  - `web-guardrails` and `web-hop-links`, `lib-admin-boundaries`;
+  - `staff-legacy-shell`, `bid-public-kit`, `web-barrel-imports`, `staff-route-composition`, `staff-list-template`;
+  - `datetime`, `e2e-portfolio`, `e2e-tags`, `z-schema-transform`, `test-mocks`, `client-copy`, `brand-name`, `seller-commission`, `compositor`, `route-js-budget`, `legal-names`, `deps`;
+  - `turbo run lint --affected`, `check-layers`, `check-shop-api-layers`.
+- **Not run locally:** gitleaks (no binary here). CI `static-checks` is green.
+- **Vitest (`--maxWorkers=2`):**
+
+  | Suite | Result |
+  |---|---|
+  | marketing-ui | 799 passed |
+  | art | 885 passed |
+  | shop | 833 passed |
+  | web (full) | 10,763 passed, 10 skipped |
+- **Integration:** the diff touches no API, worker or DB code, so there is no local integration suite to run. CI `shop-v1-phase-smoke (integration)` and every `vitest` job are green on `ce22a801`.
+
+### Remaining
+
+- **Must hold before merge:** `browser-gates` green on `c264a423`. It is the only red check, and the fix above is test-only.
+- **Nit:** on desktop the "Bid" cue is 36px tall, while a raised action such as "Leave a bid" or a register step is 44px (`CardLinkRaised`'s minimum). A sale grid that mixes open lots and lots taking advance bids gets uneven card feet. Optionally give the cue `min-h-11`. It is not a defect under H4, because the cue is not a tap target of its own.
+- **Nit:** the PR's screenshots never show an open lot, so the "Bid" cue is not pictured (the fixture lot is `scheduled`).
+- **Nit:** the Shop spec's new skip comment says "the art PR gate sets it". That is copy-paste; no Shop gate sets `CARD_FIXTURE_REVIEW` yet, so in a Shop production gate the spec would skip rather than run.
+- **Already noted:** the department rail clips the focus ring at 375. It comes from `ScrollRegion`, so it needs its own change.
+
+Verdict: SHIP (once `browser-gates` on `c264a423` is green; the nits above do not block)
