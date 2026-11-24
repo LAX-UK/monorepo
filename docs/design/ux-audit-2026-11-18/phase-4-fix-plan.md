@@ -997,7 +997,7 @@ PR that closes it is opened. If the check shows the row is not real, it is close
 | CSW-23 | Primary button colour and label on Bid, Shop, lax.art and Account. |
 | CSW-43 | Shop merchandise error and loading, with the flag on. |
 | CSW-44 | `curl -I` on an unknown Shop artist slug: 200 or 404. |
-| CSW-59 | The installed Bid app opened offline. |
+| CSW-59 | The installed Bid app opened offline. The worker is registered by `PushBootstrap` for signed-in people only, so check signed in; a signed-out install still gets the browser error until a follow-up registers the worker for installed (`display-mode: standalone`) sessions. |
 | CSW-73 | The lax dialog handle on a phone. |
 | CSW-85 | The Bid cookie banner at 375px. |
 | CSW-89 | The lax.art thumbnail strip at 375px. |

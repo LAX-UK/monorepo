@@ -34,6 +34,10 @@
       "types": "./dist/lax/error-copy.d.ts",
       "default": "./dist/lax/error-copy.js"
     },
+    "./lax/global-error-page-colors": {
+      "types": "./dist/lax/global-error-page-colors.d.ts",
+      "default": "./dist/lax/global-error-page-colors.js"
+    },
     "./lax/global-error-page": {
       "types": "./dist/lax/global-error-page.d.ts",
       "default": "./dist/lax/global-error-page.js"
