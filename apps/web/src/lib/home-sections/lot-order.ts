@@ -34,19 +34,24 @@ export function soldOrder(lots: readonly Lot[]): Lot[] {
 
 /**
  * The past year's notable results: photographed sold lots, highest hammer price first, with at
- * most `perDepartment` from one department while other departments still have results. The
- * lots over a department's share follow, so a caller that skips some still has candidates.
+ * most `perDepartment` from one department (as `departmentOf` names it) while other departments
+ * still have results. The lots over a department's share follow, so a caller that skips some
+ * still has candidates.
  */
-export function notableOrder(lots: readonly Lot[], perDepartment: number): Lot[] {
-  const ranked = soldOrder(lots)
-    .filter((lot) => lot.images.length > 0)
-    .sort((a, b) => hammer(b) - hammer(a));
+export function notableOrder(
+  lots: readonly Lot[],
+  perDepartment: number,
+  departmentOf: (lot: Lot) => string,
+): Lot[] {
+  // `soldOrder` is already dearest first, and the filter keeps that order.
+  const ranked = soldOrder(lots).filter((lot) => lot.images.length > 0);
   const taken = new Map<string, number>();
   const within: Lot[] = [];
   const over: Lot[] = [];
   for (const lot of ranked) {
-    const count = taken.get(lot.categoryId) ?? 0;
-    taken.set(lot.categoryId, count + 1);
+    const department = departmentOf(lot);
+    const count = taken.get(department) ?? 0;
+    taken.set(department, count + 1);
     (count < perDepartment ? within : over).push(lot);
   }
   return [...within, ...over];

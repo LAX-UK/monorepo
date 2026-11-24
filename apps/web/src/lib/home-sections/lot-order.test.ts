@@ -42,6 +42,7 @@ describe("soldOrder", () => {
 });
 
 describe("notableOrder", () => {
+  const byCategory = (lot: { categoryId: string }) => lot.categoryId;
   const sold = (id: string, categoryId: string, price: string, over = {}) =>
     hangLot({ id, categoryId, status: "ended", hasWinner: true, currentPrice: price, ...over });
 
@@ -52,7 +53,7 @@ describe("notableOrder", () => {
       sold("bare", "c", "5000", { images: [] }),
       hangLot({ id: "unsold", status: "ended", hasWinner: false, currentPrice: "7000" }),
     ];
-    expect(ids(notableOrder(lots, 2))).toEqual(["high", "low"]);
+    expect(ids(notableOrder(lots, 2, byCategory))).toEqual(["high", "low"]);
   });
 
   it("takes at most two from a department before the others, then the rest", () => {
@@ -62,6 +63,6 @@ describe("notableOrder", () => {
       sold("p3", "paintings", "700"),
       sold("w1", "watches", "100"),
     ];
-    expect(ids(notableOrder(lots, 2))).toEqual(["p1", "p2", "w1", "p3"]);
+    expect(ids(notableOrder(lots, 2, byCategory))).toEqual(["p1", "p2", "w1", "p3"]);
   });
 });

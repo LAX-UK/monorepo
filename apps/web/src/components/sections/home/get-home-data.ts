@@ -25,6 +25,7 @@ import {
   buildHomeSections,
   homeSellingNeedsStaffImage,
 } from "@/lib/home-sections/build-home-sections";
+import { departmentKeyOf } from "@/lib/home-sections/departments";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
@@ -121,6 +122,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const notableSaleIds = homeState.sections.includes("notableResults")
     ? homeState.resultsBandSaleIds
     : [];
+  // Read alongside the lots: the departments' categories also name each notable lot's department.
+  const extrasRead = getHomeExtras(homeState.sections);
   const loaded = await getHomeHangSales(
     [
       ...new Set([
@@ -134,6 +137,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     ],
     rows,
   );
+  const extras = await extrasRead;
   const lotsBySale = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
   const hangPlan = planHomeHang(homeState, loaded);
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
@@ -156,6 +160,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     notableLots: notableOrder(
       notableSaleIds.flatMap((id) => lotsBySale.get(id) ?? []),
       HOME_SECTION_LIMITS.notableResults.perDepartment,
+      departmentKeyOf(extras.categories),
     ),
     notableLimit: HOME_SECTION_LIMITS.notableResults.max,
     notableMin: HOME_SECTION_LIMITS.notableResults.min,
@@ -173,7 +178,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
   );
 
-  const extras = await getHomeExtras(homeState.sections);
   const summary = rows.find((row) => row.sale.id === resultsSaleId)?.resultsSummary;
   const topLot = summary?.state === "final" ? summary.topLot : null;
   const topLotArtistId = topLot

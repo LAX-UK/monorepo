@@ -1,5 +1,6 @@
 import { hangLot } from "@/lib/hang/hang-fixtures";
-import { buildDepartments } from "@/lib/home-sections/departments";
+import { buildDepartments, departmentKeyOf } from "@/lib/home-sections/departments";
+import { notableOrder } from "@/lib/home-sections/lot-order";
 import { DEPARTMENTS } from "@auction/domain";
 import type { Category } from "@auction/types";
 import { describe, expect, it } from "vitest";
@@ -116,5 +117,55 @@ describe("buildDepartments", () => {
 
   it("is hidden below three departments", () => {
     expect(buildDepartments(withPictures.slice(0, 2), [])).toBeNull();
+  });
+});
+
+describe("departmentKeyOf", () => {
+  const categories = [
+    ...withPictures,
+    category("oil-on-canvas"),
+    category("works-on-paper"),
+    category("antiques"),
+  ];
+  const lotOf = (id: string, ids: readonly string[], price = "500") =>
+    hangLot({
+      id,
+      categoryId: ids[0] ?? "",
+      categoryIds: [...ids],
+      status: "ended",
+      hasWinner: true,
+      currentPrice: price,
+      images: [`/${id}.jpg`],
+    });
+  const key = departmentKeyOf(categories);
+
+  it("files a lot under the first of its categories that is a department", () => {
+    expect(key(lotOf("a", ["id-oil-on-canvas", "id-paintings"]))).toBe("paintings");
+    expect(key(lotOf("b", ["id-works-on-paper", "id-paintings", "id-drawings"]))).toBe("paintings");
+    expect(key(lotOf("c", ["id-drawings", "id-paintings"]))).toBe("drawings");
+  });
+
+  it("falls back to the primary category for a lot in no department, and for a lot with no list", () => {
+    expect(key(lotOf("d", ["id-antiques"]))).toBe("id-antiques");
+    expect(key(hangLot({ id: "e", categoryId: "id-sculpture", categoryIds: [] }))).toBe(
+      "sculpture",
+    );
+  });
+
+  it("does not count an archived department's category", () => {
+    const archived = categories.map((c) => (c.slug === "paintings" ? { ...c, archived: true } : c));
+    expect(departmentKeyOf(archived)(lotOf("f", ["id-paintings"]))).toBe("id-paintings");
+  });
+
+  it("caps notable results by department, not by primary category", () => {
+    // Three paintings whose primary categories differ: they are one department, so two show first.
+    const lots = [
+      lotOf("p1", ["id-oil-on-canvas", "id-paintings"], "900"),
+      lotOf("p2", ["id-paintings"], "800"),
+      lotOf("p3", ["id-works-on-paper", "id-paintings"], "700"),
+      lotOf("w1", ["id-watches-clocks"], "100"),
+      lotOf("x1", ["id-antiques"], "50"),
+    ];
+    expect(notableOrder(lots, 2, key).map((lot) => lot.id)).toEqual(["p1", "p2", "w1", "x1", "p3"]);
   });
 });

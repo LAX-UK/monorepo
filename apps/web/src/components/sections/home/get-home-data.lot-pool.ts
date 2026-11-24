@@ -45,7 +45,8 @@ export function homePinnedSaleIds(
 
 /**
  * Every lot appears once on the page, by priority: the hero, the hang under it, the sale rail,
- * the notable results, then the results band.
+ * the results band, then the notable results. The band comes first so it keeps its four lot
+ * cards (spec section 1); the notable results take the year's best of what is left.
  */
 export function allocateHomePageLots(input: HomePageLotsInput): PlacedLots {
   const placed = place(input);
@@ -77,8 +78,8 @@ function place({
     { key: "hero", candidates: heroLots, limit: heroLots.length },
     { key: "hang", candidates: hangLots, limit: hangLimit, min: HOME_HANG_MIN_WORKS },
     { key: "rail", candidates: railLots, limit: railLimit, min: railMin },
-    { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
     { key: "results", candidates: resultsLots, limit: resultsLimit, min: resultsMin },
+    { key: "notable", candidates: notableLots, limit: notableLimit, min: notableMin },
   ]);
   return {
     hang: slots.hang ?? [],

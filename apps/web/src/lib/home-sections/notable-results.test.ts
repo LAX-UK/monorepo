@@ -34,9 +34,9 @@ describe("buildNotableResults", () => {
     expect(build(3)).toBeNull();
   });
 
-  it("shows one row of four for four to seven lots", () => {
+  it("shows the lots the pool placed, whole rows already, without cutting them again", () => {
     expect(ids(4)).toHaveLength(4);
-    expect(ids(7)).toHaveLength(4);
+    expect(ids(8)).toHaveLength(8);
   });
 
   it("shows two rows for eight lots, highest hammer price first, as lot cards", () => {
