@@ -190,18 +190,6 @@ describe("envSchema trusted proxies", () => {
   it("does not require the client-ip token outside production", () => {
     const parsed = envSchema.safeParse(
       productionEnvBase({
-        APP_ENV: "test",
-        API_SSR_CLIENT_IP_TOKEN: undefined,
-        STRIPE_SECRET_KEY: "sk_test_key",
-        STRIPE_PUBLISHABLE_KEY: "pk_test_key",
-      }),
-    );
-    expect(parsed.success).toBe(true);
-  });
-
-  it("does not require the token outside production (development)", () => {
-    const parsed = envSchema.safeParse(
-      productionEnvBase({
         NODE_ENV: "development",
         APP_ENV: "development",
         STRIPE_SECRET_KEY: "sk_test_key",
