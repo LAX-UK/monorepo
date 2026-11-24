@@ -217,4 +217,110 @@ describe("compare-and-swap on sealed columns", () => {
       }),
     ).rejects.toThrow(/only an exact AND match/);
   });
+
+  it("swaps with a conditional update, not incrementOne, so a racing writer re-checks the guard", async () => {
+    const incrementOne = vi.fn(async () => null);
+    const update = vi.fn(async () => null);
+    const findMany = vi.fn(async () => [{ id: "tf-1", backupCodes: crypto.seal("codes-v1") }]);
+    const crypto = createEnvelopeCrypto(Buffer.alloc(32, 3));
+    const adapter = wrapAuthDatabaseAdapter(
+      {
+        create: vi.fn(),
+        findOne: vi.fn(),
+        findMany,
+        update,
+        updateMany: vi.fn(),
+        delete: vi.fn(),
+        deleteMany: vi.fn(),
+        incrementOne,
+        transaction: async (callback: (tx: unknown) => Promise<unknown>) => callback({}),
+      } as never,
+      crypto,
+    );
+    const where = [
+      { field: "id", value: "tf-1" },
+      { field: "backupCodes", value: "codes-v1" },
+    ];
+
+    await adapter.incrementOne?.({
+      model: "twoFactor",
+      where,
+      increment: {},
+      set: { backupCodes: "codes-v2" },
+    });
+    expect(incrementOne).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]?.[0].update.backupCodes).toMatch(/^v1:/);
+
+    // A real counter increment still goes through incrementOne.
+    await adapter.incrementOne?.({
+      model: "twoFactor",
+      where: [{ field: "id", value: "tf-1" }],
+      increment: { counter: 1 },
+    });
+    expect(incrementOne).toHaveBeenCalledTimes(1);
+  });
+
+  it("matches a sealed account field in a where clause", async () => {
+    const { memoryAdapter } = await import("better-auth/adapters/memory");
+    const store: Record<string, Record<string, unknown>[]> = { user: [], account: [] };
+    const adapter = wrapAuthDatabaseAdapter(
+      memoryAdapter(store)({} as never) as never,
+      createEnvelopeCrypto(Buffer.alloc(32, 3)),
+    );
+    await adapter.create({
+      model: "account",
+      data: { userId: "user-1", providerId: "google", accountId: "a", refreshToken: "refresh-1" },
+    });
+    expect(store.account?.[0]?.refreshToken).toMatch(/^v1:/);
+    const by = (value: string) => [
+      { field: "userId", value: "user-1" },
+      { field: "refreshToken", value },
+    ];
+    expect(await adapter.findOne({ model: "account", where: by("refresh-1") })).toMatchObject({
+      refreshToken: "refresh-1",
+    });
+    expect(await adapter.findOne({ model: "account", where: by("other") })).toBeNull();
+  });
+
+  it("deletes and deleteManys only the rows a sealed clause matches", async () => {
+    const { adapter, store } = await setup();
+    const byCode = (value: string) => [
+      { field: "userId", value: "user-1" },
+      { field: "backupCodes", value },
+    ];
+    await adapter.delete({ model: "twoFactor", where: byCode("wrong") });
+    expect(await adapter.deleteMany({ model: "twoFactor", where: byCode("wrong") })).toBe(0);
+    expect(store.twoFactor).toHaveLength(1);
+    expect(await adapter.deleteMany({ model: "twoFactor", where: byCode("codes-v1") })).toBe(1);
+    expect(store.twoFactor).toHaveLength(0);
+
+    await adapter.create({
+      model: "twoFactor",
+      data: { userId: "user-1", secret: "s", backupCodes: "codes-v1" },
+    });
+    await adapter.delete({ model: "twoFactor", where: byCode("codes-v1") });
+    expect(store.twoFactor).toHaveLength(0);
+  });
+
+  it("still matches a row stored before the envelope, which is not sealed", async () => {
+    const { adapter, store, id } = await setup();
+    if (store.twoFactor?.[0]) store.twoFactor[0].backupCodes = "legacy-codes";
+    const where = [
+      { field: "id", value: id },
+      { field: "backupCodes", value: "legacy-codes" },
+    ];
+    expect(await adapter.findOne({ model: "twoFactor", where })).toMatchObject({
+      backupCodes: "legacy-codes",
+    });
+    expect(
+      await adapter.incrementOne?.({
+        model: "twoFactor",
+        where,
+        increment: {},
+        set: { backupCodes: "codes-v2" },
+      }),
+    ).toMatchObject({ backupCodes: "codes-v2" });
+    expect(store.twoFactor?.[0]?.backupCodes).toMatch(/^v1:/);
+  });
 });

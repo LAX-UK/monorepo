@@ -112,7 +112,7 @@ function decryptFields(
   if (model === "account") {
     for (const f of ACCOUNT_FIELDS) {
       const v = out[f];
-      if (typeof v === "string" && v.startsWith("v1:")) {
+      if (isSealed(v)) {
         try {
           out[f] = crypto.open(v);
         } catch (err) {
@@ -131,7 +131,7 @@ function decryptFields(
   } else if (model === "twoFactor") {
     for (const f of TWO_FACTOR_FIELDS) {
       const v = out[f];
-      if (typeof v === "string" && v.startsWith("v1:")) {
+      if (isSealed(v)) {
         try {
           out[f] = crypto.open(v);
         } catch (err) {
@@ -157,8 +157,12 @@ function openStored(value: unknown, crypto: EnvelopeCrypto): unknown {
   }
 }
 
+function isEmptyIncrement(increment: Record<string, unknown> | undefined): boolean {
+  return !increment || Object.keys(increment).length === 0;
+}
+
 /** The where clause rewritten for the stored form, or `null` when no row can match it. */
-type ResolvedWhere = { where: unknown } | null;
+type ResolvedWhere = { where: unknown; sealed: boolean } | null;
 
 /**
  * Rewrites a where clause so that comparisons against sealed columns work on the stored form.
@@ -180,12 +184,12 @@ async function resolveSealedWhere(
 ): Promise<ResolvedWhere> {
   const hashed = hashOauthTokenWhere(model, where);
   const sealedFields = SEALED_FIELDS[model];
-  if (!sealedFields || !Array.isArray(hashed)) return { where: hashed };
+  if (!sealedFields || !Array.isArray(hashed)) return { where: hashed, sealed: false };
   const clauses = hashed as WhereClause[];
   const sealedClauses = clauses.filter(
     (clause) => sealedFields.includes(clause.field) && !isSealed(clause.value),
   );
-  if (sealedClauses.length === 0) return { where: hashed };
+  if (sealedClauses.length === 0) return { where: hashed, sealed: false };
 
   for (const clause of sealedClauses) {
     const operator = clause.operator ?? "eq";
@@ -226,6 +230,7 @@ async function resolveSealedWhere(
   if (matches.length === 0) return null;
 
   return {
+    sealed: true,
     where: [
       ...rest,
       { field: "id", operator: "in", value: matches.map((row) => row.id), connector: "AND" },
@@ -341,18 +346,29 @@ export function wrapAuthDatabaseAdapter(
     // counter moves, only when the where clause still matches. Each must see sealed columns.
     if (incrementOne) {
       out.incrementOne = async (
-        args: { model: string; where: unknown; set?: Record<string, unknown> } & Record<
-          string,
-          unknown
-        >,
+        args: {
+          model: string;
+          where: unknown;
+          set?: Record<string, unknown>;
+          increment?: Record<string, unknown>;
+        } & Record<string, unknown>,
       ) => {
         const resolved = await resolveSealedWhere(adapter, args.model, args.where, crypto);
         if (!resolved) return null;
-        const row = (await incrementOne.call(adapter, {
-          ...args,
-          where: resolved.where,
-          ...(args.set ? { set: encryptFields(args.model, args.set, crypto) } : {}),
-        })) as Record<string, unknown> | null;
+        const set = args.set ? encryptFields(args.model, args.set, crypto) : undefined;
+        // A swap guarded by a sealed column carries no counter, so it is a plain conditional
+        // update. On Postgres the adapter's `incrementOne` keeps the guard only inside a subquery,
+        // which a waiting writer does not re-check after the row lock is released: two racing
+        // swaps could both succeed. `update` filters on the guard itself, and Postgres re-checks it.
+        const row = (
+          resolved.sealed && set && isEmptyIncrement(args.increment)
+            ? await adapter.update({ model: args.model, where: resolved.where, update: set })
+            : await incrementOne.call(adapter, {
+                ...args,
+                where: resolved.where,
+                ...(set ? { set } : {}),
+              })
+        ) as Record<string, unknown> | null;
         return decryptFields(args.model, row, crypto);
       };
     }
