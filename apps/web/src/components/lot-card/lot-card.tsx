@@ -1,19 +1,18 @@
 import { LotCardLotLine } from "@/components/lot-card/lot-card-lot-line";
 import type { DepartmentDisplayStyle } from "@auction/domain";
+import { CARD_LINK_CARD, CardLink } from "@auction/marketing-ui/card-link";
 import { lotCardMediaClasses } from "@auction/marketing-ui/lot-media/lot-card-media-frame";
 import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 
-/** What the card hands the component that draws its two links (the picture and the title). */
-export type LotCardLinkProps = {
-  href: string;
+/**
+ * What the card hands the component that draws its one link (the title, stretched over the card):
+ * a `next/link`'s props, plus the lot for a link that names a view transition (search).
+ */
+export type LotCardLinkProps = ComponentPropsWithoutRef<typeof Link> & {
   /** The lot, for a link that names a view transition (search). */
   lotId?: string | undefined;
-  className?: string;
-  children?: ReactNode;
-  "aria-hidden"?: true;
-  tabIndex?: number;
 };
 
 function PlainLink({ lotId: _lotId, ...props }: LotCardLinkProps) {
@@ -40,7 +39,7 @@ export type LotCardProps = {
    * picture's tones for the status pill: `AdaptiveMediaFrameContainer`). A plain box by default.
    */
   MediaBox?: ComponentType<{ className?: string; children: ReactNode }>;
-  /** Draws the picture and title links; `next/link` by default. */
+  /** Draws the title link, which is the card's one link; `next/link` by default. */
   LinkComponent?: ComponentType<LotCardLinkProps>;
   /** The lot, for the view transition attributes and a transition link. */
   lotId?: string;
@@ -82,9 +81,10 @@ export const LOT_CARD_STATUS_CORNER =
  * the artist page and the department grids all draw their lots with it, each supplying only the
  * data and the parts it has, so a lot looks and behaves the same wherever it appears.
  *
- * - The picture: shown whole on one mat (decision 4), a link to the lot with nothing on it at rest
- *   but the status pill and the owner badge (decision 1). It is not a tab stop: the title is the
- *   card's link for the keyboard and screen readers, so each card is read once.
+ * - The picture: shown whole on one mat (decision 4), with nothing on it at rest but the status
+ *   pill and the owner badge (decision 1). A click anywhere on the card opens the lot: the title is
+ *   the card's one link, stretched over the card (`CardLink`), so each card is read once and there
+ *   is no second picture link. The heart, quick look and the bidder's buttons sit above that layer.
  * - The "Lot N" line, with the save heart at its right end (decision 2).
  * - The title, then the quick look label: after the title in reading and tab order, drawn over
  *   the bottom of the picture by the card's grid (styles/lot-card.css), and only for a hovering
@@ -121,7 +121,11 @@ export function LotCard({
   return (
     <article
       data-testid="lot-card"
-      className={cn("lax-card lax-card-lift group lot-card h-full w-full min-w-0", className)}
+      className={cn(
+        "lax-card lax-card-lift group lot-card h-full w-full min-w-0",
+        CARD_LINK_CARD,
+        className,
+      )}
       {...rootAttributes}
     >
       <div
@@ -134,19 +138,12 @@ export function LotCard({
         data-media-style={mediaStyle}
         {...mediaAttributes}
       >
-        <LinkComponent
-          href={href}
-          lotId={lotId}
-          aria-hidden
-          tabIndex={-1}
-          className="absolute inset-0 block"
-        >
-          <MediaBox className="absolute inset-0 block">
-            <span className={cn("block size-full", frame.inset)}>
-              <span className={cn("relative block size-full", frame.image)}>{media}</span>
-            </span>
-          </MediaBox>
-        </LinkComponent>
+        <MediaBox className="absolute inset-0 block">
+          {/* The card's link names it; the picture's alt would read the title a second time. */}
+          <span aria-hidden className={cn("block size-full", frame.inset)}>
+            <span className={cn("relative block size-full", frame.image)}>{media}</span>
+          </span>
+        </MediaBox>
         {badge ? (
           <div className="pointer-events-none absolute left-3 top-3 z-[1]">{badge}</div>
         ) : null}
@@ -158,13 +155,14 @@ export function LotCard({
         {flag}
         <div className="min-w-0">
           <Title className="m-0 line-clamp-2 font-body text-sm font-semibold leading-snug text-brand-900 md:text-lg md:leading-6 dark:text-on-surface">
-            <LinkComponent
+            <CardLink<{ lotId?: string | undefined }>
+              Link={LinkComponent}
               href={href}
               lotId={lotId}
-              className="lax-card-title rounded-sm underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="hover:underline"
             >
               {title}
-            </LinkComponent>
+            </CardLink>
           </Title>
           {subtitle ? (
             <div className="mt-1 line-clamp-1 font-body text-sm leading-5 text-brand-500 dark:text-on-surface-variant">
@@ -179,7 +177,7 @@ export function LotCard({
       <div className="lot-card-foot flex min-w-0 flex-col gap-1.5">
         {meta}
         {action ? (
-          <div data-testid="lot-card-action" className="mt-1 w-full min-w-0">
+          <div className="mt-1 w-full min-w-0" data-testid="lot-card-action">
             {action}
           </div>
         ) : null}

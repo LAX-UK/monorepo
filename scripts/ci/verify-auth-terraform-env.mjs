@@ -45,6 +45,7 @@ const testRequiredAuthKeys = [
   "IDENTITY_MACHINE_CLIENT_SECRET",
   "METRICS_TOKEN",
   "SSF_DELIVERY_ENABLED",
+  "AUTH_TRUSTED_PROXY_CIDRS",
 ];
 
 const prodRequiredAuthKeys = [
@@ -60,6 +61,7 @@ const prodRequiredAuthKeys = [
   "SHOP_ADMIN_ORIGIN",
   "WEB_ORIGINS",
   "AUTH_DEK_KEY",
+  "AUTH_TRUSTED_PROXY_CIDRS",
 ];
 
 const inheritedCommonKeys = new Set(["NODE_ENV", "APP_ENV", "BETTER_AUTH_SECRET"]);
