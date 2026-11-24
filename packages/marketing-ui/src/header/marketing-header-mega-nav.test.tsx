@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -114,5 +116,35 @@ describe("MarketingHeaderMegaNav", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
+  });
+
+  it("opens and closes the shelf with opacity and transform only, never its height (TCM-22)", () => {
+    const nav = renderNav();
+    const trigger = within(nav).getByRole("button", { name: "Artists" });
+    expect(panel()).toHaveAttribute("data-open", "false");
+    expect(panel()).toHaveAttribute("aria-hidden", "true");
+    expect(panel()).toHaveAttribute("inert");
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(panel()).toHaveAttribute("data-open", "true");
+    expect(panel()).not.toHaveAttribute("inert");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel()).toHaveAttribute("data-open", "false");
+
+    const css = readFileSync(join(process.cwd(), "src/marketing-header.css"), "utf8").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const rule = (selector: string, from = css) => {
+      const start = from.indexOf(`${selector} {`);
+      expect(start).toBeGreaterThan(-1);
+      return from.slice(start, from.indexOf("}", start));
+    };
+    expect(css).not.toMatch(/grid-template-rows/);
+    const transition = rule(".header-megamenu").match(/transition:([^;]+);/)?.[1] ?? "";
+    const moved = transition.split(/,(?![^(]*\))/).map((part) => part.trim().split(/\s+/)[0]);
+    expect(moved).toEqual(["transform", "opacity"]);
+    expect(rule('.header-megamenu[data-open="true"]')).toMatch(/opacity: 1;/);
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  .header"));
+    expect(rule(".header-megamenu", reduced)).toMatch(/transition: none;\s*transform: none;/);
   });
 });

@@ -82,7 +82,7 @@ test.describe("sell another like this @roles", () => {
     const owner = await openAs(browser, roleAuthState.buyer, other, baseURL);
     const { page } = owner;
     await page.goto(`/selling/new?copyFrom=${submissionUnsold}`);
-    await expect(page.getByRole("heading", { name: "That page doesn't exist" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We can’t find that page" })).toBeVisible();
     await expect(page.getByText(/Started from/)).toHaveCount(0);
     await expect(page.getByTestId("submission-wizard-step-basics")).toHaveCount(0);
     await owner.close();

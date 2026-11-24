@@ -1,10 +1,8 @@
 "use client";
 
-export default function MerchandiseError() {
-  return (
-    <main id="main-content">
-      <h1>Merchandise</h1>
-      <p>We could not load merchandise right now. Please try again shortly.</p>
-    </main>
-  );
+import { CatalogueRouteError } from "@/components/catalogue-route-error";
+
+/** Merchandise failed to load: the catalogue's error state, with Try again and a way on. */
+export default function MerchandiseError({ reset }: { reset: () => void }) {
+  return <CatalogueRouteError title="Merchandise isn’t available right now" reset={reset} />;
 }
