@@ -133,3 +133,19 @@ revert only the leadsEarlierOnTie ORDER BY terms → "equal plain bid" integrati
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fix commit: `b26a3f898` on `fix/bid-proxy-rules` (merged with current `main` first, no rebase). Every fix has a test that fails without it, run against local Postgres 16 by reverting the fix alone.
+
+| # | Finding | Fix | Evidence |
+|---|---|---|---|
+| 1 | Leader's reserve lift bypassed the bid pipeline | `AutoBidService` now places the lift through the pipeline with a new `raiseOwnMaximum` input. That skips only the "already leading" and minimum-increment checks, requires the bidder to still lead under the lot lock (otherwise a `leader_changed` 409, and the service falls back to a normal bid), and keeps the tie time of an unchanged maximum. A settings-only change still uses `updateProxySettingsForBidderOnLot`. | integration "reserve lift is broadcast and extends the end time inside the anti-snipe window" (one broadcast, end time extended) and "keeps the tie time of an unchanged maximum"; both fail with `auto-bid.service.ts` reverted |
+| 2 | Absentee replay tie time (P2-3) | Replay passes the booking time (`placedAt`) as `maxAutoBidSetAt`, and orders by `max_amount DESC, placed_at ASC`. The column is `placed_at`, not `created_at`. | integration "equal absentee maximums: the earlier booking wins whatever the replay order"; fails when reverted |
+| 3 | `now()` as tie time | `clock_timestamp()` in the insert default and the update CASE | integration "two maximums set in one transaction are told apart by when each was written"; fails when reverted |
+| Nit 1 | Migration `lock_timeout` 30s | Lowered to `5s`; the PR notes to deploy outside live sale windows and retry | new `migration-0418-lock-timeout.test.ts` |
+| Nit 2 | Pass auction type into the tie-break SQL | Not done. The `EXISTS` is an indexed per-lot lookup, and the change would widen two repository methods used by workers for no measurable gain. | n/a |
+| Nit 3 | Comment on `leaderMustAnswer` ordering | Added | n/a |
+| Nit 4 | Legacy `MIN(created_at)` fallback note | Added to the PR body as a cutover note | PR body |
+
+Checks, all on the fixed head merged with `origin/main`: `biome check .` clean (3 pre-existing warnings); turbo typecheck 63/63; all 29 static-checks guards pass, including `lint:e2e-tags`; vitest `--maxWorkers=2` against Postgres: domain 3985, bidding-runtime 122, persistence 1180, db 1166 (441 skipped), apps/api 8105, apps/worker 2622, all passing. The PR body was updated.
