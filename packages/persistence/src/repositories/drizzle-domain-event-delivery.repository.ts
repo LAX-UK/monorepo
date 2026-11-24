@@ -226,11 +226,11 @@ export class DrizzleDomainEventDeliveryRepository implements IDomainEventDeliver
   }): Promise<number> {
     if (input.eventTypes.length === 0) return 0;
     const now = input.now ?? new Date();
+    // The picked rows are materialised first. Left as `id IN (SELECT ... LIMIT n FOR UPDATE SKIP
+    // LOCKED)`, Postgres may plan the subquery as a nested loop and run it again per candidate row,
+    // which locks and closes more than `limit` rows when other sessions touch the table at the same time.
     const rows = await this.db.execute(sql`
-      UPDATE domain_event_delivery d
-      SET status = 'skipped', next_retry_at = NULL, lease_expires_at = NULL,
-          last_error = ${redactDeliveryError(input.reason)}, updated_at = ${now}
-      WHERE d.id IN (
+      WITH picked AS MATERIALIZED (
         SELECT d2.id
         FROM domain_event_delivery d2
         INNER JOIN domain_events e ON e.id = d2.event_id
@@ -239,6 +239,11 @@ export class DrizzleDomainEventDeliveryRepository implements IDomainEventDeliver
         LIMIT ${input.limit}
         FOR UPDATE OF d2 SKIP LOCKED
       )
+      UPDATE domain_event_delivery d
+      SET status = 'skipped', next_retry_at = NULL, lease_expires_at = NULL,
+          last_error = ${redactDeliveryError(input.reason)}, updated_at = ${now}
+      FROM picked
+      WHERE d.id = picked.id
       RETURNING d.id
     `);
     return rowsFromExecuteResult(rows).length;
