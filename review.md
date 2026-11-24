@@ -220,3 +220,113 @@ Fixed on `feat/zoho-catalogue-master-3b` in `78f65017`, on top of a merge of `or
   - shop-admin `zoho-catalogue`: 6 passed.
   - shop-api affected suites: 338 passed.
   - shop-api, full suite with Postgres: 3,820 passed.
+
+## Final recheck (head 78f65017)
+
+Verdict: SHIP
+
+Rechecked head `78f65017` (merge of `origin/main` `a445557a`, then the fixes). It merges cleanly into the current `origin/main` `e3130660`. Every blocking and non-blocking finding is fixed, or is justified and documented. I found nothing the fixes broke. Two follow-ups for before step 10 are listed at the end. Neither blocks the merge.
+
+### R1 to R5 on the current head, each confirmed by removing its fix
+
+Each test passes on the head. With its fix removed in a local copy (never pushed), each one fails, so it passes because of the fix.
+
+- **R1.** `zoho-catalogue-env.test.ts` checks that live is refused with the mirror at `follow`, and refused with the mirror at its default.
+  - With the `env.ts` check removed, both cases fail.
+  - On the shop side, the route test "refuses a live zoho_master apply with 409" fails once the `PRINT_CATALOGUE_MASTER=lax` check is removed.
+  - `catalogue-flip.test.ts` turns the 409 into `apply_failed`, with no hold and no Zoho write.
+- **R2.** Copy-back of £10 against a £400 floor, with no stored hold, gives `held_not_copied`. With the `assessPrintRun` hold check removed, the test fails.
+- **R3.** The first check after the list is cleared is `full:live:` and applies the edit made off the list. With `allowlistChangedSinceFullPass` forced to false, the test fails.
+- **R4.** `POST /artworks` with a run under `zoho` gets 409, and an original saved with prints also gets 409. With the guard removed, both fail.
+- **R5.** The nightly reports `stale` (`newer_version_applied`) and LAX keeps "New name". With `newerVersionApplied` short-circuited, the test fails.
+
+### The 10 findings
+
+1. **Dual writer.**
+   - The worker env refuses `live` unless `ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run`. The mirror's enum is only `follow | dry_run`, so this leaves no gap.
+   - The shop route refuses only `zoho_master` with `dryRun !== true` while `lax`. The copy-back (`reverted_from_zoho_master`) and dry runs still pass, which is right for revert step 2, where the master is still `zoho`.
+2. **Freeze.**
+   - These Shop Admin write paths are guarded:
+     - `PUT /artworks/:id`, for a prints listing's title, price and source original.
+     - `PUT /artworks/:id/price`.
+     - `POST /artworks` with a run or prints.
+     - `POST /artworks/import` when it is eligible for edition allocation.
+     - `PUT /artworks/:id/run`.
+     - Proof, companion and prints listings.
+   - These paths are left open, correctly. Edition facts stay LAX's in v1 (design 9.5), and the ownership table gives stock batches, visibility and sale authority to LAX.
+   - `print_size`, `print_paper` and `frames_offered` cannot be written through any admin route.
+   - `container.ts` wires `PRINT_CATALOGUE_MASTER` into both the admin and the inventory deps.
+3. **Stale version.**
+   - `newerVersionApplied` runs inside the record lock in both `processRun` and `processOriginal`, before the assessment.
+   - The ledger stores Zoho's own `Modified_Time` (`zohoModifiedAt: run.modifiedAt`), never a local clock, so a later real edit cannot be wrongly called stale. Only a strictly newer applied version blocks.
+   - A stale outcome writes nothing and reconciles no holds. `markSeen` keeps the newer version (`GREATEST`).
+4. **Copy-back assessment.**
+   - It reads through the same `readPrintRunLaxContext` as the sync, with siblings taken from the same `printRuns()` read.
+   - `allowlisted: false` only changes `detail`, not the outcome.
+   - Stored holds are still checked first.
+5. **Allow-list change.**
+   - Every live pass records `detail.allowlist`.
+   - `lastFinishedFullPassDetail` reads only finished `nightly` runs in `live` mode. Turning live on, changing the list and clearing it all start a full pass. A restart with the same list does not.
+6. **Runbook.** "Waiting for LAX" is now expected only on the test Product, in the docs and the PR body. Keeping off-list records write-free is justified.
+7. **Re-check dedup.**
+   - BullMQ 5.77.6 (lockfile) supports `deduplication: { id }`, and nothing is kept on complete or fail.
+   - The dedup id sorts `waitsFor`, so the same request in a different order is one job.
+8. **`base_price_missing`.** Held when `Base_Price` is blank and the LAX listing has a price or a first sale. Blank on unpriced, unsold prints passes. Covered by the contracts and assessment tests.
+9. **Registry.** Stored and derived are read together through `planRegistryBackfill(rows, stored).add`, so a clash with a stored entry is never added. Before anything is stored, the same derivation as the dry run is used, so a deploy is unchanged.
+10. **Stock-code lock.**
+    - `sendStockCode` runs under `DrizzleZohoListingLock.withLock([registerId])`, the `zoho_listing:` key.
+    - It reads Zoho again just before the write and compares the code and `Modified_Time`. A change throws a retryable 409, and the retry raises a conflict instead of writing.
+    - The live `applyOriginal` `LAX_Sync_*` write takes the same key whenever a register row exists. With no row, no other Products writer is keyed to that record.
+    - There is no deadlock: the catalogue record lock is a try-lock, and the write-back consumer never takes it.
+- **11 to 13** (credits, the two gaps before step 10, and the nits) are documented in the runbook and tracked for 3c and later, as stated in "Fixes after review".
+
+### Everything still defaults off
+
+- `ZOHO_PRINT_CATALOGUE_MODE` defaults to `off`, `PRINT_CATALOGUE_MASTER` (shop-api) defaults to `lax`, and `ZOHO_PRINT_GROUP_MIRROR_MODE` defaults to `follow`.
+- The allow-list full-pass trigger runs only in `live` mode.
+- The new route refusal applies only to live applies, and nothing sends one while the sync is off.
+- A deploy changes nothing.
+
+### Migration and grants
+
+- **Numbering:** `0413_zoho_catalogue_flip` is still the next free number. The newest migration on current `origin/main` (`e3130660`) is 0412.
+- **Journal:** the 0413 `when` is `1813924800000`, after 0412's `1813838400000`. The rollback's `DELETE … created_at = 1813924800000` matches it.
+- **Fresh local Postgres 16:**
+  - `db:migrate`, `seed-worker-role-contract-probes` and `db:roles` all ran.
+  - `0413_rollback.sql` ran twice: the first run applied, and the second skipped cleanly. `db:migrate` and `db:roles` then re-applied.
+- **Probes after re-applying:**
+  - `worker_app`: SELECT on holds; DELETE on holds refused; UPDATE on the registry refused; column read of `frames_offered`; UPDATE on `shop_artwork` refused.
+  - `shop_app`: SELECT on holds; INSERT on the registry refused.
+  - `api_app`: SELECT refused on holds and on the registry.
+
+### Commands run (head `78f65017`, local Postgres 16 and Redis)
+
+- `pnpm turbo run build --filter=@auction/worker... --filter=@auction/shop-api... --filter=@auction/shop-admin` passed (37 of 37).
+- `pnpm turbo run typecheck --filter=...@auction/persistence --filter=...@auction/artwork-register-contracts` passed (60 of 60).
+- `pnpm turbo run lint` for the same filters passed (68 of 68).
+- `npx biome check .` was clean, with 3 warnings in the unrelated `staff-ui` test.
+- `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks` and `lint:admin-capability-drift` all passed.
+- Tests, all with `vitest run --maxWorkers=2`:
+  - worker, full suite as `worker_app`: 3,227 passed, 3 skipped. One file failed, `crm-deal-naming-reader.integration.test.ts`, the seed failure already known on `main`.
+  - worker `zoho/catalogue` and `zoho/artwork`: 538 passed (53 files).
+  - shop-api affected suites: 155 passed:
+    - the artwork catalogue and edition-runs route tests
+    - the internal print-catalogue and art-listing route tests
+    - `zoho-print-catalogue.integration.test.ts` as `shop_app`: 7 passed, not skipped
+  - artwork-register-contracts: 702 passed.
+  - persistence `zoho-catalogue`: 9 passed.
+  - shop-admin `zoho-catalogue`: 6 passed.
+  - db `migration-0413`, `migration-0412`, `migrate-roles` and `worker-app-role`: 143 passed.
+- CI on `78f65017`: green. All 41 check runs passed, apart from `art-browser-gates`, which was skipped by its paths filter. `ci-result`, `test`, `worker-role-contract`, `build`, `browser-gates`, `account-browser-gates`, shop-api vitest 1 to 4 and the docker images all passed.
+
+### Follow-ups (not blocking; before step 10)
+
+1. **A full pass that fails or stops leaves every 15-minute check as a full pass.**
+   - When the allow-list changes, `allowlistChangedSinceFullPass` stays true until a full live pass finishes.
+   - If that pass fails, for example from a transient Zoho error, or stops at the credit floor, every 15-minute check becomes a full pass, not an incremental one.
+   - Spend stays bounded by the credit floor, and notices still apply, but a failure that keeps happening spends credits down to the floor through the day instead of once a night.
+   - Consider: an alert or backoff after two failed triggered full passes, or falling back to an incremental pass after one.
+2. **Misordered flags make records `apply_failed` and hold the watermark.**
+   - The case is the worker on `live` while shop-api is still on `lax`.
+   - It is safe: nothing is written, and the record applies once shop-api is on `zoho`.
+   - The watermark stays pinned, so each check re-reads from it. The operator should treat `apply_failed` with `print_catalogue_master_is_lax` as "finish step 3". Worth one line in the runbook.
