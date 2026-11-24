@@ -177,3 +177,27 @@ GitHub checks on 89d4973c: browser-gates failure (lot-card-clean-image.spec.ts 3
 Nothing was pushed to the PR branch. More than a trivial mechanical fix remains: two CI failures, plus findings 3–5, of which 5 needs a decision on the lot card action.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Branch `bid/card-link-family` (origin/main merged in, no rebase). Fix commits: `62f5fac4` (CI), `902f2144` (findings 3–5 and tests), `ce22a801` (screenshots).
+
+| # | Finding | Fix | Evidence |
+|---|---|---|---|
+| 1 | `browser-gates`: three `@smoke` lot card tests use the removed picture link | `lot-card-clean-image.spec.ts` reads the href from `a[data-card-link]` (`lotLink`), and the phone test taps the picture box's centre. The "every card button" test also asserts there is exactly one link to the lot per card. | `62f5fac4`. Not run locally (needs the e2e database); left to the `browser-gates` job. `lint:e2e-tags` and `lint:e2e-portfolio` pass. |
+| 2 | `art-browser-gates`: fixture 404 in a production build | Both fixes you proposed: `CARD_FIXTURE_REVIEW: "1"` in `art-e2e-pr.yml` so the spec really runs, and the Shop and art specs skip when the fixture answers 404 without the variable (a gate that serves a production build without it has nothing to test). | `62f5fac4`. Art spec 18/18 against `next dev` (Chromium). |
+| 3 | Picture alt exposed, title announced twice | `aria-hidden` on the media wrapper in `MarketingWorkCard`, `MarketingArtistCard` and the lot card's inner span. Pills and badges are siblings and stay exposed. Fixtures keep `imageAlt: ""`; the unit tests pass a real alt. | `902f2144`. New tests: `marketing-work-card.test.tsx` (no `img` role, pill and badge exposed), `marketing-artist-card.test.tsx`, `lot-card-clean-image.test.tsx`. Reverting the sources fails them (marketing-ui 2, web lot-card 7). Chromium: no exposed `img` in the Bid card. |
+| 4 | Spotlight draws two focus rings | Dropped `art-focus-ring` from the spotlight `CardLink`. Better than the review's alt-only nit: also `alt=""` on the portrait (the nit's suggestion), so the name is read once. | `902f2144`. `art-hub-spotlight.test.tsx` fails without the fix (2 of 3). Chromium computed outlines after Tab: link `none`, card `solid`. |
+| 5 | "Bid" is a second link to the lot | Different from the review's sketch: instead of lot-card.tsx choosing between a cue and a raised wrapper, `LotCardAction` owns it (`kind === "bid"` → `CardLinkCue`, otherwise `CardLinkRaised` + `ButtonLink`), and `LotCard` just renders the `lot-card-action` slot. One place decides, and both callers (sale page and the grids) get it. Because a raised wrapper would swallow the click, the cue is outside any raised element. | `902f2144`. New `lot-card-action.test.tsx`, updated search, artist and saleroom tests. Fails without the fix. e2e asserts one link to the lot per card. |
+| 6 | Missing evidence | 768 and 320 added; hover retaken without reduced motion (computed `translate 0 -1px`, media `scale 1.02`) plus one reduced-motion hover (`translate none`); rest and focus shots for the department, artist, press and spotlight cards at 1440 and 375; dev overlay and devtools button hidden. I opened every image. | `ce22a801`, `docs/design/screenshots/card-link-family-fixes/` (29 images). Tab order of the Bid card: heart, title. |
+
+Nits:
+
+- **Tests for four cards:** added for department (`home-departments.test.tsx`), press (`home-press.test.tsx`), artist and spotlight. The department and press tests pass on the PR's source with or without this round's fixes, as they lock the PR's earlier change in.
+- **`card-link-source.test.ts`:** left as a guard; the PR body no longer presents it as evidence for this change.
+- **Rows, Results, Watching, hover underline:** written into the PR body's Scope section rather than converted.
+- **Spotlight alt:** done (finding 4). `imageAlt` in the VM is now unused by the component; I left the VM alone.
+
+Checks: `tsc --noEmit` clean in marketing-ui, web, art, shop; `biome check .` clean (3 existing warnings); all `lint:*` guards pass, including `lint:deps` (I first used `@testing-library/react` in an art test, which art does not declare, and switched to `renderToStaticMarkup`) and `lint:e2e-tags`; marketing-ui 799 passed; web lot-card, sections, marketing 629 passed (`--maxWorkers=2`).
+
+New observation, not fixed: on the phone department rail (375), the focus ring of a tile is clipped on three sides by the rail's `overflow`, so only the left edge shows (`department-focus-375.png`). The rail comes from the home page design, not this PR; it needs vertical padding or a negative-margin pair on `ScrollRegion`. Worth its own change.
