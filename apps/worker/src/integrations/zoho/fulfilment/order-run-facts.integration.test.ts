@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { liveLedgerWrite, liveRunWriteBack } from "@auction/artwork-register-contracts";
-import { createDb } from "@auction/db";
+import { type Database, closeDb, createDb } from "@auction/db";
 import { applyApplicationRoleGrants } from "@auction/db/migrate-roles";
 import {
   DrizzleArtworkRegisterRepository,
@@ -55,9 +55,15 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     const orders: string[] = [];
     const editions: string[] = [];
 
+    /**
+     * One worker_app pool for the whole file, closed after it: a pool per delivery would leave its
+     * connections open and, beside the other files of the CI job, exhaust Postgres's slots.
+     */
+    let workerDb: Database | null = null;
     function wire() {
       if (!workerUrl) throw new Error("DATABASE_URL_WORKER is required");
-      const db = createDb(workerUrl);
+      workerDb ??= createDb(workerUrl);
+      const db = workerDb;
       const register = new DrizzleArtworkRegisterRepository(db);
       const facts = createDrizzleOrderFulfilmentFactsReader(db);
       const records = new CrmZohoOrderRecords({
@@ -178,7 +184,8 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       if (!ownerUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
       owner = new pg.Pool({ connectionString: ownerUrl });
       await applyApplicationRoleGrants(ownerUrl);
-      const ownerRegister = new DrizzleArtworkRegisterRepository(createDb(ownerUrl));
+      const ownerDb = createDb(ownerUrl);
+      const ownerRegister = new DrizzleArtworkRegisterRepository(ownerDb);
       for (let i = 0; !artistCode; i += 1) {
         const n = (Number.parseInt(tag.slice(0, 4), 16) + i * 11) % 676;
         const candidate = `Y${String.fromCharCode(65 + Math.floor(n / 26))}${String.fromCharCode(65 + (n % 26))}`;
@@ -211,6 +218,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         );
         if (!created.ok) throw new Error(created.reason);
       }
+      await closeDb(ownerDb);
 
       for (const [party, name] of [
         [shop.party, `Artist ${tag}`],
@@ -348,6 +356,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     });
 
     afterAll(async () => {
+      if (workerDb) await closeDb(workerDb);
       if (!owner) return;
       const client = await owner.connect();
       try {
