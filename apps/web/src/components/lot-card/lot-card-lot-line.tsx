@@ -1,3 +1,4 @@
+import { CardLinkRaised } from "@auction/marketing-ui/card-link";
 import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,7 @@ export function LotCardLotLine({ label, save }: Props) {
         {label ?? "Lot"}
       </p>
       {/* The heart's quiet look (no chrome, accent when saved): styles/lot-card.css. */}
-      {save ? <div className="lot-card-save">{save}</div> : null}
+      {save ? <CardLinkRaised className="lot-card-save">{save}</CardLinkRaised> : null}
     </div>
   );
 }

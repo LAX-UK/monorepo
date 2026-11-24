@@ -197,6 +197,19 @@ describe("envSchema trusted proxies", () => {
       }),
     );
     expect(parsed.success).toBe(true);
+  });
+
+  it("does not require the token outside production (development)", () => {
+    const parsed = envSchema.safeParse(
+      productionEnvBase({
+        NODE_ENV: "development",
+        APP_ENV: "development",
+        STRIPE_SECRET_KEY: "sk_test_key",
+        STRIPE_PUBLISHABLE_KEY: "pk_test_key",
+        API_SSR_CLIENT_IP_TOKEN: undefined,
+      }),
+    );
+    expect(parsed.success ? [] : parsed.error.issues).toEqual([]);
     if (!parsed.success) return;
     expect(parsed.data.API_SSR_CLIENT_IP_TOKEN).toBeUndefined();
   });

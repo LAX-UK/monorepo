@@ -83,7 +83,9 @@ describe("SaleroomLotCard", () => {
     const picture = screen.getByTestId("lot-card-media");
     const overlay = screen.getByTestId("saleroom-lot-catalog-overlay");
     expect(picture).toContainElement(overlay);
-    expect(picture.querySelector("a")).toHaveAttribute("href", lot.href);
+    // No picture link: the title is the card's one link, stretched over the picture.
+    expect(picture.querySelector("a")).toBeNull();
+    expect(screen.getByTestId("lot-card").querySelectorAll("a[data-card-link]")).toHaveLength(1);
     expect(overlay).toHaveAttribute("data-layout", "overlay");
     expect(screen.getByTestId("corner")).toBeInTheDocument();
     expect(container.querySelector("[data-overlay-resolved]")).toBeInTheDocument();
