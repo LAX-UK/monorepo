@@ -459,3 +459,34 @@ legible. The Reserved case shows the new "Choose the client the print is reserve
 
 Once line 159 of the spec is fixed and `browser-gates` is green, this is ready to ship. Nothing else
 blocks.
+
+## Fix after final recheck
+
+Branch `feat/zoho-catalogue-4a-gallery-sale` is now at `38055dd7` (one commit on top of `9524d44a`; a normal push, no rebase). `origin/main` (`3b8aa2a9`) was already in the branch, so nothing needed merging. The migration stays `0414_shop_gallery_sale` after main's `0413_zoho_catalogue_flip`.
+
+### What changed
+
+`apps/shop-admin/e2e/gallery-sales.spec.ts`, in "reserves a print for a client, then records the full payment from Orders":
+
+- `row.getByText("Reserved")` → `row.getByText("Reserved", { exact: true })`. It now matches only the status label, not the "Reserved today" line, so Playwright's strict mode is satisfied.
+- Added `await expect(row.getByText("Reserved today")).toBeVisible();`. The sale is recorded in the same test, so `galleryReservedFor` shows "Reserved today". This covers finding 7 (how long a Reserved sale has held its print) end to end in Orders.
+
+No product code changed.
+
+### Evidence
+
+| Check | Result |
+| --- | --- |
+| CI `browser-gates` on `38055dd7` (run 45357683105, job 138319720389) | **success**. It runs `test:e2e:a11y`, which includes `gallery-sales.spec.ts`, against the CI stack. |
+| Every other check on `38055dd7` | success: `test`, `build`, `static-checks`, the shop-api and web vitest shards, the shop-v1 smokes, the role contracts, the docker images, `account-browser-gates` and `ci-result`. `art-browser-gates` was skipped by path filter. |
+| `playwright test e2e/gallery-sales.spec.ts --list` (with `PLAYWRIGHT_E2E=1`) | 5 tests listed. The spec compiles and loads. |
+| Local run of the spec | 5 skipped: there is no identity stack in this environment. CI's `browser-gates` above is the real run. |
+| shop-admin vitest `src/server/domain` + `e2e-gates` (`--maxWorkers=2`) | 54 files, 725/725 |
+| `tsc -p apps/shop-admin/tsconfig.json --noEmit` | clean |
+| Typecheck of `apps/shop-admin/e2e/**`, in an ad-hoc config | No new errors. The count was the same before and after the change; every error was a missing node type in that ad-hoc config. |
+| `biome check apps/shop-admin/e2e` | clean |
+| `lint:e2e-tags`, `lint:e2e-portfolio` | ok |
+
+With `browser-gates` green, the one blocker from the final recheck is resolved. Nothing else blocks #1689.
+
+Note for #1693, which merges after this: once this PR is in, #1693 conflicts in `packages/db/drizzle/meta/_journal.json` and in shop-admin's `test:e2e:a11y` list. Moving its 0415 to `idx` 407 and listing both specs resolves it. The #1693 notes give the details, and a trial merge passed.
