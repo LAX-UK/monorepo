@@ -25,6 +25,7 @@ import type { Logger } from "pino";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { lotCreatedReader } from "../../../container/create-zoho-catalogue-sync.js";
 import { createDrizzleCrmDealNamingReader } from "../../crm/crm-deal-naming-reader.js";
+import { GallerySaleRecorder } from "../artwork/gallery-sale.js";
 import { ListingLinks } from "../artwork/listing/listing-links.js";
 import type { ZohoListingProducts } from "../artwork/listing/zoho-listing-products.js";
 import { ZohoListingSync } from "../artwork/listing/zoho-listing-sync.js";
@@ -748,6 +749,26 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       save(jewelId, { Restricted_Material: "Ivory", Maker_Code: null });
       await pass();
       expect((await reload(before)).bidItem?.restrictedMaterial).toBe("Ivory");
+    });
+
+    it("records a jewel Zoho shows as Sold as sold in the gallery (review finding 7)", async () => {
+      // Without this the register kept it not offered while Zoho said Sold: a nightly conflict.
+      save(jewelId, { Status: "Sold" });
+      await pass();
+      const jewel = await reload(entries.jewel);
+      expect(jewel.catalogueStatus).toBe("Sold");
+      const gallery = new GallerySaleRecorder({
+        mode: "live",
+        register,
+        log: log as unknown as Logger,
+      });
+      expect((await gallery.sweep(clock)).recorded).toBe(1);
+      const sold = await reload(jewel);
+      expect(sold.offer).toEqual({ state: "sold", ref: { kind: "gallery_sale", id: jewelId } });
+      await writeToZoho(sold);
+      expect(zohoField(jewelId, "LAX_Listing")).toBe("Sold in the gallery");
+      // Recorded once: a second sweep finds nothing to do.
+      expect((await gallery.sweep(clock)).recorded).toBe(0);
     });
   },
 );

@@ -737,7 +737,7 @@ export class DrizzleArtworkRegisterRepository
       .from(register)
       .where(
         and(
-          eq(register.kind, "original"),
+          inArray(register.kind, ["original", "object"]),
           sql`lower(btrim(${register.catalogueStatus})) = 'sold'`,
           inArray(register.offerState, ["held", "withdrawn", "lax_art"]),
           afterId ? gt(register.id, afterId) : undefined,

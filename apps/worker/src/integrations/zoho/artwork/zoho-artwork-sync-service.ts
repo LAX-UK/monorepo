@@ -210,10 +210,12 @@ export class ZohoArtworkSyncService {
     const existing = await register.findByZohoProductId(assessment.productId);
     if (existing?.kind === "object") {
       // A Bid item comes in through the catalogue sync (ZOHO_BID_ITEMS_MODE, one owner per field):
-      // this sync only keeps its pictures and the sold-while-live check, as for an original.
+      // this sync only keeps its pictures, the sold-while-live check and the gallery sale (a
+      // watch Zoho shows as Sold is recorded as sold in the gallery), as for an original.
       if (mode === "live") await this.checkSoldWhileLive(assessment.productId);
       const pictures = await this.checkPictures(mode, assessment.productId);
-      return toOutcome(assessment, skip("bid_item_by_catalogue"), pictures, null);
+      const gallerySale = await this.checkGallerySale(mode, assessment);
+      return toOutcome(assessment, skip("bid_item_by_catalogue"), pictures, gallerySale);
     }
     const holderOfStockCode =
       !existing && assessment.stockCode
