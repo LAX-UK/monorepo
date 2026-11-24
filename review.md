@@ -116,3 +116,43 @@ All fixes are in commit `1f1c6ad2` on `fix/bid-sale-ending` (after merging `orig
 - With the fix: `sale-ending.integration.test.ts` 5/5 against local Postgres 16. API sale, lot, onsite, saleroom and container tests: 63 files, 477 tests pass (`--maxWorkers=2`). `lot-lifecycle-app` passes.
 - Full API run: my first attempt hit the 30 minute limit of this environment, so I ran the affected directories instead of the whole suite.
 - Failures that are environmental and unrelated: persistence (2 tests) and worker (8 tests) integration tests that need the `api_app` database role (`role "api_app" does not exist`), and 3 worker Zoho image test files that fail to load.
+
+## Final recheck (head 1f1c6ad2)
+
+Independent recheck of `fix/bid-sale-ending` at `1f1c6ad2`. `origin/main` (`4f6c03e4`) is already an ancestor, so no merge was needed and nothing was pushed to the PR branch.
+
+### Findings
+
+| Item | Status | Proof (local revert, never pushed) |
+|---|---|---|
+| 1. Concurrent double end | **Fixed.** The sale moves to `ended` through a conditional `UPDATE ... WHERE status IN ('active','scheduled')` inside the transaction. That holds the sale row lock until commit. The second end waits on it, gets `false`, and closes and publishes nothing. | Reverting `sale-status-transition.service.ts` to `e325e36c` fails "ends the sale once when two ends race" against real Postgres. |
+| 2. Lot put on the block during the end | **Fixed.** Every lot that is not closed is re-read with `findByIdForUpdate`. Only lots still `scheduled` are closed. A lot found `active` rolls the whole transaction back, the sale row included, and is settled through `finalizeActiveLotsPastEnd` before a retry. Activation (`processActivateJob`) also locks the lot and requires `scheduled`. Whichever side takes the lot lock first, the lot is either settled or closed, and is never left active in an ended sale. `advanceToLot` now refuses a sale that is not `active`/`scheduled`. | The same revert fails "settles a scheduled lot that goes on the block, and is bid on, while the sale is ending". Reverting only `saleroom-session-control.service.ts` fails both advance-guard tests (ended and cancelled sale). |
+| 3. Integration test skipped the production branch | **Fixed.** The integration cases now use a real `DrizzleTransactionRunner`, an event sink and a lifecycle recorder, and assert the count of each. The passed-reserve case is covered. | Covered by the two reverts above, which fail the integration cases. |
+| Nit: cancel before wiring check | Fixed. | The service revert fails "will not end a sale with lots being bid on when it cannot settle them". |
+| Nit: trigger | Fixed. Manual end journals `onsite_sale_end`. | Reverting the three `lot-lifecycle-app` files and rebuilding (the API resolves that package from `dist`) fails the race test: `clerk_hammer` was received where `onsite_sale_end` was expected. |
+| Nit: second full re-read | Fixed in the production branch by the per-lot locked read. | n/a |
+
+I also checked these and found them correct:
+- The sentinel error survives `DrizzleTransactionRunner`. The retry path is what the activation-race test exercises.
+- The early return when the sale is already ended still returns `ok` with the current state.
+- The retry cap (5) returns a 409 with the sale still `active`. That is safe to retry, because lots already settled stay settled exactly once.
+
+### Not blocking
+
+- Manual end still leaves the saleroom session `live`. The PR author chose this deliberately, and it is now harmless: `advanceToLot` refuses an ended sale, and every lot is closed, so hammer and no-sale do nothing. Closing the session on manual end could be a follow-up.
+- In the transactional branch, the lot list inside the transaction is read through the root repository, not the transaction repository. This is correct, because each row is then locked and re-checked. It does use a second pool connection while the transaction is open.
+
+### Evidence
+
+- `tsc`: api, types, persistence, lot-lifecycle-app and worker all pass.
+- `biome check .` (root) is clean. `turbo lint` for the affected packages passes, including the API route-DIP and error-status checks.
+- Every guard in the static-checks job passes:
+  - All 23 `lint:*` guards: admin-capability-drift, bid-public-kit, brand-name, client-boundary, client-copy, compositor, datetime, deps, e2e-portfolio, **e2e-tags**, legal-names, lib-admin-boundaries, route-js-budget, seller-commission, staff-legacy-shell, staff-list-template, staff-route-composition, test-mocks, ui-guardrails, web-barrel-imports, web-guardrails, web-hop-links, z-schema-transform.
+  - Layers, the queue registry, `ci:shop-architecture`, `ci:seo-migration`, `ci:docker-patches`, `ci:identity-exit-criteria`, route DIP coverage and reusable-workflow permissions.
+- Tests against local Postgres 16, migrated, with `db:roles` applied, all run with `--maxWorkers=2`:
+  - `sale-ending.integration.test.ts`: 5/5.
+  - Sale, saleroom, lot-lifecycle, onsite and container suites: 23 files, 136 tests pass.
+  - `persistence`: 189 files, 1180 tests pass.
+  - **Full API suite:** 790 files, 8105 passed, 1 skipped, 0 failed. The `record-signed-agreement` integration failure from the first review was the missing `api_app` role, and it passes once roles are applied.
+
+Verdict: SHIP
