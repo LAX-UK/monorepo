@@ -3,7 +3,8 @@
 -- here, and every new behaviour is behind ZOHO_BID_ITEMS_MODE (default off). The number is
 -- provisional: it is renumbered at ship time after the migrations merged before it.
 --   artwork_register.kind              gains `object`: a watch, jewel or object from Zoho Products,
---                                      with a LAX-OBJ stock code (10.3, approved 2026-11-23).
+--                                      with a LAX-OBJ stock code (10.3, approved 2026-11-23); the
+--                                      stock code check accepts OBJ, for objects only.
 --   artwork_register.item_type         Zoho's Item_Type as LAX applied it; `artwork` for originals
 --                                      and prints, and only those.
 --   artwork_register.category_details  a Bid item's Zoho facts: materials, condition summary,
@@ -13,12 +14,22 @@
 --                                      Zoho's Restricted_Material, and the value an Administrator
 --                                      cleared in LAX. A clearance is for that value: the register
 --                                      drops it when Zoho's value changes (question 9.7).
+--   artwork_register_event.type        gains `restricted_material_cleared` and
+--                                      `restricted_material_clearance_lapsed` (the history).
 --   zoho_catalogue_hold.waits_for      gains `restricted_material_cleared`.
 SET LOCAL lock_timeout = '30s';
 --> statement-breakpoint
 ALTER TABLE "artwork_register" DROP CONSTRAINT IF EXISTS "artwork_register_kind_check";
 --> statement-breakpoint
 ALTER TABLE "artwork_register" ADD CONSTRAINT "artwork_register_kind_check" CHECK ("kind" IN ('original', 'print', 'object'));
+--> statement-breakpoint
+ALTER TABLE "artwork_register" DROP CONSTRAINT IF EXISTS "artwork_register_stock_code_check";
+--> statement-breakpoint
+ALTER TABLE "artwork_register" ADD CONSTRAINT "artwork_register_stock_code_check" CHECK (
+  "stock_code" ~ '^LAX-(ORI|PRI|PRT|OBJ)-[A-Z0-9]{1,6}-[A-Z0-9]{1,6}-[0-9]{2}-[0-9]{4}$'
+  AND (("kind" = 'original') = ("stock_code" LIKE 'LAX-ORI-%'))
+  AND (("kind" = 'object') = ("stock_code" LIKE 'LAX-OBJ-%'))
+);
 --> statement-breakpoint
 ALTER TABLE "artwork_register" ADD COLUMN IF NOT EXISTS "item_type" text DEFAULT 'artwork' NOT NULL;
 --> statement-breakpoint
@@ -51,6 +62,20 @@ ALTER TABLE "artwork_register" ADD CONSTRAINT "artwork_register_restricted_clear
   AND ("restricted_material_cleared" IS NULL) = ("restricted_material_cleared_at" IS NULL)
   AND ("restricted_material_cleared" IS NULL OR "restricted_material_cleared" = "restricted_material")
 );
+--> statement-breakpoint
+ALTER TABLE "artwork_register_event" DROP CONSTRAINT IF EXISTS "artwork_register_event_type_check";
+--> statement-breakpoint
+ALTER TABLE "artwork_register_event" ADD CONSTRAINT "artwork_register_event_type_check" CHECK (
+  "type" IN (
+    'created', 'offer_moved', 'zoho_change_applied', 'conflict_recorded', 'conflict_resolved',
+    'zoho_writeback_recorded', 'move_confirmed', 'lax_art_draft_created',
+    'zoho_link_linked', 'zoho_link_unlinked',
+    'sold_while_live_raised', 'sold_while_live_resolved', 'sold_while_live_overridden',
+    'gallery_sale_recorded', 'gallery_sale_reopened',
+    'location_moved',
+    'restricted_material_cleared', 'restricted_material_clearance_lapsed'
+  )
+) NOT VALID;
 --> statement-breakpoint
 ALTER TABLE "zoho_catalogue_hold" DROP CONSTRAINT IF EXISTS "zoho_catalogue_hold_waits_for_check";
 --> statement-breakpoint

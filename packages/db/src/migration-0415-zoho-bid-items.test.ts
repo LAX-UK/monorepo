@@ -42,6 +42,16 @@ describe("migration 0415 Zoho Bid items", () => {
     }
   });
 
+  it("accepts LAX-OBJ stock codes for objects only", () => {
+    expect(migration).toContain(
+      `'^LAX-(ORI|PRI|PRT|OBJ)-[A-Z0-9]{1,6}-[A-Z0-9]{1,6}-[0-9]{2}-[0-9]{4}$'`,
+    );
+    expect(migration).toContain(`(("kind" = 'object') = ("stock_code" LIKE 'LAX-OBJ-%'))`);
+    expect(rollback).toContain(
+      `'^LAX-(ORI|PRI|PRT)-[A-Z0-9]{1,6}-[A-Z0-9]{1,6}-[0-9]{2}-[0-9]{4}$'`,
+    );
+  });
+
   it("adds the object kind, and ties the item type and the Bid item facts to it", () => {
     expect(migration).toContain(`CHECK ("kind" IN ('original', 'print', 'object'))`);
     expect(migration).toContain(`("kind" = 'object') = ("item_type" <> 'artwork')`);
