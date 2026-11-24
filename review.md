@@ -156,3 +156,23 @@ grep/sed reads of: get-home-data.ts, settings-links.ts, bid-settings-sections.ts
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Branch `feat/bid-for-you-row` (merged `origin/main` first, no rebase).
+
+| # | Finding | Fix commit | Evidence |
+|---|---|---|---|
+| 1 | `loadForYouRow` untested | `0bd6a126` | New `for-you.server.test.ts` (6 tests). Mutations re-run: `statuses += "ended"` and reordered interests each fail 1 test. Also covers the public-category skip, the anonymous `fetchHomeLots` source and per-interest artist names. |
+| 2 | "No room while loading" test did not test loading | "keep the room hint per buyer" commit | `home-for-you.test.tsx`: fetch never resolves, with no hint, hint `0`, or only another buyer's hint; container stays empty. Mutation `setExpectRow(userId !== null)` now fails 3 tests. |
+| 3 | Screenshots / reserved height | **not done** | Needs a production build against a seeded full stack (DB, Redis, API, signed-in buyer), which this unattended run could not bring up. No screenshots retaken, no heights measured; `FOR_YOU_RESERVED_HEIGHT` unchanged and flagged unverified in the PR body. Still open. |
+| 4 | Stale browser-wide hint | "keep the room hint per buyer" commit | Key is `bid:for-you:will-show:<userId>` (`for-you-hint.ts`); `AuctionInterestsSettingsForm` clears all hints on save (new test fails without the call). Skeleton (optional) not done: reserved box stays an empty `aria-hidden` block. |
+
+Nits:
+- 429 forgetting the hint: `fetchForYouRow` now throws on non-OK, and the component leaves the hint alone. Test fails with the old behaviour.
+- 403/404 logging: route answers `data: null` without `console.error` for `DashboardFetchError` 403/404 (commit "answer no row, unlogged"); 2 new tests fail without it, and a 500 still logs.
+- Comment/PR height mismatch: PR body rewritten; the value is unverified (see 3).
+- Per-instance limiter: left as is (same as sibling limiters), as the review accepts.
+- `artistNames` closure: removed; lots are returned paired with their names.
+
+Checks: `tsc --noEmit` clean, `biome check .` clean, all static-checks lints incl. `lint:e2e-tags` exit 0, affected tests (`--maxWorkers=2`): web 171, marketing-ui 790 passed.
