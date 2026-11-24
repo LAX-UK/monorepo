@@ -1,3 +1,5 @@
+import { requiredMoneyField } from "@/lib/forms/money-field";
+import { formatGbp } from "@auction/ui/lib/money";
 import { z } from "zod";
 
 const contactFields = {
@@ -10,7 +12,12 @@ const contactFields = {
 
 export const absenteeBidFormSchema = z.object({
   ...contactFields,
-  maxHammerBid: z.string().min(1, "Enter your maximum hammer bid"),
+  /** Whole pence. */
+  maxHammerBidPence: requiredMoneyField({
+    missing: "Enter your maximum hammer bid",
+    invalid: "Enter your maximum hammer bid as an amount, like £5,000",
+    notPositive: "Enter a maximum hammer bid above £0",
+  }),
 });
 
 export type AbsenteeBidFormValues = z.infer<typeof absenteeBidFormSchema>;
@@ -21,6 +28,10 @@ export type OnsiteParticipationContext = {
   lotTitle: string;
   lotUrl: string;
 };
+
+function maxHammerBidText(pence: number | null): string {
+  return pence != null && Number.isSafeInteger(pence) ? formatGbp(pence) : "";
+}
 
 export function buildAbsenteeMailto(
   ctx: OnsiteParticipationContext,
@@ -39,7 +50,7 @@ export function buildAbsenteeMailto(
       `Lot Title: ${ctx.lotTitle}`,
       `Lot URL: ${ctx.lotUrl}`,
       "",
-      `Maximum Hammer Price Bid: ${values.maxHammerBid} (excluding buyer's premium and taxes)`,
+      `Maximum Hammer Price Bid: ${maxHammerBidText(values.maxHammerBidPence)} (excluding buyer's premium and taxes)`,
       "",
       `Name: ${values.name}`,
       `Email: ${values.email}`,
