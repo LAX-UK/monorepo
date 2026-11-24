@@ -106,6 +106,8 @@ jobs:
       # Payouts stay off so the flag-off journey (404) is exercised.
       SHOP_PAYOUTS_ENABLED: "false"
       PLAYWRIGHT_E2E: "1"
+      # Serves /dev/work-card from the production build, for e2e/work-card-link.
+      CARD_FIXTURE_REVIEW: "1"
       PLAYWRIGHT_BASE_URL: http://localhost:3050
       ART_E2E_BUYER_EMAIL: estate-owner@lax.bid
       ART_E2E_BUYER_PASSWORD: Password123!
