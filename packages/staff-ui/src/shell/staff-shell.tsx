@@ -92,6 +92,9 @@ export function StaffShell({
   // menus, dialogs, sheets), so the drawer's active-nav bar is navy in Bid as on desktop.
   const accent = staffProductAccent(product.id);
   const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
+  // Set by the first collapse or expand, so the nav's words fade in when the person widens the
+  // nav, never on the page's first paint.
+  const [navToggled, setNavToggled] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const searchCopy = commandSearchCopy(Boolean(search));
@@ -100,6 +103,7 @@ export function StaffShell({
   useCommandPaletteShortcut(togglePalette);
 
   const toggleCollapsed = React.useCallback(() => {
+    setNavToggled(true);
     setCollapsed((current) => {
       const next = !current;
       document.cookie = `${STAFF_NAV_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=31536000; samesite=lax`;
@@ -143,9 +147,13 @@ export function StaffShell({
               </a>
               {banner}
               <div className="flex">
+                {/* The width switches at once and is never animated (a width transition lays the
+                    page out on every frame; TCM-22). What moves is opacity: after a toggle, the
+                    names that appear fade in (`data-staff-nav-motion`, theme.css). */}
                 <div
+                  data-staff-nav-motion={navToggled ? "" : undefined}
                   className={cn(
-                    "hidden shrink-0 border-r border-staff-line bg-staff-sunken transition-[width] duration-200 ease-out lg:block",
+                    "hidden shrink-0 border-r border-staff-line bg-staff-sunken lg:block",
                     collapsed ? "w-14" : "w-60",
                   )}
                 >

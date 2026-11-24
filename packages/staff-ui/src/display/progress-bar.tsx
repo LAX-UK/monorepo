@@ -1,3 +1,4 @@
+import { ProgressBar as LaxProgressBar } from "@auction/ui/lax";
 import { cn } from "../lib/cn.js";
 
 export type ProgressTone = "neutral" | "warning" | "danger";
@@ -11,7 +12,10 @@ const FILL_BY_TONE: Record<ProgressTone, string> = {
 
 /**
  * How far along something is, as a thin bar with a readable name ("12 of 40 lots complete").
- * The number it stands for belongs beside it in words; the bar only adds the shape.
+ * The number it stands for belongs beside it in words; the bar only adds the shape. Drawn by the
+ * kit ProgressBar (@auction/ui/lax), whose fill slides with transform, in the staff colours.
+ * Without a label the bar is hidden from assistive tech: leave it out only where the value is
+ * already in words beside the bar (an upload's "42%").
  */
 export function ProgressBar({
   value,
@@ -22,8 +26,9 @@ export function ProgressBar({
 }: {
   value: number;
   max: number;
-  /** What is counted: "Lots complete". Spoken with the numbers. */
-  label: string;
+  /** What is counted: "Lots complete". Spoken with the numbers. Omit only when the value is in
+      words beside the bar. */
+  label?: string;
   /** Neutral by default; warning or danger when the time or allowance is running out. */
   tone?: ProgressTone;
   className?: string;
@@ -32,24 +37,15 @@ export function ProgressBar({
   const safeValue = Math.min(Math.max(0, value), safeMax);
   const percent = safeMax > 0 ? Math.round((safeValue / safeMax) * 100) : 0;
   return (
-    // biome-ignore lint/a11y/useFocusableInteractive: a read-only indicator, not a widget
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={safeMax}
-      aria-valuenow={safeValue}
-      aria-valuetext={`${safeValue} of ${safeMax}`}
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-staff-sunken", className)}
-    >
-      <div
-        data-tone={tone}
-        className={cn(
-          "h-full rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none",
-          FILL_BY_TONE[tone],
-        )}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
+    <LaxProgressBar
+      percent={percent}
+      {...(label !== undefined ? { label } : {})}
+      valueNow={safeValue}
+      valueMax={safeMax}
+      valueText={`${safeValue} of ${safeMax}`}
+      className={cn("bg-staff-sunken", className)}
+      fillClassName={FILL_BY_TONE[tone]}
+      tone={tone}
+    />
   );
 }
