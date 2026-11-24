@@ -371,32 +371,45 @@ export class StripePaymentGateway implements IStripePaymentGateway {
 
     const cancelIntentIfOpen = (piId: string) => this.cancelPaymentIntent(piId);
 
+    // Every step is tried, so one that fails never leaves the intent fundable or the other
+    // sessions open. The first failure is raised once all have been tried.
+    let failure: unknown;
+    const attempt = async (step: () => Promise<void>) => {
+      try {
+        await step();
+      } catch (err) {
+        failure ??= err;
+      }
+    };
+
     // First, so a buyer holding the page of a session that has no intent yet cannot pay it.
-    await this.expireRecordedSessions(paymentId);
+    await attempt(() => this.expireRecordedSessions(paymentId));
 
     if (paymentIntentId) {
-      await expireOpenSessionsForIntent(paymentIntentId);
-      await cancelIntentIfOpen(paymentIntentId);
-      return;
+      await attempt(() => expireOpenSessionsForIntent(paymentIntentId));
+      await attempt(() => cancelIntentIfOpen(paymentIntentId));
+    } else {
+      await attempt(async () => {
+        const intents = await executeWithStripeRetries(() =>
+          stripe.paymentIntents.search({
+            query: `metadata['paymentId']:'${paymentId}'`,
+            limit: 5,
+          }),
+        );
+        for (const pi of intents.data) {
+          if (
+            pi.status !== "requires_payment_method" &&
+            pi.status !== "requires_confirmation" &&
+            pi.status !== "requires_action"
+          ) {
+            continue;
+          }
+          await attempt(() => expireOpenSessionsForIntent(pi.id));
+          await attempt(() => cancelIntentIfOpen(pi.id));
+        }
+      });
     }
-
-    const intents = await executeWithStripeRetries(() =>
-      stripe.paymentIntents.search({
-        query: `metadata['paymentId']:'${paymentId}'`,
-        limit: 5,
-      }),
-    );
-    for (const pi of intents.data) {
-      if (
-        pi.status !== "requires_payment_method" &&
-        pi.status !== "requires_confirmation" &&
-        pi.status !== "requires_action"
-      ) {
-        continue;
-      }
-      await expireOpenSessionsForIntent(pi.id);
-      await cancelIntentIfOpen(pi.id);
-    }
+    if (failure) throw failure;
   }
 
   /**

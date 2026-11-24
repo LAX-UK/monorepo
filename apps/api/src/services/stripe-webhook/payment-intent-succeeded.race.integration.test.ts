@@ -247,4 +247,50 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
     expect(row?.stripePaymentIntentId).toBe(first.pi);
     expect(await openTasks(second.pi)).toHaveLength(1);
   });
+
+  it("money for the intent a checkout wrote on a review invoice at creation is held, never captured", async () => {
+    await reset("requires_manual_review");
+    const { pi, ch } = money();
+    await payments.updateStripePaymentIntentId(paymentId, pi);
+
+    const result = await handlerWith(payments).handle(eventOf(), succeeded(pi, ch));
+
+    expect(result.action).toBe("payment_intent_succeeded_held");
+    const row = await payments.findById(paymentId);
+    expect(row?.status).toBe("requires_manual_review");
+    expect(row?.stripeChargeId).toBe(ch);
+  });
+
+  it("two events racing on a review invoice with no money: one is held, the other a finance task, neither fails", async () => {
+    // Without the row lock, the second event re-evaluates after the first commits, matches no
+    // row and fails the webhook with held_money_not_applied.
+    await reset("requires_manual_review");
+    const bothRead = barrier(2);
+    let reads = 0;
+    const racing = Object.create(payments) as DrizzlePaymentRepository;
+    racing.findById = async (id: string) => {
+      const row = await payments.findById(id);
+      reads += 1;
+      if (reads <= 2) await bothRead();
+      return row;
+    };
+    const a = money();
+    const b = money();
+
+    const results = await Promise.all([
+      handlerWith(racing).handle(eventOf(), succeeded(a.pi, a.ch)),
+      handlerWith(racing).handle(eventOf(), succeeded(b.pi, b.ch)),
+    ]);
+
+    expect(results.map((r) => r.action).sort()).toEqual([
+      "payment_intent_succeeded_held",
+      "unapplied_money_recorded",
+    ]);
+    const row = await payments.findById(paymentId);
+    expect(row?.status).toBe("requires_manual_review");
+    const winner = row?.stripePaymentIntentId === a.pi ? a : b;
+    const loser = winner === a ? b : a;
+    expect(await openTasks(winner.pi)).toEqual([]);
+    expect(await openTasks(loser.pi)).toHaveLength(1);
+  });
 });

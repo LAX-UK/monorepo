@@ -357,6 +357,38 @@ describe("StripePaymentGateway", () => {
     });
   });
 
+  it("still cancels the recorded intent when a ledger session fails to expire", async () => {
+    const cancel = vi.fn().mockResolvedValue({ id: "pi_1", status: "canceled" });
+    const gateway = new StripePaymentGateway(
+      { STRIPE_SECRET_KEY: "sk_test" },
+      noopStripeFactory(),
+      {
+        listSessions: vi
+          .fn()
+          .mockResolvedValue([
+            { stripeSessionId: "cs_a", closedAt: null, rail: "card", parametersFingerprint: null },
+          ]),
+        markClosed: vi.fn(),
+      },
+    );
+    injectStripeClient(gateway, {
+      paymentIntents: { cancel, retrieve: vi.fn(), search: vi.fn() },
+      checkout: {
+        sessions: {
+          retrieve: vi.fn().mockResolvedValue({ id: "cs_a", status: "open" }),
+          list: vi.fn().mockResolvedValue({ data: [] }),
+          expire: vi.fn().mockRejectedValue(new Error("stripe down")),
+        },
+      },
+    } as unknown as Stripe);
+
+    await expect(gateway.revokeOpenCheckoutForPayment("pay_1", "pi_1")).rejects.toThrow(
+      "stripe down",
+    );
+
+    expect(cancel).toHaveBeenCalledWith("pi_1", {}, { idempotencyKey: "cancel:pi_1" });
+  });
+
   describe("revoke when the intent cannot be cancelled", () => {
     const unexpectedState = () =>
       new Stripe.errors.StripeInvalidRequestError({

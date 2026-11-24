@@ -45,13 +45,14 @@ function setup(
     transactionRunner: { runInTransaction },
     paymentWebhookLookup: {},
     paymentRefunds: { lockPaymentInTransaction: vi.fn(async () => true) },
-    payments: {
-      findById: vi.fn(async () =>
+    payments: (() => {
+      const findById = vi.fn(async () =>
         rows.length > 1
           ? rows.shift()
           : (rows[0] ?? { id: "pay-1", amount: "100.00", status: "pending" }),
-      ),
-    },
+      );
+      return { findById, findByIdInTransaction: findById };
+    })(),
     unappliedMoney: { record },
     paymentCapture: { capture },
     paymentEligibility: null,
@@ -112,11 +113,7 @@ describe("PaymentIntentSucceededHandler when the capture applies nothing", () =>
   it("records other money as unapplied instead of swallowing it", async () => {
     const { handler, record } = setup({
       captureApplied: false,
-      rows: [
-        row("pending"),
-        row("pending"),
-        row("captured", { stripePaymentIntentId: "pi_other" }),
-      ],
+      rows: [row("pending"), row("pending")],
     });
 
     const result = await handler.handle(event, intent);
@@ -135,7 +132,7 @@ describe("PaymentIntentSucceededHandler when the capture applies nothing", () =>
   it("treats money the invoice already holds as a replay", async () => {
     const { handler, record } = setup({
       captureApplied: false,
-      rows: [row("pending"), row("pending"), row("captured", { stripePaymentIntentId: "pi_1" })],
+      rows: [row("pending"), row("captured", { stripePaymentIntentId: "pi_1" })],
     });
 
     await expect(handler.handle(event, intent)).resolves.toEqual({
@@ -143,5 +140,73 @@ describe("PaymentIntentSucceededHandler when the capture applies nothing", () =>
       action: "payment_intent_succeeded",
     });
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe("PaymentIntentSucceededHandler for an invoice in manual review", () => {
+  const review = (extra: Record<string, unknown> = {}) => ({
+    id: "pay-1",
+    amount: "100.00",
+    status: "requires_manual_review",
+    ...extra,
+  });
+  const setupReview = (locked: Record<string, unknown>) => {
+    const applyHeldMoneyInTransaction = vi.fn(async () => true);
+    const capture = vi.fn();
+    const record = vi.fn();
+    const deps = {
+      transactionRunner: { runInTransaction: async (fn: (tx: unknown) => unknown) => fn({}) },
+      paymentWebhookLookup: {},
+      paymentRefunds: { lockPaymentInTransaction: vi.fn(async () => true) },
+      payments: {
+        findById: vi.fn(async () => locked),
+        findByIdInTransaction: vi.fn(async () => locked),
+        applyHeldMoneyInTransaction,
+      },
+      domainEventSink: { withTx: () => ({ publish: vi.fn() }) },
+      unappliedMoney: { record },
+      paymentCapture: { capture },
+      paymentEligibility: null,
+    } as unknown as StripePaymentWebhookDeps;
+    return {
+      handler: new PaymentIntentSucceededHandler(deps),
+      applyHeldMoneyInTransaction,
+      capture,
+      record,
+    };
+  };
+
+  it("keeps money for the intent the checkout wrote on the row at creation, never capturing it", async () => {
+    const { handler, applyHeldMoneyInTransaction, capture } = setupReview(
+      review({ stripePaymentIntentId: "pi_1", stripeChargeId: null }),
+    );
+
+    const result = await handler.handle(event, intent);
+
+    expect(result.action).toBe("payment_intent_succeeded_held");
+    expect(capture).not.toHaveBeenCalled();
+    expect(applyHeldMoneyInTransaction).toHaveBeenCalledOnce();
+  });
+
+  it("records another intent's money as unapplied when the invoice holds a different intent", async () => {
+    const { handler, record, capture } = setupReview(review({ stripePaymentIntentId: "pi_other" }));
+    const result = await handler.handle(event, intent);
+    expect(result.action).toBe("unapplied_money_recorded");
+    expect(record).toHaveBeenCalledOnce();
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("treats a replay of money the review invoice already holds as a no-op", async () => {
+    const { handler, applyHeldMoneyInTransaction, record, capture } = setupReview(
+      review({ stripePaymentIntentId: "pi_1", stripeChargeId: "ch_1" }),
+    );
+    const result = await handler.handle(event, {
+      ...intent,
+      latest_charge: "ch_1",
+    } as typeof intent);
+    expect(result.action).toBe("payment_intent_succeeded_held");
+    expect(applyHeldMoneyInTransaction).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+    expect(capture).not.toHaveBeenCalled();
   });
 });

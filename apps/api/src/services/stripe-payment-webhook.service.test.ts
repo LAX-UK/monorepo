@@ -138,6 +138,10 @@ function createWebhookService(deps: {
     updateStatus: vi.fn().mockResolvedValue(undefined),
     ...(deps.payments ?? {}),
   } as IPaymentWriteRepository;
+  // The locked read goes through the transaction connection; the fixtures serve both reads alike.
+  if (!deps.payments?.findByIdInTransaction) {
+    payments.findByIdInTransaction = (_tx, id) => payments.findById(id);
+  }
   const db = deps.db ?? ({} as Database);
   const transactionRunner = deps.transactionRunner ?? {
     runInTransaction: async (fn: (tx: Database) => Promise<unknown>) => fn(db),

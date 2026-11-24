@@ -247,4 +247,25 @@ describe.skipIf(!HAS_DB)("payment capture and transfer receipts (integration)", 
       expect((await readRow(tx, id))?.stripePaymentIntentId).toBe("pi_first");
     });
   });
+
+  it("holds only an invoice that is still open for manual review", async () => {
+    await inRolledBack(async (tx) => {
+      const repo = new DrizzlePaymentRepository(tx);
+      for (const status of ["pending", "authorized"] as const) {
+        const id = await seedPayment(tx, { status });
+        expect(await repo.holdOpenForManualReview(id)).toBe(true);
+        expect((await readRow(tx, id))?.status).toBe("requires_manual_review");
+      }
+      for (const status of [
+        "captured",
+        "cancelled",
+        "refunded",
+        "requires_manual_review",
+      ] as const) {
+        const id = await seedPayment(tx, { status });
+        expect(await repo.holdOpenForManualReview(id)).toBe(false);
+        expect((await readRow(tx, id))?.status).toBe(status);
+      }
+    });
+  });
 });

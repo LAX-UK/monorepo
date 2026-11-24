@@ -125,8 +125,16 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     return mapPaymentRow(created, null);
   }
 
-  async findById(id: string): Promise<PaymentRecord | null> {
-    const rows = await this.db
+  findById(id: string): Promise<PaymentRecord | null> {
+    return this.findByIdOn(this.db, id);
+  }
+
+  findByIdInTransaction(tx: Database, id: string): Promise<PaymentRecord | null> {
+    return this.findByIdOn(tx, id);
+  }
+
+  private async findByIdOn(conn: Database, id: string): Promise<PaymentRecord | null> {
+    const rows = await conn
       .select({ payment, dueAt: bidInvoice.dueAt })
       .from(payment)
       .leftJoin(bidInvoice, eq(bidInvoice.id, payment.invoiceId))
@@ -217,6 +225,15 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
 
   async updateStatus(id: string, status: PaymentRecord["status"]): Promise<void> {
     await this.db.update(payment).set({ status }).where(eq(payment.id, id));
+  }
+
+  async holdOpenForManualReview(id: string): Promise<boolean> {
+    const rows = await this.db
+      .update(payment)
+      .set({ status: "requires_manual_review" })
+      .where(and(eq(payment.id, id), inArray(payment.status, ["pending", "authorized"])))
+      .returning({ id: payment.id });
+    return rows.length > 0;
   }
 
   async updateStripeChargeId(id: string, stripeChargeId: string): Promise<void> {

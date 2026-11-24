@@ -127,17 +127,25 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
           return this.toManualReview(tx, paymentRow, paymentIntent.id, chargeId, hold);
         }
 
-        // An invoice already in manual review (held for compliance, for example) is never
-        // captured by money that is not yet recorded against it, such as a checkout opened
-        // before the hold. The money is kept with the invoice for finance, or, when the invoice
-        // already holds other money, recorded as unapplied.
-        if (
-          paymentRow.status === "requires_manual_review" &&
-          !isRecordedMoney(paymentRow, paymentIntent.id, chargeId)
-        ) {
+        // The webhook never captures an invoice in manual review: finance releases it, or
+        // captures it ("Capture and process"). This holds even when the intent is already written
+        // on the row, as a checkout writes it when it opens, before any money exists. The money is
+        // kept with the invoice, or recorded as unapplied when the invoice holds another intent's
+        // money.
+        if (paymentRow.status === "requires_manual_review") {
           recordMoneyPathEvent("stripe_succeeded_for_invoice_in_manual_review");
-          if (paymentRow.stripePaymentIntentId) {
+          if (
+            paymentRow.stripePaymentIntentId &&
+            paymentRow.stripePaymentIntentId !== paymentIntent.id
+          ) {
             return this.unapplied(tx, paymentRow, paymentIntent, chargeId, "invoice_already_paid");
+          }
+          if (
+            paymentRow.stripeChargeId &&
+            isRecordedMoney(paymentRow, paymentIntent.id, chargeId)
+          ) {
+            // A replay of money the review invoice already holds: nothing to do.
+            return { processed: true, action: "payment_intent_succeeded_held" };
           }
           return this.toManualReview(
             tx,
@@ -175,7 +183,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
   /** Locks the invoice (the row every refund and capture also locks) and reads it as it now is. */
   private async lockedPayment(tx: Database, paymentId: string): Promise<PaymentRecord | null> {
     if (!(await this.deps.paymentRefunds.lockPaymentInTransaction(tx, paymentId))) return null;
-    return this.deps.payments.findById(paymentId);
+    return this.deps.payments.findByIdInTransaction(tx, paymentId);
   }
 
   /** The capture applied nothing: say why, unless this is the money the invoice already holds. */
@@ -185,7 +193,8 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
     paymentIntent: Stripe.PaymentIntent,
     chargeId: string | null,
   ): Promise<PaymentWebhookResult> {
-    const current = (await this.deps.payments.findById(row.id)) ?? row;
+    // The row is locked by this transaction and nothing was applied, so it is as it was read.
+    const current = row;
     if (isRecordedMoney(current, paymentIntent.id, chargeId)) {
       return { processed: true, action: "payment_intent_succeeded" };
     }
