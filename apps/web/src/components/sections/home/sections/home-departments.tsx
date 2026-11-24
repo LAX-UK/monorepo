@@ -21,7 +21,7 @@ export function HomeDepartmentsSection({
         label="Department tiles"
         className="-mx-4 px-4 md:mx-0 md:overflow-visible md:px-0"
       >
-        <ul className="m-0 flex list-none snap-x snap-proximity gap-3 p-0 md:grid md:grid-cols-3 md:gap-6 lg:grid-cols-6">
+        <ul className="m-0 flex list-none snap-x snap-proximity gap-3 p-0 md:grid md:grid-cols-3 md:gap-6 lg:grid-cols-7">
           {departments.map((department) => (
             <li
               key={department.id}
@@ -50,7 +50,7 @@ export function HomeDepartmentsSection({
                         src={department.imageUrl}
                         alt=""
                         label={department.name}
-                        sizes="(max-width: 768px) 38vw, 16vw"
+                        sizes="(max-width: 768px) 38vw, 14vw"
                       />
                     </span>
                   </Link>

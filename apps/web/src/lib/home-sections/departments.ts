@@ -39,7 +39,7 @@ function hasOpenLots(lots: readonly Lot[]): boolean {
 }
 
 /**
- * The departments, from the one list of twelve, that have a picture to show; those with live or
+ * The departments, from the one list of fourteen, that have a picture to show; those with live or
  * upcoming lots first, then the list's own order. A department with no picture at all is left
  * out here (it still has its place on the sell page), so the page never shows an empty tile.
  * `null` when fewer than the minimum can be shown.

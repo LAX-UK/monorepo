@@ -28,7 +28,7 @@ export type SellDepartmentGroup = {
 };
 
 /**
- * The id, name and category slug of one of the twelve departments, read from the department
+ * The id, name and category slug of one of the fourteen departments, read from the department
  * list in the domain so the sell page never keeps its own copy of them.
  */
 function departmentIdentity(slug: string): Pick<SellDepartment, "id" | "label" | "slug"> {

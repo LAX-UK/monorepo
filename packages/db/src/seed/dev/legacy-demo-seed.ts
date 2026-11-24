@@ -205,6 +205,7 @@ const CAT = {
   jewellery: "c1000017-0000-4000-8000-000000000017",
   antiques: "c1000018-0000-4000-8000-000000000018",
   memorabilia: "c1000019-0000-4000-8000-000000000019",
+  handbags: "c1000020-0000-4000-8000-000000000020",
 } as const;
 
 const S = {
@@ -2860,6 +2861,12 @@ export async function runLegacyDemoSeed(options: {
       parentId: null,
     },
     { id: CAT.jewellery, name: "Jewellery", slug: "jewellery", parentId: null },
+    {
+      id: CAT.handbags,
+      name: "Handbags & Accessories",
+      slug: "handbags-accessories",
+      parentId: null,
+    },
     { id: CAT.antiques, name: "Antiques", slug: "antiques", parentId: null },
     { id: CAT.memorabilia, name: "Memorabilia", slug: "memorabilia", parentId: null },
   ]);

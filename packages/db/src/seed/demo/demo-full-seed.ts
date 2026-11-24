@@ -9,6 +9,7 @@
  * Idempotent: fixed ids and `on conflict` writes; sales and lots refresh their dates so the live
  * sale is live again whenever it is run. Never deletes. Test and local databases only.
  */
+import { DEPARTMENTS as DOMAIN_DEPARTMENTS } from "@auction/domain";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../../schema/index.js";
 import { assertDemoSeedDatabase } from "../shared/demo-seed-target.js";
@@ -189,7 +190,11 @@ async function writeApprovedSourceOfFunds(
     .onConflictDoNothing();
 }
 
-/** The twelve departments exist, in order, each with a picture of one of its works. */
+/**
+ * The twelve departments with demo works exist, in order, each with a picture of one of its works.
+ * Any other department in the domain's list (jewellery, handbags) gets its category, with no
+ * picture, so the sell page and filters have it; the demo has no works for them yet.
+ */
 async function ensureDepartments(db: Db, base: Awaited<ReturnType<typeof loadBase>>) {
   for (const [index, department] of DEPARTMENTS.entries()) {
     const source = departmentHeroSource(department.slug);
@@ -204,6 +209,14 @@ async function ensureDepartments(db: Db, base: Awaited<ReturnType<typeof loadBas
       .update(schema.category)
       .set({ heroImageKey: picture, sortOrder: index, archived: false })
       .where(eq(schema.category.slug, department.slug));
+  }
+  const demoSlugs = new Set<string>(DEPARTMENTS.map((department) => department.slug));
+  for (const [index, department] of DOMAIN_DEPARTMENTS.entries()) {
+    if (demoSlugs.has(department.slug)) continue;
+    await db
+      .insert(schema.category)
+      .values({ name: department.label, slug: department.slug, sortOrder: index })
+      .onConflictDoNothing();
   }
 }
 
