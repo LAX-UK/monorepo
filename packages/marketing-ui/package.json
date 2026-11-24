@@ -213,6 +213,10 @@
       "types": "./dist/marketing-bottom-tab-bar.d.ts",
       "default": "./dist/marketing-bottom-tab-bar.js"
     },
+    "./card-link": {
+      "types": "./dist/card-link.d.ts",
+      "default": "./dist/card-link.js"
+    },
     "./marketing-card-media": {
       "types": "./dist/marketing-card-media.d.ts",
       "default": "./dist/marketing-card-media.js"
