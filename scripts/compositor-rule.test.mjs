@@ -28,6 +28,15 @@ test("flags transitions of layout and paint properties", () => {
   assert.deepEqual(rules(".a { transition: backdrop-filter 1s; }"), ["transition:backdrop-filter"]);
 });
 
+test("flags a grid track reveal (0fr to 1fr), which lays the page out on every frame", () => {
+  assert.deepEqual(rules(".a { transition: grid-template-rows 320ms ease, opacity 200ms; }"), [
+    "transition:grid-template-rows",
+  ]);
+  assert.deepEqual(tsx('<div className="transition-[grid-template-columns]" />'), [
+    "transition:grid-template-columns",
+  ]);
+});
+
 test("flags keyframes that set a banned property, once per property", () => {
   const css = "@keyframes grow { from { height: 0; } to { height: 10px; top: 1px; } }";
   assert.deepEqual(rules(css), ["keyframes:height", "keyframes:top"]);
