@@ -183,3 +183,44 @@ Nothing new broke. The diff is three files in `packages/datetime` (`relative.ts`
 - Screenshots: not applicable. There's no UI until adoption.
 
 Both blockers are fixed, and every should-fix is either done or deliberately kept with a reason.
+
+## Final recheck (head 2d1e8141)
+
+Verdict: SHIP
+
+I re-read the whole review: both FIX FIRST reviews (`7338afcd` and `4c6dff62`) and the "Fixes after review" section. Then I checked the current PR head `2d1e8141`. It hasn't changed since the fixes, and it merges cleanly onto `origin/main` `ae0a039d`. The two commits that landed on `main` since then (#1668, #1671) touch only `apps/shop` and `packages/ui`.
+
+### Blocking items
+
+1. **Clock skew.** Fixed. Checked on the built `dist` (London, now 23 Nov 12:00Z):
+   - +200 ms, +1.5 s and +59.999 s read "just now";
+   - +1 minute and +2 minutes read "23 Nov", never "… ago".
+2. **Invalid `Date`.** Fixed. An invalid `then` or `now` throws `RangeError: Invalid time value`, and "NaN" is never printed.
+
+Boundaries on `dist`:
+- 0 and 59.999 s read "just now";
+- 60 s reads "1 minute ago", and 1 h − 1 ms reads "59 minutes ago";
+- 1 h reads "1 hour ago", and 24 h − 1 ms reads "23 hours ago";
+- 24 h reads "22 Nov".
+
+`formatRelativeParts` on 29 Sep 2025 gives `{ text: "29 Sep 2025", relative: false }`. Both functions are exported from the package index.
+
+### Should fix / nits
+
+These are all addressed as the fixes section says:
+- argument order `(then, zone, now)`;
+- `formatRelativeParts`;
+- the module comment and JSDoc (lower-case "just now", not date-fns);
+- named test cases;
+- the PR body: kit half only, CSW-101 and CSW-95 stay open, and five adoption PRs are listed.
+
+Keeping the name `formatRelative` is acceptable, because the JSDoc covers it.
+
+### Checks on the head
+
+- `packages/datetime`: `vitest run --maxWorkers=2` passes: 18 files, 291 tests. `tsc --noEmit` passes, `build` passes, and `biome check` is clean.
+- All 22 `lint:*` guardrails pass, including `datetime`, `ui-guardrails`, `client-boundary`, `deps`, `layers`, `route-js-budget` and `test-mocks`.
+- CI on `2d1e8141`: `ci-result` and every job pass. The browser gates and the shop smoke are skipped by path filter.
+- Screenshots (light, dark, 375px): not applicable. There's no UI, and nothing renders it until the adoption PRs.
+
+Nothing new is broken. Ship it.
