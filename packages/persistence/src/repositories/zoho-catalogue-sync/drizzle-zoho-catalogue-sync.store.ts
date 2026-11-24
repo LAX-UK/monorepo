@@ -15,7 +15,9 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   notInArray,
+  or,
   sql,
 } from "drizzle-orm";
 import type {
@@ -23,6 +25,7 @@ import type {
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncRunReader,
   IZohoCatalogueSyncWatermark,
+  ZohoCatalogueEndedPass,
   ZohoCatalogueModule,
   ZohoCatalogueOutcome,
   ZohoCatalogueOutcomeInput,
@@ -48,6 +51,28 @@ const emptySummary = (): ZohoCatalogueSummary => ({
   skipped: 0,
   stale: 0,
 });
+
+/**
+ * What a live pass recorded for the integration owner's attention (its `detail`): records refused
+ * because the flags are out of order, and the allow-list's full pass waiting after failed ones.
+ */
+function runAttention(
+  detail: Record<string, unknown>,
+): Pick<ZohoCatalogueRunSummary, "flagsOutOfOrder" | "fullPassPending"> {
+  const out: Pick<ZohoCatalogueRunSummary, "flagsOutOfOrder" | "fullPassPending"> = {};
+  const flags = detail.flagsOutOfOrder;
+  if (typeof flags === "number" && flags > 0) out.flagsOutOfOrder = flags;
+  const pending = detail.fullPassPending as { failures?: unknown; retryAt?: unknown } | undefined;
+  if (
+    pending &&
+    typeof pending.failures === "number" &&
+    typeof pending.retryAt === "string" &&
+    !Number.isNaN(Date.parse(pending.retryAt))
+  ) {
+    out.fullPassPending = { failures: pending.failures, retryAt: new Date(pending.retryAt) };
+  }
+  return out;
+}
 
 /** The most "would issue" codes Last check lists for one pass. */
 const WOULD_ISSUE_LIMIT = 50;
@@ -171,10 +196,15 @@ export class DrizzleZohoCatalogueSyncStore
   async startRun(run: ZohoCatalogueRunStart): Promise<void> {
     await this.db
       .insert(runTable)
-      .values({ ...run, status: "running" })
+      .values({ ...run, detail: run.detail ?? {}, status: "running" })
       .onConflictDoUpdate({
         target: runTable.runId,
-        set: { status: "running", startedAt: run.startedAt, finishedAt: null },
+        set: {
+          status: "running",
+          startedAt: run.startedAt,
+          finishedAt: null,
+          detail: run.detail ?? {},
+        },
       });
   }
 
@@ -242,6 +272,45 @@ export class DrizzleZohoCatalogueSyncStore
       .orderBy(desc(runTable.startedAt))
       .limit(1);
     return row?.detail ?? null;
+  }
+
+  async recentFullPasses(
+    mode: ZohoCatalogueSyncMode,
+    limit: number,
+    abandonedBefore: Date,
+  ): Promise<ZohoCatalogueEndedPass[]> {
+    const rows = await this.db
+      .select({
+        runId: runTable.runId,
+        status: runTable.status,
+        startedAt: runTable.startedAt,
+        detail: runTable.detail,
+      })
+      .from(runTable)
+      .where(
+        and(
+          eq(runTable.kind, "nightly"),
+          eq(runTable.mode, mode),
+          or(ne(runTable.status, "running"), lt(runTable.startedAt, abandonedBefore)),
+        ),
+      )
+      .orderBy(desc(runTable.startedAt))
+      .limit(limit);
+    return rows.map((row) =>
+      row.status === "running"
+        ? {
+            runId: row.runId,
+            status: "failed" as const,
+            startedAt: row.startedAt,
+            detail: { ...(row.detail ?? {}), abandoned: true },
+          }
+        : {
+            runId: row.runId,
+            status: row.status as ZohoCatalogueEndedPass["status"],
+            startedAt: row.startedAt,
+            detail: row.detail ?? {},
+          },
+    );
   }
 
   async latestRun(kind: ZohoCatalogueRunKind): Promise<ZohoCatalogueRunSummary | null> {
@@ -317,6 +386,7 @@ export class DrizzleZohoCatalogueSyncStore
       })),
       wouldIssue: wouldIssue.map((row) => ({ ...row, code: row.code ?? "" })),
       oldestHoldAt: oldestAt === null ? null : new Date(oldestAt),
+      ...runAttention(run.detail ?? {}),
     };
   }
   async passFigures(runId: string): Promise<ZohoCataloguePassFigures> {

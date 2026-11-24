@@ -181,6 +181,108 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
     expect(await store.lastFinishedIncrementalAt("dry_run")).toEqual(T0);
   });
 
+  it("lists the full passes that ended, newest first, and Last check reads what needs attention", async () => {
+    const end = {
+      finishedAt: T1,
+      readProducts: 0,
+      readPrintProducts: 0,
+      creditsRemaining: null,
+    };
+    const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
+    await store.startRun({
+      runId: "nightly:live:a",
+      kind: "nightly",
+      mode: "live",
+      startedAt: at(0),
+    });
+    await store.finishRun("nightly:live:a", {
+      ...end,
+      status: "finished",
+      detail: { allowlist: "x" },
+    });
+    await store.startRun({
+      runId: "full:live:b",
+      kind: "nightly",
+      mode: "live",
+      startedAt: at(15),
+    });
+    await store.finishRun("full:live:b", { ...end, status: "failed", detail: { allowlist: "" } });
+    await store.startRun({
+      runId: "full:live:c",
+      kind: "nightly",
+      mode: "live",
+      startedAt: at(90),
+    });
+    await store.finishRun("full:live:c", {
+      ...end,
+      status: "stopped_credit_floor",
+      detail: { allowlist: "" },
+    });
+    // Still running, another mode and another kind are not listed.
+    await store.startRun({
+      runId: "full:live:d",
+      kind: "nightly",
+      mode: "live",
+      startedAt: at(200),
+      detail: { allowlist: "" },
+    });
+    await store.startRun({
+      runId: "nightly:dry_run:e",
+      kind: "nightly",
+      mode: "dry_run",
+      startedAt: at(100),
+    });
+    await store.finishRun("nightly:dry_run:e", { ...end, status: "failed", detail: {} });
+    await store.startRun({
+      runId: "incremental:live:f",
+      kind: "incremental",
+      mode: "live",
+      startedAt: at(120),
+    });
+    await store.finishRun("incremental:live:f", {
+      ...end,
+      status: "finished",
+      detail: {
+        flagsOutOfOrder: 3,
+        fullPassPending: {
+          failures: 2,
+          lastStatus: "stopped_credit_floor",
+          retryAt: at(210).toISOString(),
+        },
+      },
+    });
+
+    const passes = await store.recentFullPasses("live", 10, at(0));
+    expect(passes.map((p) => [p.runId, p.status, p.detail.allowlist])).toEqual([
+      ["full:live:c", "stopped_credit_floor", ""],
+      ["full:live:b", "failed", ""],
+      ["nightly:live:a", "finished", "x"],
+    ]);
+    expect((await store.recentFullPasses("live", 1, at(0))).map((p) => p.runId)).toEqual([
+      "full:live:c",
+    ]);
+    // A pass still running that started before the bound never ended: listed as failed, with the
+    // allow-list it recorded at its start.
+    const withAbandoned = await store.recentFullPasses("live", 10, at(201));
+    expect(withAbandoned[0]).toMatchObject({
+      runId: "full:live:d",
+      status: "failed",
+      detail: { allowlist: "", abandoned: true },
+    });
+    expect(withAbandoned).toHaveLength(4);
+
+    const latest = await store.latestRun("incremental");
+    expect(latest).toMatchObject({
+      runId: "incremental:live:f",
+      flagsOutOfOrder: 3,
+      fullPassPending: { failures: 2, retryAt: at(210) },
+    });
+    // A pass with nothing to act on carries neither field.
+    const nightly = await store.latestRun("nightly");
+    expect(nightly).not.toHaveProperty("flagsOutOfOrder");
+    expect(nightly).not.toHaveProperty("fullPassPending");
+  });
+
   it("refuses an outcome, mode or module the table does not know", async () => {
     await expect(
       db.execute(

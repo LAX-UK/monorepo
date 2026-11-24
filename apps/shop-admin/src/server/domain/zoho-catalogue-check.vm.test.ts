@@ -6,6 +6,7 @@ import {
   CATALOGUE_OTHER_REASON_LABEL,
   catalogueFigures,
   catalogueReasonLabel,
+  catalogueRunNotices,
 } from "./zoho-catalogue-check.vm";
 
 const zero = { create: 0, update: 0, unchanged: 0, hold: 0, skipped: 0, stale: 0 };
@@ -74,5 +75,34 @@ describe("catalogue check view model", () => {
   it("does not treat an object's own names as reasons", () => {
     expect(catalogueReasonLabel("toString")).toBe("Another reason");
     expect(catalogueReasonLabel("constructor")).toBe("Another reason");
+  });
+
+  it("words a live pass's flags out of order and a full check waiting, and nothing otherwise", () => {
+    const base = {
+      flagsOutOfOrder: undefined,
+      fullPassPending: undefined,
+    } as unknown as AdminCatalogueCheckRun;
+    const at = (iso: string) => `at ${iso}`;
+    expect(catalogueRunNotices(base, at)).toEqual([]);
+    const notices = catalogueRunNotices(
+      {
+        ...base,
+        flagsOutOfOrder: 1,
+        fullPassPending: { failures: 1, retryAt: "2026-11-23T12:00:00.000Z" },
+      },
+      at,
+    );
+    expect(notices.map((n) => [n.id, n.tone])).toEqual([
+      ["flags_out_of_order", "danger"],
+      ["full_pass_pending", "warning"],
+    ]);
+    expect(notices[0]?.detail).toMatch(/refused 1 record because/);
+    expect(notices[1]?.detail).toMatch(/runs at at 2026-11-23T12:00:00.000Z/);
+    const repeated = catalogueRunNotices(
+      { ...base, fullPassPending: { failures: 3, retryAt: "2026-11-23T12:00:00.000Z" } },
+      at,
+    );
+    expect(repeated[0]).toMatchObject({ tone: "danger" });
+    expect(repeated[0]?.detail).toMatch(/^The last 3 full checks/);
   });
 });

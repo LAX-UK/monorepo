@@ -6,9 +6,10 @@ import {
   CATALOGUE_RUN_STATUS_TONE,
   catalogueFigures,
   catalogueReasonLabel,
+  catalogueRunNotices,
 } from "@/server/domain/zoho-catalogue-check.vm";
 import type { AdminCatalogueCheckRun, AdminRegisterLastCheck } from "@auction/shop-contracts";
-import { EmptyState, StatGrid, StatusBadge, formatStaffDateTime } from "@auction/staff-ui";
+import { EmptyState, Notice, StatGrid, StatusBadge, formatStaffDateTime } from "@auction/staff-ui";
 
 function CatalogueRun({ title, run }: { title: string; run: AdminCatalogueCheckRun }) {
   return (
@@ -24,6 +25,11 @@ function CatalogueRun({ title, run }: { title: string; run: AdminCatalogueCheckR
           {CATALOGUE_RUN_STATUS_LABEL[run.status]}
         </StatusBadge>
       </div>
+      {catalogueRunNotices(run, formatStaffDateTime).map((notice) => (
+        <Notice key={notice.id} tone={notice.tone} title={notice.title}>
+          {notice.detail}
+        </Notice>
+      ))}
       <StatGrid label={title} items={catalogueFigures(run)} />
       {run.reasons.length > 0 ? (
         <ul className="divide-y divide-staff-line-subtle rounded-staff-md border border-staff-line-subtle">
