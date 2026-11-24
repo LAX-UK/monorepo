@@ -42,9 +42,12 @@ const ID_BODY = {
   proof: { kind: "id_check", reference: "IDV-2291" },
 } as const;
 
+const CANCEL = { reason: "Caller found the old mailbox again." };
+
 function setup(
   options: {
-    target?: { role: string } | null;
+    target?: { role: string; staffRoles?: string[] } | null;
+    laxAdminRoles?: { role: string }[];
     sessions?: Record<string, unknown>[];
   } = {},
 ) {
@@ -57,9 +60,11 @@ function setup(
   };
   const kyc = { listSessionsForUser: vi.fn().mockResolvedValue(options.sessions ?? [KYC_SESSION]) };
   const audit = { publish: vi.fn().mockResolvedValue(undefined) };
+  const laxAdminRoles = { listCurrent: vi.fn().mockResolvedValue(options.laxAdminRoles ?? []) };
   const service = new AdminStaffEmailChangeService({
     identity,
     users: users as never,
+    laxAdminRoles: laxAdminRoles as never,
     kyc: kyc as never,
     audit,
   });
@@ -136,6 +141,34 @@ describe("AdminStaffEmailChangeService.change", () => {
     ).toMatchObject({ status: 403 });
     const forAdmin = setup({ target: { role: "staff" } });
     expect((await forAdmin.service.change(ADMIN, TARGET_ID, ID_BODY)).isOk()).toBe(true);
+  });
+
+  it.each([
+    [
+      "holds only a LAX Admin role",
+      { target: { role: "client" }, laxAdminRoles: [{ role: "shop_admin" }] },
+    ],
+    [
+      "holds a Bid staff role but a client profile",
+      { target: { role: "client", staffRoles: ["fulfilment"] } },
+    ],
+  ])("refuses client services moving an account that %s", async (_label, options) => {
+    const { service, identity, audit } = setup(options);
+    expect((await service.change(SUPPORT, TARGET_ID, ID_BODY))._unsafeUnwrapErr()).toMatchObject({
+      status: 403,
+    });
+    expect((await service.cancel(SUPPORT, TARGET_ID, CANCEL))._unsafeUnwrapErr()).toMatchObject({
+      status: 403,
+    });
+    expect((await service.kycRecord(SUPPORT, TARGET_ID))._unsafeUnwrapErr()).toMatchObject({
+      status: 403,
+    });
+    expect(identity.startStaffAssistedEmailChange).not.toHaveBeenCalled();
+    expect(identity.cancelStaffAssistedEmailChange).not.toHaveBeenCalled();
+    expect(audit.publish).not.toHaveBeenCalled();
+    const admin = setup(options);
+    expect((await admin.service.change(ADMIN, TARGET_ID, ID_BODY)).isOk()).toBe(true);
+    expect(admin.audit.publish).toHaveBeenCalledOnce();
   });
 
   it("answers 404 for a person who does not exist", async () => {
@@ -229,8 +262,6 @@ describe("AdminStaffEmailChangeService.kycRecord", () => {
 });
 
 describe("AdminStaffEmailChangeService.cancel", () => {
-  const CANCEL = { reason: "Caller found the old mailbox again." };
-
   it("records who withdrew it and why, then asks Identity to clear the pending change", async () => {
     const { service, identity, audit } = setup();
     const result = await service.cancel(SUPPORT, TARGET_ID, CANCEL);

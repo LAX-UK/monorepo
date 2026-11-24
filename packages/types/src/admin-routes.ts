@@ -57,6 +57,7 @@ export const ADMIN_ROUTE_TABLE = [
   { pattern: "/admin/payments", area: "finance", requirement: FINANCE_ACCESS },
   { pattern: "/admin/payouts", area: "finance", requirement: FINANCE_ACCESS },
   { pattern: "/admin/disputes", area: "finance", requirement: FINANCE_ACCESS },
+  { pattern: "/admin/disputes/[id]", area: "finance", requirement: FINANCE_ACCESS },
   { pattern: "/admin/compliance/aml", area: "platform", requirement: AML_REVIEW_ACCESS },
   {
     pattern: "/admin/compliance/source-of-funds",
@@ -145,6 +146,10 @@ export const adminRoutes = {
     /** Settled deals whose artwork the register does not show as sold. */
     needsAttention: () => "/admin/private-sales?view=needs_attention",
     deal: (reference: string) => `/admin/private-sales/${encodeURIComponent(reference)}`,
+  },
+  disputes: {
+    /** One dispute case's page, where finance allocates it and answers the card network. */
+    case: (caseId: string) => `/admin/disputes/${encodeURIComponent(caseId)}`,
   },
   payments: {
     list: () => "/admin/payments",

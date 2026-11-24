@@ -28,11 +28,20 @@ const CLIENT: TwoFactorResetActor = {
   staffRoles: [],
 };
 
-function setup(target: { role: string } | null = { role: "client" }) {
+function setup(
+  target: { role: string; staffRoles?: string[] } | null = { role: "client" },
+  laxRoles: { role: string }[] = [],
+) {
   const identity = { resetTwoFactor: vi.fn().mockResolvedValue(undefined) };
   const users = { getById: vi.fn().mockResolvedValue(target) };
   const audit = { publish: vi.fn().mockResolvedValue(undefined) };
-  const service = new AdminTwoFactorResetService({ identity, users: users as never, audit });
+  const laxAdminRoles = { listCurrent: vi.fn().mockResolvedValue(laxRoles) };
+  const service = new AdminTwoFactorResetService({
+    identity,
+    users: users as never,
+    laxAdminRoles: laxAdminRoles as never,
+    audit,
+  });
   return { service, identity, users, audit };
 }
 
@@ -90,6 +99,25 @@ describe("AdminTwoFactorResetService", () => {
     const allowed = await forSuper.service.reset(SUPER, TARGET_ID, REASON);
     expect(allowed.isOk()).toBe(true);
     expect(forSuper.identity.resetTwoFactor).toHaveBeenCalledWith(TARGET_ID);
+  });
+
+  it.each([
+    ["holds only a LAX Admin role", { role: "client" }, [{ role: "shop_admin" }]],
+    [
+      "holds a Bid staff role but a client profile",
+      { role: "client", staffRoles: ["fulfilment"] },
+      [],
+    ],
+  ])("refuses client services resetting an account that %s", async (_label, target, lax) => {
+    const denied = setup(target, lax);
+    const result = await denied.service.reset(SUPPORT, TARGET_ID, REASON);
+    expect(result._unsafeUnwrapErr().status).toBe(403);
+    expect(denied.audit.publish).not.toHaveBeenCalled();
+    expect(denied.identity.resetTwoFactor).not.toHaveBeenCalled();
+
+    const allowed = setup(target, lax);
+    expect((await allowed.service.reset(SUPER, TARGET_ID, REASON)).isOk()).toBe(true);
+    expect(allowed.audit.publish).toHaveBeenCalledOnce();
   });
 
   it("does not reset when the audit entry cannot be written", async () => {

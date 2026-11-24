@@ -9,6 +9,7 @@ import {
   saleSellerTerms,
 } from "@auction/db/schema";
 import {
+  DISPUTE_STATUSES_WITHOUT_LOSS,
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   dealPayoutAmounts,
   minorUnitsToMoneyString,
@@ -151,6 +152,9 @@ function refundLinesAnsweredSql(paymentId: SQL): SQL {
  * A lot payment waiting for a payout run: captured, for more than nothing, on no payout yet, not
  * LAX's own stock (whose proceeds are LAX's and are never paid out), and not a sale staff marked
  * as settled with the seller outside LAX (an ATG sale paid by hand is never paid again by a run).
+ * It is also held while a dispute on its charge still waits for staff to allocate it (a combined
+ * or unmatched charge): nobody yet knows whose payout it comes out of, so no candidate invoice is
+ * paid until the case is allocated or ends without a loss.
  */
 function awaitingSettlement(): SQL {
   return sql`"payment"."status" = 'captured'
@@ -168,6 +172,16 @@ function awaitingSettlement(): SQL {
       WHERE de.aggregate_type = 'lot'
         AND de.aggregate_id = "payment"."lot_id"::text
         AND de.event_type = ${SETTLED_OUTSIDE_EVENT}
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM dispute_case_candidate dcc
+      JOIN dispute_case dc ON dc.id = dcc.case_id
+      WHERE dcc.payment_id = "payment"."id"
+        AND dc.allocation_state = 'needs_allocation'
+        AND dc.status NOT IN (${sql.join(
+          DISPUTE_STATUSES_WITHOUT_LOSS.map((status) => sql`${status}`),
+          sql`, `,
+        )})
     )`;
 }
 
