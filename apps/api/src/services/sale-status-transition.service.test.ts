@@ -3,6 +3,7 @@ import type { ILotRepository, ISaleRepository } from "@auction/persistence/inter
 import type { LegalEntity, Lot, Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { LotError } from "../lib/errors.js";
+import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
 import type { ISaleLotSettlement } from "./interfaces/sale-lot-settlement.js";
 import { SaleStatusTransitionService } from "./sale-status-transition.service.js";
 
@@ -360,15 +361,17 @@ describe("SaleStatusTransitionService.markOnsiteSaleEnded", () => {
     const saleRepo = {
       findById: vi.fn().mockResolvedValue(sale),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      transitionStatus: vi.fn().mockResolvedValue(true),
     } as unknown as ISaleRepository;
     const lotRepo = {
       findBySaleId: vi.fn().mockResolvedValue(lots),
       updateStatus: vi.fn().mockResolvedValue(undefined),
     } as unknown as ILotRepository;
+    const jobScheduler = { cancelLotJobs: vi.fn().mockResolvedValue(undefined) };
     const svc = new SaleStatusTransitionService(
       saleRepo,
       lotRepo,
-      null,
+      jobScheduler as unknown as ILotJobScheduler,
       null,
       null,
       null,
@@ -378,7 +381,7 @@ describe("SaleStatusTransitionService.markOnsiteSaleEnded", () => {
       undefined,
       lotSettlement ?? null,
     );
-    return { svc, saleRepo, lotRepo };
+    return { svc, saleRepo, lotRepo, jobScheduler };
   }
 
   it("settles lots being bid on through the lot settlement, not by closing them itself", async () => {
@@ -391,9 +394,15 @@ describe("SaleStatusTransitionService.markOnsiteSaleEnded", () => {
     );
     const result = await svc.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]);
     expect(result.isOk()).toBe(true);
-    expect(settlement.finalizeActiveLotsPastEnd).toHaveBeenCalledWith(saleId);
+    expect(settlement.finalizeActiveLotsPastEnd).toHaveBeenCalledWith(saleId, expect.any(Date), {
+      recordTrigger: "onsite_sale_end",
+    });
     expect(lotRepo.updateStatus).not.toHaveBeenCalled();
-    expect(saleRepo.updateStatus).toHaveBeenCalledWith(saleId, "ended");
+    expect(saleRepo.transitionStatus).toHaveBeenCalledWith(
+      saleId,
+      ["active", "scheduled"],
+      "ended",
+    );
   });
 
   it("closes a lot that never opened as no sale without settling anything", async () => {
@@ -412,14 +421,16 @@ describe("SaleStatusTransitionService.markOnsiteSaleEnded", () => {
 
   it("will not end a sale with lots being bid on when it cannot settle them", async () => {
     const window = saleWindow();
-    const { svc, saleRepo } = serviceFor(
+    const { svc, saleRepo, jobScheduler } = serviceFor(
       draftSale(window, { deliveryMode: "hybrid", status: "active" }),
       [draftLot(window, { status: "active" })],
     );
     await expect(
       svc.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]),
     ).rejects.toThrow("sale_status_transition_lot_settlement_required");
-    expect(saleRepo.updateStatus).not.toHaveBeenCalled();
+    expect(saleRepo.transitionStatus).not.toHaveBeenCalled();
+    // The wiring check comes first, so a failed end leaves the lots' jobs scheduled.
+    expect(jobScheduler.cancelLotJobs).not.toHaveBeenCalled();
   });
 
   it("refuses an online sale, which ends when its lots close", async () => {

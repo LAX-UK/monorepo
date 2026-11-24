@@ -1,13 +1,20 @@
 import { createDb } from "@auction/db";
 import { bid, legalEntity, lot, sale } from "@auction/db/schema";
 import { SaleLifecycleService } from "@auction/lot-lifecycle-app";
-import { DrizzleRepositoryFactory, DrizzleSaleRepository } from "@auction/persistence/repositories";
+import {
+  DrizzleRepositoryFactory,
+  DrizzleSaleRepository,
+  DrizzleTransactionRunner,
+} from "@auction/persistence/repositories";
 import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../testing/identity-user-fixtures.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
+import type { ILotLifecycleRecorder } from "./interfaces/lot-lifecycle-recorder.js";
+import type { LotLifecycleRecording } from "./lot-lifecycle-recording.service.js";
 import { createLotLifecycleTestStack } from "./lot-lifecycle/lot-lifecycle.test-helpers.js";
 import { SaleStatusTransitionService } from "./sale-status-transition.service.js";
 
@@ -144,5 +151,127 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
     await new SaleLifecycleService(saleRepo, repos.root.lot).reconcileSaleStatuses();
 
     expect(await saleStatus()).toBe("ended");
+  });
+
+  /** The production wiring: real transaction runner, with recorded events counted. */
+  function productionService(hooks: { onSecondLotRead?: () => Promise<void> } = {}) {
+    const recordedEnded: string[] = [];
+    const published: string[] = [];
+    const triggers: Record<string, string> = {};
+    const recorder = {
+      recordEnded: async (
+        _tx: unknown,
+        input: { lot: { id: string }; payload: { trigger: string } },
+      ) => {
+        recordedEnded.push(input.lot.id);
+        triggers[input.lot.id] = input.payload.trigger;
+      },
+    } as unknown as ILotLifecycleRecorder;
+    const sink = {
+      withTx: () => ({
+        publish: async (e: { eventType: string }) => {
+          published.push(e.eventType);
+        },
+      }),
+      publish: async (e: { eventType: string }) => {
+        published.push(e.eventType);
+      },
+    } as unknown as IDomainEventSink;
+    let reads = 0;
+    const lotRepo = Object.create(repos.root.lot) as typeof repos.root.lot;
+    lotRepo.findBySaleId = async (id: string) => {
+      const rows = await repos.root.lot.findBySaleId(id);
+      reads += 1;
+      // The second read happens inside the sale-end transaction, after the sale row is locked.
+      if (reads === 2) await hooks.onSecondLotRead?.();
+      return rows;
+    };
+    const service = new SaleStatusTransitionService(
+      saleRepo,
+      lotRepo,
+      null,
+      new DrizzleTransactionRunner(db),
+      sink,
+      recorder,
+      null,
+      false,
+      repos,
+      undefined,
+      createLotLifecycleTestStack({
+        repos,
+        lotLifecycleRecording: recorder as unknown as LotLifecycleRecording,
+      }),
+    );
+    return { service, recordedEnded, published, triggers };
+  }
+
+  it("ends the sale once when two ends race: one sale.ended, one lot.ended per scheduled lot", async () => {
+    await db.insert(lot).values([lotRow(biddingLot, "active"), lotRow(scheduledLot, "scheduled")]);
+    await db.insert(bid).values({
+      lotId: biddingLot,
+      bidderId: buyerUserId,
+      buyerLegalEntityId: buyerLeId,
+      amount: "150.00",
+      isWinning: true,
+    });
+    const { service, recordedEnded, published, triggers } = productionService();
+
+    const results = await Promise.all([
+      service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]),
+      service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]),
+    ]);
+
+    expect(results.every((r) => r.isOk())).toBe(true);
+    expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
+    expect(recordedEnded.filter((id) => id === scheduledLot)).toHaveLength(1);
+    expect(await saleStatus()).toBe("ended");
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    // The journal shows the sale end closed the lot being bid on, not a clerk's hammer.
+    expect(triggers[biddingLot]).toBe("onsite_sale_end");
+    expect(recordedEnded.filter((id) => id === biddingLot)).toHaveLength(1);
+  });
+
+  it("settles a scheduled lot that goes on the block, and is bid on, while the sale is ending", async () => {
+    await db.insert(lot).values(lotRow(scheduledLot, "scheduled"));
+    const { service, published } = productionService({
+      onSecondLotRead: async () => {
+        await db.update(lot).set({ status: "active" }).where(eq(lot.id, scheduledLot));
+        await db.insert(bid).values({
+          lotId: scheduledLot,
+          bidderId: buyerUserId,
+          buyerLegalEntityId: buyerLeId,
+          amount: "150.00",
+          isWinning: true,
+        });
+      },
+    });
+
+    const result = await service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]);
+
+    expect(result.isOk()).toBe(true);
+    expect(await saleStatus()).toBe("ended");
+    expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    const bids = await db.select().from(bid).where(eq(bid.lotId, scheduledLot));
+    expect(bids[0]?.isWinning).toBe(true);
+    expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
+  });
+
+  it("settles a passed-reserve lot as no sale and clears its winning bid", async () => {
+    await db.insert(lot).values({ ...lotRow(biddingLot, "active"), reservePrice: "500.00" });
+    await db.insert(bid).values({
+      lotId: biddingLot,
+      bidderId: buyerUserId,
+      buyerLegalEntityId: buyerLeId,
+      amount: "150.00",
+      isWinning: true,
+    });
+    const { service } = productionService();
+
+    const result = await service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]);
+
+    expect(result.isOk()).toBe(true);
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: null });
+    const bids = await db.select().from(bid).where(eq(bid.lotId, biddingLot));
+    expect(bids[0]?.isWinning).toBe(false);
   });
 });

@@ -306,6 +306,25 @@ export class DrizzleSaleRepository implements ISaleRepository {
     return mapSaleRow(row, categories.get(row.id) ?? []);
   }
 
+  async transitionStatus(
+    id: string,
+    from: readonly Sale["status"][],
+    to: Sale["status"],
+  ): Promise<boolean> {
+    const rows = await this.db
+      .update(sale)
+      .set({
+        status: to,
+        updatedAt: new Date(),
+        ...(to === "draft"
+          ? {}
+          : { firstPublishedAt: sql`coalesce(${sale.firstPublishedAt}, now())` }),
+      })
+      .where(and(eq(sale.id, id), inArray(sale.status, [...from])))
+      .returning({ id: sale.id });
+    return rows.length > 0;
+  }
+
   async updateStatus(id: string, status: Sale["status"]): Promise<void> {
     await this.db
       .update(sale)

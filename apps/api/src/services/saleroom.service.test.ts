@@ -48,7 +48,9 @@ function createService(
       sessionRepo,
       redis: mockDomainEventSink(redisPublish) as never,
       lotLifecycle: (overrides.lotLifecycle ?? {}) as never,
-      saleRepo: (overrides.saleRepo ?? { findById: vi.fn() }) as never,
+      saleRepo: (overrides.saleRepo ?? {
+        findById: vi.fn().mockResolvedValue({ id: "sale-1", status: "active" }),
+      }) as never,
       lotRepo: (overrides.lotRepo ?? {
         findById: vi.fn(),
         findBySaleId: vi.fn().mockResolvedValue([]),
@@ -282,6 +284,42 @@ describe("SaleroomService.advanceToLot", () => {
       expect(result.error.message).toContain("already closed");
     }
   });
+});
+
+describe("SaleroomService.advanceToLot on a sale that has ended", () => {
+  it.each(["ended", "cancelled"])(
+    "will not put a lot on the block of a %s sale",
+    async (status) => {
+      const sessionRepo = mockSessionRepo({
+        findBySaleId: vi.fn().mockResolvedValue({
+          id: "session-1",
+          saleId: "sale-1",
+          status: "live",
+          currentLotId: null,
+        }),
+      });
+      const lotRepo = {
+        findById: vi.fn().mockResolvedValue({ id: "lot-2", saleId: "sale-1", status: "scheduled" }),
+        findBySaleId: vi.fn().mockResolvedValue([]),
+        findRunOrderRefsBySaleId: vi.fn().mockResolvedValue([]),
+      };
+      const processActivateJob = vi.fn();
+      const { service } = createService({
+        sessionRepo,
+        lotRepo,
+        saleRepo: { findById: vi.fn().mockResolvedValue({ id: "sale-1", status }) },
+        lotLifecycle: { processActivateJob },
+      });
+      const result = await service.advanceToLot({
+        saleId: "sale-1",
+        lotId: "lot-2",
+        actorUserId: "staff-1",
+      });
+      expect(result.isErr()).toBe(true);
+      expect(processActivateJob).not.toHaveBeenCalled();
+      expect(sessionRepo.setCurrentLot).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("SaleroomService.hammerCurrentLot", () => {

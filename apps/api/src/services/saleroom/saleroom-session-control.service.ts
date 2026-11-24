@@ -123,6 +123,11 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
       return err({ message: "Saleroom must be live to advance lots", status: 400 });
     }
 
+    const saleRow = await this.ctx.saleRepo.findById(input.saleId);
+    if (!saleRow || (saleRow.status !== "active" && saleRow.status !== "scheduled")) {
+      return err({ message: "This sale has ended; lots cannot be put on the block", status: 400 });
+    }
+
     const lotRow = await this.ctx.lotRepo.findById(input.lotId);
     if (!lotRow || lotRow.saleId !== input.saleId) {
       return err({ message: "Lot not found on this sale", status: 404 });
