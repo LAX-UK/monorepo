@@ -1,77 +1,71 @@
 Verdict: SHIP
 
-# Review of #1661: fix(web): Bid's root, client and task 404s are the family not-found page (IDS-33, CSW-45)
+# Review of PR #1661: Bid's root, client and task 404s are the family not-found page (IDS-33, CSW-45)
 
-Reviewed at `9a1d96c4` against `main` at `1edf444b` (re-checked: still applies cleanly on `2167ab99`). Independent review. The PR branch was not changed.
+Reviewed head `9a1d96c4`, merged locally onto `origin/main` at `2167ab99` with no conflicts. The PR branch was not changed.
 
-## Plan and audit match
+## Does it match the plan and the audit?
 
-- Plan: group 4.2, PR 2, "Bid web: root, client and task 404s on `MarketingNotFound` (IDS-33, CSW-45)". Wave 4. The plan rates the visible-change risk "Low to medium. Bid root, client and task 404s change design and wording". That's what this PR does, so the visible change is intended.
-- IDS-33 and CSW-45 ask for every client 404 to render `MarketingNotFound` with "We can’t find that page" and context links, with no "404" kicker and no lot or sign-in headings for generic misses. The task copy should become "We can’t find that page" with Sign in. All done:
+Yes. Plan group 4.2, PR 2 says: "Bid web: root, client and task 404s on `MarketingNotFound` (IDS-33, CSW-45)". The audit fixes are:
 
-  | 404 | Before | After |
-  |---|---|---|
-  | root | "404" / "This lot has left the saleroom" / Back to gallery, Search lots | "We can’t find that page", search, Current auctions, How to buy, Contact us |
-  | task | "404" / "That sign-in link isn't valid" / Sign in, Back to gallery | "We can’t find that page", Sign in, Go to the LAX Bid home page |
-  | client | "404 · Bid" / "That page doesn't exist" (straight apostrophe) / Back to My bids, Browse catalogue | "We can’t find that page", Back to My bids (or Back to Home in an organisation), Search lots |
+- IDS-33: every client 404 renders `MarketingNotFound` with "We can’t find that page" and links that fit where you are. The "404" kicker and the lot and sign-in headings go. Staff keep `NotFoundState`.
+- CSW-45: the task copy becomes "We can’t find that page" with Sign in.
 
-- Staff 404s keep `NotFoundState` and aren't touched. That's correct.
-- Dead code is removed: `AppNotFound`, `SegmentNotFound` and `NOT_FOUND_PRESETS`. Nothing else imports them, and `tsc` passes. The e2e expectation in `org-roles-sell-another-like-this.spec.ts` is updated to the new heading.
+What the PR does:
 
-## Visual check (done myself)
+- **Root** (`app/not-found.tsx`): renders `PageNotFound kind="page"` with search, inside its own `main#main-content`. It has no header offset, which is right because the root layout has no site header.
+- **Client** (`DashboardNotFound`): renders `MarketingNotFound`. The first link is still the account's home ("Back to My bids", or "Back to Home" for an organisation), then "Search lots".
+- **Task** (`(task)/not-found.tsx`): "We can’t find that page", then "Sign in" as the primary action and "Go to the LAX Bid home page".
+- The staff 404s are untouched (`admin/not-found.tsx`, shop-admin), as the plan says.
+- `AppNotFound`, `SegmentNotFound`, `NOT_FOUND_PRESETS` and the `AppNotFound` test are deleted. On the merged tree, `git grep` finds no other users and no leftover old headings ("left the saleroom", "sign-in link isn't", "That page doesn't exist", "404 · Bid") outside the negative assertions in the new tests.
+- The one e2e that waited for "That page doesn't exist" (`org-roles-sell-another-like-this.spec.ts`) now waits for the new heading, with a curly apostrophe that matches the copy.
 
-- I rendered the real `app/not-found`, `app/(task)/not-found` and `DashboardNotFound` from `main` and from this branch, with Bid web's compiled CSS, in light and dark, at 375px and 1280px.
-- All three are now the family layout: the ticket illustration, a Montserrat h1, and an ink primary with outline secondaries. That's the same as Bid's marketing 404, Shop, lax.art and Account.
-- No navy, no teal. Fonts and the logo are unchanged.
-- Touch targets: with touch emulation (`hasTouch`, `isMobile`, `pointer: coarse` true), every action and the search button is 44px tall. At a fine pointer they're 36px, by the family component's design, the same as before.
-- The task 404 no longer claims a sign-in link is invalid for any unknown `/onboarding`, `/register` or `/invitations` address.
+## Owner rules
+
+| Rule | Result |
+|---|---|
+| One LAX identity | The family `MarketingNotFound`, the same one Shop, lax.art, Account and Bid's public 404 use. |
+| Navy only on Bid | No accent added. The actions use the kit's ink primary and secondary: rgb(24,26,26) on white in light, rgb(237,237,235) in dark. |
+| Montserrat and Outfit only | The h1 computes to Montserrat. The body is Outfit. |
+| lax.art logo | Not touched. |
+| Established design | Same layout as Bid's existing public 404. |
+| No unintended visible change | The visible change is the one the plan lists ("low to medium": these three 404s change design and wording). The public 404s are unchanged, because `belowSiteHeader` defaults to `true`. |
+| Copy | Curly apostrophes, sentence case, UK English. It matches the family voice. |
 
 ## Accessibility
 
-- Root and task 404s each bring their own `<main id="main-content">`, so the skip link still lands. The h1 is the page title.
-- The client 404 sits inside the workspace shell's main, in `DashboardPage`'s labelled section.
-- The PR adds axe runs for root, task and client. They're clean, apart from contrast, which jsdom can't check.
-
-## Should fix (non-blocking)
-
-- **The root 404 has no way home.** It renders in the root layout, which has no site header (as the PR's own comment says). `main` offered "Back to gallery" (`/`). The new page offers search, Current auctions, How to buy and Contact us, but not the home page. Consider adding "Go to the LAX Bid home page" to the root links, as the task 404 does. That matches the plan's "Go to the {product} home page" wording.
-- `NOT_FOUND_COPY.account` and `.task` set `search: false`. That's right for the task flow. For the client workspace, the family search field may help more than the single "Search lots" link. It's a judgement call, and fine to leave.
-
-## Tests and gates run
-
-- `apps/web`:
-  - `tsc --noEmit` passes.
-  - `vitest --maxWorkers=2` on `src/app`, `src/components/not-found`, `dashboard-not-found`, `src/components/app` and `src/lib/ui` passes. That includes the new not-found tests.
-  - `next build` passes.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:web-barrel-imports`, `lint:client-boundary`, `lint:test-mocks` and `lint:deps`. All pass.
-- `lint:e2e-tags` and `lint:e2e-portfolio` pass.
-- `axe-core` is added as a dev dependency at the kits' pinned `4.11.4`.
-
-## Conflicts and merge order
-
-- There are no textual conflicts with the other six PRs.
-- #1657 also adds `axe-core` (to Shop) and touches `pnpm-lock.yaml`. Today the two lockfile changes merge cleanly (`git merge-tree`). Regenerate with `pnpm install` if they drift.
-- It can merge any time. In the suggested order, it goes after the kit PRs.
-
-## Wave 4/5 set: conflicts and merge order (#1657–#1663)
-
-- **Textual conflicts:** none. Every pair of the seven branches merges cleanly with `git merge-tree`, and each applies cleanly on `main` `1edf444b`.
-- **Shared files:** #1657 and #1661 both add `axe-core` and edit `pnpm-lock.yaml`. They merge cleanly today. If the lockfile drifts, regenerate it with `pnpm install` rather than hand-merging.
-- **Semantic overlap:**
-  - #1658 changes the untyped button in `recommendation-watchlist-button.tsx`, which #1663 renames. Its own classes win, so the two don't interact.
-  - #1662 and #1659 both touch `@auction/ui`, but in different components.
-- **Suggested order:**
-  1. #1659 (SHIP);
-  2. #1660 (after its two fixes);
-  3. #1658 (after its fixes, as group 7's kit PR);
-  4. #1662 (after its fixes);
-  5. #1661 (SHIP);
-  6. #1657 (after its fix);
-  7. #1663 (after its fixes, with the e2e updates in the same PR).
-
-  Kit PRs go first, then adoption. Within the wave, any order is safe.
+- Each page has exactly one `main` and one `h1`, checked in the browser for all three. The search form and its field are named "Search by artist, title or sale".
+- The new jsdom axe checks (WCAG 2.2 AA tags, contrast left to the browser) pass for root, task and client.
+- The link order is right. Each page's primary action comes first, except the root, where search comes first because the visitor's intent is unknown.
 
 ## Screenshots
 
-In `review-shots/`: before (`main`) and after (this PR), light and dark, 375px and 1280px. Files starting `touch-` were captured with touch emulation.
+Captured at 1280px light, 1280px dark and 375px light and dark, in Chromium against `next dev` on the merged tree with Bid's real CSS and fonts. The three 404s can't be reached by URL, because unknown addresses go to `(unmatched)` → the public 404 and no task route calls `notFound()`. So I mounted them on a temporary, uncommitted route. The client 404 was mounted without the workspace shell.
+
+- No horizontal scroll at 375px (`scrollWidth` 375 on all 12 shots).
+- On a phone the actions stack full width (335px).
+- The ticket drawing sits on the plate, and dark mode inverts correctly.
+- Screenshots aren't committed (public repo, and no binary review artefacts).
+
+## Tests and gates (run on the merge with `origin/main`)
+
+- `vitest run src/app/not-found.test.tsx src/components/dashboard src/components/not-found src/lib/ui "src/app/(marketing)" src/components/app --maxWorkers=2`: 67 files, 357 tests pass.
+- `tsc --noEmit` (apps/web): passes.
+- `pnpm build` (apps/web, production): passes.
+- `biome check` on the changed files: clean.
+- Guardrails: `lint:ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `deps`, `layers`, `datetime`, `staff-legacy-shell` and `e2e-tags`: all pass.
+- `pnpm install --frozen-lockfile` passes. The `axe-core` devDependency and its lockfile entry merge cleanly with current `main`.
+- Playwright e2e was not run (it needs the full stack). The one affected spec was read and is correct.
+
+## Code quality
+
+- Clean and smaller: 245 lines removed, 142 added.
+- The new kinds are two rows in the existing `NOT_FOUND_COPY` table, the open/closed pattern the file already documents.
+- `DashboardNotFound` adds the account's home link to the shared copy, so the copy table stays free of session state.
+
+## Non-blocking notes (follow-ups, not for this PR)
+
+1. `NOT_FOUND_COPY.account` is a `NotFoundKind`, so `<PageNotFound kind="account" />` would render without the account-home link the row's comment relies on. The `documentTitle` and `search` fields of the `account` and `task` rows are also never read. That's harmless, but the type could be narrowed later.
+2. The `(task)` layout's header still shows "Back to gallery" (`task-route-header.tsx:23`). This PR removes that phrase from the 404s but not from the header. That's out of scope, and worth a row under 5.1 copy.
+3. The root 404 renders in the root layout with no site chrome (no LAX Bid logo). That was true before this PR too. It's reached only by a `notFound()` with no nearer boundary, so it's rare.
+4. As the PR body says, the task 404 isn't reachable by an unknown URL today (those go to `(unmatched)`). It's still the right boundary to keep.
