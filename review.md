@@ -105,3 +105,33 @@ two blockers (clock skew and NaN). I reached them on my own and reproduced both 
 
 - the plan-scope note (kit half only, so no row closes yet);
 - the adoption, argument-order and name-clash nits.
+
+## Fixes after review
+
+Fixed on `feat/datetime-format-relative` at `2d1e8141`, after merging `origin/main` (`d2b23256`) in. This covers this review and the earlier one in `7338afcd`.
+
+### Must fix
+
+1. **Clock skew turns "just now" into today's date.** Fixed.
+   - A moment up to (not including) one minute after `now` reads "just now".
+   - From one minute ahead it's the day, so a real future moment is still never "… ago".
+   - Tests: +200 ms, +1.5 s and +59.999 s read "just now"; +1 minute, +2 minutes and days ahead read the day.
+2. **An invalid `Date` reads "NaN hours ago".** Fixed. An invalid `then` or `now` throws `RangeError("Invalid time value")`, the same error the sibling formatters raise through `Intl`. Tested for both arguments.
+
+### Should fix / nits
+
+- **Plan scope: kit half only, no row closes.** Done in the PR description. It says CSW-101 and CSW-95 stay open, and lists the adoption PRs: bid history, the saleroom `Math.abs` and "Preview opens" label, organisation home, Account "Last active", and the date-only wrapper removal.
+- **Adoption fit ("on 29 Oct").** Fixed. A new `formatRelativeParts(then, zone, now)` returns `{ text, relative }`, so Account can phrase the day form differently. `formatRelative` returns its `text`.
+- **Argument order.** Fixed. It's now `(then, zone, now)`, the order of `formatDayMonth` and `formatWhen`. There are no callers yet, so nothing else changes.
+- **Name clash with date-fns and `bid-history.tsx`.** Kept the name `formatRelative`, because the plan and CSW-101 name it that way. The JSDoc says it isn't date-fns' `formatRelative`. The bid-history local copy is deleted when that page adopts it (adoption PR 1).
+- **Module comment.** Rewritten as separate sentences: past moments, then future ones.
+- **Lower-case "just now".** Documented in the JSDoc: it's for use mid-sentence, and a standalone cell capitalises it.
+- **`it.each` title "59999ms ago".** Fixed. The cases are named ("a millisecond short of a minute ago reads 'just now'").
+- **Missing tests.** Added: future skew within and beyond tolerance, invalid date, 1 hour − 1 ms, and the October clock change.
+- **`<time dateTime title>` wrapping and deleting Account's `plural`.** These are adoption work, listed in the PR body. Not part of this kit PR.
+
+### Gates
+
+- `packages/datetime`: `vitest --maxWorkers=2`, 291 pass. `tsc --noEmit` and `build` pass.
+- `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
+- Screenshots: not applicable. There's no UI until adoption.
