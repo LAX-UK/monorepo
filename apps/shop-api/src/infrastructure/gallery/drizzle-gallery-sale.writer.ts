@@ -25,6 +25,7 @@ import type {
 import { ShopApiError, notFound } from "../../errors/shop-api-error.js";
 import { assertFramingChoice } from "../drizzle-basket.repository.js";
 import {
+  PaidTransitionRefused,
   markOrderPaidInTransaction,
   releaseReservedEditionsForOrder,
 } from "../drizzle-payment-event.processor.js";
@@ -145,14 +146,23 @@ export function createDrizzleGallerySaleWriter(
     },
   ): Promise<void> {
     const paidAt = new Date();
-    await markOrderPaidInTransaction(tx, {
-      order: input.order,
-      paidAt,
-      buyerPartyId: input.buyerPartyId,
-      actorSubjectId: input.actorSubjectId,
-      events,
-      domainEventMode,
-    });
+    try {
+      await markOrderPaidInTransaction(tx, {
+        order: input.order,
+        paidAt,
+        buyerPartyId: input.buyerPartyId,
+        actorSubjectId: input.actorSubjectId,
+        events,
+        domainEventMode,
+      });
+    } catch (error) {
+      if (error instanceof PaidTransitionRefused) {
+        throw conflict(
+          "The print is no longer reserved for this sale. Cancel the sale and record it again",
+        );
+      }
+      throw error;
+    }
     await tx
       .update(shopGallerySale)
       .set({

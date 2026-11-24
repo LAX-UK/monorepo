@@ -80,11 +80,6 @@ import { createHomeFeaturesService } from "./application/home-features/home-feat
 import { createLaxPortfolioHandlers } from "./application/lax-portfolio/lax-portfolio.handler.js";
 import { LeadsService } from "./application/leads/leads.service.js";
 import type { ImportArtworkCommand } from "./application/ports/artwork-import.writer.js";
-import type {
-  CancelGallerySaleCommand,
-  PayGallerySaleCommand,
-  RecordGallerySaleCommand,
-} from "./application/ports/gallery-sale.writer.js";
 import type { CreateOriginalSaleCommand } from "./application/ports/original-sale.writer.js";
 import type {
   GrantSaleAuthorityCommand,
@@ -205,7 +200,7 @@ import { createDrizzleEditionFramingReader } from "./infrastructure/framing/driz
 import { createDrizzleEditionFramingUnitOfWork } from "./infrastructure/framing/drizzle-edition-framing.unit-of-work.js";
 import { createDrizzleFramingListReader } from "./infrastructure/framing/drizzle-framing.store.js";
 import { createDrizzleFramingUnitOfWork } from "./infrastructure/framing/drizzle-framing.unit-of-work.js";
-import { createDrizzleGallerySaleWriter } from "./infrastructure/gallery/drizzle-gallery-sale.writer.js";
+import { createGallerySaleCommands } from "./infrastructure/gallery/gallery-sale-commands.js";
 import { grantShopStaffRole } from "./infrastructure/grant-staff-role.js";
 import { createDrizzleGuestErasureStore } from "./infrastructure/guest-checkout/drizzle-guest-erasure.store.js";
 import { createAdjustMerchandiseStockHandler } from "./infrastructure/handlers/admin/adjust-merchandise-stock.handler.js";
@@ -533,35 +528,11 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
       },
     ),
   };
-  const gallerySaleWriter = (tx: Database) =>
-    createDrizzleGallerySaleWriter(tx, {
-      domainEventMode: eventMode,
-      vatPolicy: loadShopVatPolicy(env),
-    });
-  const gallerySales = {
-    recordSale: idempotentAdminCommand(
-      { uow: shopUow },
-      {
-        commandType: "gallery_sale.record",
-        run: (tx, command: RecordGallerySaleCommand) => gallerySaleWriter(tx).recordSale(command),
-      },
-    ),
-    markPaidInFull: idempotentAdminCommand(
-      { uow: shopUow },
-      {
-        commandType: "gallery_sale.pay",
-        run: (tx, command: PayGallerySaleCommand) => gallerySaleWriter(tx).markPaidInFull(command),
-      },
-    ),
-    cancelReserved: idempotentAdminCommand(
-      { uow: shopUow },
-      {
-        commandType: "gallery_sale.cancel",
-        run: (tx, command: CancelGallerySaleCommand) =>
-          gallerySaleWriter(tx).cancelReserved(command),
-      },
-    ),
-  };
+  const gallerySales = createGallerySaleCommands({
+    uow: shopUow,
+    domainEventMode: eventMode,
+    vatPolicy: loadShopVatPolicy(env),
+  });
   const thirdPartySales = {
     recordSale: idempotentAdminCommand(
       { uow: shopUow },

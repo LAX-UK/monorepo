@@ -895,16 +895,24 @@ async function applyShopPayment(
       "Shop buyer",
     );
 
-    await markOrderPaidInTransaction(tx as Database, {
-      order,
-      paidAt: input.paidAt,
-      buyerPartyId,
-      // The session that paid it, so another event for the same payment is recognised later.
-      stripeCheckoutSessionId: input.sessionId,
-      actorSubjectId: "system:stripe-webhook",
-      events,
-      domainEventMode: options.domainEventMode ?? "off",
-    });
+    try {
+      await markOrderPaidInTransaction(tx as Database, {
+        order,
+        paidAt: input.paidAt,
+        buyerPartyId,
+        // The session that paid it, so another event for the same payment is recognised later.
+        stripeCheckoutSessionId: input.sessionId,
+        actorSubjectId: "system:stripe-webhook",
+        events,
+        domainEventMode: options.domainEventMode ?? "off",
+      });
+    } catch (error) {
+      // The webhook's own words for the shared transition's refusal, as before it was shared.
+      if (error instanceof PaidTransitionRefused) {
+        throw new ShopPaymentWebhookError(error.code, { retryable: false });
+      }
+      throw error;
+    }
 
     if (options.notifications && options.storefrontUrl) {
       // A guest has no account to open the order from, so the receipt carries a link that does.
@@ -1003,6 +1011,20 @@ async function applyShopPayment(
 }
 
 /**
+ * The paid transition refused: a print on the order is no longer reserved for it. Neutral, so each
+ * payment source words it its own way: the Stripe webhook as a non-retryable webhook failure, LAX
+ * Admin (a gallery sale paid in full) as a 409 staff can read.
+ */
+export class PaidTransitionRefused extends Error {
+  readonly code = "edition_state_invalid" as const;
+
+  constructor() {
+    super("A print on the order is no longer reserved for it");
+    this.name = "PaidTransitionRefused";
+  }
+}
+
+/**
  * Marks a locked order paid and does everything a paid order owes, in the caller's transaction:
  * the fulfilment row, the reserved prints and merchandise sold to the buyer, collector holds
  * settled, the edition snapshots kept, the framing work queued, the owners' payout lines, and the
@@ -1080,9 +1102,7 @@ export async function markOrderPaidInTransaction(
         ),
       )
       .returning({ id: shopEdition.id });
-    if (updated.length !== 1) {
-      throw new ShopPaymentWebhookError("edition_state_invalid", { retryable: false });
-    }
+    if (updated.length !== 1) throw new PaidTransitionRefused();
   }
   // A print held for an open run's collector that was in this checkout when the original sold
   // is sold now, so it stays LAX's and its hold ends.

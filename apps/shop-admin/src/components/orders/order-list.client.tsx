@@ -15,9 +15,9 @@ import { createSavedViewsPort } from "@/lib/saved-views-port.client";
 import {
   GALLERY_PAYMENT_METHOD_LABELS,
   GALLERY_PAYMENT_OPTIONS,
-  GALLERY_SALE_STATUS_LABELS,
   ORDER_CHANNEL_LABELS,
-  galleryPaymentSummary,
+  gallerySaleStanding,
+  gallerySoldInDetail,
 } from "@/server/domain/gallery-sale.vm";
 import { presentOrderStatus } from "@/server/domain/order-detail.vm";
 import {
@@ -116,6 +116,7 @@ function ordersCsv(rows: readonly OrderRow[]): string {
     "Total",
     "Created",
     "Channel",
+    "Gallery sale",
     "Payment method",
     "Payment reference",
   ];
@@ -128,6 +129,8 @@ function ordersCsv(rows: readonly OrderRow[]): string {
       (row.totalPence / 100).toFixed(2),
       row.createdAt,
       ORDER_CHANNEL_LABELS[row.salesChannel ?? "shop"],
+      // Reserved, Sold, Refunded, Partly refunded or Cancelled: refunds are read from the order.
+      gallerySaleStanding(row) ?? "",
       row.gallerySale?.paymentMethod
         ? GALLERY_PAYMENT_METHOD_LABELS[row.gallerySale.paymentMethod]
         : "",
@@ -265,14 +268,7 @@ export function OrderList({
         mobile: "meta",
         cell: (row) =>
           row.salesChannel === "gallery" ? (
-            <PrimaryCell
-              secondary={
-                row.gallerySale
-                  ? (galleryPaymentSummary(row.gallerySale) ??
-                    GALLERY_SALE_STATUS_LABELS[row.gallerySale.status])
-                  : null
-              }
-            >
+            <PrimaryCell secondary={gallerySoldInDetail(row, serverNow)}>
               <span className="font-normal">{ORDER_CHANNEL_LABELS.gallery}</span>
             </PrimaryCell>
           ) : (
@@ -302,7 +298,7 @@ export function OrderList({
       },
       zohoMirrorColumn<OrderRow>(zohoMirror, (row) => row.orderId),
     ],
-    [rowHref, zohoMirror],
+    [rowHref, zohoMirror, serverNow],
   );
 
   const createdLabel = createdRangeLabel(query);

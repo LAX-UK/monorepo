@@ -6,7 +6,10 @@ import {
   galleryPaymentSummary,
   galleryPriceDescription,
   galleryReferenceLabel,
+  galleryReservedFor,
   gallerySaleOutcome,
+  gallerySaleStanding,
+  gallerySoldInDetail,
 } from "./gallery-sale.vm";
 
 const PRINT = { id: "22222222-2222-4222-8222-222222222222", label: "Harbour at dusk" };
@@ -208,5 +211,46 @@ describe("checkGalleryPaymentFields uses shop-domain's rule (review finding 11)"
     expect(
       checkGalleryPaymentFields({ paymentMethod: "cash", paymentReference: "ignored" }),
     ).toEqual({ ok: true, paymentMethod: "cash", paymentReference: null });
+  });
+});
+
+describe("the Orders list's Sold in detail (findings 5 and 7)", () => {
+  const NOW = new Date("2026-11-24T10:00:00.000Z");
+  const sold = {
+    status: "sold" as const,
+    paymentMethod: "card_terminal" as const,
+    paymentReference: "T-0042",
+  };
+
+  it("says how long a Reserved sale has held its print, in London days", () => {
+    expect(galleryReservedFor("2026-11-24T08:00:00.000Z", NOW)).toBe("Reserved today");
+    expect(galleryReservedFor("2026-11-23T23:30:00.000Z", NOW)).toBe("Reserved 1 day");
+    expect(galleryReservedFor("2026-11-12T09:00:00.000Z", NOW)).toBe("Reserved 12 days");
+    expect(
+      gallerySoldInDetail(
+        {
+          status: "pending_payment",
+          createdAt: "2026-11-12T09:00:00.000Z",
+          gallerySale: { status: "reserved", paymentMethod: null, paymentReference: null },
+        },
+        NOW,
+      ),
+    ).toBe("Reserved 12 days");
+  });
+
+  it("names a refund before the payment of a Sold sale, and in the CSV standing", () => {
+    const at = "2026-11-20T09:00:00.000Z";
+    expect(gallerySoldInDetail({ status: "paid", createdAt: at, gallerySale: sold }, NOW)).toBe(
+      "Card terminal · T-0042",
+    );
+    expect(gallerySoldInDetail({ status: "refunded", createdAt: at, gallerySale: sold }, NOW)).toBe(
+      "Refunded · Card terminal · T-0042",
+    );
+    expect(
+      gallerySoldInDetail({ status: "partially_refunded", createdAt: at, gallerySale: sold }, NOW),
+    ).toBe("Partly refunded · Card terminal · T-0042");
+    expect(gallerySaleStanding({ status: "refunded", gallerySale: sold })).toBe("Refunded");
+    expect(gallerySaleStanding({ status: "paid", gallerySale: sold })).toBe("Sold");
+    expect(gallerySaleStanding({ status: "paid", gallerySale: null })).toBeNull();
   });
 });

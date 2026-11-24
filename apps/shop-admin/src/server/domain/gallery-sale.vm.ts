@@ -1,3 +1,4 @@
+import { LONDON_TIME_ZONE, dayOffset } from "@auction/datetime";
 import type {
   AdminGalleryPaymentMethod,
   AdminGallerySaleFulfilment,
@@ -209,4 +210,57 @@ export function galleryPaymentSummary(sale: {
   if (!sale.paymentMethod) return null;
   const method = GALLERY_PAYMENT_METHOD_LABELS[sale.paymentMethod];
   return sale.paymentReference ? `${method} · ${sale.paymentReference}` : method;
+}
+
+/**
+ * Where a gallery sale stands for staff, refunds included: a Sold sale whose order was refunded
+ * reads Refunded or Partly refunded, since the sale's own row only knows it was paid in full.
+ */
+export function gallerySaleStanding(row: {
+  status: string;
+  gallerySale: { status: AdminGallerySaleStatus } | null | undefined;
+}): string | null {
+  const sale = row.gallerySale;
+  if (!sale) return null;
+  if (sale.status === "sold" && row.status === "refunded") return "Refunded";
+  if (sale.status === "sold" && row.status === "partially_refunded") return "Partly refunded";
+  return GALLERY_SALE_STATUS_LABELS[sale.status];
+}
+
+/** "Reserved today", "Reserved 1 day", "Reserved 12 days": how long a Reserved sale has held its print. */
+export function galleryReservedFor(createdAt: string, now: Date): string {
+  const days = Math.max(0, -dayOffset(new Date(createdAt), now, LONDON_TIME_ZONE));
+  if (days === 0) return "Reserved today";
+  return `Reserved ${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/**
+ * The second line of the Orders list's "Sold in" cell for a gallery sale: how long a Reserved sale
+ * has held the print (nobody else can buy it meanwhile), or how a Sold one was paid, with a refund
+ * named first.
+ */
+export function gallerySoldInDetail(
+  row: {
+    status: string;
+    createdAt: string;
+    gallerySale:
+      | {
+          status: AdminGallerySaleStatus;
+          paymentMethod: AdminGalleryPaymentMethod | null;
+          paymentReference: string | null;
+        }
+      | null
+      | undefined;
+  },
+  now: Date,
+): string | null {
+  const sale = row.gallerySale;
+  if (!sale) return null;
+  if (sale.status === "reserved") return galleryReservedFor(row.createdAt, now);
+  const standing = gallerySaleStanding(row);
+  const payment = galleryPaymentSummary(sale);
+  if (sale.status === "sold" && standing !== GALLERY_SALE_STATUS_LABELS.sold) {
+    return payment ? `${standing} · ${payment}` : standing;
+  }
+  return payment ?? standing;
 }
