@@ -169,3 +169,60 @@ pnpm exec biome check .                         # OK (3 pre-existing warnings)
 (packages/types) vitest run                     # 340 passed
 (apps/web) vitest run src/lib/actions/admin src/lib/admin/finance src/lib/actions/admin-stripe-connect  # 348 passed
 ```
+
+## Final recheck (head 034924a3)
+
+Rechecked 2026-11-24 at `034924a3`. That is `a17fb445` plus a merge of `origin/main` (2 new commits, no conflicts, none touching payment, payout, Connect or access code), pushed normally to `fix/payments-staff-only`.
+
+### Review findings: all fixed, each proven by a test that fails without the fix
+Each revert was local only and was restored with `git checkout -- .`. None was pushed.
+- **Finding 1 (open-group capture paid out):**
+  - With the `payment_group_id IS NOT NULL` clause put back in `awaitingSettlement()`, the real-Postgres test `drizzle-payout.unsettled-capture.integration.test.ts` fails ("expected [...] to not include" the open-group payment).
+  - With the group check in `markCapturedByAdmin` disabled, "refuses (409) an invoice that belongs to a payment group" fails.
+  - I confirmed that `PaymentGroupSettlementService.settle` is the only path that captures group members, and that it always passes the group's payment intent. Real group payments therefore stay payable, and the integration test's "group payment with an intent" case covers this.
+- **Finding 2 (onboarding link and sync with no step-up and no audit):**
+  - With both registry entries removed, "refuses a stale sign-in on the onboarding link and on sync" fails. That test runs through the real `/admin` gate.
+  - With the audit write turned into a no-op, all 3 `admin-stripe-connect-application.service.test.ts` cases fail. They cover audit before Stripe, no URL in the event, and no Stripe call when the audit write fails.
+- **Finding 3 (refund test passed without the fix):** with the capability check in `refundPayment` disabled, 3 tests now fail. These are the two staff-only refund cases (client and staff) and the `payment.service.test.ts` refusal case.
+- **Nits:** all done. The doc comment is corrected, `_actingLegalEntityId` is removed end to end, the `unpaid` fixture has no charge, and sync is covered by the no-staff-role case. The product follow-up is written in the PR body.
+
+### Remaining items
+
+1. **The web admin Connect actions do not handle the new step-up refusal (functional, must fix).**
+   - **Where:** `apps/web/src/lib/actions/admin-stripe-connect.actions.ts` and `apps/web/src/components/admin/admin-stripe-connect-actions.tsx`.
+   - **What happens:** both API routes now return 403 `step_up_required` once the staff sign-in is older than `STAFF_STEP_UP_MAX_AGE_SECONDS` (15 minutes). Neither action recognises that code. The finance staffer only sees "That did not work" with the raw message, and is not sent to re-authenticate. In practice "Copy onboarding link" and "Sync now" fail on most uses, and the only workaround is to sign out and back in.
+   - **Why it must be fixed:** the repo's own contract (`new-dangerous-routes.step-up.test.ts`) is that every web action behind a registered dangerous route hands `step_up_required` to the page. Security is unaffected because the action fails closed.
+   - **Fix:**
+     - Detect the step-up refusal in both actions and return `stepUpRequiredFailure()` or call `redirectToStaffReauth(...)`, following `admin-manual-review.ts`.
+     - Let the component follow it.
+     - Add both actions to `new-dangerous-routes.step-up.test.ts`.
+2. **The two new audit event types are not in the domain event catalogue (minor).**
+   - **Where:** `legal_entity.stripe_connect_onboarding_link_created` and `legal_entity.stripe_connect_sync_requested` are not in `packages/types/src/domain-event-catalog/registry.ts` (`ALL_LIVE_DOMAIN_EVENT_TYPES`), and they have no label in `apps/web/src/lib/admin/domain-event-labels.ts`.
+   - **Effect:** the rows are written and fall into the finance or legal-entity view by prefix. However, the audit log's action filter does not offer them, and they show as raw type strings. No runtime validation rejects them, so this is not a blocker.
+   - **Fix:** register both types and add labels. The existing label and catalogue tests then cover them.
+3. **The web pre-check is weaker than the API (nit).** Both actions still pre-check `LEGAL_ENTITY_BROWSE_ACCESS`, while the API now needs `payout.process`. Read-only staff see the buttons and get a 403 from the API. Use `PAYOUT_PROCESS_ACCESS` and hide the buttons without it.
+
+### Commands run
+```sh
+git fetch origin main review-notes-pr1720-review fix/payments-staff-only
+git checkout -B fix/payments-staff-only origin/fix/payments-staff-only   # a17fb445
+git merge origin/main   # clean; pushed as 034924a3 (normal push)
+pnpm install --frozen-lockfile
+pnpm turbo run build --filter='@auction/api^...' --filter='@auction/persistence...' --filter='@auction/web^...' --filter='@auction/db...'
+local Postgres; pnpm db:migrate; pnpm --filter @auction/db db:roles
+pnpm turbo run typecheck                      # 88/88 OK
+pnpm exec biome check .                       # OK (3 pre-existing warnings)
+# all 30 lint:* / ci:* guards from the review list, incl. lint:e2e-tags: OK; lint-queue-registry: OK
+# ci:auth-terraform-env needs the external infra main.tf (CI passes the path): not runnable here;
+#   node --test of its own tests plus terraform-parity and identity-boundary: 12/12 pass
+(apps/api) vitest run --maxWorkers=2 src/routes src/middleware src/services src/integration   # 659 files, 7190 passed, 1 skipped
+(packages/persistence) vitest run --maxWorkers=2 drizzle-payout drizzle-buyer-default drizzle-staff-seller-proceeds drizzle-payment  # 19 files, 85 passed (real Postgres)
+(packages/types) vitest run                   # 340 passed
+(apps/web) vitest run --maxWorkers=2 src/lib/actions/admin src/lib/admin/finance src/lib/actions/admin-stripe-connect \
+  src/components/admin/legal-entities src/lib/auth/step-up                # 51 files, 393 passed
+# Revert proofs (local only): see the findings above.
+```
+
+Verdict: FIX FIRST
+- Remaining 1 must be fixed before merge: the web admin Connect actions must route `step_up_required` to re-authentication, with a test.
+- Remaining 2 and 3 are small and should be fixed in the same pass.
