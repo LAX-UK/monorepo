@@ -25,8 +25,6 @@ export async function refundPayment(
   adminUserId: string,
   userRole: string,
   paymentId: string,
-  /** Ignored: only Bid staff reach this, so an acting organisation never grants access. */
-  _actingLegalEntityId?: string | null,
   userStaffRoles?: StaffRoles | undefined,
   staffReason?: string,
 ): Promise<Result<void, AuthzError | PaymentProviderError>> {

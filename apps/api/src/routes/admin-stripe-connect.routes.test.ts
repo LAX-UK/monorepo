@@ -1,6 +1,7 @@
 import type { StaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import { createDangerousStaffActionGate } from "../middleware/dangerous-staff-action-gate.js";
 import type { IAdminStripeConnectApplicationService } from "../services/interfaces/admin-routes.js";
 import { attachAdminStripeConnectRoutes } from "./admin-stripe-connect.routes.js";
 
@@ -51,12 +52,65 @@ describe("admin Stripe Connect routes", () => {
   it("refuses someone with no staff role", async () => {
     const { app, service } = mount([], "client");
     expect((await link(app as never)).status).toBe(403);
+    expect((await sync(app as never)).status).toBe(403);
     expect(service.createOnboardingLink).not.toHaveBeenCalled();
+    expect(service.syncAccountFromStripe).not.toHaveBeenCalled();
   });
 
   it.each([["finance"], ["administrator"]])("allows %s", async (staffRole) => {
     const { app, service } = mount([staffRole] as StaffRoles);
     expect((await link(app as never)).status).toBe(200);
+    expect(service.createOnboardingLink).toHaveBeenCalledOnce();
+    expect(service.createOnboardingLink).toHaveBeenCalledWith(
+      "u1",
+      entityId,
+      `${web}/done`,
+      `${web}/retry`,
+    );
+    expect((await sync(app as never)).status).toBe(200);
+    expect(service.syncAccountFromStripe).toHaveBeenCalledWith("u1", entityId);
+  });
+});
+
+describe("admin Stripe Connect routes need a recent sign-in", () => {
+  /** The real gate, mounted the way the /admin app mounts it. */
+  function mountGated(recent: boolean) {
+    const { app: inner, service } = mount(["finance"] as StaffRoles);
+    const app = new Hono<{
+      Variables: { userId?: string; userRole?: string; userStaffRoles?: StaffRoles };
+    }>();
+    app.use("*", async (c, next) => {
+      c.set("userId", "u1");
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", ["finance"] as StaffRoles);
+      await next();
+    });
+    app.use(
+      "*",
+      createDangerousStaffActionGate(async (c, next) =>
+        recent ? next() : c.json({ code: "step_up_required" }, 403),
+      ) as never,
+    );
+    app.route("/admin", inner as never);
+    return { app, service };
+  }
+  const post = (app: { request: Hono["request"] }, path: string, withBody: boolean) =>
+    app.request(`/admin/legal-entities/${entityId}/stripe-connect/${path}`, {
+      method: "POST",
+      ...(withBody ? { headers: { "content-type": "application/json" }, body } : {}),
+    });
+
+  it("refuses a stale sign-in on the onboarding link and on sync", async () => {
+    const { app, service } = mountGated(false);
+    expect((await post(app, "onboarding-link", true)).status).toBe(403);
+    expect((await post(app, "sync", false)).status).toBe(403);
+    expect(service.createOnboardingLink).not.toHaveBeenCalled();
+    expect(service.syncAccountFromStripe).not.toHaveBeenCalled();
+  });
+
+  it("allows a recent sign-in", async () => {
+    const { app, service } = mountGated(true);
+    expect((await post(app, "onboarding-link", true)).status).toBe(200);
     expect(service.createOnboardingLink).toHaveBeenCalledOnce();
   });
 });

@@ -282,19 +282,10 @@ export class PaymentService
     adminUserId: string,
     userRole: string,
     paymentId: string,
-    actingLegalEntityId?: string | null,
     userStaffRoles?: StaffRoles | undefined,
     staffReason?: string,
   ): Promise<Result<void, AuthzError | PaymentProviderError>> {
-    return refundPayment(
-      this.deps,
-      adminUserId,
-      userRole,
-      paymentId,
-      actingLegalEntityId,
-      userStaffRoles,
-      staffReason,
-    );
+    return refundPayment(this.deps, adminUserId, userRole, paymentId, userStaffRoles, staffReason);
   }
 
   backfillXeroInvoiceForPayment(paymentId: string): Promise<{ ok: boolean; error?: string }> {
@@ -305,17 +296,9 @@ export class PaymentService
     adminUserId: string | null | undefined,
     userRole: string,
     paymentId: string,
-    actingLegalEntityId?: string | null,
     userStaffRoles?: StaffRoles | undefined,
   ): Promise<Result<void, AuthzError | PaymentProviderError>> {
-    return markCapturedByAdmin(
-      this.deps,
-      adminUserId,
-      userRole,
-      paymentId,
-      actingLegalEntityId,
-      userStaffRoles,
-    );
+    return markCapturedByAdmin(this.deps, adminUserId, userRole, paymentId, userStaffRoles);
   }
 
   releaseManualReviewForCapture(

@@ -28,7 +28,7 @@ export function attachAdminStripeConnectRoutes(
     async (c) => {
       const { id } = c.req.valid("param");
       try {
-        const status = await stripeConnect.syncAccountFromStripe(id);
+        const status = await stripeConnect.syncAccountFromStripe(c.get("userId") as string, id);
         return c.json({ data: status });
       } catch (err) {
         const mapped = respondStripeConnectRouteError(c, err);
@@ -53,7 +53,12 @@ export function attachAdminStripeConnectRoutes(
         assertConnectUrlAllowed(body.refreshUrl, stripeConnect.webOrigin, {
           failClosed: failClosedOriginCheck,
         });
-        const link = await stripeConnect.createOnboardingLink(id, body.returnUrl, body.refreshUrl);
+        const link = await stripeConnect.createOnboardingLink(
+          c.get("userId") as string,
+          id,
+          body.returnUrl,
+          body.refreshUrl,
+        );
         return c.json({ data: link });
       } catch (err) {
         const mapped = respondStripeConnectRouteError(c, err);

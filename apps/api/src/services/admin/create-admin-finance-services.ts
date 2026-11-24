@@ -85,6 +85,7 @@ export function createAdminFinanceServices(
     stripeConnect: new AdminStripeConnectApplicationService(
       input.stripeConnectService,
       input.env.WEB_ORIGIN,
+      input.domainEventSink,
     ),
     xero: new AdminXeroApplicationService(
       input.xeroOAuthService,

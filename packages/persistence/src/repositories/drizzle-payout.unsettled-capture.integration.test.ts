@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { type Database, createDb } from "@auction/db";
-import { legalEntity, lot, payment, user } from "@auction/db/schema";
+import { legalEntity, lot, payment, paymentGroup, user } from "@auction/db/schema";
 import { describe, expect, it } from "vitest";
 import { DrizzlePayoutRepository } from "./drizzle-payout.repository.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
 /**
- * A payment marked captured by hand, with no Stripe charge, no payment intent and no group payment
- * behind it, has no money in it. The payout run neither reads, locks nor lists it, so the seller is
+ * A payment marked captured by hand, with no Stripe charge and no payment intent, has no money in
+ * it, even when it sits in an open "Pay several" group (the group link is written when the checkout
+ * starts, before any money moves). The payout run neither reads, locks nor lists it, so the seller is
  * never paid for it. A captured payment backed by a charge still is. Rolled back.
  */
 describe.skipIf(!HAS_DB)("payout run pays only from settled money (integration)", () => {
@@ -43,7 +44,11 @@ describe.skipIf(!HAS_DB)("payout run pays only from settled money (integration)"
           } as typeof legalEntity.$inferInsert);
         }
 
-        async function capturedSale(seller: string, withMoney: boolean) {
+        async function capturedSale(
+          seller: string,
+          withMoney: boolean,
+          group?: { id: string; intent?: string },
+        ) {
           const lotId = randomUUID();
           await tx.insert(lot).values({
             id: lotId,
@@ -71,21 +76,48 @@ describe.skipIf(!HAS_DB)("payout run pays only from settled money (integration)"
               platformFee: "0.00",
               status: "captured",
               stripeChargeId: withMoney ? `ch_${lotId}` : null,
+              ...(group
+                ? {
+                    paymentGroupId: group.id,
+                    stripePaymentIntentId: group.intent ?? null,
+                  }
+                : {}),
             })
             .returning({ id: payment.id });
           if (!paid) throw new Error("payment not stored");
           return paid.id;
         }
 
+        const [openGroup] = await tx
+          .insert(paymentGroup)
+          .values({
+            buyerLegalEntityId: buyer,
+            createdByUserId: buyerId,
+            status: "open",
+            totalAmount: "7750.00",
+            checkoutRail: "card",
+          })
+          .returning({ id: paymentGroup.id });
+        if (!openGroup) throw new Error("group not stored");
+
         const backed = await capturedSale(sellerA, true);
+        // A real group settlement captures each member with the group's payment intent.
+        const groupPaid = await capturedSale(sellerA, false, {
+          id: openGroup.id,
+          intent: `pi_${tag}`,
+        });
         await capturedSale(sellerA, false);
         await capturedSale(sellerB, false);
+        // Marked paid by hand inside an open group: no charge, no intent, no money.
+        await capturedSale(sellerB, false, { id: openGroup.id });
 
         const repo = new DrizzlePayoutRepository(tx as unknown as Database);
-        expect((await repo.findUnlinkedCapturedPayments(sellerA)).map((p) => p.id)).toEqual([
-          backed,
-        ]);
-        expect(await repo.lockPendingPayments(sellerA)).toEqual([backed]);
+        expect((await repo.findUnlinkedCapturedPayments(sellerA)).map((p) => p.id).sort()).toEqual(
+          [backed, groupPaid].sort(),
+        );
+        expect((await repo.lockPendingPayments(sellerA)).sort()).toEqual(
+          [backed, groupPaid].sort(),
+        );
         const listed = await repo.listLegalEntityIdsWithUnlinkedCapturedPayments();
         expect(listed).toContain(sellerA);
         expect(listed).not.toContain(sellerB);

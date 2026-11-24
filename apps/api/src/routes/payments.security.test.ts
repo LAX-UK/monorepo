@@ -132,13 +132,9 @@ describe("payment finance entity authorization", () => {
     const res = await app.request(`/payments/${paymentId}/refund`, { method: "POST" });
 
     expect(res.status).toBe(200);
-    expect(entityStaffPayment.refundPayment).toHaveBeenCalledWith(
-      "u1",
-      "staff",
-      paymentId,
-      undefined,
-      ["finance"],
-    );
+    expect(entityStaffPayment.refundPayment).toHaveBeenCalledWith("u1", "staff", paymentId, [
+      "finance",
+    ]);
   });
 
   it("passes the staff member's refund reason through for the audit event", async () => {
@@ -155,7 +151,6 @@ describe("payment finance entity authorization", () => {
       "u1",
       "staff",
       paymentId,
-      undefined,
       ["finance"],
       "Buyer withdrew within the cooling-off period",
     );
@@ -242,7 +237,7 @@ describe("payment finance entity authorization", () => {
     expect(entityStaffPayment.markCapturedByAdmin).not.toHaveBeenCalled();
   });
 
-  it("allows finance member refund for their acting entity", async () => {
+  it("allows finance staff refund and never forwards the acting entity", async () => {
     const { app, entityStaffPayment } = mount("staff", {
       membershipRole: "finance",
       staffRoles: ["finance"],
@@ -254,13 +249,9 @@ describe("payment finance entity authorization", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(entityStaffPayment.refundPayment).toHaveBeenCalledWith(
-      "u1",
-      "staff",
-      paymentId,
-      entityId,
-      ["finance"],
-    );
+    expect(entityStaffPayment.refundPayment).toHaveBeenCalledWith("u1", "staff", paymentId, [
+      "finance",
+    ]);
   });
 
   it.each(["owner", "admin", "finance"])(
@@ -299,13 +290,9 @@ describe("payment finance entity authorization", () => {
     const res = await app.request(`/payments/${paymentId}/capture`, { method: "POST" });
 
     expect(res.status).toBe(200);
-    expect(entityStaffPayment.markCapturedByAdmin).toHaveBeenCalledWith(
-      "u1",
-      "staff",
-      paymentId,
-      undefined,
-      ["administrator"],
-    );
+    expect(entityStaffPayment.markCapturedByAdmin).toHaveBeenCalledWith("u1", "staff", paymentId, [
+      "administrator",
+    ]);
   });
 });
 

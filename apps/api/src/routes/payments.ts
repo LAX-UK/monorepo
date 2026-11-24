@@ -266,14 +266,7 @@ export function createPaymentRoutes(
       const role = c.get("userRole") ?? "client";
       const staffRoles = c.get("userStaffRoles");
       const { id } = c.req.valid("param");
-      const ctx = c.get("legalEntityContext") as LegalEntityContext | undefined;
-      const result = await entityStaffPayment.markCapturedByAdmin(
-        userId,
-        role,
-        id,
-        ctx?.legalEntityId,
-        staffRoles,
-      );
+      const result = await entityStaffPayment.markCapturedByAdmin(userId, role, id, staffRoles);
       return result.match(
         () => c.json({ ok: true }),
         (error) => {
@@ -296,7 +289,6 @@ export function createPaymentRoutes(
       const role = c.get("userRole") ?? "client";
       const staffRoles = c.get("userStaffRoles");
       const { id } = c.req.valid("param");
-      const ctx = c.get("legalEntityContext") as LegalEntityContext | undefined;
       // The body is optional: older callers send none. A reason, when sent, must be valid.
       const rawBody: unknown = await c.req.json().catch(() => ({}));
       const body = paymentRefundBodySchema.safeParse(rawBody ?? {});
@@ -313,7 +305,6 @@ export function createPaymentRoutes(
         userId,
         role,
         id,
-        ctx?.legalEntityId,
         staffRoles,
         ...(body.data.reason ? [body.data.reason] : []),
       );

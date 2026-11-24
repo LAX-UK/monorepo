@@ -77,8 +77,6 @@ export async function markCapturedByAdmin(
   adminUserId: string | null | undefined,
   userRole: string,
   paymentId: string,
-  /** Ignored: only Bid staff reach this, so an acting organisation never grants access. */
-  _actingLegalEntityId?: string | null,
   userStaffRoles?: StaffRoles | undefined,
 ): Promise<Result<void, AuthzError | PaymentProviderError>> {
   // Bid staff only. A seller organisation never marks its own buyer's invoice paid.
@@ -94,6 +92,11 @@ export async function markCapturedByAdmin(
   }
   if (p.status === "requires_manual_review") {
     return err(new AuthzError("Payment requires platform manual review", 409));
+  }
+  // A "Pay several" group owns the money for its invoices: the group checkout settles them, so a
+  // single invoice is never marked paid by hand.
+  if (p.paymentGroupId) {
+    return err(new AuthzError("Payment belongs to a payment group; settle the group", 409));
   }
   // Same hold check the manual-review release runs: no manual capture past an AML or
   // source-of-funds hold.
