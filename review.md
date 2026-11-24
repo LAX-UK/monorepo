@@ -42,3 +42,17 @@ I rendered three `Field` + `PasswordInput`s (revealed with a hint, invalid, and 
 ## Overlap with open PRs (#1657 to #1682)
 
 - `packages/ui/package.json` is shared with #1666 and #1677, and `packages/ui/src/lax/index.ts` with #1666. I test-merged #1679 with each on top of `origin/main`, and both merge cleanly (separate hunks).
+
+## Fixes after review
+
+Fixed on `feat/ui-lax-password-input` at `ba7593c1` (after merging `origin/main` in, no rebase).
+
+1. **The reveal changes its name and sets `aria-pressed`** (blocking): the button keeps `aria-label="Show password"` in both states, and `aria-pressed={visible}` alone carries the state, as the hosted toggle does. Only the icon swaps. The JSDoc says so. The reveal test now checks `aria-pressed` on each button, and a new test clicks three times and asserts the name stays "Show password" and no "Hide password" button exists.
+2. **44px only on touch**: kept `md` by default, so password fields line up with the rest of the form, and recorded the decision in plan 6.4 PR 3 and `docs/FORMS.md`. The reveal is 44px square on touch and phones (`lax-target`, like every lax control) and 44px × field height (34–36px) with a mouse, above the WCAG 2.2 24px minimum. A form that wants 44px at every pointer passes `size="lg"` to all its fields. The plan marks "Owner to confirm that 44px wide is enough with a mouse".
+3. **A disabled field's eye doesn't dim**: added `disabled:text-lax-disabled-fg` to the button. Measured in Chromium: disabled rgb(127,130,130) against enabled rgb(91,94,94) in light, and rgb(122,125,125) against rgb(164,167,167) in dark. Test added.
+4. **"Caps Lock is on" isn't announced**: the line now sits in an always-mounted `<output>` (implicit `role="status"`, polite). Biome's `useSemanticElements` asks for `<output>` over `role="status"`. When it's empty it takes no space. The line keeps its 4px gap (`mt-1` in place of the wrapper's `gap-1`), so nothing moves. Tests: the live region is on the page and empty before Caps Lock, and it holds the line after.
+5. **`boxClassName` changes meaning**: `PasswordInputProps` redeclares `boxClassName` with JSDoc. It holds the classes for the wrapper around the field box and the Caps Lock line (width, margins), it doesn't reach the box, and `className` still styles the input. Test added: the class lands on the wrapper, not on the box.
+
+Checks after the fixes: `packages/ui` `vitest run --maxWorkers=2` (105 files, 955 tests pass), `tsc --noEmit` pass, `build` pass. `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor` and `lint:test-mocks` all pass. `biome check` is clean.
+
+Screenshots (not committed): a temporary Bid dev page showed revealed, error with Caps Lock, and disabled, at 375px (touch) and 1280px, light and dark. Each reveal says "Show password", with pressed true or false. Reveals measure 44 × 44 at 375px and 44 × 34 at 1280px. No horizontal overflow.
