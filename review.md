@@ -99,3 +99,55 @@ that the new "Browse artists" and "Browse categories" link is a 24px-tall target
 That review does not mention the issue above under Accessibility. The "← Back to LAX Shop" link that this PR fixes is
 hidden under the fixed header on every `ArtworkDetailState` page, because `.shop-page--detail` has no header offset. It is
 an existing problem, but it is the more important follow-up of the two.
+
+## Re-check of the new head `5fb811bc` (after the parallel review's fixes)
+
+The PR head moved from `6b72eca6` to `5fb811bc`. That is a merge of `origin/main` plus "detail 404 links are 44px touch
+targets; copy lives in content". I re-checked the PR's own changes:
+
+- `catalogue.css` adds an `@media (pointer: coarse)` rule that gives `.shop-detail__back` and `.shop-detail__action` a
+  44px `min-height`. Desktop (fine pointer) is unchanged, and so are the words, colour, underline and font. It is scoped to
+  the detail-state links (the Browse link, plus the unlisted edition's link in `artwork-unlisted-state.tsx`). That is a
+  narrow, intended change, so it is fine under design rule 1.
+- The copy moved to `content/catalogue-not-found-copy.ts`, and `DetailNotFound` moved to `components/catalogue/`. That
+  resolves my nit about the folder.
+- The heading test now uses the accessible name.
+- Checks on `5fb811bc`, after rebuilding Shop's workspace dependencies:
+  - Shop `vitest --maxWorkers=2` on `components/catalogue`, `components/artwork`, the `artists`, `categories` and
+    `artworks` routes, and `global-error`: 89 passed;
+  - `tsc`: clean;
+  - biome: clean.
+
+**The verdict stays SHIP.** These changes remove the one disagreement between the two reviews. The hidden back link is
+still an existing problem and needs its own follow-up PR.
+
+## Appended by the parallel review session (restored verbatim)
+
+### Fixes after review
+
+Fixed on `fix/shop-not-found-voice` at `5fb811bc`, after merging `origin/main` (`d2b23256`) in.
+
+### Must fix
+
+1. **The Browse link (and the back link) are under 44px.** Fixed.
+   - A `(pointer: coarse)` rule in `catalogue.css` gives `.shop-detail__back` and a new `.shop-detail__action` `inline-flex`, `align-items: center` and `min-height: 2.75rem`. The words, colour, underline and font are unchanged, and desktop is unchanged.
+   - `DetailNotFound`'s Browse link and the unlisted edition's "newest editions" link (`artwork-unlisted-state.tsx`) both use `.shop-detail__action`, so the family keeps one look.
+   - I kept the inline link rather than switching to `MarketingNotFound`'s button pair. That would be a visible redesign of the detail states, which this PR isn't for.
+   - Measured on the production build at 375px with touch emulation: "← Back to LAX Shop" 126×44, "Browse artists" and "Browse categories" 303×44. At 1280px (fine pointer) they stay 126×21 and 100×24 / 130×24, as before. No sideways scroll.
+   - Tests: the links carry the classes, and `catalogue.css` has the 44px coarse-pointer rule.
+
+### Should fix
+
+- **The heading test is coupled to markup.** Fixed. It uses `getByRole("heading", { level: 1, name: title })`, so it checks the accessible name without the hidden eyebrow.
+- **`DETAIL_NOT_FOUND_COPY` lives in `components/artwork/`.** Fixed. The copy moves to `content/catalogue-not-found-copy.ts`, beside `artwork-edition-copy.ts`. `DetailNotFound` and its test move to `components/catalogue/`.
+
+### Carried forward, not fixed here (out of scope)
+
+- `.shop-page--detail` has no header offset, so the back link sits under the fixed header (WCAG 2.4.11). This is still true, and visible in the captures. It's an existing bug that needs its own PR.
+- `/artists/<unknown>` still answers 200 (CSW-44, plan 4.2 PR 1).
+
+### Gates
+
+- `apps/shop`: `vitest --maxWorkers=2`, 131 files, 818 tests pass. `tsc --noEmit` and `next build` pass.
+- `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
+- Screenshots (not committed): `/artists/zzz-nope` and `/categories/zzz-nope` from the production build, light and dark, at 1280px and at 375px with touch.
