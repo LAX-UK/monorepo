@@ -65,9 +65,54 @@ describe("saleEventJsonLd", () => {
     expect(saleEventJsonLd(sale()).image).toBeUndefined();
   });
 
-  it("marks an ended sale completed", () => {
+  it("keeps a valid schema.org status for an ended sale", () => {
     expect(saleEventJsonLd(sale({ status: "ended" })).eventStatus).toBe(
-      "https://schema.org/EventCompleted",
+      "https://schema.org/EventScheduled",
     );
+  });
+
+  it("describes a hybrid sale without a venue address as online only", () => {
+    const ld = saleEventJsonLd(
+      sale({ deliveryMode: "hybrid", locationName: null, locationCity: null }),
+    );
+
+    expect(ld.eventAttendanceMode).toBe("https://schema.org/OnlineEventAttendanceMode");
+    expect(ld.location).toEqual({ "@type": "VirtualLocation", url: expect.any(String) });
+  });
+
+  it("uses the legacy free-form address as the street line for a hybrid sale", () => {
+    const ld = saleEventJsonLd(
+      sale({
+        deliveryMode: "hybrid",
+        locationName: null,
+        locationCity: null,
+        locationAddress: "1 High St, London",
+      }),
+    );
+
+    expect(ld.eventAttendanceMode).toBe("https://schema.org/MixedEventAttendanceMode");
+    expect(ld.location).toEqual([
+      expect.objectContaining({
+        "@type": "Place",
+        address: { "@type": "PostalAddress", streetAddress: "1 High St, London" },
+      }),
+      expect.objectContaining({ "@type": "VirtualLocation" }),
+    ]);
+  });
+
+  it("never emits an empty streetAddress", () => {
+    const ld = saleEventJsonLd(sale({ deliveryMode: "onsite", locationCity: "London" }));
+
+    expect(JSON.stringify(ld.location)).not.toContain('"streetAddress":""');
+    expect(ld.location).toMatchObject({ address: { addressLocality: "London" } });
+  });
+
+  it("anchors a root-relative cover to the site origin and drops data: covers", () => {
+    expect(saleEventJsonLd(sale({ coverImages: ["/images/c.jpg"] })).image).toEqual([
+      "https://bid.example.test/images/c.jpg",
+    ]);
+    expect(
+      saleEventJsonLd(sale({ coverImages: ["data:image/png;base64,AAAA"] })).image,
+    ).toBeUndefined();
   });
 });

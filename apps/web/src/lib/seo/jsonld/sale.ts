@@ -1,26 +1,45 @@
 import { SITE_NAME } from "@/lib/brand";
 import { coerceToIsoString } from "@/lib/data/http/parse";
-import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
+import { absoluteMediaUrl } from "@/lib/media/absolute-media-url";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { Sale, SaleDayMedia } from "@auction/types";
 import { nonEmpty } from "./utils";
 
+/** Street line: structured address lines, else the legacy free-form address. */
+function saleStreetAddress(sale: Sale): string | undefined {
+  return (
+    [nonEmpty(sale.locationAddressLine1), nonEmpty(sale.locationAddressLine2)]
+      .filter(Boolean)
+      .join(", ") ||
+    nonEmpty(sale.locationAddress) ||
+    undefined
+  );
+}
+
+/** Google needs a real address on a `Place`; a venue name alone is not one. */
+function hasUsableAddress(sale: Sale): boolean {
+  return Boolean(
+    nonEmpty(sale.locationAddressLine1) ||
+      nonEmpty(sale.locationCity) ||
+      nonEmpty(sale.locationPostcode) ||
+      nonEmpty(sale.locationAddress),
+  );
+}
+
 function salePlaceJsonLd(sale: Sale): Record<string, unknown> {
+  const address = {
+    streetAddress: saleStreetAddress(sale),
+    addressLocality: nonEmpty(sale.locationCity),
+    addressRegion: nonEmpty(sale.locationCounty),
+    postalCode: nonEmpty(sale.locationPostcode),
+    addressCountry: nonEmpty(sale.locationCountry),
+  };
   return {
     "@type": "Place",
     name: nonEmpty(sale.locationName) ?? SITE_NAME,
     ...(sale.locationMapUrl ? { url: sale.locationMapUrl } : {}),
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: [nonEmpty(sale.locationAddressLine1), nonEmpty(sale.locationAddressLine2)]
-        .filter(Boolean)
-        .join(", "),
-      addressLocality: nonEmpty(sale.locationCity),
-      addressRegion: nonEmpty(sale.locationCounty),
-      postalCode: nonEmpty(sale.locationPostcode),
-      addressCountry: nonEmpty(sale.locationCountry),
-    },
+    ...(hasUsableAddress(sale) ? { address: { "@type": "PostalAddress", ...address } } : {}),
   };
 }
 
@@ -32,7 +51,8 @@ function saleLocationJsonLd(sale: Sale, url: string): Record<string, unknown> {
       location: salePlaceJsonLd(sale),
     };
   }
-  if (sale.deliveryMode === "hybrid") {
+  // A hybrid sale without a venue address is only known to be online.
+  if (sale.deliveryMode === "hybrid" && hasUsableAddress(sale)) {
     return {
       attendanceMode: "https://schema.org/MixedEventAttendanceMode",
       location: [salePlaceJsonLd(sale), virtual],
@@ -41,22 +61,19 @@ function saleLocationJsonLd(sale: Sale, url: string): Record<string, unknown> {
   return { attendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: virtual };
 }
 
-/** Sale events render with delivery-mode-specific location. `eventStatus` mirrors the
- * sale's lifecycle so Google's rich result understands current state.
+/** Sale events render with delivery-mode-specific location. `eventStatus` is always
+ * `EventScheduled`, the only valid value for a live or past event.
  */
 export function saleEventJsonLd(sale: Sale): Record<string, unknown> {
   const base = getSiteUrl();
   const url = `${base}${salePath(sale)}`;
   const location = saleLocationJsonLd(sale, url);
-  const status =
-    sale.status === "active"
-      ? "https://schema.org/EventScheduled"
-      : sale.status === "ended"
-        ? "https://schema.org/EventCompleted"
-        : "https://schema.org/EventScheduled";
   const startDate = coerceToIsoString(sale.startTime);
   const endDate = coerceToIsoString(sale.endTime);
-  const image = resolveMediaSrc(sale.coverImages?.find((src) => src?.trim()));
+  const image = absoluteMediaUrl(
+    sale.coverImages?.find((src) => src.trim()),
+    base,
+  );
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -64,8 +81,9 @@ export function saleEventJsonLd(sale: Sale): Record<string, unknown> {
     description: sale.description ?? undefined,
     ...(startDate ? { startDate } : {}),
     ...(endDate ? { endDate } : {}),
-    ...(image ? { image: [image.startsWith("/") ? `${base}${image}` : image] } : {}),
-    eventStatus: status,
+    ...(image ? { image: [image] } : {}),
+    // schema.org has no "completed" status; past events keep EventScheduled.
+    eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: location.attendanceMode,
     organizer: { "@type": "Organization", name: SITE_NAME, url: base },
     location: location.location,
