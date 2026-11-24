@@ -7,9 +7,8 @@ import { resolveArtistRoutes, resolveSaleRoutes } from "./public-routes";
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const skipReason = "Set PLAYWRIGHT_E2E=1, PLAYWRIGHT_BASE_URL, and start apps/web (pnpm dev).";
 
-/** The labels a lot card's full-width button may carry; each names what the button does. */
+/** The labels a lot card's full-width link may carry; each names what the button does. */
 const CARD_BUTTON_LABELS = [
-  "Bid",
   "Leave a bid",
   "Register to bid",
   "Verify identity to bid",
@@ -21,12 +20,21 @@ function lotCards(page: Page): Locator {
   return page.getByTestId("lot-card");
 }
 
-/** A card's picture box: the picture link, the status pill and the owner badge, nothing else. */
+/** A card's picture box: the status pill and the owner badge, nothing else (no link: the title's layer covers it). */
 function pictureBox(card: Locator): Locator {
   return card.getByTestId("lot-card-media");
 }
 
-/** The card's full-width button: the link in its action slot (never the bidder's "Bid £X"). */
+/** The card's one link to its lot: the title, stretched over the card. */
+function lotLink(card: Locator): Locator {
+  return card.locator("a[data-card-link]");
+}
+
+/**
+ * The card's full-width button when it goes somewhere other than the lot: the link in its action
+ * slot (never the bidder's "Bid £X"). "Bid" goes to the lot, so it is a cue inside the title's
+ * link and there is no link here.
+ */
 function cardButton(card: Locator): Locator {
   return card.getByTestId("lot-card-action").getByRole("link");
 }
@@ -280,9 +288,13 @@ test.describe("sale page lot card: clean picture @smoke", () => {
     await expect(page.getByRole("button", { name: /^Quick look at / })).toHaveCount(0);
     await expect(card.getByTestId("lot-card-lot-line").getByRole("button")).toHaveCount(1);
 
-    const picture = pictureBox(card).locator("a").first();
-    const href = await picture.getAttribute("href");
-    await picture.tap();
+    const href = await lotLink(card).getAttribute("href");
+    // The picture is not a link: the title's layer lies over it, so a tap on its centre opens the
+    // lot. A tap at the point, not `locator.tap()`, whose check refuses a box the layer covers.
+    await pictureBox(card).scrollIntoViewIfNeeded();
+    const picture = await pictureBox(card).boundingBox();
+    if (!picture) throw new Error("the picture has no box");
+    await page.touchscreen.tap(picture.x + picture.width / 2, picture.y + picture.height / 2);
     await page.waitForURL((url) => url.pathname === new URL(href ?? "", page.url()).pathname);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await context.close();
@@ -295,14 +307,22 @@ test.describe("sale page lot card: clean picture @smoke", () => {
     await settled(page);
     let seen = 0;
     for (const card of await cards.all()) {
-      const pictureHref = await pictureBox(card).locator("a").first().getAttribute("href");
+      const lotHref = await lotLink(card).getAttribute("href");
+      // One link to the lot per card: "Bid" is a cue, not a second link named only "Bid".
+      await expect(card.locator(`a[href="${lotHref}"]`)).toHaveCount(1);
       for (const button of await cardButton(card).all()) {
         const label = (await button.innerText()).trim();
         expect(CARD_BUTTON_LABELS).toContain(label);
         const href = (await button.getAttribute("href")) ?? "";
-        if (label === "Bid") expect(href).toBe(pictureHref);
-        if (label === "Leave a bid") expect(href).toBe(withBidOpen(pictureHref));
-        if (label !== "Bid" && label !== "Leave a bid") expect(href).not.toBe(pictureHref);
+        if (label === "Leave a bid") expect(href).toBe(withBidOpen(lotHref));
+        else expect(href).not.toBe(lotHref);
+        seen += 1;
+      }
+      // "Bid" on an open lot: a cue drawn inside the card's link, hidden from assistive technology.
+      const slot = card.getByTestId("lot-card-action");
+      if ((await slot.count()) > 0 && (await cardButton(card).count()) === 0) {
+        await expect(slot).toHaveText("Bid");
+        await expect(slot.locator("span[aria-hidden]")).toHaveCount(1);
         seen += 1;
       }
     }
@@ -346,8 +366,8 @@ test.describe("lot card button before the lot opens @smoke", () => {
     const card = await notYetOpen(page);
     const button = cardButton(card);
     await expect(button).toHaveText("Leave a bid");
-    const pictureHref = await pictureBox(card).locator("a").first().getAttribute("href");
-    expect(await button.getAttribute("href")).toBe(withBidOpen(pictureHref));
+    const lotHref = await lotLink(card).getAttribute("href");
+    expect(await button.getAttribute("href")).toBe(withBidOpen(lotHref));
   });
 });
 

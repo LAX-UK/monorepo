@@ -1,8 +1,7 @@
-import { FOCUS_RING } from "@auction/branding";
 import type { DepartmentDisplayStyle } from "@auction/domain";
 import { cn } from "@auction/ui";
-import Link from "next/link";
 import { Children, type ReactNode, isValidElement } from "react";
+import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "./card-link.js";
 import { lotCardMediaClasses } from "./lot-media/lot-card-media-frame.js";
 import { MarketingCardMedia } from "./marketing-card-media.js";
 import { MarketingCardReveal } from "./motion/index.js";
@@ -71,19 +70,19 @@ export function MarketingWorkCard({
   const styled = mediaStyle ? lotCardMediaClasses(mediaStyle) : null;
   return (
     <article
-      className={cn("lax-card group relative flex h-full min-w-0 flex-col", className)}
+      className={cn(
+        "lax-card lax-card-lift group flex h-full min-w-0 flex-col",
+        CARD_LINK_CARD,
+        className,
+      )}
       data-testid={testId}
     >
       <MarketingCardMedia
         className={styled ? styled.frame : "marketing-work-mat aspect-[4/5]"}
         data-media-style={mediaStyle}
       >
-        <Link
-          href={href}
-          tabIndex={-1}
-          aria-hidden
-          className={cn("absolute inset-0 block", styled ? styled.inset : "p-[7%]")}
-        >
+        {/* The card's link names it; the picture's alt would read the title a second time. */}
+        <div aria-hidden className={cn("absolute inset-0 block", styled ? styled.inset : "p-[7%]")}>
           <span
             className={cn(
               "relative block size-full",
@@ -92,11 +91,13 @@ export function MarketingWorkCard({
           >
             {media}
           </span>
-        </Link>
+        </div>
         {mediaBadge ? (
           <div className="pointer-events-none absolute left-2 top-2 z-[1]">{mediaBadge}</div>
         ) : null}
-        {overlayAction ? <div className="absolute right-2 top-2 z-[2]">{overlayAction}</div> : null}
+        {overlayAction ? (
+          <CardLinkRaised className="absolute right-2 top-2">{overlayAction}</CardLinkRaised>
+        ) : null}
         {mediaStatus ? (
           <div className="pointer-events-none absolute bottom-2 left-2 z-[1] max-w-[calc(100%-1rem)]">
             {mediaStatus}
@@ -106,20 +107,16 @@ export function MarketingWorkCard({
       <div className="flex min-w-0 flex-1 flex-col pt-3 md:pt-4">
         <div className="flex items-start gap-2">
           <Title className="line-clamp-2 min-w-0 flex-1 font-headline text-base font-medium leading-6 text-on-surface">
-            <Link
-              href={href}
-              className={cn(
-                "lax-card-title rounded-sm underline-offset-4 hover:underline",
-                FOCUS_RING,
-              )}
-            >
-              {title}
-            </Link>
+            <CardLink href={href}>{title}</CardLink>
           </Title>
-          {action ? <div className="-mr-2 -mt-2 shrink-0">{action}</div> : null}
+          {action ? (
+            <CardLinkRaised className="-mr-2 -mt-2 shrink-0">{action}</CardLinkRaised>
+          ) : null}
         </div>
         {subtitle ? (
-          <div className="mt-0.5 min-w-0 font-body text-sm leading-6 text-on-surface-variant [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">
+          // A link in the subtitle (the artist) has its own job: raised above the card's layer. Only
+          // the link is raised, so the rest of the line still opens the card.
+          <div className="mt-0.5 min-w-0 font-body text-sm leading-6 text-on-surface-variant [&_a]:relative [&_a]:z-10 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">
             {subtitle}
           </div>
         ) : null}
@@ -136,7 +133,10 @@ export function MarketingWorkCard({
               </div>
             ) : null}
             {footer ? (
-              <div className="w-full min-w-0 font-medium text-on-surface" data-slot="footer">
+              <div
+                className="w-full min-w-0 font-medium text-on-surface [&_:is(a,button)]:relative [&_:is(a,button)]:z-10"
+                data-slot="footer"
+              >
                 {footer}
               </div>
             ) : null}

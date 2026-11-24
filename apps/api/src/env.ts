@@ -577,6 +577,16 @@ const envSchema = z
         }
       }
     }
+    if (e.NODE_ENV === "production") {
+      if (!e.API_SSR_CLIENT_IP_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "API_SSR_CLIENT_IP_TOKEN is required in NODE_ENV=production (same value as the web servers): without it every server-side request is counted against the web server's address",
+          path: ["API_SSR_CLIENT_IP_TOKEN"],
+        });
+      }
+    }
     if (e.NODE_ENV === "production" && !e.POSTMARK_WEBHOOK_BASIC_AUTH) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

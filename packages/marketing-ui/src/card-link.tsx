@@ -35,34 +35,46 @@ export const CARD_LINK_CARD = cn(
   "has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-ring",
 );
 
-type CardLinkComponent = ComponentType<ComponentPropsWithoutRef<typeof NextLink>>;
+type NextLinkProps = ComponentPropsWithoutRef<typeof NextLink>;
 
-export type CardLinkProps = Omit<ComponentPropsWithoutRef<typeof NextLink>, "children"> & {
-  /** The card's title. */
-  children: ReactNode;
-  /** The app's link component, for a card that needs its own (a view-transition link). */
-  Link?: CardLinkComponent;
-};
+export type CardLinkProps<Extra extends object = object> = Omit<NextLinkProps, "children"> &
+  Extra & {
+    /** The card's title. */
+    children: ReactNode;
+    /**
+     * The app's link component, for a card that needs its own (a view-transition link). It takes
+     * the link's props plus `Extra`, which `CardLink` passes through from its own props (the lot
+     * the link names, say), so the card needs no adapter that is rebuilt on every render.
+     */
+    Link?: ComponentType<NextLinkProps & Extra>;
+  };
 
 /** The card's one real link: the title, with its layer stretched over the nearest `CARD_LINK_CARD`. */
-export function CardLink({ Link = NextLink, className, children, ...link }: CardLinkProps) {
+export function CardLink<Extra extends object = object>({
+  Link,
+  className,
+  children,
+  ...link
+}: CardLinkProps<Extra>) {
+  const Component = (Link ?? NextLink) as ComponentType<NextLinkProps & Extra>;
   return (
-    <Link
+    <Component
       className={cn(
         "lax-card-title rounded-sm underline-offset-4",
         "after:absolute after:inset-0 after:content-['']",
         className,
       )}
-      {...link}
+      {...(link as unknown as NextLinkProps & Extra)}
       data-card-link=""
     >
       {children}
-    </Link>
+    </Component>
   );
 }
 
 type CardLinkRaisedProps = {
   className?: string;
+  "data-testid"?: string;
   children: ReactNode;
 };
 
@@ -70,9 +82,14 @@ type CardLinkRaisedProps = {
  * A control with its own job, raised above the link layer. Its buttons and links are at least
  * 44×44px; keep 8px clear around it.
  */
-export function CardLinkRaised({ className, children }: CardLinkRaisedProps) {
+export function CardLinkRaised({
+  className,
+  "data-testid": testId,
+  children,
+}: CardLinkRaisedProps) {
   return (
     <div
+      data-testid={testId}
       className={cn(
         "relative z-10 [&_:is(a,button)]:min-h-11 [&_:is(a,button)]:min-w-11",
         className,

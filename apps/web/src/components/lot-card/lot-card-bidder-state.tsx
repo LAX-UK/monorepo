@@ -102,7 +102,7 @@ export function LotCardBidderState({
           Link={Link}
           variant="primary"
           size="lg"
-          className="relative z-[2]"
+          className="relative z-10"
           {...(lotTitle ? { "aria-label": `${bid.label} on ${lotTitle}` } : {})}
         >
           {bid.label}

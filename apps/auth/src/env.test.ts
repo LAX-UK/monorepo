@@ -22,6 +22,7 @@ const production = {
   WEB_ORIGIN: "https://example.com",
   SHOP_ORIGIN: "https://shop.example.com",
   API_INTERNAL_BASE_URL: "https://api.internal.example.com",
+  AUTH_TRUSTED_PROXY_CIDRS: "10.0.0.0/8",
 };
 
 describe("auth app environment contract", () => {
@@ -50,6 +51,40 @@ describe("auth app environment contract", () => {
     expect(env.IDENTITY_EMAIL_ENQUEUE_TIMEOUT_MS).toBe(2500);
     expect(env.IDENTITY_SUBJECT_USAGE_TIMEOUT_MS).toBe(1250);
     expect(env.HOSTED_AUTH_EMAIL_FIRST).toBe(true);
+  });
+
+  it("requires trusted proxy CIDRs in production", () => {
+    for (const value of [undefined, "", " , "]) {
+      expect(() => parseAuthEnv({ ...production, AUTH_TRUSTED_PROXY_CIDRS: value })).toThrow(
+        /AUTH_TRUSTED_PROXY_CIDRS is required/,
+      );
+    }
+  });
+
+  it.each(["0", "11", "abc", "1.5", "-1"])(
+    "rejects an invalid production AUTH_TRUSTED_PROXY_HOPS %s",
+    (value) => {
+      expect(() => parseAuthEnv({ ...production, AUTH_TRUSTED_PROXY_HOPS: value })).toThrow(
+        /AUTH_TRUSTED_PROXY_HOPS must be an integer/,
+      );
+    },
+  );
+
+  it("accepts a valid or unset production hop count", () => {
+    const full = {
+      ...production,
+      LAX_ART_ORIGIN: "https://art.example.com",
+      SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+    };
+    expect(parseAuthEnv({ ...full, AUTH_TRUSTED_PROXY_HOPS: "2" }).AUTH_TRUSTED_PROXY_HOPS).toBe(2);
+    expect(parseAuthEnv(full).AUTH_TRUSTED_PROXY_HOPS).toBe(1);
+    expect(parseAuthEnv({ ...full, AUTH_TRUSTED_PROXY_HOPS: "" }).AUTH_TRUSTED_PROXY_HOPS).toBe(1);
+  });
+
+  it("keeps development working without proxy settings and falls back on a bad hop count", () => {
+    const env = parseAuthEnv({ ...base, AUTH_TRUSTED_PROXY_HOPS: "abc" });
+    expect(env.AUTH_TRUSTED_PROXY_CIDRS).toEqual([]);
+    expect(env.AUTH_TRUSTED_PROXY_HOPS).toBe(1);
   });
 
   it("allows disabling email-first hosted sign-in", () => {

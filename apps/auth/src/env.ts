@@ -110,9 +110,11 @@ const envSchema = z
       .default([]),
     /** Proxies we operate that append to the forwarded-for chain; 1 is the App Platform ingress. */
     AUTH_TRUSTED_PROXY_HOPS: z.preprocess((val) => {
-      const n = typeof val === "string" && val.trim() !== "" ? Number(val) : val;
-      return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 10 ? n : 1;
-    }, z.number().int().min(1)),
+      if (val === undefined || val === null) return 1;
+      const n = typeof val === "string" ? (val.trim() === "" ? 1 : Number(val)) : val;
+      // An invalid value stays NaN so production can refuse it; elsewhere it falls back to 1.
+      return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 10 ? n : Number.NaN;
+    }, z.number().int().min(1).or(z.nan())),
     AUTH_CLIENT_IP_DIAGNOSTICS: z
       .preprocess((value) => value === "true" || value === true, z.boolean())
       .default(false),
@@ -243,6 +245,22 @@ const envSchema = z
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV === "production") {
+      if (e.AUTH_TRUSTED_PROXY_CIDRS.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "AUTH_TRUSTED_PROXY_CIDRS is required in NODE_ENV=production: without it every client shares the ingress address and the per-IP rate limits become global",
+          path: ["AUTH_TRUSTED_PROXY_CIDRS"],
+        });
+      }
+      if (Number.isNaN(e.AUTH_TRUSTED_PROXY_HOPS)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "AUTH_TRUSTED_PROXY_HOPS must be an integer from 1 to 10 in NODE_ENV=production (leave it unset for 1)",
+          path: ["AUTH_TRUSTED_PROXY_HOPS"],
+        });
+      }
       const browserFacingUrls: Array<[field: string, url: string]> = [
         ["OIDC_ISSUER_URL", e.OIDC_ISSUER_URL],
         ["WEB_ORIGIN", e.WEB_ORIGIN],
@@ -435,7 +453,13 @@ const envSchema = z
         });
       }
     }
-  });
+  })
+  .transform((e) => ({
+    ...e,
+    AUTH_TRUSTED_PROXY_HOPS: Number.isNaN(e.AUTH_TRUSTED_PROXY_HOPS)
+      ? 1
+      : e.AUTH_TRUSTED_PROXY_HOPS,
+  }));
 
 export type AuthAppEnv = z.infer<typeof envSchema>;
 
