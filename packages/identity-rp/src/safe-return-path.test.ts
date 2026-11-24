@@ -18,7 +18,16 @@ describe("safeRelativeReturnPath", () => {
     "javascript:alert(1)",
     "/\tevil",
     "/\n/evil.example",
-  ])("rejects %s", (raw) => {
+    "/\t/evil.example",
+    "/\r\n/evil.example",
+    "/\u0000/evil.example",
+    "/\u007f/evil.example",
+    "/%09/evil.example",
+    "/%0a/evil.example",
+    "/%0D%0A/evil.example",
+    "/%2509/evil.example",
+    "/%7F",
+  ])("rejects %j", (raw) => {
     expect(safeRelativeReturnPath(raw)).toBeNull();
   });
 });

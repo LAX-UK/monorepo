@@ -7,9 +7,9 @@ const WINDOW_SEC = 60;
 const MAX_REQUESTS = 120;
 
 /**
- * Reads every signed-in page makes. They must never be what turns ordinary browsing into a 429,
- * and they reach the API from the web server, whose address every visitor shares, so a per-IP
- * bucket would be shared by everyone.
+ * Reads every signed-in page makes. They must never be what turns ordinary browsing into a 429.
+ * They reach the API from the web server, which names its visitor with the shared client-ip token
+ * (see client-ip.ts); several people behind one address would still share a per-IP bucket.
  * - `skip`: not counted at all (the session read: a burst there would look like a logout).
  * - a number: counted per session (the bearer token), with that budget per window.
  */

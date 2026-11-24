@@ -108,6 +108,8 @@ services:
       KYC_THRESHOLD_AMOUNT: ${KYC_THRESHOLD_AMOUNT:-1000}
       KYC_THRESHOLD_CURRENCY: ${KYC_THRESHOLD_CURRENCY:-GBP}
       APP_ENV: production
+      # Same value on web: lets the API key rate limits on each visitor, not on the web server.
+      API_SSR_CLIENT_IP_TOKEN: ${API_SSR_CLIENT_IP_TOKEN:?set API_SSR_CLIENT_IP_TOKEN in .env (min 24 chars, same on web)}
       STRICT_BID_ELIGIBILITY_ENABLED: ${STRICT_BID_ELIGIBILITY_ENABLED:-false}
       ENGLISH_ONLY_AUCTIONS: ${ENGLISH_ONLY_AUCTIONS:-true}
       OPS_SUPPORT_EMAIL: ${OPS_SUPPORT_EMAIL:?set OPS_SUPPORT_EMAIL in .env}
@@ -274,6 +276,8 @@ services:
       # Read-only ATG catalogue links on public sale and lot pages.
       ATG_WHITE_LABEL_BASE_URL: ${ATG_WHITE_LABEL_BASE_URL:-}
       INTERNAL_API_URL: http://api:3001
+      # Same value on the API: names each visitor on SSR and Bid BFF calls (see the api service).
+      API_SSR_CLIENT_IP_TOKEN: ${API_SSR_CLIENT_IP_TOKEN:?set API_SSR_CLIENT_IP_TOKEN in .env (min 24 chars, same on api)}
       OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:?set OIDC_ISSUER_URL}
       OIDC_INTERNAL_BASE_URL: http://auth:3003
       OIDC_CLIENT_SECRET_LAX_BID_WEB: ${OIDC_CLIENT_SECRET_LAX_BID_WEB:?set OIDC_CLIENT_SECRET_LAX_BID_WEB}

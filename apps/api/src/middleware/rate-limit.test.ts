@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { behindIngress, testClientIpMiddleware } from "../testing/client-ip-test-app.js";
+import { createClientIpMiddleware } from "./client-ip.js";
 import { createRateLimitMiddleware } from "./rate-limit.js";
 
 describe("general API rate limit", () => {
@@ -103,5 +104,93 @@ describe("a route group with its own budget", () => {
     );
 
     expect(increment).toHaveBeenCalledWith("rl:203.0.113.10:/sale-alerts/subscribe", 10, 60);
+  });
+});
+
+describe("requests the web servers make for their visitors (the Bid BFF)", () => {
+  const TOKEN = "s".repeat(32);
+  /** The web server's own address on the platform network. */
+  const fromWebServer = { incoming: { socket: { remoteAddress: "10.0.0.7" } } };
+
+  /** A real counter per key, so a spent bucket answers 429 like Redis would. */
+  function countingStore(limitOverride?: number) {
+    const counts = new Map<string, number>();
+    const increment = vi.fn(async (key: string, limit: number) => {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      const max = limitOverride ?? limit;
+      return { allowed: count <= max, remaining: Math.max(0, max - count) };
+    });
+    return { increment };
+  }
+
+  function bidApp(store: ReturnType<typeof countingStore>, serverClientIpToken = TOKEN) {
+    const app = new Hono();
+    app.use(
+      "*",
+      createClientIpMiddleware({
+        trustedProxyCidrs: ["10.0.0.0/8"],
+        trustedCloudflareProxyCidrs: ["173.245.48.0/20"],
+        serverClientIpToken,
+      }),
+    );
+    app.use("/bids/*", createRateLimitMiddleware(store));
+    app.post("/bids", (c) => c.json({ ok: true }, 201));
+    return app;
+  }
+
+  const bid = (app: Hono, headers: Record<string, string>) =>
+    app.request("/bids", { method: "POST", headers }, fromWebServer);
+  const asVisitor = (ip: string) => ({
+    "x-lax-client-ip": ip,
+    "x-lax-client-ip-token": TOKEN,
+  });
+
+  it("keys each visitor's bids on that visitor, not on the web server", async () => {
+    const store = countingStore();
+    const app = bidApp(store);
+
+    await bid(app, asVisitor("203.0.113.7"));
+    await bid(app, asVisitor("198.51.100.9"));
+
+    const keys = store.increment.mock.calls.map(([key]) => key);
+    expect(keys).toEqual(["rl:203.0.113.7:/bids", "rl:198.51.100.9:/bids"]);
+  });
+
+  it("limits bids per visitor: one visitor's spent budget does not stop another", async () => {
+    const app = bidApp(countingStore(2));
+
+    expect((await bid(app, asVisitor("203.0.113.7"))).status).toBe(201);
+    expect((await bid(app, asVisitor("203.0.113.7"))).status).toBe(201);
+    expect((await bid(app, asVisitor("203.0.113.7"))).status).toBe(429);
+    expect((await bid(app, asVisitor("198.51.100.9"))).status).toBe(201);
+  });
+
+  it.each([
+    ["no token", { "x-lax-client-ip": "203.0.113.7" }],
+    [
+      "a wrong token",
+      { "x-lax-client-ip": "203.0.113.7", "x-lax-client-ip-token": "x".repeat(32) },
+    ],
+  ])("ignores a visitor address sent with %s", async (_name, headers) => {
+    const store = countingStore();
+    await bid(bidApp(store), headers);
+    expect(store.increment.mock.calls[0]?.[0]).toBe("rl:10.0.0.7:/bids");
+  });
+
+  it("ignores the token from a peer outside the trusted network", async () => {
+    const store = countingStore();
+    await bidApp(store).request(
+      "/bids",
+      { method: "POST", headers: asVisitor("203.0.113.7") },
+      { incoming: { socket: { remoteAddress: "198.51.100.200" } } },
+    );
+    expect(store.increment.mock.calls[0]?.[0]).toBe("rl:198.51.100.200:/bids");
+  });
+
+  it("ignores the header when the API has no token configured", async () => {
+    const store = countingStore();
+    await bid(bidApp(store, ""), asVisitor("203.0.113.7"));
+    expect(store.increment.mock.calls[0]?.[0]).toBe("rl:10.0.0.7:/bids");
   });
 });

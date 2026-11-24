@@ -796,6 +796,16 @@ const envSchema = z
     }
 
     if (appEnv === "production") {
+      // Without it every request from the web servers (the Bid BFF included) is keyed on the
+      // web server's address, so all visitors share one rate-limit bucket per path.
+      if (!e.API_SSR_CLIENT_IP_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "API_SSR_CLIENT_IP_TOKEN is required in production (at least 24 characters, the same value as on web)",
+          path: ["API_SSR_CLIENT_IP_TOKEN"],
+        });
+      }
       if (!e.TURNSTILE_SECRET_KEY?.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
