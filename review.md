@@ -1,0 +1,134 @@
+# Review: PR #1720, staff-only payment actions and payout onboarding links
+
+- **PR head:** `86a543bd` (2 commits on `main` at `4f6c03e4`). Reviewed 2026-11-24.
+- **Addresses:** `review-notes-audit-payments-staff:audit.md` P0-1 and P1-1.
+
+## Summary
+
+The core of P0-1 is fixed in the right layer, and the fix covers every path I could find:
+- `POST /payments/:id/capture` and `/refund` now need `finance.platform.write`. The seller-side membership branch is gone from the route guard and from both services, so the service refuses a seller member even if a future route forgets the guard.
+- Every other caller reaches these services through the same two routes. That includes the web admin server actions and the work-item actions, which call `/payments/:id/*`, and the `/admin/payments/*` finance routes, which were already staff-only.
+- Manual capture now also runs the compliance-hold check that release already ran.
+- P1-1's capability gap is fixed: onboarding link and sync need `payout.process` (finance or administrator), so read-only, saleroom clerk, fulfilment and client services are refused.
+
+Two of the stated goals are not fully met:
+1. "A manual mark-paid without money never pays out" is still false for an invoice inside an open "Pay several" group.
+2. The onboarding link has no step-up and no audit entry. The audit's P1-1 fix asked for both.
+
+One new service test also passes without the fix.
+
+## Findings
+
+### 1. A no-money capture inside an open payment group is still paid out (important)
+
+- **Where:** `packages/persistence/src/repositories/drizzle-payout.repository.ts:164` (`OR "payment"."payment_group_id" IS NOT NULL`), with `apps/api/src/services/payment/payment-admin-ops.ts:75-150`.
+- **Why:** `payment_group_id` is written when the buyer *starts* a "Pay several" checkout (`drizzle-payment-group.repository.ts:100-110`, the group is `open` and the invoices are still `pending`). It is not proof that money arrived.
+- **Failure scenario:**
+  - A buyer starts a group checkout and never pays.
+  - A finance staffer marks one of the group's invoices paid. `markCapturedByAdmin` does not check the group, and the invoice has no PaymentIntent of its own, so it is captured as `admin_manual` with no charge.
+  - The payout predicate accepts it through the group clause, and the weekly run pays the seller.
+- **Proof:** a scratch integration test against real Postgres (deleted, not committed) inserted a captured payment with no charge and no PaymentIntent, attached to a group with status `open`. `findUnlinkedCapturedPayments` returned it.
+- **The group clause is not needed:** a group settlement always captures each member with the group's PaymentIntent (`payment-group-settlement.service.ts:93-100`, `paymentIntentId: string`), so the `stripe_payment_intent_id IS NOT NULL` clause already covers real group payments.
+- **Fix:**
+  - Drop the `payment_group_id` clause. If you keep it, require `EXISTS (SELECT 1 FROM payment_group g WHERE g.id = payment.payment_group_id AND g.status = 'paid')`.
+  - Have `markCapturedByAdmin` refuse (409) a payment that belongs to a group, because the group owns the money.
+  - Extend `drizzle-payout.unsettled-capture.integration.test.ts` with an open-group case.
+
+### 2. Onboarding link and sync have no step-up and no audit entry (important)
+
+- **Where:**
+  - `apps/api/src/routes/admin-stripe-connect.routes.ts:24-64`. Only the capability changed.
+  - `apps/api/src/services/admin/admin-stripe-connect-application.service.ts:14-20` still only passes calls through.
+  - `apps/api/src/middleware/dangerous-staff-actions.ts` has no entry for either path.
+- **Failure scenario:**
+  - A finance staffer's session is left open, or is taken over within its lifetime.
+  - That session can create a hosted onboarding link for any seller's platform-controlled payout account with no recent re-authentication.
+  - Nothing records who created the link or for which organisation. This breaks the goal that every finance action has an audit entry.
+- **Fix:**
+  - Register both paths in the step-up registry and mount the staff step-up guard. The drift test will then enforce it.
+  - Publish an audit or domain event with `actorUserId`, the legal entity id and the action, in the application service before returning the URL. Never log the URL itself.
+  - Add a route test for both.
+
+### 3. The service-level refund test passes without the fix (test gap)
+
+- **Where:** `apps/api/src/services/payment/payment-admin-ops.staff-only.test.ts:41-47`, using the `pending` fixture at `:6-15`.
+- **Failure scenario:** I restored `payment-refund-ops.ts` from `main`, with the seller-member branch back. The test "does not let the seller's own organisation refund" still passed. A `pending` payment cannot be refunded on any path, so the test never reaches the authorisation decision it claims to check. A regression that put the seller branch back in `refundPayment` would go unnoticed at the service layer. The route test does still catch a regression at the route.
+- **Fix:**
+  - Use a `captured` fixture with a charge for the refund case, so that on `main` the seller member reaches `createRefund`.
+  - Assert `findById` is not called, as the capture test already does.
+  - Check that it fails with `payment-refund-ops.ts` reverted.
+
+## Nits
+
+- `packages/types/src/admin-access.ts:232-235`: the doc comment still says "The API route additionally lets a seller entity's own finance members act on their own payments". That is now false, and is the opposite of the fix.
+- `payment-admin-ops.ts:81` and `payment-refund-ops.ts:29`: `_actingLegalEntityId` is kept as an ignored positional parameter. Removing it from `IPaymentAdminService` and from the two route call sites would be cleaner. Callers could otherwise believe it still scopes anything.
+- The fixture in `payment-admin-ops.staff-only.test.ts:6` is named `unpaid` but carries `stripeChargeId: "ch_1"`. The P0-1 scenario is an invoice with no charge, so the fixture should have `stripeChargeId: null`.
+- `admin-stripe-connect.routes.test.ts`: the "no staff role" case checks only the link route, not sync.
+- **Product follow-up:**
+  - With the new predicate, an invoice finance legitimately marks paid for money received outside Stripe is never paid out. No queue or alert surfaces this.
+  - Finance needs a documented route for these sales, such as "settled outside LAX", or a work item.
+  - This is intended by the audit, but should be written down before launch.
+
+## Checked and correct
+
+- **Route guard:** `requirePlatformFinanceWrite` is `createRequireCapability("finance.platform.write")`. Clients never hold it (`effectiveCapabilities` gives clients a fixed set). An organisation membership no longer matters. `requireStaffRefundStepUp` therefore always applies to anyone who gets past the guard, because only `staff` can hold the capability.
+- **Services:** both `markCapturedByAdmin` and `refundPayment` check `finance.platform.write` before any read (defence in depth). The seller branch is removed from both.
+- **Every caller:**
+  - Web `adminCapturePayment*`, `adminRefundPayment*` and the work-item `capture` and `refund` all call `/payments/:id/capture|refund` and check `PAYMENT_WRITE_ACCESS` client-side first.
+  - `/admin/payments/*` (capture-and-process, refund-buyer, blocked-capture, manual review) and payment-group delivery refund were already `finance.platform.write`, with step-up and idempotency.
+  - No worker job calls these services. The late-payment recorder and the group settlement capture only with Stripe ids.
+- **Regressions for staff:**
+  - `PAYMENT_WRITE_ACCESS` is now `finance.platform.write`.
+  - Finance and administrator both hold it, and no staff role held `finance.entity.write` without `finance.platform.write`, so no staff role loses access.
+  - `requirePayoutProcess` is held by finance and administrator.
+  - The web onboarding action is unaffected for them.
+- **Compliance hold on manual capture:** `complianceReleaseHold` is a straight extraction, and release behaviour is unchanged.
+- **Payout predicate:** the same SQL feeds `findUnlinkedCapturedPayments`, `lockPendingPayments` and `listLegalEntityIdsWithUnlinkedCapturedPayments`, so the run, the lock and the seller list stay consistent. Real webhook, late-payment, group and blocked-capture captures all record a charge or a PaymentIntent. Apart from Finding 1, a manual capture with no PaymentIntent is excluded.
+- **Audit of capture and refund:**
+  - `payment.captured` (`payment-capture.service.ts:157-170`) carries the actor.
+  - `payment.refunded` (`refund-execution.ts:206-208`) carries the actor and the staff reason.
+- **Fixture changes:** giving captured fixtures a charge matches production data. No assertion was loosened.
+- **New tests that fail without the fix** (source restored from `main` locally, never pushed):
+  - `payments.security.test.ts`: 6 new cases fail.
+  - `admin-stripe-connect.routes.test.ts`: 4 refusal cases fail.
+  - `payment-admin-ops.staff-only.test.ts`: the two mark-paid cases and the compliance-hold case fail, but the refund case passes (Finding 3).
+  - `drizzle-payout.unsettled-capture.integration.test.ts` (real Postgres) fails.
+
+## Commands run
+
+```sh
+git config --global user.name mahmoudamrspace && git config --global user.email mahmoudamr.space@gmail.com
+git fetch origin review-notes-audit-payments-staff main
+git show origin/review-notes-audit-payments-staff:audit.md      # P0-1, P1-1 and repro notes
+git fetch origin pull/1720/head:pr1720 && git checkout pr1720   # 86a543bd
+pnpm install --frozen-lockfile
+service postgresql start; pnpm db:migrate; DATABASE_URL_OWNER=... pnpm --filter @auction/db db:roles
+pnpm turbo run build --filter='@auction/api^...' --filter='@auction/persistence...' --filter='@auction/web^...'
+pnpm turbo run typecheck                       # 88/88 OK
+pnpm exec biome check .                        # OK (3 pre-existing warnings, none in PR files)
+pnpm lint:ui-guardrails lint:client-boundary lint:admin-capability-drift lint:deps lint:layers \
+  lint:web-guardrails lint:web-hop-links lint:lib-admin-boundaries lint:staff-legacy-shell \
+  lint:bid-public-kit lint:web-barrel-imports lint:datetime lint:staff-route-composition \
+  lint:z-schema-transform lint:e2e-portfolio lint:e2e-tags lint:test-mocks lint:client-copy \
+  lint:brand-name lint:seller-commission lint:compositor lint:route-js-budget \
+  lint:staff-list-template lint:legal-names ci:shop-architecture ci:seo-migration \
+  ci:docker-patches ci:identity-boundary ci:identity-extractability ci:identity-exit-criteria
+node scripts/lint-queue-registry.mjs           # all OK
+(apps/api) vitest run --maxWorkers=2 src/routes/payments src/routes/admin-stripe-connect \
+  src/routes/admin-action-rules src/routes/admin-route-guards src/routes/admin-step-up src/middleware \
+  src/services/payment src/services/payout src/services/seller-proceeds src/services/payment-group \
+  src/services/admin                           # 146 files, 1679 tests passed (with DB roles applied)
+(packages/persistence) vitest run --maxWorkers=2 drizzle-payout drizzle-buyer-default \
+  drizzle-staff-seller-proceeds drizzle-payment # 19 files, 85 passed (integration, real Postgres)
+(packages/types) vitest run                    # 340 passed
+(apps/web) vitest run src/lib/actions/admin src/lib/admin/finance src/lib/actions/admin-stripe-connect  # 348 passed
+(apps/worker) vitest run                       # 2622 passed, 571 skipped
+(packages/finance-runtime) vitest run          # 261 passed, 4 skipped
+# Revert proofs (local only, restored with git checkout pr1720 -- .):
+#  services + repository + stripe-connect route from main -> 7 unit fails, 1 integration fail;
+#  refund service case still passes (Finding 3)
+#  payments.ts + require-capability.ts + admin-access.ts from main -> 6 route fails
+# Scratch integration test (deleted): open-group captured payment with no money is listed for payout (Finding 1)
+```
+
+Verdict: FIX FIRST
