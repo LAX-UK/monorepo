@@ -37,7 +37,7 @@ Severity for audit findings:
 
 | Status | Rules |
 | --- | --- |
-| `MET` | 58 |
+| `MET` | 59 |
 | `PARTIAL` | 14 |
 | `GAP` | 2 |
 | `APP` | 11 |
@@ -1429,6 +1429,33 @@ badge text.**
 - **Check:** force a 403. The message is human-readable and names the limit.
 - **Kit:** `APP`.
 - **Sources:** [carbon-disabled]
+
+**PRM-5. A value another system owns says so, and the one button that changes it says "Open in Zoho".**
+
+- **Rule:**
+  - One owner per field. A value Zoho owns is drawn as a `SourcedField` in the place its input
+    would be, marked **From Zoho**, with `emptyText` "Not in Zoho yet". It is never an input, a
+    disabled input or an inline edit.
+  - The button beside such values is **Open in Zoho**, and only that: never "Edit in Zoho",
+    "Managed in Zoho" or "View in Zoho". It opens the Zoho record in a new tab, its tooltip says
+    "Opens the record in Zoho CRM (needs a Zoho login)", and staff without a Zoho seat still see it.
+  - Its states: while the link loads it is drawn disabled at its full size; with no Zoho record it
+    is not drawn and the section says "Not in Zoho yet"; when the address cannot be built, the
+    Zoho record id and a copy button take its place.
+  - An API refusal of a Zoho-owned field (`managed_in_zoho`) is shown as a Notice with the
+    server's words ("This comes from Zoho. Change it in Zoho. It arrives here by itself."), never
+    a raw 409.
+  - A Zoho change LAX cannot apply (a hold) is a `HoldCard`: every open reason with its Zoho
+    field, when it opened, and Open in Zoho. It has no accept or keep button, because nothing is
+    decided in LAX. A disagreement LAX staff settle is a `ConflictCard`.
+- **Why:** staff must never type a value into LAX that the next sync overwrites, and one name for
+  one button is found faster than three.
+- **Check:** on a Zoho-linked record, no Zoho-owned value is an input; every such section has
+  "From Zoho" marks and one "Open in Zoho"; no screen says "Edit in Zoho".
+- **Kit:** `MET`. `SourcedField` / `SourceMark`, `OpenInZohoButton` with `openInZohoState`
+  (loading, ready, not in Zoho, no address), `FromZohoSection`, `HoldCard`, `ConflictCard` and
+  `CatalogueChanges`; `OPEN_IN_ZOHO_LABEL` and `FROM_ZOHO_SOURCE` hold the two words.
+- **Sources:** [carbon-readonly]
 
 ---
 

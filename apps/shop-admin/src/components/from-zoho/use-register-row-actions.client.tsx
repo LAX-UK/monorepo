@@ -7,7 +7,7 @@ import { useCanOfferOnLaxArt } from "@/components/from-zoho/use-offer-on-lax-art
 import { NO_OFFER_LINKS } from "@/lib/offer-at-auction-links";
 import { zohoProductUrl } from "@/server/domain/zoho-register.vm";
 import type { AdminRegisterArtworkSummary } from "@auction/shop-contracts";
-import { type OverflowAction, toast } from "@auction/staff-ui";
+import { OPEN_IN_ZOHO_LABEL, type OverflowAction, toast } from "@auction/staff-ui";
 import { Copy, ExternalLink, Gavel, Globe, PanelRight } from "@auction/staff-ui/icons";
 import { type ReactNode, useCallback, useState } from "react";
 
@@ -19,7 +19,7 @@ type RowSubject = Pick<
 >;
 
 /**
- * The "…" menu every From Zoho row shares: Open, the two offers, Edit in Zoho and Copy stock code,
+ * The "…" menu every From Zoho row shares: Open, the two offers, Open in Zoho and Copy stock code,
  * plus the dialogs the offers open. An offer shows only for an original that can still be offered
  * (`offerable`) and for a person allowed to make it; nothing here decides that rule, the record
  * page and the API do.
@@ -72,8 +72,8 @@ export function useRegisterRowActions({
         ...(zohoUrl
           ? [
               {
-                id: "edit-in-zoho",
-                label: "Edit in Zoho",
+                id: "open-in-zoho",
+                label: OPEN_IN_ZOHO_LABEL,
                 icon: ExternalLink,
                 onSelect: () => window.open(zohoUrl, "_blank", "noopener,noreferrer"),
               },

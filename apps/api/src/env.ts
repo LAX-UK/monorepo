@@ -118,7 +118,7 @@ const envSchema = z
     LAX_ACCOUNT_PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /** Where LAX Admin lives; links from the artwork register's messages to an artwork's record open there. */
     LAX_ADMIN_PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, httpsUrl().optional()),
-    /** The Zoho CRM record page, with `{module}` and `{recordId}` in it, for "Edit in Zoho" links. */
+    /** The Zoho CRM record page, with `{module}` and `{recordId}` in it, for "Open in Zoho" links. */
     ZOHO_CRM_RECORD_URL_TEMPLATE: z.preprocess(
       emptyToUndefined,
       httpsUrl()

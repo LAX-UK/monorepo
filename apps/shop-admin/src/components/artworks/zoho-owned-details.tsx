@@ -4,18 +4,20 @@ import { ArtworkThumbnail } from "@/components/artworks/artwork-thumbnail";
 import type { ArtworkFormImage } from "@/lib/artwork-form";
 import {
   EmptyState,
+  FROM_ZOHO_SOURCE,
   FieldRow,
   FormSection,
   KeyValueList,
+  OpenInZohoButton,
   SourceMark,
   SourcedField,
-  StaffButton,
   StatusBadge,
+  openInZohoState,
 } from "@auction/staff-ui";
-import { ExternalLink, Lock } from "@auction/staff-ui/icons";
+import { Lock } from "@auction/staff-ui/icons";
 import type * as React from "react";
 
-const SOURCE = "From Zoho";
+const SOURCE = FROM_ZOHO_SOURCE;
 
 /** The Zoho values of a linked artwork, as the page shows them. */
 export type ZohoOwnedValues = {
@@ -26,18 +28,6 @@ export type ZohoOwnedValues = {
   dimensions: string;
   slug: string;
 };
-
-function EditInZoho({ href }: { href: string | null }) {
-  if (!href) return null;
-  return (
-    <StaffButton asChild variant="secondary" size="sm" icon={<ExternalLink aria-hidden />}>
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        Edit in Zoho
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
-    </StaffButton>
-  );
-}
 
 /**
  * The part of a linked lax.art artwork that Zoho owns: title, artist, year, medium and size. Each
@@ -64,7 +54,7 @@ export function ZohoOwnedDetails({
           <Lock aria-hidden className="size-3.5" />
           Edited in Zoho and kept up to date here.
         </p>
-        <EditInZoho href={zohoUrl} />
+        <OpenInZohoButton size="sm" state={openInZohoState({ recordId: zohoUrl, href: zohoUrl })} />
       </div>
       <SourcedField label="Title" source={SOURCE}>
         {values.title}

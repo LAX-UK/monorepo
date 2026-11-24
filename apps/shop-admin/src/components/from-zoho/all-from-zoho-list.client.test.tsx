@@ -203,7 +203,7 @@ describe("AllFromZohoList", () => {
     const free = rowOf("Work 1");
     expect(free.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
     expect(free.getByRole("menuitem", { name: "Offer on lax.art…" })).toBeInTheDocument();
-    expect(free.getByRole("menuitem", { name: "Edit in Zoho" })).toBeInTheDocument();
+    expect(free.getByRole("menuitem", { name: "Open in Zoho" })).toBeInTheDocument();
     expect(free.getByRole("menuitem", { name: "Copy stock code" })).toBeInTheDocument();
     for (const title of ["Work 2", "Work 3"]) {
       const row = rowOf(title);
@@ -396,7 +396,7 @@ describe("NeedsDecisionList rows", () => {
     );
     const row = rowOf("Work 1");
     expect(row.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
-    expect(row.getByRole("menuitem", { name: "Edit in Zoho" })).toBeInTheDocument();
+    expect(row.getByRole("menuitem", { name: "Open in Zoho" })).toBeInTheDocument();
     expect(row.getByRole("menuitem", { name: "Copy stock code" })).toBeInTheDocument();
     expect(row.queryByRole("menuitem", { name: /^Offer/ })).toBeNull();
   });

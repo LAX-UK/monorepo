@@ -106,6 +106,26 @@ export type { KeyValueItem } from "./display/key-value-list.js";
 export { Timeline } from "./display/timeline.js";
 export { SourceMark, SourcedField } from "./display/sourced-field.js";
 export type { SourcedFieldProps } from "./display/sourced-field.js";
+export {
+  FROM_ZOHO_SOURCE,
+  FromZohoSection,
+  NOT_IN_ZOHO_YET,
+  OPEN_IN_ZOHO_HINT,
+  OPEN_IN_ZOHO_LABEL,
+  OpenInZohoButton,
+  openInZohoState,
+} from "./display/open-in-zoho.js";
+export type { OpenInZohoState } from "./display/open-in-zoho.js";
+export { HOLD_CARD_TITLE, HOLD_CLEARS_BY, HoldCard } from "./display/hold-card.js";
+export type { HoldReason, HoldWaitsFor } from "./display/hold-card.js";
+export {
+  ACCEPT_ZOHO_LABEL,
+  ConflictCard,
+  KEEP_LAX_LABEL,
+} from "./display/conflict-card.js";
+export type { ConflictDecision } from "./display/conflict-card.js";
+export { CatalogueChangeView, CatalogueChanges } from "./display/catalogue-changes.js";
+export type { CatalogueChange, CatalogueChangeViewProps } from "./display/catalogue-changes.js";
 export { ChangesTable } from "./display/changes-table.js";
 export type { ChangesRow } from "./display/changes-table.js";
 export { WhereItIsChip, WhereItIsSection } from "./display/where-it-is.js";
