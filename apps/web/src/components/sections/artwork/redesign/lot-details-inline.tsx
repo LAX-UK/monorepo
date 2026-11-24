@@ -104,7 +104,7 @@ export function LotDetailsInline({
           href="/shipping"
           className="text-center text-base font-semibold leading-6 tracking-[0.8px] text-on-surface underline"
         >
-          Shipping &amp; Logistics
+          Shipping &amp; logistics
         </Link>
       </div>
     </section>
