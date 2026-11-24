@@ -258,6 +258,50 @@ describe("buildHomeSections: Coming up strips", () => {
     });
     expect(buildHomeSections(input).comingUp?.rows[0]?.strip).toBeNull();
   });
+
+  it("caps a strip by the lots' departments, read from the page's categories", () => {
+    const category = (slug: string) => ({
+      id: `id-${slug}`,
+      name: slug,
+      slug,
+      description: null,
+      archived: false,
+      sortOrder: 0,
+      parentId: null,
+      heroImageKey: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const lot = (n: number, categoryIds: string[], low: string) =>
+      hangLot({
+        id: `next${n}`,
+        saleId: "next",
+        lotNumber: n,
+        status: "scheduled",
+        categoryId: categoryIds[0] as string,
+        categoryIds,
+        marketingDetails: { estimate: { low, high: "99999", currency: "GBP" } },
+      });
+    // Three paintings whose first category is a style, then lower-ranked lots of other departments.
+    // One coming-up sale is a feature card, so five pictures show: the third painting must not.
+    const lots = [
+      lot(1, ["id-impressionism", "id-paintings"], "9000"),
+      lot(2, ["id-old-masters", "id-paintings"], "8000"),
+      lot(3, ["id-modern", "id-paintings"], "7000"),
+      lot(4, ["id-watches-clocks"], "100"),
+      lot(5, ["id-motor-cars"], "50"),
+      lot(6, ["id-jewellery"], "10"),
+    ];
+    const input = source({
+      sales: [live, next],
+      comingUpLots: new Map([["next", lots]]),
+      categories: ["paintings", "watches-clocks", "motor-cars", "jewellery", "impressionism"].map(
+        category,
+      ),
+    });
+    const strip = buildHomeSections(input).comingUp?.rows[0]?.strip;
+    expect(strip?.lots.map((l) => l.id)).toEqual(["next1", "next2", "next4", "next5", "next6"]);
+  });
 });
 
 describe("buildHomeSections: Departments and the Coming up strips", () => {
