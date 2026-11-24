@@ -161,3 +161,68 @@ Nits:
 - Needless `?.`: removed (`17ddb03d`, `0cb55949`).
 - Video thumbnail raw cover: now absolute via `absoluteMediaUrl` (`81f2cae7`); test `saleroom-page.seo.test.ts` fails without it.
 - ItemList output change: noted in the PR body.
+
+## Final recheck (head ced31b3e)
+
+Head `ced31b3e` is the fixer's head `81f2cae7` with `origin/main` (`87515672`) merged in. The branch was 2 commits behind main. The merge had no conflicts and touches none of the PR's 10 files. It is a normal merge commit pushed normally: no rebase, no force push.
+
+### Each finding: scenario re-run, then the fix reverted on its own
+
+For each fix I reverted only its source hunk locally and left the new tests in place. I ran `vitest --maxWorkers=2` on `src/app/sitemap.test.ts src/lib/seo src/lib/media src/lib/marketing`, then restored the file. None of this was pushed. With nothing reverted, all 90 files and 541 tests pass.
+
+| # | Fix reverted locally | Tests that fail | Scenario re-run directly (scratch probe, deleted) |
+|---|---|---|---|
+| 1 | hybrid `&& hasUsableAddress` gate, and the conditional `address` (empty `streetAddress` restored) | "hybrid sale without a venue address as online only", "never emits an empty streetAddress" (2 of 541) | Hybrid sale with every `location*` field null: `OnlineEventAttendanceMode` with the `VirtualLocation` only, and no made-up "LAX Bid" `Place`. Same result when the city is whitespace only. |
+| 1 | `locationAddress` fallback in `saleStreetAddress` | "uses the legacy free-form address as the street line for a hybrid sale" (1) | covered by the test |
+| 2 | `escapeXml` in `sitemapImageLoc` | sitemap "escapes & ..." and `sitemapImageLoc` "XML-escapes the URL" (2) | Ran through Next's real `resolveSitemap`. Image URLs `?w=1&h=2&q='x'` and `a b<c>.jpg` came out as `&amp;`, `%27`, `%20`, `%3C` and `%3E`. **`xmllint --noout`: well-formed.** expat parses it back to the original URLs. |
+| 3 | n/a | n/a | The PR body states the Rich Results Test is run on the test site after merge, on an online, an onsite and a hybrid sale page, with the result recorded then. It keeps "Event results for online-only sales are not promised until that check passes". Per this recheck's brief, that meets H12. |
+| 4 | `EventScheduled` swapped back to the `EventCompleted` ternary | "keeps a valid schema.org status for an ended sale" (1) | The ended sale in the probe outputs `EventScheduled`. |
+| 5 | sale preview through `sitemapImageLoc` swapped back to `resolveMediaSrc` | "gives sale entries an absolute image:loc from a root-relative preview" (1) | `/images/x.jpg` becomes `https://bid.example.test/images/x.jpg` in the rendered XML. |
+| nit | `data:`/`blob:` filter in `absoluteMediaUrl` | 4 tests across `absolute-media-url`, `sitemap-image` and `sale` | The probe's `data:` cover gives no Event `image`. |
+| nit | absolute video thumbnail | "gives the recording video an absolute thumbnail from the cover" (1) | covered by the test |
+
+The other nits are checked in the diff: the comment on the deliberate Next-internal import, the exact count of 4 `image:loc` entries, the removed `?.`, and the ItemList change noted in the PR body.
+
+### Spec (`docs/design/bid-home-ux.md` §5, §8 PR 6)
+
+- **H13: met.** The lot entry carries only `image:loc`, for the first usable picture, absolute and XML-escaped. The lot set is unchanged: the same public reader, `active`/`ended`, 500 each. There is no CSS background use, and no retired image tags are output.
+- **H12: met.**
+  - The homepage ItemList is kept. Its structure is unchanged; its items now carry `image` and the hybrid location, as noted in the PR body.
+  - The Rich Results check is stated as done on the test site after merge, with no Event-results promise for online-only sales.
+
+### Nothing new broken
+
+- On the merged tree:
+  - `tsc --noEmit` (apps/web) is clean.
+  - `biome check` on the 10 changed files is clean.
+  - `check-test-mocks`, `check-undeclared-imports`, `check-web-guardrails`, `check-datetime` and `check-brand-name` all pass.
+- **The full `apps/web` vitest suite: 1606 files, 10711 passed, 10 skipped, 0 failed.**
+- One residual point, not a blocker. An **onsite** sale with no venue now outputs a `Place` with no `address`; before the PR it output `streetAddress: ""`. Both are equally incomplete for Google. Such sales are already flagged "needs setup" in admin. This predates the PR and is not made worse.
+
+### CI on `ced31b3e`
+
+- Every check run has finished. `ci-result` passed, as did `build`, `static-checks`, web vitest shards 1–8, shop-api vitest 1–4, api vitest 1–2, `test`, the role and identity contracts, `ui-chromium`, the docker images and **`browser-gates`**.
+- `shop-v1-phase-smoke`, `art-browser-gates` and `account-browser-gates` were skipped by path filters.
+- `browser-gates` also passed on the earlier head `81f2cae7`.
+
+### Merge with main
+
+- `origin/main` `87515672` is an ancestor of `ced31b3e`, so the branch merges cleanly.
+- GitHub's `blocked` state only reflects the required review/approval, which is not part of this recheck.
+
+### Commands run
+
+```
+git fetch origin main feat/bid-image-sitemap-event-jsonld review-notes-pr1697-review
+git checkout -B feat/bid-image-sitemap-event-jsonld origin/feat/bid-image-sitemap-event-jsonld   # 81f2cae7
+corepack pnpm install --frozen-lockfile --filter @auction/web... && corepack pnpm turbo run build --filter='@auction/web^...'
+npx vitest run --maxWorkers=2 src/app/sitemap.test.ts src/lib/seo src/lib/media src/lib/marketing   -> 90 files, 541 passed
+# per-fix local reverts (script, never committed) -> results in the table above; git status clean afterwards
+# scratch probe through saleEventJsonLd + resolveSitemap; xmllint --noout -> well-formed
+git merge --no-edit origin/main   -> ced31b3e, no conflicts; git push (normal)
+npx tsc --noEmit; npx biome check <10 files>; node scripts/check-*.mjs (5)   -> clean / pass
+npx vitest run --maxWorkers=4 (all of apps/web)   -> 1606 files, 10711 passed, 10 skipped
+GitHub check runs for ced31b3e   -> all success (3 path-skipped), browser-gates success
+```
+
+Verdict: SHIP
