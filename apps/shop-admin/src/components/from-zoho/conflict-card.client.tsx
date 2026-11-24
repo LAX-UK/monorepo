@@ -4,13 +4,16 @@ import { useAdminAction } from "@/components/use-admin-action.client";
 import { resolveRegisterConflict } from "@/server/application/admin-register-actions.server";
 import {
   CONFLICT_FIELD_LABEL,
-  type ConflictDecision,
   conflictDecisionCopy,
   presentConflictValue,
   setInLaxLine,
 } from "@/server/domain/zoho-register.vm";
 import type { AdminRegisterConflict } from "@auction/shop-contracts";
-import { ConfirmActionDialog, ConflictCard as KitConflictCard } from "@auction/staff-ui";
+import {
+  ConfirmActionDialog,
+  type ConflictDecision,
+  ConflictCard as KitConflictCard,
+} from "@auction/staff-ui";
 import { useState } from "react";
 
 const REVIEW = "artwork_register.review";

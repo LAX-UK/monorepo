@@ -5,11 +5,7 @@ import { Permitted, type StaffPermission } from "../access/staff-access.js";
 import { StaffDate } from "../data/cells.js";
 import { StaffButton } from "../primitives/button.js";
 import { Section } from "./states.js";
-
-export type ConflictDecision = "kept_lax" | "accepted_zoho";
-
-export const KEEP_LAX_LABEL = "Keep LAX value";
-export const ACCEPT_ZOHO_LABEL = "Accept Zoho value";
+import { ACCEPT_ZOHO_LABEL, type ConflictDecision, KEEP_LAX_LABEL } from "./zoho-kit-copy.js";
 
 function Side({ label, value }: { label: string; value: string | null }) {
   return (

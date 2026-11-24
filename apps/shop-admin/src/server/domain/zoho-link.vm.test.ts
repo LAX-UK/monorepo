@@ -1,5 +1,6 @@
 import { DIFFERENT, SAME, candidate, linkedRow, row } from "@/components/from-zoho/link-fixtures";
 import type { AdminZohoLinkOutcome } from "@auction/shop-contracts";
+import { joinLabels } from "@auction/staff-ui";
 import { describe, expect, it } from "vitest";
 import {
   LINK_PAGE_SIZE,
@@ -11,7 +12,6 @@ import {
 import {
   bulkSummary,
   changeRows,
-  joinFields,
   linkFootnote,
   outcomeSentence,
   planBulkLink,
@@ -127,10 +127,8 @@ describe("planBulkLink", () => {
 });
 
 describe("what a link says about itself", () => {
-  it("writes field names as a sentence fragment", () => {
-    expect(joinFields(["Title"])).toBe("title");
-    expect(joinFields(["Title", "Size"])).toBe("title and size");
-    expect(joinFields(["Title", "Size", "Year"])).toBe("title, size and year");
+  it("names the changed fields with the kit's one join helper", () => {
+    expect(joinLabels(["Title", "Size", "Year"])).toBe("title, size and year");
   });
 
   it("turns a comparison into table rows", () => {
