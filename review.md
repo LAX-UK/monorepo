@@ -63,3 +63,21 @@ One heading blocks, and it's a one-word fix. On `/faq`, the third section is sti
   - No page scrolls horizontally at 375px (`scrollWidth` 375). The shipping table scrolls inside its own container, as on `main`.
   - Header, footer, sidebar, LAX logo, cookie banner and bottom tab bar look as on `main`.
 - Not run: the onsite venue drawer ("Saleroom location") needs an onsite lot with live data. Its change is one string in `SheetTitle`, and the guard test covers it. E2E was not run.
+
+## Fixes after review
+
+Fixed on `fix/web-sentence-case-headings` at `7f041127`. I merged `origin/main` in first (merge commit `23c63f10`, no conflicts, no rebase).
+
+- **B1 (fixed).** `faq-data.ts:243`: "Account & Support" → "Account & support". The anchor id `account-support` is unchanged. `components/marketing/faq/faq-data.ts` is now in the guard's `FILES`, so it reads the FAQ section titles and all the questions too. Every question passes the rule. With "Account & Support" put back, the guard's FAQ data check fails.
+- **N1 (handled as the review suggests).** Part C's heading stays word for word, because it is the versioned consignment agreement. The PR body now names Part C in "Left as they are, on purpose". A new guard test pins the heading, so it changes only on purpose and with legal sign-off.
+- **N2 (fixed).** `policy-routes.ts:47`: the sidebar label "Shipping and logistics" → "Shipping & logistics", like the page title, footer and lot-page link. This is a one-string change, and I judged it in scope as part of making the policy copy consistent.
+- **N3 (left, out of scope).** Numbered clause headings vs. "On this page" labels on `/privacy` and `/terms` need the same legal decision as the clause headings. The PR body says so.
+- **N4 (fixed).** A new guard test checks the lot page's "Shipping &amp; logistics" link and the `/legal` description. With "Shipping &amp; Logistics" put back, it fails.
+
+Verification on `7f041127`:
+- `apps/web` `vitest run --maxWorkers=2` over `app/(marketing)`, `components/marketing`, `lib/seo`, `lib/legal`, `components/sections/artwork`, `lib/seller`, `components/dashboard/seller`: 139 files pass, 859 tests pass and 10 are skipped. `policy-headings-case.test.ts` has 12 tests, all pass.
+- `turbo run typecheck --filter=@auction/web`: 34 of 34 pass. `turbo run build --filter=@auction/web`: 35 of 35 pass.
+- `biome check` on the changed files: clean. `scripts/seo/legacy-thelax.test.mjs`: 23 pass.
+- `lint:ui-guardrails`, `compositor`, `brand-name`, `bid-public-kit`, `web-guardrails`, `client-copy`, `legal-names`, `web-barrel-imports`, `test-mocks`, `datetime`, `staff-legacy-shell`, `deps`, `client-boundary`, `layers`: all pass.
+- Screenshots (not committed): `next start` of the head, `/faq` and `/shipping` in light and dark at 1280px and 375px, motion reduced. The `/faq` `h2`s read "Buying", "Selling", "Account & support", and so does the "On this page" entry. The sidebar reads "Shipping & logistics". `scrollWidth` matches the viewport at 375px. The header, footer, LAX logo and colours are as before, and the dark theme is applied.
+- The PR body is updated: the FAQ section, the sidebar label, the Part C carve-out, and the new test count.
