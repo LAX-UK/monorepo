@@ -7,9 +7,9 @@ vi.mock("@auction/auth/token-verifier", () => ({
   verifyBearerToken: vi.fn(),
 }));
 
-import type { ClearRestrictedMaterialResult } from "@auction/persistence/interfaces";
 import { createShopApiApp } from "../../../app.js";
 import { RestrictedMaterialClearanceService } from "../../../application/artwork-register/restricted-material-clearance.service.js";
+import type { RestrictedMaterialRegister } from "../../../application/ports/restricted-material.ports.js";
 import { createMinimalShopApiTestDeps } from "../../../test-app-deps.js";
 
 /** Clearing a Bid item's restricted material (zoho-catalogue-master 9.7, PR 5). */
@@ -20,7 +20,7 @@ const ROLES: ShopStaffRole[] = ["shop_admin", "account_manager", "operations", "
 
 async function buildApp(
   role: ShopStaffRole,
-  answer: ClearRestrictedMaterialResult = {
+  answer: Awaited<ReturnType<RestrictedMaterialRegister["clearRestrictedMaterial"]>> = {
     ok: true,
     entry: {
       id: REGISTER_ID,

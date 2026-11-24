@@ -1,8 +1,8 @@
-import type {
-  ClearRestrictedMaterialResult,
-  IArtworkRegisterRepository,
-} from "@auction/persistence/interfaces";
 import type { AdminRestrictedMaterialClearanceResult } from "@auction/shop-contracts";
+import type {
+  RestrictedMaterialClearanceRefusal,
+  RestrictedMaterialRegister,
+} from "../ports/restricted-material.ports.js";
 import type { SoldAttentionAudit } from "../ports/sold-attention.ports.js";
 
 export type RestrictedMaterialClearanceOutcome =
@@ -10,10 +10,7 @@ export type RestrictedMaterialClearanceOutcome =
   | { kind: "not_found" }
   | { kind: "refused"; message: string };
 
-const REFUSAL_MESSAGE: Record<
-  Exclude<Extract<ClearRestrictedMaterialResult, { ok: false }>["reason"], "not_found">,
-  string
-> = {
+const REFUSAL_MESSAGE: Record<Exclude<RestrictedMaterialClearanceRefusal, "not_found">, string> = {
   not_a_bid_item: "Only watches, jewellery and objects carry restricted material.",
   nothing_to_clear: "Zoho shows no restricted material on this item, so there is nothing to clear.",
   value_changed:
@@ -31,7 +28,7 @@ const REFUSAL_MESSAGE: Record<
 export class RestrictedMaterialClearanceService {
   constructor(
     private readonly deps: {
-      register: Pick<IArtworkRegisterRepository, "clearRestrictedMaterial">;
+      register: RestrictedMaterialRegister;
       audit?: SoldAttentionAudit;
       now?: () => Date;
     },

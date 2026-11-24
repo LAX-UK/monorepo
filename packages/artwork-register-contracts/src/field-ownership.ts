@@ -1,4 +1,4 @@
-import type { BidItemDetails, ProposedConsignor } from "./bid-item.js";
+import type { BidItemDetails, ProposedConsignor } from "./bid-item-facts.js";
 import type { ArtworkRegisterEntry } from "./entry.js";
 import type { ItemType } from "./item-type.js";
 

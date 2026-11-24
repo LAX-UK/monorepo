@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BidItemFacts } from "./bid-item.js";
+import type { BidItemFacts } from "./bid-item-facts.js";
 import { OFFER_REF_KINDS, OFFER_STATES, type OfferRef, type OfferState } from "./offer-state.js";
 import { STOCK_CODE_KINDS, STOCK_CODE_PATTERN } from "./stock-code.js";
 
