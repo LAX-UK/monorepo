@@ -210,7 +210,7 @@ export function SaleRequestDialog({
               disabled={pending}
               placeholder="For example, why you'd like to sell more now"
               onChange={(event) => setNote(event.target.value)}
-              className="min-h-24 rounded-md border-control-border bg-surface text-sm hover:border-on-surface-variant"
+              className="min-h-24 rounded-md border-control-border bg-surface hover:border-on-surface-variant"
             />
           </div>
 

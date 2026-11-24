@@ -9,5 +9,5 @@
 #
 # Usage: ./scripts/check-ui-guardrails.sh
 set -euo pipefail
-node --test "$(dirname "$0")/empty-state-guardrail.test.mjs" >/dev/null
+node --test "$(dirname "$0")/empty-state-guardrail.test.mjs" "$(dirname "$0")/field-text-size-guardrail.test.mjs" >/dev/null
 exec node "$(dirname "$0")/check-ui-guardrails.mjs"

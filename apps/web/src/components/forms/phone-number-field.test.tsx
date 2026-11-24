@@ -38,3 +38,15 @@ describe("PhoneNumberField error", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("PhoneNumberField text size", () => {
+  it("uses 16px number text on phones, so iOS does not zoom on focus (CSW-2)", () => {
+    render(<PhoneNumberField id="phone" defaultCountry="GB" value={value} onChange={() => {}} />);
+    const classes = screen
+      .getByRole("textbox", { name: "Phone number (optional)" })
+      .className.split(/\s+/);
+    expect(classes).toContain("text-base");
+    expect(classes).toContain("md:text-sm");
+    expect(classes).not.toContain("text-sm");
+  });
+});

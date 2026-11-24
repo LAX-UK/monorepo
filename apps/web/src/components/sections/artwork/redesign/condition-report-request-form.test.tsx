@@ -10,7 +10,32 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+async function axeViolations(container: Element) {
+  const axe = (await import("axe-core")).default;
+  const results = await axe.run(container, {
+    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+    // jsdom does not paint, so contrast is checked in the browser captures.
+    rules: { "color-contrast": { enabled: false } },
+  });
+  return results.violations.map((v) => `${v.id}: ${v.help}`);
+}
+
 describe("ConditionReportRequestForm", () => {
+  it("keeps the note at 16px on phones, so iOS does not zoom on focus (CSW-2)", async () => {
+    const { container } = render(
+      <ConditionReportRequestForm
+        onSubmitRequest={vi.fn()}
+        submitting={false}
+        apiErrorMessage={null}
+      />,
+    );
+    const classes = screen.getByRole("textbox").className.split(/\s+/);
+    expect(classes).toContain("text-base");
+    expect(classes).toContain("md:text-sm");
+    expect(classes).not.toContain("text-sm");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it("submits trimmed empty note", async () => {
     const onSubmitRequest = vi.fn().mockResolvedValue(true);
     render(

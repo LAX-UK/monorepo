@@ -152,7 +152,7 @@ export function PhoneNumberField({
               "pb-1 font-footer-links text-base leading-6 tracking-[0.5px] text-on-surface",
               !floatLabel && "placeholder:text-transparent",
             )
-          : "py-2 font-body text-sm text-on-surface",
+          : "py-2 font-body text-base text-on-surface md:text-sm",
       )}
     />
   );

@@ -12,6 +12,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { EMPTY_STATE_APPS, checkEmptyStateSource } from "./empty-state-guardrail.mjs";
+import { FIELD_TEXT_SIZE_APPS, checkFieldTextSizeSource } from "./field-text-size-guardrail.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const WEB_SRC = path.join(ROOT, "apps/web/src");
@@ -188,6 +189,20 @@ async function checkEmptyStates() {
   return violations;
 }
 
+async function checkFieldTextSizes() {
+  const violations = [];
+  for (const app of FIELD_TEXT_SIZE_APPS) {
+    const src = path.join(ROOT, "apps", app, "src");
+    if (!existsSync(src)) continue;
+    for (const file of (await walk(src)).filter((f) => !isSkipped(f) && f.endsWith(".tsx"))) {
+      violations.push(
+        ...checkFieldTextSizeSource(path.relative(ROOT, file), await readFile(file, "utf8")),
+      );
+    }
+  }
+  return violations;
+}
+
 let failed = false;
 
 const emptyStateViolations = await checkEmptyStates();
@@ -195,6 +210,14 @@ if (emptyStateViolations.length > 0) {
   failed = true;
   console.error("error: empty states must use the shared component and illustration set:\n");
   for (const v of emptyStateViolations) console.error(`  ${v}`);
+  console.error("");
+}
+
+const fieldTextViolations = await checkFieldTextSizes();
+if (fieldTextViolations.length > 0) {
+  failed = true;
+  console.error("error: client text fields must keep the kit's 16px phone size:\n");
+  for (const v of fieldTextViolations) console.error(`  ${v}`);
   console.error("");
 }
 
