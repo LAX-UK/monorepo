@@ -211,3 +211,59 @@ Merged `origin/main` (fdeb00ba, which has #1689, #1690 and #1691) into `feat/zoh
 - No screenshots. No UI source was in conflict; the only shop-admin conflict was the script line in `package.json`.
 
 Not run: the staging Playwright suites. CI's `browser-gates` runs them on the merged head.
+
+## Queue failure (gallery-sale reopen)
+
+Verdict: SHIP
+
+The failure is a random collision in a test fixture that is already on main. #1693 did not cause it, so #1693 is unchanged and can go back in the queue.
+
+### What failed
+
+In CI run 45383852240 (job `test`, main + #1693), `apps/worker/src/integrations/zoho/artwork/gallery-sale.integration.test.ts`, test "Reopen restores the artwork once Zoho no longer says Sold, and the sync leaves it", failed before it reached the reopen code:
+
+```
+Error: duplicate_stock_code
+ ❯ listedOnLaxArt gallery-sale.integration.test.ts:57:27   (register.create in the fixture)
+ ❯ gallery-sale.integration.test.ts:139:28
+```
+
+### Root cause
+
+- The fixture `listedOnLaxArt()` gives every new register row the stock code `LAX-ORI-PH-GAL-26-${n}`, with `n = Math.floor(Math.random() * 9000) + 1000`.
+- The file calls it four times. `afterAll` deletes only the sold-attention rows, so the register rows stay in the shared database.
+- `artwork_register_stock_code_uid` is unique. `insertEntry` inserts with `ON CONFLICT DO NOTHING`, and when no row comes back and the Zoho Product id is not taken, it returns `duplicate_stock_code`.
+- So when a draw repeats a number already in the database, the fixture throws exactly this error at line 57.
+- The odds depend on luck, not timing. On a fresh CI database nothing else writes this code space (I searched every test in `packages/*` and `apps/worker` for `GAL`). Within one run the risk is about (0+1+2+3)/9000 ≈ 0.07%. On a reused database it grows with every run; my local database had 24 such rows after 6 runs.
+- The reopen test is the last of the four calls, so it is the one most likely to hit a collision. That fits it being the failing test.
+
+### Why #1693 is not involved
+
+- `git diff origin/main HEAD -- apps/worker packages/persistence` on main + #1693 shows one file: `drizzle-derived-code-registry.reader.ts`.
+  - There, `storedWithDerived` now calls `effectiveCodeRegistry`, which has the same body moved into `artwork-register-contracts`. The worker behaves exactly as before.
+- 0415 adds triggers only on `artwork_code_registry_{artist,collection,maker}`, and only for UPDATE, DELETE and TRUNCATE. It adds no trigger on `artwork_register`.
+  - Checked in `pg_trigger` after migrate: `artwork_register` has no triggers. Its unique indexes are only `pkey`, `zoho_product_id` and `stock_code`.
+- The gallery-sale test, `DrizzleArtworkRegisterRepository` and the sync are byte-identical between main and #1693.
+
+### Evidence (main + #1693 merged locally at 8f68916e, fresh PG 16, `db:migrate` + `db:roles`)
+
+- `gallery-sale.integration.test.ts` alone, 5 runs: 4/4 passed each time.
+- Worker `src/integrations/zoho`, 3 runs (`--maxWorkers=2`): 83 files and 820 tests passed each time (7 files skipped, as without the database flags).
+- Whole worker suite: 304 files and 2597 tests passed.
+- Reproduced deterministically: I copied the database and filled `LAX-ORI-PH-GAL-26-1000` to `-9999`. All four tests then failed with `Error: duplicate_stock_code` at line 57, the same as CI.
+- Other affected tests:
+  - shop-api `code-registry` service integration and routes, as `shop_app`: 42 passed.
+  - `artwork-register-contracts`: 712 passed.
+  - `packages/db` `migration-0415*` and `migrate-roles`: 78 passed, including the Postgres probe.
+- `turbo typecheck` (37 tasks) and `turbo build` (37 tasks) passed for worker, shop-api and shop-admin.
+- `biome check .`: no errors. `lint:layers`, `lint:deps`, `lint:datetime` and `lint:client-boundary` passed.
+- `db:migrate`, then `db:roles` twice, then `verify-migration-pairs.mjs`: all passed.
+
+### Suggested follow-up on main (not in #1693)
+
+Make the fixture's code unique by construction instead of random.
+
+- One way: give each call its own series, for example a collection code made from `randomUUID()` (letters only, up to 6) with a fixed number.
+- Another way: `issue` the code through the register, which takes the series' advisory lock and uses highest + 1.
+
+Either keeps the assertions unchanged. Until that lands, a repeat of this failure on any PR is the same flake.
