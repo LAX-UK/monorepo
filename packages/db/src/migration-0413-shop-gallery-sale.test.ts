@@ -23,7 +23,8 @@ describe("migration 0413 shop gallery sale", () => {
     const at = journal.entries.findIndex((e) => e.tag === TAG);
     const entry = journal.entries[at];
     const previous = journal.entries[at - 1];
-    expect(at).toBe(journal.entries.length - 1);
+    expect(at).toBeGreaterThan(0);
+    expect(previous?.tag).toBe("0412_zoho_catalogue_migration");
     expect(entry?.idx).toBe((previous?.idx ?? 0) + 1);
     expect(entry?.when).toBeGreaterThan(previous?.when ?? Number.POSITIVE_INFINITY);
     expect(rollback).toContain(
