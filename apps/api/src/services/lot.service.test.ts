@@ -1,3 +1,4 @@
+import { lotBidderRef } from "@auction/bidding-runtime";
 import type { ILegalEntityNotificationRecipientReader } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type {
@@ -9,7 +10,6 @@ import type { IWatchlistRepository } from "@auction/persistence/interfaces";
 import type { Bid, CreateLotInput, LegalEntity, Lot, Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
 import { AuthzError, LotError } from "../lib/errors.js";
-import { lotBidderRef } from "../lib/lot-bidder-ref.js";
 import type { ImageCleanupService } from "./image-cleanup.service.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
 import type { ILotNotificationCoordinator } from "./interfaces/lot-notifications.js";

@@ -79,17 +79,6 @@ export type AuctionAuthClient = {
     error: Error | null;
     refetch: (opts?: { query?: { disableCookieCache?: boolean } }) => Promise<void>;
   };
-  phoneNumber: {
-    sendOtp: (args: {
-      phoneNumber: string;
-    }) => Promise<{ data?: unknown; error?: AuthClientError }>;
-    verify: (args: {
-      phoneNumber: string;
-      code: string;
-      updatePhoneNumber?: boolean;
-      disableSession?: boolean;
-    }) => Promise<{ data?: unknown; error?: AuthClientError }>;
-  };
   twoFactor: {
     enable: (args: { password?: string }) => Promise<{
       data?: { totpURI?: string; backupCodes?: string[] } | null;

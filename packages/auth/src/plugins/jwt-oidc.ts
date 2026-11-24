@@ -14,7 +14,7 @@ import { resolveMagicLinkUrl } from "../hosted-auth/magic-link-url.js";
 import { pickMagicLinkTemplate } from "../magic-link-email.js";
 import { buildMagicLinkVerifyPlugin } from "../magic-link-verify-hooks.js";
 import { buildOidcConsentHtml } from "../oidc-consent-html.js";
-import { buildPhoneNumberGuardPlugin, buildPhoneNumberPlugin } from "../phone-number-plugin.js";
+import { buildPhoneNumberPlugin } from "../phone-number-plugin.js";
 import type { BreachedPasswordChecker } from "../ports/breached-password-checker.js";
 import type {
   AccountLinkReader,
@@ -185,7 +185,6 @@ export function buildJwtAndOidcPlugins(options: {
       phoneVerification,
       securityNotices: options.securityNotices,
     }),
-    buildPhoneNumberGuardPlugin(options.phoneNumberStore),
     buildBreachedPasswordPlugin(options.breachedPasswordChecker),
   ];
 }

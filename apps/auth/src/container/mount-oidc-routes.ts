@@ -26,9 +26,11 @@ import type { AuthAppEnv } from "../env.js";
 import { withAlertingLog } from "../infrastructure/alerting-log.js";
 import type { ClientIpResolver } from "../infrastructure/client-ip.js";
 import { readAccountSecurityBaseFacts } from "../infrastructure/drizzle-account-security-facts.reader.js";
-import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import { RedisAccountActionTicketStore } from "../infrastructure/redis-account-action-ticket.store.js";
-import { createTwoFactorAuthorizeGateMiddleware } from "../infrastructure/two-factor-authorize-gate.middleware.js";
+import {
+  type TwoFactorAuthorizeGate,
+  createTwoFactorAuthorizeGateMiddleware,
+} from "../infrastructure/two-factor-authorize-gate.middleware.js";
 import { DEFAULT_LAX_ACCOUNT_ORIGIN } from "../lax-account-origin.js";
 import {
   createAuthIssuerRateLimitMiddleware,
@@ -96,6 +98,8 @@ export type OidcRouteMountOptions = {
   db: IdentityDatabase;
   sessionStampStore: SessionStampStore;
   readTwoFactorRequirement: TwoFactorRequirementReader;
+  /** The one two-step gate; the request handler runs the same gate on every issued code. */
+  twoFactorAuthorizeGate: TwoFactorAuthorizeGate;
   redis: Redis;
   log: pino.Logger;
   auth: ReturnType<typeof createAuth>;
@@ -140,10 +144,7 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
     "/api/auth/*",
     createTwoFactorAuthorizeGateMiddleware({
       auth: options.auth,
-      db: options.db,
-      sessions: new DrizzleOidcRpSessionRepository(options.db),
-      readRequirement: options.readTwoFactorRequirement,
-      issuerOrigin: issuer,
+      gate: options.twoFactorAuthorizeGate,
     }),
   );
   app.use("/api/auth/*", createAuthRouteCorsMiddleware(options.webOrigins));

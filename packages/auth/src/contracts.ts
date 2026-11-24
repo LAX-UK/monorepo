@@ -2,6 +2,13 @@ export const AUTH_ROUTE_PATH = "/api/auth";
 
 /** Better Auth paths (relative to AUTH_ROUTE_PATH) that must not be exposed. */
 export const DISABLED_AUTH_ENDPOINT_PATHS = [
+  /**
+   * The mobile number is added and changed only through LAX Account's own routes, which require a
+   * recent sign-in. The plugin stays mounted for its user fields, but none of its endpoints are
+   * served: they would change the verified number under any live session.
+   */
+  "/phone-number/send-otp",
+  "/phone-number/verify",
   "/phone-number/request-password-reset",
   "/phone-number/reset-password",
   "/sign-in/phone-number",
