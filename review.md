@@ -171,3 +171,43 @@ Merging #1689 first makes this branch conflict in two places. The trial merge re
 Merge `origin/main` in (do not rebase), resolve both as above, and wait for CI to go green again. Every check above passed on that resolution.
 
 Not run: the staging Playwright spec against the full signed-in stack. CI's `browser-gates` runs it, and it is green on this head.
+
+## Conflict resolution (after #1689/#1690)
+
+Verdict: SHIP
+
+Merged `origin/main` (fdeb00ba, which has #1689, #1690 and #1691) into `feat/zoho-catalogue-4c-code-registry` at 9ba86e66 with a merge commit, no rebase. The result is 0168b172, pushed with a normal push.
+
+### Files in conflict
+
+- `packages/db/drizzle/meta/_journal.json`: main's `0414_shop_gallery_sale` stays at `idx` 406 (`when` 1814011200000). This PR's `0415_artwork_code_registry_append_only` comes after it at `idx` 407, with its own `when` 1814097600000 unchanged, which is later than 0414's. Every `when` in the journal increases. The last three entries go up by one each; the older gap at 0292 was already on main.
+- `apps/shop-admin/package.json` `test:e2e:a11y`: lists both main's `e2e/gallery-sales.spec.ts` and this PR's `e2e/code-registry.spec.ts`.
+
+### Merged without conflict, checked by hand
+
+- `0415_rollback.sql` deletes only `created_at = 1814097600000`, which is this PR's ledger row. 0414's row stays.
+- No overlap with #1690's kit. #1690 added `OpenInZoho`, `HoldCard`, `ConflictCard`, `CatalogueChanges` and the `IssueList` changes under `staff-ui/src/display`. This PR only adds `formatStaffDateWithYear` and a cells tweak under `staff-ui/src/lib` and `data`. The code-registry screens copy none of the kit and do not use it, so nothing is duplicated.
+- These files merged on their own: `app.ts`, `container.ts`, `admin-route-deps.ts`, `test-app-deps.ts`, `migrate-roles.ts` and its test, `zoho-register.vm.ts`, `shop-contracts` and `staff-ui` index, and `docs/integrations/zoho.md`.
+
+### Evidence (local PG 16, merged head)
+
+- `db:migrate` on a fresh database applied everything, and the ledger ends at 405, 406 and 407 (`created_at` 1814097600000). `db:roles` ran twice without error.
+- Grant probes for `shop_app`:
+  - The three `artwork_code_registry_*` tables have SELECT and INSERT only, no UPDATE or DELETE. As `shop_app`, UPDATE and DELETE are refused with "permission denied".
+  - `shop_gallery_sale` (from #1689) keeps its own grants.
+  - As the owner, TRUNCATE is refused by the 0415 trigger.
+- Rollback with the real `0415_rollback.sql` via psql:
+  - The ledger then ended at 0414 and no registry triggers were left.
+  - `db:migrate` then reapplied 0415: 407 ledger rows and 6 triggers.
+  - `db:roles` then ran without error.
+- Tests, all with `--maxWorkers=2`:
+  - `packages/db`: 261 files and 1590 tests passed against the migrated database, including the 0414 and 0415 migration tests and their Postgres probes, `migrate-roles` and the shop-app-role contract.
+  - shop-api routes, app and application: 2624 passed. `code-registry.service.integration.test.ts` ran as `shop_app` with `SHOP_V1_INTEGRATION_REQUIRED=true`: 6 passed.
+  - shop-admin `from-zoho`, `server/domain`, app and `e2e-gates`: 981 passed. That covers the test that every `@a11y` spec is listed in `test:e2e:a11y`.
+  - `staff-ui`: 853 passed. `shop-contracts`: 131 passed. Worker `integrations/zoho/catalogue`: 161 passed.
+- `turbo typecheck` (shop-api, shop-admin, worker, db, staff-ui, 39 tasks) and `turbo build` (shop-api, shop-admin, worker, 37 tasks) passed.
+- `biome check .` found no errors.
+- These lints passed: `lint:ui-guardrails`, `client-boundary`, `admin-capability-drift`, `layers`, `staff-legacy-shell`, `datetime`, `staff-route-composition`, `staff-list-template`, `e2e-portfolio`, `e2e-tags`, `client-copy`, `brand-name` and `test-mocks`, plus `ci:shop-architecture`.
+- No screenshots. No UI source was in conflict; the only shop-admin conflict was the script line in `package.json`.
+
+Not run: the staging Playwright suites. CI's `browser-gates` runs them on the merged head.
