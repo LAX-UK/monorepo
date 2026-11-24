@@ -94,3 +94,25 @@ pnpm lint:layers lint:deps lint:test-mocks lint:datetime lint:legal-names lint:b
 Full API suite on the PR head against local Postgres: 790 files, 8095 passed, 1 skipped, 1 failed. The one failure is `src/services/seller-proceeds/record-signed-agreement.integration.test.ts`. On `origin/main` it fails the same way (`set local role api_app` rejected), so it is an environment and role-setup issue and unrelated to this PR.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+All fixes are in commit `1f1c6ad2` on `fix/bid-sale-ending` (after merging `origin/main`, merge commit `e325e36c`).
+
+| Item | Fix | Test (fails without the fix) |
+|---|---|---|
+| 1. Concurrent double end | The sale moves to `ended` through a conditional update, `ISaleRepository.transitionStatus(id, ["active","scheduled"], "ended")`, which takes the row lock inside the transaction. The loser waits, sees the sale ended, closes nothing and publishes nothing. I used a conditional update rather than a separate `FOR UPDATE` read: it is one statement and needs no new locking read on the sale repository. | `sale-ending.integration.test.ts`, "ends the sale once when two ends race": two `Promise.all` ends against real Postgres with the real transaction runner; one `sale.ended`, one `lot.ended` for the scheduled lot, winner set once. |
+| 2. Lot put on the block during the end | Scheduled lots are read with `findByIdForUpdate` and closed only while still `scheduled`. A lot found `active` under the lock throws a private sentinel, which rolls the transaction back (sale row included); the end then settles it via `finalizeActiveLotsPastEnd` and retries, at most 5 times, then returns a 409. This is the review's loop option, and it keeps settlement out of the locking transaction (no self-deadlock on the lot lock). `advanceToLot` now refuses a sale that is not `active` or `scheduled`. I did not make manual end close the saleroom session, which is a wider behaviour change. | Integration, "settles a scheduled lot that goes on the block, and is bid on, while the sale is ending": the activation and bid are injected after the sale lock is taken; the lot ends with its winner and the winning bid is kept. Unit, "will not put a lot on the block of a ended/cancelled sale". |
+| 3. Integration test skipped the production branch | The new integration cases build the service with a real `DrizzleTransactionRunner`, an event sink and a lifecycle recorder that count calls. Added the passed-reserve case. | "settles a passed-reserve lot as no sale and clears its winning bid", plus the event counts above. |
+| Nit: cancel before wiring check | The settlement wiring is checked before any lot job is cancelled. | Unit, "will not end a sale with lots being bid on when it cannot settle them" now asserts `cancelLotJobs` is not called. |
+| Nit: trigger | `finalizeActiveLotsPastEnd` takes an optional `recordTrigger`; manual end passes `onsite_sale_end`. Saleroom `closeSession` is unchanged. | Integration test asserts the `lot.ended` record for the lot being bid on has trigger `onsite_sale_end` and is recorded once. Unit asserts the option is passed. |
+| Nit: second full re-read | The per-lot locked read replaces the unlocked re-read of scheduled lots when the production wiring is present. | Covered by the race test. |
+
+### Evidence
+
+- `tsc` (api, types, lot-lifecycle-app, persistence) passes. `biome check` on changed files is clean.
+- Every `lint:*` guard in `ci.yml` passes, including `lint:e2e-tags`, `lint:layers`, `lint:deps`, `lint:test-mocks`, `lint:datetime`, `lint:legal-names` and `lint:brand-name`.
+- Reverting the two production files in the API service (keeping the new tests): 6 tests fail (both new integration tests, two updated unit tests, two advance-guard tests).
+- With the fix: `sale-ending.integration.test.ts` 5/5 against local Postgres 16. API sale, lot, onsite, saleroom and container tests: 63 files, 477 tests pass (`--maxWorkers=2`). `lot-lifecycle-app` passes.
+- Full API run: my first attempt hit the 30 minute limit of this environment, so I ran the affected directories instead of the whole suite.
+- Failures that are environmental and unrelated: persistence (2 tests) and worker (8 tests) integration tests that need the `api_app` database role (`role "api_app" does not exist`), and 3 worker Zoho image test files that fail to load.
