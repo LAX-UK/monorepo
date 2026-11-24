@@ -198,3 +198,49 @@ node --test scripts/ci/home-lighthouse/*.test.mjs                   # 43 pass; e
 # all static-checks lint guards (listed above)
 # CI: run 45428121201, jobs home-lighthouse 138567108762 and web vitest (5/8) 138567109541, logs read via the GitHub API
 ```
+
+## Fixes after recheck
+
+Fix commits on `perf/bid-home-lighthouse-ci` (merged with `origin/main` first; it was already up to date at `87515672`): `36047dfe` (route test), `4c00e9af` (states held, local pictures), `e288717a` (report-only numbers). Evidence: CI run 45443673227, job `home-lighthouse` 138623730540, passed with all 10 pairs measured; one full local end-to-end run exited 0; 66 home-lighthouse unit tests pass.
+
+1. **CI red: `route.test.ts`.** Fixed in `36047dfe`. The refusal case now posts `catalogue-press`, which is still outside the purge set. `route.test.ts`, `revalidate-request.test.ts` and `home-sections-view.test.tsx`: 8 pass.
+
+2. **States drifted, and `justEnded` was not reached.** Fixed in `4c00e9af`. There were two causes, and both are fixed:
+   - **Lifecycle sweep.** The job env sets `LIFECYCLE_EXECUTION_OWNER: worker`, an existing switch, and the job starts no worker. The API then logs `lot-lifecycle worker skipped` and starts neither the BullMQ lot consumer nor the 10s in-process sweep (`apps/api/src/index.ts:62,100`). No app code or production config changed. `workflow.test.mjs` asserts the env value and that no worker and no `CRON_INTERNAL_SECRET` are in the job.
+   - **API list cache (new finding).** The API keeps `/sales` and `/lots` lists in Redis for 20s (`catalogue:<route>:<query>`, `cached-catalogue-list.service.ts`). A direct DB move never clears that cache, so the web purge re-read the old list and cached it for another 60s. Locally, with the sweep already off, the API still returned `active,scheduled,...` straight after the DB was moved to all-`ended`. My first local run then showed the page changing only every ~61s and skipping `justEnded` and `recentResults`. `api-cache.mjs` now SCANs and DELs `catalogue:*` after each move (`ioredis` added to the root devDependencies; the lockfile change is importer-only). Its test checks the pattern against the API source.
+   - **Drift is a failure.** `watchState` polls `data-home-state` every 2s for the whole `lhci autorun`. Any other reading adds `state changed during measurement (saw X at T)`, and that fails the pair even when it is report-only. Tests are in `wait-for-state.test.mjs` and `measure-states.test.mjs`.
+   - **Evidence.** In isolation, `justEnded` held for 90s of polling every 2s, and the sale statuses were identical before and after. Before the fix they were rewritten at about +7s. In the local full run, `run.mjs` took 23 to 29 readings per pair, every one of them the planned state. A separate probe polled `/` every 5s from 17:00:29 to 17:09:53 and saw 5 unbroken blocks (live 20, justEnded 24, upcoming 19, recentResults 23, betweenSeasons 26), with no flip back. In CI, all 10 pairs had 22 to 30 readings, all in the planned state.
+
+3. **Broken images, and Unsplash on `live`.** Fixed in `4c00e9af`.
+   - **Why the review's first option does not work.** The API's storage root serves `http://localhost:3001/static/uploads/...`, and `/_next/image` refuses that host because it is not in `remotePatterns`. Allowing it would be a production config change.
+   - **What the job does instead.** It writes absolute URLs on a host that `remotePatterns` already allows, `https://test.lax.bid:8443/demo/home-lighthouse/fixture-*.jpg` (the pattern names no port). It maps `test.lax.bid` to 127.0.0.1 in `/etc/hosts` and serves only the five files over HTTPS from `fixture-server.mjs`. The cert is a throwaway self-signed one, made by `openssl` in the job and trusted only by the web app and `run.mjs` through `NODE_EXTRA_CA_CERTS`. If the hosts entry is missing, the fetch fails rather than reaching the internet, and `run.mjs` also checks that the name resolves to 127.0.0.1.
+   - **Pictures are set before the stack starts.** `use-fixture-images.mjs` runs once, after the seed. So no cached read ever held a seed picture, and the `live` state's stale-Unsplash problem cannot happen. `move-sales.mjs` now moves status and dates only.
+   - **New finding: covers need `media_asset`.** The API returns a legacy cover only when its key has a `media_asset` row (`presentLegacySlot`). The seed has none, so the cover and the "Coming up" cards had no picture, and `upcoming` rendered no image at all. The step now upserts the five fixtures with their real size (checked against the JPEG frame header in a test) and a blur preview.
+   - **Checks.** Before measuring, every `/_next/image` URL in the page HTML (decoded from both `&amp;` and the RSC payload's `&`) must answer 200 with an image type. After measuring, `imageProblems` fails the pair on any picture from another host, any non-200 picture, or no picture at all.
+   - **Evidence.** Across the 30 local reports, all 2559 requests went to `localhost:3000`. Every picture was `/_next/image` from `test.lax.bid:8443`, HTTP 200, and there were 0 Unsplash requests. The fixture server logged 78 requests, all 200. In CI, each pair loaded 9 to 13 pictures, all from `test.lax.bid:8443` and all 200.
+   - **LCP element.** The Lighthouse audit still errors, so I used a Playwright PerformanceObserver. The LCP is a fixture `<img>` in 8 of 10 pairs. In live/desktop and upcoming/desktop it is the `<h1>`, because on a wide screen the headline is larger than the cover picture. That is how the page lays out, not a missing image.
+   - **Test gap closed.** `use-fixture-images.test.mjs` asserts the `sale.cover_images` update and the `lot.images` update in separate tests.
+
+**Numbers (CI, medians of 3).** Desktop passes in every state: LCP 1275 to 1362ms, TBT 0, CLS 0. Mobile misses in every state: LCP 6461 to 6636ms, TBT 270 to 337ms, CLS 0.017. The mobile pairs stay report-only, and `budget.mjs` now records these numbers (`e288717a`). With working pictures, mobile LCP is about 1.2s slower than the 5.3s measured with broken ones. Locally (4 cores), mobile LCP was 5792 to 6473ms with TBT 755 to 940ms, and desktop LCP 1169 to 1251ms with TBT 12 to 41ms. The full tables are in the PR body.
+
+**Other checks.** Every static-checks guard passes locally (biome, queue registry, every `lint:*` in the job, deps, layers, shop architecture, seo migration, docker patches, identity exit criteria, workflow permissions, orphan scripts, identity lockfile, route DIP coverage). The full "CI script unit tests" step gives 163 pass and 2 pre-existing skips. CI run 45448454986 on `e288717a` (the record-only budget commit): every job finished so far has passed, `home-lighthouse` and `static-checks` included; the result of the rest is in the PR checks.
+
+### Commands run (fixes)
+
+```
+git merge origin/main                                    # already up to date
+pnpm install --frozen-lockfile && pnpm turbo run build --filter='./packages/*'
+dropdb/createdb auction_ci; db:migrate, db:seed:local, db:roles, db:configure-oidc-clients
+node scripts/ci/home-lighthouse/use-fixture-images.mjs   # 8 sales, 35 lots, 5 media_asset rows
+openssl req -x509 ... -subj /CN=test.lax.bid; echo "127.0.0.1 test.lax.bid" >> /etc/hosts
+node scripts/ci/home-lighthouse/fixture-server.mjs key.pem cert.pem &
+pnpm turbo run build --filter=@auction/api --filter=@auction/auth-app --filter=@auction/web
+LIFECYCLE_EXECUTION_OWNER=worker: api :3001, auth :3003, web (NODE_EXTRA_CA_CERTS) :3000
+CHROME_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NODE_EXTRA_CA_CERTS=... node scripts/ci/home-lighthouse/run.mjs   # EXIT 0
+# probe: GET / every 5s, data-home-state + image hosts; isolated hold test: move + purge, poll 2s for 90s, compare sale.status
+# API cache check: move in DB, GET :3001/sales straight away (stale before the catalogue:* drop)
+# Playwright PerformanceObserver for the LCP element per state and profile
+node --test scripts/ci/home-lighthouse/*.test.mjs        # 66 pass
+(cd apps/web && pnpm exec vitest run src/app/api/revalidate/route.test.ts src/lib/cache/revalidate-request.test.ts src/components/sections/home/sections/home-sections-view.test.tsx)   # 8 pass
+# every static-checks guard (above); CI: runs 45443673227 (home-lighthouse 138623730540) and 45448454986
+```
