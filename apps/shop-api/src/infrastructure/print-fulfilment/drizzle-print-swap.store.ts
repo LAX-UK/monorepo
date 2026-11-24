@@ -135,10 +135,27 @@ export function createDrizzlePrintSwapStore(db: Database): PrintSwapStore {
             reservedUntil: null,
             reservedByOrderId: null,
           })
-          .where(and(eq(shopEdition.id, to.editionId), eq(shopEdition.listingStatus, "authorised")))
+          .where(
+            and(
+              eq(shopEdition.id, to.editionId),
+              // A swap never leaves its run: the order line keeps its listing, so the run that
+              // sold the print is the run that sends one, and every count of it (and Zoho's
+              // mirror of it, from the line's run) stays whole.
+              eq(shopEdition.artworkId, line.artworkId),
+              eq(shopEdition.listingStatus, "authorised"),
+            ),
+          )
           .returning({ id: shopEdition.id });
-        if (sold.length !== 1)
+        if (sold.length !== 1) {
+          const [other] = await db
+            .select({ artworkId: shopEdition.artworkId })
+            .from(shopEdition)
+            .where(eq(shopEdition.id, to.editionId));
+          if (other && other.artworkId !== line.artworkId) {
+            throw new ShopDomainError("A print can only be swapped for another print of its run");
+          }
           throw new ShopDomainError(`${move.toLabel} is no longer free to send`);
+        }
 
         await db
           .update(shopEdition)

@@ -735,5 +735,37 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect((await wire().fulfilment.deliver(paidEvent(orderId))).outcome).toBe("skipped");
       expect(zoho.writes.length).toBe(before);
     });
+    it("a swap stays in its run, and the run's facts follow it (review 4)", async () => {
+      const ed = await edition(shop.main, "lax", 24, { number: 24 });
+      const { orderId, lineId } = await sell(shop.main, ed, 24);
+      expect((await deliverUntilDone(wire().fulfilment, paidEvent(orderId))).result.outcome).toBe(
+        "success",
+      );
+      expect(zohoRun("9100001")).toMatchObject({ LAX_Highest_Number_Allocated: 24 });
+
+      // shop-api's swap (drizzle-print-swap.store.ts): another print of the same run is sent.
+      const instead = await edition(shop.main, "lax", 19, { number: 19 });
+      await owner.query("update shop_edition set listing_status = 'withdrawn' where id = $1", [ed]);
+      await owner.query("update shop_edition set listing_status = 'sold' where id = $1", [instead]);
+      await owner.query(
+        `update shop_order_line set edition_id = $2, edition_number = 19, print_label = '19/24',
+           swapped_from_edition_id = $3 where id = $1`,
+        [lineId, instead, ed],
+      );
+      const swapped = await deliverUntilDone(wire().fulfilment, {
+        eventType: "shop.print.swapped",
+        payload: { orderId },
+      });
+      expect(swapped.result.outcome).toBe("success");
+      expect(zohoRun("9100001")).toMatchObject({ LAX_Highest_Number_Allocated: 23 });
+      const { lax, catalogueZoho } = wire();
+      const run = await lax.run(shop.main);
+      const ledger = await catalogueZoho.ledgerByKey(`group:${group()}`);
+      if (!run) throw new Error("run not read");
+      expect(liveLedgerWrite(run, `group:${group()}`, "9100001", ledger).write).toBeNull();
+      const before = zoho.writes.length;
+      expect((await wire().fulfilment.deliver(paidEvent(orderId))).outcome).toBe("skipped");
+      expect(zoho.writes.length).toBe(before);
+    });
   },
 );

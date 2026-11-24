@@ -34,10 +34,12 @@ import { createDrizzleStaffNameReader } from "../drizzle-staff-name.reader.js";
 import { createDrizzleEditionRunUnitOfWork } from "../edition-runs/drizzle-edition-run.unit-of-work.js";
 import { reserveEditionsForCheckoutOrder } from "../shop-checkout-reservation.js";
 import { createShopDomainEventPublisher } from "../shop-domain-event-publisher.js";
+import { createDrizzlePackLineStore } from "./drizzle-pack-line.store.js";
 import {
   createDrizzlePickListReader,
   createDrizzlePrintFulfilmentUnitOfWork,
 } from "./drizzle-print-fulfilment.unit-of-work.js";
+import { createDrizzlePrintSwapStore } from "./drizzle-print-swap.store.js";
 import { linesAwaitingPackConfirmation } from "./packing-gate.js";
 
 const ACTOR = "print-fulfilment-it-staff";
@@ -322,6 +324,67 @@ describe.skipIf(!hasShopIntegrationDb)("packing numbered prints", { timeout: 90_
       .from(shopEdition)
       .where(and(eq(shopEdition.artworkId, artworkId), eq(shopEdition.listingStatus, "sold")));
     expect(sold.map((s) => s.stockRef).sort((a, b) => a - b)).toEqual([5, 6, 7, 8]);
+  });
+
+  it("never swaps a print for one of another run, at the service or the store (Zoho review 4)", async () => {
+    const { fulfilment } = setup();
+    const artworkId = await runOfTwelve("own-run");
+    const otherRun = await runOfTwelve("other-run");
+    const { line } = await buyNextPrint(artworkId);
+    const [foreign] = await db
+      .select()
+      .from(shopEdition)
+      .where(and(eq(shopEdition.artworkId, otherRun), eq(shopEdition.listingStatus, "authorised")))
+      .limit(1);
+    const to = requireDefined(foreign, "other run's print");
+
+    await expect(
+      fulfilment.swap.swap({
+        actorSubjectId: ACTOR,
+        idempotencyKey: key(),
+        orderLineId: line.id,
+        toEditionId: to.id,
+        reason: "Creased in the drawer",
+        canSwapAcrossOwners: true,
+      }),
+    ).rejects.toThrow("That print is not part of this run");
+
+    // The store refuses it too, whatever a caller passes.
+    const packLine = requireDefined(
+      await createDrizzlePackLineStore(db).lock(line.id),
+      "pack line",
+    );
+    await expect(
+      db.transaction((tx) =>
+        createDrizzlePrintSwapStore(tx as unknown as Database).move({
+          line: packLine,
+          to: {
+            editionId: to.id,
+            stockRef: to.stockRef,
+            editionNumber: to.editionNumber,
+            proofNumber: to.proofNumber,
+            labelCode: to.labelCode,
+            ownerPartyId: to.ownerPartyId,
+            saleAuthorisedAt: to.saleAuthorisedAt,
+            freeToSell: true,
+          },
+          fromLabel: "1/12",
+          toLabel: "1/12",
+          reason: "Creased in the drawer",
+          actorSubjectId: ACTOR,
+        }),
+      ),
+    ).rejects.toThrow("A print can only be swapped for another print of its run");
+    const [after] = await db
+      .select({ editionId: shopOrderLine.editionId, artworkId: shopOrderLine.artworkId })
+      .from(shopOrderLine)
+      .where(eq(shopOrderLine.id, line.id));
+    expect(after).toEqual({ editionId: line.editionId, artworkId });
+    const [untouched] = await db
+      .select({ listingStatus: shopEdition.listingStatus })
+      .from(shopEdition)
+      .where(eq(shopEdition.id, to.id));
+    expect(untouched?.listingStatus).toBe("authorised");
   });
 
   it("stops at the last free print: more swaps than prints free exactly that many", async () => {
