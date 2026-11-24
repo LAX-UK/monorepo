@@ -1419,6 +1419,13 @@ jobs:
       # A CI-only value, not a secret: the web app's purge route reads it, and the gate calls the
       # route after each state change so the page shows the new state at once.
       WEB_REVALIDATE_SECRET: ci-home-lighthouse-revalidate-secret
+      # Freezes the planned states. With "worker" the API starts neither the lot-lifecycle consumer
+      # nor its in-process sweep (apps/api/src/index.ts), and this job starts no worker, so nothing
+      # re-derives sale status from the seeded lots while a state is measured.
+      LIFECYCLE_EXECUTION_OWNER: worker
+      # The fixture pictures' throwaway certificate (fixture-server.mjs), trusted by the web app's
+      # image route and by run.mjs only.
+      FIXTURE_CERT_DIR: /tmp/home-lighthouse-fixtures
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -1446,6 +1453,20 @@ jobs:
             OIDC_CLIENT_IDS=lax-bid-web \
             OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
             pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Point seeded pictures at the local fixtures
+        run: node scripts/ci/home-lighthouse/use-fixture-images.mjs
+      - name: Serve the fixture pictures on test.lax.bid, locally
+        run: |
+          mkdir -p "$FIXTURE_CERT_DIR" /tmp/lighthouse-logs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test.lax.bid" \
+            -addext "subjectAltName=DNS:test.lax.bid" \
+            -keyout "$FIXTURE_CERT_DIR/key.pem" -out "$FIXTURE_CERT_DIR/cert.pem"
+          echo "127.0.0.1 test.lax.bid" | sudo tee -a /etc/hosts
+          node scripts/ci/home-lighthouse/fixture-server.mjs "$FIXTURE_CERT_DIR/key.pem" "$FIXTURE_CERT_DIR/cert.pem" \
+            > /tmp/lighthouse-logs/fixtures.log 2>&1 &
+          npx --yes wait-on@8.0.5 tcp:127.0.0.1:8443 --timeout 30000
+          curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
+            https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
       - name: Build Bid
         run: >-
           pnpm turbo run build --concurrency=2
@@ -1454,15 +1475,21 @@ jobs:
           --filter=@auction/web
       - name: Start stack
         run: |
-          mkdir -p /tmp/lighthouse-logs
           PORT=3001 pnpm --filter @auction/api start > /tmp/lighthouse-logs/api.log 2>&1 &
           PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
-          PORT=3000 node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
+          PORT=3000 NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
           npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
       - name: Lighthouse on the home page in each state
         run: |
           CHROME_PATH="$(pnpm --filter @auction/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())" | tail -n 1)" \
+            NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" \
             node scripts/ci/home-lighthouse/run.mjs
+      - name: Lighthouse summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .lighthouseci/home/summary.md ]; then
+            cat .lighthouseci/home/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload Lighthouse reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

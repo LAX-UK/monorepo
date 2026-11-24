@@ -43,6 +43,9 @@ importers:
       '@types/pg':
         specifier: ^8.11.10
         version: 8.20.0
+      ioredis:
+        specifier: ^5.4.2
+        version: 5.10.1
       jose:
         specifier: ^6.2.3
         version: 6.2.3

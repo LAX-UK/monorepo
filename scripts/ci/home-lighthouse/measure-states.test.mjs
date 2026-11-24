@@ -13,9 +13,9 @@ test("a state that cannot be reached does not hide the states after it", async (
     switchTo: async (state) => {
       if (state === "justEnded") throw new Error("timed out");
     },
-    measure: (state, profile) => {
+    measure: async (state, profile) => {
       measured.push(`${state}/${profile}`);
-      return true;
+      return [];
     },
     log,
   });
@@ -48,7 +48,7 @@ test("over-budget and unreachable are told apart", async () => {
     switchTo: async (state) => {
       if (state === "upcoming") throw new Error("no section");
     },
-    measure: (_state, profile) => profile !== "mobile",
+    measure: async (_state, profile) => (profile === "mobile" ? ["over the speed budget"] : []),
     log,
   });
   assert.deepEqual(failures, [
@@ -62,8 +62,22 @@ test("every state inside the budget is a clean run", async () => {
     states: ["live"],
     profiles,
     switchTo: async () => {},
-    measure: () => true,
+    measure: async () => [],
     log,
   });
   assert.deepEqual(failures, []);
+});
+
+test("a state that changes while it is measured fails even when the pair is report-only", async () => {
+  const failures = await measureStates({
+    states: ["justEnded"],
+    profiles,
+    switchTo: async () => {},
+    measure: async (_state, profile) =>
+      profile === "desktop" ? ["state changed during measurement (saw live at t)"] : [],
+    log,
+  });
+  assert.deepEqual(failures, [
+    "justEnded/desktop: state changed during measurement (saw live at t)",
+  ]);
 });

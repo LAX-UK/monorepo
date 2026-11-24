@@ -1,8 +1,9 @@
 /**
  * Switches to each state and measures it, collecting what went wrong instead of stopping, so one
  * state that cannot be reached never hides the others. `switchTo(state)` makes the page show the
- * state and `measure(state, profile)` returns whether it is inside the budget. Failures read
- * "<state>: did not reach state (<why>)" or "<state>/<profile>: over the speed budget".
+ * state and `measure(state, profile)` resolves to the problems it found (empty when the pair is
+ * clean). Failures read "<state>: did not reach state (<why>)" or "<state>/<profile>: <problem>",
+ * for example "over the speed budget" or "state changed during measurement (...)".
  */
 export async function measureStates({ states, profiles, switchTo, measure, log = console.log }) {
   const failures = [];
@@ -15,7 +16,9 @@ export async function measureStates({ states, profiles, switchTo, measure, log =
       continue;
     }
     for (const profile of profiles) {
-      if (!measure(state, profile)) failures.push(`${state}/${profile}: over the speed budget`);
+      for (const problem of await measure(state, profile)) {
+        failures.push(`${state}/${profile}: ${problem}`);
+      }
     }
   }
   return failures;

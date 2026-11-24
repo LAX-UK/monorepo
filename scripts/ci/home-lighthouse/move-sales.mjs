@@ -1,10 +1,13 @@
-import { fixtureImages } from "./fixtures.mjs";
 import { planHomeState } from "./state-plan.mjs";
 
 /**
- * Moves the seeded sales into `state` (state-plan.mjs) and points their pictures at the local
- * fixtures. `client` is a connected pg client; returns how many sales moved. Plain updates on the
- * seed rows: the role needs no more than the update rights of the owner role.
+ * Moves the seeded sales into `state` (state-plan.mjs): status and dates only. The pictures were
+ * pointed at the fixtures once, before the stack started (use-fixture-images.mjs). `client` is a
+ * connected pg client; returns how many sales moved. Plain updates on the seed rows: the role
+ * needs no more than the update rights of the owner role.
+ *
+ * The plan holds only because the job runs the API with LIFECYCLE_EXECUTION_OWNER=worker and no
+ * worker, so no lifecycle sweep re-derives sale status from the lots while a state is measured.
  */
 export async function moveSalesTo(client, state, now = new Date()) {
   try {
@@ -19,16 +22,11 @@ export async function moveSalesTo(client, state, now = new Date()) {
       rows.map((row) => row.id),
       now,
     );
-    for (const [index, sale] of plan.entries()) {
+    for (const sale of plan) {
       await client.query(
-        `update sale set status = $2, start_time = $3, end_time = $4, cover_images = $5
-         where id = $1`,
-        [sale.id, sale.status, sale.startTime, sale.endTime, fixtureImages(index, 3)],
+        "update sale set status = $2, start_time = $3, end_time = $4 where id = $1",
+        [sale.id, sale.status, sale.startTime, sale.endTime],
       );
-      await client.query("update lot set images = $2 where sale_id = $1", [
-        sale.id,
-        fixtureImages(index, 1),
-      ]);
     }
     await client.query("commit");
     return plan.length;

@@ -118,6 +118,7 @@
     "@lhci/cli": "0.14.0",
     "@sentry/cli": "2.58.6",
     "@types/pg": "^8.11.10",
+    "ioredis": "^5.4.2",
     "jose": "^6.2.3",
     "madge": "^8.0.0",
     "node-html-parser": "^7",

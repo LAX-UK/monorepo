@@ -53,3 +53,31 @@ test("the CI script unit tests run every home Lighthouse test, with the domain b
       ci.indexOf("scripts/ci/home-lighthouse/*.test.mjs"),
   );
 });
+
+test("the job freezes the planned states: no lifecycle sweep in the API and no worker", () => {
+  const body = job("home-lighthouse");
+  assert.match(body, /\n {6}LIFECYCLE_EXECUTION_OWNER: worker\n/);
+  assert.doesNotMatch(body, /CRON_INTERNAL_SECRET/);
+  assert.doesNotMatch(body, /@auction\/worker/);
+});
+
+test("the pictures are fixtures, served locally, before the stack starts", () => {
+  const body = job("home-lighthouse");
+  const point = body.indexOf("node scripts/ci/home-lighthouse/use-fixture-images.mjs");
+  const serve = body.indexOf("node scripts/ci/home-lighthouse/fixture-server.mjs");
+  const start = body.indexOf("name: Start stack");
+  assert.ok(point !== -1 && serve !== -1 && start !== -1);
+  assert.ok(
+    point < start && serve < start,
+    "pictures are set and served before any read is cached",
+  );
+  assert.match(body, /echo "127\.0\.0\.1 test\.lax\.bid" \| sudo tee -a \/etc\/hosts/);
+  assert.match(
+    body,
+    /NODE_EXTRA_CA_CERTS="\$FIXTURE_CERT_DIR\/cert\.pem" node scripts\/ci\/start-e2e-web\.mjs/,
+  );
+  assert.match(
+    body,
+    /NODE_EXTRA_CA_CERTS="\$FIXTURE_CERT_DIR\/cert\.pem" \\\n\s+node scripts\/ci\/home-lighthouse\/run\.mjs/,
+  );
+});
