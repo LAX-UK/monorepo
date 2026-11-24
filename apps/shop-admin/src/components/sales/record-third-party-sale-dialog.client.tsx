@@ -197,6 +197,9 @@ function useGallerySaleForm(onDone: () => void): SaleForm {
       paymentReference: "",
     },
     resolver: checkResolver(check, { price: "pricePence" }),
+    // The error summary takes focus on submit (forms rule). The reference is the one registered
+    // input, so React Hook Form would otherwise move focus onto it after the summary.
+    shouldFocusError: false,
   });
   const { errors, submitCount } = form.formState;
   const paidInFull = form.watch("paidInFull");

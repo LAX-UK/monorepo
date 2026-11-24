@@ -107,6 +107,22 @@ describe("recording a sale made outside the shop, with gallery sales on", () => 
     expect(recordGallerySale).not.toHaveBeenCalled();
   });
 
+  it("moves focus to the error summary, not the reference field, when the reference is shown", async () => {
+    const dialog = renderDialog();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Yes, paid in full/ }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Card terminal" }));
+    expect(within(dialog).getByLabelText("Terminal receipt number")).toBeInTheDocument();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Record gallery sale" }));
+      const summary = await within(dialog).findByRole("alert");
+      await waitFor(() => expect(summary.contains(document.activeElement)).toBe(true));
+      expect(document.activeElement).not.toBe(
+        within(dialog).getByLabelText("Terminal receipt number"),
+      );
+    }
+    expect(recordGallerySale).not.toHaveBeenCalled();
+  });
+
   it("records a walk-in sale paid on the card terminal, with no client", async () => {
     const onOpenChange = vi.fn();
     const dialog = renderDialog(onOpenChange);
