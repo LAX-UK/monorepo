@@ -88,6 +88,7 @@ import {
   WORKER_REOFFER_TABLES,
   WORKER_SELLER_TERMS_READ_COLUMNS,
   WORKER_SHOP_ENQUIRY_READ_COLUMNS,
+  WORKER_SHOP_INVOICE_READ_COLUMNS,
   WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
   WORKER_SHOP_ORDER_READ_COLUMNS,
   WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
@@ -834,6 +835,13 @@ describe("migrate-roles invariants", () => {
       expect([...API_DENY_TABLES]).toContain(table);
       expect([...WORKER_READ_TABLES]).not.toContain(table);
     }
+  });
+
+  it("lets the books projection see where a Shop order was paid, to hold gallery sales (0414)", () => {
+    const order = WORKER_SHOP_INVOICE_READ_COLUMNS.find(([table]) => table === "shop_order");
+    expect(order?.[1]).toContain("sales_channel");
+    // Still never the address or the phone.
+    expect(order?.[1]).not.toContain("delivery_line1");
   });
 
   it("lets LAX Admin keep the location list and only add moves, which are append-only", () => {

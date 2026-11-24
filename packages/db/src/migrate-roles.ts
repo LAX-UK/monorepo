@@ -501,6 +501,8 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
       "fulfilment_vat_pence",
       "total_pence",
       "paid_at",
+      // Where the order was paid: a gallery sale (0414) is held from the books for finance.
+      "sales_channel",
     ],
   ],
   [

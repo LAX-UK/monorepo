@@ -60,7 +60,21 @@ export interface ShopOrderPaidFacts {
   readonly totalPence: Pence;
   readonly lines: readonly ShopOrderLineFacts[];
   readonly delivery: ShopDeliveryFacts;
+  /**
+   * Where the buyer paid: `gallery` for a print sold in the gallery and paid there (card terminal,
+   * bank transfer or cash), never through Stripe. Absent means checkout, through Stripe.
+   */
+  readonly paidThrough?: "stripe" | "gallery";
 }
+
+/**
+ * Why a gallery sale is held for a person: its money never passed through Stripe, so it must not be
+ * booked into the Stripe clearing account, and finance has not yet said which account takes it.
+ * Shown in Finance › Accounting with the order, invoice and refunds, all held until engineering
+ * books it on finance's written answer (as the outside-UK delivery waits for the accountant).
+ */
+export const GALLERY_PAYMENT_ACCOUNT_PENDING =
+  "paid in the gallery, not through Stripe: waiting for finance to name the account that takes gallery payments";
 
 /**
  * How a Shop delivery outside the UK is booked, once the accountant has said. Null until then: the
@@ -282,6 +296,11 @@ function shopDocuments(
   facts: ShopOrderPaidFacts,
   booking: LineBooking | null,
 ): Result<ShopDocuments, ProjectionCode> {
+  // Every Shop document is rebuilt from here (the order, its refunds, a release), so a gallery
+  // sale is held in one place: nothing of it reaches the books until finance has answered.
+  if (facts.paidThrough === "gallery") {
+    return refuse("line_awaiting_accountant", GALLERY_PAYMENT_ACCOUNT_PENDING);
+  }
   const contact = shopContact(facts.buyer);
   if (!contact.ok) return contact;
   const goods = goodsLines(facts);

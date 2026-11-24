@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { GALLERY_PAYMENT_ACCOUNT_PENDING, projectShopOrderPaid } from "@auction/accounting-domain";
 import type { ArtworkRegisterEntry } from "@auction/artwork-register-contracts";
 import { closeDb, createDb } from "@auction/db";
 import { applyApplicationRoleGrants } from "@auction/db/migrate-roles";
+import { DrizzleShopAccountingFactsReader } from "@auction/persistence/repositories";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDrizzleOrderFulfilmentFactsReader } from "./drizzle-order-fulfilment-facts.reader.js";
@@ -161,6 +163,18 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       });
       return { order, log, zoho };
     }
+
+    it("holds a paid gallery sale from the books, read as worker_app (review finding 4)", async () => {
+      const read = await new DrizzleShopAccountingFactsReader(workerDb()).orderPaid(soldOrderId);
+      expect(read.status).toBe("ready");
+      if (read.status !== "ready") return;
+      expect(read.facts.paidThrough).toBe("gallery");
+      // Never booked into the Stripe clearing account: held for finance's answer.
+      expect(projectShopOrderPaid(read.facts)).toEqual({
+        ok: false,
+        refusal: { code: "line_awaiting_accountant", message: GALLERY_PAYMENT_ACCOUNT_PENDING },
+      });
+    });
 
     it("reads a paid gallery sale as worker_app like an online order, without the buyer", async () => {
       const facts = await createDrizzleOrderFulfilmentFactsReader(workerDb()).read(soldOrderId);

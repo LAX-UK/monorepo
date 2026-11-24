@@ -81,6 +81,7 @@ export class DrizzleShopAccountingFactsReader
         surchargeVatPence: shopOrder.fulfilmentVatPence,
         totalPence: shopOrder.totalPence,
         paidAt: shopOrder.paidAt,
+        salesChannel: shopOrder.salesChannel,
       })
       .from(shopOrder)
       .where(eq(shopOrder.id, orderId));
@@ -137,6 +138,8 @@ export class DrizzleShopAccountingFactsReader
         grossPence: order.surchargePence,
         vatPence: order.surchargeVatPence,
       },
+      // A gallery sale was paid at the gallery: the projection holds it for finance.
+      ...(order.salesChannel === "gallery" ? { paidThrough: "gallery" as const } : {}),
     });
   }
 

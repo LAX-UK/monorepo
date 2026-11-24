@@ -8,6 +8,7 @@ import type { LineBooking } from "./bid.js";
 import { BUILT_FLOWS, PROJECTION_POLICIES } from "./flows.js";
 import { parkReasonFor } from "./projection.js";
 import {
+  GALLERY_PAYMENT_ACCOUNT_PENDING,
   SHOP_OUTSIDE_UK_DELIVERY_BOOKING,
   type ShopOrderPaidFacts,
   projectShopOrderPaid,
@@ -433,5 +434,24 @@ describe("Release of a parked outside-UK delivery", () => {
     expect(exceeds.ok ? null : exceeds.refusal.code).toBe("exceeds_remainder");
     const reversed = planRemainder(draft, payment);
     expect(reversed.ok ? null : reversed.refusal.code).toBe("not_paired");
+  });
+});
+
+describe("A gallery sale (paid at the gallery, not through Stripe)", () => {
+  it("is held for a person: never booked into the Stripe clearing account", () => {
+    const result = projectShopOrderPaid(facts({ paidThrough: "gallery" }));
+    expect(result).toEqual({
+      ok: false,
+      refusal: expect.objectContaining({
+        code: "line_awaiting_accountant",
+        message: GALLERY_PAYMENT_ACCOUNT_PENDING,
+      }),
+    });
+  });
+
+  it("leaves a checkout order exactly as it was", () => {
+    expect(must(projectShopOrderPaid(facts({ paidThrough: "stripe" })))).toEqual(
+      must(projectShopOrderPaid(facts())),
+    );
   });
 });

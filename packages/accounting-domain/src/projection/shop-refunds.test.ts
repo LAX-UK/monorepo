@@ -679,3 +679,15 @@ describe("Shop refund reversed after it succeeded (review F2)", () => {
     ]);
   });
 });
+
+describe("A gallery sale's refund", () => {
+  it("is held with its order: nothing of a gallery sale reaches the books before finance answers", () => {
+    const result = projectShopRefundSettled(
+      facts({
+        order: order({ paidThrough: "gallery" }),
+        refunds: [refund(R1, { settledOutside: true })],
+      }),
+    );
+    expect(result).toMatchObject({ ok: false, refusal: { code: "line_awaiting_accountant" } });
+  });
+});
