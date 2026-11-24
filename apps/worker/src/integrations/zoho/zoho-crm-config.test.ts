@@ -77,6 +77,8 @@ describe("zohoCrmAllowlistIssues", () => {
     ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED: "Paid",
     ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED: "Refunded",
     ZOHO_CRM_DEAL_STAGE_SHOP_PAID: "Shop Paid",
+    ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: "",
+    ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED: "",
   };
   const issues = (types: string, settings: Partial<typeof configured> = {}) =>
     zohoCrmAllowlistIssues({
@@ -113,6 +115,36 @@ describe("zohoCrmAllowlistIssues", () => {
     expect(
       issues("user.registered,shop.fulfilment.status_changed", { ZOHO_CRM_AUCTION_PIPELINE: "" }),
     ).toEqual([]);
+  });
+
+  it("requires both consignment stages when the Bid item consignment deal is on (PR 5 review)", () => {
+    // Off by default: unset stages are fine while the event type is not allowlisted.
+    expect(issues("user.registered")).toEqual([]);
+    expect(issues("user.registered,artwork_register.consignor_changed")).toEqual([
+      "ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT, ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED required when artwork_register.consignor_changed is enabled",
+    ]);
+    expect(
+      issues("user.registered,artwork_register.consignor_changed", {
+        ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: "Consigned",
+      }),
+    ).toEqual([
+      "ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED required when artwork_register.consignor_changed is enabled",
+    ]);
+    expect(
+      issues("user.registered,artwork_register.consignor_changed", {
+        ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: "Consigned",
+        ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED: "Closed Lost",
+      }),
+    ).toEqual([]);
+    // Consignment deals hold client names, so the erasure must run with them.
+    expect(
+      issues("artwork_register.consignor_changed", {
+        ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: "Consigned",
+        ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED: "Closed Lost",
+      }),
+    ).toEqual([
+      "user.identity_deleted must be enabled when artwork_register.consignor_changed is enabled, so erasure removes those deals and notes",
+    ]);
   });
 
   it("requires the erasure whenever a deal or Shop order type is on", () => {

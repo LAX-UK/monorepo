@@ -63,10 +63,14 @@ describe("field ownership table", () => {
   it("lets Zoho own the catalogue and LAX own selling", () => {
     expect(ZOHO_OWNED_FIELDS.sort()).toEqual([
       "artist",
+      "bidDetails",
       "catalogueStatus",
       "dimensions",
       "imageRefs",
+      "itemType",
       "medium",
+      "proposedConsignor",
+      "restrictedMaterial",
       "title",
       "year",
       "zohoPrice",
@@ -208,6 +212,7 @@ describe("catalogue fields", () => {
   it("are the Zoho-owned facts a listing or lot copies, not status or price", () => {
     expect([...CATALOGUE_FIELDS].sort()).toEqual([
       "artist",
+      "bidDetails",
       "dimensions",
       "imageRefs",
       "medium",
@@ -218,5 +223,9 @@ describe("catalogue fields", () => {
     expect(isCatalogueField("zohoPrice")).toBe(false);
     expect(isCatalogueField("catalogueStatus")).toBe(false);
     expect(isCatalogueField("stockCode")).toBe(false);
+    // Restricted material blocks an offer; it is not copied into a lot. The proposed consignor
+    // names a person and is only a suggestion.
+    expect(isCatalogueField("restrictedMaterial")).toBe(false);
+    expect(isCatalogueField("proposedConsignor")).toBe(false);
   });
 });

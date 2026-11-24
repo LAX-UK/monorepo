@@ -5,6 +5,7 @@ import {
   DrizzleArtworkRegisterRepository,
   DrizzleAuctionOfferReader,
   DrizzleBidPublishSettings,
+  DrizzleCategoryRepository,
   DrizzleLotRegisterLinkReader,
   DrizzleUnlinkedOriginalsReader,
 } from "@auction/persistence/repositories";
@@ -42,6 +43,13 @@ export function createInventoryMoveServices(input: {
       register,
       lots: input.lots,
       artists: input.artists,
+      // A Bid item's category slug from LAX's category map (zoho-catalogue-master 5).
+      categories: {
+        idForSlug: async (slug) => {
+          const found = await new DrizzleCategoryRepository(db).findBySlug(slug);
+          return found && !found.archived ? found.id : null;
+        },
+      },
       resolveHouseSellerLegalEntityId: input.resolveHouseSellerLegalEntityId,
     }),
     lotCatalogue: new LotCatalogueService({

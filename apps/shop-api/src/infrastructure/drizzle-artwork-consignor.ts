@@ -23,6 +23,14 @@ export function createDrizzleArtworkConsignorReads(
         .limit(1);
       return row?.kind ?? null;
     },
+    async proposedConsignor(registerId) {
+      const [row] = await db
+        .select({ proposed: artworkRegister.proposedConsignor })
+        .from(artworkRegister)
+        .where(eq(artworkRegister.id, registerId))
+        .limit(1);
+      return row?.proposed ?? null;
+    },
     listChanges: (registerId, limit) => store.listConsignorChanges(registerId, limit),
     async partyNames(partyIds) {
       if (partyIds.length === 0) return new Map();

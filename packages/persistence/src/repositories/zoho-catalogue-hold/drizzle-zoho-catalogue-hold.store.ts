@@ -203,7 +203,9 @@ export class DrizzleCodeRegistryStore implements ICodeRegistryStore {
   async hasEntries(): Promise<boolean> {
     const [row] = await this.db
       .execute<{ any: boolean }>(
-        sql`SELECT EXISTS (SELECT 1 FROM artwork_code_registry_artist) AS any`,
+        sql`SELECT (EXISTS (SELECT 1 FROM artwork_code_registry_artist)
+          OR EXISTS (SELECT 1 FROM artwork_code_registry_collection)
+          OR EXISTS (SELECT 1 FROM artwork_code_registry_maker)) AS any`,
       )
       .then((r) => r.rows as { any: boolean }[]);
     return row?.any === true;

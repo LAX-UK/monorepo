@@ -1,5 +1,10 @@
 import { type ObjectCategoryCode, isObjectCategoryCode } from "./item-type.js";
-import { STOCK_CODE_MAX_NUMBER, StockCodeError } from "./stock-code.js";
+import {
+  STOCK_CODE_MAX_NUMBER,
+  StockCodeError,
+  formatStockCode,
+  parseStockCode,
+} from "./stock-code.js";
 
 /**
  * The Bid item stock code: `LAX-OBJ-{CAT}-{MAKER}-{YY}-{NNNN}`, for example
@@ -12,8 +17,9 @@ import { STOCK_CODE_MAX_NUMBER, StockCodeError } from "./stock-code.js";
  * - YY is the registration year. The number runs per category and maker across years.
  * - LAX issues numbers; Zoho never does.
  *
- * Kept apart from `parseStockCode` on purpose: originals and prints read exactly as before, and
- * nothing that reads a register stock code today starts accepting `OBJ` until Bid items are wired.
+ * The same shape as `parseStockCode` (kind `object`, category in the artist slot, maker in the
+ * collection slot), so the register issues these codes with the same `issue()` and series lock
+ * (Bid items, PR 5). These are the Bid item names for its parts.
  */
 
 /** The maker segment used when an item has no `Maker_Code`. Never a registry code. */
@@ -43,47 +49,28 @@ export function makerSegment(makerCode: string | null | undefined): string {
 }
 
 export function parseObjectStockCode(value: string): ObjectStockCodeParts | null {
-  const match = OBJECT_STOCK_CODE_PATTERN.exec(value);
-  if (!match) return null;
-  const [, category, maker, year, number] = match;
-  const parsedNumber = Number(number);
-  if (parsedNumber < 1 || !isObjectCategoryCode(category as string)) return null;
-  return {
-    category: category as ObjectCategoryCode,
-    maker: maker as string,
-    year: Number(year),
-    number: parsedNumber,
-  };
+  if (!OBJECT_STOCK_CODE_PATTERN.test(value)) return null;
+  const parts = parseStockCode(value);
+  if (!parts || parts.kind !== "object" || !isObjectCategoryCode(parts.artist)) return null;
+  return { category: parts.artist, maker: parts.second, year: parts.year, number: parts.number };
 }
 
 export function isObjectStockCode(value: string): boolean {
   return parseObjectStockCode(value) !== null;
 }
 
-function assertObjectPrefix(prefix: ObjectStockCodePrefix): void {
-  if (!isObjectCategoryCode(prefix.category)) {
-    throw new StockCodeError(`Category "${prefix.category}" must be WAT, JWL or OBJ`);
-  }
-  if (!MAKER_CODE_PATTERN.test(prefix.maker)) {
-    throw new StockCodeError(
-      `Maker code "${prefix.maker}" must be 2 to 4 capital letters or digits`,
-    );
-  }
-  if (!Number.isInteger(prefix.year) || prefix.year < 0 || prefix.year > 99) {
-    throw new StockCodeError(`Year ${prefix.year} must be a two-digit year`);
-  }
+/** The register's stock-code series of a Bid item: kind object, category, maker. */
+export function objectSeries(prefix: Pick<ObjectStockCodePrefix, "category" | "maker">) {
+  return { kind: "object" as const, artist: prefix.category, second: prefix.maker };
 }
 
 export function formatObjectStockCode(parts: ObjectStockCodeParts): string {
-  if (!Number.isInteger(parts.number) || parts.number < 1 || parts.number > STOCK_CODE_MAX_NUMBER) {
+  if (!MAKER_CODE_PATTERN.test(parts.maker)) {
     throw new StockCodeError(
-      `Number ${parts.number} must be between 1 and ${STOCK_CODE_MAX_NUMBER}`,
+      `Maker code "${parts.maker}" must be 2 to 4 capital letters or digits`,
     );
   }
-  assertObjectPrefix(parts);
-  const year = String(parts.year).padStart(2, "0");
-  const number = String(parts.number).padStart(4, "0");
-  return `LAX-OBJ-${parts.category}-${parts.maker}-${year}-${number}`;
+  return formatStockCode({ ...objectSeries(parts), year: parts.year, number: parts.number });
 }
 
 /**

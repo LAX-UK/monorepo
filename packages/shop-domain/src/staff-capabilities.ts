@@ -76,6 +76,12 @@ export const SHOP_STAFF_CAPABILITIES = [
    */
   "artwork_register.reopen_sold",
   /**
+   * Clearing a Bid item's restricted material (ivory, tortoiseshell, other CITES, unknown) so it
+   * may be offered at auction (zoho-catalogue-master 9.7). Administrators only, with a reason and
+   * a recent sign-in; the clearance is for that value and lapses when Zoho's value changes.
+   */
+  "artwork_register.clear_restricted_material",
+  /**
    * Seeing where an artwork physically is and where it has been. Comes with
    * `artwork_register.read`: anyone who can open the record sees its location.
    */

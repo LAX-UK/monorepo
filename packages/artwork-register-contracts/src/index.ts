@@ -24,6 +24,8 @@ export * from "./money-pause.js";
 export * from "./zoho-status.js";
 export * from "./item-type.js";
 export * from "./object-stock-code.js";
+export * from "./bid-item-facts.js";
+export * from "./bid-item.js";
 export * from "./code-registry.js";
 export * from "./print-run-plan.js";
 export * from "./print-run.js";

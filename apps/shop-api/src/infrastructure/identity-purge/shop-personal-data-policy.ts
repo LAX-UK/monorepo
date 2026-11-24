@@ -1,5 +1,8 @@
 import type { Database } from "@auction/db";
 import {
+  artworkConsignorLink,
+  artworkRegister,
+  domainEvent,
   shopArtistApplication,
   shopArtworkInterest,
   shopBasket,
@@ -15,7 +18,7 @@ import {
   shopUserProfile,
 } from "@auction/db/schema";
 import { ERASED_ENQUIRY_MESSAGE } from "@auction/shop-domain";
-import { and, inArray, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { createShopAlertSubscriberErasure } from "../alerts/drizzle-shop-alert-subscriber-erasure.js";
 
@@ -106,6 +109,10 @@ export const SHOP_ANONYMISATION_RULES: readonly ShopAnonymisationRule[] = [
         .set({ displayName: scope.pseudonym })
         .where(inArray(shopParty.identitySubjectId, [...scope.subjectIds]))
         .returning({ id: shopParty.id });
+      await announceConsignorRenamed(
+        tx,
+        rows.map((row) => row.id),
+      );
       return rows.length;
     },
   },
@@ -314,3 +321,30 @@ export const SHOP_ANONYMISATION_RULES: readonly ShopAnonymisationRule[] = [
     },
   },
 ];
+
+/**
+ * A Bid item shows its consignor's name in Zoho (`LAX_Consignor`, zoho-catalogue-master 1.2). When
+ * the purge replaces a consignor party's name with the pseudonym, every Bid item that party
+ * consigned is announced, in the same transaction, so the Zoho writer re-reads the consignor and
+ * the real name leaves Zoho now rather than at the nightly pass. Names the record only.
+ */
+async function announceConsignorRenamed(tx: Database, partyIds: string[]): Promise<void> {
+  if (partyIds.length === 0) return;
+  const items = await tx
+    .selectDistinct({ registerId: artworkConsignorLink.registerId })
+    .from(artworkConsignorLink)
+    .innerJoin(artworkRegister, eq(artworkRegister.id, artworkConsignorLink.registerId))
+    .where(
+      and(inArray(artworkConsignorLink.partyId, partyIds), eq(artworkRegister.kind, "object")),
+    );
+  for (const { registerId } of items) {
+    await tx.insert(domainEvent).values({
+      aggregateType: "artwork_register",
+      aggregateId: registerId,
+      eventType: "artwork_register.consignor_changed",
+      producer: "shop-api",
+      payload: { schemaVersion: 1, registerId },
+      schemaVersion: 1,
+    });
+  }
+}

@@ -268,6 +268,15 @@ describe("planGallerySale", () => {
       planGallerySale({ kind: "print", catalogueStatus: "Sold", offer: offer("held") }),
     ).toEqual({ action: "none" });
   });
+
+  it("records a Bid item Zoho shows as Sold, like an original (PR 5 review finding 7)", () => {
+    expect(
+      planGallerySale({ kind: "object", catalogueStatus: "Sold", offer: offer("held") }),
+    ).toEqual({ action: "record", from: "held", laxArtListingId: null });
+    expect(
+      planGallerySale({ kind: "object", catalogueStatus: "Sold", offer: offer("bid_sale", lot) }),
+    ).toEqual({ action: "wait_for_staff", place: "bid_sale" });
+  });
 });
 
 describe("reopenGallerySale", () => {

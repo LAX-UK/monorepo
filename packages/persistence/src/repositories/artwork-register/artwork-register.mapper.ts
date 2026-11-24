@@ -1,8 +1,10 @@
-import type {
-  ArtworkRegisterEntry,
-  OfferRef,
-  RegisterFieldValues,
-  ZohoOwnedField,
+import {
+  type ArtworkRegisterEntry,
+  EMPTY_BID_ITEM_DETAILS,
+  type OfferRef,
+  type RegisterFieldValues,
+  UNKNOWN_MAKER,
+  type ZohoOwnedField,
 } from "@auction/artwork-register-contracts";
 import type {
   artworkRegister,
@@ -32,6 +34,18 @@ export function toEntry(row: RegisterRow): ArtworkRegisterEntry {
     catalogueStatus: row.catalogueStatus,
     zohoPrice: row.zohoPrice,
     offer: { state: row.offerState, ref },
+    bidItem:
+      row.kind === "object" && row.itemType !== "artwork"
+        ? {
+            itemType: row.itemType,
+            // The register's artist is the maker for a Bid item (`bidItemArtist`).
+            maker: row.artistName === UNKNOWN_MAKER ? null : row.artistName,
+            details: row.categoryDetails ?? EMPTY_BID_ITEM_DETAILS,
+            proposedConsignor: row.proposedConsignor ?? null,
+            restrictedMaterial: row.restrictedMaterial,
+            restrictedMaterialCleared: row.restrictedMaterialCleared,
+          }
+        : null,
     zohoModifiedAt: row.zohoModifiedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -55,6 +69,10 @@ const ZOHO_FIELD_COLUMNS: {
   imageRefs: (imageRefs) => ({ imageRefs }),
   catalogueStatus: (catalogueStatus) => ({ catalogueStatus }),
   zohoPrice: (zohoPrice) => ({ zohoPrice }),
+  itemType: (itemType) => ({ itemType }),
+  bidDetails: (categoryDetails) => ({ categoryDetails }),
+  restrictedMaterial: (restrictedMaterial) => ({ restrictedMaterial }),
+  proposedConsignor: (proposedConsignor) => ({ proposedConsignor }),
 };
 
 export function columnsForZohoFields(

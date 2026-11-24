@@ -1,3 +1,4 @@
+import { BID_ITEM_ZOHO_FIELDS } from "@auction/artwork-register-contracts";
 import { escapeCoqlString, formatCoqlTime } from "../artwork/coql.js";
 
 /** Zoho's largest COQL page. The first full pass is sized against it (design 2.5). */
@@ -46,12 +47,23 @@ const ORIGINAL_FIELDS = [
   "Modified_Time",
 ].join(", ");
 
+/**
+ * The Products fields with the Bid item ones (PR 5): `Item_Type`, maker, materials, condition,
+ * provenance, restricted material, proposed consignor and the category fields of section 5. Only
+ * asked for while ZOHO_BID_ITEMS_MODE is not off: COQL refuses the whole query when one field is
+ * missing, so an org without them reads as before.
+ */
+const PRODUCT_WITH_BID_ITEM_FIELDS = [ORIGINAL_FIELDS, ...BID_ITEM_ZOHO_FIELDS].join(", ");
+
 export type CatalogueModuleName = "Products" | "Print_Products";
 
-const FIELDS: Record<CatalogueModuleName, string> = {
-  Products: ORIGINAL_FIELDS,
-  Print_Products: PRINT_RUN_FIELDS,
-};
+/** What the Products queries ask for. */
+export type CatalogueQueryOptions = { bidItems?: boolean };
+
+function fieldsOf(module: CatalogueModuleName, options: CatalogueQueryOptions): string {
+  if (module === "Print_Products") return PRINT_RUN_FIELDS;
+  return options.bidItems ? PRODUCT_WITH_BID_ITEM_FIELDS : ORIGINAL_FIELDS;
+}
 
 /** Where a keyed read has got to: the last record returned, by (Modified_Time, id). */
 export interface CatalogueReadCursor {
@@ -72,15 +84,20 @@ export function catalogueModifiedFromQuery(
   from: Date | null,
   after: CatalogueReadCursor | null,
   pageSize: number = CATALOGUE_COQL_PAGE_SIZE,
+  options: CatalogueQueryOptions = {},
 ): string {
   const where = after
     ? `(Modified_Time > '${formatCoqlTime(after.at)}' or (Modified_Time = '${formatCoqlTime(after.at)}' and id > '${escapeCoqlString(after.id)}'))`
     : `Modified_Time >= '${formatCoqlTime(from ?? new Date(0))}'`;
-  return `select ${FIELDS[module]} from ${module} where ${where} order by Modified_Time asc, id asc limit 0, ${pageSize}`;
+  return `select ${fieldsOf(module, options)} from ${module} where ${where} order by Modified_Time asc, id asc limit 0, ${pageSize}`;
 }
 
-export function catalogueRecordByIdQuery(module: CatalogueModuleName, id: string): string {
-  return `select ${FIELDS[module]} from ${module} where id = '${escapeCoqlString(id)}' limit 1`;
+export function catalogueRecordByIdQuery(
+  module: CatalogueModuleName,
+  id: string,
+  options: CatalogueQueryOptions = {},
+): string {
+  return `select ${fieldsOf(module, options)} from ${module} where id = '${escapeCoqlString(id)}' limit 1`;
 }
 
 /** Every run of one original: the sibling checks (one main run, one size and paper each). */
