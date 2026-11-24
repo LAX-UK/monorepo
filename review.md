@@ -1,0 +1,107 @@
+# Review: PR #1716 (bidder eligibility: suspended bidders refused on every bid path, KYC threshold weighs the amount bid; audit bid P1-4 / P1-5)
+
+Reviewed head: `171c3d1e` (on top of `9cd61ee3`). I then pushed `61b08526` to the PR branch; it changes one test (see Nits).
+Audit inputs: `review-notes-audit-bid-journey:audit.md` (P1-4, P1-5). `review-notes-audit-auth-account` and `review-notes-audit-payments-staff` have no finding on bid eligibility. The only suspension item in payments-staff is about invitation grants, which is out of scope.
+
+## Summary
+
+The rule-pipeline part is done in the right layer.
+- A `not_suspended` rule runs first in `createBidEligibilityRules`, backed by a new `BidderSuspensionGate` over the existing `DrizzleUserSuspensionChecker`. That checker reads the DB directly, with no cache.
+- It is wired into both the api and worker `BidEligibilityService`s. Every path that executes a bid goes through `assertCanPlaceBid`:
+  - web and operator bids, through the pre-placement validator
+  - set and raise auto-bid (`auto-bid.service.ts:102`)
+  - absentee replay in the worker (`placeBid` with `placedVia: "absentee"`)
+  - standing-maximum re-validation in `ProxyAutoBidResolver.filterIneligibleStates`
+- A suspended account's maximum is cancelled the next time it would compete, with a `bid.proxy_cancelled` event whose reason is `account_suspended`.
+- The KYC threshold now weighs `max(amount, maxAutoBidAmount)` on top of existing exposure, without counting the bidder's own winning bid on the same lot twice.
+
+Two parts of the audit's fix are missing, and both leave the P1 outcomes reachable:
+- A suspension cancels nothing, so a suspended account that already leads still wins at close.
+- KYC exposure still ignores open maximums and scheduled absentee maximums, so the threshold can be stepped around one lot at a time.
+
+No migration. tsc, biome and every static guard pass. The new tests fail when the fix is reverted. The full worker suite showed that the PR had broken one existing worker unit test; I fixed that mechanically on the branch (see Nits). The other full-suite failures are environmental, a missing `api_app` DB role locally.
+
+## Findings
+
+1. **A suspension cancels nothing, and a suspended account that is already leading still wins.**
+   - **Where.**
+     - `apps/api/src/container/adapters/drizzle-admin-user-suspender.ts:25-61` (unchanged) writes `suspendedAt` and an event, and nothing else.
+     - `packages/lot-lifecycle-app/src/clerk-lot-outcome.service.ts:142` / `findEligibleBidsForLotClose` has no suspension filter.
+   - **Scenario.**
+     1. An account leads a lot, with or without a proxy maximum, and is then suspended.
+     2. If nobody else bids before the end, no re-validation ever runs, and close makes the suspended account the winner. An invoice and notices follow.
+     3. If someone does bid, the maximum is cancelled lazily (correctly, with an audit event). But the suspended account's scheduled absentee bids stay `scheduled` until replay, and its proxies stay live in the data (and in the bidder UI), until something triggers a resolve.
+   - The audit's fix said: "On suspension, clear the account's proxy maximums and void its scheduled absentee bids."
+   - **Fix.**
+     - In `suspendMany`'s transaction, for each user:
+       - clear the user's proxy maximums on active lots, emitting `bid.proxy_cancelled` with `reason: "account_suspended"` for each lot;
+       - mark scheduled absentee bids `voided` with `cancellationReason: "account_suspended"`.
+     - Decide the close-time policy, and test it against real Postgres:
+       - either exclude suspended bidders in `findEligibleBidsForLotClose`, so the next eligible bid wins or the lot is voided under the existing `no_valid_winner` path;
+       - or flag the lot to staff before settling it.
+
+2. **KYC exposure still leaves out open maximums and scheduled absentee maximums.** `packages/persistence/src/repositories/drizzle-kyc.repository.ts:259-280`
+   - **Cause.** Exposure is still the sum of the user's *winning bid amounts*, which are current prices. The audit's second fix bullet ("count open ceilings and scheduled absentee maximums as exposure") is not implemented.
+   - **Scenario.** An unverified account; the default threshold is £1,000.
+     - It schedules absentee bids with a £900 maximum on ten lots. Each scheduling check (`absentee-bid.service.ts:93`) sees exposure 0 + 900 and passes.
+     - At replay, each lot sees exposure equal to the few opening-price winning bids elsewhere, plus 900, and passes.
+     - The same works with £800 proxy maximums set lot by lot: about £10 of exposure per earlier lot, plus 800.
+     - Result: about £9,000 of standing commitments, all accepted without KYC.
+   - **Fix.**
+     - Define exposure as the sum over lots (excluding `excludeLotId`) of `max(own winning amount, own active proxy ceiling)`, plus the maximums of the user's `scheduled` absentee bids.
+     - Keep the single query in `getPendingExposure`.
+     - Extend `bid.eligibility.integration.test.ts` with a two-lot case and an absentee case.
+
+## Nits
+
+- **Fixed on the branch (`61b08526`).** `apps/worker/src/bidding/create-worker-bid-eligibility.test.ts` ("applies strict email eligibility before absentee replay proceeds") failed on this PR. The new `not_suspended` rule runs first and queried the test's stub `db: {}` (`TypeError: this.db.select is not a function`). The test also still expected `assertSelfServiceEligible("user-1")` without the new `bid` argument. I gave the stub a `select` chain that returns no profile, and asserted the `{ amount, lotId }` argument. Test only, no production change. The worker test passes, and biome and the worker typecheck are clean.
+- **Refused absentee bids are marked `lost`.** An absentee bid refused because the account is suspended is recorded as `lost` with `cancellationReason: "account_suspended"` (`packages/bidding-runtime/src/absentee-bid.service.ts:245/248`). That tells staff and reports the bid was outbid. `voided` would describe it better. This disappears once finding 1 voids them at suspension.
+- **No suspension check when an absentee bid is scheduled.** `AbsenteeBidService.schedule` (`:93`) calls the identity gate directly, not the rule pipeline, so suspension is only caught by the HTTP `requireAuth` guard. An operator or staff-entered absentee bid for a suspended client is accepted and only fails at replay. Call the suspension gate there too.
+- **Test-name overclaim.** `bid.eligibility.integration.test.ts` is titled "across every bid path", but it only covers direct bids and proxy re-validation. Add absentee replay, and the worker wiring, against real Postgres.
+- **Interface drift.** `IKycGateService.getStatus(userId)` (`apps/api/src/services/kyc/ports.ts:32`) does not declare the optional `bid` that the implementation now takes.
+- **Behaviour changes worth a release note.**
+  - Standing-maximum re-validation now weighs the full ceiling plus exposure elsewhere, so a maximum accepted earlier can be cancelled with `kyc_required` once the user wins other lots.
+  - Telephone and saleroom bids for unverified clients above the threshold are now refused on the operator path too.
+  - Both are consistent with the audit, but staff and support should know.
+
+## Checked and correct
+
+- **Suspension rule.**
+  - It runs first, so it is cheap and its refusal is not masked by other errors.
+  - It uses `placedByUserId`, which is always the bidder, operator channels included.
+  - It returns 403 `account_suspended`.
+  - The worker and api factories both pass the gate, and `createBidEligibilityForTest` matches. There are no other `new BidEligibilityService(` sites.
+- **Proxy cancellation.** A suspended account's proxy is cancelled through the existing `cancelProxy`, which clears it, notifies the user and publishes `bid.proxy_cancelled` in the bid transaction. An unsuspended account's proxy keeps competing (tested).
+- **KYC amount.**
+  - `effectiveAmount = max(amount, maxAutoBidAmount)` is passed through `KycBidGate` → `IKycThresholdGate.enforceThreshold`, in both the api `KycGateService` (via `VeriffKycService`'s spread delegation) and the worker `WorkerKycThresholdGate`.
+  - `excludeLotId` stops the bidder's own winning bid on the lot being counted twice; a test fails without it.
+  - `require-kyc` middleware and checkout still check without an amount, as before.
+- **Tests fail without the fix.**
+  - Reverting all non-test source changes fails the unit tests (suspension, identity gate, threshold evaluation, eligibility service).
+  - Reverting only the rule and the threshold sum fails 4 of 7 integration tests.
+  - Removing only `excludeLotId` fails the "own leading bid counted twice" integration test.
+- **Migrations.** None.
+
+## Commands run
+
+```
+git fetch origin pull/1716/head:pr1716; git worktree add ../wt1716 pr1716; pnpm install --frozen-lockfile
+pnpm turbo run build --filter="@auction/api^..." --filter="@auction/worker^..."
+pnpm exec biome check .                      # 0 errors (3 existing warnings in packages/staff-ui, unrelated)
+pnpm turbo run typecheck --filter=@auction/api --filter=@auction/worker --filter=@auction/bidding-runtime --filter=@auction/persistence   # pass
+every ci:verify guard: lint:ui-guardrails lint:client-boundary lint:admin-capability-drift lint:deps lint:layers
+  lint:web-guardrails lint:web-hop-links lint:lib-admin-boundaries lint:staff-legacy-shell lint:bid-public-kit
+  lint:web-barrel-imports lint:datetime lint:staff-route-composition lint:z-schema-transform lint:e2e-portfolio
+  lint:e2e-tags lint:test-mocks lint:client-copy lint:brand-name lint:seller-commission lint:compositor
+  lint:route-js-budget ci:shop-architecture ci:seo-migration ci:docker-patches ci:identity-boundary
+  ci:identity-extractability ci:identity-exit-criteria scripts/lint-queue-registry.mjs   # all pass
+(packages/bidding-runtime) vitest run        # 19 files, 124 tests pass
+DATABASE_URL=... (apps/api) vitest run --maxWorkers=2 bid.eligibility.integration bid-eligibility.service kyc absentee-bid   # 12 files, 152 pass
+DATABASE_URL=... (apps/api) vitest run --maxWorkers=2          # 790 files: 789 pass, 1 fail (record-signed-agreement: `set local role api_app`, local DB has no app role; fails identically on base 9cd61ee3)
+DATABASE_URL=... (apps/worker) vitest run --maxWorkers=2       # 333 files: 3 fail. create-worker-bid-eligibility.test.ts was a PR regression, fixed in 61b08526 (4/4 pass after).
+                                                               #   bid-refunds-books / payout-bills-books integration: role "api_app" does not exist (environmental)
+DATABASE_URL=... (packages/persistence) vitest run --maxWorkers=2   # 190 files: 2 fail (agreement versions, seller proceeds reader: same api_app role error; fail on base too)
+revert-to-prove (local only, restored afterwards): full source revert; rule + threshold-sum only; excludeLotId only -> failures listed above
+```
+
+Verdict: FIX FIRST
