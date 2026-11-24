@@ -76,10 +76,7 @@ function ShellNav({ productName, navGroups, pathname, account, Link, onNavigate 
           const headingId = `admin-nav-${group.title.toLowerCase().replace(/\W+/g, "-")}`;
           return (
             <div key={group.title}>
-              <p
-                id={headingId}
-                className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-on-surface-variant"
-              >
+              <p id={headingId} className="mb-1 px-3 text-xs font-semibold text-on-surface-variant">
                 {group.title}
               </p>
               <ul aria-labelledby={headingId} className="flex flex-col gap-0.5">
