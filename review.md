@@ -67,7 +67,7 @@ Verification: `packages/ui` vitest (`--maxWorkers=2`) 103 files, 942 tests pass.
 
 ## Conflict resolution
 
-`fix/ui-sentence-case-nav-filters` conflicted with `main` after #1671 (tile, progress and strip labels, TCM-14/CSW-108) landed. I merged `origin/main` (`2167ab99`..current) into the branch as merge commit `8e9f178a` (merge, no rebase, normal push).
+`fix/ui-sentence-case-nav-filters` conflicted with `main` after #1671 (tile, progress and strip labels, TCM-14/CSW-108) landed. I merged `origin/main` (`ae0a039d`) into the branch as merge commit `8e9f178a` (merge, no rebase, normal push).
 
 - **One conflict: `packages/ui/src/test/label-case.ts` (add/add).** #1671 added the same file on `main` with the caps-style check plus its own `axeViolations`. This PR (after N1) keeps only the caps check there and has `axeViolations` in `packages/ui/src/test/axe.ts`. The caps check is identical on both sides. I kept this PR's version, so there is still one shared axe helper, and pointed #1671's `label-case-tiles-progress.test.tsx` at `../../test/axe.js`. Its assertions are unchanged.
 - Everything else merged cleanly: #1671's kit changes (`auth-or-divider`, `bulk-action-bar`, `date-time-picker`, `kpi-tile`, `live-ticker`, `review-split-pane`, `stat-tile`, `upload-progress`, `wizard-context-strip`) and Shop's merchandise loading and error states. Where `main` and this PR both touch sentence-case labels, they touch different files, so `main`'s newer label changes stand as they are.
