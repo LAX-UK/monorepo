@@ -16,7 +16,7 @@ import { EmailLink } from "@auction/marketing-ui/email-text";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Shipping & Logistics",
+  title: "Shipping & logistics",
   description: `Shipping, collection, insurance, and logistics information for lots purchased through ${SITE_SEO_NAME}.`,
   path: "/shipping",
 });
@@ -28,26 +28,26 @@ export default async function ShippingPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/shipping",
-          breadcrumbName: "Shipping & Logistics",
-          pageName: "Shipping & Logistics",
+          breadcrumbName: "Shipping & logistics",
+          pageName: "Shipping & logistics",
           description: `Shipping, collection, insurance, and logistics information for lots purchased through ${SITE_SEO_NAME}.`,
         })}
       </script>
       <LegalPage
-        title="Shipping & Logistics"
+        title="Shipping & logistics"
         lastUpdated="21 April 2026"
         kicker={null}
         dividerUnderDate
         embedded
         toc={[
           { id: "overview", label: "Overview" },
-          { id: "quotes", label: "Shipping Quotes" },
-          { id: "zones", label: "Typical Lead Times" },
-          { id: "packing", label: "Packing & Handling" },
+          { id: "quotes", label: "Shipping quotes" },
+          { id: "zones", label: "Typical lead times" },
+          { id: "packing", label: "Packing & handling" },
           { id: "insurance", label: "Insurance" },
-          { id: "export", label: "Export & Customs" },
-          { id: "collection", label: "Collection in Person" },
-          { id: "release", label: "Release of Lots" },
+          { id: "export", label: "Export & customs" },
+          { id: "collection", label: "Collection in person" },
+          { id: "release", label: "Release of lots" },
           { id: "storage", label: "Storage" },
           { id: "support", label: "Support" },
         ]}
@@ -72,7 +72,7 @@ export default async function ShippingPage() {
         </p>
 
         <LegalH2 id="quotes" className="scroll-mt-28">
-          Shipping Quotes
+          Shipping quotes
         </LegalH2>
         <p>
           Shipping costs are not included in the hammer price or buyer&apos;s premium unless
@@ -89,7 +89,7 @@ export default async function ShippingPage() {
         </p>
 
         <LegalH2 id="zones" className="scroll-mt-28">
-          Typical Lead Times
+          Typical lead times
         </LegalH2>
         <p>
           The following timeframes are indicative only and may vary depending on packing
@@ -100,13 +100,13 @@ export default async function ShippingPage() {
             <thead className="bg-surface-container-low font-label text-xs font-medium text-on-surface-variant">
               <tr>
                 <th className="px-4 py-3">Region</th>
-                <th className="px-4 py-3">Standard Shipping</th>
-                <th className="px-4 py-3">Specialist / White-Glove Handling</th>
+                <th className="px-4 py-3">Standard shipping</th>
+                <th className="px-4 py-3">Specialist / white-glove handling</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider-soft">
               <tr>
-                <td className="px-4 py-3">UK Domestic</td>
+                <td className="px-4 py-3">UK domestic</td>
                 <td className="px-4 py-3">5–10 business days</td>
                 <td className="px-4 py-3">10–20 business days</td>
               </tr>
@@ -134,7 +134,7 @@ export default async function ShippingPage() {
         </p>
 
         <LegalH2 id="packing" className="scroll-mt-28">
-          Packing &amp; Handling
+          Packing &amp; handling
         </LegalH2>
         <p>
           Lots are packed according to their category, medium, size, fragility, and destination.
@@ -178,7 +178,7 @@ export default async function ShippingPage() {
         <p>Customs delays are outside the control of LAX Bid and may affect delivery timelines.</p>
 
         <LegalH2 id="collection" className="scroll-mt-28">
-          Collection in Person
+          Collection in person
         </LegalH2>
         <p>Collection may be arranged by appointment following receipt of full cleared payment.</p>
         <p>
@@ -197,7 +197,7 @@ export default async function ShippingPage() {
         </address>
 
         <LegalH2 id="release" className="scroll-mt-28">
-          Release of Lots
+          Release of lots
         </LegalH2>
         <p>
           No lot will be released until full cleared payment has been received and any required

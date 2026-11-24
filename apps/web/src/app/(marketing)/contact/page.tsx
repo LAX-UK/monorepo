@@ -72,7 +72,7 @@ export default async function ContactPage({
           contact our team directly.
         </p>
 
-        <LegalH2>Client Services</LegalH2>
+        <LegalH2>Client services</LegalH2>
         <p>
           General enquiries:{" "}
           <EmailLink address={SITE_CONTACT_EMAIL} className={MARKETING_PROSE_LINK} />
@@ -94,7 +94,7 @@ export default async function ContactPage({
           Email: <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />
         </p>
 
-        <LegalH2>Press &amp; Media</LegalH2>
+        <LegalH2>Press &amp; media</LegalH2>
         <p>For press enquiries, editorial features, or partnership discussions, please contact:</p>
         <p>
           Email: <EmailLink address={SITE_PRESS_EMAIL} className={MARKETING_PROSE_LINK} />
@@ -129,7 +129,7 @@ export default async function ContactPage({
           </Link>
           . See also{" "}
           <Link href="/shipping" className={MARKETING_PROSE_LINK}>
-            Shipping &amp; Logistics
+            Shipping &amp; logistics
           </Link>{" "}
           and{" "}
           <Link href="/faq" className={MARKETING_PROSE_LINK}>
