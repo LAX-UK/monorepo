@@ -39,6 +39,7 @@ function row(id: string, displayName: string): PublicArtistDirectoryRow {
     lotCount: 1,
     resultCount: 0,
     workImageUrl: null,
+    featuredWorkImageUrl: null,
   };
 }
 

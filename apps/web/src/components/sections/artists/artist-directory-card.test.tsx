@@ -55,6 +55,7 @@ const baseArtist: PublicArtistDirectoryRow = {
   lotCount: 3,
   resultCount: 0,
   workImageUrl: null,
+  featuredWorkImageUrl: null,
 };
 
 describe("ArtistDirectoryCard", () => {

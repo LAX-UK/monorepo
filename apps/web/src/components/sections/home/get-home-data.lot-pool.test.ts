@@ -125,7 +125,7 @@ describe("allocateHomePageLots", () => {
   });
 
   it("is empty when the page has no candidates", () => {
-    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], results: [] });
+    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [], results: [] });
   });
 });
 
@@ -140,5 +140,53 @@ describe("homePinnedSaleIds", () => {
         { id: "b", homePinOrder: 2 },
       ]),
     ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("notable results in the lot pool", () => {
+  const notableSizes = { notableLimit: 8, notableMin: 4, notableRow: 4 };
+
+  it("leaves the results band its lots, so the best of the last sale are not in both", () => {
+    const pool = lots(30, "n");
+    const { notable, results } = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      notableLots: pool.slice(0, 12),
+      resultsLots: pool.slice(0, 10),
+      resultsMin: 4,
+    });
+    expect(ids(results)).toEqual(["n-0", "n-1", "n-2", "n-3"]);
+    expect(ids(notable)).toEqual(["n-4", "n-5", "n-6", "n-7", "n-8", "n-9", "n-10", "n-11"]);
+  });
+
+  it("keeps nothing back for a results band that cannot fill its four cards", () => {
+    const pool = lots(10, "n");
+    const { notable, results } = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      notableLots: pool,
+      resultsLots: pool.slice(0, 2),
+      resultsMin: 4,
+    });
+    expect(results).toEqual([]);
+    expect(ids(notable)).toHaveLength(8);
+  });
+
+  it("claims nothing with fewer than four, and never repeats a lot of the rail or hero", () => {
+    const pool = lots(8, "n");
+    const few = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 5),
+      notableLots: pool,
+    });
+    expect(few.notable).toEqual([]);
+    const enough = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 2),
+      notableLots: pool,
+    });
+    expect(ids(enough.notable)).toEqual(["n-2", "n-3", "n-4", "n-5"]);
   });
 });

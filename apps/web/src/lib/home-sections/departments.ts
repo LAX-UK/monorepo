@@ -5,9 +5,34 @@ import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { DEPARTMENTS } from "@auction/domain";
 import type { Category, Lot } from "@auction/types";
 
+/** The lot's categories in order, the primary first; `categoryId` only stands in when none are set. */
+function lotCategoryIds(lot: Lot): readonly string[] {
+  return lot.categoryIds?.length ? lot.categoryIds : [lot.categoryId];
+}
+
 function inCategory(lot: Lot, categoryId: string): boolean {
-  const ids = lot.categoryIds?.length ? lot.categoryIds : [lot.categoryId];
-  return ids.includes(categoryId);
+  return lotCategoryIds(lot).includes(categoryId);
+}
+
+/**
+ * Names the department of a lot, the way the Departments section files it: the first of the lot's
+ * categories that is one of the twelve departments. A lot in none is its own group, by its
+ * primary category, so it never crowds a real department.
+ */
+export function departmentKeyOf(categories: readonly Category[]): (lot: Lot) => string {
+  const slugByCategoryId = new Map(
+    DEPARTMENTS.flatMap((department) => {
+      const category = findDepartmentCategory(categories, department.slug);
+      return category ? ([[category.id, department.slug]] as const) : [];
+    }),
+  );
+  return (lot) => {
+    for (const id of lotCategoryIds(lot)) {
+      const slug = slugByCategoryId.get(id);
+      if (slug) return slug;
+    }
+    return lot.categoryId;
+  };
 }
 
 function endedAt(lot: Lot): number {

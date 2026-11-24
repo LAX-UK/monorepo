@@ -4,7 +4,7 @@ import { MediaImage } from "@/components/ui/media-image";
 import type { HomeArtistCard } from "@/lib/home-sections/types";
 import { MarketingArtistCard } from "@auction/marketing-ui/marketing-artist-card";
 
-/** Artists the house holds work by, as the shared artist card. */
+/** Artists the house holds work by, as the shared artist card: a work first, else the portrait. */
 export function HomeArtistsSection({ artists }: { artists: readonly HomeArtistCard[] }) {
   return (
     <MarketingSection
@@ -22,24 +22,24 @@ export function HomeArtistsSection({ artists }: { artists: readonly HomeArtistCa
               nameAs="h3"
               facts={artist.facts}
               caption={artist.caption}
-              {...(artist.portraitUrl
+              {...(artist.workImageUrl
                 ? {
-                    portrait: (
-                      <ArtistPortraitFrame
-                        src={artist.portraitUrl}
-                        alt={`Portrait of ${artist.name}`}
-                        label="Artist portrait"
+                    work: (
+                      <MediaImage
+                        src={artist.workImageUrl}
+                        alt=""
+                        label="Work by this artist"
                         sizes="(max-width: 768px) 50vw, 25vw"
                       />
                     ),
                   }
-                : artist.workImageUrl
+                : artist.portraitUrl
                   ? {
-                      work: (
-                        <MediaImage
-                          src={artist.workImageUrl}
-                          alt=""
-                          label="Work by this artist"
+                      portrait: (
+                        <ArtistPortraitFrame
+                          src={artist.portraitUrl}
+                          alt={`Portrait of ${artist.name}`}
+                          label="Artist portrait"
                           sizes="(max-width: 768px) 50vw, 25vw"
                         />
                       ),

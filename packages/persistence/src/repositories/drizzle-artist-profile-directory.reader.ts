@@ -6,6 +6,7 @@ import type { IArtistProfileDirectoryReader } from "../interfaces/artist-profile
 import { computeDirectoryFacets } from "./artist-profile/artist-profile-directory-facets.js";
 import {
   buildPublicDirectoryWhere,
+  featuredWorkImageExpr,
   publicDirectoryOrderBy,
   publicLotCountExpr,
   publicResultCountExpr,
@@ -46,6 +47,7 @@ export class DrizzleArtistProfileDirectoryReader implements IArtistProfileDirect
         lotCount: publicLotCountExpr,
         resultCount: publicResultCountExpr,
         workImageUrl: representativeWorkImageExpr,
+        featuredWorkImageUrl: featuredWorkImageExpr,
       })
       .from(artistProfile)
       .where(whereClause)
@@ -62,6 +64,7 @@ export class DrizzleArtistProfileDirectoryReader implements IArtistProfileDirect
         lotCount: Number(r.lotCount ?? 0),
         resultCount: Number(r.resultCount ?? 0),
         workImageUrl: r.workImageUrl?.trim() || null,
+        featuredWorkImageUrl: r.featuredWorkImageUrl?.trim() || null,
       })),
       facets,
     };
