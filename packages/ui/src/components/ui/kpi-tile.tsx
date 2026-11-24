@@ -137,7 +137,7 @@ export function KpiTile({
       )}
     >
       {anomaly ? (
-        <span className="absolute right-3 top-3 max-w-[40%] truncate rounded-full bg-warning-container px-2 py-0.5 font-label text-[10px] font-semibold uppercase tracking-wide text-warning-on-surface">
+        <span className="absolute right-3 top-3 max-w-[40%] truncate rounded-full bg-warning-container px-2 py-0.5 font-label text-[10px] font-semibold text-warning-on-surface">
           {anomaly}
         </span>
       ) : null}
@@ -175,7 +175,7 @@ function KpiTileHeader({
           plain ? "break-words" : "truncate",
           variant === "dashboard" || plain
             ? "text-sm font-normal normal-case tracking-normal"
-            : "text-xs font-normal uppercase tracking-widest text-secondary",
+            : "text-xs font-normal text-secondary",
         )}
       >
         {label}

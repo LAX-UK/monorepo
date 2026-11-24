@@ -603,6 +603,7 @@
   .lax-legal-toc__link:focus-visible,
   .lax-legal__anchor:focus-visible,
   .lax-legal__link:focus-visible,
+  .lax-legal__table-wrap:focus-visible,
   :where(.lax-legal__body) :where(a:not([class])):focus-visible {
     outline: 2px solid var(--color-ring, var(--color-primary));
     outline-offset: 2px;

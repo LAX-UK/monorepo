@@ -22,7 +22,7 @@ export function StatTile({ label, value, tone = "dark", className = "", ...rest 
       className={cn("flex min-w-0 flex-col gap-2 border-l-2 border-accent-brand pl-4", className)}
       {...rest}
     >
-      <span className={cn("font-label text-[13px] font-medium uppercase leading-4", labelClass)}>
+      <span className={cn("font-label text-[13px] font-medium leading-4", labelClass)}>
         {label}
       </span>
       <span
