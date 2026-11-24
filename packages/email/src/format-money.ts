@@ -21,3 +21,14 @@ export function formatMoneyMajor(
     currency: code && ISO_CURRENCY.test(code) ? code : EMAIL_DEFAULT_CURRENCY,
   }).format(value);
 }
+
+const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+
+/**
+ * Formats integer pence for display in an email, to the penny with thousands separators:
+ * 125000 → "£1,250.00". The one pence formatter for every email (CSW-106), so a refund or
+ * cancellation never reads "£1250.00".
+ */
+export function formatGbpPence(pence: number): string {
+  return GBP.format(pence / 100);
+}

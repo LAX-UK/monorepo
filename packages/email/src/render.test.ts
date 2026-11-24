@@ -179,6 +179,26 @@ describe("renderEmail", () => {
     expect(refund.text).toContain("for your order LAX-S-10482");
   });
 
+  it("writes Shop refund and cancellation amounts with thousands separators (CSW-106)", async () => {
+    const refund = await renderEmail("shop-refund-issued", {
+      orderId: "ord-1",
+      orderReference: "LAX-S-10482",
+      amountPence: 125_000,
+      buyerEmail: "ada@example.com",
+    });
+    expect(refund.text).toContain("We have issued a refund of £1,250.00 for your order");
+    expect(refund.text).not.toContain("£1250.00");
+
+    const cancellation = await renderEmail("shop-cancellation-confirmed", {
+      orderId: "ord-1",
+      orderReference: "LAX-S-10482",
+      artworkTitle: "Warm Basket",
+      amountPence: 125_000,
+    });
+    expect(cancellation.text).toContain("refunding £1,250.00 to your original payment method");
+    expect(cancellation.text).not.toContain("£1250.00");
+  });
+
   it("confirms a cancellation with the item, the order and the refund amount", async () => {
     const rendered = await renderEmail("shop-cancellation-confirmed", {
       orderId: "ord-1",
