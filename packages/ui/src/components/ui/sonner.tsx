@@ -71,6 +71,8 @@ export function Toaster({
             "group-[.toast]:bg-surface-container-high group-[.toast]:text-on-surface",
             u?.cancelButton,
           ),
+          // Sonner's own close button is 20px; targets are at least 24px (CSW-66), as on the lax toaster.
+          closeButton: cn("size-6!", u?.closeButton),
         },
       }}
     />
