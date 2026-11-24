@@ -1,7 +1,12 @@
 import "server-only";
 
 import { createHash, timingSafeEqual } from "node:crypto";
-import { CATALOGUE_LOTS_TAG, CATALOGUE_SALES_TAG, isPublicItemTag } from "@/lib/data/cache-tags";
+import {
+  CATALOGUE_HOME_TAG,
+  CATALOGUE_LOTS_TAG,
+  CATALOGUE_SALES_TAG,
+  isPublicItemTag,
+} from "@/lib/data/cache-tags";
 import { z } from "zod";
 
 export const REVALIDATE_SECRET_HEADER = "x-revalidate-secret";
@@ -9,7 +14,8 @@ export const REVALIDATE_SECRET_HEADER = "x-revalidate-secret";
 /** One event names a lot and its sale plus the two catalogue lists; a batch carries a few events. */
 const MAX_TAGS_PER_REQUEST = 50;
 
-const BROAD_TAGS = new Set<string>([CATALOGUE_LOTS_TAG, CATALOGUE_SALES_TAG]);
+/** The home page's sale reads carry only the home tag, so a sale change must be able to drop it. */
+const BROAD_TAGS = new Set<string>([CATALOGUE_LOTS_TAG, CATALOGUE_SALES_TAG, CATALOGUE_HOME_TAG]);
 
 const RevalidateBodySchema = z.object({
   tags: z
