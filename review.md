@@ -53,3 +53,14 @@ One thing blocks, and it's a one-class fix. In `FilterRow` link mode, a chip's c
   - **Bid (`apps/web` `globals.css`):** changed pixels were 1.40% (light 1280), 1.71% (dark 1280), 4.77% (light 375) and 5.71% (dark 375). Page heights are identical. Every label in the family went from `uppercase` with 1–2.6px tracking to the words as written, and no text element in the specimen has caps or tracking any more. At 375px, main overflows to 377px and the PR fits at 375px. Fills, borders, the active states and the sizes are unchanged, apart from B1.
   - **lax.art (`apps/art` `base.css`):** 0.00% changed in all four shots.
 - Not run: signed-in Bid pages with live data, and e2e.
+
+## Fixes after review
+
+Fixed on `fix/ui-sentence-case-nav-filters` in `5c0829c5`, after merging `origin/main` in (merge, no rebase).
+
+- **B1 (FilterRow link chip badge touches its label), fixed.** `CHIP_BASE` in `filter-row.tsx` gains `gap-2`, the same spacing as `FilterChip` and both `SectionTabs` variants. A new test checks that a link chip with a badge has `gap-2` and two children (label and badge). Specimen with link chips (with and without a badge) and toggle chips, rendered under Bid web's compiled `globals.css` in Chromium, light and dark, at 1280px and 375px: the label-to-badge gap is 8px in every shot ("All" + 3, "Live now" + 12). Chips without a badge look the same, because the gap only applies between two children. No horizontal scroll. Screenshots not committed.
+- **N1 (axe helper in `label-case.ts`), fixed.** `axeViolations` now lives in `packages/ui/src/test/axe.ts`. `label-case.ts` keeps only the caps check. The label-case test and the four lax tests on main that had their own identical copy (`global-error-page`, `field-text`, `field-required`, `money-input`) import it. #1666's route-error test is on its own branch, so it can switch once one of the two PRs lands.
+- **N2 (`letter-spacing` once `marketing-sentence-case.css` is deleted), no change now.** Nothing changes today. This is a note for the 3.3 PR 1 slice that deletes the CSS file.
+- **N3 (`DashboardFilterChipRow` at 12px), no change.** This is intended, and it's noted for the 3.3 PR 4 size pass.
+
+Verification: `packages/ui` vitest (`--maxWorkers=2`) 103 files, 942 tests pass. `tsc --noEmit` and `build` pass. `apps/web` `tsc --noEmit` is clean. `biome check packages/ui` is clean. `lint:ui-guardrails`, `compositor`, `brand-name`, `bid-public-kit`, `web-guardrails`, `staff-legacy-shell`, `client-copy`, `test-mocks` and `deps` pass.
