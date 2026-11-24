@@ -827,7 +827,10 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           register: artworkRegisterRepository,
           audit: (row) => insertShopAdminAudit(db, row),
           // The clearance and its audit commit together.
-          transaction: createRestrictedMaterialClearanceTransaction(db),
+          transaction: createRestrictedMaterialClearanceTransaction(
+            db,
+            (session) => new DrizzleArtworkRegisterRepository(session),
+          ),
         }),
         zohoSyncHealth: new ZohoSyncHealthService({
           health: zohoSyncHealth,

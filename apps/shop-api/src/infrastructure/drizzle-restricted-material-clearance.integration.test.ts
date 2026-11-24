@@ -1,5 +1,5 @@
 import { RESTRICTED_MATERIAL_VALUES } from "@auction/artwork-register-contracts";
-import { createDbFromPool } from "@auction/db";
+import { type Database, createDbFromPool } from "@auction/db";
 import { shopAdminAudit } from "@auction/db/schema";
 import { DrizzleArtworkRegisterRepository } from "@auction/persistence/repositories";
 import { ADMIN_RESTRICTED_MATERIAL_VALUES } from "@auction/shop-contracts";
@@ -17,6 +17,7 @@ import { createRestrictedMaterialClearanceTransaction } from "./drizzle-restrict
 import { insertShopAdminAudit } from "./shop-admin-audit.js";
 
 const NOW = new Date("2026-11-24T09:00:00.000Z");
+const registerOn = (session: Database) => new DrizzleArtworkRegisterRepository(session);
 
 describe("restricted material values (PR 5 review nit 16)", () => {
   it("lets staff clear exactly the restricted values LAX knows, so the two lists never drift", () => {
@@ -113,7 +114,7 @@ describe.skipIf(!hasShopIntegrationDb)("restricted material clearance (Postgres)
   it("keeps no clearance when its audit row cannot be written", async () => {
     const registerId = await jewel();
     const db = createShopDb(shopPool);
-    const failing = createRestrictedMaterialClearanceTransaction(db, () => async () => {
+    const failing = createRestrictedMaterialClearanceTransaction(db, registerOn, () => async () => {
       throw new Error("audit refused");
     });
     await expect(
@@ -137,6 +138,7 @@ describe.skipIf(!hasShopIntegrationDb)("restricted material clearance (Postgres)
     const outcome = await clearance(
       createRestrictedMaterialClearanceTransaction(
         db,
+        registerOn,
         (session) => (row) => insertShopAdminAudit(session, row),
       ),
     ).clear({
