@@ -92,7 +92,7 @@ test.describe("identity onboarding @journey", () => {
 });
 
 test.describe("full post-verification buyer onboarding @journey", () => {
-  test("completes interests, recommendations, watchlist, and KYC handoff with safe next", async ({
+  test("completes interests, recommendations, watching, and KYC handoff with safe next", async ({
     page,
   }) => {
     const entryUrl = process.env.PLAYWRIGHT_FULL_ONBOARDING_ENTRY_URL ?? "";
@@ -113,7 +113,8 @@ test.describe("full post-verification buyer onboarding @journey", () => {
     );
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: /recommended lots/i })).toBeVisible();
-    const watchButton = page.getByRole("button", { name: /add .* to watchlist/i }).first();
+    // The name is the visible word plus the lot: "Watch {lot}", then "Watching {lot}" (CSW-110).
+    const watchButton = page.getByRole("button", { name: /^Watch(ing)? / }).first();
     await watchButton.click();
     await expect(watchButton).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("link", { name: "Continue" }).click();

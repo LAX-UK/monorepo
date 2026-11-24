@@ -45,11 +45,11 @@ const reminder: NotificationPayload = {
   lotId: "lot-1",
 };
 
-describe("watched-lot reminders and the Lots you watch switches", () => {
+describe("watched-lot reminders and the Watching switches", () => {
   it.each([
     [true, 1],
     [false, 0],
-  ])("emails when the Lots you watch email switch is %s", async (watchlistEmail, emails) => {
+  ])("emails when the Watching email switch is %s", async (watchlistEmail, emails) => {
     const email = new SpyChannel("email");
     const inApp = new SpyChannel("in_app");
     const dispatcher = new NotificationDispatcher([email, inApp], prefsWith({ watchlistEmail }), {

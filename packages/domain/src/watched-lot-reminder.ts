@@ -58,7 +58,7 @@ export function watchedLotReminderStep(
 }
 
 /**
- * The notification type every reminder is sent as. It follows the person's "Lots you watch"
+ * The notification type every reminder is sent as. It follows the person's "Watching"
  * switches (app and email), since they asked for it on a lot they watch.
  */
 export const WATCHED_LOT_REMINDER_NOTIFICATION = "watchlist_reminder" as const;

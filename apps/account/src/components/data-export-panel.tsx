@@ -22,7 +22,7 @@ const INCLUDED: ReadonlyArray<{ product: "account" | "bid" | "shop"; contents: s
   { product: "account", contents: "Profile, contact, addresses, sign-ins, consents" },
   {
     product: "bid",
-    contents: "Registrations, bids, purchases, invoices, consignments, messages, watchlist",
+    contents: "Registrations, bids, purchases, invoices, consignments, messages, watched lots",
   },
   { product: "shop", contents: "Orders, invoices, enquiries, saved works" },
 ];

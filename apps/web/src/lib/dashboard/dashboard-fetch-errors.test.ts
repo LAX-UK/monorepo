@@ -35,7 +35,7 @@ describe("buildDashboardSliceFailure", () => {
   });
 
   it.each([
-    ["watchlist", "The lots you follow couldn't be loaded"],
+    ["watchlist", "The lots you’re watching couldn't be loaded"],
     ["notifications", "Your notifications couldn't be loaded"],
     ["submissions", "Your consignments couldn't be loaded"],
     ["orgMembers", "Members couldn't be loaded"],

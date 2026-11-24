@@ -21,7 +21,7 @@ export const subject = (vars: Vars) =>
 
 /**
  * The reminder a person set on a lot they watch, at the time they chose, with their own note.
- * Sent only while their "Lots you watch" email switch is on; the footer turns it off.
+ * Sent only while their "Watching" email switch is on; the footer turns it off.
  */
 export default function WatchedLotReminderEmail(vars: Vars) {
   const { userName, lotTitle, lotUrl, kind, note, closesAt, zoneNote, unsubscribeUrl } = vars;

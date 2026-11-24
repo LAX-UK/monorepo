@@ -182,7 +182,7 @@ describe("sale page lot card: clean picture", () => {
   it("puts the save heart at the right end of the Lot N line", () => {
     renderSaleCard(true);
     const line = screen.getByTestId("lot-card-lot-line");
-    const heart = screen.getByRole("button", { name: "Add Still Life to your watchlist" });
+    const heart = screen.getByRole("button", { name: "Watch Still Life" });
     expect(line).toHaveTextContent("Lot 1");
     expect(line).toContainElement(heart);
     expect(line.lastElementChild).toContainElement(heart);
@@ -191,7 +191,7 @@ describe("sale page lot card: clean picture", () => {
 
   it("is a quiet outline heart with a 44px tap target when not saved", () => {
     renderSaleCard(true);
-    const heart = screen.getByRole("button", { name: "Add Still Life to your watchlist" });
+    const heart = screen.getByRole("button", { name: "Watch Still Life" });
     expect(heart).toHaveAttribute("aria-pressed", "false");
     expect(heart.className).toContain("min-h-[var(--tap-target-min,44px)]");
     expect(heart.className).toContain("min-w-[var(--tap-target-min,44px)]");
@@ -204,7 +204,7 @@ describe("sale page lot card: clean picture", () => {
   it("is filled in the Bid accent when saved, and toggles the watchlist", async () => {
     watch.watching = true;
     renderSaleCard(true, { ...saleLot, viewerIsWatching: true });
-    const heart = screen.getByRole("button", { name: "Remove Still Life from your watchlist" });
+    const heart = screen.getByRole("button", { name: "Stop watching Still Life" });
     expect(heart).toHaveAttribute("aria-pressed", "true");
     // The saved heart's filled shape sits in the Lot line's slot, where the stylesheet paints it
     // (fill and outline) in the Bid accent rather than the toolbar's live red.
@@ -219,7 +219,7 @@ describe("sale page lot card: clean picture", () => {
   it("asks a signed-out visitor to sign in, from the same place", async () => {
     renderSaleCard(false);
     const heart = screen.getByRole("button", {
-      name: "Sign in to add Still Life to your watchlist",
+      name: "Sign in to watch Still Life",
     });
     expect(screen.getByTestId("lot-card-lot-line")).toContainElement(heart);
     fireEvent.click(heart);
@@ -323,15 +323,13 @@ describe.each([
     expect(box.querySelector("svg.lucide-heart, svg.lucide-eye")).toBeNull();
     const line = screen.getByTestId("lot-card-lot-line");
     expect(line).toHaveTextContent("Lot 9");
-    expect(line).toContainElement(
-      screen.getByRole("button", { name: "Add Harbour at Dusk to your watchlist" }),
-    );
+    expect(line).toContainElement(screen.getByRole("button", { name: "Watch Harbour at Dusk" }));
   });
 
   it("shows the saved state, and the quick look label outside the picture link", () => {
     renderSearch(View, { watched: true });
     const heart = screen.getByRole("button", {
-      name: "Remove Harbour at Dusk from your watchlist",
+      name: "Stop watching Harbour at Dusk",
     });
     expect(heart).toHaveAttribute("aria-pressed", "true");
     expect(heart.closest(".lot-card-save")).not.toBeNull();
@@ -349,7 +347,7 @@ describe.each([
       screen.getByRole("button", { name: "Quick look at Harbour at Dusk" }),
     );
     expect(
-      screen.getByRole("button", { name: "Sign in to add Harbour at Dusk to your watchlist" }),
+      screen.getByRole("button", { name: "Sign in to watch Harbour at Dusk" }),
     ).toBeInTheDocument();
   });
 
@@ -389,9 +387,7 @@ describe("home rails: the same lot card", () => {
     expect(controlsInPicture(box)).toEqual([]);
     const line = screen.getByTestId("lot-card-lot-line");
     expect(line).toHaveTextContent("Lot 4");
-    expect(line).toContainElement(
-      screen.getByRole("button", { name: "Add Evening Light to your watchlist" }),
-    );
+    expect(line).toContainElement(screen.getByRole("button", { name: "Watch Evening Light" }));
     expect(screen.getByRole("button", { name: "Quick look at Evening Light" }).parentElement).toBe(
       screen.getByTestId("lot-card"),
     );
@@ -420,7 +416,7 @@ describe("artist page: the same lot card", () => {
     const { box } = pictureBox();
     expect(controlsInPicture(box)).toEqual([]);
     expect(screen.getByTestId("lot-card-lot-line")).toContainElement(
-      screen.getByRole("button", { name: "Add Harbour at Dusk to your watchlist" }),
+      screen.getByRole("button", { name: "Watch Harbour at Dusk" }),
     );
     expect(
       within(screen.getByTestId("lot-card-action")).getByRole("link", { name: "Bid" }),

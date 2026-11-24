@@ -77,7 +77,7 @@ export class WorkerNotificationFactory {
     return {
       userId,
       type: "watchlist_starting",
-      title: "Saved lot is now live",
+      title: "A lot you’re watching is now live",
       message: `"${lot.title}" is now accepting bids.`,
       lotId: lot.id,
       legalEntityId: null,
@@ -89,7 +89,7 @@ export class WorkerNotificationFactory {
     return {
       userId,
       type: "watchlist_ending_soon",
-      title: "Saved lot ending soon",
+      title: "A lot you’re watching ends soon",
       message: `"${lot.title}" ends in about one hour.`,
       lotId: lot.id,
       legalEntityId: null,

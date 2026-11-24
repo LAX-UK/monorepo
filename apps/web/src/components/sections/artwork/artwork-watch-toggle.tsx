@@ -55,7 +55,8 @@ export function ArtworkWatchToggle({
 
   const signInLabel = "Sign in to watch";
 
-  const outlinedFollowLabel = marketingCta === "notifyIfRelisted" ? "Save" : "Follow";
+  // The lot page's block says what the rest of Bid says: Watch, then Watching (CSW-110).
+  const outlinedFollowLabel = "Watch";
 
   const defaultIdleLabel =
     marketingCta === "notifyWhenOpens"
@@ -66,10 +67,10 @@ export function ArtworkWatchToggle({
 
   const defaultActiveLabel = marketingCta === "notifyWhenOpens" ? "Notified" : "Watching";
 
-  const outlinedActiveLabel = marketingCta === "notifyIfRelisted" ? "Saved" : "Following";
+  const outlinedActiveLabel = "Watching";
 
   const listActionIdleLabel = "Watch";
-  const listActionActiveLabel = "Unwatch";
+  const listActionActiveLabel = "Stop watching";
 
   const listActionAriaLabel = (watching: boolean) => {
     const verb = watching ? listActionActiveLabel : listActionIdleLabel;

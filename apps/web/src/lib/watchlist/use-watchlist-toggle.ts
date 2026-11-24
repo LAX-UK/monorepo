@@ -55,7 +55,7 @@ export function useWatchlistToggle({
           { method: "DELETE" },
         );
         if (!res.ok) throw new Error("remove_failed");
-        setAnnounce("Removed from watchlist");
+        setAnnounce("Stopped watching");
       } else {
         const client = getBrowserHc();
         const res = await client.users.me.watchlist.$post({
@@ -64,11 +64,11 @@ export function useWatchlistToggle({
         if (!res.ok) throw new Error("add_failed");
         const { trackAddToWishlist } = await import("@/lib/analytics/events");
         trackAddToWishlist(lotId);
-        setAnnounce("Added to watchlist");
+        setAnnounce("Now watching");
       }
     } catch {
       setWatching(prev);
-      setError("Couldn't update watchlist");
+      setError("We couldn’t change Watching for this lot. Try again.");
     } finally {
       setBusy(false);
     }

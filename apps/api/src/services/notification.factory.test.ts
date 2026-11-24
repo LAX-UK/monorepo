@@ -232,3 +232,15 @@ describe("NotificationFactory payment reminder for a private sale", () => {
     expect(factory.createPaymentReminder(input).meta).not.toHaveProperty("privateSale");
   });
 });
+
+describe("NotificationFactory watched lots (CSW-110)", () => {
+  it("calls a watched lot 'a lot you're watching', as Bid's Watching page does", () => {
+    const starting = factory.createWatchlistStarting(lot, "user-1");
+    const ending = factory.createWatchlistEndingSoon(lot, "user-1");
+    expect(starting.title).toBe("A lot you’re watching is now live");
+    expect(ending.title).toBe("A lot you’re watching ends soon");
+    for (const row of [starting, ending]) {
+      expect(`${row.title} ${row.message}`).not.toMatch(/saved lot|watchlist/i);
+    }
+  });
+});
