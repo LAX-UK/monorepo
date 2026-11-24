@@ -402,7 +402,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
     });
 
     /**
-     * Removes what this file made, so the other packages' tests sharing the database (and the 0415
+     * Removes what this file made, so the other packages' tests sharing the database (and the 0416
      * and 0407 rollbacks, refused while a Bid item or a consignor exists) start clean. The history
      * and consignor tables refuse deletes for every role, so the owner turns their triggers off for
      * the clean-up, as the consignor agreement tests do.
@@ -501,7 +501,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(events.rows.map((r) => r.payload)).toEqual([
         { schemaVersion: 1, registerId: entries.watch.id },
       ]);
-      // The consignment deal's facts, read as worker_app (0415's column grant on the consignor).
+      // The consignment deal's facts, read as worker_app (0416's column grant on the consignor).
       const deal = await createDrizzleCrmDealNamingReader(workerDb).forConsignment?.({
         registerId: entries.watch.id,
       });

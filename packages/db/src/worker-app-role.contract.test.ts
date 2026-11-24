@@ -303,7 +303,7 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
             [`public.${table}`, name, privilege],
           )
         ).rows[0]?.allowed;
-      // LAX_Consignor (0415): the consignor and when it was set, never the reason or who set it.
+      // LAX_Consignor (0416): the consignor and when it was set, never the reason or who set it.
       for (const name of ["register_id", "consignor", "party_id", "set_at"]) {
         expect(await column("artwork_consignor_link", name, "SELECT"), name).toBe(true);
       }

@@ -62,7 +62,7 @@ export const artworkRegister = pgTable(
     offerRefId: text("offer_ref_id"),
     zohoModifiedAt: timestamp("zoho_modified_at", { mode: "date", withTimezone: true }),
     /**
-     * Bid items (migration 0415, zoho-catalogue-master PR 5): Zoho's Item_Type as applied, and a
+     * Bid items (migration 0416, zoho-catalogue-master PR 5): Zoho's Item_Type as applied, and a
      * Bid item's Zoho facts. Originals and prints hold `artwork` and nulls.
      */
     itemType: text("item_type")

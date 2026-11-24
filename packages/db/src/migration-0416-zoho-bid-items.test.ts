@@ -8,9 +8,9 @@ import { artworkRegister } from "./schema/artwork-register.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0415_zoho_bid_items";
+const TAG = "0416_zoho_bid_items";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0415_rollback.sql");
+const rollback = read("0416_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
@@ -24,13 +24,26 @@ const NEW_COLUMNS = [
   "restricted_material_cleared_at",
 ];
 
-describe("migration 0415 Zoho Bid items", () => {
+describe("migration 0416 Zoho Bid items", () => {
   it("is journalled once, after the one before it, with a later timestamp", () => {
     const index = journal.entries.findIndex((e) => e.tag === TAG);
     expect(index).toBeGreaterThan(0);
     expect(journal.entries.filter((e) => e.tag === TAG)).toHaveLength(1);
-    expect(journal.entries[index]?.idx).toBe((journal.entries[index - 1]?.idx ?? 0) + 1);
+    expect(journal.entries[index]?.idx).toBeGreaterThan(journal.entries[index - 1]?.idx ?? 0);
     expect(journal.entries[index]?.when).toBeGreaterThan(journal.entries[index - 1]?.when ?? 0);
+  });
+
+  it("sits after 0414 (#1689) and 0415 (#1693), which merge first: idx and `when` leave room for both", () => {
+    const entry = journal.entries.find((e) => e.tag === TAG);
+    // 0415_artwork_code_registry_append_only takes idx 406 and when 1814097600000; 0414_shop_gallery_sale
+    // takes when 1814011200000. A later `when` keeps drizzle from skipping either once they land.
+    expect(entry?.idx).toBeGreaterThan(406);
+    expect(entry?.when).toBeGreaterThan(1814097600000);
+    expect(entry?.when).toBeGreaterThan(1814011200000);
+    for (const other of journal.entries.filter((e) => /^041[45]_/.test(e.tag))) {
+      expect(other.idx).toBeLessThan(entry?.idx ?? 0);
+      expect(other.when).toBeLessThan(entry?.when ?? 0);
+    }
   });
 
   it("is additive: columns with a default or nullable, wider checks, and no data written", () => {

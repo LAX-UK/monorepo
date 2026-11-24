@@ -1,5 +1,5 @@
--- Rollback for 0415_zoho_bid_items. Roll back the application release first: the previous
--- release neither reads nor writes what 0415 adds. Refused while the register holds a Bid item
+-- Rollback for 0416_zoho_bid_items. Roll back the application release first: the previous
+-- release neither reads nor writes what 0416 adds. Refused while the register holds a Bid item
 -- (kind object): those rows, their stock codes and the lots made from them cannot be rolled back by
 -- dropping columns; turn ZOHO_BID_ITEMS_MODE off and decide with the owner first. Restricted
 -- material holds are closed as the record gone; the hold history stays.
@@ -9,7 +9,7 @@ SET LOCAL lock_timeout = '30s';
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM "artwork_register" WHERE "kind" = 'object') THEN
-    RAISE EXCEPTION '0415 rollback refused: the artwork register holds Bid items (kind object)';
+    RAISE EXCEPTION '0416 rollback refused: the artwork register holds Bid items (kind object)';
   END IF;
 END $$;
 -- The hold store of 0413 is changed only where it still exists (a rollback past it has already
@@ -54,6 +54,6 @@ ALTER TABLE "artwork_register" ADD CONSTRAINT "artwork_register_stock_code_check
 );
 ALTER TABLE "artwork_register" DROP CONSTRAINT IF EXISTS "artwork_register_kind_check";
 ALTER TABLE "artwork_register" ADD CONSTRAINT "artwork_register_kind_check" CHECK ("kind" IN ('original', 'print'));
-DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1814011200000;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1814184000000;
 
 COMMIT;

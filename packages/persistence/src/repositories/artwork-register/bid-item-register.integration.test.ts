@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { DrizzleArtworkRegisterRepository } from "./index.js";
 
 /*
- * Bid items in the register (zoho-catalogue-master PR 5, migration 0415): kind object with a
+ * Bid items in the register (zoho-catalogue-master PR 5, migration 0416): kind object with a
  * LAX-OBJ code from the same issue(), Zoho's facts kept with the record, and a restricted-material
  * clearance tied to the value it cleared.
  */

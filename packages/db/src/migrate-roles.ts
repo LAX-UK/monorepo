@@ -761,7 +761,7 @@ export const SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS = [
 ] as const;
 export const SHOP_ARTWORK_CONSIGNOR_LINK_TABLES = ["artwork_consignor_link"] as const;
 /**
- * Bid items (0415, zoho-catalogue-master PR 5): the worker writes `LAX_Consignor` to Zoho from the
+ * Bid items (0416, zoho-catalogue-master PR 5): the worker writes `LAX_Consignor` to Zoho from the
  * consignor LAX holds for an item, so it reads who consigned it (the client's name comes from the
  * `shop_party` columns it already reads), by column and never the reason or who set it. The
  * agreements themselves stay out of its reach.
