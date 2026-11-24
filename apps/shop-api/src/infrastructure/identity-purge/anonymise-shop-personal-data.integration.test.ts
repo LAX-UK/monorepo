@@ -214,6 +214,82 @@ describe.skipIf(!ownerUrl || !shopUrl)("anonymise Shop personal data", () => {
     expect(otherOrder?.deliveryPhone).toBe("+447000000000");
   });
 
+  it("announces the Bid items a purged consignor consigned, so LAX_Consignor drops the name now", async () => {
+    // PR 5 review, finding 5: a client rename (here the purge's pseudonym) reached Zoho only at the
+    // nightly pass. The purge now writes artwork_register.consignor_changed in its transaction.
+    const { db, subject, other, seed } = await fixture();
+    const mine = await seed(subject);
+    const theirs = await seed(other);
+    const ids: string[] = [];
+    let n = Number(`${Date.now()}`.slice(-3)) * 3;
+    const register = async (kind: "object" | "original", partyId: string) => {
+      n += 1;
+      const stock = String(n % 10_000).padStart(4, "0");
+      const code = kind === "object" ? `LAX-OBJ-WAT-GEN-26-${stock}` : `LAX-ORI-PG-GAC-26-${stock}`;
+      const inserted = await ownerPool.query<{ id: string }>(
+        `INSERT INTO artwork_register (zoho_product_id, stock_code, kind, item_type, title, artist_name, artist_code)
+         VALUES ($1, $2, $3, $4, 'Watch', 'Rolex', $5) RETURNING id`,
+        [
+          `purge-${suffix()}`,
+          code,
+          kind,
+          kind === "object" ? "watch" : "artwork",
+          kind === "object" ? "WAT" : "PG",
+        ],
+      );
+      const id = inserted.rows[0]?.id as string;
+      ids.push(id);
+      await ownerPool.query(
+        `INSERT INTO artwork_consignor_link (register_id, consignor, party_id, set_by, set_at)
+         VALUES ($1, 'client', $2, 'staff:admin', now())`,
+        [id, partyId],
+      );
+      return id;
+    };
+    try {
+      const watch = await register("object", mine.partyId);
+      const painting = await register("original", mine.partyId);
+      const othersWatch = await register("object", theirs.partyId);
+      await anonymiseShopPersonalData(db, subject, now);
+      const events = await ownerPool.query<{
+        aggregate_id: string;
+        producer: string;
+        payload: unknown;
+      }>(
+        `SELECT aggregate_id, producer, payload FROM domain_events
+          WHERE event_type = 'artwork_register.consignor_changed' AND aggregate_id = ANY($1::text[])`,
+        [[watch, painting, othersWatch]],
+      );
+      expect(events.rows).toEqual([
+        {
+          aggregate_id: watch,
+          producer: "shop-api",
+          payload: { schemaVersion: 1, registerId: watch },
+        },
+      ]);
+    } finally {
+      const client = await ownerPool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "ALTER TABLE artwork_consignor_link DISABLE TRIGGER artwork_consignor_link_append_only",
+        );
+        await client.query(
+          "DELETE FROM artwork_consignor_link WHERE register_id = ANY($1::uuid[])",
+          [ids],
+        );
+        await client.query(
+          "ALTER TABLE artwork_consignor_link ENABLE TRIGGER artwork_consignor_link_append_only",
+        );
+        await client.query("DELETE FROM domain_events WHERE aggregate_id = ANY($1::text[])", [ids]);
+        await client.query("DELETE FROM artwork_register WHERE id = ANY($1::uuid[])", [ids]);
+        await client.query("COMMIT");
+      } finally {
+        client.release();
+      }
+    }
+  });
+
   it("finds nothing left to delete or clear the second time", async () => {
     const { db, subject, seed } = await fixture();
     await seed(subject);

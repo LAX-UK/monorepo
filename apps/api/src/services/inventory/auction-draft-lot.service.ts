@@ -5,6 +5,8 @@ import {
   type DraftLotSummary,
   type MoveRefusal,
   type MoveRefusalCode,
+  bidItemOfferBlockers,
+  isOneOffKind,
   isReservedInZoho,
   lockMessage,
   offerRefusalMessage,
@@ -63,8 +65,9 @@ function composeDescription(content: DraftLotRequest["content"]): string | null 
 }
 
 /**
- * LAX Bid's half of "Offer at auction": a draft lot for an original, pre-filled from what lax.art
- * knows, in a sale that has not started. The lot is a draft: staff finish it and publish it in
+ * LAX Bid's half of "Offer at auction": a draft lot for an original or a Bid item (watch,
+ * jewellery, object), pre-filled from what lax.art or Zoho knows (a Bid item's category from LAX's
+ * category map), in a sale that has not started. The lot is a draft: staff finish it and publish it in
  * LAX Bid, and publishing is what records the artwork as offered here. Asking again for the same
  * sale returns the draft that is already there.
  */
@@ -75,6 +78,8 @@ export class AuctionDraftLotService {
       register: Pick<IArtworkRegisterReader, "findById">;
       lots: DraftLotCreator;
       artists: ArtistMatcher;
+      /** LAX Bid's category for a Bid item's category slug (the category map); absent: none. */
+      categories?: { idForSlug(slug: string): Promise<string | null> };
       /** LAX's own seller account; null when none is set up. */
       resolveHouseSellerLegalEntityId: () => Promise<string | null>;
       now?: () => Date;
@@ -104,9 +109,17 @@ export class AuctionDraftLotService {
     if (!entry) {
       return refuse(404, "register_not_found", "This artwork is not in the artwork register.");
     }
-    if (entry.kind !== "original") {
-      return refuse(409, "artwork_offered_elsewhere", "Only originals can be offered at auction.");
+    if (!isOneOffKind(entry.kind)) {
+      return refuse(
+        409,
+        "artwork_offered_elsewhere",
+        "Only originals, watches, jewellery and objects can be offered at auction.",
+      );
     }
+    // A Bid item waits for an Administrator to clear restricted material (question 9.7). LAX Shop
+    // checks this first; the lot is never made without it.
+    const restricted = entry.kind === "object" ? bidItemOfferBlockers(entry.bidItem) : [];
+    if (restricted[0]) return refuse(409, "artwork_offered_elsewhere", restricted[0].message);
     const { state } = entry.offer;
     if (state === "sold" || state === "private_sale") {
       const reason = offerRefusalReason(entry.offer);
@@ -191,6 +204,9 @@ export class AuctionDraftLotService {
   > {
     const { content } = request;
     const artistId = await this.artistIdFor(content.artistName);
+    const categoryId = content.categorySlug
+      ? ((await this.deps.categories?.idForSlug(content.categorySlug)) ?? null)
+      : null;
     const description = composeDescription(content);
     const input: CreateLotInput = {
       title: content.title,
@@ -200,6 +216,7 @@ export class AuctionDraftLotService {
       images: content.imageUrls,
       sellerLegalEntityId: sellerId,
       ...(artistId ? { artistId } : {}),
+      ...(categoryId ? { categoryIds: [categoryId] } : {}),
       artworkRegisterId: request.registerId,
       auctionType: "english",
       startingPrice: request.startingPrice,

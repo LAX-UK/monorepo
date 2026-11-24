@@ -73,7 +73,11 @@ export function assessProduct(product: CatalogueProduct): ProductAssessment {
   if (!product.modifiedAt) blockers.push("invalid_modified_time");
   if (!product.title) blockers.push("missing_title");
 
-  const parts = product.stockCode ? parseStockCode(product.stockCode) : null;
+  // A LAX-OBJ code belongs to a Bid item, which only the catalogue sync registers (with its facts
+  // and restricted-material hold; one owner per record). To this sync it is not a code it reads,
+  // exactly as before Bid items existed.
+  const parsed = product.stockCode ? parseStockCode(product.stockCode) : null;
+  const parts = parsed?.kind === "object" ? null : parsed;
   if (!product.stockCode) blockers.push("missing_stock_code");
   else if (!parts) blockers.push("invalid_stock_code");
 

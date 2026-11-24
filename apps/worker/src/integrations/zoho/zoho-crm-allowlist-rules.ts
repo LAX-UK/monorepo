@@ -31,14 +31,22 @@ export const ZOHO_CRM_PERSON_EVENT_TYPES = [
   ...ZOHO_CRM_ALWAYS_ON_WHEN_PERSON_SYNC_EVENT_TYPES,
 ] as const;
 
-/** The deal stage each deal event type writes; the pipeline is needed with it. */
+/** The deal stages each deal event type writes; the pipeline is needed with them. */
 const ZOHO_CRM_DEAL_STAGE_SETTING = {
-  "bid.lot_won": "ZOHO_CRM_DEAL_STAGE_LOT_WON",
-  "payment.captured": "ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED",
-  "payment.refunded": "ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED",
-  "shop.order.paid": "ZOHO_CRM_DEAL_STAGE_SHOP_PAID",
-  "shop.refund.completed": "ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED",
+  "bid.lot_won": ["ZOHO_CRM_DEAL_STAGE_LOT_WON"],
+  "payment.captured": ["ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED"],
+  "payment.refunded": ["ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED"],
+  "shop.order.paid": ["ZOHO_CRM_DEAL_STAGE_SHOP_PAID"],
+  "shop.refund.completed": ["ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED"],
+  /** A Bid item's Auction Consignment deal (zoho-catalogue-master PR 5), and its end. */
+  "artwork_register.consignor_changed": [
+    "ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT",
+    "ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED",
+  ],
 } as const;
+
+type DealStageSetting =
+  (typeof ZOHO_CRM_DEAL_STAGE_SETTING)[keyof typeof ZOHO_CRM_DEAL_STAGE_SETTING][number];
 
 /** Event types that write a person's Deals, or the notes on them. */
 export const ZOHO_CRM_DEAL_EVENT_TYPES = [
@@ -50,7 +58,7 @@ export type ZohoCrmEnabledEventTypesSetting = { ZOHO_CRM_ENABLED_EVENT_TYPES: st
 
 type ZohoCrmAllowlistSettings = ZohoCrmEnabledEventTypesSetting & {
   ZOHO_CRM_AUCTION_PIPELINE: string;
-} & Record<(typeof ZOHO_CRM_DEAL_STAGE_SETTING)[keyof typeof ZOHO_CRM_DEAL_STAGE_SETTING], string>;
+} & Record<DealStageSetting, string>;
 
 /**
  * What is wrong with the CRM allowlist, checked at start-up: a type the CRM consumer does not
@@ -65,9 +73,9 @@ export function zohoCrmAllowlistIssues(settings: ZohoCrmAllowlistSettings): stri
   if (unknown.length > 0) {
     issues.push(`ZOHO_CRM_ENABLED_EVENT_TYPES lists unknown event types: ${unknown.join(", ")}`);
   }
-  for (const [type, stageSetting] of Object.entries(ZOHO_CRM_DEAL_STAGE_SETTING)) {
+  for (const [type, stageSettings] of Object.entries(ZOHO_CRM_DEAL_STAGE_SETTING)) {
     if (!enabled.has(type)) continue;
-    const missing = (["ZOHO_CRM_AUCTION_PIPELINE", stageSetting] as const).filter(
+    const missing = (["ZOHO_CRM_AUCTION_PIPELINE", ...stageSettings] as const).filter(
       (key) => !settings[key].trim(),
     );
     if (missing.length > 0) issues.push(`${missing.join(", ")} required when ${type} is enabled`);

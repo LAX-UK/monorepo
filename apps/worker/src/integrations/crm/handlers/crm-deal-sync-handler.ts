@@ -124,7 +124,7 @@ export class CrmDealSyncHandler {
       intent.subjectId,
       "",
       {
-        [intent.purchase?.product === "LAX Bid"
+        [intent.purchase?.product === "LAX Bid" || intent.eligibility === "bid"
           ? CRM_FIELD.eligibilityBid
           : CRM_FIELD.eligibilityArt]: true,
       },
@@ -142,7 +142,7 @@ export class CrmDealSyncHandler {
       // replayed event never puts a later stage back.
       const { Stage: _stage, ...fieldsAfterCreate } = intent.fields;
       const fields = this.normalizeDealFields({
-        ...fieldsAfterCreate,
+        ...(intent.stageOnUpdate ? intent.fields : fieldsAfterCreate),
         ...(contactLookup ? { Contact_Name: contactLookup } : {}),
       });
       const result = await this.deps.gateway.updateById({
@@ -156,6 +156,18 @@ export class CrmDealSyncHandler {
           message: result.message ?? "deal_update_failed",
           status: 400,
           retryable: false,
+        });
+      }
+      if (link.subjectId !== intent.subjectId) {
+        // The deal moved to another person (a consignment's new client): the ledger follows, so
+        // the earlier person's erasure never removes the new person's deal, and theirs does.
+        await this.deps.linkRepo.upsertLink({
+          entityType: CRM_ENTITY.deal,
+          entityId: intent.dealEntityId,
+          zohoModule: "Deals",
+          zohoRecordId: link.zohoRecordId,
+          subjectId: intent.subjectId,
+          keepErased: true,
         });
       }
       return {

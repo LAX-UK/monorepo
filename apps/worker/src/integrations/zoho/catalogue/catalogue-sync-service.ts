@@ -6,7 +6,12 @@ import {
   PRINT_CATALOGUE_MASTER_IS_LAX,
   type StockCodeSeries,
   deletedPrintRunHolds,
+  isBidItemType,
+  itemTypeFromZoho,
   laxSyncIssue,
+  makerSegment,
+  objectCategoryCode,
+  objectSeries,
   parseStockCode,
   runRoleFromZoho,
 } from "@auction/artwork-register-contracts";
@@ -30,6 +35,7 @@ import type {
 import type { Logger } from "pino";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
 import { type ZohoScopeHealth, classifyZohoAccessRefusal } from "../zoho-scope-health.js";
+import { type CatalogueBidProduct, assessBidItem, isBidItemRecord } from "./assess-bid-item.js";
 import { assessOriginal, registryArtistCode } from "./assess-original.js";
 import { assessPrintRun } from "./assess-print-run.js";
 import type { CatalogueLiveApply, LiveRunContext } from "./catalogue-live-apply.js";
@@ -70,6 +76,7 @@ export const LAX_SIDE_WAITS: readonly HoldWaitsFor[] = [
   "basket_closed",
   "original_in_register",
   "reservation_done",
+  "restricted_material_cleared",
 ];
 
 /** Records re-checked per page when a LAX-side change asks for it. */
@@ -217,6 +224,16 @@ export type CatalogueSyncDeps = {
   lock?: IZohoCatalogueRecordLock;
   /** Live mode only: which records have holds waiting for a LAX-side change. */
   holds?: Pick<IZohoCatalogueHoldStore, "recordsWaitingFor" | "reconcile" | "openSummary">;
+  /**
+   * Bid items on Products (ZOHO_BID_ITEMS_MODE, PR 5). Absent or `off`: Products are originals, as
+   * before. `dry_run`: Bid items are reported, never applied, even when the catalogue is live.
+   * `live`: applied with the catalogue's lock and holds (the catalogue must be live too).
+   */
+  bidItems?: {
+    mode: "off" | "dry_run" | "live";
+    /** True once a LAX Bid lot was made for the register record (`Item_Type` is then fixed). */
+    lotCreatedFor(registerId: string): Promise<boolean>;
+  };
 };
 
 export type CatalogueRunResult =
@@ -355,7 +372,7 @@ export class ZohoCatalogueSyncService {
     pass: PassState,
     closedBy: ZohoCatalogueHoldCloser,
   ): Promise<RecordResult> {
-    if (!this.isLive(product.id)) {
+    if (!this.isLive(product.id) || (await this.bidItemShadowed(product))) {
       return {
         outcome: await this.assessOriginalRecord(product, pass),
         mode: "dry_run",
@@ -371,6 +388,9 @@ export class ZohoCatalogueSyncService {
         if (newer) return newer;
         const outcome = await this.assessOriginalRecord(product, pass);
         const existing = await register.findByZohoProductId(product.id);
+        if (isBidItemRecord(product, existing)) {
+          return live.applyBidItem(product, outcome, { existing }, closedBy);
+        }
         pass.registry ??= await this.deps.registry.read();
         const artistCode = registryArtistCode(pass.registry, product.artist?.id ?? null);
         return live.applyOriginal(
@@ -385,6 +405,71 @@ export class ZohoCatalogueSyncService {
     } catch (error) {
       return this.failed("Products", product, error, pass);
     }
+  }
+
+  /**
+   * A Bid item while ZOHO_BID_ITEMS_MODE is not live: reported as a dry run, never applied, even
+   * when the catalogue sync is live for originals and runs.
+   */
+  private async bidItemShadowed(product: CatalogueOriginal): Promise<boolean> {
+    if (!product.bid || this.deps.bidItems?.mode === "live") return false;
+    const existing = await this.deps.register.findByZohoProductId(product.id);
+    return isBidItemRecord(product, existing);
+  }
+
+  /** The highest number issued in a series, read once per pass, plus what the pass would issue. */
+  private async highestIssuedIn(pass: PassState, series: StockCodeSeries): Promise<void> {
+    const key = seriesKey(series);
+    if (!pass.highest.has(key)) {
+      pass.highest.set(key, await this.deps.register.highestStockNumber(series));
+    }
+  }
+
+  private pendingHighest(pass: PassState): (series: StockCodeSeries) => number | null {
+    return (series) => {
+      const key = seriesKey(series);
+      const highest = pass.highest.get(key) ?? null;
+      const pending = pass.pendingIssued.get(key) ?? 0;
+      return highest === null && pending === 0 ? null : (highest ?? 0) + pending;
+    };
+  }
+
+  private countIssued(pass: PassState, result: ZohoCatalogueOutcomeInput): void {
+    if (result.outcome !== "create" || !result.code) return;
+    const parts = parseStockCode(result.code);
+    if (!parts) return;
+    const key = seriesKey({ kind: parts.kind, artist: parts.artist, second: parts.second });
+    pass.pendingIssued.set(key, (pass.pendingIssued.get(key) ?? 0) + 1);
+  }
+
+  /** A Bid item (PR 5): its holds, and the code LAX would issue or the fields it would update. */
+  private async assessBidItemRecord(
+    product: CatalogueBidProduct,
+    pass: PassState,
+    existing: ArtworkRegisterEntry | null,
+  ): Promise<ZohoCatalogueOutcomeInput> {
+    pass.registry ??= await this.deps.registry.read();
+    const type = itemTypeFromZoho(product.bid.itemType);
+    if (!existing && type !== null && isBidItemType(type)) {
+      await this.highestIssuedIn(
+        pass,
+        objectSeries({
+          category: objectCategoryCode(type),
+          maker: makerSegment(product.bid.makerCode),
+        }),
+      );
+    }
+    const lotCreated =
+      existing !== null && (await this.deps.bidItems?.lotCreatedFor(existing.id)) === true;
+    const result = assessBidItem(product, {
+      existing,
+      registry: pass.registry,
+      lotCreated,
+      now: this.now(),
+      highestIssued: this.pendingHighest(pass),
+    });
+    this.countIssued(pass, result);
+    return result;
   }
 
   /**
@@ -1125,6 +1210,9 @@ export class ZohoCatalogueSyncService {
     const { register } = this.deps;
     pass.registry ??= await this.deps.registry.read();
     const existing = await register.findByZohoProductId(product.id);
+    if (isBidItemRecord(product, existing)) {
+      return this.assessBidItemRecord(product, pass, existing);
+    }
     if (existing && existing.kind !== "original") {
       // A print in Products (legacy LAX-PRI/PRT Product) is not an original of the catalogue.
       return {
@@ -1146,35 +1234,20 @@ export class ZohoCatalogueSyncService {
     const registry = pass.registry;
     const artistCode = registryArtistCode(registry, product.artist?.id ?? null);
     if (!existing && artistCode && product.collectionCode) {
-      const series: StockCodeSeries = {
+      await this.highestIssuedIn(pass, {
         kind: "original",
         artist: artistCode,
         second: product.collectionCode,
-      };
-      const key = seriesKey(series);
-      if (!pass.highest.has(key)) {
-        pass.highest.set(key, await register.highestStockNumber(series));
-      }
+      });
     }
     const result = assessOriginal(product, {
       existing,
       holderOfStockCode,
       registry,
       now: this.now(),
-      highestIssued: (series) => {
-        const key = seriesKey(series);
-        const highest = pass.highest.get(key) ?? null;
-        const pending = pass.pendingIssued.get(key) ?? 0;
-        return highest === null && pending === 0 ? null : (highest ?? 0) + pending;
-      },
+      highestIssued: this.pendingHighest(pass),
     });
-    if (result.outcome === "create" && result.code) {
-      const parts = parseStockCode(result.code);
-      if (parts) {
-        const key = seriesKey({ kind: parts.kind, artist: parts.artist, second: parts.second });
-        pass.pendingIssued.set(key, (pass.pendingIssued.get(key) ?? 0) + 1);
-      }
-    }
+    this.countIssued(pass, result);
     return result;
   }
 

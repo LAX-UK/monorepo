@@ -249,3 +249,68 @@ describe("ArtworkOfferLock", () => {
     );
   });
 });
+
+describe("Bid items and restricted material (review finding 2)", () => {
+  const jewel = (
+    state: OfferState,
+    ref: OfferRef | null,
+    restrictedMaterial: string,
+    restrictedMaterialCleared: string | null,
+    catalogueStatus: string | null = "Available",
+  ) =>
+    entry(state, ref, {
+      kind: "object",
+      stockCode: "LAX-OBJ-JWL-GEN-26-0001",
+      catalogueStatus,
+      bidItem: {
+        itemType: "jewellery",
+        maker: null,
+        proposedConsignor: null,
+        restrictedMaterial,
+        restrictedMaterialCleared,
+        details: { materials: "Gold", conditionSummary: null, provenance: null, fields: {} },
+      },
+    });
+
+  it("refuses to publish a draft once the clearance lapsed in Zoho", async () => {
+    // Cleared for Ivory, the draft was made, then Zoho changed the value and the clearance lapsed.
+    const { register, moves } = fakeRegister(jewel("held", null, "Tortoiseshell", null));
+    const refused = lock(register).offer(link, lot, "staff:u1");
+    await expect(refused).rejects.toBeInstanceOf(ArtworkOfferedElsewhereError);
+    await expect(refused).rejects.toMatchObject({ reason: "restricted_material" });
+    expect(moves).toEqual([]);
+  });
+
+  it("refuses a re-offer at the same lot while restricted material is not cleared", () => {
+    const check = checkOfferable(jewel("bid_sale", lot, "Ivory", null), lot);
+    expect(check.ok).toBe(false);
+    if (!check.ok) {
+      expect(check.error.lock.reason).toBe("restricted_material");
+      expect(check.error.message).toContain("An Administrator must clear it");
+    }
+  });
+
+  it("allows a Bid item with None, or cleared for Zoho's current value", async () => {
+    expect(checkOfferable(jewel("held", null, "None", null), lot).ok).toBe(true);
+    expect(checkOfferable(jewel("held", null, "Ivory", "Ivory"), lot).ok).toBe(true);
+    expect(checkOfferable(jewel("bid_sale", lot, "Ivory", "Ivory"), lot).ok).toBe(true);
+    const { register, moves } = fakeRegister(jewel("withdrawn", null, "Ivory", "Ivory"));
+    expect((await lock(register).offer(link, lot, "staff:u1")).status).toBe("moved");
+    expect(moves).toHaveLength(1);
+  });
+
+  it("refuses a Bid item Sold or Reserved in Zoho, like an original", () => {
+    expect(checkOfferable(jewel("held", null, "None", null, "Sold"), lot).ok).toBe(false);
+    expect(checkOfferable(jewel("held", null, "None", null, "Reserved"), lot).ok).toBe(false);
+  });
+
+  it("treats a Bid item with no facts as not cleared (review finding 4)", () => {
+    const bare = entry("held", null, {
+      kind: "object",
+      stockCode: "LAX-OBJ-WAT-GEN-26-0001",
+      bidItem: null,
+    });
+    const check = checkOfferable(bare, lot);
+    expect(check.ok).toBe(false);
+  });
+});

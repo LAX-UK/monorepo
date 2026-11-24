@@ -9,6 +9,7 @@
 import type { ArtworkRegisterEntry } from "./entry.js";
 import type { OfferState } from "./offer-state.js";
 import { isReservedInZoho, isSoldInZoho } from "./sold-in-gallery.js";
+import { isOneOffKind } from "./stock-code.js";
 
 export const SOLD_WHILE_LIVE_STATUSES = ["Sold", "Reserved"] as const;
 export type SoldWhileLiveStatus = (typeof SOLD_WHILE_LIVE_STATUSES)[number];
@@ -49,7 +50,7 @@ export function assessSoldWhileLive(
   entry: Pick<ArtworkRegisterEntry, "kind" | "catalogueStatus" | "offer">,
   options: { reoffer?: boolean } = {},
 ): SoldWhileLiveSituation | null {
-  if (entry.kind !== "original") return null;
+  if (!isOneOffKind(entry.kind)) return null;
   const status = soldWhileLiveStatusOf(entry.catalogueStatus);
   const place = PLACE_FOR_STATE[entry.offer.state];
   if (!status || !place) return null;

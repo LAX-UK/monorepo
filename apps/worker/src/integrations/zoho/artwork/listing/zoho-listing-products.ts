@@ -1,7 +1,11 @@
 import type { CrmBatchUpdate, CrmCoqlQuery, CrmFieldValue } from "../../../crm/crm-gateway.js";
 import { escapeCoqlString } from "../coql.js";
 import { PRODUCT_NOT_FOUND, deletedInZoho } from "../zoho-product-gone.js";
-import { ZOHO_LISTING_FIELDS, type ZohoListingState } from "./zoho-listing-fields.js";
+import {
+  ZOHO_BID_ITEM_LISTING_FIELDS,
+  ZOHO_LISTING_FIELDS,
+  type ZohoListingState,
+} from "./zoho-listing-fields.js";
 
 /** Zoho's COQL takes at most 50 values in one `in` list. */
 export const ZOHO_LISTING_BATCH_SIZE = 50;
@@ -46,21 +50,32 @@ function time(value: unknown): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export function productListingQuery(productIds: readonly string[]): string {
+export function productListingQuery(
+  productIds: readonly string[],
+  options: { bidItems?: boolean } = {},
+): string {
   const ids = productIds.map((id) => `'${escapeCoqlString(id)}'`).join(", ");
-  const fields = ["id", ...Object.values(ZOHO_LISTING_FIELDS)].join(", ");
+  const fields = [
+    "id",
+    ...Object.values(ZOHO_LISTING_FIELDS),
+    // Only while Bid items are live: COQL refuses a query naming a field the org lacks.
+    ...(options.bidItems ? Object.values(ZOHO_BID_ITEM_LISTING_FIELDS) : []),
+  ].join(", ");
   return `select ${fields} from Products where id in (${ids}) limit ${productIds.length}`;
 }
 
 /** COQL for the read and one batched update for the writes, through the shared Zoho stack. */
 export class CrmZohoListingProducts implements ZohoListingProducts {
-  constructor(private readonly gateway: CrmCoqlQuery & CrmBatchUpdate) {}
+  constructor(
+    private readonly gateway: CrmCoqlQuery & CrmBatchUpdate,
+    private readonly options: { bidItems?: boolean } = {},
+  ) {}
 
   async read(productIds: readonly string[]): Promise<Map<string, ZohoListingState>> {
     const states = new Map<string, ZohoListingState>();
     for (let at = 0; at < productIds.length; at += ZOHO_LISTING_BATCH_SIZE) {
       const ids = productIds.slice(at, at + ZOHO_LISTING_BATCH_SIZE);
-      const page = await this.gateway.queryCoql(productListingQuery(ids));
+      const page = await this.gateway.queryCoql(productListingQuery(ids, this.options));
       for (const row of page.rows) {
         const id = text(row.id);
         if (!id) continue;
@@ -69,6 +84,12 @@ export class CrmZohoListingProducts implements ZohoListingProducts {
           detail: text(row[ZOHO_LISTING_FIELDS.detail]),
           link: text(row[ZOHO_LISTING_FIELDS.link]),
           updatedAt: time(row[ZOHO_LISTING_FIELDS.updated]),
+          ...(this.options.bidItems
+            ? {
+                consignor: text(row[ZOHO_BID_ITEM_LISTING_FIELDS.consignor]),
+                estimate: text(row[ZOHO_BID_ITEM_LISTING_FIELDS.estimate]),
+              }
+            : {}),
         });
       }
     }
