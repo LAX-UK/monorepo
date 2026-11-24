@@ -185,7 +185,6 @@ Nothing new broke. The diff is three files in `packages/datetime` (`relative.ts`
 Both blockers are fixed, and every should-fix is either done or deliberately kept with a reason.
 
 ## Final recheck (head 2d1e8141)
-
 Verdict: SHIP
 
 I re-read the whole review: both FIX FIRST reviews (`7338afcd` and `4c6dff62`) and the "Fixes after review" section. Then I checked the current PR head `2d1e8141`. It hasn't changed since the fixes, and it merges cleanly onto `origin/main` `ae0a039d`. The two commits that landed on `main` since then (#1668, #1671) touch only `apps/shop` and `packages/ui`.
