@@ -11,7 +11,7 @@ type Props = {
   contextSlug?: string | null;
   contextLabel?: string | null;
   triggerLabel?: string;
-  triggerVariant?: "default" | "secondaryOutline";
+  triggerVariant?: "primary" | "secondaryOutline";
   triggerClassName?: string;
 };
 

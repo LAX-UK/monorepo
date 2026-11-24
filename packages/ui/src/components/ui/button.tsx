@@ -72,11 +72,11 @@ const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed aria-disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
+      /**
+       * Filled buttons never fade: hover and pressed mix the fill one and two steps toward its own
+       * label colour, the same rule as the primary, on each variant's own surface.
+       */
       variant: {
-        /**
-         * Filled buttons never fade: hover and pressed mix the fill one and two steps toward its own
-         * label colour, the same rule as the primary, on each variant's own surface.
-         */
         /**
          * The older filled look in `--color-primary`, kept for pages that ask for it by name. A
          * button with no variant is `primary`.

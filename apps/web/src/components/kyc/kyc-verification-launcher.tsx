@@ -29,7 +29,7 @@ type Props = {
   onPhaseChange?: (phase: KycUiPhase) => void;
   onComplete?: () => void;
   buttonLabel?: string;
-  variant?: "default" | "outline" | "secondary";
+  variant?: "primary" | "outline" | "secondary";
   disabled?: boolean;
   className?: string;
   buttonClassName?: string;
@@ -42,7 +42,7 @@ export function KycVerificationLauncher({
   onPhaseChange,
   onComplete,
   buttonLabel,
-  variant = "default",
+  variant = "primary",
   disabled = false,
   className,
   buttonClassName,
