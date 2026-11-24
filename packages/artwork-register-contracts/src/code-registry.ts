@@ -297,3 +297,42 @@ export function planRegistryBackfill(
   }
   return { add: { artists, collections, makers: [] }, problems };
 }
+
+/**
+ * The registry codes are checked against: the stored registry together with what the backfill
+ * would add to it from the register's stock codes now (`planRegistryBackfill`). Before the backfill
+ * has stored anything, `stored` is empty and this is the registry derived from the register. The
+ * catalogue sync and LAX Admin both check against this, so a code already printed on issued stock
+ * codes is never given to anything else.
+ */
+export function effectiveCodeRegistry(
+  stored: CodeRegistry,
+  rows: readonly RegistryBackfillRow[],
+): CodeRegistry {
+  const { add } = planRegistryBackfill(rows, stored);
+  return {
+    artists: [...stored.artists, ...add.artists],
+    collections: [...stored.collections, ...add.collections],
+    makers: [...stored.makers, ...add.makers],
+  };
+}
+
+/**
+ * Artist codes, and artist and collection pairs (`MP-GAC`), already printed on a stock code in the
+ * register, whether or not the backfill could add them (a code on two artists, or on an artist with
+ * no Zoho record, is still issued). A new entry may never take one of these.
+ */
+export function issuedRegistryCodes(rows: readonly RegistryBackfillRow[]): {
+  artists: ReadonlySet<string>;
+  collections: ReadonlySet<string>;
+} {
+  const artists = new Set<string>();
+  const collections = new Set<string>();
+  for (const row of rows) {
+    const parts = parseStockCode(row.stockCode);
+    if (!parts) continue;
+    artists.add(parts.artist);
+    collections.add(`${parts.artist}-${parts.second}`);
+  }
+  return { artists, collections };
+}

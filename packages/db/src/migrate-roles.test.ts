@@ -42,6 +42,7 @@ import {
   SHOP_ARTWORK_REGISTER_EVENT_TABLES,
   SHOP_ARTWORK_REGISTER_OFFER_TABLES,
   SHOP_ARTWORK_REGISTER_READ_TABLES,
+  SHOP_CODE_REGISTRY_TABLES,
   SHOP_COMMERCE_APPEND_ONLY_TABLES,
   SHOP_COMMERCE_TABLES,
   SHOP_CONSIGNOR_AGREEMENT_TABLES,
@@ -817,6 +818,18 @@ describe("migrate-roles invariants", () => {
       expect([...SHOP_ARTWORK_REGISTER_EVENT_TABLES]).not.toContain(table);
     }
     expect([...WORKER_DENY_TABLES]).not.toContain("artwork_register");
+  });
+
+  it("lets LAX Admin add to the code registries, never rename or remove an entry", () => {
+    expect([...SHOP_CODE_REGISTRY_TABLES].sort()).toEqual([
+      "artwork_code_registry_artist",
+      "artwork_code_registry_collection",
+      "artwork_code_registry_maker",
+    ]);
+    for (const table of SHOP_CODE_REGISTRY_TABLES) {
+      expect([...SHOP_ARTWORK_REGISTER_READ_TABLES]).toContain(table);
+      expect([...SHOP_ARTWORK_REGISTER_CONFLICT_TABLES]).not.toContain(table);
+    }
   });
 
   it("keeps the demo seed mark owner-written: Shop reads it, the API has no access", () => {

@@ -717,6 +717,16 @@ export const SHOP_ARTWORK_REGISTER_READ_TABLES = [
 ] as const;
 export const SHOP_ARTWORK_REGISTER_CONFLICT_TABLES = ["artwork_register_conflict"] as const;
 /**
+ * LAX's code registries (design zoho-catalogue-master 10.2): an Administrator adds an artist,
+ * collection or maker code in LAX Admin (INSERT, SELECT). Never UPDATE or DELETE: an entry is
+ * never renamed or reused, because stock codes are, or may be, issued under it.
+ */
+export const SHOP_CODE_REGISTRY_TABLES = [
+  "artwork_code_registry_artist",
+  "artwork_code_registry_collection",
+  "artwork_code_registry_maker",
+] as const;
+/**
  * "Zoho says Sold" items: LAX Admin reads them (the pause check, the Needs attention list) and
  * decides one ("It is not sold" or "Dealt with": UPDATE). The worker raises and closes them, so it
  * also INSERTs.
@@ -1897,6 +1907,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of SHOP_ARTWORK_REGISTER_CONFLICT_TABLES) {
           await grantIfExists(client, "shop_app", tableName, "SELECT, UPDATE");
+        }
+        for (const tableName of SHOP_CODE_REGISTRY_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT");
+          await revokeIfExists(client, "shop_app", tableName, "UPDATE, DELETE");
         }
         /** shop's only write is the staff override; it cannot re-point or reopen an item. */
         for (const tableName of SHOP_SOLD_ATTENTION_TABLES) {

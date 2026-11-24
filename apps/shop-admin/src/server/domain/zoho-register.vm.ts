@@ -28,6 +28,7 @@ import {
   encodeSort,
 } from "@auction/staff-ui";
 import { bidLotUrl } from "../../lib/offer-at-auction-links";
+import type { CodeRegistryKind } from "./code-registry.vm";
 import { type RawSearchParams, listHref, oneOf, singleParam } from "./list-url-state";
 
 export const ZOHO_QUEUE_PATH = "/from-zoho";
@@ -37,6 +38,7 @@ export const ZOHO_QUEUE_TABS = [
   "decisions",
   "all",
   "locations",
+  "codes",
   "link",
   "check",
   "health",
@@ -48,6 +50,7 @@ export const ZOHO_QUEUE_TAB_LABEL: Record<ZohoQueueTab, string> = {
   decisions: "Needs a decision",
   all: "All artworks",
   locations: "Locations",
+  codes: "Codes",
   link: "Link lax.art",
   check: "Last check",
   health: "Sync health",
@@ -83,6 +86,8 @@ export type ZohoQueueQuery = {
   sort?: "artist" | AdminRegisterAllSort;
   /** Sync health: one drift list instead of the summary. */
   drift?: ZohoDriftList;
+  /** Codes: which registry is shown (artists when absent). */
+  codes?: Exclude<CodeRegistryKind, "artists">;
 };
 
 export const ZOHO_LINK_VIEWS = ["matched", "choice", "none", "linked"] as const;
@@ -125,10 +130,12 @@ export function parseZohoQueueQuery(params: RawSearchParams): ZohoQueueQuery {
     "decisions",
     "all",
     "locations",
+    "codes",
     "link",
     "check",
     "health",
   ] as const);
+  const codes = oneOf(singleParam(params.codes), ["collections", "makers"] as const);
   const artist = singleParam(params.artist)?.slice(0, 80);
   const view = oneOf(singleParam(params.view), ["choice", "none", "linked"] as const);
   const q = singleParam(params.q)?.trim().slice(0, ZOHO_LINK_SEARCH_MAX);
@@ -157,6 +164,7 @@ export function parseZohoQueueQuery(params: RawSearchParams): ZohoQueueQuery {
     ...(on ? { on } : {}),
     ...(sort ? { sort } : {}),
     ...(drift && tab === "health" ? { drift } : {}),
+    ...(codes && tab === "codes" ? { codes } : {}),
     ...(page && /^[1-9]\d{0,3}$/.test(page) && page !== "1" ? { page } : {}),
   };
 }

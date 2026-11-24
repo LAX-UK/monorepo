@@ -2843,6 +2843,13 @@
       "when": 1814011200000,
       "tag": "0414_shop_gallery_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1814097600000,
+      "tag": "0415_artwork_code_registry_append_only",
+      "breakpoints": true
     }
   ]
 }
