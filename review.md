@@ -376,3 +376,63 @@ The 16 new signed-in shots (`{320,375,768,1440}-{light,dark}-{in-context,page}`)
 None of these is a trivial mechanical fix, so nothing was pushed to the PR branch.
 
 Verdict: FIX FIRST. The reserved height is now real: measured, reproduced independently to the pixel, and pinned by tests. The code is otherwise ready. What's left is finding 3's screenshot half: the signed-out shots still carry the dev overlay and miss two widths, the signed-in no-row state has no shot, and the 320 shots show the new row's heading running into its link.
+
+## Fixes after recheck 2
+
+All three "Still open" items from the final recheck (head `a468c88c`) are addressed on `feat/bid-for-you-row`. `origin/main` was merged first (`2c22e376d`, no rebase); the fixes are in `ea58e98f3`.
+
+### 1. 320 heading collision
+
+`MarketingSectionHeader` gets an opt-in `stackActionOnNarrow` prop (used only by `MarketingForYouRow`). Below 375px the "Change interests" link stacks under the heading (`flex-col`, back to a row at `min-[375px]`), and the heading box has `[overflow-wrap:anywhere]` so a long one-word department cannot overflow. 375 and wider are unchanged. A unit test pins both classes.
+
+Measured on a production build (`next build`, standalone `start-e2e-web.mjs`) against a local seeded stack, signed in as the seeded client `user1@lax.bid` with one interest, "Watches & Clocks" (4 lots). The heading and link boxes no longer overlap at any width (checked by bounding boxes), and the page has no horizontal overflow.
+
+Filled row `[data-home-section="forYou"]` height, `getBoundingClientRect().height`, and the shift of the next section when the placeholder (API held, hint kept) is swapped for the row:
+
+| Width | Filled (px) | Placeholder (px) | Shift on fill (px) |
+|---|---|---|---|
+| 320 | 1061 | 1060.6 | +0.4 |
+| 375 | 1103.75 | 1103.4 | +0.4 |
+| 414 | 1112.5 | 1112 | +0.5 |
+| 500 | 1151.5 | 1151.5 | 0 |
+| 600 | 1276.5 | 1260 | +16.5 |
+| 767 | 1441.25 | 1441.2 | +0.1 |
+| 768 | 1247.31 | 1247.3 | 0 |
+| 900 | 1333.31 | 1326.5 | +6.8 |
+| 1024 | 1352.63 | 1400.9 | −48.3 |
+| 1279 | 1565.13 | 1553.9 | +11.2 |
+| 1280 | 788.5 | 775 | +13.5 |
+| 1300 | 794.75 | — | — |
+| 1350 | 788.38 | — | — |
+| 1400 | 804 | — | — |
+| 1440 | 816.5 | 817 | −0.5 |
+| 1920 | 816.5 | 817 | −0.5 |
+
+`FOR_YOU_MEASURED_HEIGHTS` and `FOR_YOU_RESERVED_HEIGHT` were refit to these (phone `max(min(1112px, 77.7vw+812px), 108.5vw+609px)`, md `60vw+786.5px`, xl `min(817px, 31.25vw+375px)`); the pin test still requires within 10px at 375, 768, 1440 and 60px everywhere (largest miss 48px at 1024).
+
+Caveat: the numbers differ from the earlier table (Contemporary) because the department changed. Card content, not the row, moved the numbers: 375 was 1055 and is now 1104 with this department's lots. 1024 is the worst fit (the three-column cards here have shorter titles than before). Heights follow the department's card text, as the earlier notes said.
+
+### 2. Dates
+
+The seed's lot closing times were in September. Following the repo's clock-relative seeders, I ran `db:seed:demo-topup` and `db:seed:demo-full` (both build from `Date.now()`), which added sales and lots relative to today. "Watches & Clocks" has only future lots, so the cards read "1d 18h left", "Opens in 4d 3h" and "Opens Mon 11 Jan 2027". No data was hand-edited. The only direct write was the buyer's interest row (what the interests page writes).
+
+### 3. Screenshots (`docs/design/screenshots/bid-for-you/`)
+
+All from the production build, light and dark, 320/375/768/1440:
+- `signed-in-{w}-{light,dark}-in-context.png` and `-page.png` (16, retaken: the row changed height and 320 changed layout).
+- `signed-out-{w}-{light,dark}-page.png` (8, full page, no dev indicator or dev avatar).
+- `signed-in-no-interests-{w}-{light,dark}-page.png` (8, seeded buyer `collector@lax.bid` with no interests: Live now is followed directly by Coming up, no row, no gap).
+
+I opened all 32. Three (no-interests 320 light, signed-out 768 light, signed-out 1440 dark) first came out with the Live now strip not loaded, so they were retaken with a longer settle and now match their light/dark partners in height.
+
+Not part of this change, seen in the shots:
+- At 320 two cards' "Opens Mon 11 Jan 2027" lines touch ("2027Opens"); shared lot card.
+- At 768 the "Hear about new sales first" block squeezes its text into a narrow column (signed-out).
+- In the full-page mobile shots the fixed tab bar shows mid-page (full-page capture artifact); in-context shots are clean.
+- Sale thumbnails are broken because the sandbox has no network for media.
+
+### Checks
+
+- `tsc --noEmit` (web, marketing-ui): clean. `biome check .`: 0 errors (3 pre-existing warnings).
+- All guards exit 0: ui-guardrails, client-boundary, admin-capability-drift, deps, layers, web-guardrails, web-hop-links, lib-admin-boundaries, staff-legacy-shell, bid-public-kit, web-barrel-imports, datetime, staff-route-composition, staff-list-template, z-schema-transform, e2e-portfolio, e2e-tags, test-mocks, client-copy, brand-name, seller-commission, compositor, legal-names.
+- marketing-ui full suite, `--maxWorkers=2`: 123 files, 802/802. web `lib/home-sections` and `components/sections/home`: 32 files, 187/187.
