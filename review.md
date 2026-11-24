@@ -123,3 +123,39 @@ Fix commit: `a708b7516` on `fix/g4-g5-ws-oidc-tfplan-main` (merged `origin/main`
 PR body updated to describe the new check behaviour and test counts. No screenshots were requested.
 
 Checks run: `biome check` on `scripts/ci` and `apps/ws` (clean after format), `apps/ws` `tsc --noEmit` clean, `vitest run --maxWorkers=2` 24/24, parity test 7/7, lint guards `lint:e2e-tags`, `lint:test-mocks`, `lint:deps`, `lint:layers`, `lint:datetime`, `lint:brand-name`, `lint:client-copy`, `lint:z-schema-transform` pass. Across `scripts/ci/*.test.mjs`, 2 tests fail (`staff-totp-at-rest-bootstrap`, worker projector SSOT); they fail identically without my change.
+
+## Final recheck (head a708b751)
+
+Independent recheck of `a708b7516` on `fix/g4-g5-ws-oidc-tfplan-main`. The PR diff against current `origin/main` (`9cd61ee3`) is the same 10 files as before; the branch merges cleanly with main (`git merge-tree`), and #1707, which landed after the merge commit, touches none of them.
+
+**Finding 1 (`$GITHUB_ENV` exports): fixed.**
+- `tfVars()` now also collects `TF_VAR_*=… >> $GITHUB_ENV` names, compared by name only.
+- Revert proof: with the pre-fix script (`c283c9c8`) put back, `detects a run-time $GITHUB_ENV export missing from plan` fails. With the fix it passes.
+- Live probe: an extra `TF_VAR_probe_env` export injected after `terraform-apply-prod.yml:219` gives `missingInPlan: TF_VAR_probe_env`, exit 1. The probe was reverted.
+- The only `TF_VAR_*` lines in either workflow that are not env keys are the two known exports and apply's shell reads at 196-204. The reads have no `>> $GITHUB_ENV`, so nothing is wrongly counted.
+
+**Finding 2 (image-tag exemption): fixed.**
+- `EXEMPT` is gone.
+- Revert proof: `does not exempt image-tag vars` fails on the old script and passes now.
+- Live probe: deleting `TF_VAR_art_image_tag` from plan gives `missingInPlan: TF_VAR_art_image_tag`, exit 1. The probe was reverted.
+
+**Nits.**
+- ws path assertions: putting back `origin/main`'s `apps/ws/src/env.ts` makes all 3 production cases in `env.test.ts` fail. They pass on the head.
+- Upper-case regex: `matches upper-case TF_VAR names` fails on the old script and passes now.
+- The other nits (shared localhost helper, plan-output sensitivity in `auction-infra`, design doc wording on #1702) were left on purpose, as recorded above. None of them blocks this PR.
+
+**Regressions and CI-equivalent checks on the head.**
+- `node scripts/ci/verify-terraform-prod-var-parity.mjs` reports parity OK, exit 0. The parity test passes 7/7, and 3 of those 7 fail without the fix.
+- The full `CI script unit tests` list from `ci.yml` passes 104/104 once `identity-contracts` is built, as CI does. The 2 failures noted in the fixes section were caused by that missing build, not by this PR.
+- `apps/ws`: `tsc --noEmit` is clean and `vitest run --maxWorkers=2` passes 5 files, 24/24.
+- `pnpm exec biome check .`: no errors (3 warnings, none in changed files).
+- These guards all exit 0: `lint:e2e-tags`, `lint:test-mocks`, `lint:deps`, `lint:datetime`, `lint:z-schema-transform`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:e2e-portfolio`, `check-layers.mjs` and `verify-reusable-workflow-permissions.mjs`.
+- GitHub: 41 check runs on the head are success or skipped, including `static-checks` and `ci-result`.
+- There is no UI change, so no screenshots are needed.
+
+**Remaining (non-blocking, follow-ups):**
+- Confirm in `auction-infra` that `ZOHO_ARTWORK_WEBHOOK_SECRET` is marked sensitive.
+- Update the ws issuer wording in the #1702 design doc after this merges.
+- Consider a shared prod-origin helper covering `0.0.0.0`, `[::1]` and `*.localhost` for ws, api and auth.
+
+Verdict: SHIP
