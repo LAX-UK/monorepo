@@ -1,0 +1,51 @@
+Verdict: FIX FIRST
+
+# Review of PR #1672: Account empty and unavailable states on lax EmptyState, plus Selling no-access (CSW-53, CSW-55, CSW-56)
+
+Reviewed head: branch `fix/account-lax-empty-states`, against `origin/main` at `d2b232569`.
+
+## Plan and audit match
+
+- This is plan 4.3, PR 3: "Account: lax `EmptyState` and `AccessDeniedState` for selling (CSW-53 Account, CSW-55, CSW-56)". The scope matches.
+- CSW-53: all of Account's empty states move to `@auction/ui/lax/empty-state`. Only `app/error.tsx` still imports the old component, and the PR body says it's left for 4.1 PR 4, after #1666. That's reasonable, and it avoids a conflict with #1666.
+- CSW-55: the session-store outage page is now the lax askew page state, with an h1 and a teal "Try again". Selling section notices stay alerts. This matches the audit's fix ("lax EmptyState (askew) for page states; alerts for sections only").
+- CSW-56: a forbidden Selling page renders `AccessDeniedState` in place of the silent redirect. A forbidden CSV now goes to the Sales page, which explains. This matches.
+- Making `description` optional on the lax `EmptyState` is a safe, narrow kit change: existing callers are unaffected and there's a test for the compact case.
+
+## Blocking
+
+1. **"You don't have access to Application" is the wrong message for someone with no application.** For the `application` tool, "forbidden" means the person has no application on record. It isn't a permission they lack. The page now reads "You don't have access to Application / This page shows an application to join the gallery, and your account has none." The title is ungrammatical ("access to Application"), and it frames the absence of a record as a refusal. The owner's copy rule is that copy should read naturally and consistently.
+   - Suggested fix: give `application` its own state. Either the existing "no application" empty state that `selling-application.tsx` already has ("Artists apply to be represented by the gallery on lax.art…"), with the lax.art route as the action, or `AccessDeniedState` with a `page` that reads in a sentence, such as `page="an application"`, plus a reason that says how to start one.
+   - Add a test case for the application tool's title.
+
+## Should fix (here or as a named follow-up)
+
+2. **Mixed apostrophes on adjacent Account pages.** `AccountUnavailableState` now uses curly apostrophes, and the new test asserts there are no straight ones. But `AccessDeniedState`'s title comes from the kit's `accessDeniedTitle()` and has a straight apostrophe ("You don't have access to Sales"). The two states sit side by side in Account, and the copy table uses curly apostrophes. Fixing `accessDeniedTitle` changes Bid too, so it may belong in its own kit PR. If so, the PR body should name that follow-up.
+3. **The no-access state still has the old look.** The kit's `AccessDeniedState` is built on the deprecated `components/ui/empty-state` (`variant="plain"`). It's centred, with no warm plate and no card. Next to the outage page and the Selling empty states, which are now left-aligned lax states, Account still shows two empty-state looks, and that's the inconsistency CSW-53 is meant to close. This is what the plan prescribes, so it doesn't block this PR. Moving `AccessDeniedState` onto lax `EmptyState`, with the `lock` drawing, should be listed as a follow-up so it isn't lost.
+
+## Checks run (on the PR head)
+
+- `apps/account`: `vitest run --maxWorkers=2`: 124 files, 1,099 tests pass. `tsc --noEmit`: pass. `next build`: pass.
+- `packages/ui`: `lax/empty-state.test.tsx`: 11 tests pass. `tsc --noEmit` and `build`: pass.
+- `biome check` on the 27 changed files: clean.
+- Guardrails: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:brand-name`, `lint:client-copy`, `lint:legal-names`, `lint:test-mocks`, `lint:compositor`: all pass.
+
+## Screenshots (independent)
+
+I rendered the real `AccountUnavailableState`, `SellingNoAccessState` (sales and application) and `PortfolioEmptyState` (awaiting payment) with Account's `globals.css`, compiled with Tailwind 4, plus the self-hosted Outfit and Montserrat. I shot them in Chromium at 1280px and 375px, light and dark. The screenshots aren't committed.
+
+- Outage page: askew plate, h1, sentence, teal "Try again". It's good in both themes, and at 375px it stacks with a full-width button.
+- Portfolio "Pay to add your works to your portfolio": lax state in the hairline card, teal "Pay now". It's good in both themes.
+- No-access: a centred lock with no plate and a straight apostrophe in the title. See points 2 and 3. "You don't have access to Application" reads badly. See point 1.
+- No horizontal overflow at 375px in any of them (0px). Teal stays on Account buttons only, and there's no navy. The fonts are Montserrat and Outfit only.
+
+## Other notes
+
+- `openSellingPage` returning `{ instead }` keeps the six pages to one line each: `SellingNoAccess` is the shell, and `SellingNoAccessState` can be tested without a session. That's clean.
+- The forbidden Selling page now answers 200 with the no-access body, where it used to redirect. That's fine for a private, never-indexed area, and it matches Bid's `/no-access`.
+- `SELLING_TOOL_AUDIENCE` lives in the domain next to `SELLING_TOOL_LABELS`, which is consistent with where the existing labels live.
+- `EMPTY_STATE = CARD` is a sensible alias. Consider dropping the alias and using `CARD` directly in a later cleanup.
+
+## Overlap with open PRs (#1657 to #1669)
+
+- No shared files. #1666 (the lax `RouteErrorState` kit) doesn't touch Account's `error.tsx` or the lax `EmptyState` file, and this PR deliberately leaves `app/error.tsx` alone.
