@@ -102,3 +102,119 @@ describe("the address a provider reported", () => {
     expect(base.create.mock.calls.at(-1)?.[0].data.providerEmail).toBe("plain");
   });
 });
+
+describe("compare-and-swap on sealed columns", () => {
+  async function setup() {
+    const { memoryAdapter } = await import("better-auth/adapters/memory");
+    const { twoFactor } = await import("better-auth/plugins");
+    const store: Record<string, Record<string, unknown>[]> = {
+      user: [],
+      twoFactor: [],
+      account: [],
+    };
+    const inner = memoryAdapter(store)({ plugins: [twoFactor()] } as never);
+    const adapter = wrapAuthDatabaseAdapter(
+      inner as never,
+      createEnvelopeCrypto(Buffer.alloc(32, 3)),
+    );
+    const created = (await adapter.create({
+      model: "twoFactor",
+      data: { userId: "user-1", secret: "totp-secret", backupCodes: "codes-v1" },
+    })) as { id: string };
+    return { adapter, store, id: created.id };
+  }
+
+  it("keeps the stored values sealed", async () => {
+    const { store } = await setup();
+    expect(store.twoFactor?.[0]?.backupCodes).toMatch(/^v1:/);
+    expect(JSON.stringify(store)).not.toContain("codes-v1");
+    expect(JSON.stringify(store)).not.toContain("totp-secret");
+  });
+
+  it("swaps a sealed value once, and refuses the stale value afterwards", async () => {
+    const { adapter, store, id } = await setup();
+    const swap = (from: string, to: string) =>
+      adapter.incrementOne?.({
+        model: "twoFactor",
+        where: [
+          { field: "id", value: id },
+          { field: "backupCodes", value: from },
+        ],
+        increment: {},
+        set: { backupCodes: to },
+      });
+
+    const first = await swap("codes-v1", "codes-v2");
+    expect(first).toMatchObject({ id, backupCodes: "codes-v2" });
+    expect(store.twoFactor?.[0]?.backupCodes).toMatch(/^v1:/);
+    expect(JSON.stringify(store)).not.toContain("codes-v2");
+
+    expect(await swap("codes-v1", "codes-v3")).toBeNull();
+    expect(
+      await adapter.findOne({ model: "twoFactor", where: [{ field: "id", value: id }] }),
+    ).toMatchObject({ backupCodes: "codes-v2" });
+  });
+
+  it("matches sealed values in every other where-taking method", async () => {
+    const { adapter, id } = await setup();
+    const byCode = (value: string) => [
+      { field: "userId", value: "user-1" },
+      { field: "backupCodes", value },
+    ];
+    expect(await adapter.findOne({ model: "twoFactor", where: byCode("codes-v1") })).toMatchObject({
+      id,
+      secret: "totp-secret",
+    });
+    expect(await adapter.findOne({ model: "twoFactor", where: byCode("wrong") })).toBeNull();
+    expect(await adapter.findMany({ model: "twoFactor", where: byCode("codes-v1") })).toHaveLength(
+      1,
+    );
+    expect(await adapter.findMany({ model: "twoFactor", where: byCode("wrong") })).toEqual([]);
+    expect(await adapter.count?.({ model: "twoFactor", where: byCode("codes-v1") })).toBe(1);
+    expect(await adapter.count?.({ model: "twoFactor", where: byCode("wrong") })).toBe(0);
+    expect(
+      await adapter.updateMany({
+        model: "twoFactor",
+        where: byCode("wrong"),
+        update: { backupCodes: "x" },
+      }),
+    ).toBe(0);
+    expect(
+      await adapter.update({
+        model: "twoFactor",
+        where: byCode("codes-v1"),
+        update: { backupCodes: "codes-v2" },
+      }),
+    ).toMatchObject({ backupCodes: "codes-v2" });
+    expect(
+      await adapter.update({
+        model: "twoFactor",
+        where: byCode("codes-v1"),
+        update: { backupCodes: "codes-v3" },
+      }),
+    ).toBeNull();
+    expect(await adapter.consumeOne?.({ model: "twoFactor", where: byCode("wrong") })).toBeNull();
+    expect(
+      await adapter.consumeOne?.({ model: "twoFactor", where: byCode("codes-v2") }),
+    ).toMatchObject({ id, backupCodes: "codes-v2" });
+    expect(
+      await adapter.findOne({ model: "twoFactor", where: [{ field: "id", value: id }] }),
+    ).toBeNull();
+  });
+
+  it("refuses comparisons on sealed columns it cannot perform faithfully", async () => {
+    const { adapter } = await setup();
+    await expect(
+      adapter.findOne({ model: "twoFactor", where: [{ field: "secret", value: "totp-secret" }] }),
+    ).rejects.toThrow(/must also narrow/);
+    await expect(
+      adapter.findOne({
+        model: "twoFactor",
+        where: [
+          { field: "userId", value: "user-1" },
+          { field: "secret", value: "totp", operator: "contains" },
+        ],
+      }),
+    ).rejects.toThrow(/only an exact AND match/);
+  });
+});

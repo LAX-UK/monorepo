@@ -93,6 +93,32 @@ describe("createAuth", () => {
     expect(response.status).toBe(404);
   });
 
+  it.each(["/phone-number/send-otp", "/phone-number/verify"])(
+    "returns 404 for the legacy phone endpoint %s, even with a session cookie",
+    async (path) => {
+      const auth = createAuth({
+        database: mockAuthDatabase(),
+        ports: mockAuthPorts(),
+        secret: "test-secret-that-is-long-enough",
+        baseURL: "http://localhost:3001",
+        issuerURL: "http://localhost:3001",
+        trustedOrigins: ["http://localhost:3001"],
+      });
+      const response = await auth.handler(
+        new Request(`http://localhost:3001/api/auth${path}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "http://localhost:3001",
+            cookie: "__Secure-better-auth.session_token=stale",
+          },
+          body: JSON.stringify({ phoneNumber: "+14155550100", code: "123456" }),
+        }),
+      );
+      expect(response.status).toBe(404);
+    },
+  );
+
   it("boots when Apple Sign-In is feature-flagged off", () => {
     expect(() =>
       createAuth({
