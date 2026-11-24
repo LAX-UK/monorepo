@@ -99,3 +99,81 @@ The notification titles matter most. The inbox row now shows the type label "Wat
 - The literal swaps are clean and the tests assert accessible names, which is good.
 - The verb ("Watch …") and the announcements now read as one voice.
 - Once the blockers are fixed, the strings would be better in one small `WATCH_COPY` module, so the heart, the list action, onboarding and notifications can't drift again. That fits the "one shared copy list" in plan 5.1.
+
+## Fixes after review
+
+These were fixed on `fix/web-watch-naming` in `d426dda5`. `origin/main` was merged in first (no rebase).
+
+### Must fix
+
+1. **E2E broken, and two checks passing on nothing.** Fixed in `apps/web/e2e/lot-card-clean-image.spec.ts`.
+   - All three selectors now match the new heart names: `/^(Watch|Stop watching|Sign in to watch) /`.
+   - The overlap check gets the same pattern.
+   - The grid test counts the hearts it checked across every grid and fails if the count is 0. A future copy change can't empty the guards silently again.
+   - I used a name guard rather than a new `data-testid`, so the test still checks what a person hears.
+2. **Recommendation button: the label is not in the name (WCAG 2.5.3).** Fixed in `recommendation-watchlist-button.tsx`.
+   - The old `aria-label` is gone. The name is now the visible word plus an sr-only lot title: "Watch {lot}", then "Watching {lot}". `aria-pressed` carries the state.
+   - `identity-onboarding.spec.ts` now finds it by `/^Watch(ing)? /`.
+   - `recommendation-watchlist-button.test.tsx` had been left on the old names and failed against the PR. It is updated and covers both states.
+3. **"watchlist" left in client copy.** Fixed.
+   - `lot-reminder-dialog.tsx` now reads "It arrives the way your Watching alerts do."
+   - The privacy page's "watchlist activity" and "manage watchlists" are legal text, so they are left for the legal owner. The glossary entry says so.
+
+### Should fix
+
+- **"We couldn’t update Watching."** It's now "We couldn’t change Watching for this lot. Try again." The test is updated.
+- **Record Bid vs lax.art naming.** Added to `docs/onboarding/05-glossary.md` under "Watching (Bid) and Favourites (lax.art)". It's a deliberate split.
+  - Bid uses Watching, Watch, Stop watching and "a lot you're watching". lax.art uses Favourites.
+  - "Watchlist" is kept only in code names, API paths and the privacy notice.
+  - The AML sanctions "watchlist" is a different thing and keeps its name.
+
+### Sweep by meaning (not just "watchlist")
+
+These variants for the same thing, a lot the person keeps an eye on, were also changed:
+
+| Where | Was | Now |
+|---|---|---|
+| Lot page main toggle and the "more from" rail (`artwork-watch-toggle.tsx` outlined block, on every Bid lot page) | "Follow" / "Following" / "Sign in to follow". The unused `notifyIfRelisted` variant said "Save" / "Saved". | "Watch" / "Watching" / "Sign in to watch" |
+| `search/page.tsx` description | "Save lots to your watch list to follow them in Watching." | "Watch lots to follow them in Watching." |
+| `watching/loading.tsx` | "Loading the lots you follow" | "Loading the lots you’re watching" |
+| `dashboard-fetch-errors.ts`, `dashboard-copy.ts` | "The lots you follow…" | "The lots you’re watching…" |
+| In-app, push and WhatsApp titles: `apps/api` `notification.factory.ts` and `apps/worker` `worker-notification-factory.ts` | "Saved lot is now live" / "Saved lot ending soon" | "A lot you’re watching is now live" / "A lot you’re watching ends soon" |
+| LAX Account data-export list (Bid's contents) | "…messages, watchlist" | "…messages, watched lots" |
+| Notification preference "Lost auctions" | "When an auction you followed closes without you winning." Wrong: it's sent to bidders. | "When a lot you bid on closes without you winning." |
+
+These were left as they are, on purpose:
+
+- **Follow:** artist follow and sale follow ("Following") use "follow" for a different object, an artist or a sale, not a lot.
+- **lax.art Favourites:** deliberate, and recorded in the glossary.
+- **Emails:** `watched-lot-reminder` already says "lots you watch" and uses no "watchlist" or "saved".
+- **Shop:** "saved works" is Shop's own product.
+- **Staff:** AML "watchlist" is sanctions screening, not saved lots.
+
+### Tests added or updated
+
+- `recommendation-watchlist-button.test.tsx`
+- `artwork-watch-toggle.test.tsx` (Sign in to watch)
+- `dashboard-fetch-errors.test.ts`
+- `apps/api` `notification.factory.test.ts` (watched-lot titles)
+- new `apps/worker` `worker-notification-factory.test.ts`
+- `apps/account` `data-export-panel.test.tsx` (no "watchlist")
+
+### Checks run
+
+- `apps/web` `vitest --maxWorkers=2`: 121 files, 669 tests pass (10 skipped). Run over:
+  - `components/marketing`, `sections/artwork`, `onboarding`, `lot-card`, `dashboard`;
+  - `lib/watchlist`, `lib/notifications`, `lib/dashboard`;
+  - the search and Watching routes.
+- `apps/api` notification factory, `apps/worker` lifecycle and `apps/account` data-export tests pass.
+- `turbo typecheck` passes for web, api, worker and account, with dependencies.
+- `apps/web` `next build` passes.
+- `biome check`.
+- Guardrails: `ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `staff-legacy-shell`, `web-barrel-imports`, `client-boundary`, `test-mocks`, `deps`, `datetime`, `e2e-tags` and `e2e-portfolio`. All pass.
+- E2E needs the staging stack, so it was not run here. The specs were updated as above.
+
+### Visual check
+
+- What was rendered: the real `ArtworkWatchToggle` (outlined block, both states and signed-out; list action, both states) and `RecommendationWatchlistButton` (both states), with Bid web's compiled CSS.
+- Where: light and dark, at 375px (touch) and 1280px.
+- Results: only the words change. Nothing wraps at 375px, and the heights are unchanged (44px, and 48px for the recommendation button).
+- These screenshots are not committed.
