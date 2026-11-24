@@ -26,19 +26,17 @@ export async function loadForYouRow(now: Date = new Date()) {
   });
   if (interests.length === 0) return null;
 
-  let artistNames: Readonly<Record<string, string>> = {};
-  return pickForYouRow(
-    interests,
-    async ({ categoryId }) => {
-      const lots = await fetchHomeLots({
-        categoryId,
-        statuses: ["active", "scheduled"],
-        sort: "endingAsc",
-        limit: FOR_YOU_LOT_COUNT,
-      });
-      artistNames = await cachedResolveArtistNames(lots.map((lot) => lot.artistId));
-      return lots;
-    },
-    (lot) => homeLotCard(lot, null, artistNames, now, treatments),
+  const lotsFor = async ({ categoryId }: ForYouInterest) => {
+    const lots = await fetchHomeLots({
+      categoryId,
+      statuses: ["active", "scheduled"],
+      sort: "endingAsc",
+      limit: FOR_YOU_LOT_COUNT,
+    });
+    const artistNames = await cachedResolveArtistNames(lots.map((lot) => lot.artistId));
+    return lots.map((lot) => ({ lot, artistNames }));
+  };
+  return pickForYouRow(interests, lotsFor, ({ lot, artistNames }) =>
+    homeLotCard(lot, null, artistNames, now, treatments),
   );
 }
