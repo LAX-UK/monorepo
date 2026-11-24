@@ -78,3 +78,56 @@ Checks after the fixes:
 - `tsc --noEmit` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` and `apps/art`. `build` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` and `apps/art`.
 - `biome check` and all of these pass: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell`.
 - No visible change, so no screenshots: Shop's delegated helper gives identical output, and nothing else calls the new helpers yet.
+
+## Final recheck (head ec224d45)
+
+Verdict: SHIP
+
+Rechecked on `feat/ui-money-ranges` at `ec224d45f439cafc50665774aa9a9ee5006eb4e6`. The PR branch was not changed.
+
+Blocking items:
+
+1. **Duplicate of Shop's whole-pounds rule**: fixed. `formatGbpPenceForDisplay` is now `return formatGbpWhole(pence)`, and Shop's own `GBP_WHOLE` formatter is gone. `shop-portal` already declared `@auction/ui` (`workspace:*`), and `@auction/ui/lib/money` is an exported subpath. Output is unchanged, including the edge cases: a fraction of a penny and negative amounts take the same path as before. The new shop-portal test pins the two helpers together, and the built `shop-portal` gives "£340" and "£99.50".
+2. **Range ends in different forms**: fixed with the documented second option. Output from the built package:
+   - `formatPriceRange`:
+     - `{9950, 15000}` gives "£99.50 – £150.00".
+     - `{50000, 500000}` gives "£500 – £5,000".
+     - Open ends give "From £500" and "Up to £5,000".
+     - Equal ends give "£500", and `{0, 0}` gives "£0".
+     - Neither end gives `null`.
+   - `formatEstimateRange`:
+     - `{9950, 15000}` gives "£99.50 – £150.00".
+     - `{400000, 600000}` gives "£4,000 – £6,000", and equal ends give "£4,000".
+     - With EUR it gives "€4,000 – €6,000".
+   - The separator is `" – "`.
+   - The JSDoc and the PR body record the departure from CSW-104's "drops pence".
+   - The non-blocking notes (equal ends, the integer-pence note, "non-negative", the Bid name clash, lax.art's "Over") are handled or handed to the adoption PRs, as the fixes section says.
+
+Conflicts with other open PRs (resolved, against current `main`):
+
+- #1686 has since **merged** (`e3130660`). Its email-only `formatGbpPence` lives in `packages/email/src/format-money.ts`, a different file in a package with no `@auction/ui` dependency. There's no textual conflict and no duplicate in the kit: the email helper writes to the penny, like `formatGbp`, not the whole-pounds rule.
+- The PR merges cleanly into the current `origin/main` (`78286c25`). None of the 15 commits since its base touch `packages/ui/src/lib/money.ts`, its test, `packages/ui/src/index.ts` or `shop-money.presenter.ts`. Only `shop-date.presenter.ts` changed beside them.
+- I test-merged it with every open PR: #1669, #1670, #1672, #1677, #1679, #1680, #1687 and #1688. All are clean, and none of them touch those files.
+
+Checks on the head:
+
+- CI: every check run is green, including `browser-gates`, `art-browser-gates`, `account-browser-gates`, `build`, `test`, `static-checks`, `ui-chromium`, web vitest 1–8 and shop-api vitest 1–4. `shop-v1-phase-smoke` was skipped, which is expected.
+- `vitest run --maxWorkers=2`:
+  - `packages/ui`: 104 files, 958 tests pass.
+  - `packages/shop-portal`: 8 files, 22 tests pass.
+  - Shop's money-using suites (`src/lib/{presenters,delivery,home,artwork,catalogue}` and `src/components/basket`): 31 files, 266 tests pass.
+- `tsc --noEmit` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` and `apps/art`.
+- `build` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` (`next build`) and `apps/art` (`next build`).
+- `biome check` on the touched paths: clean.
+- Lints: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell`: all pass.
+
+On `origin/main` (`78286c25`) with #1677, #1679 and #1685 all merged in (a local check only, nothing pushed):
+
+- Tests:
+  - `packages/ui` vitest: 107 files, 991 tests pass.
+  - `packages/shop-portal` vitest: 8 files, 23 tests pass.
+  - `apps/web` `src/lib/pwa`, `src/lib/push` and `src/components/pwa`: 27 tests pass.
+- `tsc` passes in `packages/ui`, `packages/shop-portal`, `apps/web` and `apps/shop`.
+- `biome check` and all of the lints above pass, including the field text-size guardrail #1667 added.
+
+Screenshots: not applicable. No product renders the new helpers yet, and Shop's delegated helper gives identical output.
