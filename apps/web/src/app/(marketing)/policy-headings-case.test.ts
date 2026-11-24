@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { CONDITIONS_OF_BUSINESS_PART_C } from "@/lib/legal/conditions-of-business-part-c";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -45,6 +46,7 @@ const FILES = [
   "app/(marketing)/shipping/page.tsx",
   "app/(marketing)/privacy/page.tsx",
   "components/marketing/policy-routes.ts",
+  "components/marketing/faq/faq-data.ts",
   "components/sections/artwork/onsite/onsite-venue-drawer.tsx",
 ];
 
@@ -83,6 +85,26 @@ describe("Bid policy headings are sentence case (CSW-107)", () => {
 
   it("the terms contents and part headings are sentence case", () => {
     expect(headingsIn(TERMS).filter((h) => titleCaseWords(h).length > 0)).toEqual([]);
+  });
+
+  it("the lot page's shipping link and the legal hub description are sentence case", () => {
+    const lot = readFileSync(
+      path.join(SRC, "components/sections/artwork/redesign/lot-details-inline.tsx"),
+      "utf8",
+    );
+    expect(lot).toContain("Shipping &amp; logistics");
+    expect(lot).not.toContain("Shipping &amp; Logistics");
+    const legal = readFileSync(path.join(SRC, "app/(marketing)/legal/page.tsx"), "utf8");
+    expect(legal).toContain("Conditions of business, privacy notice, shipping & logistics");
+    expect(legal).not.toMatch(/Privacy Notice|Shipping & Logistics|Conditions of Business/);
+  });
+
+  it("keeps Part C's heading word for word: it is the versioned consignment agreement", () => {
+    // Part C is also the consignment agreement sellers accept (version 1), so its text changes
+    // only with legal sign-off, like the numbered clause headings.
+    expect(CONDITIONS_OF_BUSINESS_PART_C[0]?.title).toBe(
+      "Part C — Conditions for Sellers and Consignors",
+    );
   });
 
   it("flags a Title Case heading", () => {
