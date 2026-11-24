@@ -25,7 +25,7 @@ function DisplaySessionStatusBadge({ status }: { status: DisplayBoardSessionStat
   const presentation = displaySessionStatusPresentation(status);
   return (
     <span
-      className={`rounded-full border px-4 py-1 text-sm font-semibold tracking-widest ${presentation.className}`}
+      className={`rounded-full border px-4 py-1 text-sm font-semibold ${presentation.className}`}
     >
       {presentation.label}
     </span>
@@ -41,7 +41,7 @@ function LotProgressChip({
     return null;
   }
   return (
-    <span className="rounded-full border border-white/15 bg-white/5 dark:bg-white/5 px-4 py-1 text-sm font-medium tracking-wide text-white/70">
+    <span className="rounded-full border border-white/15 bg-white/5 dark:bg-white/5 px-4 py-1 text-sm font-medium text-white/70">
       Lot {saleProgress.position} of {saleProgress.total}
     </span>
   );
@@ -90,7 +90,7 @@ export function SaleroomDisplayBoard({
     <div className="flex min-h-dvh flex-col bg-neutral-950 text-white">
       <header className="flex items-start justify-between gap-6 px-8 py-6">
         <div>
-          <p className="text-sm uppercase tracking-[0.2em] text-white/50">Saleroom display</p>
+          <p className="text-sm text-white/50">Saleroom display</p>
           <h1 className="text-2xl font-medium md:text-3xl">{snapshot.saleTitle}</h1>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-3">
@@ -98,7 +98,7 @@ export function SaleroomDisplayBoard({
             <LotProgressChip saleProgress={snapshot.saleProgress} />
             <DisplaySessionStatusBadge status={snapshot.sessionStatus} />
             {connectionStatus !== "connected" ? (
-              <span className="text-xs uppercase tracking-wider text-amber-300">Reconnecting…</span>
+              <span className="text-xs text-amber-300">Reconnecting…</span>
             ) : null}
           </div>
           <SaleroomDisplayClock
@@ -148,9 +148,7 @@ export function SaleroomDisplayBoard({
               ) : null}
             </div>
             <div className="space-y-6">
-              <p className="text-lg uppercase tracking-[0.25em] text-white/50">
-                Lot {lot.lotNumber}
-              </p>
+              <p className="text-lg text-white/50">Lot {lot.lotNumber}</p>
               <h2 className="line-clamp-3 text-4xl font-semibold leading-tight md:text-5xl">
                 {lot.title}
               </h2>
@@ -158,7 +156,7 @@ export function SaleroomDisplayBoard({
                 <p className="text-lg text-white/55">Estimate {estimateLabel}</p>
               ) : null}
               <div>
-                <p className="text-sm uppercase tracking-widest text-white/50">Current bid</p>
+                <p className="text-sm text-white/50">Current bid</p>
                 <p
                   aria-live="polite"
                   aria-atomic="true"
@@ -206,7 +204,7 @@ export function SaleroomDisplayBoard({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest text-white/40">{label}</p>
+      <p className="text-xs text-white/40">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );
@@ -226,9 +224,7 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   fair_warning: (props) =>
     props.overlay?.kind === "fair_warning" ? (
       <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-amber-500/20 backdrop-blur-sm">
-        <p className="animate-pulse text-6xl font-black uppercase tracking-[0.3em] text-amber-100 md:text-8xl">
-          Fair warning
-        </p>
+        <p className="animate-pulse text-6xl font-black text-amber-100 md:text-8xl">Fair warning</p>
       </div>
     ) : null,
   announcement: (props) =>
@@ -242,9 +238,7 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   sold: (props) =>
     props.flash === "sold" ? (
       <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-600/30 backdrop-blur-[2px]">
-        <p className="text-7xl font-black uppercase tracking-[0.2em] text-white md:text-9xl">
-          Sold
-        </p>
+        <p className="text-7xl font-black text-white md:text-9xl">Sold</p>
         {props.lastHammer ? (
           <div className="mt-8 text-center">
             <p className="text-4xl font-bold tabular-nums text-white md:text-5xl">
@@ -254,9 +248,7 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
               )}
             </p>
             {props.lastHammer.paddleLabel ? (
-              <p className="mt-3 text-xl uppercase tracking-widest text-white/80">
-                {props.lastHammer.paddleLabel}
-              </p>
+              <p className="mt-3 text-xl text-white/80">{props.lastHammer.paddleLabel}</p>
             ) : null}
           </div>
         ) : null}
@@ -265,14 +257,12 @@ const overlayRenderers: Record<OverlayKind, (props: OverlayProps) => ReactNode> 
   passed: (props) =>
     props.flash === "passed" ? (
       <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-neutral-700/50">
-        <p className="text-6xl font-black uppercase tracking-[0.2em] text-white/90 md:text-8xl">
-          Passed
-        </p>
+        <p className="text-6xl font-black text-white/90 md:text-8xl">Passed</p>
       </div>
     ) : null,
   idle: (props) =>
     props.betweenLots ? (
-      <div className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-neutral-100/10 px-6 py-2 text-sm uppercase tracking-widest text-white/60">
+      <div className="pointer-events-none fixed bottom-8 left-1/2 z-30 -translate-x-1/2 rounded-full bg-neutral-100/10 px-6 py-2 text-sm text-white/60">
         Between lots
       </div>
     ) : null,

@@ -37,7 +37,7 @@ export function SaleroomDisplayBidFeed({
       aria-relevant="additions"
     >
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm uppercase tracking-[0.25em] text-white/50">Recent bids</p>
+        <p className="text-sm text-white/50">Recent bids</p>
         <p className="text-sm tabular-nums text-white/40">
           {bidCount} bid{bidCount === 1 ? "" : "s"}
         </p>
@@ -59,9 +59,7 @@ export function SaleroomDisplayBidFeed({
                 className={isLeading ? displayLeadingBidRowClassName : displayBidRowClassName}
               >
                 <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-widest text-white/45">
-                    {isLeading ? "Leading" : "Bid"}
-                  </p>
+                  <p className="text-xs text-white/45">{isLeading ? "Leading" : "Bid"}</p>
                   <p className="truncate text-2xl font-semibold text-white">{label}</p>
                 </div>
                 <div className="text-right">
@@ -69,9 +67,7 @@ export function SaleroomDisplayBidFeed({
                     {formatMoney(tick.amount, bidCurrency)}
                   </p>
                   {tick.isAutoBid ? (
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-200/80">
-                      Auto
-                    </p>
+                    <p className="mt-1 text-xs font-semibold text-emerald-200/80">Auto</p>
                   ) : null}
                 </div>
               </div>
