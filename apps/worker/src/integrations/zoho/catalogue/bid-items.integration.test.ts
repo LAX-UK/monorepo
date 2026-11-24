@@ -529,6 +529,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         stockCode: entries.watch.stockCode,
         artworkKind: "object",
         subjectId: null,
+        consignor: "client",
       });
     });
 
@@ -626,6 +627,15 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         now: clock,
       });
       const jewel = await reload(entries.jewel);
+      // LAX's own stock: the consignment deal reads no client, so an earlier client's deal is ended.
+      expect(
+        await createDrizzleCrmDealNamingReader(workerDb).forConsignment?.({ registerId: jewel.id }),
+      ).toMatchObject({
+        consignor: "lax",
+        clientName: null,
+        subjectId: null,
+        artworkKind: "object",
+      });
       const prefill = await makeLot(lotIds.jewel, jewel, ["800.00", "1200.00"]);
       expect(prefill.categorySlug).toBe("jewellery");
       expect(prefill.description).toBe("Type: Brooch\nMetal: Yellow gold");

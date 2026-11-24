@@ -80,6 +80,13 @@ export type CrmMappedIntent =
        * and is never created without a Contact.
        */
       purchase?: CrmPurchase;
+      /** Which LAX product the person is eligible for through this deal (default: LAX Art). */
+      eligibility?: "bid" | "art";
+      /**
+       * Write the stage on an existing deal too. Only for a deal whose state is read afresh when
+       * the event is handled (a consignment), so a replay writes today's stage, never an old one.
+       */
+      stageOnUpdate?: boolean;
     }
   | {
       kind: "deal_stage";
@@ -139,6 +146,8 @@ export type CrmMapperContext = {
   dealStageLotWon: string;
   /** Empty: no Auction Consignment deal is sent (the default). */
   dealStageAuctionConsignment?: string;
+  /** The stage an Auction Consignment deal moves to when the client no longer consigns the item. */
+  dealStageAuctionConsignmentEnded?: string;
   dealStagePaymentCaptured: string;
   dealStagePaymentRefunded: string;
   dealStageShopPaid: string;
@@ -428,16 +437,27 @@ export function mapDomainEventToCrmIntent(
       if (!facts || facts.artworkKind !== "object" || !facts.stockCode) {
         return { kind: "skip", reason: "not_a_bid_item_consignment" };
       }
-      if (!facts.subjectId) return { kind: "skip", reason: "consignor_has_no_account" };
-      const dealConfig = requireDealConfig(ctx, ctx.dealStageAuctionConsignment);
-      if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };
       const registerId = (payload as { registerId?: string } | null)?.registerId ?? "";
       const dealKey = consignmentDealEntityId(registerId);
+      if (facts.consignor !== "client" || !facts.subjectId) {
+        // LAX's own stock now, or a client with no account: the deal (if one was made for an
+        // earlier client) is ended rather than left on that client. Nothing to do without a deal.
+        const ended = requireDealConfig(ctx, ctx.dealStageAuctionConsignmentEnded);
+        if (!ended.ok) return { kind: "skip", reason: ended.reason };
+        return { kind: "deal_stage", dealEntityId: dealKey, stage: ended.stage };
+      }
+      const dealConfig = requireDealConfig(ctx, ctx.dealStageAuctionConsignment);
+      if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };
       return {
         kind: "deal_upsert",
         dealEntityId: dealKey,
         dealKey,
         subjectId: facts.subjectId,
+        // A consignor of a Bid item is a LAX Bid client, not a LAX Art one.
+        eligibility: "bid",
+        // The consignor is read when the event is handled, so its stage is today's: a client who
+        // consigns again after LAX's stock reopens the deal.
+        stageOnUpdate: true,
         fields: {
           Deal_Name: dealNameFor(
             facts,

@@ -31,6 +31,8 @@ export type CrmDealNamingFacts = {
   subjectId?: string | null;
   /** A consignment deal only: when the consignor was set (names the deal's month). */
   at?: Date;
+  /** A consignment deal only: who consigns the item now, a client or LAX's own stock. */
+  consignor?: "client" | "lax";
 };
 
 export interface CrmDealNamingReader {
@@ -42,8 +44,8 @@ export interface CrmDealNamingReader {
     lineCount: number;
   }): Promise<CrmDealNamingFacts>;
   /**
-   * A Bid item's consignment: the client consignor now (name and account) and the item's stock
-   * code; null when the record is gone or no client consigned it (LAX's own stock has no deal).
+   * A Bid item's consignment: who consigns it now (a client with their name and account, or LAX's
+   * own stock) and the item's stock code; null when the record has no consignor.
    */
   forConsignment?(input: { registerId: string }): Promise<CrmDealNamingFacts | null>;
 }
@@ -106,11 +108,13 @@ export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingRea
         .where(eq(artworkConsignorLink.registerId, registerId))
         .orderBy(desc(artworkConsignorLink.setAt))
         .limit(1);
-      if (!row || row.consignor !== "client") return null;
+      if (!row) return null;
+      const client = row.consignor === "client";
       return {
-        ...facts(row.name ?? null, { stockCode: row.stockCode, kind: row.kind }),
-        subjectId: row.subjectId ?? null,
+        ...facts(client ? (row.name ?? null) : null, { stockCode: row.stockCode, kind: row.kind }),
+        subjectId: client ? (row.subjectId ?? null) : null,
         at: row.setAt,
+        consignor: client ? "client" : "lax",
       };
     },
 

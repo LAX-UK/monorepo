@@ -141,6 +141,7 @@ describe("the Auction Consignment deal", () => {
     reference: null,
     subjectId: "subject-1",
     at: new Date("2026-11-24T10:00:00Z"),
+    consignor: "client" as const,
   };
 
   it("is named after the convention, on the consignor's contact, once its stage is set", () => {
@@ -155,6 +156,8 @@ describe("the Auction Consignment deal", () => {
       dealEntityId: "consignment:00000000-0000-4000-8000-000000000009",
       dealKey: "consignment:00000000-0000-4000-8000-000000000009",
       subjectId: "subject-1",
+      eligibility: "bid",
+      stageOnUpdate: true,
       fields: {
         Deal_Name: "Smith — WAT — LAX-OBJ-WAT-GEN-26-0001 — Auction Consignment — 2026-11",
         Stage: "Consigned",
@@ -164,7 +167,7 @@ describe("the Auction Consignment deal", () => {
     });
   });
 
-  it("sends nothing by default, for an original, or for a consignor without an account", () => {
+  it("sends nothing by default, or for an original", () => {
     expect(mapDomainEventToCrmIntent(event, ctx, { dealNaming: facts })).toEqual({
       kind: "skip",
       reason: "deal_pipeline_or_stage_not_configured",
@@ -173,8 +176,31 @@ describe("the Auction Consignment deal", () => {
     expect(
       mapDomainEventToCrmIntent(event, set, { dealNaming: { ...facts, artworkKind: "original" } }),
     ).toMatchObject({ kind: "skip", reason: "not_a_bid_item_consignment" });
+  });
+
+  it("ends the deal when the item becomes LAX's stock or its client has no account (review 12)", () => {
+    const set = {
+      ...ctx,
+      dealStageAuctionConsignment: "Consigned",
+      dealStageAuctionConsignmentEnded: "Closed Lost",
+    };
+    const ended = {
+      kind: "deal_stage",
+      dealEntityId: "consignment:00000000-0000-4000-8000-000000000009",
+      stage: "Closed Lost",
+    };
+    const lax = { ...facts, clientName: null, subjectId: null, consignor: "lax" as const };
+    expect(mapDomainEventToCrmIntent(event, set, { dealNaming: lax })).toEqual(ended);
     expect(
       mapDomainEventToCrmIntent(event, set, { dealNaming: { ...facts, subjectId: null } }),
-    ).toMatchObject({ kind: "skip", reason: "consignor_has_no_account" });
+    ).toEqual(ended);
+    // Without its ended stage nothing is sent (start-up refuses that allowlist anyway).
+    expect(
+      mapDomainEventToCrmIntent(
+        event,
+        { ...ctx, dealStageAuctionConsignment: "Consigned" },
+        { dealNaming: lax },
+      ),
+    ).toMatchObject({ kind: "skip", reason: "deal_pipeline_or_stage_not_configured" });
   });
 });

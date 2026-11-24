@@ -359,6 +359,12 @@ export const envSchema = z
      */
     ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: z.string().default(""),
     /**
+     * The stage an Auction Consignment deal moves to when its client no longer consigns the item
+     * (LAX's own stock, or a client with no account). Required with the consignment stage when
+     * `artwork_register.consignor_changed` is in ZOHO_CRM_ENABLED_EVENT_TYPES.
+     */
+    ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT_ENDED: z.string().default(""),
+    /**
      * API name of the Deals picklist field (None, Partly refunded, Fully refunded) the worker keeps
      * current on every Bid and Shop refund. See docs/integrations/zoho.md.
      */
