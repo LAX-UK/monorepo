@@ -64,7 +64,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
   async markVoided(id: string, cancellationReason: string): Promise<void> {
     await this.db
       .update(absenteeBid)
-      .set({ status: "voided", cancellationReason })
+      .set({ status: "voided", cancellationReason, executingAt: null })
       .where(eq(absenteeBid.id, id));
   }
 

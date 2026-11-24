@@ -1,5 +1,6 @@
 import {
   BidPlacementLimitGuard,
+  BidderSuspensionGate,
   SaleRegistrationBidGate,
   SaleroomOnBlockPolicy,
   createBidPlacer,
@@ -8,6 +9,7 @@ import type { Database } from "@auction/db";
 import {
   DrizzleSaleRegistrationBidReader,
   DrizzleSaleroomSessionRepository,
+  DrizzleUserSuspensionChecker,
 } from "@auction/persistence/repositories";
 import { type Env, resolveStrictBidEligibilityEnabled } from "../env.js";
 import { RedisIdempotencyStore } from "../infrastructure/redis-idempotency.store.js";
@@ -187,6 +189,7 @@ function composeRegistrationAndBidding(
     bidAuthority,
     biddingLimitGate,
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
+    new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,

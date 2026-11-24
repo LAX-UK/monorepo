@@ -1,16 +1,14 @@
 import type { Database } from "@auction/db";
 import {
-  bid,
   bidUserProfile,
   itemSubmission,
   kycVerification,
   legalEntity,
-  lot,
   payment,
 } from "@auction/db/schema";
 import { identityHeldSinceAfter } from "@auction/domain";
 import type { KycVerification } from "@auction/types";
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { incrementBidProfileKycRetryCount, writeBidUserProfile } from "../bid-user-profile-sync.js";
 import type {
   CreateKycVerificationInput,
@@ -260,20 +258,46 @@ export class DrizzleKycRepository implements IKycRepository, IKycSessionReposito
     userId: string,
     opts?: { excludeLotId?: string },
   ): Promise<{ total: number; currency: string }> {
-    const [bidsRow] = await this.db
-      .select({
-        total: sql<string | null>`coalesce(sum(${bid.amount}), 0)`,
-      })
-      .from(bid)
-      .innerJoin(lot, eq(lot.id, bid.lotId))
-      .where(
-        and(
-          eq(bid.bidderId, userId),
-          eq(bid.isWinning, true),
-          inArray(lot.status, ["active", "ended"]),
-          ...(opts?.excludeLotId ? [ne(bid.lotId, opts.excludeLotId)] : []),
-        ),
-      );
+    // Standing commitments count, not just current prices: for each lot the larger of the user's
+    // own winning amount, their open proxy maximum and their scheduled absentee maximum. Taking
+    // the largest per lot (not the sum) keeps one lot from being counted twice.
+    const excludeLot = opts?.excludeLotId ? sql`AND l.id <> ${opts.excludeLotId}::uuid` : sql``;
+    const exposureRes = await this.db.execute(sql`
+      SELECT coalesce(sum(per_lot.committed), 0)::text AS total
+      FROM (
+        SELECT c.lot_id, max(c.amount) AS committed
+        FROM (
+          SELECT b.lot_id, b.amount::numeric AS amount
+          FROM bid b
+          INNER JOIN lot l ON l.id = b.lot_id
+          WHERE b.bidder_id = ${userId}
+            AND b.is_winning = true
+            AND l.status IN ('active', 'ended')
+            ${excludeLot}
+          UNION ALL
+          SELECT b.lot_id, b.max_auto_bid_amount::numeric
+          FROM bid b
+          INNER JOIN lot l ON l.id = b.lot_id
+          WHERE b.bidder_id = ${userId}
+            AND b.max_auto_bid_amount IS NOT NULL
+            AND l.status = 'active'
+            ${excludeLot}
+          UNION ALL
+          SELECT ab.lot_id, ab.max_amount::numeric
+          FROM absentee_bid ab
+          INNER JOIN lot l ON l.id = ab.lot_id
+          WHERE ab.user_id = ${userId}
+            AND ab.status = 'scheduled'
+            AND l.status IN ('scheduled', 'active')
+            ${excludeLot}
+        ) c
+        GROUP BY c.lot_id
+      ) per_lot
+    `);
+    const exposureRows = (
+      Array.isArray(exposureRes) ? exposureRes : ((exposureRes as { rows?: unknown[] }).rows ?? [])
+    ) as Array<{ total: string | null }>;
+    const bidsRow = exposureRows[0];
 
     const [paymentsRow] = await this.db
       .select({

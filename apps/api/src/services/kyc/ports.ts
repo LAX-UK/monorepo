@@ -29,6 +29,6 @@ export interface IKycWebhookIngestService {
 
 /** Threshold enforcement for bidding and checkout paths. */
 export interface IKycGateService {
-  getStatus(userId: string): Promise<KycStatusSummary>;
+  getStatus(userId: string, bid?: KycThresholdBid): Promise<KycStatusSummary>;
   enforceThreshold(userId: string, bid?: KycThresholdBid): Promise<void>;
 }
