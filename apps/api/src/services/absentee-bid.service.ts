@@ -2,6 +2,7 @@ import { AbsenteeBidService as RuntimeAbsenteeBidService } from "@auction/biddin
 import type {
   IBidAuthority,
   IBidIdentityEligibilityGate,
+  IBidderSuspensionGate,
   IBiddingLimitGate,
   SaleRegistrationBidGate,
 } from "@auction/bidding-runtime";
@@ -42,6 +43,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     bidAuthority: IBidAuthority,
     biddingLimitGate?: IBiddingLimitGate,
     saleRegistrationGate: Pick<SaleRegistrationBidGate, "assertCanBid"> | null = null,
+    suspensionGate: IBidderSuspensionGate | null = null,
   ) {
     this.inner = new RuntimeAbsenteeBidService(
       absenteeBidRepo,
@@ -53,6 +55,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       bidAuthority,
       biddingLimitGate,
       saleRegistrationGate,
+      suspensionGate,
     );
   }
 
