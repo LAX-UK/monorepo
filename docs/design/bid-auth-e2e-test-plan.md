@@ -1,6 +1,7 @@
 # LAX Bid and sign-in: end-to-end test plan on the test environment
 
-Status: **plan for owner approval, docs only** (2026-11-24). Nothing in this document has been run.
+Status: **plan for owner approval, docs only** (2026-11-24; revised the same day after review to add
+LAX Account, the audit regressions and the two-run exit rule). Nothing in this document has been run.
 It is the "full end-to-end test on the test environment" that the production cutover plan makes a
 blocking gate: `docs/design/bid-production-cutover.md` (on the PR #1702 branch,
 `docs/bid-production-cutover`, not yet on `main`), section 6 (last paragraph) and
@@ -18,10 +19,15 @@ websocket server (`apps/ws`). No test environment, database or third-party dashb
 
 ## Summary for the owner
 
-- **About 2 working days in total.** Half a day to prepare data, accounts and flags. 1–2 hours
-  for the automated part, which a cloud job can run headless. About **6 hours of hands-on P0
-  testing in your browser**, then about 5 hours for P1 and 3 hours for P2. P0 must all pass before
-  the cutover window. P1 failures need your sign-off. P2 can follow the cutover.
+- **About 3 working days in total.** Half a day to prepare data, accounts and flags. 1–2 hours
+  for the automated part, which a cloud job can run headless. About **8 hours of hands-on P0
+  testing per run**, and **every P0 flow must pass on two runs in a row** (section 1). Then about
+  6 hours for P1 and 3 hours for P2. P2 can follow the cutover.
+- **Three audits gate this plan too.** Every P0 and P1 finding in the sign-in and Account, Bid
+  journey, and payments and staff audits has a named regression flow in section 4R. The cutover
+  cannot go ahead while any of them is open.
+- **LAX Account is tested in full** (section 4X), not only where Bid links to it. The sign-in
+  service (2FA, backup codes, step-up, magic link) launches whatever D1 decides.
 - **Today's automated tests do not prove the core journey on test.** No CI run places a bid
   through the browser. `apps/web/e2e/bid-flow.spec.ts` skips unless `PLAYWRIGHT_LIVE_LOT_PATH` is
   set, and no workflow sets it. Bid never completes a two-step (TOTP) code, an email verification
@@ -57,7 +63,12 @@ websocket server (`apps/ws`). No test environment, database or third-party dashb
 - The issuer (`test-auth.lax.bid`).
 - api, ws and worker, plus the third parties Bid calls on test: Stripe test mode, Veriff Test,
   Postmark, and ATG only if Q6 says yes.
-- LAX Account (`test-account.lax.bid`) only where Bid links to it (decision D1).
+- LAX Account (`test-account.lax.bid`) in full: sign-in, 2FA and backup codes, step-up, signed-in
+  devices, email change, organisations, data download and deletion (section 4X).
+- Bid staff admin, including the staff 2FA policy switch, roles, read-only and finance actions.
+- LAX shop and shop admin (`test-shop.lax.bid`, `test-shop-admin.lax.bid`) **only** for the
+  audit regressions that touch them (R-AA3, R-PS4 to R-PS8). Everything else in the shop stays out
+  of scope.
 
 **Out of scope:**
 - Shop, lax.art and Shop Admin, which have their own checklists (`docs/runbooks/shop-live-qa-checklist.md`).
@@ -68,14 +79,22 @@ websocket server (`apps/ws`). No test environment, database or third-party dashb
 to `release` (cutover P7). Readiness on each host reports `release=<sha>`. Any fix found by this
 plan means a new SHA and a re-run of the P0 rows it touches.
 
-**Exit criteria (P5 sign-off):**
-1. Every P0 row passes on the candidate SHA. A P0 failure blocks the cutover.
-2. Every P1 row passes, or has a written owner waiver with a follow-up issue.
-3. All 12 rows of `bid-hosted-login-parity-audit.md` have "Credentialed completion" ticked.
-4. Sentry for test shows no new error classes during the run, and BullMQ has no stuck jobs
-   (`/admin/failed-jobs` is empty, or every entry is explained).
-5. Results are recorded in a run log (section 8), with the SHA, flag values, time, tester, and
-   evidence (screenshots or notes) for each row.
+**Exit criteria (P5 sign-off).** All of these, on the final candidate SHA:
+1. **Every P0 flow passes twice in a row on test.** Run 1 and run 2 are separate sittings, at least
+   an hour apart, each on fresh data (a new `E2E` sale and new `+e2e` sign-ups). A failure resets
+   that flow's count to zero. A fix means a new SHA; then every P0 flow in the affected area
+   (the same section 4 table, plus every R row) runs twice more.
+2. **No open P0 or P1.** Every P0 and P1 audit finding has its fix merged and its section 4R flow
+   passing (twice, as rule 1, because all R rows are P0 for this gate). No P0 or P1 bug raised
+   during the runs is still open. A P1 *flow* that cannot be run at all (for example ATG if Q6 is
+   no) is marked "not run" with the owner's written reason; that is not a waiver for a defect.
+3. **Hosted-login parity checklist signed.** All 12 rows of
+   `docs/runbooks/bid-hosted-login-parity-audit.md` have "Credentialed completion" ticked, and the
+   owner has signed the file (name and date).
+4. Sentry for test shows no new error classes during the runs, and `/admin/failed-jobs` is empty
+   or every entry is explained.
+5. Both runs are recorded in the run log (section 8): SHA, flag values, time, tester, and evidence
+   for each row.
 
 ---
 
@@ -112,12 +131,18 @@ this same test environment.
 | E-04 | Veriff Test webhooks | `https://test-api.lax.bid/webhooks/veriff/{decision,event,watchlist-screening}`. An unsigned POST returns 400 or 401, not 500. | Owner |
 | E-05 | Seeded data present | Run `.github/workflows/worker-task-test.yml` with task `demo-full`, then `check-accounts`. Both are idempotent (`docs/runbooks/demo-seed.md`). demo-full moves its sale dates to the run time; run it the day before. | Cloud / owner |
 | E-06 | Test inboxes | One owner-controlled mailbox with plus addressing, e.g. `<owner-box>+e2e-buyer1@…`. Seeded `@lax.bid` addresses cannot be read, and real mail goes out from test. | Owner |
-| E-07 | Staff TOTP | Staff two-step is on for test (migration 0205; the dev seed relaxes it only on local databases, `packages/db/src/seed/dev/dev-two-factor-policy.ts`). Enrol TOTP for `check-admin@` and the staff test accounts on your phone. Optionally save one account's TOTP secret as a GitHub secret for the cloud job (section 6). | Owner |
+| E-07 | Staff TOTP | Staff two-step is on for test (migration 0205; the dev seed relaxes it only on local databases, `packages/db/src/seed/dev/dev-two-factor-policy.ts`). Enrol TOTP for `check-admin@` and the staff test accounts on your phone, **except `staff-compliance@`**, which stays unenrolled until R-AA3. Optionally save one account's TOTP secret as a GitHub secret for the cloud job (section 6). | Owner |
 | E-08 | Baselines | Note Sentry's issue count, the `/admin/failed-jobs` count and the Postmark activity count, to compare against at the end. | Owner |
 
 ### 2.3 Accounts
 
 All accounts are seeded unless marked new. The password is the `SEED_ACCOUNT_PASSWORD` secret.
+
+**Test data rule.** Use only the seeded accounts, organisations and sales below, plus what the
+run itself creates (the `E2E` sale and its lots, and `+e2e` sign-ups where a flow must create a
+new account). Never type a real person's name, address, phone or card. Use synthetic names such
+as "Test Buyer One", Stripe's test cards and Veriff's Test flow. Never delete or change the
+password of a seeded account; deletion and email-change flows use `+e2e` accounts only.
 
 | Purpose | Account | Source |
 | --- | --- | --- |
@@ -160,6 +185,10 @@ admin. Name it `E2E <date>`.
 | L8 | Bank-transfer rail | Hammer above £10k (`docs/runbooks/buyer-payment-flow.md`) |
 | L9 | Unsold, for re-offer | |
 | L10 | Dispute | Paid with Stripe's dispute test card |
+| L11 | Organisation as seller | Seller is the seeded estate organisation (`estate-owner@`); won and left unpaid until R-PS1 is done |
+| L12 | KYC threshold | No reserve; used by `kyc-pending@` for R-BJ7 |
+| L13 | Pay several | Two lots won by `bidder@`, paid in one combined checkout, then disputed (R-PS3) |
+| L14 | Proxy tie-breaks | No reserve; used by `user1@` and `bidder@` for R-BJ3 and R-BJ5 |
 
 **Hybrid (saleroom) sale** with 3 lots for live bidding, telephone, paddle and the display screen.
 The seeded hybrid sale `e1000003-…` can be used if it has been reset.
@@ -199,7 +228,7 @@ Every email check in this plan records the **template name** from
 
 ## 3. Legend
 
-- **P0:** must pass for the cutover. **P1:** must pass or have an owner waiver. **P2:** can follow
+- **P0:** must pass for the cutover. **P1:** must pass once, with no open defect; a flow that cannot run needs the owner's written reason. **P2:** can follow
   the cutover.
 - **Run by:**
   - **Cloud:** a headless job against test can run it (section 6).
@@ -212,6 +241,13 @@ Every email check in this plan records the **template name** from
     - **Nightly-test:** against test.
     - **Int:** an integration test, run in CI against a database.
   - **Gap** means no automated test drives this flow end to end.
+- **Automated or manual.** A row is **automated** when "Run by" is Cloud: the spec named in
+  Coverage runs it, and section 6.3 gives its tier tag (`@smoke`, `@journey`, `@roles`, `@a11y`,
+  `@optin`; see `apps/web/e2e/README.md`, "Test tiers"). Every other row is **manual**: the tester
+  follows "Steps → expected" on test, signed in as the account named, using only the data in
+  section 2. A row marked "new spec" names the Playwright spec to write and its tier tag; until it
+  exists the row is run by hand.
+- **Expected result** is the text after the arrow in "Steps → expected". Anything else is a fail.
 - Spec paths are under `apps/web/e2e/` unless a full path is given.
 - Integration test names without a directory (for example `drizzle-bid-invoice.repository`) are
   `packages/persistence/src/repositories/<name>.integration.test.ts`. Names that start with
@@ -296,8 +332,34 @@ Use a fresh account for any failure test.
 | I-19 | Account switch (parity row 5) | `/login?switch=1` gives `prompt=login` and a fresh session as another user; the issuer account chooser works. | `account-switching.spec.ts` (PR) covers org switching, not this | Owner | P1 |
 | I-20 | Suspended account | `suspended@` lands on `/account-suspended`; `account-suspended` email when staff suspend someone. | Gap | Cloud (landing); Owner (email) | P1 |
 | I-21 | Session expiry | Stale cookie: lot pages still render; `/login?session_expired` shows the right copy. | `lot-page-signed-out.spec.ts`, `auth-routing.spec.ts` (PR) | Cloud | P1 |
-| I-22 | LAX Account pages from Bid (D1) | From Bid settings: profile, email change (`change-email` then `email-changed`), addresses, sessions list, account deletion request (`account-deletion-requested`), phone verification for telephone bidding (`apps/web/src/lib/telephone/telephone-participation-gate.tsx`). Record that test runs Account; production does only if D1 = A. | `apps/account/e2e/*` (local) | Owner | P0 if D1 = A; record-only if B |
+| I-22 | LAX Account links from Bid (D1) | From Bid settings and the account menu, each link to profile, email change, security, sessions, phone and deletion opens the matching `test-account.lax.bid` page signed in, with no second sign-in. Phone verification for telephone bidding (`apps/web/src/lib/telephone/telephone-participation-gate.tsx`) sends the user to Account and back. The Account pages themselves are section 4X. | Gap | Owner | P0 if D1 = A; if D1 = B, the agreed fallback copy shows instead |
 | I-23 | One-time sign-out at cutover | Sign in before a deploy that changes the cookie scope, then confirm a clean single sign-out with no loop. Rehearses cutover risk "users signed out once". | Gap | Owner | P2 |
+
+### X. LAX Account (`test-account.lax.bid`)
+
+**Why it is P0 whatever D1 says.** 2FA, backup codes, step-up and magic link are served by the
+sign-in service, which launches either way. The Account-only pages (devices, email change,
+organisations card, download, delete) are P0 if D1 = A. If D1 = B, run them anyway on test and
+record the result, because Bid links to them.
+
+**Specs:** `apps/account/e2e/` (`account-auth-home` `@smoke`/`@journey`, `account-pages` `@smoke`,
+`signed-in-devices` `@journey`). They run on the local stack today; section 6 explains what is
+needed to point them at test. Use a fresh `+e2e-acct1` account (section 2.3) for anything that
+changes the account.
+
+| ID | Flow | Steps → expected | Coverage | Run by | P |
+| --- | --- | --- | --- | --- | --- |
+| X-01 | Sign-up from Account | Signed out, open `test-account.lax.bid` → Sign in → "Create an account" on the hosted page → `+e2e-acct1`, synthetic name → `verify-email` arrives → open the link → lands on Account home showing the new name. No password field on the Account origin. | Gap; new spec `apps/account/e2e/account-sign-up.spec.ts` `@journey` (needs G-E) | Owner | P0 |
+| X-02 | Sign-in with password | `check-client@` → Account home shows the person's name, the Bid card and the security summary; sign out returns to the signed-out page. | `account-auth-home.spec.ts` `@smoke` | Cloud | P0 |
+| X-03 | Sign-in by magic link | Hosted sign-in → the email-link option for `+e2e-acct1` → `sign-in-link` arrives → link opens Account signed in. Opening the same link again is refused. A link older than 15 minutes goes to the expired page. | Gap | Owner | P1 |
+| X-04 | Passkeys | `PASSKEYS_ENABLED` is `false` at launch (cutover section 4). Expected: no passkey option on the hosted sign-in page or on `/account/security`. If the owner turns passkeys on before launch: add a passkey on `/account/security`, sign out, sign in with it, rename it, remove it; the last sign-in method cannot be removed. | Unit `packages/auth/src/passkey-ceremony.test.ts` | Owner | P1 (absence check); P0 if turned on for launch |
+| X-05 | **2FA set-up and backup codes** | `+e2e-acct1` → `/account/security` → turn on two-step → hosted set-up → scan with a phone app → enter code → backup codes shown once; `2fa-enabled` arrives. Sign out, sign in: code page appears. Use **backup code 1** → signed in (R-AA1). Use backup code 1 again on a new sign-in → refused. Regenerate codes → `backup-codes-regenerated`; an old unused code is refused. Turn two-step off (asks to confirm it's you) → `2fa-disabled`. | Gap; new spec `apps/account/e2e/two-step-backup-codes.spec.ts` `@journey` (reads the set-up key shown on screen) | Owner | P0 |
+| X-06 | **Step-up** | Signed in to Account for more than 10 minutes, start email change or deletion → "Confirm it's you" on the hosted page → password (and code, for a 2FA account) → back on the same page, action allowed. A backup code also completes step-up (R-AA1). Cancelling step-up leaves nothing changed. | Bid: `account-onboarding-hosted.spec.ts` "hosted step-up reauth" `@journey` (start only) | Owner | P0 |
+| X-07 | **Signed-in devices** | `check-devices@` signed in on two browsers → `/account/security` "Where you're signed in" lists both, current one marked. Sign out the other one → that browser, and its Bid tab, is signed out on its next request. "Sign out everywhere else" does the same for all others. | `signed-in-devices.spec.ts` `@journey` (local) | Cloud after G-B; Owner until then | P0 |
+| X-08 | **Email change** | `+e2e-acct1` → `/account/email-change` → step-up → new address `+e2e-acct1b` → `change-email` arrives at the new address → confirm → `email-changed` arrives at the **old** address. Sign-in works with the new address only. Bid's header shows the new address. | Gap | Owner | P0 |
+| X-09 | **Organisations and switching** | `estate-owner@` → Account home organisations card lists the estate organisation and its role → the link opens Bid with that organisation. In Bid switch Personal ↔ organisation (G-01) and back. Account itself never acts as the organisation (its organisation links go to Bid). | Bid: `account-switching.spec.ts` `@roles`; Account card: gap | Cloud (Bid part); Owner (card) | P0 if D3 = visible |
+| X-10 | **Download my data** | `check-client@` → `/account/privacy` → Download → a file downloads. It holds that person's own profile, bids and invoices, and nothing about other people, no tokens and no internal ids beyond the person's own. | Gap | Owner | P1 |
+| X-11 | **Delete account** | `+e2e-acct1b` → `/account/security/delete` → offered a data download first → step-up → confirm → `account-deletion-requested` arrives; every page shows "Your account will be deleted on <date>"; "Keep my account" cancels it. Request again and leave it: after the date, sign-in is refused (record only if the date is after the run). | Unit `apps/account/src/components/delete-account-section.test.tsx` | Owner | P0 |
 
 ### O. Onboarding, interests and identity checks (KYC)
 
@@ -352,6 +414,7 @@ separate browser profiles or devices: `user1@` (approved), `bidder@` and `check-
 | B-15 | Re-offer (offer after an unsold lot) | L9 unsold: staff raise a re-offer (`reoffer-seller-consent-request`); seller consents; buyer gets `reoffer-offer-made`; accepts at `/bids/offers/[reofferId]`; invoice raised. | Integration `apps/api/src/services/reoffer/reoffer.integration.test.ts` | Owner + staff | P1 |
 | B-16 | Kill switch | `DISABLE_BIDDING=true` on test refuses bids with a clear message; turning it back off restores bidding. | Gap | Ops | P2 |
 | B-17 | Bids export | `/bids/export` downloads a CSV of the user's bids. | Gap | Cloud | P2 |
+| B-18 | **KYC threshold** | Strict eligibility at its launch value (Q1). If off: `kyc-pending@` bids below the threshold on L12 → accepted. Then a bid, or a maximum, that would take their total over the threshold (default £1,000) → refused with the identity-check prompt and a link to `/verify-identity`. If on: every bid is refused, as B-02. | Unit `packages/bidding-runtime/src/kyc/evaluate-kyc-threshold.test.ts`; see R-BJ7 | Owner | P0 |
 
 ### W. Watching, sale alerts and notifications
 
@@ -456,6 +519,9 @@ client area (`post-auth-destination.ts`).
 | A-15 | Failed jobs and audit | `/admin/failed-jobs` is empty or every entry is explained at the end of the run; `/admin/audit` shows the run's staff actions. | Gap | Owner | P0 (exit criterion 4) |
 | A-16 | Enquiries, inbox, event RSVPs, venues, categories, artists | Each list and detail page loads, and one edit saves. | `admin-catalog-smoke.spec.ts` (PR), `admin-a11y.spec.ts` | Cloud | P2 |
 | A-17 | Xero / accounting connection | `/admin/integrations/xero` (or Books per the books plan) status healthy; the P-02 payment is posted. | Integrations `apps/worker/src/finance/accounting/*` | Owner | P1 |
+| A-18 | **Staff 2FA policy switch** | `check-admin@` → `/admin/settings/security` shows the staff two-step policy at its launch value (on). Turning it off asks to confirm it's you and writes an `/admin/audit` entry; turn it back on. With it on, a staff account with no app enrolled is sent to set-up (I-13, R-AA3). `staff-auction-mgr@` cannot open or change the page. | Gap; new spec `apps/web/e2e/admin-staff-security-policy.spec.ts` `@roles` | Owner | P0 |
+| A-19 | **Read-only staff** | `staff-readonly@`: every admin list and detail page loads; no create, edit, bulk, refund, payout, onboarding-link or role action is shown; opening a create page directly shows the no-permission page. | `admin-dashboard-roles.spec.ts` "admin dashboard read-only" `@roles` | Cloud | P0 |
+| A-20 | **Finance actions** | `accountant@`: manual-review release, refund (P-08), dispute evidence (A-08), settlement run and mark paid (A-13). Each asks to confirm it's you when the sign-in is over 15 minutes old (I-15) and appears in `/admin/audit` with the actor. `staff-auction-mgr@` and `staff-support@` do not see these actions. | `admin-dashboard-roles.spec.ts` "admin dashboard finance" `@roles` (visibility); actions: gap | Cloud (visibility); Owner (actions) | P0 |
 
 ### T. ATG sync (test only; needs Q6)
 
@@ -502,6 +568,62 @@ plain text render.
 | Alerts | `alert-confirm`, `alert-digest` (dry run) | W-03 | P1 |
 | Unsubscribe | the `/email/unsubscribe` link in any marketing or alert email works | W-03 | P1 |
 
+### R. Audit regression flows (all P0 for this gate)
+
+One flow for every P0 and P1 finding in the three pre-launch audits (branches
+`review-notes-audit-auth-account`, `review-notes-audit-bid-journey` and
+`review-notes-audit-payments-staff`, file `audit.md`). Each runs **after its fix is merged into
+the candidate SHA**. A row passes only when both its automated test and its check on test pass.
+The rows say what must be true, not how to break it: the detail stays in the audits and the fix
+PRs' tests. Do not hand-craft malformed requests against test; where a check needs that, it is
+automated only.
+
+"Int" means a Vitest unit or integration test that the fix PR must add (the audits name the
+gap); it runs in the normal CI test suite. "New spec" is a Playwright spec to write, with its tier
+tag.
+
+**Sign-in and LAX Account audit (`AA`)**
+
+| ID | Finding | Check on test → expected | Automated | Run by |
+| --- | --- | --- | --- | --- |
+| R-AA1 | P0-1 backup codes fail | X-05 and X-06 with backup codes → first use of a code signs in or completes step-up; a second use of the same code is refused. | Int: backup code verified through the encrypted adapter, first use passes, second fails. New spec `apps/account/e2e/two-step-backup-codes.spec.ts` `@journey` | Owner |
+| R-AA2 | P0-2 one shared rate-limit bucket | During B-03, two bidders on different networks (laptop on office Wi-Fi, phone on mobile data) each place 3 bids in a minute → all accepted. Ops then lists test Redis keys for the `/bids` limit → one key per bidder address, none for the web server's own address. | Int: two visitors' BFF requests get different limiter keys (`apps/web` BFF route and `apps/api` rate limit) | Owner + Ops |
+| R-AA3 | P0-3 staff/org 2FA policy skipped on first sign-in | Leave `staff-compliance@` without an authenticator until this check. In a fresh private window open `test.lax.bid/admin` → hosted sign-in → password → **sent to two-step set-up**; no admin page loads until enrolled. Repeat from the Bid "Sign in" button and from `test-shop-admin.lax.bid`. Repeat for an organisation member with G-04's policy on (`viewer@`) → set-up required. | Int: resumed authorize for a policy-required, unenrolled person issues no code. New spec `apps/web/e2e/staff-two-step-required.spec.ts` `@journey` (needs one seeded unenrolled staff account on the local stack) | Owner |
+| R-AA4 | P1-1 open redirect in `next` | None by hand. I-05 still passes. | Int: `apps/web/src/lib/auth/safe-next-path.test.ts` with the control-character cases from the fix PR; extend `auth-routing.spec.ts` `@smoke` with one of them | Cloud |
+| R-AA5 | P1-2 silent sign-in skips the 2FA gate | None by hand. R-AA3 still passes. | Int in `apps/auth`: a silent request for a policy-required, unenrolled person answers `interaction_required` | CI |
+| R-AA6 | P1-3 legacy phone endpoints | Ops: the two legacy phone-number endpoints on `test-auth.lax.bid` answer 404. Account's phone change (I-22) still asks to confirm it's you. | Int: both paths return 404 | Ops |
+| R-AA7 | P1-4 auth proxy setting unchecked | Ops: `AUTH_TRUSTED_PROXY_CIDRS` is set on test and in the production app spec (names only; never copy values into the run log). | Int: auth start-up in production mode fails when it is empty or the hop count is invalid | Ops |
+| R-AA8 | P1-5 API client-IP settings missing from cutover doc | Ops: `API_SSR_CLIENT_IP_TOKEN` (same on api and web), `API_TRUSTED_PROXY_CIDRS` and `API_TRUSTED_CLOUDFLARE_PROXY_CIDRS` are set on test, listed in cutover section 4.1 and present in the production spec. R-AA2 passes. | Covered by R-AA2's test | Ops |
+
+**Bid journey audit (`BJ`)**
+
+| ID | Finding | Check on test → expected | Automated | Run by |
+| --- | --- | --- | --- | --- |
+| R-BJ1 | P0-1 proxy maximum in live updates | L5: `user1@` sets a maximum; `bidder@` bids below it. A third, signed-out browser on the lot has dev tools open on the websocket frames → each `bidUpdate` holds the amount, time and bid source only: **no maximum, no person, organisation, clerk or telephone ids**. | Int: the encoded `bid_placed` payload has no maximum or ids. New spec (G-A) `apps/web/e2e/bid-live-two-bidders.spec.ts` `@journey` asserts the same on the frames | Owner |
+| R-BJ2 | P0-2 proxy maximum in the bid response | Same step: in `bidder@`'s dev tools Network tab, the response to their bid shows only their own bid and the new price; the same for setting a maximum. No other bidder's maximum or ids. | Int: response shape when a proxy counter-bids, for the bid and auto-bid endpoints, including a replay | Owner |
+| R-BJ3 | P1-1 equal plain bid beats earlier maximum | L14: `user1@` sets a maximum M; `bidder@` places a plain bid of exactly M → `user1@` leads at M; `bidder@` is told they were outbid. | Int (resolver); G-A spec | Owner |
+| R-BJ4 | P1-2 maximum never lifts price to reserve | L3: the only bidder sets a maximum above the reserve → price rises to the reserve and the page says reserve met; at close the lot sells at the reserve. | Int (both cases in the audit) | Owner |
+| R-BJ5 | P1-3 wrong time for "earlier maximum wins" | L14 after R-BJ3: `bidder@` sets maximum N; later `user1@` raises theirs to N → `bidder@` stays leading (their N was set first). | Int (tie-break on when the maximum was set) | Owner |
+| R-BJ6 | P1-4 suspended users keep bidding | `collector@` sets a maximum on L1 and an absentee bid on a scheduled lot. `check-admin@` suspends `collector@` (A-12) → the maximum stops answering other bids, the absentee bid is void and never placed. Restore `collector@` afterwards. | Int: suspended account refused on every bid channel; suspension clears maximums and absentee bids | Owner + staff |
+| R-BJ7 | P1-5 KYC threshold ignores the bid amount | B-18. | Int: gate tests existing plus new amount, and counts open maximums | Owner |
+| R-BJ8 | P1-6 ending a saleroom sale skips settlement | Seeded hybrid sale: `staff-auction-mgr@` tries to end the sale while a lot is live with bids → either refused with a reason, or the lot settles normally (sold to the top bidder, won and lost notices, invoice). Never "no sale" with a winning bid. | Int on the sale status change | Owner + staff |
+| R-BJ9 | P1-7 second payment lost | `bidder@` opens a card checkout for one L13 lot in one tab and "Pay several" for both in another, and pays both with `4242…` → the invoice is paid once; the extra payment shows to staff as unapplied money in `/admin/payments`; `accountant@` refunds it. | Int: two concurrent succeeded events, the second becomes unapplied money | Owner + finance |
+| R-BJ10 | P1-8 held invoice still payable | A buyer opens card checkout and stops. The buyer is put on AML hold through O-07. Back on the open Stripe page → payment cannot complete, or if it does, the money is held and listed as unapplied, not captured; no collection is offered. Repeat with buyer cancel instead of the hold. | Int: hold expires every open session; succeeded handler does not capture a held row | Owner + compliance |
+| R-BJ11 | P1-9 sale with a void lot never ends | In the `E2E` sale, withdraw one lot (A-03) → once the last lot closes, the sale shows ended, its results page appears, and sale-end jobs run. | Int (`sale-lifecycle.service`: void counts as finished) | Owner |
+
+**Payments and staff audit (`PS`)**
+
+| ID | Finding | Check on test → expected | Automated | Run by |
+| --- | --- | --- | --- | --- |
+| R-PS1 | P0-1 seller organisation can mark paid or refund | `estate-owner@`, acting for the estate, opens L11's unpaid buyer invoice → no mark-paid or refund action. After the next settlement run (A-13) L11 has no payout line while unpaid. | Int: non-staff seller owner gets 403 on capture and refund. New spec `apps/web/e2e/org-roles-seller-money-guard.spec.ts` `@roles` | Owner + finance |
+| R-PS2 | P1-1 any staff role can create a payout onboarding link | `staff-readonly@` and `staff-clerk@` on a seller's legal entity page → no onboarding-link action. `accountant@` → action asks to confirm it's you and is in `/admin/audit` with the actor. | Int on the route guard; extend `admin-dashboard-roles.spec.ts` `@roles` | Owner |
+| R-PS3 | P1-2 unallocated dispute sends no alert | L13 paid together with the dispute card `4000 0000 0000 0259` → staff ops receive a dispute email with the due date and a link; `/admin/disputes` lists it; the next settlement run holds both sellers' lines until it is allocated. Covers cutover G2/D2. | Int: unallocated dispute sends the email and holds settlement | Owner + finance |
+| R-PS4 | P1-3 client services can weaken LAX Admin staff | `staff-support@` opens the seeded LAX Admin staff account used by `apps/shop-admin/e2e/staff-roles.spec.ts` → 2FA reset and sign-in email change are refused with a reason. `check-admin@` sees both actions (do not complete them). | Int on both services and the identity reset | Owner |
+| R-PS5 | P1-4 (LAX) dispute block lost on delivery | `test-shop.lax.bid`: buy a seeded print with the dispute card; in shop admin record possession → the payout line stays blocked for the dispute until it closes. | Int (`apps/shop-api`): dispute, then possession, payout still blocked | Owner (shop finance) |
+| R-PS6 | P1-5 (LAX) retry refund stuck pending | Buy with Stripe's refund-fails test card `4000 0000 0000 5126`; refund in shop admin; it fails → Retry either resubmits and succeeds, or is refused and points to "Refund outside LAX". Never pending with no way out. | Int for the chosen path | Owner (shop finance) |
+| R-PS7 | P1-6 (LAX) catalogue editor changes payout destination | A catalogue-only shop admin re-links a seeded artist's sign-in → asks to confirm it's you, and the artist's payouts are held until finance approves; the previous account holder is notified. | Int on the re-link route | Owner |
+| R-PS8 | P1-7 (LAX) payouts without deductions | Owner decision recorded in `docs/design/books-go-live-and-xero-removal.md`. If `SHOP_CONNECT_TRANSFERS_ENABLED` is on at launch, a test sale's payout line shows the agreed deductions; if off, Ops confirms it is off in production. | Int for the deduction maths, once decided | Owner + Ops |
+
 ---
 
 ## 5. Runnable checklist and time
@@ -509,23 +631,28 @@ plain text render.
 Times are hands-on and assume the data in section 2 is ready. "Owner" rows need the owner's
 browser. Some rows can be split with a second tester who holds the staff accounts.
 
-### P0: must pass for the cutover (about 6 hours of hands-on time, plus 1–2 hours of automated run)
+### P0: must pass twice in a row (about 8 hours of hands-on time per run, plus 1–2 hours automated)
 
-Run in this order. The sale timeline drives it.
+Run in this order. The sale timeline drives it. Run 2 repeats every step on a new `E2E` sale and
+new `+e2e` accounts.
 
 1. **Readiness** E-01 … E-08 (about 1 hour, done the day before).
 2. **Automated block (cloud, about 1–2 hours; section 6):**
    - V-01a, V-02 (except G1), V-03
    - I-04, I-05, I-07
    - O-01 (seeded)
-   - B-02
+   - B-02, X-02, A-19, A-20 (visibility)
    - P-06
    - G-01
-3. **Staff setup (about 45 minutes):** A-01, A-02, A-07, A-10, I-13, I-15. The `E2E` sale is
+   - CI evidence on the candidate SHA for every "Int" test in section 4R
+3. **Staff setup (about 1 hour):** A-01, A-02, A-07, A-10, A-18, A-20, I-13, I-15, R-AA3, R-PS2,
+   R-PS4. The `E2E` sale is
    published with lots closing from T+90 minutes.
-4. **Identity (about 1.5 hours):** I-01, I-02, I-09, I-11, I-12, I-14, I-22 (if D1 = A), O-04.
+4. **Identity and LAX Account (about 2 hours):** I-01, I-02, I-09, I-11, I-12, I-14, I-22, O-04;
+   X-01, X-05 to X-09, X-11; R-AA1, R-AA6 to R-AA8.
 5. **Bidding (about 1.5 hours, two browsers, timed to the lot closes):**
-   - B-01, B-03, B-04, B-05, B-06, B-07, B-08, B-11 (masking), B-09
+   - B-01, B-03, B-04, B-05, B-06, B-07, B-08, B-11 (masking), B-18, B-09
+   - R-AA2, R-BJ1 to R-BJ7, R-BJ11; R-BJ8 on the hybrid sale
    - B-12 if any hybrid sale is planned
    - V-02 G1 check
 6. **Money and after-sale (about 1.5 hours):**
@@ -533,13 +660,15 @@ Run in this order. The sale timeline drives it.
    - A-05, A-06, A-08
    - C-01
    - S-01, S-05, S-06, A-13
+   - R-BJ9, R-BJ10, R-PS1, R-PS3
+   - R-PS5 to R-PS8 on the shop (about 45 minutes, shop finance tester)
 7. **Close-out (about 15 minutes):** A-15; the email roll-up (M) for P0 rows; Sentry and queue
    compare with E-08.
 
-### P1: pass or owner waiver (about 5 hours)
+### P1: must pass once; a flow that cannot run needs the owner's written reason (about 6 hours)
 
 - **Visitor:** V-01b, V-01c, V-04, V-05, V-07, V-08
-- **Identity:** I-03, I-06, I-08, I-10, I-16 to I-21
+- **Identity and Account:** I-03, I-06, I-08, I-10, I-16 to I-21, X-03, X-04, X-10
 - **Onboarding and KYC:** O-02, O-03, O-05 to O-09
 - **Bidding:** B-10, B-13, B-14, B-15
 - **Watching and notifications:** W-01 to W-04
@@ -570,12 +699,14 @@ ATG rows run only if Q6 is yes.
 | Block | Time |
 | --- | --- |
 | Preparation (E rows, accounts, inbox, TOTP, seed) | about 0.5 day |
-| P0 | about 6 hours hands-on + 1–2 hours automated |
-| P1 | about 5 hours |
+| P0 | about 8 hours hands-on + 1–2 hours automated, **twice** |
+| P1 | about 6 hours |
 | P2 | about 3 hours |
 | Re-runs after a fix | about 1–2 hours each, depending on scope |
 
-That fits the "1–2 days" the cutover plan allows for this gate (section 9, "Must wait" item 2).
+That is more than the "1–2 days" the cutover plan allows for this gate (section 9, "Must wait"
+item 2). Plan for about 3 working days, or 4 with one round of fixes; the cutover plan should be
+updated to match.
 
 ---
 
@@ -652,6 +783,51 @@ Their PR and weekly results on the candidate SHA (local stack) are the evidence 
 | Home state changes (V-01b … e), flag changes (E-02), `DISABLE_BIDDING` (B-16) | Change shared test data or infrastructure |
 | Stripe dashboard actions (P-05 funding, P-10 resend, E-03) | Stripe account access |
 
+### 6.3 Automation map
+
+**Automated rows (Run by = Cloud) and their specs.** Run with `--grep` on the tag, never a file
+list. Specs under `apps/web/e2e/` unless shown.
+
+| Rows | Spec | Tier tag |
+| --- | --- | --- |
+| V-01a | `marketing-catalog-visibility` (`cover-visual` is opt-in, not gating) | `@smoke` |
+| V-02 | `quick-look-back`, `lot-card-clean-image` | `@smoke` |
+| V-03, I-21 | `lot-page-signed-out`; `bid-blockers` | `@smoke`; `@journey` |
+| V-04 | `marketing-catalog-visibility` | `@smoke` |
+| V-05, V-07, V-08 | `public-a11y`; `marketing-pages-smoke` | `@a11y` |
+| V-06, I-17 | `sell-funnel-smoke` | `@journey` |
+| V-09 | `time-chip`, `connectivity-banner-layout` | `@smoke` |
+| I-04, I-05, I-21 | `auth-routing` (and `scripts/ci/verify-bid-web-bff-roundtrip.mjs`) | `@smoke` |
+| I-07 | `marketing-header-auth` | `@journey` |
+| O-01 | `account-onboarding-hosted` | `@journey` |
+| O-02, O-03 | `identity-onboarding` | `@journey` |
+| B-02 | `bid-flow` (needs the lot paths set) | `@journey` |
+| B-14, G-01 to G-03, G-05, S-07, S-08 | `org-roles-*`, `account-switching` | `@roles` |
+| W-04 | `seller-connect` | `@journey` |
+| P-06 | `checkout-pay` | `@roles` |
+| A-16 | `admin-catalog-smoke`; `admin-a11y` | `@smoke`; `@a11y` |
+| A-19, A-20 | `admin-dashboard-roles` | `@roles` |
+| X-02 | `apps/account/e2e/account-auth-home` | `@smoke` |
+| X-07 | `apps/account/e2e/signed-in-devices` | `@journey` |
+
+Rows marked Cloud with no spec today (O-06, B-17, P-12, V-10, W-01) are **manual** until a spec
+exists; W-01's `coming-up-card-link` is `@optin` and does not count.
+
+**New specs to write** (separate PRs; each is manual until merged):
+
+| New spec | Rows | Tier tag |
+| --- | --- | --- |
+| `apps/web/e2e/bid-live-two-bidders.spec.ts` (G-A) | B-03 to B-08, R-BJ1 to R-BJ3, R-BJ5 | `@journey` |
+| `apps/web/e2e/staff-two-step-required.spec.ts` | I-13, R-AA3 | `@journey` |
+| `apps/web/e2e/admin-staff-security-policy.spec.ts` | A-18 | `@roles` |
+| `apps/web/e2e/org-roles-seller-money-guard.spec.ts` | R-PS1 | `@roles` |
+| `apps/account/e2e/two-step-backup-codes.spec.ts` | X-05, R-AA1 | `@journey` |
+| `apps/account/e2e/account-sign-up.spec.ts` (needs G-E) | X-01 | `@journey` |
+| Stripe checkout to completion (G-D) | P-02, P-03 | `@journey` |
+
+Every new spec must pass `pnpm lint:e2e-tags` and `pnpm lint:e2e-portfolio`, and must sign out
+what it signs in (`apps/web/e2e/README.md`).
+
 ---
 
 ## 7. Gaps found, ranked
@@ -673,7 +849,8 @@ Their PR and weekly results on the candidate SHA (local stack) are the evidence 
 
 ## 8. Run log template
 
-Keep one copy per run as `docs/pr-evidence/bid-e2e-<date>/README.md`.
+Keep one copy per run as `docs/pr-evidence/bid-e2e-<date>-run<1|2>/README.md`. No real personal
+data, no passwords, codes, tokens or secret values in the log or its screenshots.
 
 ```
 Candidate SHA:           (all components; readiness release=…)
@@ -682,13 +859,14 @@ Flags:                   STRICT_BID_ELIGIBILITY_ENABLED=… KYC_ONBOARDING_ENABL
 D1 / D3 assumed:         …
 Testers:                 …
 Start / end (UTC):       …
+Run:                     1 or 2 (same SHA as the other run)
 Baselines (E-08):        Sentry … failed jobs … Postmark …
 
-| ID | Result (pass/fail/waived/n.a.) | Evidence | Notes / issue |
-|----|--------------------------------|----------|---------------|
+| ID | Result (pass/fail/not run) | Evidence | Notes / issue |
+|----|----------------------------|----------|---------------|
 ```
 
-When every P0 row passes, tick "Credentialed completion" in
+When every P0 row has passed on both runs and no P0 or P1 is open, tick "Credentialed completion" in
 `docs/runbooks/bid-hosted-login-parity-audit.md` for each of its 12 rows:
 
 | Parity row | Flows that cover it |
@@ -706,7 +884,7 @@ When every P0 row passes, tick "Credentialed completion" in
 | Step-up | I-14 |
 | Logout | I-07, I-08 |
 
-Then mark cutover step P5 done.
+The owner then signs the parity file (name and date) and marks cutover step P5 done.
 
 ---
 
@@ -716,7 +894,7 @@ Then mark cutover step P5 done.
 | --- | --- | --- |
 | Q1 | What will production's values be for `STRICT_BID_ELIGIBILITY_ENABLED`, `KYC_ONBOARDING_ENABLED` and `FULL_BUYER_ONBOARDING_ENABLED`? Test must be set to match for the P0 run. Unset means on in test and off in production. | Owner |
 | Q2 | Will `NEXT_PUBLIC_ENGLISH_ONLY_AUCTIONS` stay at its default (only English and buy-now biddable) in production? If sealed or Dutch lots will be offered, B-11 bidding becomes P0. | Owner |
-| Q3 | D1 (LAX Account at launch) and D3 (org module visible): these decide whether I-22 and G-01 are P0. | Owner |
+| Q3 | D1 (LAX Account at launch) and D3 (org module visible): these decide whether I-22, the Account-only X rows, G-01 and X-09 are P0. | Owner |
 | Q4 | Will Google sign-in be on in production (`GOOGLE_CLIENT_ID`/`_SECRET` set)? Apple is off on test, so it cannot be tested there. Is Apple planned? | Owner |
 | Q5 | Is a hybrid or saleroom sale planned in the first month after cutover? This decides whether B-12 is P0. | Owner |
 | Q6 | May the test run talk to ATG's production GAP with a "Private test" sale, given there is no ATG staging? If not, the T rows are skipped and ATG is proven only in the production smoke (cutover W9). | Owner |
@@ -726,3 +904,4 @@ Then mark cutover step P5 done.
 | Q10 | Is a read-only Postmark API token for the test server acceptable for G-E? | Owner |
 | Q11 | Which accounting system is live on test at the time of the run (Xero or Zoho Books)? This changes A-17 and the P-02 "posted" check. | Owner |
 | Q12 | Should the gaps in section 7 (G-A to G-E) be built before the run, or only after the cutover? Building G-A and G-D first adds about 2–3 days but makes the re-runs after fixes mostly automatic. | Owner |
+| Q13 | Passkeys stay off at launch (`PASSKEYS_ENABLED=false`)? If on, X-04 becomes P0. | Owner |
