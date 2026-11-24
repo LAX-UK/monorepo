@@ -42,6 +42,15 @@ describe("SaleRequestDialog", () => {
     expect(dialog.textContent).toContain("1 more than now");
   });
 
+  it("keeps the note at 16px on phones, so iOS does not zoom on focus (CSW-2)", () => {
+    const dialog = open(3);
+    const note = dialog.querySelector("textarea");
+    const classes = (note?.className ?? "").split(/\s+/);
+    expect(classes).toContain("text-base");
+    expect(classes).toContain("md:text-sm");
+    expect(classes).not.toContain("text-sm");
+  });
+
   it("steps down to a smaller number and retitles the dialog", () => {
     open(3);
     const fewer = screen.getByRole("button", { name: "One fewer" });

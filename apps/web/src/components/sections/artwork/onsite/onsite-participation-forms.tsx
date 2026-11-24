@@ -48,7 +48,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-const fieldClass = "font-body text-sm";
+const fieldClass = "font-body";
 
 const telephoneBookingFormSchema = z.object({
   buyerLegalEntityId: z.string().uuid("Select a buyer profile"),
