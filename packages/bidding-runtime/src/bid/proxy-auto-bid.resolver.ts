@@ -22,7 +22,8 @@ export type BidderCeilingState = {
   buyerLegalEntityId: string;
   ceiling: string;
   autoBidStepAmount: string | null;
-  maxCreatedAt: Date | null;
+  /** When this bidder's current ceiling was set; an earlier ceiling wins a tie. */
+  ceilingSetAt: Date | null;
 };
 
 export type ProxyCancelNotification = {
@@ -60,8 +61,8 @@ export class ProxyAutoBidResolver {
       if (bCeiling !== aCeiling) {
         return bCeiling > aCeiling ? 1 : -1;
       }
-      const aTime = a.maxCreatedAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      const bTime = b.maxCreatedAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const aTime = a.ceilingSetAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const bTime = b.ceilingSetAt?.getTime() ?? Number.MAX_SAFE_INTEGER;
       return aTime - bTime;
     });
 
@@ -74,14 +75,14 @@ export class ProxyAutoBidResolver {
       winnerCeiling: winner.ceiling,
       runnerUpCeiling: runnerUp?.ceiling ?? null,
       winnerStep,
-      currentPrice: initialBid.amount,
+      reservePrice: lot.reservePrice,
     });
 
-    if (!settlePrice || !moneyStringGtCurrent(settlePrice, initialBid.amount)) {
-      return initialBid;
-    }
-
-    if (winner.bidderId === initialBidderId && settlePrice === initialBid.amount) {
+    // The standing leader answers an equal bid at that amount (the earlier maximum keeps the
+    // lead), so a rival's bid is not the end of the matter when the price does not move.
+    const leaderMustAnswer = winner.bidderId !== initialBidderId;
+    if (!settlePrice) return initialBid;
+    if (!leaderMustAnswer && !moneyStringGtCurrent(settlePrice, initialBid.amount)) {
       return initialBid;
     }
 
@@ -95,6 +96,7 @@ export class ProxyAutoBidResolver {
       isWinning: false,
       isAutoBid: true,
       maxAutoBidAmount: winner.ceiling,
+      maxAutoBidSetAt: winner.ceilingSetAt,
       autoBidStepAmount: winnerStep,
       placedVia: proxyChannel,
       telephoneBookingId: null,

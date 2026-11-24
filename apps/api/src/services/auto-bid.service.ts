@@ -9,7 +9,13 @@ import {
 } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "../lib/errors.js";
-import { lotMinIncrementMoney, minBidAmountMoney, numberToMoneyString } from "./bid/bid-money.js";
+import {
+  lotMinIncrementMoney,
+  minBidAmountMoney,
+  moneyStringGtCurrent,
+  numberToMoneyString,
+  settleProxyPrice,
+} from "./bid/bid-money.js";
 import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { IBidPlacer, IBidPlacerWithIdempotency } from "./interfaces/place-bid.js";
 import type { NotificationService } from "./notification.service.js";
@@ -131,6 +137,29 @@ export class AutoBidService {
           maxAutoBidAmount: maxStr,
           autoBidStepAmount: stepStr,
         });
+        // A raised maximum that now reaches the reserve lifts the price to it, as it would
+        // for a maximum set through a bid.
+        const reservePrice = settleProxyPrice({
+          winnerCeiling: maxStr,
+          runnerUpCeiling: null,
+          winnerStep: stepStr,
+          reservePrice: lotRow.reservePrice,
+        });
+        if (reservePrice && moneyStringGtCurrent(reservePrice, lotRow.currentPrice)) {
+          const lifted = await bids.create({
+            lotId: input.lotId,
+            placedByUserId: input.placedByUserId,
+            buyerLegalEntityId: winningInside?.buyerLegalEntityId ?? input.buyerLegalEntityId,
+            amount: reservePrice,
+            isWinning: false,
+            isAutoBid: true,
+            maxAutoBidAmount: maxStr,
+            autoBidStepAmount: stepStr,
+            placedVia: "web",
+          });
+          await bids.markWinningBid(input.lotId, lifted.id);
+          await lots.updateCurrentPrice(input.lotId, reservePrice);
+        }
         return {
           maxAutoBidAmount: maxStr,
           autoBidStepAmount: stepStr,
