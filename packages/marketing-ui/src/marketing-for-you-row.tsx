@@ -17,11 +17,43 @@ export function forYouSubtitle(department: string): string {
 }
 
 /**
- * Room kept for the row while its lots load, measured from the filled row (two columns of lot
- * cards on a phone, four from 1024px), so the page below barely moves when it fills in. Used only
- * for a browser that is known to show the row; everyone else keeps no space.
+ * What the filled row measured (its `getBoundingClientRect().height`, in px) on a production build
+ * with four lots, at each viewport width. The reserved height below is fitted to these, so the
+ * page below does not jump when the row fills in. Re-measure and update both together.
  */
-export const FOR_YOU_RESERVED_HEIGHT = "min-h-[1000px] lg:min-h-[790px]";
+export const FOR_YOU_MEASURED_HEIGHTS: Readonly<Record<number, number>> = {
+  320: 1006.5,
+  375: 1055.25,
+  414: 1054,
+  500: 1161.5,
+  600: 1286.5,
+  767: 1495.25,
+  768: 1225.3125,
+  900: 1335.328125,
+  1024: 1398.640625,
+  1279: 1611.140625,
+  1280: 766.5,
+  1300: 772.75,
+  1350: 788.375,
+  1400: 804,
+  1440: 816.5,
+  1920: 816.5,
+};
+
+/**
+ * Room kept for the row while its lots load, so the page below barely moves when it fills in. Used
+ * only for a browser that is known to show the row; everyone else keeps no space.
+ *
+ * The row's height follows the width of the screen, because the lot cards scale with it, and the
+ * grid changes shape at two widths: two columns up to 767px, three columns from `md` (768px), four
+ * from `xl` (1280px). One number per breakpoint cannot hold across a range, so each range is a
+ * line through the measured heights (see FOR_YOU_MEASURED_HEIGHTS): the phone range holds about
+ * 1055px from 375px to 414px (0.89px per px of width below that, down to 1006px at 320px) and then
+ * grows 1.25px per px, the three-column range grows 0.755px per px, and the four-column range
+ * grows 0.3125px per px up to the 1440px shell, where it stops at 817px.
+ */
+export const FOR_YOU_RESERVED_HEIGHT =
+  "min-h-[max(min(1055px,calc(89vw+721px)),calc(125vw+536px))] md:min-h-[calc(75.5vw+645px)] xl:min-h-[min(817px,calc(31.25vw+366.5px))]";
 
 export type MarketingForYouRowProps = {
   /** Names the row; the heading's id is `${id}-heading`. */
