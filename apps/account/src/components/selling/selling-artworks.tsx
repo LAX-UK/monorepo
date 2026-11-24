@@ -1,7 +1,6 @@
 import { AccountSection, CARD, EMPTY_STATE, ListCard, ListCardRow } from "@/components/account-ui";
 import type { ArtistArtworkVm, ArtistSaleVm } from "@/server/domain/selling/selling-artworks.vm";
 import { cn } from "@auction/ui";
-import { EmptyState } from "@auction/ui/components/empty-state";
 import {
   Table,
   TableBody,
@@ -11,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@auction/ui/components/table";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { CELL, EDGE, MONEY, ROW, SellingStatus, formatPence } from "./selling-parts";
 
 function Amount({ pence }: { pence: number | null }) {

@@ -1,5 +1,9 @@
 import { AccountShell } from "@/components/account-shell";
-import { SellingApplication } from "@/components/selling/selling-application";
+import {
+  APPLICATION_PAGE_DESCRIPTION,
+  APPLICATION_PAGE_TITLE,
+  SellingApplication,
+} from "@/components/selling/selling-application";
 import { SellingPageHeader, openSellingPage } from "@/components/selling/selling-page";
 import { SellingListSkeleton, SellingLoadError } from "@/components/selling/selling-parts";
 import { loadApplicationSection } from "@/server/application/load-selling-sections";
@@ -28,14 +32,14 @@ async function ApplicationSection({ handle }: { handle: SessionHandle }) {
 /** For artists who applied to join the gallery: where the application stands. */
 export default async function SellingApplicationPage() {
   const opened = await openSellingPage("application");
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   return (
     <AccountShell width="wide">
       <SellingPageHeader
         ready={opened.ready}
         tool="application"
-        title="Your artist application"
-        description="Your application to be represented by London Art Exchange, and where it stands."
+        title={APPLICATION_PAGE_TITLE}
+        description={APPLICATION_PAGE_DESCRIPTION}
       />
       <Suspense fallback={<SellingListSkeleton rows={1} label="Loading your application" />}>
         <ApplicationSection handle={opened.ready.handle} />

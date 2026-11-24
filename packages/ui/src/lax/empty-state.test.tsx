@@ -45,6 +45,19 @@ describe("EmptyState", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Your basket is empty");
   });
 
+  it("leaves the sentence out when a compact state has none", () => {
+    const { container } = render(
+      <EmptyState
+        size="compact"
+        headingLevel="h3"
+        illustration="ledger"
+        title="No documents yet"
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("No documents yet");
+    expect(container.querySelector("p")).toBeNull();
+  });
+
   it("shows the askew drawing and announces itself in the error variant", () => {
     const { container } = render(
       <EmptyState variant="error" illustration="frame" title="Failed" description="Try again." />,

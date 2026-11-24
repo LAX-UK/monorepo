@@ -60,7 +60,7 @@ function PayoutAccountSkeleton() {
 /** The bank account LAX pays into, and every payout made or due. */
 export default async function SellingPayoutsPage() {
   const opened = await openSellingPage("payouts");
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   const { handle } = opened.ready;
   return (
     <AccountShell width="wide">

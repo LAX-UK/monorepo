@@ -6,7 +6,7 @@ import type {
   RequestHistoryVm,
 } from "@/server/domain/selling/selling-editions.vm";
 import { cn } from "@auction/ui";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { SaleRequestDialog } from "./sale-request-dialog.client";
 import { SellingStat, SellingStats, SellingStatus } from "./selling-parts";
 import { WithdrawRequestButton } from "./withdraw-request-button.client";

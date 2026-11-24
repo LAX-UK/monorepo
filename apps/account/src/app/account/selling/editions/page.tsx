@@ -32,7 +32,7 @@ async function EditionsSection({ handle }: { handle: SessionHandle }) {
 /** How many editions of each artwork the person may sell, and their requests to change it. */
 export default async function SellingEditionsPage() {
   const opened = await openSellingPage("editions");
-  if ("unavailable" in opened) return opened.unavailable;
+  if ("instead" in opened) return opened.instead;
   return (
     <AccountShell width="wide">
       <SellingPageHeader

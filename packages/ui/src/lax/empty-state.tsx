@@ -12,8 +12,11 @@ export type EmptyStateProps = {
   illustration: LaxIllustrationName;
   /** Usually a string; a product may put a visual-only eyebrow line inside it. */
   title: React.ReactNode;
-  /** A sentence that says what and why, then what to do. */
-  description: React.ReactNode;
+  /**
+   * A sentence that says what and why, then what to do. Left out only by a compact state whose
+   * title already says it all ("No documents are listed for this work yet").
+   */
+  description?: React.ReactNode;
   /** One action when the person has one: the primary first, then at most one more. */
   actions?: React.ReactNode;
   /** A control that belongs to the state itself, such as a search field, between the sentence and the actions. */
@@ -123,14 +126,16 @@ export function EmptyState({
           >
             {title}
           </Heading>
-          <p
-            className={cn(
-              "mt-2 max-w-[52ch] text-pretty text-lax-muted",
-              compact ? "text-lax-13 leading-5" : "text-lax-14 leading-6",
-            )}
-          >
-            {description}
-          </p>
+          {description ? (
+            <p
+              className={cn(
+                "mt-2 max-w-[52ch] text-pretty text-lax-muted",
+                compact ? "text-lax-13 leading-5" : "text-lax-14 leading-6",
+              )}
+            >
+              {description}
+            </p>
+          ) : null}
           {control ? <div className="mt-6 max-w-md">{control}</div> : null}
           {actions ? (
             <div

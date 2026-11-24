@@ -2,7 +2,7 @@ import { Button } from "@/components/account-button";
 import { AccountSection, CARD, CARD_PADDING, EMPTY_STATE } from "@/components/account-ui";
 import type { SellingApplicationVm } from "@/server/domain/selling/selling-application.vm";
 import { cn } from "@auction/ui";
-import { EmptyState } from "@auction/ui/components/empty-state";
+import { EmptyState } from "@auction/ui/lax/empty-state";
 import { SellingStatus } from "./selling-parts";
 
 type ApplicationVm = Extract<SellingApplicationVm, { kind: "application" }>;
@@ -53,6 +53,11 @@ function Journey({ stages }: { stages: ApplicationVm["journey"] }) {
   );
 }
 
+/** The application page's title and line, shared with the page shown to someone with none. */
+export const APPLICATION_PAGE_TITLE = "Your artist application";
+export const APPLICATION_PAGE_DESCRIPTION =
+  "Your application to be represented by London Art Exchange, and where it stands.";
+
 /**
  * The artist's application to join the gallery, as the Selling area shows it: the status badge
  * and reference, where it is, the gallery's question or reason, and the one next step. The form
@@ -69,7 +74,7 @@ export function SellingApplication({ view }: { view: SellingApplicationVm }) {
         description="Artists apply to be represented by the gallery on lax.art. Your application shows here once you start it."
         {...(view.applyHref
           ? {
-              action: (
+              actions: (
                 <Button asChild variant="primary">
                   <a href={view.applyHref}>Apply on lax.art</a>
                 </Button>
