@@ -7,6 +7,7 @@ import type { ShopConnectGateway } from "../../../application/ports/shop-connect
 import type { ShopUnitOfWork } from "../../../application/ports/shop-unit-of-work.js";
 import type { ShopPayeeConnectAccountRepository } from "../../drizzle-shop-payee-connect-account.repository.js";
 import { shopPhaseDbSession } from "../../drizzle-shop-transaction-effects.js";
+import { payoutHasNoOpenDispute } from "../../payout-dispute-guard.js";
 
 export const CONNECT_TRANSFER_ACTOR = SHOP_CONNECT_TRANSFER_ACTOR;
 
@@ -40,6 +41,7 @@ export function createRunConnectPayoutTransfersHandler(deps: {
         and(
           eq(shopPayoutLedger.status, "due"),
           isNull(shopPayoutLedger.blockedReason),
+          payoutHasNoOpenDispute(deps.db),
           ne(shopPayoutLedger.payeeKind, "lax"),
           gt(shopPayoutLedger.netPence, 0),
         ),
@@ -72,6 +74,7 @@ export function createRunConnectPayoutTransfersHandler(deps: {
                 eq(shopPayoutLedger.id, candidate.id),
                 eq(shopPayoutLedger.status, "due"),
                 isNull(shopPayoutLedger.blockedReason),
+                payoutHasNoOpenDispute(session),
               ),
             )
             .for("update", { skipLocked: true });

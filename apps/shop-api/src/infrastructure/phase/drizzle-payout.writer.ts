@@ -4,6 +4,7 @@ import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
 import { and, eq } from "drizzle-orm";
 import type { PayoutWriter } from "../../application/ports/payout.writer.js";
 import { ShopApiError } from "../../errors/shop-api-error.js";
+import { payoutHasNoOpenDispute } from "../payout-dispute-guard.js";
 import { insertShopAdminAudit } from "../shop-admin-audit.js";
 
 export function createDrizzlePayoutWriter(db: Database): PayoutWriter {
@@ -19,12 +20,18 @@ export function createDrizzlePayoutWriter(db: Database): PayoutWriter {
             paidReference: command.paidReference,
             paidBySubjectId: command.actorSubjectId,
           })
-          .where(and(eq(shopPayoutLedger.id, command.payoutId), eq(shopPayoutLedger.status, "due")))
+          .where(
+            and(
+              eq(shopPayoutLedger.id, command.payoutId),
+              eq(shopPayoutLedger.status, "due"),
+              payoutHasNoOpenDispute(tx as Database),
+            ),
+          )
           .returning({ id: shopPayoutLedger.id });
         if (updated.length !== 1) {
           throw new ShopApiError(
             SHOP_API_ERROR_CODES.CONFLICT,
-            "Payout is not due or does not exist",
+            "Payout is not due, is held for an open dispute, or does not exist",
             409,
           );
         }

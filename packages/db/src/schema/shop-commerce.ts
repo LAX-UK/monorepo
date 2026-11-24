@@ -1627,6 +1627,11 @@ export const shopRefund = pgTable(
     stripeRefundId: text("stripe_refund_id"),
     source: shopRefundSourceEnum("source").default("admin").notNull(),
     submitAttempts: integer("submit_attempts").default(0).notNull(),
+    /**
+     * How many times this refund has been re-sent after Stripe failed it. Part of the Stripe
+     * idempotency key and metadata, so each attempt is its own Stripe request. Migration 0418.
+     */
+    submitGeneration: integer("submit_generation").default(0).notNull(),
     lastError: text("last_error"),
     submittedAt: timestamp("submitted_at", { mode: "date", withTimezone: true }),
     idempotencyKey: text("idempotency_key").notNull(),
@@ -1666,6 +1671,7 @@ export const shopRefund = pgTable(
       .on(table.stripeRefundId)
       .where(sql`${table.stripeRefundId} IS NOT NULL`),
     index("shop_refund_order_idx").on(table.orderId),
+    check("shop_refund_submit_generation_nonnegative", sql`${table.submitGeneration} >= 0`),
     check("shop_refund_amount_nonnegative", sql`${table.amountPence} >= 0`),
   ],
 );
