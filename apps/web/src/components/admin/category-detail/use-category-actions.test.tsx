@@ -3,25 +3,36 @@ import {
   useCategoryActions,
 } from "@/components/admin/category-detail/use-category-actions";
 import type { AdminCategory } from "@auction/types";
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const archiveAction = vi.hoisted(() => vi.fn());
 const updateAction = vi.hoisted(() => vi.fn());
 const notifyError = vi.hoisted(() => vi.fn());
+const deleteAction = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh }),
+  useRouter: () => ({ push, refresh }),
 }));
 vi.mock("@/lib/actions/admin", () => ({
   adminArchiveCategoryResultAction: (...args: unknown[]) => archiveAction(...args),
-  adminDeleteCategoryResultAction: vi.fn(),
+  adminDeleteCategoryResultAction: (...args: unknown[]) => deleteAction(...args),
   adminUpdateCategoryResultAction: (...args: unknown[]) => updateAction(...args),
 }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: notifyError } }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 const base: AdminCategory = {
@@ -54,6 +65,7 @@ function Harness({ category = base }: { category?: AdminCategory }) {
   return (
     <>
       {actions.notice}
+      {actions.dialogs}
       {actions.items.map((item) => (
         <button key={item.id} type="button" onClick={() => item.onSelect?.()}>
           {item.label}
@@ -65,7 +77,8 @@ function Harness({ category = base }: { category?: AdminCategory }) {
 
 describe("useCategoryActions", () => {
   beforeEach(() => {
-    for (const fn of [archiveAction, updateAction, notifyError, refresh]) fn.mockReset();
+    for (const fn of [archiveAction, updateAction, deleteAction, notifyError, refresh, push])
+      fn.mockReset();
   });
 
   it("keeps a failed archive on the page, with Try again, and no toast", async () => {
@@ -98,6 +111,25 @@ describe("useCategoryActions", () => {
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Paintings was not restored");
     expect(notifyError).not.toHaveBeenCalled();
+  });
+
+  it("opens Confirm it's you when the API wants a fresh sign-in to delete", async () => {
+    deleteAction.mockResolvedValue({
+      ok: false,
+      error: "Sign in again to continue.",
+      errorCode: "step_up_required",
+      status: 403,
+    });
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete category" }));
+    const ask = await screen.findByRole("dialog", { name: "Delete Paintings?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Delete category" }));
+    await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(deleteAction).toHaveBeenCalledWith("c1");
+    expect(screen.queryByText("Sign in again to continue.")).toBeNull();
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("offers archive and an enabled delete for an unused category", () => {

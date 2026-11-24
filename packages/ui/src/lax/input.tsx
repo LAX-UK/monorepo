@@ -2,14 +2,15 @@
 
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { fieldRequiredAttributes } from "./field-required.js";
 import { useField, useReadOnlyView } from "./field.js";
 import { fieldBox, readOnlyBox } from "./styles.js";
 
 const fieldSize = {
   sm: "h-lax-control-sm text-lax-ui",
-  md: "h-lax-control-md text-lax-14",
+  md: "h-lax-control-md text-lax-field",
   /** 44px at every pointer: fields filled under time pressure. */
-  lg: "h-lax-control-lg text-lax-14",
+  lg: "h-lax-control-lg text-lax-field",
 } as const;
 
 const bareInput =
@@ -48,7 +49,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
           disabled={disabled ?? field?.disabled}
           aria-invalid={isInvalid || undefined}
           {...(describedBy ? { "aria-describedby": describedBy } : {})}
-          {...(field?.required && props.required === undefined ? { "aria-required": true } : {})}
+          {...fieldRequiredAttributes(field, props.required)}
           className={cn(bareInput, readOnly && "placeholder:opacity-0", className)}
           {...props}
           readOnly={readOnly}
@@ -74,7 +75,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     return (
       <div
         {...(readOnly ? { "data-readonly": "" } : {})}
-        className={cn(fieldBox, readOnlyBox, "items-stretch px-0 py-0 text-lax-14")}
+        className={cn(fieldBox, readOnlyBox, "items-stretch px-0 py-0 text-lax-field")}
       >
         <textarea
           ref={ref}
@@ -83,6 +84,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
           disabled={disabled ?? field?.disabled}
           aria-invalid={isInvalid || undefined}
           {...(describedBy ? { "aria-describedby": describedBy } : {})}
+          {...fieldRequiredAttributes(field, props.required)}
           className={cn(
             "min-h-[76px] w-full resize-y bg-transparent px-3 py-2 outline-none placeholder:text-lax-subtle disabled:cursor-not-allowed",
             readOnly && "resize-none placeholder:opacity-0",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatGbp, formatPenceAsPounds, parsePoundsToPence } from "./money.js";
+import { formatGbp, formatPenceAsPounds, parsePounds, parsePoundsToPence } from "./money.js";
 
 describe("parsePoundsToPence", () => {
   it.each([
@@ -42,5 +42,23 @@ describe("formatting", () => {
   it("shows pounds with two decimals and grouping", () => {
     expect(formatPenceAsPounds(123456)).toBe("1,234.56");
     expect(formatGbp(5)).toBe("£0.05");
+  });
+});
+
+describe("parsePounds", () => {
+  it.each([
+    ["", null],
+    ["£", null],
+    ["5,000", 5000],
+    ["£5,000", 5000],
+    ["£2,500.50", 2500.5],
+    ["5000", 5000],
+    ["12.5", 12.5],
+  ])("reads %j as %s", (text, expected) => {
+    expect(parsePounds(text)).toBe(expected);
+  });
+
+  it.each(["ten", "-5", "1,00", "12.345", "5 000"])("cannot read %j", (text) => {
+    expect(parsePounds(text)).toBeNaN();
   });
 });

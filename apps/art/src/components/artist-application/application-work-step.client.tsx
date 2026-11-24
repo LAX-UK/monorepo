@@ -21,6 +21,7 @@ import type { MyArtistApplication } from "@auction/shop-contracts";
 import { ARTIST_APPLICATION_LIMITS, type ArtistApplicationWorkKind } from "@auction/shop-domain";
 import { FileUploadTrigger, RadioGroup, RadioGroupItem, cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { type DragEvent, useId, useState } from "react";
 import { ApplicationTextField } from "./application-fields";
 import { useApplicationUploads } from "./use-application-uploads.client";
@@ -278,12 +279,11 @@ export function ApplicationWorkStep({
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="truncate">{upload.error ?? upload.name}</span>
                 {upload.error ? null : (
-                  <span className="block h-1 w-full overflow-hidden bg-surface-container-high">
-                    <span
-                      className="block h-full bg-on-surface transition-[width] duration-200"
-                      style={{ width: `${Math.round((upload.progress ?? 1) * 100)}%` }}
-                    />
-                  </span>
+                  <ProgressBar
+                    percent={Math.round((upload.progress ?? 1) * 100)}
+                    className="h-1 rounded-none bg-surface-container-high"
+                    fillClassName="rounded-none bg-on-surface"
+                  />
                 )}
               </div>
               {upload.error ? (

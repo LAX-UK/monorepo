@@ -1,6 +1,7 @@
 import {
   ARTWORK_LISTING_SKIP,
   ARTWORK_WRITEBACK_SKIP,
+  GROUP_MIRROR_SKIP,
   ORDER_MIRROR_SKIP,
   ZOHO_ARTWORK_LISTING_CONSUMER,
 } from "@auction/types";
@@ -198,6 +199,25 @@ describe("deriveZohoMirrorState", () => {
           skipped(ORDER_MIRROR_SKIP.alreadyInSync, DISPATCHED),
         ]).state,
       ).toBe("mirrored");
+    });
+
+    it("reads a delivery the catalogue migration closed as superseded as nothing to send, not a failure", () => {
+      const closed = skipped(GROUP_MIRROR_SKIP.supersededByZohoMaster, {
+        eventType: "shop.editions.allocated",
+      });
+      expect(deriveZohoMirrorState("order", [closed]).state).toBe("mirrored");
+      expect(deriveZohoMirrorState("order", [delivery("succeeded"), closed]).state).toBe(
+        "mirrored",
+      );
+    });
+
+    it("reads a group event skipped in the cut-over's shadow as nothing to send, not a dry run", () => {
+      const shadowed = skipped(GROUP_MIRROR_SKIP.shadowZohoMaster, {
+        eventType: "shop.editions.allocated",
+      });
+      expect(deriveZohoMirrorState("order", [delivery("succeeded"), shadowed]).state).toBe(
+        "mirrored",
+      );
     });
 
     it("keeps an artwork's failed stock code failed after its Status was sent", () => {
@@ -574,7 +594,8 @@ describe("deriveZohoMirrorState", () => {
 
   it("gives a meaning only to skip reasons the worker emits, from the shared constants", () => {
     const emitted = {
-      order: Object.values(ORDER_MIRROR_SKIP) as string[],
+      // The same consumer carries the print group events and their skip reasons.
+      order: [...Object.values(ORDER_MIRROR_SKIP), ...Object.values(GROUP_MIRROR_SKIP)] as string[],
       artwork: [
         ...Object.values(ARTWORK_WRITEBACK_SKIP),
         ...Object.values(ARTWORK_LISTING_SKIP),

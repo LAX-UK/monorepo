@@ -223,6 +223,15 @@ export const envSchema = z
      */
     ZOHO_FULFILMENT_MIRROR_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
     /**
+     * The print group half of the fulfilment mirror (the `group` events: a listing's
+     * Print_Products plan and its ledger). `follow` runs it in ZOHO_FULFILMENT_MIRROR_MODE, as
+     * before. `dry_run` is the shadow of the Zoho catalogue cut-over (design zoho-catalogue-master
+     * 4.3 step 3): it keeps hearing the events and logs, field by field, what it would have
+     * written and what Zoho holds, and writes nothing, while the order half stays in its own mode.
+     * Set at the freeze, before the catalogue migration's apply; back to `follow` on a revert.
+     */
+    ZOHO_PRINT_GROUP_MIRROR_MODE: z.enum(["follow", "dry_run"]).default("follow"),
+    /**
      * Zoho's quality check passing on a printing or framing job moves the LAX print to "quality
      * check passed". `off` consumes notices and does nothing; `dry_run` reads Zoho and logs what it
      * would move; `live` moves it. Off until the owners add the order-reference field to the Zoho

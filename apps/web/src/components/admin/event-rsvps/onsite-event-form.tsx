@@ -189,7 +189,7 @@ export function OnsiteEventForm({
       return;
     }
     const slug = result.data?.slug ?? payload.slug;
-    notify.success(mode === "create" ? `${payload.title} created` : "Changes saved");
+    notify.success(mode === "create" ? `${payload.title} created` : `${payload.title} saved`);
     await guard.release();
     router.push(`/admin/event-rsvps/${encodeURIComponent(slug)}`);
     router.refresh();

@@ -72,18 +72,18 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
   reset_password_failed: "We could not reset your password. Please request a new link.",
   reset_token_invalid: "This reset link has expired or was already used. Request a new one below.",
   totp_invalid: "That code is not valid. Try again.",
-  two_factor_session_expired:
-    "Your two-factor sign-in session expired. Please sign in again and enter your code.",
+  two_factor_session_expired: "Your sign-in timed out. Please sign in again and enter your code.",
   backup_code_invalid: "That backup code is not valid. Try again.",
   two_factor_enable_failed:
-    "We could not start two-factor setup. Check your password and try again.",
+    "We could not start two-step verification setup. Check your password and try again.",
   two_factor_disable_failed:
-    "We could not turn off two-factor authentication. Check your password and try again.",
+    "We could not turn off two-step verification. Check your password and try again.",
   two_factor_required_by_policy:
-    "Your organisation or LAX staff policy requires two-factor authentication, so it can't be turned off.",
+    "Your organisation or LAX staff policy requires two-step verification, so it can't be turned off.",
   two_factor_backup_regenerate_failed:
     "We could not generate new backup codes. Check your password and try again.",
-  two_factor_unexpected_response: "Something went wrong with two-factor setup. Please try again.",
+  two_factor_unexpected_response:
+    "Something went wrong with two-step verification setup. Please try again.",
   newsletter_submit_failed: NEWSLETTER_SUBMIT_FAILED_MESSAGE,
   session_required: "You need to be signed in to do that.",
   user_not_found: "We could not find that account.",

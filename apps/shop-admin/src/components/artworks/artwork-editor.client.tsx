@@ -487,7 +487,7 @@ export function ArtworkEditor({
     setConflict(null);
     setIdempotencyKey(crypto.randomUUID());
     setFailedSubmits(0);
-    toast.success("Changes saved");
+    toast.success(`“${values.title.trim()}” saved`);
     router.refresh();
   }
 

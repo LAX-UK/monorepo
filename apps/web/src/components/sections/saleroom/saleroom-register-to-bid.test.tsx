@@ -116,7 +116,10 @@ describe("SaleroomRegisterToBid agent form", () => {
   it("leaves validation to the form, not the browser", () => {
     const { container } = render(<SaleroomRegisterToBid {...agentProps} layout="form" />);
     expect(container.querySelector("form")).toHaveAttribute("novalidate");
-    expect(screen.getByLabelText("Buying as")).not.toBeRequired();
+    const buyingAs = screen.getByLabelText("Buying as");
+    // No native `required`, so the browser never validates; screen readers still hear "required".
+    expect(buyingAs).not.toHaveAttribute("required");
+    expect(buyingAs).toHaveAttribute("aria-required", "true");
   });
 
   it("shows a summary that takes focus and inline errors linked to each field", async () => {

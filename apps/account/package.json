@@ -43,6 +43,7 @@
     "@types/node": "^22.10.5",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
+    "axe-core": "4.11.4",
     "jsdom": "^25.0.1",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.7.3",

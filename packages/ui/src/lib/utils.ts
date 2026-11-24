@@ -24,6 +24,7 @@ const LAX_TEXT_SIZES = [
   "lax-24",
   "lax-28",
   "lax-ui",
+  "lax-field",
 ];
 const LAX_RADII = ["lax-badge", "lax-control", "lax-menu", "lax-card"];
 const LAX_SHADOWS = ["lax-xs", "lax-md", "lax-lg"];

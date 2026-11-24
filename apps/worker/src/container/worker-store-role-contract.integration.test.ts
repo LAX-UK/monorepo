@@ -50,7 +50,10 @@ import {
   DrizzleUnsoldLotFollowUpRepository,
   DrizzleWebhookEventRepository,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueMigrationStore,
   DrizzleZohoCatalogueSyncStore,
+  DrizzleZohoCutoverLock,
+  DrizzleZohoCutoverWorkerModes,
   DrizzleZohoListingLock,
   DrizzleZohoListingRunStore,
   DrizzleZohoListingSourceReader,
@@ -126,6 +129,8 @@ const STORES: Record<string, Store> = {
   DrizzleAtgSyncStore,
   DrizzleZohoArtworkSyncStore,
   DrizzleZohoCatalogueSyncStore,
+  DrizzleZohoCatalogueMigrationStore,
+  DrizzleZohoCutoverWorkerModes,
   DrizzleZohoListingSourceReader,
   DrizzleZohoListingRunStore,
   DrizzleZohoLocationSourceReader,
@@ -177,6 +182,8 @@ const COVERED_ELSEWHERE: Record<string, string> = {
     "opens a transaction for its caller; it reads and writes no table itself",
   DrizzleZohoListingLock:
     "holds its locks on a pool connection, never a transaction; probed below (advisory locks as worker_app)",
+  DrizzleZohoCutoverLock:
+    "holds its lock on a pool connection, never a transaction; probed below (advisory lock as worker_app)",
 };
 
 /**
@@ -369,6 +376,68 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     ["role-contract"],
     today,
   ],
+  // The cut-over report checks its step, and a line needs a class or a finding.
+  "DrizzleZohoCatalogueMigrationStore.startRun": () => [
+    { runId: "role-contract", step: "migrate_dry_run", startedAt: today },
+  ],
+  "DrizzleZohoCatalogueMigrationStore.finishRun": () => [
+    "role-contract",
+    { status: "finished", finishedAt: today, summary: {} },
+  ],
+  "DrizzleZohoCatalogueMigrationStore.record": () => [
+    "role-contract",
+    "migrate_dry_run",
+    [
+      {
+        subject: "run:role-contract",
+        class: "blocked",
+        finding: null,
+        laxArtworkId: null,
+        zohoRecordId: null,
+        code: null,
+        title: null,
+        detail: {},
+        error: null,
+      },
+    ],
+    today,
+  ],
+  "DrizzleZohoCatalogueMigrationStore.outcomesOf": () => ["role-contract"],
+  "DrizzleZohoCatalogueMigrationStore.outcomesOfStep": () => ["migrate_apply"],
+  "DrizzleZohoCatalogueMigrationStore.latestRun": () => ["migrate_apply"],
+  // The write-ahead journal: a row per field, checked target kind and state.
+  "DrizzleZohoCatalogueMigrationStore.journalPlanned": () => [
+    [
+      {
+        runId: "role-contract",
+        laxArtworkId: "role-contract",
+        targetKind: "print_run",
+        targetRef: "role-contract",
+        field: "Total_Edition_Quantity",
+        before: 40,
+        planned: null,
+      },
+    ],
+    today,
+  ],
+  "DrizzleZohoCatalogueMigrationStore.journalSettled": () => [
+    { runId: "role-contract", laxArtworkId: "role-contract", targetKind: "print_run" },
+    { state: "written", targetRef: "role-contract" },
+    today,
+  ],
+  "DrizzleZohoCatalogueMigrationStore.journalOfCurrentCycle": () => [],
+  "DrizzleZohoCatalogueMigrationStore.abandonRunning": () => [["migrate_apply"], today],
+  "DrizzleZohoCutoverWorkerModes.report": () => [
+    {
+      instanceId: "role-contract",
+      fulfilmentMode: "off",
+      groupMode: "off",
+      catalogueMode: "off",
+      startedAt: today,
+      seenAt: today,
+    },
+  ],
+  "DrizzleZohoCutoverWorkerModes.seenSince": () => [today],
   "DrizzleZohoListingRunStore.record": () => [
     {
       runId: NIL,
@@ -694,6 +763,17 @@ describe.skipIf(!ownerUrl || !workerUrl)("worker stores as worker_app", () => {
     };
     expect(await lock.withLock([registerId], held)).toBe(1);
     expect(await held()).toBe(0);
+  });
+
+  it("DrizzleZohoCutoverLock.tryWithLock takes its advisory lock as worker_app, refuses a second holder, and frees it", async () => {
+    const lock = new DrizzleZohoCutoverLock(zohoListingLockPool(db));
+    const other = new DrizzleZohoCutoverLock(zohoListingLockPool(db));
+    const inner = await lock.tryWithLock(() => other.tryWithLock(async () => "second"));
+    expect(inner).toEqual({ acquired: true, value: { acquired: false } });
+    expect(await other.tryWithLock(async () => "free again")).toEqual({
+      acquired: true,
+      value: "free again",
+    });
   });
 
   it("reports the calls that never reached PostgreSQL", () => {

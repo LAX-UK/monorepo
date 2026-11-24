@@ -215,7 +215,7 @@ export function NotificationsInboxBoard({
         onApply={() => setQuery(draft)}
         onClear={() => setDraft({ ...draft, type: "", account: "all" })}
       >
-        <Field label="Type">
+        <Field label="Type" optional quiet>
           <NativeSelect
             value={draft.type || ANY}
             onValueChange={(value) => setDraft({ ...draft, type: value === ANY ? "" : value })}
@@ -226,7 +226,7 @@ export function NotificationsInboxBoard({
           />
         </Field>
         {multiAccount ? (
-          <Field label="Account">
+          <Field label="Account" optional quiet>
             <NativeSelect<InboxAccount>
               value={draft.account}
               onValueChange={(account) => setDraft({ ...draft, account })}

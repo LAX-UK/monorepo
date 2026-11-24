@@ -120,11 +120,11 @@ describe("issuer-hosted credential HTML", () => {
       expect(url.searchParams.get("state")).toBe("abc");
     });
 
-    it("explains that support resets two-step after checking identity, with Bid's contact route", () => {
+    it("explains that support resets two-step after checking identity, with the contact page of the product the person came from", () => {
       const html = buildHostedTwoFactorHelpHtml(hostedAuthViewFromSearch(shopSearch));
       expect(html).toContain("LAX support can reset two-step verification for you");
       expect(html).toContain("check it's really you");
-      expect(html).toContain('href="http://localhost:3000/contact"');
+      expect(html).toContain('id="two-factor-help-contact" href="http://localhost:3020/contact">');
       expect(html).toContain('alt="LAX Account"');
       expect(html).toContain("/two-factor?client_id=lax-shop-web");
     });

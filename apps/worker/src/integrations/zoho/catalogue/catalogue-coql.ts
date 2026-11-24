@@ -3,7 +3,8 @@ import { escapeCoqlString, formatCoqlTime } from "../artwork/coql.js";
 /** Zoho's largest COQL page. The first full pass is sized against it (design 2.5). */
 export const CATALOGUE_COQL_PAGE_SIZE = 200;
 
-const PRINT_RUN_FIELDS = [
+/** The `Print_Products` fields the inbound print sync reads (and the migration reads on top of). */
+export const CATALOGUE_PRINT_RUN_FIELDS = [
   "id",
   "Name",
   "Linked_Original_Artwork",
@@ -24,7 +25,9 @@ const PRINT_RUN_FIELDS = [
   "Print_Group_ID",
   "LAX_Run_Ref",
   "Modified_Time",
-].join(", ");
+] as const;
+
+const PRINT_RUN_FIELDS = CATALOGUE_PRINT_RUN_FIELDS.join(", ");
 
 const SIBLING_FIELDS = ["id", "Run_Role", "Print_Size", "Print_Paper"].join(", ");
 

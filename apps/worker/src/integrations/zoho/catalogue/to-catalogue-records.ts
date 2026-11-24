@@ -98,3 +98,6 @@ export function toCatalogueOriginal(
   const product = toCatalogueProduct(row, artists);
   return product ? { ...product, collectionCode: pick(row.Collection_Code) } : null;
 }
+
+/** The readers of Zoho's field shapes, for the other catalogue readers (the migration). */
+export const zohoValue = { text, lookupId, pick, num, many, date, pence } as const;

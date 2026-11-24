@@ -83,6 +83,37 @@ export const ORDER_MIRROR_SKIP = {
 } as const;
 export type OrderMirrorSkipReason = (typeof ORDER_MIRROR_SKIP)[keyof typeof ORDER_MIRROR_SKIP];
 
+/**
+ * Why the print group mirror (the `group` events of `zoho_fulfilment`) skipped a listing's event;
+ * left in `last_error` of the skipped delivery.
+ */
+export const GROUP_MIRROR_SKIP = {
+  notAPrintOfAnOriginal: "not_a_print_of_an_original",
+  notTheMainRun: "not_the_main_run",
+  originalNotInRegister: "original_not_in_register",
+  /** The fulfilment mirror is in `dry_run`: worked out, nothing written. */
+  dryRun: "dry_run",
+  /**
+   * The catalogue cut-over's shadow (`ZOHO_PRINT_GROUP_MIRROR_MODE=dry_run` with the fulfilment
+   * mirror live, design zoho-catalogue-master 4.3 step 3): worked out and compared with Zoho,
+   * nothing written. Distinct from `dry_run` so Sync health tells the shadow apart from a mirror
+   * that is not switched on.
+   */
+  shadowZohoMaster: "shadow_zoho_master",
+  alreadyInSync: "print_group_already_in_sync",
+  /**
+   * Zoho is the print catalogue master: the catalogue migration closed this pending or failed
+   * group delivery instead of sending it (design zoho-catalogue-master 4.4). Nothing to send.
+   */
+  supersededByZohoMaster: "superseded_by_zoho_master",
+} as const;
+export type GroupMirrorSkipReason = (typeof GROUP_MIRROR_SKIP)[keyof typeof GROUP_MIRROR_SKIP];
+
+/** The `zoho_fulfilment` events that are about a print group, not an order. */
+export const GROUP_MIRROR_EVENT_TYPES: readonly string[] = Object.entries(FULFILMENT_TRIGGER_KINDS)
+  .filter(([, kind]) => kind === "group")
+  .map(([eventType]) => eventType);
+
 /** Why the artwork writeback skipped an event; left in `last_error` of the skipped delivery. */
 export const ARTWORK_WRITEBACK_SKIP = {
   writebackOff: "writeback_off",
