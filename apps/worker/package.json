@@ -20,6 +20,7 @@
     "zoho:catch-up-after-live": "tsx --env-file=../../.env src/scripts/zoho-catch-up-after-live.ts",
     "zoho:catalogue-master-migrate": "tsx --env-file=../../.env src/scripts/zoho-catalogue-master-migrate.ts",
     "zoho:catalogue-master-revert": "tsx --env-file=../../.env src/scripts/zoho-catalogue-master-revert.ts",
+    "zoho:catalogue-cutover-preflight": "tsx --env-file=../../.env src/scripts/zoho-catalogue-cutover-preflight.ts",
     "zoho:code-registry-backfill": "tsx --env-file=../../.env src/scripts/zoho-code-registry-backfill.ts",
     "books:import-shop-history": "tsx --env-file=../../.env src/scripts/books-import-shop-history.ts",
     "books:backfill": "tsx --env-file=../../.env src/scripts/books-backfill.ts"

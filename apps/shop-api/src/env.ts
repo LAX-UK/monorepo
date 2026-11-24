@@ -1,4 +1,5 @@
 import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
+import { PRINT_CATALOGUE_MASTERS } from "@auction/artwork-register-contracts";
 import { legalEntityFor } from "@auction/branding";
 import { STAFF_STEP_UP_MAX_AGE_SECONDS } from "@auction/identity-contracts";
 import { parseFinancialYearEnd } from "@auction/shop-domain";
@@ -83,7 +84,7 @@ export const shopApiEnvSchema = z.object({
    * today. `zoho`: Shop Admin refuses edits to them with 409 managed_in_zoho; only the worker's
    * Zoho print catalogue apply changes them. Set back to `lax` by the revert.
    */
-  PRINT_CATALOGUE_MASTER: z.enum(["lax", "zoho"]).default("lax"),
+  PRINT_CATALOGUE_MASTER: z.enum(PRINT_CATALOGUE_MASTERS).default("lax"),
   INVENTORY_MACHINE_CLIENT_ID: z.preprocess(
     (val) => (val === "" ? undefined : val),
     z.string().min(1).optional(),
