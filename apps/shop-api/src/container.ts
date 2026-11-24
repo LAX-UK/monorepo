@@ -40,6 +40,7 @@ import {
 import { CatalogueChangeService } from "./application/artwork-register/catalogue-change.service.js";
 import { createConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
+import { RestrictedMaterialClearanceService } from "./application/artwork-register/restricted-material-clearance.service.js";
 import { SoldAttentionReviewService } from "./application/artwork-register/sold-attention-review.service.js";
 import { createStockLocationService } from "./application/artwork-register/stock-location.service.js";
 import { ZohoLinkService } from "./application/artwork-register/zoho-link.service.js";
@@ -819,6 +820,10 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           queue: soldAttentionStore,
           lots: new DrizzleLotNumberReader(db),
           sales: artworkRegisterRepository,
+          audit: (row) => insertShopAdminAudit(db, row),
+        }),
+        restrictedMaterial: new RestrictedMaterialClearanceService({
+          register: artworkRegisterRepository,
           audit: (row) => insertShopAdminAudit(db, row),
         }),
         zohoSyncHealth: new ZohoSyncHealthService({

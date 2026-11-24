@@ -43,7 +43,9 @@ function stateOf(value: unknown): OfferState | null {
 }
 
 /** The estimate in a lot's marketing details (`LotMarketingDetails.estimate`), or null. */
-function estimateOf(details: Record<string, unknown> | null): ListingLot["estimate"] {
+function estimateOf(
+  details: Record<string, unknown> | null,
+): NonNullable<ListingLot["estimate"]> | null {
   const estimate = details?.estimate as Record<string, unknown> | undefined;
   if (!estimate || typeof estimate !== "object") return null;
   const { low, high, currency } = estimate;

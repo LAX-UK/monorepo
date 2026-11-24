@@ -384,6 +384,40 @@ export const AdminRegisterReopenResultSchema = Type.Object({
   offerState: Type.Literal("held"),
 });
 
+/** The restricted values a clearance can be for (`Restricted_Material` other than None). */
+export const ADMIN_RESTRICTED_MATERIAL_VALUES = [
+  "Ivory",
+  "Tortoiseshell",
+  "Other CITES",
+  "Unknown",
+] as const;
+export const ADMIN_RESTRICTED_CLEARANCE_REASON_MAX_LENGTH = 500;
+
+/**
+ * An Administrator clears a Bid item's restricted material for the value staff saw (zoho-catalogue
+ * master 9.7). Refused with 409 when Zoho's value is no longer that one.
+ */
+export const AdminRestrictedMaterialClearanceBodySchema = Type.Object(
+  {
+    material: Type.Union(ADMIN_RESTRICTED_MATERIAL_VALUES.map((value) => Type.Literal(value))),
+    reason: Type.String({ minLength: 1, maxLength: ADMIN_RESTRICTED_CLEARANCE_REASON_MAX_LENGTH }),
+  },
+  { additionalProperties: false },
+);
+
+export const AdminRestrictedMaterialClearanceResultSchema = Type.Object({
+  registerId: Type.String({ format: "uuid" }),
+  restrictedMaterial: Type.String(),
+  cleared: Type.String(),
+});
+
+export type AdminRestrictedMaterialClearanceBody = Static<
+  typeof AdminRestrictedMaterialClearanceBodySchema
+>;
+export type AdminRestrictedMaterialClearanceResult = Static<
+  typeof AdminRestrictedMaterialClearanceResultSchema
+>;
+
 export type AdminRegisterReopenBody = Static<typeof AdminRegisterReopenBodySchema>;
 export type AdminRegisterReopenResult = Static<typeof AdminRegisterReopenResultSchema>;
 

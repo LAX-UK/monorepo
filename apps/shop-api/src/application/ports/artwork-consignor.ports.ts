@@ -8,8 +8,15 @@ import type { ShopTransactionEffects } from "./shop-unit-of-work.js";
 
 /** What the Consignor field on a From Zoho record reads, outside any write. */
 export type ArtworkConsignorReads = {
-  /** Whether the register's artwork is an original or a print; null when it is not on the register. */
+  /** The register record's kind (original, print or Bid item); null when it is not on the register. */
   artworkKind(registerId: string): Promise<"original" | "print" | "object" | null>;
+  /**
+   * A Bid item's `Proposed_Consignor` from Zoho, a suggestion only; null when Zoho names no one or
+   * the record is not a Bid item. Optional where it is not wired.
+   */
+  proposedConsignor?(
+    registerId: string,
+  ): Promise<{ zohoContactId: string; name: string | null } | null>;
   /** The artwork's consignor changes, newest first; the first is the consignor now. */
   listChanges(registerId: string, limit: number): Promise<ConsignorLink[]>;
   /** Client display names by party id; unknown ids are left out. */

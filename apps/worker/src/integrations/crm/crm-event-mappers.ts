@@ -8,6 +8,7 @@ import {
   CRM_LEAD_SOURCE_SHOP_ENQUIRY,
   CRM_LEAD_SOURCE_SHOP_GUEST,
   CRM_LEAD_SOURCE_SIGN_UP,
+  consignmentDealEntityId,
   fulfilmentMilestoneNoteRecordId,
   lotWonDealEntityId,
   lotWonDealKey,
@@ -136,6 +137,8 @@ export type CrmMapperContext = {
   leadStatusNew: string;
   auctionPipeline: string;
   dealStageLotWon: string;
+  /** Empty: no Auction Consignment deal is sent (the default). */
+  dealStageAuctionConsignment?: string;
   dealStagePaymentCaptured: string;
   dealStagePaymentRefunded: string;
   dealStageShopPaid: string;
@@ -416,6 +419,36 @@ export function mapDomainEventToCrmIntent(
         kind: "person_patch",
         subjectId: p.userId,
         fields: { [CRM_FIELD.eligibilityBid]: true },
+      };
+    }
+    case "artwork_register.consignor_changed": {
+      // A Bid item's consignment (PR 5): one Auction Consignment deal per item, on the consignor's
+      // Contact, renamed if the consignor changes. Originals keep today's deals only.
+      const facts = resolved.dealNaming;
+      if (!facts || facts.artworkKind !== "object" || !facts.stockCode) {
+        return { kind: "skip", reason: "not_a_bid_item_consignment" };
+      }
+      if (!facts.subjectId) return { kind: "skip", reason: "consignor_has_no_account" };
+      const dealConfig = requireDealConfig(ctx, ctx.dealStageAuctionConsignment);
+      if (!dealConfig.ok) return { kind: "skip", reason: dealConfig.reason };
+      const registerId = (payload as { registerId?: string } | null)?.registerId ?? "";
+      const dealKey = consignmentDealEntityId(registerId);
+      return {
+        kind: "deal_upsert",
+        dealEntityId: dealKey,
+        dealKey,
+        subjectId: facts.subjectId,
+        fields: {
+          Deal_Name: dealNameFor(
+            facts,
+            "Auction Consignment",
+            facts.at ?? resolved.now ?? new Date(),
+            facts.stockCode,
+          ),
+          Stage: dealConfig.stage,
+          Pipeline: dealConfig.pipeline,
+          [CRM_FIELD.dealExternalKey]: dealKey,
+        },
       };
     }
     case "bid.lot_won": {

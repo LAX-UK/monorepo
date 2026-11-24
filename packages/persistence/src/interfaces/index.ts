@@ -1361,6 +1361,8 @@ export type {
 export type {
   ApplyZohoChangeResult,
   CatalogueStatusLedger,
+  ClearRestrictedMaterialInput,
+  ClearRestrictedMaterialResult,
   ConflictCursor,
   CreateRegisterEntryResult,
   AuctionOfferDraftLot,

@@ -1,13 +1,15 @@
 import type { Database } from "@auction/db";
 import {
+  artworkConsignorLink,
   artworkRegister,
   bidIdentityDirectory,
   shopGuestCustomer,
   shopOrder,
   shopOrderLine,
+  shopParty,
   shopUserProfile,
 } from "@auction/db/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 /**
  * What a deal name needs beyond the event: who the client is and which work the deal is about.
@@ -25,6 +27,10 @@ export type CrmDealNamingFacts = {
   additionalWorks: number;
   /** LAX's own reference for the sale (the shop order reference); null when it has none. */
   reference: string | null;
+  /** A consignment deal only: the consignor's account (identity subject), null when they have none. */
+  subjectId?: string | null;
+  /** A consignment deal only: when the consignor was set (names the deal's month). */
+  at?: Date;
 };
 
 export interface CrmDealNamingReader {
@@ -35,6 +41,11 @@ export interface CrmDealNamingReader {
     subjectId: string;
     lineCount: number;
   }): Promise<CrmDealNamingFacts>;
+  /**
+   * A Bid item's consignment: the client consignor now (name and account) and the item's stock
+   * code; null when the record is gone or no client consigned it (LAX's own stock has no deal).
+   */
+  forConsignment?(input: { registerId: string }): Promise<CrmDealNamingFacts | null>;
 }
 
 export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingReader {
@@ -79,6 +90,30 @@ export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingRea
   });
 
   return {
+    async forConsignment({ registerId }) {
+      const [row] = await db
+        .select({
+          stockCode: artworkRegister.stockCode,
+          kind: artworkRegister.kind,
+          consignor: artworkConsignorLink.consignor,
+          setAt: artworkConsignorLink.setAt,
+          name: shopParty.displayName,
+          subjectId: shopParty.identitySubjectId,
+        })
+        .from(artworkConsignorLink)
+        .innerJoin(artworkRegister, eq(artworkRegister.id, artworkConsignorLink.registerId))
+        .leftJoin(shopParty, eq(shopParty.id, artworkConsignorLink.partyId))
+        .where(eq(artworkConsignorLink.registerId, registerId))
+        .orderBy(desc(artworkConsignorLink.setAt))
+        .limit(1);
+      if (!row || row.consignor !== "client") return null;
+      return {
+        ...facts(row.name ?? null, { stockCode: row.stockCode, kind: row.kind }),
+        subjectId: row.subjectId ?? null,
+        at: row.setAt,
+      };
+    },
+
     async forLotWon({ lotId, userId }) {
       return facts(await bidName(userId), await registerEntry("bid_lot", lotId));
     },

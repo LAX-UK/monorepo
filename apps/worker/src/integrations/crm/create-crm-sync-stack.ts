@@ -49,6 +49,7 @@ export function createCrmSyncService(input: {
       ...(input.env.LAX_ART_PUBLIC_URL ? { artPublicUrl: input.env.LAX_ART_PUBLIC_URL } : {}),
       auctionPipeline: input.env.ZOHO_CRM_AUCTION_PIPELINE,
       dealStageLotWon: input.env.ZOHO_CRM_DEAL_STAGE_LOT_WON,
+      dealStageAuctionConsignment: input.env.ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT,
       dealStagePaymentCaptured: input.env.ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED,
       dealStagePaymentRefunded: input.env.ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED,
       dealStageShopPaid: input.env.ZOHO_CRM_DEAL_STAGE_SHOP_PAID,

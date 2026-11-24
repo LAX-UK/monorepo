@@ -1489,11 +1489,12 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     idempotencyPolicy: "none",
     piiClassification: "operational",
   },
-  /** A Bid item's consignor is mirrored to Zoho Products `LAX_Consignor` (zoho-catalogue-master 1.2). */
+  /** A Bid item's consignor: Zoho Products `LAX_Consignor` and its consignment deal (zoho-catalogue-master 1.2, 10.3). */
   "artwork_register.consignor_changed": {
     schema: artworkRegisterConsignorChangedPayloadSchemaV1,
     producers: ["packages/db"],
-    consumers: ["zoho_artwork_listing"],
+    /** `zoho`: a Bid item's Auction Consignment deal (only when its deal stage is set). */
+    consumers: ["zoho_artwork_listing", "zoho"],
     idempotencyPolicy: "none",
     piiClassification: "operational",
   },

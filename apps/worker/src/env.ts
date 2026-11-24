@@ -353,6 +353,12 @@ export const envSchema = z
     ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED: z.string().default(""),
     ZOHO_CRM_DEAL_STAGE_SHOP_PAID: z.string().default(""),
     /**
+     * Deal stage for a Bid item's consignment (zoho-catalogue-master PR 5): the Auction Consignment
+     * deal named `<Client> — <CAT> — <LAX-OBJ code> — Auction Consignment — <YYYY-MM>`. Empty (the
+     * default) sends no consignment deal.
+     */
+    ZOHO_CRM_DEAL_STAGE_AUCTION_CONSIGNMENT: z.string().default(""),
+    /**
      * API name of the Deals picklist field (None, Partly refunded, Fully refunded) the worker keeps
      * current on every Bid and Shop refund. See docs/integrations/zoho.md.
      */

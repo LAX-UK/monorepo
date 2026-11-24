@@ -31,6 +31,7 @@ import { registerAdminPrintPartyRoutes } from "./routes/admin/v1/admin-print-par
 import { registerAdminProductionRoutes } from "./routes/admin/v1/admin-production.routes.js";
 import { registerAdminReadRoutes } from "./routes/admin/v1/admin-read.routes.js";
 import { registerAdminReleaseAlertRoutes } from "./routes/admin/v1/admin-release-alerts.routes.js";
+import { registerAdminRestrictedMaterialRoutes } from "./routes/admin/v1/admin-restricted-material.routes.js";
 import { registerAdminSavedViewRoutes } from "./routes/admin/v1/admin-saved-views.routes.js";
 import { registerAdminSoldAttentionRoutes } from "./routes/admin/v1/admin-sold-attention.routes.js";
 import { registerAdminStockLocationRoutes } from "./routes/admin/v1/admin-stock-location.routes.js";
@@ -235,6 +236,13 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
         void registerAdminSoldAttentionRoutes(adminScope, options.deps.admin.soldAttention, {
           stepUpMaxAuthAgeSeconds: options.deps.admin.stepUpMaxAuthAgeSeconds,
         });
+        void registerAdminRestrictedMaterialRoutes(
+          adminScope,
+          options.deps.admin.restrictedMaterial,
+          {
+            stepUpMaxAuthAgeSeconds: options.deps.admin.stepUpMaxAuthAgeSeconds,
+          },
+        );
         void registerAdminZohoSyncHealthRoutes(adminScope, options.deps.admin.zohoSyncHealth);
         void registerAdminZohoMirrorRoutes(adminScope, options.deps.admin.zohoMirror);
         void registerAdminOfferOnLaxArtRoutes(adminScope, options.deps.admin);

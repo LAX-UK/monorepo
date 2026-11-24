@@ -54,8 +54,9 @@ const auditView = (link: ConsignorLink) => ({
   withReason: link.changeReason !== null,
 });
 
-/** Who consigned a work is recorded for originals; a print is LAX's own edition. */
-const ORIGINALS_ONLY = "Only an original has a consignor. A print is LAX's own edition.";
+/** Who consigned a work is recorded for originals and Bid items; a print is LAX's own edition. */
+const ORIGINALS_ONLY =
+  "Only an original or a watch, jewel or object has a consignor. A print is LAX's own edition.";
 
 /**
  * A client's current agreement as the record shows it: where and when it applies. The terms, the
@@ -130,7 +131,7 @@ export function createArtworkConsignorService(deps: ArtworkConsignorServiceDeps)
   async function get(registerId: string): Promise<AdminArtworkConsignor | null> {
     const kind = await deps.reads.artworkKind(registerId);
     if (kind === null) return null;
-    if (kind !== "original") throw notFound(ORIGINALS_ONLY);
+    if (kind === "print") throw notFound(ORIGINALS_ONLY);
     // One more than is shown, to know whether older changes exist.
     const changes = await deps.reads.listChanges(registerId, CONSIGNOR_HISTORY_LIMIT + 1);
     const shown = changes.slice(0, CONSIGNOR_HISTORY_LIMIT);
@@ -138,10 +139,15 @@ export function createArtworkConsignorService(deps: ArtworkConsignorServiceDeps)
     const currentParty = current ? partyOf(current.consignor) : null;
     const partyIds = [...new Set(shown.flatMap((link) => partyOf(link.consignor) ?? []))];
     const staffIds = [...new Set(shown.flatMap((link) => staffSubject(link.setBy) ?? []))];
-    const [parties, staff, agreements] = await Promise.all([
+    const [parties, staff, agreements, proposed] = await Promise.all([
       deps.reads.partyNames(partyIds),
       deps.staffNames.namesFor(staffIds),
       currentParty ? deps.reads.currentAgreements(currentParty) : Promise.resolve([]),
+      // A Bid item's Proposed_Consignor (zoho-catalogue-master 1.2): shown to whoever attaches the
+      // agreement, who confirms or replaces it. Never set from here.
+      kind === "object" && deps.reads.proposedConsignor
+        ? deps.reads.proposedConsignor(registerId)
+        : Promise.resolve(undefined),
     ]);
     const history = shown.map((link) => presentChange(link, parties, staff));
     return {
@@ -150,6 +156,7 @@ export function createArtworkConsignorService(deps: ArtworkConsignorServiceDeps)
       history,
       moreHistory: changes.length > CONSIGNOR_HISTORY_LIMIT,
       agreements: agreements.map(presentRecordAgreement),
+      ...(proposed !== undefined ? { proposedConsignor: proposed } : {}),
     };
   }
 
@@ -172,7 +179,7 @@ export function createArtworkConsignorService(deps: ArtworkConsignorServiceDeps)
       // The kind is Zoho's and does not change with a consignor; the store locks the row itself.
       const kind = await deps.reads.artworkKind(command.registerId);
       if (kind === null) throw notFound("Artwork");
-      if (kind !== "original") throw new ShopDomainError(ORIGINALS_ONLY);
+      if (kind === "print") throw new ShopDomainError(ORIGINALS_ONLY);
       await deps.uow.run((tx) =>
         withAdminIdempotency({
           tx,

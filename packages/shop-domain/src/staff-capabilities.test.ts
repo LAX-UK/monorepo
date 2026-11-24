@@ -211,6 +211,7 @@ describe("the From Zoho queue", () => {
 
   it("lets only the Administrator reopen a sale made in the gallery", () => {
     expect(rolesGranting("artwork_register.reopen_sold")).toEqual(["shop_admin"]);
+    expect(rolesGranting("artwork_register.clear_restricted_material")).toEqual(["shop_admin"]);
     expect(can("catalogue_editor", "artwork_register.reopen_sold")).toBe(false);
   });
 
