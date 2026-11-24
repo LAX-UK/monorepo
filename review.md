@@ -120,3 +120,54 @@ Evidence:
 - Every `ci:verify` lint guard, including `lint:e2e-tags`, passes, one by one.
 - `vitest --maxWorkers=2`: web `src/lib/home-sections`, `src/components/sections/home`, `src/app`: 83 files, 494 passed. marketing-ui `lot-media`, `card-link`: 3 files, 20 passed.
 - Not run: Playwright e2e, axe, visual regression, Lighthouse CI, and the full test suite and turbo build (the marketing-ui build now passes; a first turbo build failed on a type error in my new test, which I fixed before committing).
+
+## Final recheck (head 003c1f84)
+
+I rechecked from `32c09463`, the head after the fixes. It merges cleanly into `main` (`8b428be1`): `git merge-tree` reports no conflicts. I added one test commit, `003c1f84`, described under "Fixed in this recheck". The product code is unchanged from `32c09463`.
+
+**Each finding, checked by undoing its fix locally.** For each fix I undid it in the working tree, ran the affected suites, confirmed a named test failed, then restored the file. None of these reverts was committed or pushed.
+
+| Finding | Fix undone | Test that fails |
+|---|---|---|
+| 1 | `claimedLotIds` lists hang, rail and results but not `notable` | `get-home-data.lot-pool.test.ts` "claims the cover's lots and every slot the allocation filled, the notable results too" |
+| 2 | `capByDepartment` keys on `categoryIds[0]` | `lot-strip.test.ts` "caps by department, not by a lot's first category" |
+| 2 (wiring) | Coming up builder passes a first-category `departmentOf`, or none | **No test failed at `32c09463`.** The new test in `003c1f84` fails under both. |
+| 3 | `planComingUpStripReads` drops the section check, the `comingUp.max` slice, the already-read filter, or the dedupe | One `planComingUpStripReads` test fails for each |
+| 4 | `?? row.lots` fallback put back | `coming-up.test.ts` "shows no strip when the sale's lot read is missing…" |
+| 5 | Departments builder stops filtering out strip lots | `build-home-sections.test.ts` "does not repeat a strip's lot as a department's picture" |
+| Nit: empty picture | `lot.images.length > 0` put back | "counts a lot with an empty first picture as having none" |
+| Nit: frame | inset hard-coded to `p-[7%]` | `lot-preview-strip.test.tsx` "takes its ground and inset from the lot card frame…" |
+| Nit: fifth column | always `md:grid-cols-5` | "keeps a feature card with four pictures four columns wide…" |
+
+**Fixed in this recheck (`003c1f84`, test only).** The finding 2 tests passed a hand-written `departmentOf` straight into `buildLotStrip`. Nothing checked that the Coming up builder actually passes `departmentKeyOf(source.categories)`. Changing that line back to the first-category rule, or deleting it so the `lot.categoryId` default applies, left every test green. That would bring finding 2 back without CI noticing. I added `build-home-sections.test.ts` "caps a strip by the lots' departments, read from the page's categories". It drives `buildHomeSections` with three paintings whose first category is a style, plus lower-ranked lots from three other departments. The sale has a feature card, so it shows five pictures, and the test expects the third painting to be left out. It passes on the PR code and fails under both wiring reverts. The fix was mechanical, so I pushed it to the PR branch without force.
+
+**No regressions.**
+- The data wiring in `get-home-data.ts` reads correctly:
+  - Strip-only sales join the one `Promise.all` read. They are then filtered out of `loaded`, `allLots`, `lotsBySale` and `planHomeHang`, so the hang, cover, departments and Notable results see the same sales they do on `main`.
+  - `claimedLotIds(allocated, cover.lots)` takes the whole allocation result.
+- The Departments builder calls the Coming up builder a second time, to get the strip lot ids. That costs a second pure run but makes no extra read.
+- The one remaining unguarded part is the glue in `getHomeData` that calls the two helpers. It is server-only and calls the API. The fixer said they left it untested, and I accept that.
+
+**Checks (head `003c1f84`).**
+- `pnpm install --frozen-lockfile`, then `pnpm turbo run build --filter=@auction/web^...`: 33/33.
+- `tsc --noEmit` in `apps/web` and `packages/marketing-ui`: 0 errors.
+- `pnpm exec biome check .`: clean.
+- Every `ci:verify` guard before `turbo lint`, run one by one, exits 0. That is 30 steps, from `lint:ui-guardrails` through `ci:identity-exit-criteria`, including `lint:e2e-tags` and `lint:test-mocks`.
+- `pnpm turbo run lint typecheck --filter=@auction/web --filter=@auction/marketing-ui`: 37/37.
+- `vitest --maxWorkers=2`:
+  - web `src/lib/home-sections`, `src/components/sections/home` and `src/app`: 83 files, 495 passed.
+  - marketing-ui `src/lot-media` and `src/card-link`: 3 files, 20 passed.
+- The pre-commit hook ran on the commit; I did not skip it.
+
+**Screenshots.** No UI changed in this recheck. I opened three of the 40 committed shots:
+- `strip1-768-light`: feature card with five different pictures and no "+N" tile.
+- `strip3-1440-dark`: row cards with +36 and +8, and a cars-only strip with +2.
+- `under4-320-light`: no strip and no gap under four photos, and the next card's row fits at 320px.
+
+All three match H6 and H15.
+
+**Remaining, not blocking.**
+- The third sale in `/dev/coming-up` scenario `strip3` is still titled "Prints & Multiples", but its strip is now cars only. This is a dev fixture label and does not affect the product.
+- Not run: Playwright e2e, axe, visual regression, Lighthouse CI, the full `run-test-suite` and the full turbo build. This sandbox has no seeded API.
+
+Verdict: SHIP
