@@ -135,3 +135,51 @@ Fixed on `feat/datetime-format-relative` at `2d1e8141`, after merging `origin/ma
 - `packages/datetime`: `vitest --maxWorkers=2`, 291 pass. `tsc --noEmit` and `build` pass.
 - `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
 - Screenshots: not applicable. There's no UI until adoption.
+
+## Final recheck (head 2d1e8141)
+Verdict: SHIP
+
+Re-checked on `2d1e8141`, the current PR head. It merges cleanly with today's `main` (`1df7caeb`). On that merge, `packages/datetime` tests (291) and `tsc` pass too.
+
+### Every finding from both reviews
+
+| Finding | Source | Status on `2d1e8141` |
+|---|---|---|
+| Clock skew: a moment just after `now` read as today's date | both reviews, must fix | **Fixed.** On the built `dist`: +200 ms, +1.5 s and +59.999 s read "just now"; +60 s reads "23 Nov". |
+| Invalid `Date` read "NaN hours ago" | both reviews, must fix | **Fixed.** An invalid `then` or `now` throws `RangeError("Invalid time value")`, like the sibling formatters. Tested for both. |
+| Kit half only, so no audit row closes | this review | **Fixed in the PR body.** CSW-101 and CSW-95 are marked open, and the five adoption PRs are listed (including the saleroom `Math.abs` and "Preview opens" label). |
+| Call site can't tell relative from day ("on 29 Oct") | this review, should fix | **Fixed.** `formatRelativeParts` returns `{ text, relative }`. |
+| Argument order differs from `formatDayMonth` and `formatWhen` | this review, nit | **Fixed.** It's now `(then, zone, now)`. |
+| Name clash with date-fns and `bid-history.tsx` | this review, optional | **Kept by choice**, because the plan and CSW-101 name it `formatRelative`. The JSDoc says it isn't date-fns'. The bid-history copy goes in adoption PR 1. Accepted. |
+| Module comment ran two ideas together | this review, nit | **Fixed.** |
+| Lower-case "just now" in a standalone cell | both reviews, should fix | **Documented** in the JSDoc, and adoption PR 1 capitalises it. |
+| `it.each` title "59999ms ago" | earlier review, nit | **Fixed.** The cases are named. |
+| Missing tests: skew, invalid date, exact boundaries | this review | **Fixed.** Boundaries at 59.999 s, 60 s, 1 h − 1 ms, 1 h, 23h59m and 24 h, plus skew, invalid date and the October clock change. |
+| `<time dateTime title>` wrapping; delete Account's `plural` | this review | **Adoption work**, listed in the PR body. Correctly not in this kit PR. |
+
+### Behaviour on the built `dist` (London, now = 23 Nov 2026 12:00Z)
+
+| then − now | Result |
+|---|---|
+| 0, −1 ms | "just now" |
+| −60 s | "1 minute ago" |
+| −(1 h − 1 ms) | "59 minutes ago" |
+| −1 h | "1 hour ago" |
+| −(24 h − 1 ms) | "23 hours ago" |
+| −24 h | "22 Nov" |
+| −30 days | "24 Oct" |
+| 29 Sep 2025 | "29 Sep 2025" (`relative: false`) |
+| +59.999 s / +60 s | "just now" / "23 Nov" |
+
+Nothing new broke. The diff is three files in `packages/datetime` (`relative.ts`, its test, one `index.ts` export). Nothing else imports it yet.
+
+### Gates on `2d1e8141`
+
+- `packages/datetime` `vitest run --maxWorkers=2`: 18 files, 291 tests pass.
+- `tsc --noEmit` and `build` pass, and `dist` exports `formatRelative`, `formatRelativeParts` and `RelativeParts`.
+- `biome check` on the changed files.
+- 14 guardrail lints pass: `ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`.
+- CI on `2d1e8141`: all 38 checks finished, every one success or skipped (path-filtered), including `ci-result`, `static-checks`, `build`, `test` and `ui-chromium`.
+- Screenshots: not applicable. There's no UI until adoption.
+
+Both blockers are fixed, and every should-fix is either done or deliberately kept with a reason.
