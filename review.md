@@ -116,3 +116,73 @@ Differences from the review's proposal: migration number is `0417` (0416 is take
 Limits: the demo pictures live on a CDN the build environment cannot reach, so the shots use generated stand-in images (the README says so), and the lot pages' live bidding panel shows as loading because the websocket service was not run. The Postgres integration tests were not run.
 
 Checks run: `tsc` (web, db, domain), `biome check` on all changed files, `apps/web` lint, `lint:ui-guardrails`, `lint:bid-public-kit`, domain and db lints; vitest `--maxWorkers=2` for domain (3974 passed), db (seed, migrations 0414–0417, journal) and web (home-sections, marketing, lot-page, home components: 104 files, 700 passed). `verify-migration-pairs` needs a database and covers only 0137–0161, so 0417 is outside it.
+
+## Final recheck (head 11e7cab8)
+
+Rechecked head `11e7cab81ac1e5fcc402d6c4460d216e71e8aa80` against the findings above and `docs/design/bid-home-ux.md` on `main` (section 8: "use a seed or idempotent data step and follow the migration rules"; "Every PR provides").
+
+**Branch state.** The head already contains `origin/main` (`87515672`, the PR's base). `git merge-tree origin/main 11e7cab8` is clean, so no merge was needed and nothing was pushed to the PR branch.
+
+**CI.** All 41 check runs on `11e7cab8` have finished. 40 passed, including `test` (migrate, `db:roles`, `verify-migration-pairs`), `build`, `static-checks`, `browser-gates`, all `web`/`api`/`shop-api` vitest shards and the role-contract jobs. `art-browser-gates` was skipped because its paths are unaffected.
+
+### Each finding: scenario re-run, then the fix reverted locally (never pushed)
+
+| # | Scenario re-run | Fix's source hunk reverted (`git show <c> -- <file> \| git apply -R`) |
+| --- | --- | --- |
+| 1 | On a fresh Postgres 16, `db:migrate` creates `c1000020-…`, "Handbags & accessories", `handbags-accessories`, sort 20, not archived. Jewellery `c1000017-…` is unchanged. | Journal hunk reverted: `migration-journal` "registers every migration SQL file" and the 0417 "is journalled…" test fail. 0417 SQL reverted: `migration-journal` "has no journal entries without a matching SQL file" and the 0417 test file fail. Rollback reverted: the 0417 test file fails. |
+| 2 | `home-departments.test.tsx` renders 12 tiles and gets `lg:grid-cols-6` (6 tests pass). | `home-departments.tsx` hunk of `df8a3dc3` reverted: 5 of 6 fail, including "lays 12 tiles out in lg:grid-cols-6, with no ragged last row". |
+| 3 | Screenshots opened myself (see below). | n/a (evidence) |
+| nit | Dev seed name, demo seed `archived`, sell entries via `departmentIdentity`. | Each reverted separately. The 0417 test "uses the id and name the dev seed gives…" fails, `demo-full-seed.departments.test.ts` fails, and the `sell-departments.test.ts` hidden-entries test fails. |
+
+The tree was restored after each revert (`git status` clean).
+
+### Migration 0417 on a fresh database
+
+Postgres 16, empty `auction_ci` database, env as the CI `test` job:
+
+- `pnpm --filter @auction/db db:migrate`: "Migrations applied." Then `tsx scripts/seed-worker-role-contract-probes.ts`: "worker role contract probes seeded". Then `db:roles`: "Application role grants applied."
+- **Rollback, then re-migrate.** `0417_rollback.sql` removes the row and the ledger row `created_at = 1814270400000`. `db:migrate` then re-applies 0417: one row with the same id, and the ledger row is back. Running `db:migrate` again is a no-op.
+- **Idempotent.** The raw 0417 SQL run twice more still leaves one row.
+- **Slug already taken.** I rolled back, inserted a hand-made row (`handbags-accessories`, random id, name "Handbags & Accessories (staff)"), then ran `db:migrate`. It succeeded: the hand-made row was left untouched and 0417 was recorded in the ledger. The rollback then left the hand-made row alone, because its id differs.
+- **Row in use.** With an `artist_categories` row pointing at `c1000020-…`, the rollback commits, keeps the category and removes only the ledger row. Re-migrating is a no-op on the data.
+- **Seeds on top.** `db:seed:dev` succeeded, giving `c1000020-…` "Handbags & accessories". Next I archived Jewellery and Handbags by hand and ran `db:seed:demo-full`, which succeeded: both rows are un-archived and there is still exactly one `handbags-accessories` row.
+- **Numbering.** `origin/main`'s last journal entry is idx 408, `0416_zoho_bid_items`, `when` 1814184000000. The PR adds idx 409, `0417_handbags_accessories_category`, `when` 1814270400000. That is the next number and the next index, and `when` increases. The rollback deletes exactly that `created_at`.
+- **Tests.** `node scripts/ci/verify-migration-pairs.mjs` exits 0. vitest `src/migration-journal.test.ts src/migration-0417-handbags-accessories-category.test.ts src/seed/demo/demo-full-seed.departments.test.ts`: 3 files, 8 tests passed.
+
+### Screenshots (opened myself)
+
+- `departments-12-tiles-before-fix-1440-light`: 7 + 5 ragged. `departments-12-tiles-1440-dark`: 6 + 6. `departments-14-tiles-1440-light` and `-1440-dark`: 7 + 7, with Jewellery and Handbags tiles. `departments-14-tiles-768-dark`: 3 across.
+- `departments-14-tiles-375-light` (start) shows Jewellery and Handbags. `-375-light-rail-end` and `-320-dark-rail-end` show the rail's end.
+- `lot-jewellery-1440-light`, `lot-handbag-1440-dark`, `lot-handbag-768-light` and `lot-handbag-375-dark` each show the main image, Zoom and a three-image angles strip.
+- The finding is resolved: the real home and lot pages are shown, including the 12-tile state and phone widths with tiles 13 and 14.
+
+Non-blocking notes:
+
+- **Tile order.** In the 14-tile shots, Jewellery and Handbags sort *first* in five of them: 1440 dark, 768 and the phones. They have open lots, and `buildDepartments` puts departments with open lots first. In 1440 light they sort last. That is existing ordering, not a defect. Two consequences: the README's "rail-end … so tiles 13 and 14 are covered" is inaccurate, since the new tiles are in the *start* shots and the rail end shows Fine prints and Books. And the 1440 light and dark shots were taken in different data states.
+- **Lot pages at 1440.** Both 1440 lot shots have an empty right column: no title, maker or bid panel. At 768 and 375 they appear, with the bidding panel loading. The PR changes no lot-page code, and the angles strip, which is what these shots exist to show, is visible.
+- **Duplicate shots.** The `before-fix` shots at 768/375/320 are byte-identical to the after-fix ones, as expected, since only `lg:` changed.
+
+### Other notes (non-blocking)
+
+- When the category is kept because it is in use, `0417_rollback.sql` still deletes its `user_category_interest` rows. That matters nothing today, because Handbags is not a buyer-interest option, so nothing can be lost.
+- The spec's "keyboard and screen reader walk" is not evidenced in the PR. The tiles remain the same link elements with text labels, and only the column class changes, so there is nothing new to walk. This was not raised in the original review either.
+
+### Commands run
+
+```
+git fetch origin pull/1699/head:pr1699 && git checkout pr1699      # 11e7cab8
+service postgresql start; createdb auction_ci
+pnpm install --frozen-lockfile --prefer-offline
+pnpm exec turbo run build --filter=@auction/db... ; pnpm exec turbo run build --filter='@auction/web^...'
+(packages/db) db:migrate; tsx scripts/seed-worker-role-contract-probes.ts; db:roles
+psql -f drizzle/0417_rollback.sql; db:migrate (x2); psql -f drizzle/0417_handbags_accessories_category.sql (x2)
+hand-made slug row -> db:migrate -> rollback; artist_categories row -> rollback -> db:migrate
+db:seed:dev; mark-demo-target local recheck --existing-local-database; db:seed:demo-full
+node scripts/ci/verify-migration-pairs.mjs                       # exit 0
+(packages/db) vitest run src/migration-journal.test.ts src/migration-0417-*.test.ts src/seed/demo/demo-full-seed.departments.test.ts
+(apps/web) vitest run src/components/sections/home/sections/home-departments.test.tsx src/lib/marketing/sell-departments.test.ts
+per-fix: git show <commit> -- <source file> | git apply -R ; rerun test ; git checkout -- .
+git merge-tree --write-tree origin/main pr1699                    # clean
+```
+
+Verdict: SHIP
