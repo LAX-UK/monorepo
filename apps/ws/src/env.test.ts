@@ -8,13 +8,17 @@ describe("ws env", () => {
   });
 
   it("fails production start-up when OIDC_ISSUER_URL is missing", () => {
-    expect(envSchema.safeParse({ NODE_ENV: "production" }).success).toBe(false);
+    const r = envSchema.safeParse({ NODE_ENV: "production" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.path).toEqual(["OIDC_ISSUER_URL"]);
   });
 
   it.each(["http://localhost:3003", "http://127.0.0.1:3003"])(
     "fails production start-up when the issuer is %s",
     (OIDC_ISSUER_URL) => {
-      expect(envSchema.safeParse({ NODE_ENV: "production", OIDC_ISSUER_URL }).success).toBe(false);
+      const r = envSchema.safeParse({ NODE_ENV: "production", OIDC_ISSUER_URL });
+      expect(r.success).toBe(false);
+      expect(r.error?.issues[0]?.path).toEqual(["OIDC_ISSUER_URL"]);
     },
   );
 
