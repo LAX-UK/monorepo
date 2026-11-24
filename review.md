@@ -130,3 +130,21 @@ bash scripts/check-ui-guardrails.sh                            # ok
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fixed on `feat/card-link-coming-up` (PR #1701): `origin/main` merged first (no conflicts, `e5907341`), then one commit per finding.
+
+| # | Finding | Fix commit | Evidence |
+|---|---|---|---|
+| 1 | Drawn Preview / View sale button swallowed clicks (blocker) | `cfd28151` | `CardLinkCue` merges `pointer-events-none`; I used that rather than `static`, since the cue then also stops reacting to hover and press, and the button look stays whatever the consumer passes. New Chromium spec `apps/web/e2e/coming-up-card-link.spec.ts` on a new `/dev/coming-up` fixture page (gated like `/dev/cover`): clicks cue, cover, meta text, padding and title and asserts navigation to the sale; middle-click on the cue opens a tab; Consign a work goes to `/sell`; Remind me signed out requests `/api/auth/login?next=<sale>` and signed in stays on the page. Without the fix, the cue click and middle-click time out; with it 10/10 pass. The cue got no card hover look (left at rest, as the review allows). |
+| 2 | `CardLink` could not render through the Bid lot card's link component | `688356e9` | `CardLink` takes `Link` (default `next/link`), as `ButtonLink` does. Unit test: custom component receives `href`, stretch classes and `data-card-link`. |
+| 3 | Focus-on-Remind-me screenshot wrong; no keyboard or reduced-motion evidence | `f27e5495` | All shots retaken from the fixture page. `focus-remind` is taken after asserting the active element is card 1's Remind me button, card 1 outline `none`, button ring 2px solid. Measured tab order: See all, card 1 title (card ring solid, link outline none), card 1 Remind me, next. Hover retaken with focus on `BODY`; computed `translate 0 -1px`, `scale 1.02`. New `coming-up-3-hover-reduced-motion-*` (computed `none`, underline kept) and `coming-up-long-title-320-*`. I opened the focus, hover, reduced-motion, 320, 375 and 768 shots myself. Dev badge and cookie banner were hiding parts of the small-viewport shots, so they are hidden in the capture. Not done: a walk with a real screen reader; the name is "Winter Evening Sale", link, with Preview `aria-hidden`. |
+| 4 | Preview 36px against Remind me 44px | `5d15fb38` | Cue uses `buttonVariants({ variant: "primary", size: "lg" })`. Unit test for `h-lax-control-lg`; Chromium test asserts equal heights; the retaken shots show matching buttons. |
+| Nit 1 | Link relies on `:has()` ring | `688356e9` | `outline-none` moved into `CARD_LINK_CARD`, gated on `supports-[selector(:has(*))]`; the link keeps its own outline elsewhere. Unit test; measured in Chromium: link outline `none` inside the card, ring on the card. |
+| Nit 2 | `data-card-link` before the spread | `688356e9` | Now after the spread; unit test passes a conflicting prop. |
+| Nit 3 | Remind me mock never rendered signed-out branch | `cfd28151` | Covered by the browser test (signed-out link and signed-in button). |
+| Nit 4 | Hover test name | `5d15fb38` | Renamed to "adds no hover: utility of its own". |
+| Nit 5 | `coming-up-mix-*` naming | `f27e5495` | Renamed `coming-up-preview-consign-*` (git mv). |
+
+Checks after the fixes: `tsc --noEmit` clean in `marketing-ui` and `apps/web`; `biome check` clean; `marketing-ui` vitest 120 files / 785 passed; `apps/web` home sections 20 files / 105 passed; web and marketing-ui lint, `check-compositor-only`, `check-ui-guardrails`, `check-bid-public-kit`, `check-undeclared-imports` pass. PR body updated.
