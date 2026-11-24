@@ -81,7 +81,7 @@ export function DetailsStep({ form }: StepProps) {
             <FormControl>
               <Textarea
                 rows={5}
-                className="font-body text-sm"
+                className="font-body"
                 placeholder="Subject, materials, and any catalogue notes for specialists."
                 autoCapitalize="sentences"
                 enterKeyHint="done"
