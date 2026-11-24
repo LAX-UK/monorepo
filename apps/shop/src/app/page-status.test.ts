@@ -13,7 +13,9 @@ import { describe, expect, it } from "vitest";
  */
 const PRIVATE_SEGMENTS = ["account"] as const;
 
-const appDir = fileURLToPath(new URL(".", import.meta.url));
+// No trailing separator, so the walk up from a page reaches the app root itself, whose
+// `loading.tsx` would wrap every route.
+const appDir = dirname(fileURLToPath(import.meta.url));
 
 function pages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -21,6 +23,19 @@ function pages(dir: string): string[] {
     if (entry.isDirectory()) return pages(path);
     return entry.name === "page.tsx" ? [path] : [];
   });
+}
+
+/**
+ * Every directory from the page's own up to and including the app root that holds a
+ * `loading.tsx`. `exists` is swappable so the walk itself can be tested.
+ */
+function loadingBoundaries(page: string, exists: (path: string) => boolean = existsSync): string[] {
+  const found: string[] = [];
+  for (let dir = dirname(page); ; dir = dirname(dir)) {
+    if (exists(join(dir, "loading.tsx"))) found.push(relative(appDir, dir) || ".");
+    if (dir === appDir || !dir.startsWith(`${appDir}${sep}`)) break;
+  }
+  return found;
 }
 
 function isPrivate(page: string): boolean {
@@ -35,14 +50,33 @@ describe("public slug routes", () => {
 
   it("are found", () => {
     const routes = slugPages.map((page) => relative(appDir, dirname(page)).split(sep).join("/"));
-    expect(routes).toEqual(expect.arrayContaining(["artists/[slug]", "artworks/[slug]"]));
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        "artists/[slug]",
+        "artworks/[slug]",
+        "merchandise/[slug]",
+        "categories/[slug]",
+      ]),
+    );
   });
 
   it("render outside every loading.tsx boundary so missing records answer 404", () => {
     for (const page of slugPages) {
-      for (let dir = dirname(page); dir.startsWith(appDir); dir = dirname(dir)) {
-        expect(existsSync(join(dir, "loading.tsx")), relative(appDir, page)).toBe(false);
-      }
+      expect(loadingBoundaries(page), relative(appDir, page)).toEqual([]);
     }
+  });
+
+  it("checks every level up to and including the app root's loading.tsx", () => {
+    const page = join(appDir, "artists", "[slug]", "page.tsx");
+    const at = (...dirs: string[]) => {
+      const files = new Set(dirs.map((d) => join(appDir, d, "loading.tsx")));
+      return (path: string) => files.has(path);
+    };
+    expect(loadingBoundaries(page, at("."))).toEqual(["."]);
+    expect(loadingBoundaries(page, at("artists"))).toEqual(["artists"]);
+    expect(loadingBoundaries(page, at("artists/[slug]"))).toEqual(["artists/[slug]"]);
+    expect(loadingBoundaries(page, at("artworks"))).toEqual([]);
+    // Nothing above the app directory counts.
+    expect(loadingBoundaries(page, at(".."))).toEqual([]);
   });
 });
