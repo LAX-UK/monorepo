@@ -144,7 +144,6 @@ Branch `zoho-catalogue-followups`, now at `228b9cae`. `origin/main` was merged i
   - Worker `worker-store-role-contract`, `catalogue-sync`, `catalogue-migration` and `catalogue-live` integration tests: 393 passed.
 
 ## Final recheck (head 228b9cae)
-
 Verdict: SHIP
 
 Rechecked PR head `228b9cae` (base `origin/main` `3b8aa2a9`, which the head contains). The PR branch
