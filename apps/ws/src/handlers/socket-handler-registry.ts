@@ -172,6 +172,10 @@ async function handleJoinLot(
   socket.data.isAdmin = me
     ? await resolveCurrentCapability(socket, ctx, "platform.admin.full")
     : false;
+  // Who placed each bid on the lot feed: staff who run sales only (full admins hold that too).
+  socket.data.canSeeBidders =
+    socket.data.isAdmin ||
+    (me ? await resolveCurrentCapability(socket, ctx, SALEROOM_ACCESS) : false);
   await socket.join(roomForLot(lotId));
   ack?.({ ok: true });
 }

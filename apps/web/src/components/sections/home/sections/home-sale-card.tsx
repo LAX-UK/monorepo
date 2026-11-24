@@ -9,6 +9,10 @@ import {
   CardLinkRaised,
 } from "@auction/marketing-ui/card-link";
 import { CoverTimeLine } from "@auction/marketing-ui/cover/cover-time-line";
+import {
+  LOT_PREVIEW_STRIP_SIZES,
+  LotPreviewStrip,
+} from "@auction/marketing-ui/lot-media/lot-preview-strip";
 import { MarketingCardMedia } from "@auction/marketing-ui/marketing-card-media";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
@@ -117,6 +121,26 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
             </p>
           ) : null}
         </div>
+        {row.strip ? (
+          <LotPreviewStrip
+            variant={variant}
+            moreCount={row.strip.moreCount}
+            items={row.strip.lots.map((lot) => ({
+              id: lot.id,
+              picture: (
+                <BidResponsiveImg
+                  src={lot.src}
+                  srcSet={bidCardSrcSet(lot.src)}
+                  sizes={LOT_PREVIEW_STRIP_SIZES}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-contain"
+                />
+              ),
+            }))}
+          />
+        ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
           {row.action.href === row.href ? (
             <CardLinkCue className={buttonVariants({ variant: "primary", size: "lg" })}>
