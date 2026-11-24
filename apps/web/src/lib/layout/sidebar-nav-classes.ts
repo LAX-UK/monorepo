@@ -31,7 +31,7 @@ export function sidebarRailItemClassName(active = false): string {
 /** De-emphasized accordion group header label row. */
 export function sidebarGroupHeaderClassName(): string {
   return cn(
-    "flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 font-label text-[10px] font-medium uppercase tracking-[0.18em] text-on-surface-variant/70 transition-colors",
+    "flex w-full min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 font-label text-[10px] font-medium text-on-surface-variant/70 transition-colors",
     "hover:bg-surface-container-high/60 hover:text-on-surface-variant",
   );
 }

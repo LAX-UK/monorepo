@@ -53,7 +53,7 @@ function PinnedList({
 }) {
   return (
     <div className="mb-1 rounded-xl border border-border-hairline bg-surface-container px-2 py-2.5 shadow-sm">
-      <p className="mb-1.5 px-2 font-label text-[10px] font-medium uppercase tracking-[0.18em] text-on-surface-variant/70">
+      <p className="mb-1.5 px-2 font-label text-[10px] font-medium text-on-surface-variant/70">
         Pinned
       </p>
       <ul className="space-y-0.5">

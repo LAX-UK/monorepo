@@ -26,8 +26,6 @@
   font-family: var(--font-label);
   font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--color-on-primary);
   text-decoration: none;
 }
