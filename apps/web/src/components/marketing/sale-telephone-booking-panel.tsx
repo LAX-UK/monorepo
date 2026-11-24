@@ -1,6 +1,12 @@
 "use client";
 
+import { moneyFieldValue } from "@/lib/forms/money-field";
 import { createTelephoneBooking } from "@/lib/telephone/telephone-booking-api";
+import {
+  type TelephoneBookingFormValues,
+  telephoneBookingFormSchema,
+  telephoneBookingRequestFields,
+} from "@/lib/telephone/telephone-booking-form";
 import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import {
   Form,
@@ -10,7 +16,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@auction/ui/components/form";
-import { Input } from "@auction/ui/components/input";
 import {
   Select,
   SelectContent,
@@ -20,18 +25,10 @@ import {
 } from "@auction/ui/components/select";
 import { Textarea } from "@auction/ui/components/textarea";
 import { Button } from "@auction/ui/lax/button";
+import { MoneyInput } from "@auction/ui/lax/money-input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-const schema = z.object({
-  buyerLegalEntityId: z.string().uuid("Select a buyer profile"),
-  authorizedMax: z.string().optional(),
-  buyerNotes: z.string().max(2000).optional(),
-});
-
-type FormValues = z.infer<typeof schema>;
 
 export type TelephoneBookingPanelEntity = {
   id: string;
@@ -63,11 +60,11 @@ export function SaleTelephoneBookingPanelForm({
   const defaultEntity =
     buyerEntities.find((e) => e.memberRole === "individual") ?? buyerEntities[0];
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const form = useForm<TelephoneBookingFormValues>({
+    resolver: zodResolver(telephoneBookingFormSchema),
     defaultValues: {
       buyerLegalEntityId: defaultEntity?.id ?? "",
-      authorizedMax: "",
+      authorizedMaxPence: null,
       buyerNotes: "",
     },
   });
@@ -75,18 +72,10 @@ export function SaleTelephoneBookingPanelForm({
   const onSubmit = form.handleSubmit((values) => {
     setRootError(null);
     startTransition(async () => {
-      const authorizedRaw = values.authorizedMax?.trim();
-      const authorizedMax =
-        authorizedRaw && authorizedRaw.length > 0 ? Number.parseFloat(authorizedRaw) : undefined;
-      if (authorizedRaw && (!Number.isFinite(authorizedMax) || (authorizedMax ?? 0) <= 0)) {
-        form.setError("authorizedMax", { message: "Enter a valid amount" });
-        return;
-      }
       const result = await createTelephoneBooking({
         saleId,
         buyerLegalEntityId: values.buyerLegalEntityId,
-        ...(authorizedMax != null ? { authorizedMax } : {}),
-        ...(values.buyerNotes?.trim() ? { buyerNotes: values.buyerNotes.trim() } : {}),
+        ...telephoneBookingRequestFields(values),
       });
       if (!result.ok) {
         setRootError(result.message);
@@ -126,12 +115,17 @@ export function SaleTelephoneBookingPanelForm({
         />
         <FormField
           control={form.control}
-          name="authorizedMax"
-          render={({ field }) => (
+          name="authorizedMaxPence"
+          render={({ field: { value, onChange, ...field } }) => (
             <FormItem>
               <FormLabel>Authorised maximum (optional)</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="e.g. £5,000" />
+                <MoneyInput
+                  {...field}
+                  value={Number.isNaN(value) ? null : value}
+                  onValueChange={(_pence, parsed) => onChange(moneyFieldValue(parsed))}
+                  placeholder="e.g. £5,000"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
