@@ -28,6 +28,7 @@ import {
   DrizzleArtworkRegisterRepository,
   DrizzleBidAccountingFactsReader,
   DrizzleBidRepository,
+  DrizzleCodeRegistryStore,
   DrizzleFailedJobReviewRepository,
   DrizzleIntegrationDeadLetterRepository,
   DrizzleItemSubmissionRepository,
@@ -50,7 +51,9 @@ import {
   DrizzleUnsoldLotFollowUpRepository,
   DrizzleWebhookEventRepository,
   DrizzleZohoArtworkSyncStore,
+  DrizzleZohoCatalogueHoldStore,
   DrizzleZohoCatalogueMigrationStore,
+  DrizzleZohoCatalogueRecordLock,
   DrizzleZohoCatalogueSyncStore,
   DrizzleZohoCutoverLock,
   DrizzleZohoCutoverWorkerModes,
@@ -130,6 +133,8 @@ const STORES: Record<string, Store> = {
   DrizzleZohoArtworkSyncStore,
   DrizzleZohoCatalogueSyncStore,
   DrizzleZohoCatalogueMigrationStore,
+  DrizzleZohoCatalogueHoldStore,
+  DrizzleCodeRegistryStore,
   DrizzleZohoCutoverWorkerModes,
   DrizzleZohoListingSourceReader,
   DrizzleZohoListingRunStore,
@@ -183,6 +188,8 @@ const COVERED_ELSEWHERE: Record<string, string> = {
   DrizzleZohoListingLock:
     "holds its locks on a pool connection, never a transaction; probed below (advisory locks as worker_app)",
   DrizzleZohoCutoverLock:
+    "holds its lock on a pool connection, never a transaction; probed below (advisory lock as worker_app)",
+  DrizzleZohoCatalogueRecordLock:
     "holds its lock on a pool connection, never a transaction; probed below (advisory lock as worker_app)",
 };
 
@@ -427,6 +434,42 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
   ],
   "DrizzleZohoCatalogueMigrationStore.journalOfCurrentCycle": () => [],
   "DrizzleZohoCatalogueMigrationStore.abandonRunning": () => [["migrate_apply"], today],
+  "DrizzleZohoCatalogueHoldStore.reconcile": () => [
+    {
+      module: "Print_Products",
+      zohoRecordId: "role-contract",
+      holds: [
+        {
+          field: "Linked_Original_Artwork",
+          reason: "original_not_in_register",
+          zohoValue: "role-contract-original",
+          laxValue: null,
+          waitsFor: "original_in_register",
+          message: "role contract",
+        },
+      ],
+      scopeRef: "role-contract-original",
+      zohoModifiedAt: today,
+      closedBy: "recheck_zoho",
+      at: today,
+    },
+  ],
+  "DrizzleZohoCatalogueHoldStore.openFor": () => ["Print_Products", "role-contract"],
+  "DrizzleZohoCatalogueHoldStore.recordsWaitingFor": () => [
+    { waitsFor: ["original_in_register"], scopeRef: "role-contract-original", limit: 10 },
+  ],
+  "DrizzleZohoCatalogueHoldStore.openSummary": () => [],
+  "DrizzleCodeRegistryStore.read": () => [],
+  "DrizzleCodeRegistryStore.hasEntries": () => [],
+  "DrizzleCodeRegistryStore.add": () => [
+    {
+      artists: [{ code: "QRC", zohoArtistId: "role-contract", name: "Role contract" }],
+      collections: [{ artistCode: "QRC", code: "RC", name: "RC" }],
+      makers: [{ code: "RCM", name: "Role contract" }],
+    },
+    "backfill",
+    today,
+  ],
   "DrizzleZohoCutoverWorkerModes.report": () => [
     {
       instanceId: "role-contract",
@@ -773,6 +816,21 @@ describe.skipIf(!ownerUrl || !workerUrl)("worker stores as worker_app", () => {
     expect(await other.tryWithLock(async () => "free again")).toEqual({
       acquired: true,
       value: "free again",
+    });
+  });
+
+  it("DrizzleZohoCatalogueRecordLock takes its per-record advisory lock as worker_app and refuses a second holder", async () => {
+    const lock = new DrizzleZohoCatalogueRecordLock(zohoListingLockPool(db));
+    const other = new DrizzleZohoCatalogueRecordLock(zohoListingLockPool(db));
+    const inner = await lock.tryWithRecordLock("Print_Products", "role-contract", () =>
+      Promise.all([
+        other.tryWithRecordLock("Print_Products", "role-contract", async () => "same"),
+        other.tryWithRecordLock("Print_Products", "role-contract-2", async () => "another"),
+      ]),
+    );
+    expect(inner).toEqual({
+      acquired: true,
+      value: [{ acquired: false }, { acquired: true, value: "another" }],
     });
   });
 

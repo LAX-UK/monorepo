@@ -24,6 +24,7 @@ function app(
         reopen: { reopen },
         lookup: { findByZohoProductIds: async () => [] },
         qcReady: { markPassed: async () => "unmatched" as const },
+        printCatalogue: { apply: vi.fn() },
         machine: { clientId: credentials.clientId, clientSecret: credentials.clientSecret },
       },
     }),

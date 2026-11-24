@@ -764,6 +764,31 @@ export const envSchema = z
         path: ["ZOHO_PRINT_CATALOGUE_MODE"],
       });
     }
+    if (e.ZOHO_PRINT_CATALOGUE_MODE === "live") {
+      // The flip (PR 3b): LAX Shop is changed over the inventory machine route, and the stock
+      // codes LAX issues reach Zoho through the artwork write-back, which must be live too.
+      const liveSettings = [
+        "SHOP_API_INVENTORY_BASE_URL",
+        "INVENTORY_MACHINE_CLIENT_ID",
+        "INVENTORY_MACHINE_CLIENT_SECRET",
+      ] as const;
+      const missing = liveSettings.filter((key) => !e[key]);
+      if (missing.length > 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${missing.join(", ")} required when ZOHO_PRINT_CATALOGUE_MODE is live`,
+          path: ["ZOHO_PRINT_CATALOGUE_MODE"],
+        });
+      }
+      if (e.ZOHO_ARTWORK_WRITEBACK_MODE !== "live") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "ZOHO_ARTWORK_WRITEBACK_MODE must be live when ZOHO_PRINT_CATALOGUE_MODE is live, so the stock codes LAX issues are written back to Zoho",
+          path: ["ZOHO_ARTWORK_WRITEBACK_MODE"],
+        });
+      }
+    }
     if (e.ZOHO_PRINT_CATALOGUE_MODE !== "off" && !e.WEBHOOK_EVENTS_PROCESS) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

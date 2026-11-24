@@ -1,4 +1,5 @@
 import {
+  PRINT_FRAME_CODES,
   type PrintFrameCode,
   catalogueFrameSkuCode,
   listingFrameSkuCode,
@@ -16,7 +17,7 @@ import {
   shopOrderLine,
 } from "@auction/db/schema";
 import type { IArtworkRegisterReader } from "@auction/persistence/interfaces";
-import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { type SQL, and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { OrderFulfilmentFactsReader } from "../../fulfilment/order-facts.js";
 import { paperCodeOf, printSkuOf, sizeCodeOf } from "../../fulfilment/plan-order.js";
 import type { PrintRunLaxFactsReader } from "../print-run-lax-facts.js";
@@ -54,6 +55,8 @@ type ListingRow = {
   mainRunArtworkId: string | null;
   sourceOriginalArtworkId: string | null;
   zohoProductId: string | null;
+  /** 0413: the frames Zoho offers, as LAX Shop applied them; null before the flip. */
+  framesOffered: string[] | null;
 };
 
 /**
@@ -92,169 +95,210 @@ export function createDrizzleCatalogueMigrationLaxReader(deps: {
 }): CatalogueMigrationLaxReader {
   const { db, register } = deps;
 
+  async function readRuns(scope?: SQL): Promise<MigrationLaxRunFacts[]> {
+    const listings = (await db
+      .select(listingColumns)
+      .from(shopArtwork)
+      .where(and(isNotNull(shopArtwork.runKind), scope))
+      .orderBy(asc(shopArtwork.id))) as ListingRow[];
+    const byId = new Map(listings.map((row) => [row.id, row]));
+
+    // Originals are listings too (lax.art); the runs point at them.
+    const originalIds = [
+      ...new Set(
+        listings.flatMap((row) =>
+          row.sourceOriginalArtworkId ? [row.sourceOriginalArtworkId] : [],
+        ),
+      ),
+    ];
+    const originals = new Map<string, string | null>();
+    if (originalIds.length > 0) {
+      const rows = await db
+        .select({ id: shopArtwork.id, zohoProductId: shopArtwork.zohoProductId })
+        .from(shopArtwork)
+        .where(inArray(shopArtwork.id, originalIds));
+      for (const row of rows) originals.set(row.id, row.zohoProductId);
+    }
+
+    const isMain = (row: ListingRow) =>
+      row.mainRunArtworkId === null && (row.runRole === "main" || row.runRole === null);
+    const runs = listings.filter(
+      (row) =>
+        (isMain(row) && row.sourceOriginalArtworkId !== null) ||
+        (row.runRole === "companion" && row.mainRunArtworkId !== null),
+    );
+    const originalOf = (row: ListingRow): string | null =>
+      isMain(row)
+        ? row.sourceOriginalArtworkId
+        : (byId.get(row.mainRunArtworkId ?? "")?.sourceOriginalArtworkId ??
+          row.sourceOriginalArtworkId);
+    const mainRunsOn = new Map<string, number>();
+    for (const row of runs) {
+      const original = originalOf(row);
+      if (isMain(row) && original) mainRunsOn.set(original, (mainRunsOn.get(original) ?? 0) + 1);
+    }
+
+    const ids = runs.map((row) => row.id);
+    const framing = new Map<string, string>();
+    const offered = new Map<string, string[]>();
+    if (ids.length > 0) {
+      for (const row of await db
+        .select({ artworkId: shopEditionFraming.artworkId, mode: shopEditionFraming.mode })
+        .from(shopEditionFraming)
+        .where(inArray(shopEditionFraming.artworkId, ids))) {
+        framing.set(row.artworkId, row.mode);
+      }
+      for (const row of await db
+        .select({ artworkId: shopFramingEditionOffer.artworkId, frame: shopFramingOption.frame })
+        .from(shopFramingEditionOffer)
+        .innerJoin(shopFramingOption, eq(shopFramingOption.id, shopFramingEditionOffer.optionId))
+        .where(
+          and(
+            inArray(shopFramingEditionOffer.artworkId, ids),
+            eq(shopFramingOption.status, "active"),
+          ),
+        )) {
+        offered.set(row.artworkId, [...(offered.get(row.artworkId) ?? []), row.frame]);
+      }
+    }
+
+    const result: MigrationLaxRunFacts[] = [];
+    for (const row of runs) {
+      const role = isMain(row) ? "main" : "companion";
+      const originalListing = originalOf(row);
+      const originalZohoId = originalListing ? (originals.get(originalListing) ?? null) : null;
+      const originalEntry = originalZohoId
+        ? await register.findByZohoProductId(originalZohoId)
+        : null;
+      const original = originalEntry?.kind === "original" ? originalEntry : null;
+      let registerZohoId: string | null = null;
+      if (role === "main" && original) {
+        try {
+          const printRow = await register.findByStockCode(printCodeForOriginal(original.stockCode));
+          registerZohoId = printRow?.zohoProductId ?? null;
+        } catch {
+          // An unusable stock code is reported by the classifier as blocked.
+        }
+      }
+      const sales = await deps.sales.sales(row.id);
+      const actuals = await deps.orders.runSales(row.id);
+      result.push({
+        artworkId: row.id,
+        title: row.title,
+        role,
+        mainArtworkId: role === "companion" ? row.mainRunArtworkId : null,
+        original: {
+          zohoProductId: originalZohoId,
+          stockCode: original?.stockCode ?? null,
+        },
+        originalRegisterId: original?.id ?? null,
+        registerZohoId,
+        mainRunsOnOriginal: originalListing ? (mainRunsOn.get(originalListing) ?? 0) : 0,
+        size: sizeCodeOf(row.printSize),
+        paper: paperCodeOf(row.printPaper),
+        // Once Zoho is the catalogue master, the frames it offers (as LAX applied them).
+        frames:
+          row.framesOffered !== null
+            ? (PRINT_FRAME_CODES.filter((code) =>
+                row.framesOffered?.includes(code),
+              ) as PrintFrameCode[])
+            : framesOfListing({
+                framingMode: framing.get(row.id) ?? null,
+                printFrame: row.printFrame,
+                offeredFrames: offered.get(row.id) ?? [],
+              }),
+        basePricePence: row.printPricePence,
+        priceFloorPence: row.printPriceFloorPence,
+        proofs: {
+          AP: row.proofsKeptAp,
+          PP: row.proofsKeptPp,
+          HC: row.proofsKeptHc,
+          BAT: row.proofsKeptBat,
+        },
+        edition: editionOf(row),
+        limits: {
+          firstSaleAt: sales.firstSaleAt,
+          highestNumber: sales.highestNumber,
+          allocated: sales.allocated,
+        },
+        actuals: {
+          collector: actuals.collector,
+          artist: actuals.artist,
+          lax: actuals.lax,
+          heldForCollector: actuals.heldForCollector ?? 0,
+        },
+        medium: row.medium,
+        dimensions: row.dimensions,
+        year: row.year,
+      });
+    }
+    return result;
+  }
+
+  const listingColumns = {
+    id: shopArtwork.id,
+    title: shopArtwork.title,
+    medium: shopArtwork.medium,
+    dimensions: shopArtwork.dimensions,
+    year: shopArtwork.yearCreated,
+    runKind: shopArtwork.runKind,
+    runRole: shopArtwork.runRole,
+    runSize: shopArtwork.runSize,
+    allocBuyer: shopArtwork.allocBuyer,
+    allocArtist: shopArtwork.allocArtist,
+    allocLax: shopArtwork.allocLax,
+    openRatioBuyer: shopArtwork.openRatioBuyer,
+    openRatioArtist: shopArtwork.openRatioArtist,
+    openRatioLax: shopArtwork.openRatioLax,
+    openDefaultArtistPct: shopArtwork.openDefaultArtistPct,
+    printSize: shopArtwork.printSize,
+    printPaper: shopArtwork.printPaper,
+    printFrame: shopArtwork.printFrame,
+    printPricePence: shopArtwork.printPricePence,
+    printPriceFloorPence: shopArtwork.printPriceFloorPence,
+    proofsKeptAp: shopArtwork.proofsKeptAp,
+    proofsKeptPp: shopArtwork.proofsKeptPp,
+    proofsKeptHc: shopArtwork.proofsKeptHc,
+    proofsKeptBat: shopArtwork.proofsKeptBat,
+    mainRunArtworkId: shopArtwork.mainRunArtworkId,
+    sourceOriginalArtworkId: shopArtwork.sourceOriginalArtworkId,
+    zohoProductId: shopArtwork.zohoProductId,
+    framesOffered: shopArtwork.framesOffered,
+  };
+
   return {
-    async runs() {
-      const listings = (await db
+    runs() {
+      return readRuns();
+    },
+
+    async run(artworkId) {
+      const [self] = await db
         .select({
           id: shopArtwork.id,
-          title: shopArtwork.title,
-          medium: shopArtwork.medium,
-          dimensions: shopArtwork.dimensions,
-          year: shopArtwork.yearCreated,
-          runKind: shopArtwork.runKind,
-          runRole: shopArtwork.runRole,
-          runSize: shopArtwork.runSize,
-          allocBuyer: shopArtwork.allocBuyer,
-          allocArtist: shopArtwork.allocArtist,
-          allocLax: shopArtwork.allocLax,
-          openRatioBuyer: shopArtwork.openRatioBuyer,
-          openRatioArtist: shopArtwork.openRatioArtist,
-          openRatioLax: shopArtwork.openRatioLax,
-          openDefaultArtistPct: shopArtwork.openDefaultArtistPct,
-          printSize: shopArtwork.printSize,
-          printPaper: shopArtwork.printPaper,
-          printFrame: shopArtwork.printFrame,
-          printPricePence: shopArtwork.printPricePence,
-          printPriceFloorPence: shopArtwork.printPriceFloorPence,
-          proofsKeptAp: shopArtwork.proofsKeptAp,
-          proofsKeptPp: shopArtwork.proofsKeptPp,
-          proofsKeptHc: shopArtwork.proofsKeptHc,
-          proofsKeptBat: shopArtwork.proofsKeptBat,
           mainRunArtworkId: shopArtwork.mainRunArtworkId,
           sourceOriginalArtworkId: shopArtwork.sourceOriginalArtworkId,
-          zohoProductId: shopArtwork.zohoProductId,
         })
         .from(shopArtwork)
-        .where(isNotNull(shopArtwork.runKind))
-        .orderBy(asc(shopArtwork.id))) as ListingRow[];
-      const byId = new Map(listings.map((row) => [row.id, row]));
-
-      // Originals are listings too (lax.art); the runs point at them.
-      const originalIds = [
-        ...new Set(
-          listings.flatMap((row) =>
-            row.sourceOriginalArtworkId ? [row.sourceOriginalArtworkId] : [],
-          ),
-        ),
-      ];
-      const originals = new Map<string, string | null>();
-      if (originalIds.length > 0) {
-        const rows = await db
-          .select({ id: shopArtwork.id, zohoProductId: shopArtwork.zohoProductId })
+        .where(and(eq(shopArtwork.id, artworkId), isNotNull(shopArtwork.runKind)))
+        .limit(1);
+      if (!self) return null;
+      let originalListing = self.sourceOriginalArtworkId;
+      if (self.mainRunArtworkId) {
+        const [main] = await db
+          .select({ sourceOriginalArtworkId: shopArtwork.sourceOriginalArtworkId })
           .from(shopArtwork)
-          .where(inArray(shopArtwork.id, originalIds));
-        for (const row of rows) originals.set(row.id, row.zohoProductId);
+          .where(eq(shopArtwork.id, self.mainRunArtworkId))
+          .limit(1);
+        originalListing = main?.sourceOriginalArtworkId ?? originalListing;
       }
-
-      const isMain = (row: ListingRow) =>
-        row.mainRunArtworkId === null && (row.runRole === "main" || row.runRole === null);
-      const runs = listings.filter(
-        (row) =>
-          (isMain(row) && row.sourceOriginalArtworkId !== null) ||
-          (row.runRole === "companion" && row.mainRunArtworkId !== null),
+      // The run, its main run and every main run of the same original (for the several-main check).
+      const scope = or(
+        eq(shopArtwork.id, artworkId),
+        self.mainRunArtworkId ? eq(shopArtwork.id, self.mainRunArtworkId) : undefined,
+        originalListing ? eq(shopArtwork.sourceOriginalArtworkId, originalListing) : undefined,
       );
-      const originalOf = (row: ListingRow): string | null =>
-        isMain(row)
-          ? row.sourceOriginalArtworkId
-          : (byId.get(row.mainRunArtworkId ?? "")?.sourceOriginalArtworkId ??
-            row.sourceOriginalArtworkId);
-      const mainRunsOn = new Map<string, number>();
-      for (const row of runs) {
-        const original = originalOf(row);
-        if (isMain(row) && original) mainRunsOn.set(original, (mainRunsOn.get(original) ?? 0) + 1);
-      }
-
-      const ids = runs.map((row) => row.id);
-      const framing = new Map<string, string>();
-      const offered = new Map<string, string[]>();
-      if (ids.length > 0) {
-        for (const row of await db
-          .select({ artworkId: shopEditionFraming.artworkId, mode: shopEditionFraming.mode })
-          .from(shopEditionFraming)
-          .where(inArray(shopEditionFraming.artworkId, ids))) {
-          framing.set(row.artworkId, row.mode);
-        }
-        for (const row of await db
-          .select({ artworkId: shopFramingEditionOffer.artworkId, frame: shopFramingOption.frame })
-          .from(shopFramingEditionOffer)
-          .innerJoin(shopFramingOption, eq(shopFramingOption.id, shopFramingEditionOffer.optionId))
-          .where(
-            and(
-              inArray(shopFramingEditionOffer.artworkId, ids),
-              eq(shopFramingOption.status, "active"),
-            ),
-          )) {
-          offered.set(row.artworkId, [...(offered.get(row.artworkId) ?? []), row.frame]);
-        }
-      }
-
-      const result: MigrationLaxRunFacts[] = [];
-      for (const row of runs) {
-        const role = isMain(row) ? "main" : "companion";
-        const originalListing = originalOf(row);
-        const originalZohoId = originalListing ? (originals.get(originalListing) ?? null) : null;
-        const originalEntry = originalZohoId
-          ? await register.findByZohoProductId(originalZohoId)
-          : null;
-        const original = originalEntry?.kind === "original" ? originalEntry : null;
-        let registerZohoId: string | null = null;
-        if (role === "main" && original) {
-          try {
-            const printRow = await register.findByStockCode(
-              printCodeForOriginal(original.stockCode),
-            );
-            registerZohoId = printRow?.zohoProductId ?? null;
-          } catch {
-            // An unusable stock code is reported by the classifier as blocked.
-          }
-        }
-        const sales = await deps.sales.sales(row.id);
-        const actuals = await deps.orders.runSales(row.id);
-        result.push({
-          artworkId: row.id,
-          title: row.title,
-          role,
-          mainArtworkId: role === "companion" ? row.mainRunArtworkId : null,
-          original: {
-            zohoProductId: originalZohoId,
-            stockCode: original?.stockCode ?? null,
-          },
-          originalRegisterId: original?.id ?? null,
-          registerZohoId,
-          mainRunsOnOriginal: originalListing ? (mainRunsOn.get(originalListing) ?? 0) : 0,
-          size: sizeCodeOf(row.printSize),
-          paper: paperCodeOf(row.printPaper),
-          frames: framesOfListing({
-            framingMode: framing.get(row.id) ?? null,
-            printFrame: row.printFrame,
-            offeredFrames: offered.get(row.id) ?? [],
-          }),
-          basePricePence: row.printPricePence,
-          priceFloorPence: row.printPriceFloorPence,
-          proofs: {
-            AP: row.proofsKeptAp,
-            PP: row.proofsKeptPp,
-            HC: row.proofsKeptHc,
-            BAT: row.proofsKeptBat,
-          },
-          edition: editionOf(row),
-          limits: {
-            firstSaleAt: sales.firstSaleAt,
-            highestNumber: sales.highestNumber,
-            allocated: sales.allocated,
-          },
-          actuals: {
-            collector: actuals.collector,
-            artist: actuals.artist,
-            lax: actuals.lax,
-            heldForCollector: actuals.heldForCollector ?? 0,
-          },
-          medium: row.medium,
-          dimensions: row.dimensions,
-          year: row.year,
-        });
-      }
-      return result;
+      const runs = await readRuns(scope);
+      return runs.find((run) => run.artworkId === artworkId) ?? null;
     },
 
     async soldSkus(artworkId, printGroupId) {

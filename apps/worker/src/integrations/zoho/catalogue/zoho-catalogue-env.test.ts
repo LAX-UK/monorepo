@@ -8,6 +8,14 @@ const CREDENTIALS = {
   ZOHO_REFRESH_TOKEN: "refresh", // gitleaks:allow
 };
 
+/** What live needs besides Zoho: LAX Shop's route and the stock-code write-back live. */
+const LIVE_SETTINGS = {
+  SHOP_API_INVENTORY_BASE_URL: "http://shop-api.internal",
+  INVENTORY_MACHINE_CLIENT_ID: "worker",
+  INVENTORY_MACHINE_CLIENT_SECRET: "x".repeat(40), // gitleaks:allow
+  ZOHO_ARTWORK_WRITEBACK_MODE: "live",
+};
+
 function stubEnv(values: Record<string, string>) {
   vi.stubEnv("DATABASE_URL", "postgres://localhost/test");
   vi.stubEnv("APP_ENV", "development");
@@ -34,6 +42,7 @@ describe("ZOHO_PRINT_CATALOGUE_MODE and its settings", () => {
     for (const mode of ["dry_run", "live"]) {
       stubEnv({
         ...CREDENTIALS,
+        ...LIVE_SETTINGS,
         WEBHOOK_EVENTS_PROCESS: "true",
         ZOHO_PRINT_CATALOGUE_MODE: mode,
         ZOHO_PRINT_CATALOGUE_ALLOWLIST: " 4600000000000000201, 4600000000000000202 ,",
@@ -47,10 +56,10 @@ describe("ZOHO_PRINT_CATALOGUE_MODE and its settings", () => {
     }
   });
 
-  it("runs live as a dry run: the live path is not reachable yet", () => {
+  it("runs each mode as set: live is reachable since the flip", () => {
     expect(catalogueSyncModeFor("off")).toBe("off");
     expect(catalogueSyncModeFor("dry_run")).toBe("dry_run");
-    expect(catalogueSyncModeFor("live")).toBe("dry_run");
+    expect(catalogueSyncModeFor("live")).toBe("live");
   });
 
   it.each([
@@ -65,6 +74,25 @@ describe("ZOHO_PRINT_CATALOGUE_MODE and its settings", () => {
     ],
     ["an allow-list entry that is not a Zoho id", { ZOHO_PRINT_CATALOGUE_ALLOWLIST: "4600, abc" }],
     ["a floor above 100%", { ZOHO_CATALOGUE_CREDIT_FLOOR_PERCENT: "120" }],
+    [
+      "live without the LAX Shop route",
+      {
+        ...CREDENTIALS,
+        WEBHOOK_EVENTS_PROCESS: "true",
+        ZOHO_PRINT_CATALOGUE_MODE: "live",
+        ZOHO_ARTWORK_WRITEBACK_MODE: "live",
+      },
+    ],
+    [
+      "live while the stock-code write-back is not live",
+      {
+        ...CREDENTIALS,
+        ...LIVE_SETTINGS,
+        WEBHOOK_EVENTS_PROCESS: "true",
+        ZOHO_PRINT_CATALOGUE_MODE: "live",
+        ZOHO_ARTWORK_WRITEBACK_MODE: "dry_run",
+      },
+    ],
   ])("refuses %s", (_label, values) => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     stubEnv(values as Record<string, string>);

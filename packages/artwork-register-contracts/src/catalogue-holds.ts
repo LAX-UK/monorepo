@@ -67,6 +67,8 @@ export const HOLD_REASONS = [
   "companion_main_run_mismatch",
   "original_has_several_main_runs",
   "run_deleted_with_sales",
+  // LAX Shop's own run rules refused the change (live sync, PR 3b).
+  "lax_shop_refused",
   // Products.
   "stock_code_part_locked",
   "stock_code_typed",
@@ -547,6 +549,25 @@ export function deletedPrintRunHolds(state: { hasEditionsOrOrders: boolean }): C
       "This run was deleted in Zoho but has editions or orders in LAX. LAX keeps it and has withdrawn it from sale. Restore it from the Zoho recycle bin.",
     ),
   ];
+}
+
+/**
+ * The hold for a run LAX Shop refused to change (its run rules: for example a numbered plan once
+ * prints have been offered). LAX keeps the listing as it is and says why; nothing is overwritten.
+ */
+export function laxShopRefusedHold(input: {
+  field: string;
+  zohoValue: unknown;
+  laxValue: unknown;
+  message: string;
+}): CatalogueHold {
+  return hold(
+    input.field,
+    "lax_shop_refused",
+    input.zohoValue,
+    input.laxValue,
+    `LAX Shop cannot apply this: ${input.message} LAX keeps its current values. Change it back in Zoho, or ask a Print manager.`,
+  );
 }
 
 /* ------------------------------------------------------------------------------------------ */

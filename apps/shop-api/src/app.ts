@@ -60,6 +60,7 @@ import { registerIdentitySubjectExportRoutes } from "./routes/internal/identity-
 import { registerInventoryArtListingLookupRoutes } from "./routes/internal/inventory-art-listing-lookup.routes.js";
 import { registerInventoryArtListingRoutes } from "./routes/internal/inventory-art-listing.routes.js";
 import { registerInventoryQcReadyToPackRoutes } from "./routes/internal/inventory-qc-ready-to-pack.routes.js";
+import { registerInventoryZohoPrintCatalogueRoutes } from "./routes/internal/inventory-zoho-print-catalogue.routes.js";
 import { registerAccountEmailAlertRoutes } from "./routes/v1/account-email-alerts.routes.js";
 import { registerArtistApplicationRoutes } from "./routes/v1/artist-application.routes.js";
 import { registerArtistRoutes } from "./routes/v1/artists.routes.js";
@@ -171,6 +172,7 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
   void registerInventoryArtListingRoutes(app, options.deps.inventory);
   void registerInventoryArtListingLookupRoutes(app, options.deps.inventory);
   void registerInventoryQcReadyToPackRoutes(app, options.deps.inventory);
+  void registerInventoryZohoPrintCatalogueRoutes(app, options.deps.inventory);
   void registerStripeWebhookRoutes(app, options.deps.stripeWebhook);
   if (options.deps.env.SHOP_PAYOUTS_ENABLED) {
     void registerStripeConnectWebhookRoutes(app, options.deps.stripeConnectWebhook);

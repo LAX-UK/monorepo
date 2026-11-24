@@ -142,6 +142,7 @@ function service(overrides: Partial<ArtworkRegisterReviewDeps> = {}) {
     overview,
     register: { findById: vi.fn(async () => entry()), listEvents: vi.fn(async () => []) },
     resolver: {
+      isStockCodeIssuedByLax: vi.fn(async () => false),
       resolveConflict: vi.fn(async () => ({
         ok: true as const,
         conflict: conflict({
@@ -637,7 +638,10 @@ describe("ArtworkRegisterReviewService", () => {
     "stock_code_taken",
   ] as const)("passes on %s", async (reason) => {
     const { service: s } = service({
-      resolver: { resolveConflict: async () => ({ ok: false, reason }) },
+      resolver: {
+        resolveConflict: async () => ({ ok: false, reason }),
+        isStockCodeIssuedByLax: async () => false,
+      },
     });
     expect(
       await s.resolve({

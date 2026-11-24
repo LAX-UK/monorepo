@@ -108,7 +108,7 @@ async function buildApp(
       findById: async (id) => (id === REGISTER_ID ? null : null),
       listEvents: async () => [],
     },
-    resolver: { resolveConflict },
+    resolver: { resolveConflict, isStockCodeIssuedByLax: async () => false },
     runs: { latestNightlyRun: async () => null },
     listingRuns: { latestRun: async () => null, countFailedDeliveries: async () => 0 },
     staffNames: { namesFor: async () => new Map() },

@@ -13,6 +13,7 @@ import {
 import { notFound } from "../../errors/shop-api-error.js";
 import { StaleVersionError } from "../../errors/stale-version-error.js";
 import { withAdminIdempotency } from "../admin/with-admin-idempotency.js";
+import type { StoredEditionRun } from "../ports/edition-run.repository.js";
 import type { AddOpenEditionStockService } from "./add-open-edition-stock.service.js";
 import { type NewRunCommand, mainRunSpec } from "./edition-run-input.js";
 import type {
@@ -47,6 +48,48 @@ function sameRun(a: EditionRunSpec, b: EditionRunSpec): boolean {
 
 function withMain(current: EditionRunSpec, main: MainRunSpec): EditionRunSpec {
   return current.type === "companion" ? { ...current, run: main } : main;
+}
+
+/**
+ * Changes a stored run to `next` (the core of "Replace run", reused by the Zoho print catalogue
+ * apply). An open run's ratio governs new prints only: changing it starts a new ratio period
+ * (saveRun) and never touches the prints already added, so it stays editable once stock is on sale.
+ * Any other change plans the prints again, which is refused once prints have been offered
+ * (`assertRunSizeEditable`, rule 13). A changed run needs its facts confirmed again, because what
+ * shoppers are told (such as "Limited edition of 40") changed. Returns whether the run changed.
+ */
+export async function changeRun(
+  tx: EditionRunTx,
+  artwork: Pick<RunArtwork, "artworkId" | "artistId" | "importKey">,
+  current: StoredEditionRun,
+  next: EditionRunSpec,
+  proofsKept: ProofsKept,
+): Promise<{ changed: boolean; plannedCount: number }> {
+  const replanned = !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
+  let plannedCount = 0;
+  if (replanned) {
+    assertRunSizeEditable(await tx.prints.usage(artwork.artworkId));
+    const plan = planEditionRun(next);
+    assertValidEditionPlan(plan, next);
+    const stored = await tx.facts.get(artwork.artworkId);
+    if (stored) {
+      // Facts stored before the authority was recorded stay as they are until re-confirmed.
+      assertEditionFacts(next, { ...stored.facts, confirmed: null }, { requireAuthority: false });
+      await tx.facts.save(artwork.artworkId, { ...stored.facts, confirmed: null });
+    }
+    await tx.prints.clearPrints(artwork.artworkId);
+    await tx.runs.saveRun(artwork.artworkId, { spec: next, proofsKept });
+    plannedCount = await tx.prints.createPrints({ ...artwork, plan });
+  } else {
+    await tx.runs.saveRun(artwork.artworkId, { spec: next, proofsKept });
+  }
+  const changed = !sameRun(current.spec, next);
+  if (changed) {
+    // New prints, or a new ratio for an open run's next batches: Zoho's print group reads the
+    // run's size and split, so re-run its mirror.
+    await requestPrintGroupMirror(tx, artwork, plannedCount);
+  }
+  return { changed, plannedCount };
 }
 
 /**
@@ -138,43 +181,7 @@ export function createEditionRunService(deps: {
               current.spec,
               mainRunSpec(command.run, artwork.sourceOriginalArtworkId !== null),
             );
-            // An open run's ratio governs new prints only: changing it starts a new ratio period
-            // (saveRun) and never touches the prints already added, so it stays editable once
-            // stock is on sale.
-            const changed =
-              !sameRun(current.spec, next) && !(isOpenRun(current.spec) && isOpenRun(next));
-            let plannedCount = 0;
-            if (changed) {
-              assertRunSizeEditable(await tx.prints.usage(command.artworkId));
-              const plan = planEditionRun(next);
-              assertValidEditionPlan(plan, next);
-              const stored = await tx.facts.get(command.artworkId);
-              if (stored) {
-                // Facts stored before the authority was recorded stay as they are until re-confirmed.
-                assertEditionFacts(
-                  next,
-                  { ...stored.facts, confirmed: null },
-                  { requireAuthority: false },
-                );
-                await tx.facts.save(command.artworkId, { ...stored.facts, confirmed: null });
-              }
-              await tx.prints.clearPrints(command.artworkId);
-              await tx.runs.saveRun(command.artworkId, {
-                spec: next,
-                proofsKept: command.proofsKept,
-              });
-              plannedCount = await tx.prints.createPrints({ ...artwork, plan });
-            } else {
-              await tx.runs.saveRun(command.artworkId, {
-                spec: next,
-                proofsKept: command.proofsKept,
-              });
-            }
-            if (!sameRun(current.spec, next)) {
-              // New prints, or a new ratio for an open run's next batches: Zoho's print group
-              // reads the run's size and split, so re-run its mirror.
-              await requestPrintGroupMirror(tx, artwork, plannedCount);
-            }
+            await changeRun(tx, artwork, current, next, command.proofsKept);
             await tx.audit.append({
               actorSubjectId: command.actorSubjectId,
               capability: CAPABILITY,

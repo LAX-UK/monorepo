@@ -19,6 +19,7 @@ import {
   WORKER_ACCOUNTING_HISTORY_READ_COLUMNS,
   WORKER_ACCOUNTING_READ_TABLES,
   WORKER_ANONYMISATION_SCRUB_COLUMNS,
+  WORKER_CODE_REGISTRY_TABLES,
   WORKER_DENY_TABLES,
   WORKER_EMAIL_SUPPRESSION_UPDATE_COLUMNS,
   WORKER_RECONCILIATION_REPORT_TABLES,
@@ -43,6 +44,7 @@ import {
   WORKER_ZOHO_BOOKS_INSERT_COLUMNS,
   WORKER_ZOHO_BOOKS_SELECT_COLUMNS,
   WORKER_ZOHO_BOOKS_UPDATE_COLUMNS,
+  WORKER_ZOHO_CATALOGUE_HOLD_TABLES,
   WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_TABLES,
@@ -227,6 +229,25 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
       );
       expect(rows.length).toBeGreaterThan(0);
       expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+    });
+  });
+
+  it("keeps catalogue holds without deleting them, and only appends to the code registries (0413)", async () => {
+    await withWorkerClient(async (client) => {
+      const holds = await readTablePrivileges(
+        client,
+        [...WORKER_ZOHO_CATALOGUE_HOLD_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expect(holds.length).toBeGreaterThan(0);
+      expectTablePrivileges(holds, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+      const registry = await readTablePrivileges(
+        client,
+        [...WORKER_CODE_REGISTRY_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expect(registry.length).toBeGreaterThan(0);
+      expectTablePrivileges(registry, (row) => ["SELECT", "INSERT"].includes(row.privilege));
     });
   });
 

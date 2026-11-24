@@ -23,6 +23,7 @@ import {
   LOT_LIFECYCLE_QUEUE_NAME,
   QUEUE_REGISTRY,
   type QueueName,
+  ZOHO_CATALOGUE_SYNC_QUEUE_NAME,
   createBullQueueOptions,
   listWorkerHeartbeatKeys,
   registerDlqHandlers,
@@ -46,6 +47,7 @@ import {
   createXeroLiveExecutorPortsFromStack,
   syncXeroInvoiceWebhookLocal,
 } from "../integrations/xero/create-xero-live-executor-ports-local.js";
+import { createQueueRecheckHook } from "../integrations/zoho/catalogue/catalogue-recheck-queue.js";
 import { createZohoCrmGateway } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import { setZohoTokenRefreshObserver } from "../integrations/zoho/oauth-token-refresh.js";
 import { assertZohoCrmOrgEnvironment } from "../integrations/zoho/zoho-crm-org-check.js";
@@ -149,6 +151,8 @@ export type WorkerContainer = {
   zohoListingWorkers: ReturnType<typeof registerZohoListingWorker>;
   zohoCatalogueWorkers: ReturnType<typeof registerZohoCatalogueWorker>;
   deadLetterQueue: Queue;
+  /** Live catalogue sync only: where LAX-side changes queue a re-check of holds. */
+  zohoCatalogueRecheckQueue: Queue | null;
   projectorRunner: ReturnType<typeof createProjectorRunner>;
   lotLifecycleConsumer: ReturnType<typeof registerWorkerLotLifecycleConsumer> | null;
   ensureReady: () => Promise<void>;
@@ -402,8 +406,28 @@ export function createWorkerContainer(): WorkerContainer {
     )
     .catch((error: unknown) => log.warn({ err: error }, "zoho_sync_modes_report_failed"));
   const zohoScopeHealth = new ZohoScopeHealth({ log });
-  const zohoArtworkSync = createZohoArtworkSyncRuntime({ env, db, log, zohoScopeHealth });
-  const zohoCatalogueSync = createZohoCatalogueSyncRuntime({ env, db, log, zohoScopeHealth });
+  // Live, LAX-side changes re-check the catalogue's holds through a job on its own queue (3.3).
+  const zohoCatalogueRecheckQueue =
+    env.ZOHO_PRINT_CATALOGUE_MODE === "live"
+      ? new Queue(ZOHO_CATALOGUE_SYNC_QUEUE_NAME, bullConnection)
+      : null;
+  const catalogueRecheck = zohoCatalogueRecheckQueue
+    ? createQueueRecheckHook(zohoCatalogueRecheckQueue)
+    : undefined;
+  const zohoArtworkSync = createZohoArtworkSyncRuntime({
+    env,
+    db,
+    log,
+    zohoScopeHealth,
+    ...(catalogueRecheck ? { catalogueRecheck } : {}),
+  });
+  const zohoCatalogueSync = createZohoCatalogueSyncRuntime({
+    env,
+    db,
+    log,
+    zohoScopeHealth,
+    ...(catalogueRecheck ? { recheck: catalogueRecheck } : {}),
+  });
   const zohoArtworkWriteback = createZohoArtworkWriteback({ env, db, log });
   const zohoArtworkListing = createZohoArtworkListing({ env, db, log });
   const zohoArtworkLocation = createZohoArtworkLocation({ env, db, log });
@@ -827,6 +851,7 @@ export function createWorkerContainer(): WorkerContainer {
     atgSyncWorkers,
     subjectExportWorkers,
     deadLetterQueue,
+    zohoCatalogueRecheckQueue,
     projectorRunner,
     lotLifecycleConsumer,
     ensureReady: async () => {
@@ -868,6 +893,7 @@ export async function shutdownWorkerContainer(
         container.subjectExportWorkers.close(),
         container.lotLifecycleConsumer?.close(),
         container.deadLetterQueue.close(),
+        container.zohoCatalogueRecheckQueue?.close(),
         container.projectorRunner.stop(),
       ]),
     )

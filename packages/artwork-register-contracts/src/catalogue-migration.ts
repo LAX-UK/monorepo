@@ -809,3 +809,49 @@ export function migrationIsSettled(classes: readonly MigrationClass[]): boolean 
 export function migrationIsVerified(classes: readonly MigrationClass[]): boolean {
   return classes.every((c) => c === "matched" || c === "zoho_only");
 }
+
+/** What Zoho shows of LAX's sync on a record (`LAX_Sync_State`, `LAX_Sync_Issue`). */
+export type ZohoSyncShown = { laxSyncState: string | null; laxSyncIssue: string | null };
+
+/**
+ * The live inbound sync's write-back to a `Print_Products` run it applied (design 2.2, PR 3b):
+ * the LAX-owned fields (identity codes written once, the `LAX_*` limits Zoho's validation rules
+ * read) and `LAX_Sync_State` / `LAX_Sync_Issue`, **only where Zoho's value differs**, so a pass
+ * over a run already in step writes nothing. The codes and limits are the migration's own
+ * (`laxOwnedPairs`), so the cut-over and the live sync can never disagree on a field. A held run
+ * gets only the sync state and the issue (nothing else is applied, 3.1).
+ */
+export function liveRunWriteBack(input: {
+  lax: MigrationLaxRun | null;
+  zoho: MigrationZohoRun & ZohoSyncShown;
+  ids: { printGroupId: string; runRef: string } | null;
+  syncState: string;
+  syncIssue: string;
+}): ZohoWrite | null {
+  const { lax, zoho, ids } = input;
+  const pairs: FieldPair[] =
+    lax && ids
+      ? laxOwnedPairs(lax, zoho, ids).filter(
+          // `LAX_Run_Ref` is written once and never re-derived (1.3); `Print_Group_ID` likewise.
+          (pair) =>
+            !(
+              (pair.field === "LAX_Run_Ref" || pair.field === "Print_Group_ID") &&
+              !isBlank(pair.zoho)
+            ),
+        )
+      : [];
+  pairs.push(
+    { field: "LAX_Sync_State", lax: input.syncState, zoho: zoho.laxSyncState },
+    {
+      field: "LAX_Sync_Issue",
+      lax: input.syncIssue === "" ? null : input.syncIssue,
+      zoho: zoho.laxSyncIssue === "" ? null : zoho.laxSyncIssue,
+    },
+  );
+  const write: ZohoWrite = {};
+  for (const pair of pairs) if (!sameValue(pair.lax, pair.zoho)) write[pair.field] = pair.lax;
+  return Object.keys(write).length > 0 ? write : null;
+}
+
+/** The ledger write of the live sync: the migration's own plan (`migrationLedgerPlan`). */
+export const liveLedgerWrite = migrationLedgerPlan;

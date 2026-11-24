@@ -28,6 +28,7 @@ import { Value } from "@sinclair/typebox/value";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AdminRoutesDeps } from "../../../admin-route-deps.js";
 import { cleanArtworkFields } from "../../../application/admin/artwork-input.js";
+import { assertPrintFieldsEditable } from "../../../application/edition-runs/zoho-print-catalogue.service.js";
 import type { ImportArtworkCommand } from "../../../application/ports/artwork-import.writer.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { requireIdempotencyKey } from "../../../plugins/require-idempotency-key.js";
@@ -210,6 +211,17 @@ export async function registerAdminArtworkRoutes(app: FastifyInstance, deps: Adm
       const body = request.body as AdminArtworkUpdateBody;
       // "Certified" is true once the run states a certificate, so it is allowed then.
       const detail = await deps.adminRead.artworks.getArtwork(id);
+      if (detail?.run) {
+        // A prints listing: its title and price are Zoho's once Zoho is the catalogue master.
+        assertPrintFieldsEditable(deps.printCatalogueMaster ?? "lax", [
+          ...(body.title !== detail.title ? ["title"] : []),
+          ...((body.printPricePence ?? null) !== detail.printPricePence ? ["printPricePence"] : []),
+          ...(body.sourceOriginalArtworkId !== undefined &&
+          body.sourceOriginalArtworkId !== (detail.sourceOriginal?.artworkId ?? null)
+            ? ["sourceOriginalArtworkId"]
+            : []),
+        ]);
+      }
       const certificateStated = detail?.run?.facts?.certificate.kind === "included";
       const result = await deps.artworkCatalogue.updateArtwork({
         ...actor,
@@ -235,6 +247,10 @@ export async function registerAdminArtworkRoutes(app: FastifyInstance, deps: Adm
       requireShopStaffCapability(request, "artwork_price.write");
       const { id } = request.params as Static<typeof ArtworkParams>;
       const body = request.body as AdminArtworkPriceBody;
+      const detail = await deps.adminRead.artworks.getArtwork(id);
+      if (detail?.run && (body.printPricePence ?? null) !== detail.printPricePence) {
+        assertPrintFieldsEditable(deps.printCatalogueMaster ?? "lax", ["printPricePence"]);
+      }
       const result = await deps.artworkCatalogue.setPrice({
         artworkId: id,
         printPricePence: body.printPricePence ?? null,

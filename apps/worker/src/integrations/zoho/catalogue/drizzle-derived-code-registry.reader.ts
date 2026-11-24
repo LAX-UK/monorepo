@@ -6,6 +6,7 @@ import {
 } from "@auction/artwork-register-contracts";
 import type { Database } from "@auction/db";
 import { artworkRegister } from "@auction/db/schema";
+import type { ICodeRegistryStore } from "@auction/persistence/interfaces";
 import { and, isNotNull } from "drizzle-orm";
 
 /** Reads the code registry the catalogue conventions check against. */
@@ -62,6 +63,21 @@ export function createDrizzleDerivedCodeRegistryReader(db: Database): CodeRegist
         .from(artworkRegister)
         .where(and(isNotNull(artworkRegister.stockCode)));
       return deriveCodeRegistry(rows);
+    },
+  };
+}
+
+/**
+ * The registry the catalogue sync checks against: the stored one (0413) once the backfill has run,
+ * else the one derived from the register as the dry run always has, so deploying changes nothing.
+ */
+export function createStoredOrDerivedCodeRegistryReader(
+  stored: Pick<ICodeRegistryStore, "read" | "hasEntries">,
+  derived: CodeRegistryReader,
+): CodeRegistryReader {
+  return {
+    async read() {
+      return (await stored.hasEntries()) ? stored.read() : derived.read();
     },
   };
 }

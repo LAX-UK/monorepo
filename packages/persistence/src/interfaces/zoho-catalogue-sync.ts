@@ -3,7 +3,7 @@
  * and print runs on `Print_Products`. Until the flip it only runs as a dry run, so these are its
  * report and its bookkeeping, never the catalogue itself.
  */
-export type ZohoCatalogueSyncMode = "dry_run";
+export type ZohoCatalogueSyncMode = "dry_run" | "live";
 export type ZohoCatalogueModule = "Products" | "Print_Products";
 
 export type ZohoCatalogueOutcomeKind =

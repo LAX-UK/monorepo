@@ -371,3 +371,4 @@ export { DrizzleReofferViewsReader } from "./drizzle-reoffer-views.reader.js";
 export { DrizzleReofferWorkflowReader } from "./drizzle-reoffer-workflow.reader.js";
 
 export { DrizzleRecipientZoneReader } from "./drizzle-recipient-zone.reader.js";
+export * from "./zoho-catalogue-hold/index.js";
