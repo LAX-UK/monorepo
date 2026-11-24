@@ -224,3 +224,49 @@ Independent recheck of `feat/bid-for-you-row` at `3c076bfa`. I read the full dif
 2. Optional, from finding 4: a lot-card skeleton instead of the empty `aria-hidden` box.
 
 Verdict: FIX FIRST. The code is ready to ship. Only finding 3 remains: the reserved height has not been measured, and the §8 screenshots are missing.
+
+## Fixes after recheck
+
+Finding 3 is addressed on `feat/bid-for-you-row` in commit `a468c88cd` (after merging `origin/main` in `68572a136`, no rebase).
+
+### Measured heights
+
+Production build (`next build`, `next start`) of `apps/web` against a local seeded stack (Postgres, Redis, auth, API), signed in as a seeded buyer with one interest (Contemporary, 4 lots). The filled row is `[data-testid="home-for-you"]`, `getBoundingClientRect().height`:
+
+| Width | Grid | Height (px) |
+|---|---|---|
+| 320 | 2 col | 1006.5 |
+| 375 | 2 col | 1055.25 |
+| 414 | 2 col | 1054 |
+| 600 | 2 col | 1286.5 |
+| 767 | 2 col | 1495.25 |
+| 768 | 3 col | 1225.3 |
+| 900 | 3 col | 1335.3 |
+| 1024 | 3 col | 1398.6 |
+| 1279 | 3 col | 1611.1 |
+| 1280 | 4 col | 766.5 |
+| 1440 | 4 col | 816.5 |
+| 1920 | 4 col | 816.5 |
+
+The old `min-h-[1000px] lg:min-h-[790px]` was wrong: the grid is 2 columns below 768, 3 from `md` to 1279 (4 lots wrap to two rows) and 4 only from `xl` (1280). At 1024 the row is about 1400px against a reserved 790px.
+
+A single number per breakpoint cannot hold within a range, because the cards scale with the width. `FOR_YOU_RESERVED_HEIGHT` is now a line through the measured points per range (phone: about 1055px at 375 to 414 and 1.25px per px above; md: 75.5vw + 645px; xl: 31.25vw + 366.5px, capped at 817px).
+
+Placeholder versus filled row, measured in the browser with the API delayed, as the shift of the section below when the row fills (13 widths): 0.0 to 0.7px at 320, 375, 414, 600, 767, 768, 1279, 1280, 1350, 1440 and 1920; +10.8px at 900 and -19.5px at 1024.
+
+Test: `marketing-for-you-row.test.tsx` evaluates the class string and pins it to `FOR_YOU_MEASURED_HEIGHTS` (within 10px at 375, 768 and 1440, within 60px at every measured width).
+
+### Screenshots (`docs/design/screenshots/bid-for-you/`)
+
+`signed-in-{320,375,768,1440}-{light,dark}-in-context.png` (the row between Live now and Recent results, tall viewport so the sticky header and tab bar sit where a person sees them) and `signed-in-{320,375,768,1440}-{light,dark}-page.png` (full page). Production build, so no dev indicator; cookie banner dismissed; the pointer is never moved, so no hover. The old `signed-in-*-row.png` files are removed. I opened every image.
+
+### New observations (not fixed, outside this finding)
+
+1. At 320px the heading "From Contemporary" runs into the "Change interests" link (the long word overflows its box into the gap; no space between them). 375 and wider are fine.
+2. From 768 to 1279 the grid is 3 columns, so 4 lots leave one card alone on a second row (also visible in Recent results). Consider 3 lots or 4 columns from `md` for this row.
+3. In the full-page shots of the mobile widths the fixed tab bar shows mid-page: an artifact of full-page capture; the in-context shots are clean.
+4. In the 1440 dark full page the live hang strip is missing and the 1440 light one shows broken thumbnails (seed data has no media). Neither is in the For you row.
+
+### Checks
+
+`tsc --noEmit` (web, marketing-ui) clean; `biome check` clean on the changed and affected paths; every static-checks guard listed above incl. `lint:e2e-tags` exits 0; marketing-ui 793/793, web home-sections and home components 157/157 (`--maxWorkers=2`).
