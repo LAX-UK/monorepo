@@ -25,23 +25,44 @@ const REFUSAL_MESSAGE: Record<Exclude<RestrictedMaterialClearanceRefusal, "not_f
  * again) as soon as Zoho's value changes. The Zoho hold closes on the catalogue sync's next re-check
  * of holds waiting for a clearance (at most 15 minutes).
  */
+/** The register and the staff audit, bound to one transaction. */
+export type RestrictedMaterialClearanceScope = {
+  register: RestrictedMaterialRegister;
+  audit?: SoldAttentionAudit;
+};
+
 export class RestrictedMaterialClearanceService {
   constructor(
-    private readonly deps: {
-      register: RestrictedMaterialRegister;
-      audit?: SoldAttentionAudit;
+    private readonly deps: RestrictedMaterialClearanceScope & {
+      /**
+       * Runs the clearance and its staff audit in one transaction, so a clearance never stands
+       * without its audit row (PR 5 review nit 16). Unset (unit tests): the deps above are used.
+       */
+      transaction?: <T>(
+        work: (scope: RestrictedMaterialClearanceScope) => Promise<T>,
+      ) => Promise<T>;
       now?: () => Date;
     },
   ) {}
 
-  async clear(input: {
+  clear(input: {
     registerId: string;
     material: string;
     reason: string;
     actorSubjectId: string;
   }): Promise<RestrictedMaterialClearanceOutcome> {
+    const { transaction } = this.deps;
+    return transaction
+      ? transaction((scope) => this.clearIn(scope, input))
+      : this.clearIn(this.deps, input);
+  }
+
+  private async clearIn(
+    scope: RestrictedMaterialClearanceScope,
+    input: { registerId: string; material: string; reason: string; actorSubjectId: string },
+  ): Promise<RestrictedMaterialClearanceOutcome> {
     const reason = input.reason.trim();
-    const result = await this.deps.register.clearRestrictedMaterial({
+    const result = await scope.register.clearRestrictedMaterial({
       registerId: input.registerId,
       expected: input.material,
       reason,
@@ -53,7 +74,7 @@ export class RestrictedMaterialClearanceService {
         ? { kind: "not_found" }
         : { kind: "refused", message: REFUSAL_MESSAGE[result.reason] };
     }
-    await this.deps.audit?.({
+    await scope.audit?.({
       actorSubjectId: input.actorSubjectId,
       capability: "artwork_register.clear_restricted_material",
       action: "clear_restricted_material",

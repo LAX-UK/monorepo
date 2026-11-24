@@ -170,6 +170,7 @@ import { createDrizzlePrintPartyStore } from "./infrastructure/drizzle-print-par
 import { createDrizzleProductionTaskRepository } from "./infrastructure/drizzle-production-task.repository.js";
 import { createDrizzleQcReadyToPack } from "./infrastructure/drizzle-qc-ready-to-pack.js";
 import { createDrizzleRegisterOverviewReader } from "./infrastructure/drizzle-register-overview.js";
+import { createRestrictedMaterialClearanceTransaction } from "./infrastructure/drizzle-restricted-material-clearance.js";
 import { createDrizzleSaleAuthorityWriter } from "./infrastructure/drizzle-sale-authority.writer.js";
 import { createDrizzleSavedViewRepository } from "./infrastructure/drizzle-saved-view.repository.js";
 import { createDrizzleShopMediaAssetRepository } from "./infrastructure/drizzle-shop-media-asset.repository.js";
@@ -825,6 +826,8 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         restrictedMaterial: new RestrictedMaterialClearanceService({
           register: artworkRegisterRepository,
           audit: (row) => insertShopAdminAudit(db, row),
+          // The clearance and its audit commit together.
+          transaction: createRestrictedMaterialClearanceTransaction(db),
         }),
         zohoSyncHealth: new ZohoSyncHealthService({
           health: zohoSyncHealth,
