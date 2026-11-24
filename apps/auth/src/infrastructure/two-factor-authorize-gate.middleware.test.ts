@@ -2,24 +2,13 @@ import type { TwoFactorRequirement } from "@auction/auth";
 import { OIDC_ACR_SILVER } from "@auction/identity-contracts";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import { createTwoFactorAuthorizeGateMiddleware } from "./two-factor-authorize-gate.middleware.js";
+import {
+  createTwoFactorAuthorizeGate,
+  createTwoFactorAuthorizeGateMiddleware,
+} from "./two-factor-authorize-gate.middleware.js";
 
 const ISSUER = "https://auth.test";
 const REDIRECT = "https://shop-admin.test/api/auth/callback";
-
-function fakeDb(input: { twoFactorEnabled: boolean; hasPassword: boolean }) {
-  const results = [
-    [{ twoFactorEnabled: input.twoFactorEnabled }],
-    input.hasPassword ? [{ id: "credential-1" }] : [],
-  ];
-  let call = 0;
-  const chain = {
-    from: () => chain,
-    where: () => chain,
-    limit: async () => results[call++] ?? [],
-  };
-  return { select: () => chain };
-}
 
 function setup(
   options: {
@@ -46,23 +35,25 @@ function setup(
               : { session: { id: "session-1" }, user: { id: "subject-1" } },
         },
       } as never,
-      db: fakeDb({
-        twoFactorEnabled: options.twoFactorEnabled ?? false,
-        hasPassword: options.hasPassword ?? true,
-      }) as never,
-      sessions: {
-        findIdentitySession: async () => ({
-          id: "session-1",
-          subjectId: "subject-1",
-          createdAt: new Date(),
-          lastPasswordAuthAt: new Date(),
-          mfaCompletedAt: options.mfaCompletedAt ?? null,
-          socialAuthAt: options.socialAuthAt ?? null,
-          lastStepUpAt: null,
+      gate: createTwoFactorAuthorizeGate({
+        readEnrolment: async () => ({
+          twoFactorEnabled: options.twoFactorEnabled ?? false,
+          canEnrolTotp: options.hasPassword ?? true,
         }),
-      },
-      readRequirement,
-      issuerOrigin: ISSUER,
+        sessions: {
+          findIdentitySession: async () => ({
+            id: "session-1",
+            subjectId: "subject-1",
+            createdAt: new Date(),
+            lastPasswordAuthAt: new Date(),
+            mfaCompletedAt: options.mfaCompletedAt ?? null,
+            socialAuthAt: options.socialAuthAt ?? null,
+            lastStepUpAt: null,
+          }),
+        },
+        readRequirement,
+        issuerOrigin: ISSUER,
+      }),
     }),
   );
   app.get("/api/auth/oauth2/authorize", (c) => c.text("authorized"));
@@ -233,6 +224,27 @@ describe("two-factor authorize gate", () => {
     expect(location.origin + location.pathname).toBe(REDIRECT);
     expect(location.searchParams.get("error")).toBe("interaction_required");
     expect(location.searchParams.get("state")).toBe("state-1");
+  });
+
+  it("does not let a silent Silver request skip the gate", async () => {
+    const { app } = setup({ requirement: STAFF_REQUIRED });
+
+    const response = await app.request(authorize({ prompt: "none", acr_values: OIDC_ACR_SILVER }));
+
+    expect(response.status).toBe(302);
+    expect(new URL(response.headers.get("location") ?? "").searchParams.get("error")).toBe(
+      "interaction_required",
+    );
+  });
+
+  it("answers a silent Silver request without a policy with interaction_required too", async () => {
+    const { app } = setup();
+
+    const response = await app.request(authorize({ prompt: "none", acr_values: OIDC_ACR_SILVER }));
+
+    expect(new URL(response.headers.get("location") ?? "").searchParams.get("error")).toBe(
+      "interaction_required",
+    );
   });
 
   it("skips the policy lookup once the session completed two-step verification", async () => {

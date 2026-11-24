@@ -49,6 +49,11 @@ const GROUND_CLASS = {
   studio: "marketing-studio-ground",
 } as const;
 
+/** The class of the ground a style's picture sits on, for a box that is not a full lot card's frame. */
+export function lotCardMediaGroundClass(style: DepartmentDisplayStyle): string {
+  return GROUND_CLASS[lotCardMediaFrame(style).ground];
+}
+
 export type LotCardMediaClasses = {
   /** The positioned frame: ratio and ground. */
   frame: string;

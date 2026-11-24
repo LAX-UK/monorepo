@@ -3,7 +3,9 @@ import "server-only";
 import { getHomeCover, neutralHomeCover } from "@/components/sections/home/get-home-cover";
 import {
   allocateHomePageLots,
+  claimedLotIds,
   homePinnedSaleIds,
+  planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
   HomeJsonLdListEntry,
@@ -133,11 +135,22 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     ...(resultsSaleId ? [resultsSaleId] : []),
     ...(sellingSaleId ? [sellingSaleId] : []),
   ]);
-  const loaded = await getHomeHangSales([...new Set([...pageSaleIds, ...notableSaleIds])], rows);
+  // The Coming up cards' preview strips read their sales' lots in the same parallel read.
+  const stripSaleIds = planComingUpStripReads(homeState, [...pageSaleIds, ...notableSaleIds]);
+  const loadedAll = await getHomeHangSales(
+    [...new Set([...pageSaleIds, ...notableSaleIds, ...stripSaleIds])],
+    rows,
+  );
   const extras = await extrasRead;
+  // The sales read only for the strips or the notable results stay out of the maps the other
+  // sections draw from, so the departments' pictures and the cover see the same sales as before.
+  const loaded = loadedAll.filter((entry) => !stripSaleIds.includes(entry.sale.id));
+  const comingUpLots = new Map(
+    loadedAll
+      .filter((entry) => stripSaleIds.includes(entry.sale.id))
+      .map((entry) => [entry.sale.id, showable(entry.lots)]),
+  );
   const allLots = new Map(loaded.map((entry) => [entry.sale.id, showable(entry.lots)]));
-  // The sales read only for the notable results stay out of this map, so the other sections (the
-  // departments' pictures, the cover) see the same sales as before the notable results existed.
   const lotsBySale = new Map([...allLots].filter(([id]) => pageSaleIds.has(id)));
   const hangPlan = planHomeHang(homeState, loaded);
   // A failed read must not look like a quiet season: the cover then says nothing about any sale.
@@ -196,6 +209,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     rows,
     lotsBySale,
     placed: { rail: allocated.rail, notable: allocated.notable, results: allocated.results },
+    claimedLotIds: claimedLotIds(allocated, cover.lots),
+    comingUpLots,
     artistNames,
     ...extras,
   };

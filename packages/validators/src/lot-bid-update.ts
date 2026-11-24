@@ -63,6 +63,8 @@ function isPublicBidPlaced(value: Record_): boolean {
     isString(bid.amount) &&
     optionalString(bid.bidderId) &&
     optionalString(bid.placedByUserId) &&
+    optionalString(bid.bidderRef) &&
+    optionalBoolean(bid.isViewerOwn) &&
     optionalBoolean(bid.isAutoBid) &&
     optionalNullableString(bid.autoBidStepAmount) &&
     optionalNullableString(bid.placedVia) &&

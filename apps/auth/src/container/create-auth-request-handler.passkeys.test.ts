@@ -52,6 +52,7 @@ function setup(options: Options = {}) {
     findByCredentialId: vi.fn(async () => (options.stored === undefined ? null : options.stored)),
   };
   const handler = createAuthRequestHandler({
+    issuedCodeGate: async () => null,
     log,
     durable: { settle: vi.fn(async () => undefined) } as never,
     notices: { notify: vi.fn(async () => undefined) },

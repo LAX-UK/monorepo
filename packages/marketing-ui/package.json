@@ -177,6 +177,10 @@
       "types": "./dist/legal/london-art-exchange/index.d.ts",
       "default": "./dist/legal/london-art-exchange/index.js"
     },
+    "./lot-media/lot-preview-strip": {
+      "types": "./dist/lot-media/lot-preview-strip.d.ts",
+      "default": "./dist/lot-media/lot-preview-strip.js"
+    },
     "./lot-media/lot-card-media-frame": {
       "types": "./dist/lot-media/lot-card-media-frame.d.ts",
       "default": "./dist/lot-media/lot-card-media-frame.js"
