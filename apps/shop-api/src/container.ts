@@ -48,6 +48,7 @@ import { createShopDeletionEligibilityService } from "./application/deletion-eli
 import { createDeliveryQuoteStaffService } from "./application/delivery-quote-staff/delivery-quote-staff.service.js";
 import { createDeliveryRegionsService } from "./application/delivery-regions/delivery-regions.service.js";
 import { createEditionRunServices } from "./application/edition-runs/edition-run-services.js";
+import { createZohoPrintCatalogueService } from "./application/edition-runs/zoho-print-catalogue.service.js";
 import { createEditorialLinksService } from "./application/editorial-links.service.js";
 import { createEnquiryInboxService } from "./application/enquiry-inbox.service.js";
 import {
@@ -195,6 +196,7 @@ import {
   createDrizzleZohoLinkWriter,
 } from "./infrastructure/drizzle-zoho-link.js";
 import { createDrizzleEditionRunUnitOfWork } from "./infrastructure/edition-runs/drizzle-edition-run.unit-of-work.js";
+import { createDrizzleZohoPrintCatalogueUnitOfWork } from "./infrastructure/edition-runs/drizzle-zoho-print-listing.store.js";
 import { createEnquiryFollowUp } from "./infrastructure/enquiry-follow-up.js";
 import { createDrizzleEditionFramingReader } from "./infrastructure/framing/drizzle-edition-framing.store.js";
 import { createDrizzleEditionFramingUnitOfWork } from "./infrastructure/framing/drizzle-edition-framing.unit-of-work.js";
@@ -556,8 +558,9 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   );
   const merchandiseStock = createDrizzleMerchandiseStockWriter(shopUow);
   const merchandiseCatalogue = createDrizzleMerchandiseCatalogueWriter(shopUow);
+  const editionRunUow = createDrizzleEditionRunUnitOfWork(shopUow);
   const editionRuns = createEditionRunServices({
-    uow: createDrizzleEditionRunUnitOfWork(shopUow),
+    uow: editionRunUow,
     clock: { now: () => new Date() },
     laxCertificatesEnabled: () => env.SHOP_LAX_CERTIFICATES_ENABLED,
   });
@@ -913,6 +916,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         artworkCatalogue,
         inventoryMoves,
         editionRuns,
+        printCatalogueMaster: env.PRINT_CATALOGUE_MASTER,
         printFulfilment,
         artistCatalogue,
         artCache,
@@ -952,6 +956,12 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         reopen: reopenArtListing,
         lookup: createDrizzleArtListingLookup(db),
         qcReady: createDrizzleQcReadyToPack(db, createDrizzleProductionTaskRepository(db)),
+        printCatalogue: createZohoPrintCatalogueService({
+          uow: createDrizzleZohoPrintCatalogueUnitOfWork(shopUow, editionRunUow),
+          runs: editionRuns.runs,
+          printsFromOriginal: editionRuns.printsFromOriginal,
+        }),
+        printCatalogueMaster: env.PRINT_CATALOGUE_MASTER,
         machine: {
           clientId: env.INVENTORY_MACHINE_CLIENT_ID,
           clientSecret: env.INVENTORY_MACHINE_CLIENT_SECRET,

@@ -9,7 +9,7 @@ import type {
 } from "../../../crm/crm-gateway.js";
 
 type Row = Record<string, unknown>;
-type Module = "Print_Products" | "Edition_Ledgers" | "Print_SKUs";
+type Module = "Print_Products" | "Edition_Ledgers" | "Print_SKUs" | "Products";
 
 /**
  * Zoho CRM faked at the client boundary, for tests only: the COQL reads and the keyed writes the
@@ -22,6 +22,7 @@ export class FakeZohoCrm implements CrmCoqlQuery, Pick<CrmGateway, "upsert" | "u
     Print_Products: [],
     Edition_Ledgers: [],
     Print_SKUs: [],
+    Products: [],
   };
   readonly writes: { module: string; action: "insert" | "update"; id: string; fields: Row }[] = [];
   /** New ids are unique per fake, so records made in a shared test database never collide. */

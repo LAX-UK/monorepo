@@ -22,6 +22,8 @@ export type MigrationSoldSku = { sku: string } | { sku: null; reason: string };
 export interface CatalogueMigrationLaxReader {
   /** Every main and companion print run made from an original, oldest listing first. */
   runs(): Promise<MigrationLaxRunFacts[]>;
+  /** One run by its listing, read as `runs` reads it (the live sync's write-back reads it). */
+  run(artworkId: string): Promise<MigrationLaxRunFacts | null>;
   /** The SKUs of the run's prints sold on paid, unreleased orders, under its print group. */
   soldSkus(artworkId: string, printGroupId: string): Promise<MigrationSoldSku[]>;
 }

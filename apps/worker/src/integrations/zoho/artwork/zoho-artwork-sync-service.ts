@@ -44,6 +44,13 @@ export type ZohoArtworkSyncDeps = {
    * mode); absent where it is not wired.
    */
   gallerySales?: GallerySaleRecorder;
+  /**
+   * True when the catalogue master's live sync takes this Product's intake (the flip, PR 3b): LAX
+   * issues its stock code there, so this sync never creates the record from a code typed in Zoho.
+   */
+  intakeByCatalogue?: (productId: string) => boolean;
+  /** Called once a new original is in the register: print runs waiting for it are re-checked. */
+  onOriginalCreated?: (productId: string) => Promise<void>;
   log: Logger;
   now?: () => Date;
 };
@@ -304,8 +311,20 @@ export class ZohoArtworkSyncService {
     const now = this.now();
 
     if (decision.outcome === "create" && assessment.newEntry) {
+      if (this.deps.intakeByCatalogue?.(assessment.productId)) {
+        return skip("intake_by_catalogue_master");
+      }
       const created = await register.create(assessment.newEntry, REGISTER_ACTOR, now);
-      return created.ok ? decision : skip(`register_refused_${created.reason}`);
+      if (!created.ok) return skip(`register_refused_${created.reason}`);
+      if (created.entry.kind === "original") {
+        try {
+          await this.deps.onOriginalCreated?.(assessment.productId);
+        } catch (error) {
+          // The 15-minute safety net re-checks the runs waiting for it.
+          this.deps.log.warn({ err: error }, "zoho catalogue re-check not requested");
+        }
+      }
+      return decision;
     }
 
     // "unchanged" goes through the register too: Zoho was edited (a field the register does not

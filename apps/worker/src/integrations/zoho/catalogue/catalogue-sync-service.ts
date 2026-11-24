@@ -1,6 +1,7 @@
 import {
   type ArtworkRegisterEntry,
   type CodeRegistry,
+  type HoldWaitsFor,
   type StockCodeSeries,
   deletedPrintRunHolds,
   laxSyncIssue,
@@ -9,21 +10,26 @@ import {
 } from "@auction/artwork-register-contracts";
 import type {
   IArtworkRegisterReader,
+  IZohoCatalogueHoldStore,
+  IZohoCatalogueRecordLock,
   IZohoCatalogueSyncRecordLedger,
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncWatermark,
+  ZohoCatalogueHoldCloser,
   ZohoCatalogueModule,
   ZohoCatalogueOutcomeInput,
   ZohoCatalogueRecordFacts,
   ZohoCatalogueRunKind,
   ZohoCatalogueRunStatus,
   ZohoCatalogueSeenRecord,
+  ZohoCatalogueSyncMode,
 } from "@auction/persistence/interfaces";
 import type { Logger } from "pino";
 import { CrmGatewayError } from "../../crm/crm-gateway-error.js";
 import { type ZohoScopeHealth, classifyZohoAccessRefusal } from "../zoho-scope-health.js";
 import { assessOriginal, registryArtistCode } from "./assess-original.js";
 import { assessPrintRun } from "./assess-print-run.js";
+import type { CatalogueLiveApply, LiveRunContext } from "./catalogue-live-apply.js";
 import type {
   CatalogueOriginal,
   CataloguePrintRun,
@@ -38,6 +44,7 @@ import {
 } from "./catalogue-sync-metrics.js";
 import { type CreditFloor, belowCreditFloor } from "./credit-floor.js";
 import type { CodeRegistryReader } from "./drizzle-derived-code-registry.reader.js";
+import { readPrintRunLaxContext } from "./print-run-lax-context.js";
 import {
   NO_SALES,
   type PrintRunLaxFactsReader,
@@ -47,10 +54,21 @@ import type { ZohoCatalogueMasterReader } from "./zoho-catalogue-master-reader.j
 
 /**
  * `off` does nothing and never calls Zoho. `dry_run` reads Zoho and LAX and records what LAX
- * would do. There is deliberately no live mode here: the live path ships with the migration and
- * flip (design PR 3), so `ZOHO_PRINT_CATALOGUE_MODE=live` runs this same dry run.
+ * would do. `live` (the flip, PR 3b) applies what it decides, for every record when
+ * `ZOHO_PRINT_CATALOGUE_ALLOWLIST` is empty, or only for the records on it (the canary): a record
+ * off the list is still reported as a dry run ("would apply") and nothing is written for it.
  */
-export type CatalogueSyncModeSetting = "off" | "dry_run";
+export type CatalogueSyncModeSetting = "off" | "dry_run" | "live";
+
+/** The holds that wait for LAX state, re-checked by the 15-minute safety net (design 3.3). */
+export const LAX_SIDE_WAITS: readonly HoldWaitsFor[] = [
+  "basket_closed",
+  "original_in_register",
+  "reservation_done",
+];
+
+/** Records re-checked per page when a LAX-side change asks for it. */
+export const RECHECK_PAGE_SIZE = 100;
 
 /** The OAuth scope that covers custom modules such as `Print_Products`. */
 export const PRINT_PRODUCTS_SCOPE = "ZohoCRM.modules.custom.READ";
@@ -96,16 +114,29 @@ export type CatalogueSyncDeps = {
   scopes?: ZohoScopeHealth;
   log: Pick<Logger, "info" | "warn" | "debug">;
   now?: () => Date;
+  /** Live mode only: carries a decision out for one record (register, LAX Shop, Zoho, holds). */
+  live?: CatalogueLiveApply;
+  /** Live mode only: one record applied at a time across notices, passes and re-checks. */
+  lock?: IZohoCatalogueRecordLock;
+  /** Live mode only: which records have holds waiting for a LAX-side change. */
+  holds?: Pick<IZohoCatalogueHoldStore, "recordsWaitingFor" | "reconcile" | "openSummary">;
 };
 
 export type CatalogueRunResult =
   | { ran: false; reason: "mode_off" | "no_watermark_yet" }
   | { ran: true; runId: string; status: Exclude<ZohoCatalogueRunStatus, "running"> };
 
-const MODE = "dry_run" as const;
 const MODULES: readonly ZohoCatalogueModule[] = ["Products", "Print_Products"];
 
 class CreditFloorReached extends Error {}
+
+/** One record's result in a pass: the outcome, the mode it was decided in, and whether it is done. */
+type RecordResult = {
+  outcome: ZohoCatalogueOutcomeInput;
+  mode: ZohoCatalogueSyncMode;
+  /** False when the record must be read again (busy elsewhere, or the apply failed). */
+  settled: boolean;
+};
 class ScopeMissing extends Error {}
 
 /** One pass's running state: what it read and the numbers it would issue so far. */
@@ -144,8 +175,232 @@ const seriesKey = (s: StockCodeSeries) => `${s.kind}|${s.artist}|${s.second}`;
 export class ZohoCatalogueSyncService {
   private readonly now: () => Date;
 
+  /** The mode the pass records itself, its watermarks and its ledger in. */
+  private readonly passMode: ZohoCatalogueSyncMode;
+
   constructor(private readonly deps: CatalogueSyncDeps) {
     this.now = deps.now ?? (() => new Date());
+    this.passMode = deps.mode === "live" ? "live" : "dry_run";
+    if (deps.mode === "live" && (!deps.live || !deps.lock || !deps.holds)) {
+      throw new Error(
+        "zoho catalogue live mode needs the live apply, the record lock and the hold store",
+      );
+    }
+  }
+
+  /**
+   * The module's watermark. A live sync's first check starts from where the dry run reached (4.3
+   * step 8 ran it in full), so switching to live never waits for the night.
+   */
+  private async watermarkOf(module: ZohoCatalogueModule): Promise<Date | null> {
+    const own = await this.deps.watermark.get(module, this.passMode);
+    if (own || this.passMode === "dry_run") return own;
+    return this.deps.watermark.get(module, "dry_run");
+  }
+
+  /**
+   * Whether the record's version counts as assessed in the pass's ledger: a dry run always; live,
+   * only a record applied live (one off the allow-list is read again once it is on it).
+   */
+  private assessedIn(result: RecordResult): boolean {
+    return result.settled && result.mode === this.passMode;
+  }
+
+  /** Live for this record: live mode, and the allow-list is empty or names it. */
+  private isLive(recordId: string): boolean {
+    if (this.deps.mode !== "live") return false;
+    return this.deps.allowlist.size === 0 || this.deps.allowlist.has(recordId);
+  }
+
+  /** Records results, each under the mode it was decided in. */
+  private async recordResults(runId: string, results: readonly RecordResult[]): Promise<void> {
+    for (const mode of ["dry_run", "live"] as const) {
+      const outcomes = results.filter((r) => r.mode === mode).map((r) => r.outcome);
+      if (outcomes.length > 0) await this.deps.report.record(runId, mode, outcomes, this.now());
+    }
+  }
+
+  /**
+   * Decides (and, live, applies) one print run. Live, the record is assessed and applied under its
+   * lock, so a notice, a pass and a re-check never apply it at once; a record held elsewhere is left
+   * for the next pass. A failed apply is reported and the record read again by the next pass.
+   */
+  private async processRun(
+    run: CataloguePrintRun,
+    pass: PassState,
+    closedBy: ZohoCatalogueHoldCloser,
+  ): Promise<RecordResult> {
+    if (!this.isLive(run.id)) {
+      return { outcome: await this.assessRun(run, pass), mode: "dry_run", settled: true };
+    }
+    const { live, lock } = this.deps as Required<Pick<CatalogueSyncDeps, "live" | "lock">>;
+    try {
+      const locked = await lock.tryWithRecordLock("Print_Products", run.id, async () => {
+        const newer = await this.newerVersionApplied("Print_Products", run);
+        if (newer) return newer;
+        const { outcome, ctx } = await this.assessRunWithContext(run, pass);
+        return live.applyRun(run, outcome, ctx, closedBy);
+      });
+      if (!locked.acquired) return this.busy("Print_Products", run);
+      return { outcome: locked.value, mode: "live", settled: true };
+    } catch (error) {
+      return this.failed("Print_Products", run, error);
+    }
+  }
+
+  private async processOriginal(
+    product: CatalogueOriginal,
+    pass: PassState,
+    closedBy: ZohoCatalogueHoldCloser,
+  ): Promise<RecordResult> {
+    if (!this.isLive(product.id)) {
+      return {
+        outcome: await this.assessOriginalRecord(product, pass),
+        mode: "dry_run",
+        settled: true,
+      };
+    }
+    const { live, lock, register } = this.deps as Required<
+      Pick<CatalogueSyncDeps, "live" | "lock" | "register">
+    >;
+    try {
+      const locked = await lock.tryWithRecordLock("Products", product.id, async () => {
+        const newer = await this.newerVersionApplied("Products", product);
+        if (newer) return newer;
+        const outcome = await this.assessOriginalRecord(product, pass);
+        const existing = await register.findByZohoProductId(product.id);
+        pass.registry ??= await this.deps.registry.read();
+        const artistCode = registryArtistCode(pass.registry, product.artist?.id ?? null);
+        return live.applyOriginal(
+          product,
+          outcome,
+          { existing: existing?.kind === "original" ? existing : null, artistCode },
+          closedBy,
+        );
+      });
+      if (!locked.acquired) return this.busy("Products", product);
+      return { outcome: locked.value, mode: "live", settled: true };
+    } catch (error) {
+      return this.failed("Products", product, error);
+    }
+  }
+
+  /**
+   * Under the record's lock: a `stale` outcome when the ledger already has a newer version of this
+   * record as applied live (a notice applied it after this pass read its page), else null. A pass
+   * never applies an older Zoho version over a newer one; the newer one is what LAX keeps. Settled,
+   * so the watermark moves on; the ledger keeps the newer version (it never goes back).
+   */
+  private async newerVersionApplied(
+    module: ZohoCatalogueModule,
+    record: CatalogueOriginal | CataloguePrintRun,
+  ): Promise<ZohoCatalogueOutcomeInput | null> {
+    if (!record.modifiedAt) return null;
+    const versions = await this.deps.ledger.assessedVersions(this.passMode, module, [record.id]);
+    const applied = versions.get(record.id);
+    if (!applied || applied.getTime() <= record.modifiedAt.getTime()) return null;
+    return {
+      module,
+      zohoRecordId: record.id,
+      code: null,
+      title: "title" in record ? record.title : record.name,
+      outcome: "stale",
+      reason: "newer_version_applied",
+      holds: [],
+      detail: {
+        readModifiedAt: record.modifiedAt.toISOString(),
+        appliedModifiedAt: applied.toISOString(),
+      },
+      zohoModifiedAt: record.modifiedAt,
+    };
+  }
+
+  private busy(
+    module: ZohoCatalogueModule,
+    record: CatalogueOriginal | CataloguePrintRun,
+  ): RecordResult {
+    return {
+      outcome: {
+        module,
+        zohoRecordId: record.id,
+        code: null,
+        title: "title" in record ? record.title : record.name,
+        outcome: "skipped",
+        reason: "record_busy",
+        holds: [],
+        detail: {},
+        zohoModifiedAt: record.modifiedAt,
+      },
+      mode: "live",
+      settled: false,
+    };
+  }
+
+  private failed(
+    module: ZohoCatalogueModule,
+    record: CatalogueOriginal | CataloguePrintRun,
+    error: unknown,
+  ): RecordResult {
+    const message = error instanceof Error ? error.message : String(error);
+    this.deps.log.warn(
+      { alert: "zoho_catalogue_apply_failed", module, recordId: record.id, error: message },
+      "Zoho catalogue record not applied; the next pass reads it again",
+    );
+    return {
+      outcome: {
+        module,
+        zohoRecordId: record.id,
+        code: null,
+        title: "title" in record ? record.title : record.name,
+        outcome: "skipped",
+        reason: "apply_failed",
+        holds: [],
+        detail: { error: message },
+        zohoModifiedAt: record.modifiedAt,
+      },
+      mode: "live",
+      settled: false,
+    };
+  }
+
+  /**
+   * The LAX-side re-check (design 3.3): every record with an open hold waiting for one of these
+   * LAX changes (optionally only those scoped to one original) is read from Zoho again and
+   * re-applied, without a Zoho edit. A hold the re-check no longer finds closes as `recheck_lax`.
+   */
+  async recheckWaiting(input: {
+    waitsFor: readonly HoldWaitsFor[];
+    scopeRef?: string | null;
+    runId?: string;
+  }): Promise<{ rechecked: number }> {
+    if (this.deps.mode !== "live" || !this.deps.holds) return { rechecked: 0 };
+    const runId = input.runId ?? `recheck:${input.waitsFor.join("+")}:${this.now().toISOString()}`;
+    let rechecked = 0;
+    let afterRecordId: string | null = null;
+    for (;;) {
+      const page = await this.deps.holds.recordsWaitingFor({
+        waitsFor: input.waitsFor,
+        scopeRef: input.scopeRef ?? null,
+        afterRecordId,
+        limit: RECHECK_PAGE_SIZE,
+      });
+      const results: RecordResult[] = [];
+      for (const record of page) {
+        const pass = newPass();
+        if (record.module === "Print_Products") {
+          const run = await this.deps.reader.fetchPrintRun(record.zohoRecordId);
+          if (run) results.push(await this.processRun(run, pass, "recheck_lax"));
+        } else {
+          const product = await this.deps.reader.fetchOriginal(record.zohoRecordId);
+          if (product) results.push(await this.processOriginal(product, pass, "recheck_lax"));
+        }
+        rechecked += 1;
+      }
+      await this.recordResults(runId, results);
+      afterRecordId = page.at(-1)?.zohoRecordId ?? null;
+      if (page.length < RECHECK_PAGE_SIZE) break;
+    }
+    return { rechecked };
   }
 
   /** A print notice: reads that run from Zoho and reports it. Not limited by the credit floor. */
@@ -159,15 +414,24 @@ export class ZohoCatalogueSyncService {
     }
     const run = await this.deps.reader.fetchPrintRun(input.recordId);
     if (!run) {
-      const known = await this.deps.ledger.find(MODE, "Print_Products", input.recordId);
+      const known = await this.deps.ledger.find(this.passMode, "Print_Products", input.recordId);
       const result = await this.deletedRun(input.recordId, known?.facts ?? {});
-      await this.deps.report.record(`notice:${input.eventKey}`, MODE, [result], this.now());
+      await this.deps.report.record(
+        `notice:${input.eventKey}`,
+        this.passMode,
+        [result],
+        this.now(),
+      );
       return;
     }
     if (await this.alreadyAssessed("Print_Products", run)) return;
-    const result = await this.assessRun(run, newPass());
-    await this.deps.report.record(`notice:${input.eventKey}`, MODE, [result], this.now());
-    await this.deps.ledger.markSeen(MODE, [seenRecord("Print_Products", run, true)], this.now());
+    const result = await this.processRun(run, newPass(), "recheck_zoho");
+    await this.recordResults(`notice:${input.eventKey}`, [result]);
+    await this.deps.ledger.markSeen(
+      this.passMode,
+      [seenRecord("Print_Products", run, this.assessedIn(result))],
+      this.now(),
+    );
   }
 
   /** True when this version of the record (id and Modified_Time) was already assessed. */
@@ -176,7 +440,7 @@ export class ZohoCatalogueSyncService {
     record: CatalogueOriginal | CataloguePrintRun,
   ): Promise<boolean> {
     if (!record.modifiedAt) return false;
-    const versions = await this.deps.ledger.assessedVersions(MODE, module, [record.id]);
+    const versions = await this.deps.ledger.assessedVersions(this.passMode, module, [record.id]);
     const assessed = versions.get(record.id);
     if (!assessed || assessed.getTime() < record.modifiedAt.getTime()) return false;
     this.deps.log.debug(
@@ -192,9 +456,13 @@ export class ZohoCatalogueSyncService {
     const product = await this.deps.reader.fetchOriginal(input.productId);
     if (!product) return; // the artwork sync reports a deleted Product
     if (await this.alreadyAssessed("Products", product)) return;
-    const result = await this.assessOriginalRecord(product, newPass());
-    await this.deps.report.record(`notice:${input.eventKey}`, MODE, [result], this.now());
-    await this.deps.ledger.markSeen(MODE, [seenRecord("Products", product, true)], this.now());
+    const result = await this.processOriginal(product, newPass(), "recheck_zoho");
+    await this.recordResults(`notice:${input.eventKey}`, [result]);
+    await this.deps.ledger.markSeen(
+      this.passMode,
+      [seenRecord("Products", product, this.assessedIn(result))],
+      this.now(),
+    );
   }
 
   /**
@@ -203,7 +471,7 @@ export class ZohoCatalogueSyncService {
    */
   async seedGauges(): Promise<void> {
     if (this.deps.mode === "off") return;
-    const last = await this.deps.report.lastFinishedIncrementalAt(MODE);
+    const last = await this.deps.report.lastFinishedIncrementalAt(this.passMode);
     if (last) zohoCatalogueLastIncrementalGauge.set(last.getTime() / 1000);
   }
 
@@ -214,14 +482,21 @@ export class ZohoCatalogueSyncService {
   async runIncremental(): Promise<CatalogueRunResult> {
     if (this.deps.mode === "off") return { ran: false, reason: "mode_off" };
     const since = new Map<ZohoCatalogueModule, Date | null>();
-    for (const module of MODULES) since.set(module, await this.deps.watermark.get(module, MODE));
+    for (const module of MODULES) since.set(module, await this.watermarkOf(module));
     if (MODULES.some((m) => since.get(m) === null)) {
       this.deps.log.info({}, "zoho catalogue incremental check waits for the first nightly pass");
       return { ran: false, reason: "no_watermark_yet" };
     }
     await this.alertReconcileLag();
     const startedAt = this.now();
-    const runId = `incremental:${MODE}:${startedAt.toISOString().slice(0, 16)}`;
+    if (await this.allowlistChangedSinceFullPass()) {
+      this.deps.log.info(
+        { allowlist: allowlistFingerprint(this.deps.allowlist) },
+        "zoho catalogue allow-list changed since the last full live pass: running a full pass now",
+      );
+      return this.runFullPass(`full:live:${startedAt.toISOString().slice(0, 16)}`, startedAt);
+    }
+    const runId = `incremental:${this.passMode}:${startedAt.toISOString().slice(0, 16)}`;
     return this.runPass("incremental", runId, startedAt, since);
   }
 
@@ -230,9 +505,25 @@ export class ZohoCatalogueSyncService {
     if (this.deps.mode === "off") return { ran: false, reason: "mode_off" };
     await this.alertReconcileLag();
     const startedAt = this.now();
-    const runId = `nightly:${MODE}:${startedAt.toISOString().slice(0, 10)}`;
+    const runId = `nightly:${this.passMode}:${startedAt.toISOString().slice(0, 10)}`;
+    return this.runFullPass(runId, startedAt);
+  }
+
+  private runFullPass(runId: string, startedAt: Date): Promise<CatalogueRunResult> {
     const since = new Map<ZohoCatalogueModule, Date | null>(MODULES.map((m) => [m, null]));
     return this.runPass("nightly", runId, startedAt, since);
+  }
+
+  /**
+   * Live only: true when no full pass has finished live under the allow-list in force (the canary
+   * list was changed or cleared, or live was just switched on). Off-list records were decided as a
+   * dry run while the watermark moved past them, so the incremental check would never read them
+   * again until the night; a full pass now applies them (design 4.3 step 10).
+   */
+  private async allowlistChangedSinceFullPass(): Promise<boolean> {
+    if (this.deps.mode !== "live") return false;
+    const last = await this.deps.report.lastFinishedFullPassDetail("live");
+    return last?.allowlist !== allowlistFingerprint(this.deps.allowlist);
   }
 
   private async runPass(
@@ -242,7 +533,7 @@ export class ZohoCatalogueSyncService {
     since: ReadonlyMap<ZohoCatalogueModule, Date | null>,
   ): Promise<CatalogueRunResult> {
     const { report, log } = this.deps;
-    await report.startRun({ runId, kind, mode: MODE, startedAt });
+    await report.startRun({ runId, kind, mode: this.passMode, startedAt });
     const pass = newPass();
     let status: Exclude<ZohoCatalogueRunStatus, "running"> = "finished";
     let error: string | null = null;
@@ -253,6 +544,11 @@ export class ZohoCatalogueSyncService {
       }
       // Only a full read that finished can say a run is gone from Zoho.
       if (kind === "nightly") await this.findDeletedRuns(runId, startedAt);
+      // The safety net of the LAX-side re-check hook (3.3): holds waiting for LAX state.
+      if (this.deps.mode === "live") {
+        this.checkCredits();
+        await this.recheckWaiting({ waitsFor: LAX_SIDE_WAITS, runId });
+      }
     } catch (caught) {
       if (caught instanceof CreditFloorReached) status = "stopped_credit_floor";
       else if (caught instanceof ScopeMissing) status = "scope_missing";
@@ -270,6 +566,11 @@ export class ZohoCatalogueSyncService {
       creditsRemaining,
       detail: {
         creditFloor: this.deps.creditFloor.floor,
+        // The allow-list the pass ran under; a full pass that finished live under another list
+        // (or none) makes the next incremental check a full pass.
+        ...(this.deps.mode === "live"
+          ? { allowlist: allowlistFingerprint(this.deps.allowlist) }
+          : {}),
         ...(error ? { error } : {}),
       },
     });
@@ -307,9 +608,10 @@ export class ZohoCatalogueSyncService {
     since: Date | null,
     pass: PassState,
   ): Promise<void> {
-    const { reader, report, watermark, ledger } = this.deps;
+    const { reader, watermark, ledger } = this.deps;
     const from = since ? new Date(since.getTime() - CATALOGUE_WATERMARK_OVERLAP_MS) : null;
     let newest: Date | null = null;
+    let unsettled: Date | null = null;
     try {
       this.checkCredits();
       const pages =
@@ -320,26 +622,32 @@ export class ZohoCatalogueSyncService {
         const assessed =
           kind === "incremental"
             ? await ledger.assessedVersions(
-                MODE,
+                this.passMode,
                 module,
                 page.map((r) => r.id),
               )
             : new Map<string, Date>();
-        const outcomes: ZohoCatalogueOutcomeInput[] = [];
+        const results: RecordResult[] = [];
         const seen: ZohoCatalogueSeenRecord[] = [];
         for (const record of page) {
           const repeat = isAssessed(assessed.get(record.id), record.modifiedAt);
           if (!repeat) {
-            outcomes.push(
+            const result =
               module === "Products"
-                ? await this.assessOriginalRecord(record as CatalogueOriginal, pass)
-                : await this.assessRun(record as CataloguePrintRun, pass),
-            );
+                ? await this.processOriginal(record as CatalogueOriginal, pass, "recheck_zoho")
+                : await this.processRun(record as CataloguePrintRun, pass, "recheck_zoho");
+            results.push(result);
+            if (!result.settled && record.modifiedAt) {
+              // The watermark never passes a record that must be read again.
+              if (!unsettled || record.modifiedAt < unsettled) unsettled = record.modifiedAt;
+            }
+            seen.push(seenRecord(module, record, this.assessedIn(result)));
+          } else {
+            seen.push(seenRecord(module, record, false));
           }
-          seen.push(seenRecord(module, record, !repeat));
         }
-        await report.record(runId, MODE, outcomes, this.now());
-        await ledger.markSeen(MODE, seen, this.now());
+        await this.recordResults(runId, results);
+        await ledger.markSeen(this.passMode, seen, this.now());
         // Pages come oldest first, so every version up to the newest here has been processed.
         for (const record of page) {
           if (record.modifiedAt && (!newest || record.modifiedAt > newest)) {
@@ -351,8 +659,11 @@ export class ZohoCatalogueSyncService {
       }
     } finally {
       // A pass that stopped early keeps what it processed; the overlap reads its last second again.
-      const to: Date | null = newest;
-      if (to && (!since || to > since)) await watermark.advance(module, MODE, to, this.now());
+      let to: Date | null = newest;
+      if (to && unsettled && unsettled <= to) to = new Date(unsettled.getTime() - 1);
+      if (to && (!since || to > since)) {
+        await watermark.advance(module, this.passMode, to, this.now());
+      }
     }
   }
 
@@ -373,7 +684,7 @@ export class ZohoCatalogueSyncService {
     // Marked gone in this pass: already judged and reported below, so not judged twice.
     const goneNow = new Set<string>();
     confirming: for (;;) {
-      const page = await ledger.notSeenSince(MODE, "Print_Products", startedAt, {
+      const page = await ledger.notSeenSince(this.passMode, "Print_Products", startedAt, {
         gone: false,
         afterId,
         limit: DELETED_RUN_PAGE_SIZE,
@@ -391,7 +702,11 @@ export class ZohoCatalogueSyncService {
           confirmed += 1;
           if (still) {
             // Saved while the pass read it, so it moved past the read; the next check assesses it.
-            await ledger.markSeen(MODE, [seenRecord("Print_Products", still, false)], this.now());
+            await ledger.markSeen(
+              this.passMode,
+              [seenRecord("Print_Products", still, false)],
+              this.now(),
+            );
             continue;
           }
           gone.push(record.zohoRecordId);
@@ -408,7 +723,7 @@ export class ZohoCatalogueSyncService {
 
     afterId = null;
     for (;;) {
-      const page = await ledger.notSeenSince(MODE, "Print_Products", startedAt, {
+      const page = await ledger.notSeenSince(this.passMode, "Print_Products", startedAt, {
         gone: true,
         afterId,
         limit: DELETED_RUN_PAGE_SIZE,
@@ -419,7 +734,7 @@ export class ZohoCatalogueSyncService {
         const result = await this.deletedRun(record.zohoRecordId, record.facts);
         if (result.outcome === "hold") held.push(result);
       }
-      await report.record(runId, MODE, held, this.now());
+      await report.record(runId, this.passMode, held, this.now());
       afterId = page.at(-1)?.zohoRecordId ?? null;
       if (page.length < DELETED_RUN_PAGE_SIZE) break;
     }
@@ -437,8 +752,8 @@ export class ZohoCatalogueSyncService {
     gone: readonly string[],
     outcomes: readonly ZohoCatalogueOutcomeInput[],
   ): Promise<void> {
-    await this.deps.ledger.markGone(MODE, "Print_Products", gone, this.now());
-    await this.deps.report.record(runId, MODE, outcomes, this.now());
+    await this.deps.ledger.markGone(this.passMode, "Print_Products", gone, this.now());
+    await this.deps.report.record(runId, this.passMode, outcomes, this.now());
   }
 
   private checkCredits(): void {
@@ -479,37 +794,23 @@ export class ZohoCatalogueSyncService {
     run: CataloguePrintRun,
     pass: PassState,
   ): Promise<ZohoCatalogueOutcomeInput> {
-    const { register, shop } = this.deps;
-    const original = run.linkedOriginalArtwork
-      ? await register.findByZohoProductId(run.linkedOriginalArtwork)
-      : null;
-    const printRow = await register.findByZohoProductId(run.id);
-    const sourceOriginal = printRow?.sourceOriginalId
-      ? await register.findById(printRow.sourceOriginalId)
-      : null;
-    const role = runRoleFromZoho(run.runRole);
-    const listing =
-      run.linkedOriginalArtwork && role
-        ? await shop.listingFor({
-            originalZohoId: run.linkedOriginalArtwork,
-            role,
-            printSize: run.printSize,
-            printPaper: run.printPaper,
-          })
-        : null;
-    const sales = listing ? await shop.sales(listing.artworkId) : NO_SALES;
+    return (await this.assessRunWithContext(run, pass)).outcome;
+  }
+
+  /** The assessment of a run, with what LAX holds for it (the live apply carries it on). */
+  private async assessRunWithContext(
+    run: CataloguePrintRun,
+    pass: PassState,
+  ): Promise<{ outcome: ZohoCatalogueOutcomeInput; ctx: LiveRunContext }> {
     const siblings = run.linkedOriginalArtwork
       ? await this.siblingsOf(run.linkedOriginalArtwork, pass)
       : [];
-    return assessPrintRun(run, {
-      original: original?.kind === "original" ? original : null,
-      printRow: printRow?.kind === "print" ? printRow : null,
-      appliedOriginalZohoId: sourceOriginal?.zohoProductId ?? null,
-      listing,
-      sales,
+    const { assess, live: ctx } = await readPrintRunLaxContext(run, this.deps, {
       siblings,
       allowlisted: this.deps.allowlist.has(run.id),
     });
+    const outcome = assessPrintRun(run, assess);
+    return { outcome, ctx };
   }
 
   private async siblingsOf(originalId: string, pass: PassState): Promise<CatalogueSiblingRun[]> {
@@ -558,6 +859,18 @@ export class ZohoCatalogueSyncService {
     const sales = listing ? await shop.sales(listing.artworkId) : NO_SALES;
     const sold = sales.allocated.COL + sales.allocated.ART + sales.allocated.LAX;
     const holds = deletedPrintRunHolds({ hasEditionsOrOrders: sold > 0 });
+    if (this.isLive(recordId) && this.deps.holds) {
+      // Live, the hold is stored (nothing is deleted in LAX); earlier holds on the run close.
+      await this.deps.holds.reconcile({
+        module: "Print_Products",
+        zohoRecordId: recordId,
+        holds,
+        scopeRef: null,
+        zohoModifiedAt: null,
+        closedBy: "record_gone",
+        at: this.now(),
+      });
+    }
     return {
       module: "Print_Products",
       zohoRecordId: recordId,
@@ -638,7 +951,7 @@ export class ZohoCatalogueSyncService {
 
   /** Reconcile lag: the time since the last finished incremental check, alerted past an hour. */
   private async alertReconcileLag(): Promise<void> {
-    const last = await this.deps.report.lastFinishedIncrementalAt(MODE);
+    const last = await this.deps.report.lastFinishedIncrementalAt(this.passMode);
     if (!last) return;
     const lagMs = this.now().getTime() - last.getTime();
     if (lagMs > RECONCILE_LAG_ALERT_MS) {
@@ -681,7 +994,7 @@ export class ZohoCatalogueSyncService {
       alert: "zoho_catalogue_nightly",
       runId,
       status,
-      mode: MODE,
+      mode: this.passMode,
       holds,
       oldestHoldAt: oldestHoldAt?.toISOString() ?? null,
       drift,
@@ -692,6 +1005,11 @@ export class ZohoCatalogueSyncService {
       log.info(fields, "Zoho catalogue nightly pass (dry run) finished with nothing to report");
     }
   }
+}
+
+/** The allow-list as the pass records it: sorted ids, comma-joined ("" means every record). */
+export function allowlistFingerprint(allowlist: ReadonlySet<string>): string {
+  return [...allowlist].sort().join(",");
 }
 
 /** True when a version at least as new as this one was already assessed. */

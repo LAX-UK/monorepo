@@ -111,9 +111,18 @@ export function createDrizzleEditionPrintStore(db: Database): EditionPrintStore 
     async clearPrints(artworkId) {
       try {
         await db.delete(shopEdition).where(eq(shopEdition.artworkId, artworkId));
-        await db
-          .delete(shopEditionStockBatch)
-          .where(eq(shopEditionStockBatch.artworkId, artworkId));
+        // Stock batches are append-only history for shop_app (no DELETE): a run with none (every
+        // numbered run) never asks, so planning it again does not need the privilege.
+        const [batch] = await db
+          .select({ id: shopEditionStockBatch.id })
+          .from(shopEditionStockBatch)
+          .where(eq(shopEditionStockBatch.artworkId, artworkId))
+          .limit(1);
+        if (batch) {
+          await db
+            .delete(shopEditionStockBatch)
+            .where(eq(shopEditionStockBatch.artworkId, artworkId));
+        }
       } catch (error) {
         // An order, hold or event still points at a print: the run is in use.
         if (isPgForeignKeyViolation(error)) {

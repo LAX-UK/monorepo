@@ -97,6 +97,7 @@ export * from "./bid-home-setting.js";
 export * from "./zoho-artwork-sync.js";
 export * from "./zoho-catalogue-sync.js";
 export * from "./zoho-catalogue-migration.js";
+export * from "./zoho-catalogue-hold.js";
 export * from "./zoho-sync-health.js";
 export * from "./zoho-books-connection.js";
 export * from "./zoho-campaigns-suppression.js";

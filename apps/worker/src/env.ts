@@ -242,8 +242,8 @@ export const envSchema = z
      * The catalogue-master inbound sync (originals on Products, print runs on Print_Products).
      * `off` consumes print notices and does nothing; `dry_run` reads Zoho and reports in LAX
      * Admin's Last check what LAX would create, update, hold or skip, and the stock codes it would
-     * issue, writing nothing to Zoho or the catalogue. `live` is not available yet: it runs exactly
-     * as `dry_run` and says so at start-up, until the migration and flip ship.
+     * issue, writing nothing to Zoho or the catalogue. `live` applies Zoho's runs and originals to
+     * LAX (the flip); it is refused unless ZOHO_PRINT_GROUP_MIRROR_MODE is `dry_run`.
      */
     ZOHO_PRINT_CATALOGUE_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
     /**
@@ -763,6 +763,42 @@ export const envSchema = z
           "ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET and ZOHO_REFRESH_TOKEN are required when ZOHO_PRINT_CATALOGUE_MODE is not off",
         path: ["ZOHO_PRINT_CATALOGUE_MODE"],
       });
+    }
+    if (e.ZOHO_PRINT_CATALOGUE_MODE === "live") {
+      // The flip (PR 3b): LAX Shop is changed over the inventory machine route, and the stock
+      // codes LAX issues reach Zoho through the artwork write-back, which must be live too.
+      const liveSettings = [
+        "SHOP_API_INVENTORY_BASE_URL",
+        "INVENTORY_MACHINE_CLIENT_ID",
+        "INVENTORY_MACHINE_CLIENT_SECRET",
+      ] as const;
+      const missing = liveSettings.filter((key) => !e[key]);
+      if (missing.length > 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${missing.join(", ")} required when ZOHO_PRINT_CATALOGUE_MODE is live`,
+          path: ["ZOHO_PRINT_CATALOGUE_MODE"],
+        });
+      }
+      if (e.ZOHO_ARTWORK_WRITEBACK_MODE !== "live") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "ZOHO_ARTWORK_WRITEBACK_MODE must be live when ZOHO_PRINT_CATALOGUE_MODE is live, so the stock codes LAX issues are written back to Zoho",
+          path: ["ZOHO_ARTWORK_WRITEBACK_MODE"],
+        });
+      }
+      // One owner per field: while the print group mirror follows, it writes the Zoho-owned plan
+      // fields (Total_Edition_Quantity, Collector_Allocation, ...) from LAX, and the live sync
+      // applies the same fields from Zoho. Live is only safe once the mirror is in its shadow.
+      if (e.ZOHO_PRINT_GROUP_MIRROR_MODE !== "dry_run") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "ZOHO_PRINT_GROUP_MIRROR_MODE must be dry_run when ZOHO_PRINT_CATALOGUE_MODE is live, so the group mirror and the catalogue sync never both write the Zoho-owned plan fields",
+          path: ["ZOHO_PRINT_GROUP_MIRROR_MODE"],
+        });
+      }
     }
     if (e.ZOHO_PRINT_CATALOGUE_MODE !== "off" && !e.WEBHOOK_EVENTS_PROCESS) {
       ctx.addIssue({

@@ -12,10 +12,10 @@ import {
 
 /**
  * The inbound catalogue sync of the Zoho catalogue-master design (originals on `Products`, print
- * runs on `Print_Products`). Only `dry_run` exists until the flip: the live path is a later change,
+ * runs on `Print_Products`). `dry_run` reports; `live` (0413, the flip) applies. The live path is gated by the mode,
  * and these tables are its report, never the catalogue itself. Constraints are in migration 0411.
  */
-export type ZohoCatalogueSyncMode = "dry_run";
+export type ZohoCatalogueSyncMode = "dry_run" | "live";
 export type ZohoCatalogueModule = "Products" | "Print_Products";
 export type ZohoCatalogueOutcomeKind =
   | "create"

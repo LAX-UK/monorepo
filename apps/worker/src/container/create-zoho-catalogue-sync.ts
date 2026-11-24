@@ -1,27 +1,87 @@
+import {
+  type InventoryPeerClient,
+  PRINT_CATALOGUE_APPLY_SUBROUTE,
+  createInventoryPeerClient,
+  printCatalogueApplyAnswerSchema,
+} from "@auction/artwork-register-contracts";
 import type { createDb } from "@auction/db";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleCodeRegistryStore,
+  DrizzleZohoCatalogueHoldStore,
+  DrizzleZohoCatalogueRecordLock,
   DrizzleZohoCatalogueSyncStore,
+  DrizzleZohoListingLock,
+  zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
+import {
+  CatalogueLiveApply,
+  type CatalogueRecheckHook,
+  NO_RECHECK,
+  type PrintCatalogueShop,
+} from "../integrations/zoho/catalogue/catalogue-live-apply.js";
 import {
   type CatalogueSyncModeSetting,
   ZohoCatalogueSyncService,
 } from "../integrations/zoho/catalogue/catalogue-sync-service.js";
 import { creditFloorOf } from "../integrations/zoho/catalogue/credit-floor.js";
-import { createDrizzleDerivedCodeRegistryReader } from "../integrations/zoho/catalogue/drizzle-derived-code-registry.reader.js";
+import {
+  createDrizzleDerivedCodeRegistryReader,
+  createStoredOrDerivedCodeRegistryReader,
+} from "../integrations/zoho/catalogue/drizzle-derived-code-registry.reader.js";
 import { createDrizzlePrintRunLaxFactsReader } from "../integrations/zoho/catalogue/drizzle-print-run-lax-facts.reader.js";
+import { CrmCatalogueMigrationZoho } from "../integrations/zoho/catalogue/migration/crm-catalogue-migration-zoho.js";
+import { createDrizzleCatalogueMigrationLaxReader } from "../integrations/zoho/catalogue/migration/drizzle-migration-lax-reader.js";
 import { CoqlZohoCatalogueMasterReader } from "../integrations/zoho/catalogue/zoho-catalogue-master-reader.js";
 import {
   createZohoCoqlQuery,
+  createZohoCrmGatewayWithCoql,
   zohoCrmGatewayLimiter,
 } from "../integrations/zoho/create-zoho-crm-gateway.js";
+import { createDrizzleOrderFulfilmentFactsReader } from "../integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.js";
 import type { ZohoScopeHealth } from "../integrations/zoho/zoho-scope-health.js";
 import {
   type ZohoCatalogueSyncJobs,
   createZohoCatalogueSyncJobs,
 } from "../jobs/zoho-catalogue-sync.job.js";
+
+/** The live half: LAX Shop over the inventory route, Zoho through the shared stack. */
+function createLive(deps: {
+  env: WorkerEnv;
+  db: ReturnType<typeof createDb>;
+  register: DrizzleArtworkRegisterRepository;
+  holds: DrizzleZohoCatalogueHoldStore;
+  shopFacts: ReturnType<typeof createDrizzlePrintRunLaxFactsReader>;
+  log: Logger;
+  recheck: CatalogueRecheckHook | undefined;
+}): CatalogueLiveApply {
+  const { env, db, register } = deps;
+  const baseUrl = env.SHOP_API_INVENTORY_BASE_URL;
+  const clientId = env.INVENTORY_MACHINE_CLIENT_ID;
+  const clientSecret = env.INVENTORY_MACHINE_CLIENT_SECRET;
+  if (!baseUrl || !clientId || !clientSecret)
+    throw new Error("zoho_print_catalogue_live_not_configured");
+  return new CatalogueLiveApply({
+    zoho: new CrmCatalogueMigrationZoho(createZohoCrmGatewayWithCoql(env)),
+    shop: createShopApiPrintCatalogue(
+      createInventoryPeerClient({ baseUrl, clientId, clientSecret }),
+    ),
+    lax: createDrizzleCatalogueMigrationLaxReader({
+      db,
+      register,
+      sales: deps.shopFacts,
+      orders: createDrizzleOrderFulfilmentFactsReader(db),
+    }),
+    listings: deps.shopFacts,
+    register,
+    holds: deps.holds,
+    productLock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
+    recheck: deps.recheck ?? NO_RECHECK,
+    log: deps.log,
+  });
+}
 
 export type ZohoCatalogueSyncRuntime = {
   jobs: ZohoCatalogueSyncJobs;
@@ -29,14 +89,19 @@ export type ZohoCatalogueSyncRuntime = {
   schedule: boolean;
 };
 
-/**
- * `ZOHO_PRINT_CATALOGUE_MODE` as the sync runs it: `live` is not available yet and runs as
- * `dry_run` (design PR 2: the live path is not reachable until the migration and flip).
- */
+/** `ZOHO_PRINT_CATALOGUE_MODE` as the sync runs it (live since the flip, PR 3b). */
 export function catalogueSyncModeFor(
   setting: WorkerEnv["ZOHO_PRINT_CATALOGUE_MODE"],
 ): CatalogueSyncModeSetting {
-  return setting === "off" ? "off" : "dry_run";
+  return setting;
+}
+
+/** LAX Shop's apply over the inventory machine route; a briefly unreachable Shop is retried. */
+export function createShopApiPrintCatalogue(peer: InventoryPeerClient): PrintCatalogueShop {
+  return {
+    apply: (request) =>
+      peer.call("POST", PRINT_CATALOGUE_APPLY_SUBROUTE, printCatalogueApplyAnswerSchema, request),
+  };
 }
 
 /**
@@ -48,24 +113,38 @@ export function createZohoCatalogueSyncRuntime(deps: {
   db: ReturnType<typeof createDb>;
   log: Logger;
   zohoScopeHealth?: ZohoScopeHealth;
+  /** The LAX-side re-check hook (live only). */
+  recheck?: CatalogueRecheckHook;
 }): ZohoCatalogueSyncRuntime {
   const { env, db, log, zohoScopeHealth } = deps;
   const mode = catalogueSyncModeFor(env.ZOHO_PRINT_CATALOGUE_MODE);
-  if (env.ZOHO_PRINT_CATALOGUE_MODE === "live") {
-    log.warn(
-      { setting: "live", runsAs: "dry_run" },
-      "ZOHO_PRINT_CATALOGUE_MODE=live is not available yet; the catalogue sync runs as a dry run",
-    );
-  }
   const store = new DrizzleZohoCatalogueSyncStore(db);
   const catalogueLog = log.child({ module: "zoho-catalogue-sync" });
+  const register = new DrizzleArtworkRegisterRepository(db);
+  const holds = new DrizzleZohoCatalogueHoldStore(db);
+  const shopFacts = createDrizzlePrintRunLaxFactsReader(db);
+  const live =
+    mode === "live"
+      ? createLive({
+          env,
+          db,
+          register,
+          holds,
+          shopFacts,
+          log: catalogueLog,
+          recheck: deps.recheck,
+        })
+      : null;
   const service = new ZohoCatalogueSyncService({
     mode,
     allowlist: new Set(env.ZOHO_PRINT_CATALOGUE_ALLOWLIST),
     reader: new CoqlZohoCatalogueMasterReader(createZohoCoqlQuery(env)),
-    register: new DrizzleArtworkRegisterRepository(db),
-    shop: createDrizzlePrintRunLaxFactsReader(db),
-    registry: createDrizzleDerivedCodeRegistryReader(db),
+    register,
+    shop: shopFacts,
+    registry: createStoredOrDerivedCodeRegistryReader(
+      new DrizzleCodeRegistryStore(db),
+      createDrizzleDerivedCodeRegistryReader(db),
+    ),
     report: store,
     watermark: store,
     ledger: store,
@@ -77,6 +156,9 @@ export function createZohoCatalogueSyncRuntime(deps: {
     ),
     ...(zohoScopeHealth ? { scopes: zohoScopeHealth } : {}),
     log: catalogueLog,
+    ...(live
+      ? { live, lock: new DrizzleZohoCatalogueRecordLock(zohoListingLockPool(db)), holds }
+      : {}),
   });
   return {
     jobs: createZohoCatalogueSyncJobs(service, { report: store, log: catalogueLog }),

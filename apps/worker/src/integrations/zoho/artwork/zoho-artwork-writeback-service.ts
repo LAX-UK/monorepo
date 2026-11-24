@@ -1,6 +1,7 @@
 import { type ArtworkRegisterEntry, zohoModuleOf } from "@auction/artwork-register-contracts";
 import type {
   IArtworkRegisterRepository,
+  IZohoListingLock,
   IZohoStatusSourceReader,
 } from "@auction/persistence/interfaces";
 import { ARTWORK_WRITEBACK_EVENT, ARTWORK_WRITEBACK_SKIP } from "@auction/types";
@@ -33,6 +34,11 @@ export type ZohoArtworkWritebackDeps = {
   status: Pick<ZohoStatusSync, "sync">;
   /** For a dry run, which reads LAX alone and never reaches Zoho. */
   sources: Pick<IZohoStatusSourceReader, "readStatusSources">;
+  /**
+   * The `zoho_listing:{registerId}` advisory lock every Zoho Products writer takes, so the stock
+   * code's read, compare and write never interleave with another writer of the same Product.
+   */
+  lock: Pick<IZohoListingLock, "withLock">;
   log: Logger;
   now?: () => Date;
 };
@@ -98,7 +104,12 @@ export class ZohoArtworkWritebackService {
     return statusResult(entry, outcome);
   }
 
-  /** A stock code edited in Zoho is raised as the register's stock code conflict, never overwritten. */
+  /**
+   * A stock code edited in Zoho is raised as the register's stock code conflict, never overwritten.
+   * Read, compare and write run under the Product's `zoho_listing` lock, and Zoho is read once more
+   * just before the write: a code typed in Zoho in between is left alone and the event retried,
+   * which then raises it as a conflict.
+   */
   private async sendStockCode(
     entry: ArtworkRegisterEntry,
     event: WritebackEvent,
@@ -106,6 +117,10 @@ export class ZohoArtworkWritebackService {
     if (this.deps.mode === "dry_run") {
       return this.dryRun(entry, event, { Reference_Stock_Code: entry.stockCode });
     }
+    return this.deps.lock.withLock([entry.id], () => this.sendStockCodeLocked(entry));
+  }
+
+  private async sendStockCodeLocked(entry: ArtworkRegisterEntry): Promise<CrmSyncResult> {
     const current = await this.requireProduct(entry);
     const plan = planStockCodeUpdate(entry.stockCode, current);
     if (plan.kind === "in_sync") return { outcome: "skipped", reason: SKIP.stockCodeAlreadyInSync };
@@ -122,6 +137,19 @@ export class ZohoArtworkWritebackService {
         "zoho_stock_code_conflict",
       );
       return { outcome: "skipped", reason: SKIP.stockCodeConflictRaised };
+    }
+    // Compare again just before the write: Zoho still has no code, at the version planned against.
+    const latest = await this.requireProduct(entry);
+    if (
+      latest.stockCode !== current.stockCode ||
+      (latest.modifiedAt?.getTime() ?? null) !== (current.modifiedAt?.getTime() ?? null)
+    ) {
+      throw new CrmGatewayError({
+        code: "stock_code_changed_in_zoho_during_read",
+        message: `Zoho Product ${entry.zohoProductId} changed while its stock code was being compared`,
+        status: 409,
+        retryable: true,
+      });
     }
     await this.deps.products.update(entry.zohoProductId, plan.update.fields);
     return { outcome: "success", providerReference: `Products:${entry.zohoProductId}` };

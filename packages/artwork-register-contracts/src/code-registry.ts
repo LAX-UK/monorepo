@@ -1,5 +1,5 @@
 import { GENERIC_MAKER_CODE, MAKER_CODE_PATTERN } from "./object-stock-code.js";
-import { ARTIST_CODE_PATTERN, COLLECTION_CODE_PATTERN } from "./stock-code.js";
+import { ARTIST_CODE_PATTERN, COLLECTION_CODE_PATTERN, parseStockCode } from "./stock-code.js";
 
 /**
  * The code registries LAX owns: artist codes, collection codes per artist, and maker codes for Bid
@@ -183,4 +183,117 @@ export function registryChangeRefusals(
     ...entryChanges(before.collections, after.collections, COLLECTION_KEY),
     ...entryChanges(before.makers, after.makers, MAKER_KEY),
   ];
+}
+
+/** A register row the backfill reads: a stock code already issued, and the artist it names. */
+export type RegistryBackfillRow = {
+  stockCode: string;
+  artistZohoId: string | null;
+  artistName: string;
+};
+
+export const REGISTRY_BACKFILL_PROBLEMS = [
+  /** The stock code is not in the LAX shape at all. */
+  "stock_code_unreadable",
+  /** The artist part is not 2 to 3 capital letters (a legacy code). */
+  "artist_code_non_conforming",
+  /** The collection part is not 2 to 4 capitals or digits (a legacy code). */
+  "collection_code_non_conforming",
+  /** The register names no Zoho `Artists` record for the code. */
+  "artist_not_in_zoho",
+  /** One Zoho artist appears under two artist codes; the first (by code) is kept. */
+  "artist_has_several_codes",
+  /** One artist code appears on two Zoho artists; the first (by code) is kept. */
+  "artist_code_on_several_artists",
+  /** The registry already holds this code for something else (append-only: never changed). */
+  "registry_refused",
+] as const;
+export type RegistryBackfillProblem = (typeof REGISTRY_BACKFILL_PROBLEMS)[number];
+
+export type RegistryBackfillPlan = {
+  /** Entries to add: every one passes the `checkNew…` rules against the registry and each other. */
+  add: CodeRegistry;
+  /** One line per stock code (or code part) the backfill leaves out, for staff to look at. */
+  problems: { stockCode: string; problem: RegistryBackfillProblem; detail: string }[];
+};
+
+/**
+ * The registry backfill (design 10.2, PR 3b): every artist code and every artist and collection
+ * pair already issued in the register, added to the stored registry. Append-only and idempotent: an
+ * entry the registry already holds is left alone, so a second run adds nothing. Codes that do not
+ * conform to the owners' patterns (legacy codes) are reported, never added, because LAX must not
+ * issue new numbers under them. Pure: the caller reads the register and the registry and writes.
+ */
+export function planRegistryBackfill(
+  rows: readonly RegistryBackfillRow[],
+  registry: CodeRegistry,
+): RegistryBackfillPlan {
+  const problems: RegistryBackfillPlan["problems"] = [];
+  const artists: ArtistCodeEntry[] = [];
+  const collections: CollectionCodeEntry[] = [];
+  let working: CodeRegistry = registry;
+  const sorted = [...rows].sort((a, b) => a.stockCode.localeCompare(b.stockCode));
+  const reported = new Set<string>();
+  const report = (stockCode: string, problem: RegistryBackfillProblem, detail: string) => {
+    const key = `${problem}:${detail}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    problems.push({ stockCode, problem, detail });
+  };
+  for (const row of sorted) {
+    const parts = parseStockCode(row.stockCode);
+    if (!parts) {
+      report(row.stockCode, "stock_code_unreadable", row.stockCode);
+      continue;
+    }
+    if (!ARTIST_CODE_PATTERN.test(parts.artist)) {
+      report(row.stockCode, "artist_code_non_conforming", parts.artist);
+      continue;
+    }
+    if (!COLLECTION_CODE_PATTERN.test(parts.second)) {
+      report(row.stockCode, "collection_code_non_conforming", `${parts.artist}-${parts.second}`);
+      continue;
+    }
+    const known = working.artists.find((a) => a.code === parts.artist);
+    if (!known) {
+      if (!row.artistZohoId) {
+        report(row.stockCode, "artist_not_in_zoho", parts.artist);
+        continue;
+      }
+      const coded = working.artists.find((a) => a.zohoArtistId === row.artistZohoId);
+      if (coded) {
+        report(
+          row.stockCode,
+          "artist_has_several_codes",
+          `${row.artistZohoId}: ${coded.code}, ${parts.artist}`,
+        );
+        continue;
+      }
+      const entry = { code: parts.artist, zohoArtistId: row.artistZohoId, name: row.artistName };
+      const refusal = checkNewArtistCode(working, entry);
+      if (refusal) {
+        report(row.stockCode, "registry_refused", refusal.message);
+        continue;
+      }
+      artists.push(entry);
+      working = { ...working, artists: [...working.artists, entry] };
+    } else if (row.artistZohoId && known.zohoArtistId !== row.artistZohoId) {
+      report(
+        row.stockCode,
+        "artist_code_on_several_artists",
+        `${parts.artist}: ${known.zohoArtistId}, ${row.artistZohoId}`,
+      );
+      continue;
+    }
+    if (isRegisteredCollection(working, parts.artist, parts.second)) continue;
+    const collection = { artistCode: parts.artist, code: parts.second, name: parts.second };
+    const refusal = checkNewCollectionCode(working, collection);
+    if (refusal) {
+      report(row.stockCode, "registry_refused", refusal.message);
+      continue;
+    }
+    collections.push(collection);
+    working = { ...working, collections: [...working.collections, collection] };
+  }
+  return { add: { artists, collections, makers: [] }, problems };
 }

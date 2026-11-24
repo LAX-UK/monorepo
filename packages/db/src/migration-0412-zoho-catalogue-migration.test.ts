@@ -45,9 +45,9 @@ const TABLES = [
 ];
 
 describe("migration 0412 Zoho catalogue migration report", () => {
-  it("is journalled once, last, right after the previous migration, with a later timestamp", () => {
+  it("is journalled once, right after the previous migration, with a later timestamp", () => {
     const index = journal.entries.findIndex((e) => e.tag === TAG);
-    expect(index).toBe(journal.entries.length - 1);
+    expect(index).toBeGreaterThan(0);
     expect(journal.entries.filter((e) => e.tag === TAG)).toHaveLength(1);
     expect(journal.entries[index - 1]?.tag).toBe("0411_zoho_catalogue_sync");
     expect(journal.entries[index]?.idx).toBe((journal.entries[index - 1]?.idx ?? 0) + 1);

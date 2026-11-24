@@ -169,6 +169,35 @@ describe("assessPrintRun", () => {
     expect(taken.holds.map((h) => h.reason)).toContain("run_spec_taken");
   });
 
+  it("holds a blank Base_Price once LAX offers the prints at a price, or has sold them (base_price_missing)", () => {
+    const priced = assessPrintRun(
+      printRun({ basePricePence: null }),
+      imported({ listing: listing({ printPricePence: 45_000 }) }),
+    );
+    expect(priced.outcome).toBe("hold");
+    expect(priced.holds[0]).toMatchObject({
+      field: "Base_Price",
+      reason: "base_price_missing",
+      laxValue: 45_000,
+    });
+
+    const sold = assessPrintRun(
+      printRun({ basePricePence: null }),
+      imported({
+        listing: listing({ printPricePence: null }),
+        sales: { ...NO_SALES, firstSaleAt: new Date("2026-10-01T10:00:00Z") },
+      }),
+    );
+    expect(sold.holds.map((h) => h.reason)).toContain("base_price_missing");
+
+    // Nothing priced or sold yet: a blank price is not a hold.
+    const unpriced = assessPrintRun(
+      printRun({ basePricePence: null }),
+      imported({ listing: listing({ printPricePence: null }) }),
+    );
+    expect(unpriced.holds.map((h) => h.reason)).not.toContain("base_price_missing");
+  });
+
   it("holds a price below the artist's floor, unknown codes, and a size change once the reference is written", () => {
     const cheap = assessPrintRun(printRun({ basePricePence: 20_000 }), imported());
     expect(cheap.reason).toBe("base_price_below_floor");

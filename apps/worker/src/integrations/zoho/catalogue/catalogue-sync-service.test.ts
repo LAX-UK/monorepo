@@ -97,6 +97,16 @@ class MemoryStore
   async lastFinishedIncrementalAt() {
     return this.lastIncremental;
   }
+  async lastFinishedFullPassDetail(mode: "dry_run" | "live") {
+    const full = [...this.runs.values()].filter(
+      (r) =>
+        r.kind === "nightly" &&
+        r.mode === mode &&
+        (r as Partial<ZohoCatalogueRunEnd>).status === "finished",
+    );
+    const last = full.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()).at(-1);
+    return last ? ((last as Partial<ZohoCatalogueRunEnd>).detail ?? {}) : null;
+  }
   async passFigures(runId: string) {
     const byModule = { Products: emptySummary(), Print_Products: emptySummary() };
     const held: number[] = [];

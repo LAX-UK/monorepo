@@ -34,6 +34,7 @@ import {
   proofsKeptInput,
   stockBatchCommand,
 } from "../../../application/edition-runs/edition-run-input.js";
+import { assertPrintFieldsEditable } from "../../../application/edition-runs/zoho-print-catalogue.service.js";
 import { requireIdempotencyKey } from "../../../plugins/require-idempotency-key.js";
 import {
   requireShopAdminSubject,
@@ -57,6 +58,9 @@ const WRITE_ERRORS = {
 /** A companion carries a whole run and its facts; still far under the artwork body limit. */
 const RUN_BODY_LIMIT = 16_384;
 
+/** The prints-listing run fields Zoho owns once it is the print catalogue master. */
+const RUN_FIELDS = ["runKind", "runSize", "allocBuyer", "allocArtist", "allocLax", "openRatio"];
+
 /** Every edition run write needs `catalogue.write`; the actor and key travel with it. */
 function catalogueWriter(request: FastifyRequest) {
   const auth = requireShopStaffCapability(request, "catalogue.write");
@@ -78,9 +82,10 @@ function artworkId(request: FastifyRequest): string {
  */
 export async function registerAdminEditionRunRoutes(
   app: FastifyInstance,
-  deps: Pick<AdminRoutesDeps, "editionRuns">,
+  deps: Pick<AdminRoutesDeps, "editionRuns" | "printCatalogueMaster">,
 ) {
   const { runs, facts, stock, listings, printsFromOriginal, setApart } = deps.editionRuns;
+  const master = deps.printCatalogueMaster ?? "lax";
 
   app.put(
     "/artworks/:id/run",
@@ -96,6 +101,7 @@ export async function registerAdminEditionRunRoutes(
     async (request) => {
       const { auth: _auth, ...actor } = catalogueWriter(request);
       const body = request.body as AdminRunUpdateBody;
+      assertPrintFieldsEditable(master, [...RUN_FIELDS, "proofsKept"]);
       return runs.replace({
         ...actor,
         artworkId: artworkId(request),
@@ -216,6 +222,11 @@ export async function registerAdminEditionRunRoutes(
     async (request) => {
       const { auth, ...actor } = catalogueWriter(request);
       const body = request.body as AdminProofListingBody;
+      // The proofs kept and their price are Zoho's once Zoho is the catalogue master.
+      assertPrintFieldsEditable(master, [
+        "proofsKept",
+        ...((body.printPricePence ?? null) !== null ? ["printPricePence"] : []),
+      ]);
       return listings.createProofListing({
         ...actor,
         mainArtworkId: artworkId(request),
@@ -244,6 +255,8 @@ export async function registerAdminEditionRunRoutes(
     async (request) => {
       const { auth, ...actor } = catalogueWriter(request);
       const body = request.body as AdminCompanionListingBody;
+      // After the flip a companion run is created in Zoho (Run_Role Companion) and arrives here.
+      assertPrintFieldsEditable(master, ["runRole", "mainRunArtworkId", ...RUN_FIELDS]);
       return listings.createCompanionListing({
         ...actor,
         mainArtworkId: artworkId(request),
@@ -311,6 +324,8 @@ export async function registerAdminEditionRunRoutes(
     async (request) => {
       const { auth: _auth, ...actor } = catalogueWriter(request);
       const body = request.body as AdminOriginalPrints;
+      // After the flip a main run is created in Zoho and arrives here by itself.
+      assertPrintFieldsEditable(master, ["sourceOriginalArtworkId", ...RUN_FIELDS]);
       return printsFromOriginal.create({
         ...actor,
         originalArtworkId: artworkId(request),

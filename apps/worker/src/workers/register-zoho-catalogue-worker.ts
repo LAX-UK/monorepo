@@ -1,6 +1,11 @@
 import { ZOHO_CATALOGUE_SYNC_QUEUE_NAME } from "@auction/queues";
 import { Queue, Worker } from "bullmq";
 import {
+  type CatalogueRecheckJobData,
+  ZOHO_CATALOGUE_RECHECK_JOB_NAME,
+  recheckJobData,
+} from "../integrations/zoho/catalogue/catalogue-recheck-queue.js";
+import {
   ZOHO_CATALOGUE_INCREMENTAL_JOB_NAME,
   ZOHO_CATALOGUE_INCREMENTAL_PATTERN,
   ZOHO_CATALOGUE_NIGHTLY_JOB_NAME,
@@ -22,6 +27,7 @@ export type ZohoCatalogueScheduledJobs = {
   runIncrementalCheck: () => Promise<void>;
   runNightlyCheck: () => Promise<void>;
   runRetentionPurge: () => Promise<void>;
+  runRecheck: (input: CatalogueRecheckJobData) => Promise<void>;
 };
 
 const SCHEDULE = [
@@ -64,6 +70,12 @@ export function registerZohoCatalogueWorker(
   const worker = new Worker(
     ZOHO_CATALOGUE_SYNC_QUEUE_NAME,
     async (job) => {
+      if (job.name === ZOHO_CATALOGUE_RECHECK_JOB_NAME) {
+        const input = recheckJobData(job.data);
+        if (!input) throw new Error("zoho catalogue re-check without its data");
+        await jobs.runRecheck(input);
+        return;
+      }
       const run = Object.hasOwn(runs, job.name) ? runs[job.name as keyof typeof runs] : undefined;
       if (!run) throw new Error(`unknown zoho catalogue job ${job.name}`);
       await withSentryCronMonitor(job.name, sentryMonitorSlugs, run);

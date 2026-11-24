@@ -31,3 +31,4 @@ export * from "./catalogue-holds.js";
 export * from "./managed-in-zoho.js";
 export * from "./qr-content.js";
 export * from "./catalogue-migration.js";
+export * from "./print-catalogue-apply.js";

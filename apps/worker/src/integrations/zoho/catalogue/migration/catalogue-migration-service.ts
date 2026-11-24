@@ -44,7 +44,7 @@ import type {
 export const SUPERSEDED_PAGE_SIZE = 500;
 
 export type CatalogueMigrationDeps = {
-  lax: CatalogueMigrationLaxReader;
+  lax: Pick<CatalogueMigrationLaxReader, "runs" | "soldSkus">;
   zoho: CatalogueMigrationZoho;
   register: Pick<IArtworkRegisterRepository, "issuePrintGroup">;
   report: IZohoCatalogueMigrationReport;
