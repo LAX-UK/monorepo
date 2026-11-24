@@ -14,6 +14,7 @@ export { formatBpsAsPercent, formatStaffPercent } from "./lib/percent.js";
 export {
   formatStaffDate,
   formatStaffDateTime,
+  formatStaffDateWithYear,
   formatStaffExportDate,
   formatStaffMoney,
   formatStaffMoneyRange,

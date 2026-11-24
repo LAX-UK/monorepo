@@ -40,7 +40,7 @@ const addedColumn: DataColumn<CodeRegistryRow> = {
   hideBelow: "md",
   mobile: "meta",
   truncate: false,
-  cell: (row) => <StaffDate value={row.addedAt} />,
+  cell: (row) => <StaffDate value={row.addedAt} withYear />,
 };
 
 const COLUMNS: Record<CodeRegistryKind, DataColumn<CodeRegistryRow>[]> = {

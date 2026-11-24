@@ -93,6 +93,8 @@ describe("From Zoho › Codes", () => {
     const table = screen.getByRole("table", { name: "Artists codes" });
     expect(within(table).getByText("MP")).toBeInTheDocument();
     expect(within(table).getByText("Mia Park")).toBeInTheDocument();
+    // A registry entry is permanent: its date always carries the year.
+    expect(within(table).getAllByText("Fri 20 Nov 2026")[0]).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Actions for/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Edit|Rename|Remove|Delete/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Add artist code" })).toBeInTheDocument();

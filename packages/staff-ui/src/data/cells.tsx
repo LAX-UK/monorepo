@@ -5,7 +5,12 @@ import type { LinkComponent } from "@auction/ui/lax";
 import { Cog, ImageOff } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
-import { formatStaffDate, formatStaffDateTime, formatStaffMoney } from "../lib/format.js";
+import {
+  formatStaffDate,
+  formatStaffDateTime,
+  formatStaffDateWithYear,
+  formatStaffMoney,
+} from "../lib/format.js";
 import { initialsOf } from "../lib/initials.js";
 import { useStaffLayer } from "../lib/staff-layer.js";
 
@@ -254,11 +259,14 @@ export function CellLink({
 export function StaffDate({
   value,
   withTime = false,
+  withYear = false,
   className,
 }: {
   value: string | number | Date | null | undefined;
   /** Shows the time in the cell as well, for lists where the moment matters. */
   withTime?: boolean;
+  /** Always shows the year ("Fri 20 Nov 2026"), for permanent records read years later. */
+  withYear?: boolean;
   className?: string;
 }) {
   const staffLayer = useStaffLayer();
@@ -273,7 +281,7 @@ export function StaffDate({
           dateTime={date.toISOString()}
           className={cn("text-staff-muted tabular-nums", className)}
         >
-          {withTime ? exact : formatStaffDate(date)}
+          {withTime ? exact : withYear ? formatStaffDateWithYear(date) : formatStaffDate(date)}
         </time>
       </TooltipTrigger>
       <TooltipContent

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatStaffDate,
   formatStaffDateTime,
+  formatStaffDateWithYear,
   formatStaffMoney,
   formatStaffMoneyRange,
   formatStaffNumber,
@@ -15,6 +16,12 @@ import {
 const NOW = "2026-11-04T12:00:00Z";
 
 describe("staff date and time formatters", () => {
+  it("always shows the year for a permanent record's date, in London time", () => {
+    expect(formatStaffDateWithYear("2026-11-20T09:00:00Z")).toBe("Fri 20 Nov 2026");
+    expect(formatStaffDateWithYear("2025-12-31T23:30:00Z")).toBe("Wed 31 Dec 2025");
+    expect(formatStaffDateWithYear("2026-09-30T23:30:00Z")).toBe("Thu 1 Oct 2026");
+  });
+
   it("writes dates with the weekday, never as digits that read two ways", () => {
     expect(formatStaffDate("2026-11-12T13:05:00Z", NOW)).toBe("Thu 12 Nov");
   });
