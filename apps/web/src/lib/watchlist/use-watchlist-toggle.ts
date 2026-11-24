@@ -68,7 +68,7 @@ export function useWatchlistToggle({
       }
     } catch {
       setWatching(prev);
-      setError("We couldn’t update Watching. Try again.");
+      setError("We couldn’t change Watching for this lot. Try again.");
     } finally {
       setBusy(false);
     }

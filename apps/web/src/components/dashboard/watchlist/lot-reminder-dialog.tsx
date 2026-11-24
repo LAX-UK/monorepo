@@ -30,7 +30,7 @@ type Lot = {
 /**
  * The reminder and note on a watched lot: when to be reminded (as the sale starts, a day or an
  * hour before it closes) and a note only the person sees. A time that has passed can't be chosen.
- * Reminders arrive the way the person's watchlist alerts do (Bid settings).
+ * Reminders arrive the way the person's Watching alerts do (Bid settings).
  */
 export function LotReminderDialog({
   lot,
@@ -81,7 +81,7 @@ export function LotReminderDialog({
       open
       onOpenChange={(open) => (saving ? undefined : onOpenChange(open))}
       title={`Remind me about "${lot.title}"`}
-      description="Only you see this reminder and note. It arrives the way your watchlist alerts do."
+      description="Only you see this reminder and note. It arrives the way your Watching alerts do."
       footer={
         <>
           {lot.reminder ? (

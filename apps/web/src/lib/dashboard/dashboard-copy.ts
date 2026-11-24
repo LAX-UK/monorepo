@@ -157,8 +157,9 @@ export const ACCOUNT_LOAD_ERROR = {
     description: "This is on our side. Your purchase, payment and invoice are safe.",
   },
   watching: {
-    title: "We couldn't load the lots you follow",
-    description: "This is on our side. The lots you follow are saved and reminders still go out.",
+    title: "We couldn't load the lots you’re watching",
+    description:
+      "This is on our side. The lots you’re watching are saved and reminders still go out.",
   },
   consignments: {
     title: "We couldn't load your consignments",

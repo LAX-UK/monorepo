@@ -42,8 +42,8 @@ describe("ArtworkWatchToggle", () => {
       />,
     );
 
-    const link = screen.getByRole("link", { name: "Sign in to follow" });
-    expect(link).toHaveTextContent("Follow");
+    const link = screen.getByRole("link", { name: "Sign in to watch" });
+    expect(link).toHaveTextContent("Watch");
     expect(link.querySelector(".truncate")).toBeNull();
   });
 });

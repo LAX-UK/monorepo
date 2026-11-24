@@ -96,7 +96,7 @@ export const NOTIFICATION_PREFERENCE_EVENTS: NotificationEventDescriptor[] = [
   {
     id: "lost",
     label: "Lost auctions",
-    description: "When an auction you followed closes without you winning.",
+    description: "When a lot you bid on closes without you winning.",
     fields: {
       inApp: "lostInApp",
       email: "lostEmail",

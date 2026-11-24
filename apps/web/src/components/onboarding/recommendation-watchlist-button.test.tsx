@@ -30,17 +30,34 @@ describe("RecommendationWatchlistButton", () => {
         loginNextPath="/onboarding/recommendations"
       />,
     );
-    const button = screen.getByRole("button", { name: "Add Blue Study to watchlist" });
+    // The name holds the visible word, so voice control can say "Watch" (WCAG 2.5.3, CSW-110).
+    const button = screen.getByRole("button", { name: "Watch Blue Study" });
+    expect(button).toHaveTextContent(/^Watch/);
     expect(button).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(button);
     expect(mocks.toggle).toHaveBeenCalledOnce();
+  });
+
+  it("reads Watching, pressed, once the lot is watched", () => {
+    Object.assign(mocks.state, { watching: true });
+    render(
+      <RecommendationWatchlistButton
+        lotId="lot-1"
+        lotTitle="Blue Study"
+        initialWatching
+        loginNextPath="/onboarding/recommendations"
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Watching Blue Study" });
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button.getAttribute("aria-label")).toBeNull();
   });
 
   it("announces state and errors while preventing duplicate interaction", () => {
     Object.assign(mocks.state, {
       watching: true,
       busy: true,
-      error: "Watchlist could not be updated",
+      error: "We couldn’t change Watching for this lot. Try again.",
     });
     render(
       <RecommendationWatchlistButton
@@ -50,10 +67,9 @@ describe("RecommendationWatchlistButton", () => {
         loginNextPath="/onboarding/recommendations"
       />,
     );
-    expect(screen.getByRole("button", { name: "Remove Blue Study from watchlist" })).toBeDisabled();
-    expect(screen.getByText("Watchlist could not be updated")).toHaveAttribute(
-      "aria-live",
-      "polite",
-    );
+    expect(screen.getByRole("button", { name: "Updating… Blue Study" })).toBeDisabled();
+    expect(
+      screen.getByText("We couldn’t change Watching for this lot. Try again."),
+    ).toHaveAttribute("aria-live", "polite");
   });
 });

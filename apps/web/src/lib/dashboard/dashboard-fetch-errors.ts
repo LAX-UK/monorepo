@@ -105,7 +105,7 @@ const SLICE_DEFAULTS: Record<DashboardSlice, SliceDefaults> = {
   telephoneBids: couldNotLoad("Your telephone bookings", DASHBOARD_ROUTES.bids),
   portfolio: couldNotLoad("Your purchases", DASHBOARD_ROUTES.purchases),
   payments: couldNotLoad("Your payments", DASHBOARD_ROUTES.purchases),
-  watchlist: couldNotLoad("The lots you follow", DASHBOARD_ROUTES.watchlist),
+  watchlist: couldNotLoad("The lots you’re watching", DASHBOARD_ROUTES.watchlist),
   artistFollow: couldNotLoad("The artists you follow", DASHBOARD_ROUTES.artistFollow),
   activeLots: couldNotLoad("Live lots", DASHBOARD_ROUTES.home),
   notifications: couldNotLoad("Your notifications", DASHBOARD_ROUTES.notifications),

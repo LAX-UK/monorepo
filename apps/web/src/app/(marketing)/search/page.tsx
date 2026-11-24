@@ -331,7 +331,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
             title="Search lots"
             titleSize="section"
             className="pb-6 pt-0 md:pb-8"
-            description="Browse live inventory by title, medium, and category. Save lots to your watch list to follow them in Watching."
+            description="Browse live inventory by title, medium, and category. Watch lots to follow them in Watching."
             meta={
               !loadError ? (
                 <p className="font-label text-xs font-medium text-on-surface-variant">
