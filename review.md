@@ -223,3 +223,61 @@ Nothing else turned up. The email templates have no account-creation or close co
 ### To ship
 
 Fix F1 and F2 (a two-line copy change), and add or adjust a test for each. That makes this SHIP. Everything else stands as recorded above.
+
+## Fixes after recheck
+
+These were fixed on `fix/create-account-close-labels` in `556dda36`. `origin/main` was merged in first (no rebase).
+
+### F1 and F2
+
+- **F1. LAX Shop guest order offer.** Fixed.
+  - `apps/shop/src/components/checkout/guest-account-offer.tsx` now reads "Create account" (was "Create your LAX account"). This covers the order confirmation and guest order pages.
+  - The sentence "Create a LAX account with {email}…" is prose and stays.
+  - Test: new `guest-account-offer.test.tsx` checks a link named exactly "Create account" that carries the email, no "Create your LAX account", and the prose still present.
+- **F2. Bid `/verify-email`.** Fixed.
+  - `apps/web/src/components/auth/verify-pending-actions.tsx` now reads "Wrong address? Start again" (was "Sign up again"). "Start again" avoids saying "Create account" twice on a page reached right after creating one.
+  - `verify-pending-missing-email.tsx` had no importers (checked across `apps/` and `packages/`), so it's deleted.
+  - Test: `verify-pending-actions.test.tsx` checks the link name, its `/register` href, and that "sign up" doesn't appear.
+
+### Sweep by meaning
+
+I searched for the same actions under other words, not just the earlier exact strings. The sweep covered every product (Bid, LAX Shop, LAX Account, lax.art, Event, hosted sign-in, `marketing-ui`, `@auction/ui`) and every email template.
+
+- **Account creation.** Searched for "sign up" in any form; "create an / your / a / a LAX account"; "open an account"; "join"; "get started"; "register …"; and every link to `/register`, `intent: "signup"`, `registerHref` or `createAccountHref`, read with its label.
+  - **One more miss, fixed:** on Bid's invitation accept page (`apps/web/src/app/(task)/invitations/accept/[token]/page.tsx`), the signed-out outline button read "Create a LAX account". It now reads "Create account". That matches the access-invite email's "Create account and accept" and the other invitation page. Test: new `page.test.tsx` beside it checks the link name and `intent=signup`.
+  - **Left on purpose:**
+    - "Register" / "Register to bid" (sale cards and rows, promo CTA, bid dialog): a different action, as the review's table says, with N8 as its own ticket.
+    - "Register an organisation" (switcher, seller step): a different action.
+    - "Join {org}" and "Join us at the saleroom": different actions.
+    - The hosted sign-up heading "Create your LAX Account": a heading (N1).
+    - Prose sentences: `buy`, `buy-journey-content`, `bid-entry`, `basket`, `shop-order-receipt`, `verify-email`, `account-deletion-completed` and the `access-invite` body (N4).
+    - The only other "sign up" left is a code comment (`legal-links.ts`).
+    - Email buttons: only `access-invite` creates an account, with "Create account and accept".
+- **Close.** Searched for `aria-label`s and visible text with "Dismiss", "Hide", "Close …", "Cancel", "Exit", "Not now", "No thanks" and "Maybe later", and for `dismissLabel` / `closeLabel` overrides.
+  - Every customer-facing close is "Close", "Close {context}" ("Close the welcome to {org}", "Close the message about {file}", "Close search", "Close film") or a documented exclusion ("Close menu", N6).
+  - "Close exports panel" is staff only: `ExportTray` is used only by `AdminExportShellClient`.
+  - "Hide condition report" is a hide/restore toggle.
+  - "Not now" (PWA install prompt, organisation invitation) declines an offer. It doesn't close a surface, and the PWA prompt keeps its own "Close" X.
+  - Emails have no close controls.
+
+### Checks run
+
+- `apps/shop`: `vitest --maxWorkers=2` passes (812 tests).
+- `apps/web`: `vitest --maxWorkers=2` on `components/auth`, `components/layout`, `components/marketing` and `src/app`: 152 files, 883 tests pass (10 skipped).
+- `turbo typecheck` for `@auction/web` and `@auction/shop` with dependencies: 38/38.
+- `turbo build` for `@auction/shop` and `@auction/web` with dependencies: 39/39.
+- `biome check`.
+- Guardrails: `lint:ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `staff-legacy-shell`, `web-barrel-imports`, `client-boundary`, `test-mocks`, `deps` and `layers`. All pass.
+
+### Visual check
+
+- What was rendered, with each app's compiled CSS from the build above:
+  - the real `GuestAccountOffer`;
+  - the real `VerifyPendingActions`;
+  - the invitation page's two-button block, mirrored with the real `Button`, before and after.
+- Where: light and dark, at 375px (touch) and 1280px.
+- Results:
+  - Only the words change.
+  - "Create account" sits on one line in the Shop outline button and the invitation button, both 44px tall.
+  - "Wrong address? Start again" is one line.
+- These screenshots are not committed.
