@@ -431,6 +431,78 @@ describe("order mirror, catalogue step live (PR 3c)", () => {
     expect(writesTo(t.zoho, "Print_SKUs")).toEqual([]);
   });
 
+  it("a companion ledger not in Zoho yet never blocks the rest of the order (review 2, C)", async () => {
+    const zoho = seedZoho();
+    zoho.records.Edition_Ledgers = zoho.records.Edition_Ledgers.filter((r) => r.id !== "8002");
+    const t = setup({
+      catalogue: "live",
+      zoho,
+      runs: [mainRun(sold()), companionRun(sold())],
+      facts: orderFacts({
+        prints: [mainLine(), companionLine()],
+        anyPackConfirmed: true,
+        fulfilment: { status: "in_production", carrier: null, trackingNumber: null },
+      }),
+    });
+    const fulfilment = new ZohoFulfilmentMirror({ groups: { deliver: vi.fn() }, orders: t.mirror });
+    const event = { eventType: "shop.order.paid", payload: { orderId: "order-1" } };
+    const first = await fulfilment.deliver(event);
+    expect(first.outcome).toBe("retry");
+    expect(first.outcome === "retry" && (first.error as CrmGatewayError).code).toBe(
+      "edition_ledger_not_in_zoho",
+    );
+    // Everything else on the order is written: the dispatch with both prints, the SKUs and the
+    // main run's facts.
+    const prints = String(
+      zoho.findBy("Dispatch_Fulfilments", "LAX_Order_Ref", "LAX-S-10482")?.LAX_Prints,
+    );
+    expect(prints).toContain(`${MAIN_REF}-UNF-COL`);
+    expect(prints).toContain(`${COMP_REF}-UNF-ART`);
+    expect(zoho.find("Print_Products", "7001")).toMatchObject({ LAX_First_Sale: "2026-11-20" });
+    expect(zoho.find("Edition_Ledgers", "8001")).toMatchObject({ Assigned_To_Client: 1 });
+
+    // The catalogue sync makes the ledger: the retry completes the companion's facts.
+    zoho.seed("Edition_Ledgers", {
+      id: "8002",
+      LAX_Mirror_Key: `run:${COMP_REF}`,
+      Linked_Print_Product_Group: { id: "7002" },
+      Total_Edition: 24,
+      Assigned_To_Client: 0,
+      Assigned_To_Artist: 0,
+      Assigned_To_LAX: 0,
+      Print_Sold: 0,
+    });
+    expect((await fulfilment.deliver(event)).outcome).toBe("success");
+    expect(zoho.find("Edition_Ledgers", "8002")).toMatchObject({ Assigned_To_Client: 1 });
+    expect((await t.mirror.deliver("order-1")).outcome).toBe("skipped");
+  });
+
+  it("a companion with no record yet: the main run, dispatch and framing are still written (review 2)", async () => {
+    const zoho = seedZoho();
+    zoho.records.Print_Products = zoho.records.Print_Products.filter((r) => r.id !== "7002");
+    const t = setup({
+      catalogue: "live",
+      zoho,
+      runs: [mainRun(sold()), companionRun(sold())],
+      facts: orderFacts({
+        prints: [mainLine(), companionLine()],
+        anyPackConfirmed: true,
+        fulfilment: { status: "in_production", carrier: null, trackingNumber: null },
+      }),
+    });
+    await expect(t.mirror.deliver("order-1")).rejects.toMatchObject({
+      code: "print_run_not_in_zoho",
+      retryable: true,
+    });
+    expect(
+      String(zoho.findBy("Dispatch_Fulfilments", "LAX_Order_Ref", "LAX-S-10482")?.LAX_Prints),
+    ).toContain(`${COMP_REF}-UNF-ART`);
+    expect(zoho.findBy("Print_SKUs", "SKU", `${MAIN_REF}-UNF-COL`)).toBeDefined();
+    // Nothing is hung from the wrong record while the companion's is missing.
+    expect(zoho.findBy("Print_SKUs", "SKU", `${COMP_REF}-UNF-ART`)).toBeUndefined();
+    expect(zoho.find("Print_Products", "7001")).toMatchObject({ LAX_First_Sale: "2026-11-20" });
+  });
+
   it("a write Zoho refuses half way is finished by the retry, nothing written twice", async () => {
     const t = setup({ catalogue: "live" });
     t.zoho.refuseNextWrite("7001");

@@ -353,6 +353,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       try {
         await client.query("begin");
         await client.query("set local session_replication_role = replica");
+        await client.query("delete from shop_fulfilment where order_id = any($1)", [orders]);
         await client.query("delete from shop_order_line where order_id = any($1)", [orders]);
         await client.query("delete from shop_order where id = any($1)", [orders]);
         await client.query("delete from shop_edition where id = any($1)", [editions]);
@@ -670,6 +671,69 @@ describe.skipIf(!ownerUrl || !workerUrl)(
           [shop.main],
         );
       }
+    });
+
+    it("a companion ledger not in Zoho yet: the order's main run is still kept, then the retry completes it (review 2)", async () => {
+      const mainEd = await edition(shop.main, "lax", 23, { number: 23 });
+      const compEd = await edition(shop.companion, "lax", 9, { number: 9 });
+      const orderId = randomUUID();
+      orders.push(orderId);
+      await owner.query(
+        `insert into shop_order (id, identity_subject_id, fulfilment, merchandise_subtotal_pence,
+           fulfilment_surcharge_pence, total_pence, idempotency_key, status, paid_at)
+         values ($1, $2, 'uk_insured_delivery', 2000, 0, 2000, $3, 'paid', $4)`,
+        [orderId, `subject-${tag}`, `order-run-facts-${orderId}`, PAID],
+      );
+      for (const [ed, listing, n] of [
+        [mainEd, shop.main, 23],
+        [compEd, shop.companion, 9],
+      ] as const) {
+        await owner.query(
+          `insert into shop_order_line (id, order_id, edition_id, artwork_id, unit_price_pence,
+             edition_number, print_label)
+           values ($1, $2, $3, $4, 1000, $5, $6)`,
+          [randomUUID(), orderId, ed, listing, n, `${n}/24`],
+        );
+        await owner.query("update shop_edition set listing_status = 'sold' where id = $1", [ed]);
+      }
+      await owner.query(
+        `insert into shop_fulfilment (order_id, option, status, carrier, tracking_number)
+         values ($1, 'uk_insured_delivery', 'in_transit', 'DPD', '15501234')`,
+        [orderId],
+      );
+      const { rows } = await owner.query<{ reference: string }>(
+        "select reference from shop_order where id = $1",
+        [orderId],
+      );
+      const reference = rows[0]?.reference ?? "";
+      const compKey = `run:${group()}-A2-COT`;
+      const ledgers = zoho.records.Edition_Ledgers;
+      const compLedger = ledgers.find((row) => row.LAX_Mirror_Key === compKey);
+      if (!compLedger) throw new Error("no companion ledger");
+      ledgers.splice(ledgers.indexOf(compLedger), 1);
+      try {
+        const first = await wire().fulfilment.deliver(paidEvent(orderId));
+        expect(first.outcome).toBe("retry");
+        expect(first.outcome === "retry" && (first.error as CrmGatewayError).code).toBe(
+          "edition_ledger_not_in_zoho",
+        );
+        // The rest of the order is written first: its dispatch, with both prints in the parcel,
+        // and the main run on the same order is in step already.
+        const prints = String(
+          zoho.findBy("Dispatch_Fulfilments", "LAX_Order_Ref", reference)?.LAX_Prints,
+        );
+        expect(prints).toContain(`${group()}-A3-HAH-UNF-LAX`);
+        expect(prints).toContain(`${group()}-A2-COT-UNF-LAX`);
+        expect(zohoRun("9100001")).toMatchObject({ LAX_Highest_Number_Allocated: 23 });
+      } finally {
+        ledgers.push(compLedger);
+      }
+      const { result } = await deliverUntilDone(wire().fulfilment, paidEvent(orderId));
+      expect(result.outcome).toBe("success");
+      expect(zohoRun("9100002")).toMatchObject({ LAX_Highest_Number_Allocated: 9 });
+      const before = zoho.writes.length;
+      expect((await wire().fulfilment.deliver(paidEvent(orderId))).outcome).toBe("skipped");
+      expect(zoho.writes.length).toBe(before);
     });
   },
 );

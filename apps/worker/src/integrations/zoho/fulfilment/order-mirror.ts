@@ -133,6 +133,9 @@ export class OrderMirror {
     }
     await pass.mirrorRuns();
     await pass.mirrorDispatch();
+    // A run the catalogue step could not keep yet (no record or ledger in Zoho, or the sync holds
+    // it) is retried only now, after everything else on the order is written.
+    pass.throwDeferred();
 
     const reportProblems = options.reportProblems ?? true;
     if (problems.length > 0 && reportProblems) {
@@ -205,6 +208,8 @@ class OrderPass {
   private readonly runs = new Map<string, Promise<{ run: OrderRun } | NotAnOrderRun>>();
   /** The runs whose sale facts this pass brings into line, once each, after the lines. */
   private readonly runsToMirror = new Map<string, OrderRun>();
+  /** The first live catalogue-step failure, thrown once the rest of the order is written. */
+  private deferred: { error: unknown } | null = null;
 
   constructor(
     private readonly deps: OrderMirrorDeps,
@@ -236,6 +241,7 @@ class OrderPass {
     const group = await this.groupOf(code);
     const run = await this.runOf(line);
     if (run && "problem" in run) return unmirrored(run.problem);
+    if (run && "deferred" in run) return this.pendingRun(line, code);
     // Live, the catalogue step keeps the run's facts (main and companion) instead of the ledger
     // write below; in a dry run both run and only the ledger write below writes.
     const catalogueLive = run !== null && this.deps.runFacts?.mode === "live";
@@ -328,11 +334,36 @@ class OrderPass {
   }
 
   /**
+   * A print whose run the catalogue step cannot read yet (live): it is in its parcel and its frame
+   * keeps any SKU link it has, but its SKU and its run's facts wait for the retry, so nothing is
+   * hung from the wrong record.
+   */
+  private pendingRun(line: PrintLineFacts, code: string): PrintOutcome {
+    if (!line.released) {
+      const sku = printSkuOf(line, code);
+      if (sku.ok) this.parcel.push({ sku: sku.value.sku, edition: editionAssigned(line) });
+    }
+    return { problem: null, skuId: null, linkPending: true };
+  }
+
+  private defer(error: unknown): void {
+    this.deferred ??= { error };
+  }
+
+  /** Throws the first live catalogue-step failure of the pass, so the delivery is retried. */
+  throwDeferred(): void {
+    if (this.deferred) throw this.deferred.error;
+  }
+
+  /**
    * The catalogue step's run of a print, or null when the step is off or the print's listing is
    * not a main or companion run (a proof or set-apart listing keeps today's path). Live, a run
-   * with no Zoho record is retried; in a dry run nothing it reads changes the delivery.
+   * that cannot be read yet is deferred: the rest of the order is written and the delivery then
+   * retried. In a dry run nothing it reads changes the delivery.
    */
-  private async runOf(line: PrintLineFacts): Promise<OrderRun | { problem: string } | null> {
+  private async runOf(
+    line: PrintLineFacts,
+  ): Promise<OrderRun | { problem: string } | { deferred: true } | null> {
     const runFacts = this.deps.runFacts;
     if (!runFacts) return null;
     let resolved = this.runs.get(line.printsArtworkId);
@@ -352,7 +383,10 @@ class OrderPass {
       );
       return null;
     } catch (error) {
-      if (runFacts.mode === "live") throw error;
+      if (runFacts.mode === "live") {
+        this.defer(error);
+        return { deferred: true };
+      }
       this.deps.log.warn(
         { order: this.facts.reference, orderLineId: line.lineId, err: error },
         "order mirror catalogue step (dry run) could not read the run; nothing changes",
@@ -367,7 +401,12 @@ class OrderPass {
     if (!runFacts) return;
     for (const run of this.runsToMirror.values()) {
       if (runFacts.mode === "live") {
-        this.wrote += await runFacts.mirror(run);
+        // One run's failure never stops the order's other runs, framing or dispatch.
+        try {
+          this.wrote += await runFacts.mirror(run);
+        } catch (error) {
+          this.defer(error);
+        }
         continue;
       }
       try {
