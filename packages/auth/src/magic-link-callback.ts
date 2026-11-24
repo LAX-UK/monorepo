@@ -1,3 +1,5 @@
+import { staysOnOwnOrigin } from "./relative-path-guard.js";
+
 /** Safe relative `next` paths for magic-link post-verify redirects (mirrors web post-auth policy). */
 export function isSafeMagicLinkNextPath(next: string | null | undefined): boolean {
   if (next == null || next === "") return false;
@@ -19,14 +21,7 @@ export function isSafeMagicLinkNextPath(next: string | null | undefined): boolea
   for (const prefix of blockedPrefixes) {
     if (pathOnly === prefix.replace(/\/$/, "") || pathOnly.startsWith(prefix)) return false;
   }
-  try {
-    const decoded = decodeURIComponent(pathOnly);
-    if (decoded.includes("//")) return false;
-    if (decoded.includes("\\")) return false;
-  } catch {
-    return false;
-  }
-  return true;
+  return staysOnOwnOrigin(next);
 }
 
 export function buildMagicLinkSetPasswordCallbackUrl(
