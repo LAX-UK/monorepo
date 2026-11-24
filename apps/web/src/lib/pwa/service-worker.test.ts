@@ -9,14 +9,28 @@ const SOURCE = readFileSync(path.resolve(__dirname, "../../../public/sw.js"), "u
 type Listener = (event: Record<string, unknown>) => void;
 
 /** Runs public/sw.js against a fake worker scope and returns its listeners and fakes. */
-function loadWorker({ fetchImpl }: { fetchImpl: (request: unknown) => Promise<Response> }) {
+function loadWorker({
+  fetchImpl,
+  cached = true,
+  addFails = false,
+}: {
+  fetchImpl: (request: unknown) => Promise<Response>;
+  /** Whether the offline page is already in the cache. */
+  cached?: boolean;
+  /** Whether fetching the offline page into the cache fails (a deploy race, a CDN error). */
+  addFails?: boolean;
+}) {
   const listeners = new Map<string, Listener>();
   const offline = new Response("<h1>You’re offline</h1>", {
     headers: { "content-type": "text/html" },
   });
+  const stored = new Map<string, Response>(cached ? [[OFFLINE_PAGE_PATH, offline]] : []);
   const cache = {
-    add: vi.fn(async (_request: unknown) => undefined),
-    match: vi.fn(async (url: string) => (url === OFFLINE_PAGE_PATH ? offline.clone() : undefined)),
+    add: vi.fn(async (request: { url: string }) => {
+      if (addFails) throw new TypeError("Failed to fetch");
+      stored.set(new URL(request.url).pathname, offline);
+    }),
+    match: vi.fn(async (url: string) => stored.get(url)?.clone()),
   };
   const caches = {
     open: vi.fn(async () => cache),
@@ -52,25 +66,78 @@ function loadWorker({ fetchImpl }: { fetchImpl: (request: unknown) => Promise<Re
 /** Dispatches a fetch event and resolves with what the worker answered, or undefined if it passed. */
 async function dispatchFetch(listener: Listener, mode: string, preloadResponse?: Response) {
   let answered: Promise<Response> | undefined;
+  const waits: Promise<unknown>[] = [];
   listener({
     request: { mode, url: "https://lax.bid/lots/1" },
     preloadResponse: Promise.resolve(preloadResponse),
     respondWith: (response: Promise<Response>) => {
       answered = response;
     },
+    waitUntil: (p: Promise<unknown>) => waits.push(p),
   });
-  return answered ? await answered : undefined;
+  const response = answered ? await answered : undefined;
+  await Promise.all(waits);
+  return response;
+}
+
+/** Dispatches an install or activate event and resolves once its work settles, or rejects. */
+async function dispatchLifecycle(listener: Listener | undefined) {
+  const waits: Promise<unknown>[] = [];
+  listener?.({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
+  await Promise.all(waits);
 }
 
 describe("Bid service worker offline fallback", () => {
   it("keeps the offline page when it installs, fresh from the network", async () => {
-    const { listeners, cache } = loadWorker({ fetchImpl: vi.fn() });
+    const { listeners, cache } = loadWorker({ fetchImpl: vi.fn(), cached: false });
     const waits: Promise<unknown>[] = [];
     listeners.get("install")?.({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
     const request = cache.add.mock.calls[0]?.[0] as unknown as { url: string; cache: string };
     expect(request.url).toBe(`https://lax.bid${OFFLINE_PAGE_PATH}`);
     expect(request.cache).toBe("reload");
+  });
+
+  it("still installs when the offline page cannot be fetched, so push keeps working", async () => {
+    const { listeners, cache } = loadWorker({ fetchImpl: vi.fn(), cached: false, addFails: true });
+    await expect(dispatchLifecycle(listeners.get("install"))).resolves.toBeUndefined();
+    expect(cache.add).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again for a missing offline page when it activates", async () => {
+    const { listeners, cache } = loadWorker({ fetchImpl: vi.fn(), cached: false });
+    await dispatchLifecycle(listeners.get("activate"));
+    expect(cache.add).toHaveBeenCalledTimes(1);
+    expect(await cache.match(OFFLINE_PAGE_PATH)).toBeDefined();
+  });
+
+  it("still activates when that retry fails too", async () => {
+    const { listeners, enable } = loadWorker({
+      fetchImpl: vi.fn(),
+      cached: false,
+      addFails: true,
+    });
+    await expect(dispatchLifecycle(listeners.get("activate"))).resolves.toBeUndefined();
+    expect(enable).toHaveBeenCalled();
+  });
+
+  it("fills in a missing offline page after a page loads online", async () => {
+    const { listeners, cache } = loadWorker({
+      fetchImpl: vi.fn(async () => new Response("lot page")),
+      cached: false,
+    });
+    const answer = await dispatchFetch(listeners.get("fetch") as Listener, "navigate");
+    expect(await answer?.text()).toBe("lot page");
+    expect(cache.add).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fetch the offline page again once it is kept", async () => {
+    const { listeners, cache } = loadWorker({
+      fetchImpl: vi.fn(async () => new Response("lot page")),
+    });
+    await dispatchLifecycle(listeners.get("install"));
+    await dispatchFetch(listeners.get("fetch") as Listener, "navigate");
+    expect(cache.add).not.toHaveBeenCalled();
   });
 
   it("drops older offline caches and turns on navigation preload when it activates", async () => {

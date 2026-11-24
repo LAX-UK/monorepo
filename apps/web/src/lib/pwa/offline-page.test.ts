@@ -4,8 +4,14 @@ import path from "node:path";
 import { LAX_MARK } from "@auction/branding";
 import { GLOBAL_ERROR_PAGE_COLORS } from "@auction/ui/lax/global-error-page-colors";
 import { describe, expect, it } from "vitest";
-import { OFFLINE_PAGE_COPY, OFFLINE_PAGE_PATH, renderOfflinePage } from "./offline-page";
+import {
+  OFFLINE_PAGE_COPY,
+  OFFLINE_PAGE_FONTS,
+  OFFLINE_PAGE_PATH,
+  renderOfflinePage,
+} from "./offline-page";
 
+const BRAND_FONT_DIR = path.resolve(__dirname, "../../../../../packages/branding/fonts");
 const PUBLIC_FILE = path.resolve(__dirname, `../../../public${OFFLINE_PAGE_PATH}`);
 
 // `WRITE_OFFLINE_PAGE=1 pnpm exec vitest run src/lib/pwa/offline-page.test.ts` rewrites the file.
@@ -57,8 +63,22 @@ describe("the offline page", () => {
     expect(svg?.querySelectorAll("path")).toHaveLength(LAX_MARK.ink.length + LAX_MARK.mist.length);
   });
 
-  it("uses the crash page's colours in light and dark, and only the brand faces", () => {
+  it("carries Montserrat and Outfit inline, the same files the app self-hosts", () => {
     const html = renderOfflinePage();
+    for (const { family, file } of OFFLINE_PAGE_FONTS) {
+      const bytes = readFileSync(path.join(BRAND_FONT_DIR, file)).toString("base64");
+      expect(html).toContain(
+        `@font-face{font-family:"${family}";src:url("data:font/woff2;base64,${bytes}") format("woff2");font-weight:100 900;`,
+      );
+    }
+    // Offline, nothing else can load, so the page asks for no other file.
+    expect(html).not.toMatch(/url\((?!"data:)/);
+    expect(html).not.toMatch(/<link|src="/);
+  });
+
+  it("uses the crash page's colours in light and dark, and only the brand faces", () => {
+    // The checks are on the page itself, not the inlined font bytes.
+    const html = renderOfflinePage().replace(/base64,[A-Za-z0-9+/=]+/g, "base64,");
     for (const scheme of ["light", "dark"] as const) {
       const c = GLOBAL_ERROR_PAGE_COLORS[scheme];
       for (const value of [c.page, c.fg, c.muted, c.onInk]) expect(html).toContain(value);

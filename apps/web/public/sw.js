@@ -73,12 +73,23 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 });
 
 // Offline fallback (CSW-59): keep the offline page, and show it when a page cannot be fetched.
+/**
+ * Best effort: a failed fetch of the offline page (a deploy race, a CDN error) must never fail the
+ * worker's install, or push would stop updating with it. A miss is retried on activate and after
+ * the next page that loads online.
+ */
+async function precacheOfflinePage() {
+  try {
+    const cache = await caches.open(OFFLINE_CACHE);
+    if (await cache.match(OFFLINE_URL)) return;
+    await cache.add(new Request(OFFLINE_URL, { cache: "reload" }));
+  } catch {
+    // Left for the next retry.
+  }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(OFFLINE_CACHE)
-      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" }))),
-  );
+  event.waitUntil(precacheOfflinePage());
 });
 
 self.addEventListener("activate", (event) => {
@@ -94,6 +105,7 @@ self.addEventListener("activate", (event) => {
       if (self.registration.navigationPreload) {
         await self.registration.navigationPreload.enable();
       }
+      await precacheOfflinePage();
     })(),
   );
 });
@@ -105,8 +117,10 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       try {
         const preloaded = await event.preloadResponse;
-        if (preloaded) return preloaded;
-        return await fetch(event.request);
+        const response = preloaded ?? (await fetch(event.request));
+        // Online again: fill in the offline page if install or activate could not.
+        event.waitUntil(precacheOfflinePage());
+        return response;
       } catch {
         const cache = await caches.open(OFFLINE_CACHE);
         return (await cache.match(OFFLINE_URL)) ?? Response.error();

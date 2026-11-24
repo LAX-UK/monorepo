@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   FONT_STACK_BODY,
   FONT_STACK_HEADING,
@@ -33,7 +35,25 @@ function schemeRules(scheme: Scheme): string {
   ].join(";");
 }
 
+/** The brand faces' variable Latin files, the same ones `src/app/fonts.ts` self-hosts. */
+const BRAND_FONT_DIR = path.resolve(__dirname, "../../../../../packages/branding/fonts");
+
+export const OFFLINE_PAGE_FONTS = [
+  { family: "Montserrat", file: "montserrat-latin-wght-normal.woff2" },
+  { family: "Outfit", file: "outfit-latin-wght-normal.woff2" },
+] as const;
+
+/**
+ * Nothing loads offline, and Bid's own font files have hashed addresses the worker does not keep,
+ * so the two faces are inlined (about 94 KB together) to keep the page in Montserrat and Outfit.
+ */
+function fontFaceRule({ family, file }: (typeof OFFLINE_PAGE_FONTS)[number]): string {
+  const data = readFileSync(path.join(BRAND_FONT_DIR, file)).toString("base64");
+  return `@font-face{font-family:"${family}";src:url("data:font/woff2;base64,${data}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}`;
+}
+
 const STYLES = [
+  ...OFFLINE_PAGE_FONTS.map(fontFaceRule),
   `:root{${schemeRules("light")};--mark-mist:${LAX_MARK_MIST};color-scheme:light dark}`,
   `@media (prefers-color-scheme:dark){:root{${schemeRules("dark")}}}`,
   `body{margin:0;padding:4rem 1.5rem;min-height:100vh;box-sizing:border-box;background:var(--page);color:var(--fg);font-family:${FONT_STACK_BODY};-webkit-font-smoothing:antialiased}`,
@@ -57,7 +77,7 @@ const mark = [
 /**
  * The page Bid's service worker shows when a page is opened with no connection (CSW-59), in the
  * look of the shared crash page: the plain LAX mark, what happened, and "Try again". It is one
- * static file with everything inline, since nothing else can load offline. "Try again" is a link
+ * static file with everything inline (fonts too), since nothing else can load offline. "Try again" is a link
  * to the address it stands in for (an empty href), so it needs no script.
  */
 export function renderOfflinePage(): string {
