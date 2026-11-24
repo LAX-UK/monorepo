@@ -630,12 +630,34 @@ describe("ArtworkRegisterReviewService", () => {
     expect(list.items.map((i) => i.conflict.canAcceptZoho)).toEqual([true, false]);
   });
 
+  it("offers Accept Zoho's only for a legacy stock code, never one LAX issued (10.2)", async () => {
+    const { service: s } = service({
+      queue: {
+        ...service().queue,
+        listOpenConflicts: async () => ({
+          items: [
+            { conflict: conflict(), entry: entry() },
+            { conflict: conflict(), entry: { ...entry(), id: "issued-by-lax" } },
+          ],
+          total: 2,
+        }),
+      },
+      resolver: {
+        resolveConflict: async () => ({ ok: false, reason: "not_found" }),
+        isStockCodeIssuedByLax: async (registerId: string) => registerId === "issued-by-lax",
+      },
+    });
+    const list = await s.listConflicts({});
+    expect(list.items.map((i) => i.conflict.canAcceptZoho)).toEqual([true, false]);
+  });
+
   it.each([
     "not_found",
     "already_resolved",
     "cannot_accept_field",
     "invalid_stock_code",
     "stock_code_taken",
+    "code_issued_by_lax",
   ] as const)("passes on %s", async (reason) => {
     const { service: s } = service({
       resolver: {
