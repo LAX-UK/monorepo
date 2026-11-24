@@ -117,3 +117,25 @@ Against a local Postgres 16 and Redis 7, with `DATABASE_URL=postgresql://postgre
 Not run: gitleaks, actionlint and E2E. The PR changes no workflows or secrets.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+PR branch `fix/auth-envelope-cas-phone-endpoints`, now at `75e478b5`. It was already up to date with `main`, so no merge was needed. No screenshots were asked for.
+
+| Item | Fix | Commit | Test that fails without it |
+|---|---|---|---|
+| F1 racing uses | A swap guarded by a sealed column (empty `increment`) goes through the adapter's `update`, whose guard Postgres re-checks. Counters keep `incrementOne`. Done as the review proposes. | `990a19dc` | Unit: the swap uses `update`, not `incrementOne` (fails without the fix). Integration: two simultaneous uses of one code give exactly one `200`, 8 runs. It failed on both of two runs against the old wrapper and passes now. |
+| Nit 4 missing tests | Added cases for a sealed `account` field, `delete` / `deleteMany`, and a legacy unsealed row. | `990a19dc` | These cover existing behaviour, so they pass without any fix; they guard against regressions. |
+| Nit 5 one predicate | `decryptFields` uses `isSealed`, as `openStored` does. | `990a19dc` | Behaviour-neutral (the predicates agree today), so there is no failing test. |
+| Nit 1 rate-limit branches | Removed the two phone branches, the helpers only they used, and their dead tests. | `75e478b5` | New test: no phone-specific limit or subject lookup runs for the two routes. It fails with the old middleware. |
+| Nit 2 guard plugin | Removed `buildPhoneNumberGuardPlugin` and its helper. | `75e478b5` | The existing `404` tests in `server.test.ts` cover the routes. A removal of unreachable code has no distinct failing test. |
+| Nit 3 client methods | Removed the typed `phoneNumber.sendOtp` / `verify` from `AuctionAuthClient`. **Different from the review:** I kept `phoneNumberClient()` registered, because it also provides `signIn.phoneNumber` for the live `/phone-number/sign-in` route. | `75e478b5` | `tsc` rejects `client.phoneNumber.sendOtp` now (checked with a scratch file). Test files are excluded from `tsc`, so I did not commit a type test. |
+| Nit 6 fake cookie | No change; cosmetic, as the review says. | none | none |
+| F1 upstream report | Not done: this run cannot file issues outside the PR. The drizzle subquery-only guard still affects other guarded `incrementOne` / `consumeOne` calls on Postgres. Needs a follow-up. | none | none |
+
+Evidence, against local Postgres 16 and Redis 7:
+- `pnpm exec biome check .`: clean apart from 3 `staff-ui` warnings already on `main`.
+- `pnpm turbo run typecheck lint --filter=@auction/auth --filter=@auction/auth-app`: 8/8.
+- All `lint:*` guards in CI `static-checks`, including `lint:e2e-tags` and `lint:e2e-portfolio`, plus `ci:identity-boundary`, `ci:identity-extractability` and `ci:identity-exit-criteria`: pass.
+- `vitest run --maxWorkers=2`: `packages/auth` 707 passed; `apps/auth` 1877 passed, including the integration suite.
+- The PR body is updated.
