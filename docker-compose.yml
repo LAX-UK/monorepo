@@ -174,8 +174,8 @@ services:
       PORT: "3002"
       REDIS_URL: redis://redis:6379
       API_URL: http://api:3001
-      OIDC_ISSUER: http://localhost:3003
-      JWKS_URL: http://auth:3003/.well-known/jwks.json
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://auth:3003
       WS_JWT_AUDIENCE: lax-ws
       CORS_ORIGIN: http://localhost:3000
     depends_on:
