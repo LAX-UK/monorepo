@@ -34,7 +34,7 @@ export function MobileShellTitle({ items, model: modelOverride, className }: Pro
       ) : null}
       <div className="min-w-0 flex-1">
         {model.eyebrow ? (
-          <p className="truncate font-label text-[10px] font-semibold uppercase tracking-[0.16em] text-on-surface-variant">
+          <p className="truncate font-label text-[10px] font-semibold text-on-surface-variant">
             {model.eyebrow}
           </p>
         ) : null}

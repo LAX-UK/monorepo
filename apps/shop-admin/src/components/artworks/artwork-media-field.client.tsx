@@ -12,6 +12,7 @@ import { uploadShopMediaFile } from "@/lib/shop-media-upload.client";
 import { ARTWORK_IMAGES_MAX, ARTWORK_IMAGE_ALT_MAX_LENGTH } from "@auction/shop-contracts";
 import {
   FileDropzone,
+  ProgressBar,
   StaffButton,
   StaffTooltip,
   StatusBadge,
@@ -260,16 +261,9 @@ export function ArtworkMediaField({
                     {item.error}
                   </p>
                 ) : (
-                  // The percentage beside the name is the readable value; the bar only shows it.
-                  <div
-                    aria-hidden
-                    className="mt-1.5 h-1 overflow-hidden rounded-full bg-staff-sunken"
-                  >
-                    <div
-                      className="h-full rounded-full bg-staff-ink transition-[width] duration-150"
-                      style={{ width: `${item.progress}%` }}
-                    />
-                  </div>
+                  // The percentage beside the name is the readable value; the bar only shows it,
+                  // so it has no label and stays hidden from assistive tech.
+                  <ProgressBar value={item.progress} max={100} className="mt-1.5 h-1" />
                 )}
               </div>
               {item.error ? (
