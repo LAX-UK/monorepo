@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import type { SaleroomEventKind } from "@auction/persistence/interfaces";
+import { isClosedLotStatus } from "@auction/types";
 import { isSaleroomDeliveryMode } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import type {
@@ -127,7 +128,7 @@ export class SaleroomSessionControlService implements ISaleroomSessionControlSer
       return err({ message: "Lot not found on this sale", status: 404 });
     }
 
-    if (lotRow.status === "ended" || lotRow.status === "cancelled") {
+    if (isClosedLotStatus(lotRow.status)) {
       return err({
         message: "This lot has already closed and cannot be put on the block",
         status: 400,

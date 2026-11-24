@@ -249,7 +249,7 @@ describe("SaleroomService.advanceToLot", () => {
     expect(result.isOk()).toBe(true);
   });
 
-  it("rejects ended lots", async () => {
+  it.each(["ended", "cancelled", "voided"])("rejects a %s lot", async (status) => {
     const sessionRepo = mockSessionRepo({
       findBySaleId: vi.fn().mockResolvedValue({
         id: "session-1",
@@ -260,7 +260,7 @@ describe("SaleroomService.advanceToLot", () => {
     });
 
     const lotRepo = {
-      findById: vi.fn().mockResolvedValue({ id: "lot-2", saleId: "sale-1", status: "ended" }),
+      findById: vi.fn().mockResolvedValue({ id: "lot-2", saleId: "sale-1", status }),
       findBySaleId: vi
         .fn()
         .mockResolvedValue([{ id: "lot-2", lotNumber: 2, title: "Lot 2", status: "active" }]),

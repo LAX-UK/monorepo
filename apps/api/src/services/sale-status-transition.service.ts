@@ -12,6 +12,7 @@ import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
 import type { ILotLifecycleRecorder } from "./interfaces/lot-lifecycle-recorder.js";
 import type { ILotStatusAdminService } from "./interfaces/lot-status-admin.js";
+import type { ISaleLotSettlement } from "./interfaces/sale-lot-settlement.js";
 import type { ISaleStatusTransitionService } from "./interfaces/sale-status-transition.js";
 import { LotStatusAdminService } from "./lot-status-admin.service.js";
 
@@ -29,6 +30,7 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
     enforceIndividualConnectOnPublish = false,
     private readonly repoFactory: IRepositoryFactory | null = null,
     lotStatusAdmin?: ILotStatusAdminService,
+    private readonly lotSettlement: ISaleLotSettlement | null = null,
   ) {
     this.lotStatusAdmin =
       lotStatusAdmin ??
@@ -79,11 +81,21 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
       return err(new LotError("Only active or scheduled sales can be marked ended"));
     }
 
-    const lots = await this.lotRepo.findBySaleId(saleId);
-    const endingLots = lots.filter((l) => l.status === "scheduled" || l.status === "active");
-    for (const l of endingLots) {
+    const openLots = (await this.lotRepo.findBySaleId(saleId)).filter(
+      (l) => l.status === "scheduled" || l.status === "active",
+    );
+    for (const l of openLots) {
       await this.jobScheduler?.cancelLotJobs(l.id);
     }
+    // Lots being bid on settle through the same path as a normal close (lot lock, winner or no
+    // sale, notices, invoice staging). Only lots that never opened are closed here, as no sale.
+    if (openLots.some((l) => l.status === "active")) {
+      if (!this.lotSettlement) throw new Error("sale_status_transition_lot_settlement_required");
+      await this.lotSettlement.finalizeActiveLotsPastEnd(saleId);
+    }
+    const endingLots = (await this.lotRepo.findBySaleId(saleId)).filter(
+      (l) => l.status === "scheduled",
+    );
     if (this.transactionRunner && this.lotLifecycleRecording) {
       await this.transactionRunner.runInTransaction(async (tx) => {
         const lotRepo = this.txRepos(tx).lot;
@@ -95,8 +107,8 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
           await this.lotLifecycleRecording?.recordEnded(tx, {
             lot: row,
             payload: {
-              outcome: l.winnerId ? "sold" : "no_sale",
-              winnerId: l.winnerId,
+              outcome: "no_sale",
+              winnerId: null,
               saleId: l.saleId,
               trigger: "onsite_sale_end",
             },
@@ -125,8 +137,8 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
           await this.lotLifecycleRecording?.recordEnded(tx, {
             lot: { ...l, status: "ended" },
             payload: {
-              outcome: l.winnerId ? "sold" : "no_sale",
-              winnerId: l.winnerId,
+              outcome: "no_sale",
+              winnerId: null,
               saleId: l.saleId,
               trigger: "onsite_sale_end",
             },

@@ -19,6 +19,17 @@ export const lotStatuses = [
 ] as const;
 export type LotStatus = (typeof lotStatuses)[number];
 
+/** A lot in one of these will never be bid on again: sold or passed, withdrawn, or voided at close. */
+export const closedLotStatuses = [
+  "ended",
+  "cancelled",
+  "voided",
+] as const satisfies readonly LotStatus[];
+
+export function isClosedLotStatus(status: LotStatus): boolean {
+  return (closedLotStatuses as readonly LotStatus[]).includes(status);
+}
+
 /** Card/list projection of a lot — omits heavy catalogue fields. */
 export type LotSummary = {
   id: string;

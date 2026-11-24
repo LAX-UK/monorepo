@@ -355,6 +355,7 @@ export function createLotCatalogServices(
     stripeConnectService.isConfigured(),
     repoFactory,
     lotStatusAdminService,
+    lotLifecycleService,
   );
 
   const saleBiddersService = new SaleBiddersService(saleBiddersReader, saleRepo);
