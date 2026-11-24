@@ -57,7 +57,7 @@ export const ORDER_CHANNEL_LABELS: Record<AdminOrderChannel, string> = {
 
 export type GallerySaleFormValues = {
   /** The prints listing, with its listing price (Base_Price) when it has one. */
-  print: { id: string; label: string; pricePence?: number | null } | null;
+  print: { id: string; label: string; pricePence?: number } | null;
   pricePence: number | null;
   client: { id: string; label: string } | null;
   fulfilment: AdminGallerySaleFulfilment | null;
@@ -218,7 +218,7 @@ export function galleryPaymentSummary(sale: {
  */
 export function gallerySaleStanding(row: {
   status: string;
-  gallerySale: { status: AdminGallerySaleStatus } | null | undefined;
+  gallerySale?: { status: AdminGallerySaleStatus } | null;
 }): string | null {
   const sale = row.gallerySale;
   if (!sale) return null;
@@ -243,14 +243,11 @@ export function gallerySoldInDetail(
   row: {
     status: string;
     createdAt: string;
-    gallerySale:
-      | {
-          status: AdminGallerySaleStatus;
-          paymentMethod: AdminGalleryPaymentMethod | null;
-          paymentReference: string | null;
-        }
-      | null
-      | undefined;
+    gallerySale?: {
+      status: AdminGallerySaleStatus;
+      paymentMethod: AdminGalleryPaymentMethod | null;
+      paymentReference: string | null;
+    } | null;
   },
   now: Date,
 ): string | null {

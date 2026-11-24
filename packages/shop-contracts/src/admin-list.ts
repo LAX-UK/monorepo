@@ -38,7 +38,9 @@ const OrderStatusSchema = Type.Union(ADMIN_ORDER_STATUSES.map((status) => Type.L
 /** Where an order was made: LAX Shop online, lax.art, or in the gallery (recorded by staff). */
 export const ADMIN_ORDER_CHANNELS = ["shop", "art", "gallery"] as const;
 export type AdminOrderChannel = (typeof ADMIN_ORDER_CHANNELS)[number];
-const OrderChannelSchema = Type.Union(ADMIN_ORDER_CHANNELS.map((channel) => Type.Literal(channel)));
+export const OrderChannelSchema = Type.Union(
+  ADMIN_ORDER_CHANNELS.map((channel) => Type.Literal(channel)),
+);
 const GalleryPaymentMethodSchema = Type.Union(
   ADMIN_GALLERY_PAYMENT_METHODS.map((method) => Type.Literal(method)),
 );
