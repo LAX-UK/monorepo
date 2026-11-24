@@ -16,8 +16,8 @@ export type ListingLot = {
   deleted: boolean;
   /** ATG reports the lot sold: it has no LAX winner, so the listing needs this to say so. */
   soldOnAtg: boolean;
-  /** The lot's estimate as LAX Bid holds it (pounds as text), or null when it has none. */
-  estimate: { low: string; high: string; currency: string | null } | null;
+  /** The lot's estimate as LAX Bid holds it (pounds as text); null or absent when it has none. */
+  estimate?: { low: string; high: string; currency: string | null } | null;
   sale: {
     id: string;
     title: string;

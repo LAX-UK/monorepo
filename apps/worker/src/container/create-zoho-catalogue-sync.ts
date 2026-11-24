@@ -5,6 +5,7 @@ import {
   printCatalogueApplyAnswerSchema,
 } from "@auction/artwork-register-contracts";
 import type { createDb } from "@auction/db";
+import { lot } from "@auction/db/schema";
 import {
   DrizzleArtworkRegisterRepository,
   DrizzleCodeRegistryStore,
@@ -14,6 +15,7 @@ import {
   DrizzleZohoListingLock,
   zohoListingLockPool,
 } from "@auction/persistence/repositories";
+import { eq } from "drizzle-orm";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
 import {
@@ -83,6 +85,18 @@ function createLive(deps: {
   });
 }
 
+/** Whether any LAX Bid lot (in any state, deleted or not) was ever made for a register record. */
+export function lotCreatedReader(db: ReturnType<typeof createDb>) {
+  return async (registerId: string): Promise<boolean> => {
+    const rows = await db
+      .select({ id: lot.id })
+      .from(lot)
+      .where(eq(lot.artworkRegisterId, registerId))
+      .limit(1);
+    return rows.length > 0;
+  };
+}
+
 export type ZohoCatalogueSyncRuntime = {
   jobs: ZohoCatalogueSyncJobs;
   /** True when the passes and the retention purge should be scheduled (the mode is not off). */
@@ -138,7 +152,9 @@ export function createZohoCatalogueSyncRuntime(deps: {
   const service = new ZohoCatalogueSyncService({
     mode,
     allowlist: new Set(env.ZOHO_PRINT_CATALOGUE_ALLOWLIST),
-    reader: new CoqlZohoCatalogueMasterReader(createZohoCoqlQuery(env)),
+    reader: new CoqlZohoCatalogueMasterReader(createZohoCoqlQuery(env), Date.now, {
+      bidItems: env.ZOHO_BID_ITEMS_MODE !== "off",
+    }),
     register,
     shop: shopFacts,
     registry: createStoredOrDerivedCodeRegistryReader(
@@ -159,6 +175,10 @@ export function createZohoCatalogueSyncRuntime(deps: {
     ...(live
       ? { live, lock: new DrizzleZohoCatalogueRecordLock(zohoListingLockPool(db)), holds }
       : {}),
+    bidItems: {
+      mode: env.ZOHO_BID_ITEMS_MODE,
+      lotCreatedFor: lotCreatedReader(db),
+    },
   });
   return {
     jobs: createZohoCatalogueSyncJobs(service, { report: store, log: catalogueLog }),

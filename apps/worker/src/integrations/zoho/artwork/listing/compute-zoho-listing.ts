@@ -4,6 +4,8 @@ import {
   type WithdrawnFrom,
   deriveBidSalePhase,
   deriveWhereItIs,
+  laxConsignorText,
+  laxEstimateText,
   laxListingKeyFor,
 } from "@auction/artwork-register-contracts";
 import type { ListingFacts } from "./listing-facts.js";
@@ -32,6 +34,8 @@ export function computeZohoListing(
   facts: ListingFacts,
   now: Date,
   links: ListingLinks,
+  /** `bidItems`: also the Bid item fields (ZOHO_BID_ITEMS_MODE live). */
+  options: { bidItems?: boolean } = {},
 ): ZohoListing & { key: LaxListingKey } {
   const { entry, lastMove, lot, laxArt } = facts;
   const withdrawn =
@@ -56,5 +60,31 @@ export function computeZohoListing(
       : null;
   const key = laxListingKeyFor(where, phase);
   const { detail, link } = LISTING_PRESENTERS[key]({ facts, where, links });
-  return { key, value: LAX_LISTING_LABEL[key], detail: clip(detail), link };
+  const listing = { key, value: LAX_LISTING_LABEL[key], detail: clip(detail), link };
+  return options.bidItems && entry.kind === "object"
+    ? { ...listing, bidItem: bidItemFields(facts) }
+    : listing;
+}
+
+const OPEN_LOT: readonly string[] = ["draft", "scheduled", "active"];
+
+/**
+ * A Bid item's `LAX_Consignor` (from the consignor LAX holds) and `LAX_Estimate` (the open lot's
+ * estimate while it is in a sale; empty otherwise, and never the reserve).
+ */
+export function bidItemFields(facts: ListingFacts): {
+  consignor: string | null;
+  estimate: string | null;
+} {
+  const { lot } = facts;
+  const inSale = lot !== null && !lot.deleted && OPEN_LOT.includes(lot.status) && lot.sale !== null;
+  return {
+    consignor: laxConsignorText(facts.consignor ?? null),
+    estimate: inSale
+      ? laxEstimateText({
+          estimate: lot.estimate ?? null,
+          saleStartsAt: lot.sale?.startTime ?? null,
+        })
+      : null,
+  };
 }

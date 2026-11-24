@@ -38,6 +38,8 @@ const ofLaxArtListing: Resolve = async (event, sources) =>
  */
 export const LISTING_TRIGGERS: Readonly<Record<string, Resolve>> = {
   "artwork_register.offer_changed": ofRegister,
+  /** A Bid item's consignor is written to Zoho as `LAX_Consignor`. */
+  "artwork_register.consignor_changed": ofRegister,
   "shop.artwork.created": ofLaxArtListing,
   "shop.artwork.updated": ofLaxArtListing,
   "lot.created": ofLot,

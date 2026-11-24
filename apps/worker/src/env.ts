@@ -247,6 +247,15 @@ export const envSchema = z
      */
     ZOHO_PRINT_CATALOGUE_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
     /**
+     * Bid items on Products (zoho-catalogue-master PR 5): watches, jewellery and objects, by
+     * `Item_Type`. `off` reads Products exactly as before (no new Zoho field is asked for, so an org
+     * without them is unaffected). `dry_run` reads the Bid item fields and reports what LAX would
+     * register and the LAX-OBJ codes it would issue, writing nothing. `live` registers them, issues
+     * their codes, keeps their holds, and writes LAX_Consignor and LAX_Estimate; it needs
+     * ZOHO_PRINT_CATALOGUE_MODE live (the same sync, lock and holds) and the same allow-list.
+     */
+    ZOHO_BID_ITEMS_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
+    /**
      * Zoho Print_Products record ids, comma-separated, for the canary of the later live switch.
      * In dry run it only marks which reported runs are on the list.
      */
@@ -797,6 +806,32 @@ export const envSchema = z
           message:
             "ZOHO_PRINT_GROUP_MIRROR_MODE must be dry_run when ZOHO_PRINT_CATALOGUE_MODE is live, so the group mirror and the catalogue sync never both write the Zoho-owned plan fields",
           path: ["ZOHO_PRINT_GROUP_MIRROR_MODE"],
+        });
+      }
+    }
+    if (e.ZOHO_BID_ITEMS_MODE === "dry_run" && e.ZOHO_PRINT_CATALOGUE_MODE === "off") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ZOHO_PRINT_CATALOGUE_MODE must not be off when ZOHO_BID_ITEMS_MODE is dry_run: Bid items are read by the catalogue sync",
+        path: ["ZOHO_BID_ITEMS_MODE"],
+      });
+    }
+    if (e.ZOHO_BID_ITEMS_MODE === "live") {
+      if (e.ZOHO_PRINT_CATALOGUE_MODE !== "live") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "ZOHO_PRINT_CATALOGUE_MODE must be live when ZOHO_BID_ITEMS_MODE is live: Bid items are applied by the catalogue sync, under its record lock and hold store",
+          path: ["ZOHO_BID_ITEMS_MODE"],
+        });
+      }
+      if (e.ZOHO_ARTWORK_LISTING_MODE !== "live") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "ZOHO_ARTWORK_LISTING_MODE must be live when ZOHO_BID_ITEMS_MODE is live, so LAX_Listing, LAX_Consignor and LAX_Estimate follow each Bid item",
+          path: ["ZOHO_ARTWORK_LISTING_MODE"],
         });
       }
     }

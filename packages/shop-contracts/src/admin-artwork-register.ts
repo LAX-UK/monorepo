@@ -52,7 +52,7 @@ export const AdminRegisterArtworkSummarySchema = Type.Object({
   artistName: Type.String(),
   artistCode: Type.String(),
   stockCode: Type.String(),
-  kind: Type.Union([Type.Literal("original"), Type.Literal("print")]),
+  kind: Type.Union([Type.Literal("original"), Type.Literal("print"), Type.Literal("object")]),
   /** The Zoho module the record lives in, for "Edit in Zoho". */
   zohoModule: Type.Union([Type.Literal("Products"), Type.Literal("Print_Products")]),
   missing: Type.Array(GapSchema),
@@ -330,7 +330,7 @@ export const AdminRegisterDetailSchema = Type.Object({
   registerId: Type.String({ format: "uuid" }),
   zohoProductId: Type.String(),
   stockCode: Type.String(),
-  kind: Type.Union([Type.Literal("original"), Type.Literal("print")]),
+  kind: Type.Union([Type.Literal("original"), Type.Literal("print"), Type.Literal("object")]),
   /** The Zoho module the record lives in, for "Edit in Zoho". */
   zohoModule: Type.Union([Type.Literal("Products"), Type.Literal("Print_Products")]),
   title: Type.String(),

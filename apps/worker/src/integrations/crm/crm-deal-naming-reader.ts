@@ -20,7 +20,7 @@ export type CrmDealNamingFacts = {
   /** The register stock code of the work, when it has one. */
   stockCode: string | null;
   /** Whether the work is an original or a print, from the register; null when unknown. */
-  artworkKind: "original" | "print" | null;
+  artworkKind: "original" | "print" | "object" | null;
   /** Further order lines beyond the one named. */
   additionalWorks: number;
   /** LAX's own reference for the sale (the shop order reference); null when it has none. */
@@ -67,7 +67,7 @@ export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingRea
 
   const facts = (
     clientName: string | null,
-    entry: { stockCode: string; kind: "original" | "print" } | null,
+    entry: { stockCode: string; kind: "original" | "print" | "object" } | null,
     additionalWorks = 0,
     reference: string | null = null,
   ): CrmDealNamingFacts => ({

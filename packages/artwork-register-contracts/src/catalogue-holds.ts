@@ -744,8 +744,45 @@ function stockCodePartHolds(record: ProductRecord, state: ProductLaxState): Cata
   return holds;
 }
 
-function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+/**
+ * A Bid item's issued code is its identity too (`LAX-OBJ-WAT-ROL-26-0001`): the code itself and its
+ * maker segment never change. Blank `Maker_Code` or the segment itself is fine (a code issued under
+ * `GEN` stays `GEN` when the maker is learnt later); any other maker code is held.
+ */
+function bidStockCodeHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+  const stockCode = state.applied?.stockCode ?? null;
+  if (stockCode === null) return [];
   const holds: CatalogueHold[] = [];
+  const typed = trimmed(record.referenceStockCode);
+  if (typed !== null && typed !== stockCode) {
+    holds.push(
+      hold(
+        "Reference_Stock_Code",
+        "identity_code_conflict",
+        typed,
+        stockCode,
+        `The stock code ${stockCode} is issued by LAX and cannot change in Zoho. LAX keeps ${stockCode}. Change it back.`,
+      ),
+    );
+  }
+  const parts = parseStockCode(stockCode);
+  const maker = trimmed(record.makerCode);
+  if (parts?.kind === "object" && maker !== null && maker !== parts.second) {
+    holds.push(
+      hold(
+        "Maker_Code",
+        "stock_code_part_locked",
+        maker,
+        parts.second,
+        `Maker_Code ${maker} does not match the maker ${parts.second} in stock code ${stockCode}, which cannot change. LAX keeps ${parts.second}. Change Maker_Code back, or leave it blank.`,
+      ),
+    );
+  }
+  return holds;
+}
+
+function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+  const holds: CatalogueHold[] = [...bidStockCodeHolds(record, state)];
   const maker = trimmed(record.makerCode);
   if (maker !== null && !isRegisteredMaker(state.registry, maker)) {
     holds.push(
