@@ -1,5 +1,6 @@
+import { publicBidForViewer } from "@auction/bidding-runtime";
 import { typedPlaceBidRefusal } from "@auction/domain";
-import type { Bid } from "@auction/types";
+import type { PublicBid } from "@auction/validators";
 import type { IBiddingPlaceBidHttpApplicationService } from "../interfaces/bidding-routes/bidding-place-bid-http.js";
 import {
   type BiddingRouteOutcome,
@@ -19,10 +20,13 @@ export class BiddingPlaceBidHttpApplicationService
 
   async placeBid(
     input: Parameters<IBidPlacerWithIdempotency["placeBidWithIdempotency"]>[0],
-  ): Promise<BiddingRouteOutcome<Bid>> {
+  ): Promise<BiddingRouteOutcome<PublicBid>> {
     const out = await this.bidPlacer.placeBidWithIdempotency(input);
+    // The placed row can be another bidder's proxy answer: it is shown to this bidder as anyone's
+    // bid would be, their own maximum only on their own row. A replay is projected the same way.
+    const viewer = { userId: input.placedByUserId };
     if (out.type === "replay") {
-      return { kind: "replay", data: out.body.data, status: 201 };
+      return { kind: "replay", data: publicBidForViewer(out.body.data, viewer), status: 201 };
     }
     if (out.type === "err") {
       void this.refusals
@@ -39,6 +43,6 @@ export class BiddingPlaceBidHttpApplicationService
       if (!typed) return route;
       return { kind: "err", error: { ...route.error, code: typed.code, details: typed.details } };
     }
-    return { kind: "ok", data: out.body.data, status: 201 };
+    return { kind: "ok", data: publicBidForViewer(out.body.data, viewer), status: 201 };
   }
 }
