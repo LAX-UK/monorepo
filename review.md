@@ -1,90 +1,80 @@
 Verdict: FIX FIRST
 
-# Review of #1662: feat(ui): a 44px dialog close, and wide tables a keyboard can scroll (CSW-70, CSW-84)
+# Review of PR #1662: a 44px dialog close, and wide tables a keyboard can scroll (CSW-70, CSW-84)
 
-Reviewed at `fa36f048` against `main` at `1edf444b` (re-checked: still applies cleanly on `2167ab99`). Independent review. The PR branch was not changed.
+Reviewed head `fa36f048`, merged locally onto `origin/main` at `2167ab99` with no conflicts. The PR branch was not changed. This review was done independently. A second opinion on top of the earlier note on this branch, and it reaches the same verdict.
 
-## Plan and audit match
+## Does it match the plan and the audit?
 
-- Plan: group 8, PR 2, "`@auction/ui`: dialog close at 44px (CSW-70). The table wrapper is focusable, and Bid's table copy is deleted (CSW-84)." Wave 5 kit PR. This matches.
-- CSW-70: the default `DialogContent` close is now `size-11`, with the 16px icon centred where it always sat. I measured the icon centre at 25px from the right and top edges both before and after, so it doesn't move.
-- CSW-84:
-  - The kit `Table` wrapper is `tabIndex=0`. It becomes a `<section>` region named by its `TableCaption` (or the table's `aria-label`), and stays an unnamed `div` otherwise.
-  - The legal policy tables in `legal-policy-page.tsx` get the same treatment, with a focus outline in `legal.css`.
-  - Bid's copy, `apps/web/src/components/ui/table.tsx`, is deleted. Nothing imported it (checked, and `apps/web` `tsc` passes).
+Yes. Plan group 8, PR 2 says: "`@auction/ui`: dialog close at 44px (CSW-70). The table wrapper is focusable, and Bid's table copy is deleted (CSW-84)."
 
-## Reach of the shared change
+- **CSW-70:** the default `DialogContent` close is now a 44×44 box. Measured in Chromium on `main` and on this branch, with Bid's real CSS: the box goes from 16×16 to 44×44, and the icon centre stays 25px from the top and right edges at 1280px and 375px, in light and dark. The icon, opacity and colour are unchanged.
+- **CSW-84:**
+  - The kit `Table` wrapper is `tabIndex=0`. With a `TableCaption` it is a `<section>` named by the caption, or by `aria-label` if there is no caption. With neither, it stays a plain focusable `div`, so there is no anonymous landmark.
+  - The legal policy tables get the same wrapper, plus the legal pages' focus outline.
+  - Bid's unused local copy of the table (`apps/web/src/components/ui/table.tsx`) is deleted. Nothing imports it, and `apps/web` `tsc` passes.
+- **Reach:** the kit `Table` is used by five LAX Account tables, all with a `TableCaption`, so each becomes a named region. `DataTable` (`scrollContainer={false}`) is unchanged. The `closeClassName` overrides still win through `cn` / tailwind-merge:
+  - Shop's `shop-viewer__close` already sets its own 44px with doubled specificity.
+  - `marketing-prompt-dialog` and Account's `sale-request-dialog` set their own size and position.
+  - Staff dialogs, the drawers and the palette hide the button (`hidden`).
+  - `lot-quick-look` uses `hidden sm:inline-flex`, and its icon stays centred.
 
-- `Dialog` (`@auction/ui`) is used by:
-  - Account, including passkeys and sale request. Sale request keeps its own local `size-11` patch through `closeClassName`.
-  - Bid step-up and others.
-  - Shop's artwork viewer, which overrides the close through `shop-viewer__close`.
-  - Staff palette and marketing drawers hide it (`closeClassName="hidden"`), so they're unaffected.
-- `Table` (`@auction/ui`) is used by five Account tables, all with a `TableCaption`, so each becomes a named region. `DataTable` passes `scrollContainer={false}`, so it's unaffected. `TableSkeleton` has no users.
+## Owner rules
 
-## Visual check (done myself)
+- **No accent, font, logo or token changes.**
+- **Unintended visible change: there is one.** See blocker 1. The PR body says "At rest nothing looks different: 0 pixels changed". That holds for a closed or unfocused dialog. It does not hold for a dialog that opens with the Close button focused.
 
-- I rendered the real `Dialog` and `Table` from `main` and from this branch with Account's compiled CSS, in light and dark, at 375px and 1280px.
-- Table: the wrapper is `SECTION tabindex=0 aria-labelledby=<caption id>`. It scrolls 640px of table in 343px. The 2px radius on the wrapper doesn't clip anything visible.
-- Dialog close: 16×16 → 44×44, icon in the same place, opacity and colour unchanged.
+## Blocker
 
-## Must fix
+### 1. The close button's focus ring is now a 44px square, drawn on open by mouse or touch
 
-1. **An unintended visible change on every dialog opened with a mouse or touch.**
-   - Radix moves focus to the first focusable element when a dialog opens. That's the close button.
-   - The close button's ring uses `focus:` (not `focus-visible:`): `focus:ring-2 focus:ring-primary focus:ring-offset-2`.
-   - On `main` that drew a small ring around the 16px icon. Now it draws a **44px ringed square jammed into the dialog's top-right corner** (2px from the edges, plus the 2px offset) as soon as any dialog opens. I captured this in light and dark at 375px.
-   - Fix: change the three `focus:` utilities to `focus-visible:`, and use the kit's `FOCUS_RING` / `ring-ring` like the shared `Button`. Keyboard users keep the ring, and pointer users don't see a box appear. Add a unit assertion that the class list has no bare `focus:ring`.
-2. **The title runs under the 44px target.**
-   - At 375px, "Remove this passkey from your LAX Account?" ends 25px from the dialog's right edge, and the close box now starts 46px from it, so the title's last word sits inside the button.
-   - This also happened with the 16px icon, but the bigger box and ring make it visible.
-   - Fix: add right padding to `DialogHeader` (`pr-10` or `pr-12`), or reserve the corner in `DialogContent` when the close is shown.
+- Radix moves focus to the first tabbable element in `DialogContent` when a dialog opens. `Close` is rendered after `children`, so it gets focus whenever the content has nothing focusable before it, such as a text-only notice or confirmation.
+- The button styles focus with `focus:` rather than `focus-visible:`:
+
+  ```
+  focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none
+  ```
+
+  So the ring shows for pointer users too.
+- On `main` that ring hugged the 16px icon. On this branch it is a 44px square ring flush with the dialog's top-right corner: the box starts 2px from each edge, and the 2px offset plus the 2px ring reach the edge.
+- Reproduced in Chromium with a text-only `Dialog`, by pixel diff against `main`. 742 pixels differ at 1280px light and 1,198 at 375px dark. They are all the ring.
+- **Fix:**
+  - Change the three `focus:` utilities to `focus-visible:`. That fits the kit's other controls, which use `focus-visible` and the `ring` token.
+  - Add a test that the class list has no bare `focus:ring`.
+  - Keyboard users keep a visible ring, and pointer users see no change.
 
 ## Should fix (non-blocking)
 
-- `TableCaption` sets `id={captionId}` before `{...props}`. A caller that passes its own `id` breaks the `aria-labelledby` link and leaves an unnamed region. Put the context id last, or merge them and prefer the caller's id in the `aria-labelledby`.
-- Account's local `size-11 top-3 right-3` patch on `sale-request-dialog.client.tsx:133` is now redundant, and it puts that dialog's close 10px off the shared position. Remove it here or in the Account adoption PR.
-- Every kit `Table` adds a tab stop even when nothing overflows, for example Account tables on desktop. The plan asks for `tabIndex=0`, so this is acceptable. A follow-up could set it only when `scrollWidth > clientWidth`, using a `ResizeObserver`.
+1. **`TableCaption` id order.** `id={captionId}` comes before `{...props}`, so a caller's own `id` replaces it. The region's `aria-labelledby` then points at nothing, which leaves a broken reference and an unnamed `<section>`. No caller passes an id today. Put the context id after the spread, or use the caller's id for `aria-labelledby`.
+2. **`aria-label` on two elements.** With no caption, `aria-label` names both the wrapper and the `<table>`, because `props` is still spread onto the table. Screen readers hear the name twice ("Sales, region … Sales, table"). That's acceptable for a region and table pair, but it's worth a comment, or move the label to the region only.
+3. **Long titles under the close box.** A long `DialogTitle` reaches 25px from the right edge, and the close box now covers the last 46px. This overlap with the icon already existed. The bigger target now catches taps on the title's last word. Consider `pr-10` on `DialogHeader` in a follow-up.
+4. **Account's local close patch is redundant.** Account's `sale-request-dialog.client.tsx:133` (`size-11 top-3 right-3`) now duplicates the kit and sits 10px off the shared position. Remove it in the Account adoption step, as the PR body says.
+5. **Tab stops on desktop.** Every scroll-wrapped kit table is a tab stop even when nothing overflows. The plan asks for `tabIndex=0`, so this is accepted. A later refinement could set it only on overflow.
 
-## Accessibility
+## Accessibility (verified in the browser)
 
-- With a caption, the table region has an accessible name. Without one, no anonymous region landmark is created. That's good.
-- The keyboard can scroll sideways in Safari and Chromium.
-- Legal tables: the region is named by the caption, with a visible `:focus-visible` outline.
+- At 375px the table wrapper is `SECTION`, `tabindex=0`, named "Your works, newest first". Two ArrowRight presses scroll it 80px.
+- The focus outline is ink in light (rgb 24,26,26) and off-white in dark (rgb 237,237,235). There is no page-level horizontal scroll.
+- On `main`, Chromium already let the keyboard focus the overflowing wrapper, with no name. So the real gain is the region name everywhere, and focusability in Safari, which I didn't run.
+- The new jsdom axe test for `Table` passes.
 
-## Tests and gates run
+## Tests and gates (on the merge with `origin/main`)
 
-- `packages/ui`: `vitest --maxWorkers=2` passes. `tsc` passes.
-- `packages/marketing-ui`: `vitest` and `tsc` pass.
-- `apps/web`: `tsc` passes after the delete.
-- `apps/account`: full `vitest --maxWorkers=2` passes.
-- `apps/web` `vitest --maxWorkers=2` on the dialog and table users (`src/components/auth`, `src/components/ui`, `src/components/legal-entity`, `src/app/(marketing)`): 249 tests pass.
-- `apps/art` `next build` passes. It uses the legal policy page.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:web-barrel-imports`, `lint:client-boundary`, `lint:test-mocks` and `lint:deps`. All pass.
+- `packages/ui`: `vitest --maxWorkers=2`, 101 files and 910 tests pass. `tsc` passes. `build` passes.
+- `packages/marketing-ui`: `vitest --maxWorkers=2`, 119 files and 773 tests pass. `tsc` passes. `build` passes.
+- `apps/account` passes: 123 files, 1,087 tests, and `tsc`.
+- `apps/art` passes: 114 files, 872 tests.
+- `apps/shop` passes: 130 files, 811 tests.
+- `apps/web`: `tsc` passes. `vitest` passes for `src/components/auth`, `marketing`, `sections/artwork`, `dashboard/submission-wizard` and `src/app/(marketing)`: 62 files, 323 tests, 10 skipped as on `main`.
+- `biome check` on the changed files: clean.
+- Guardrails: `lint:ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `deps` and `staff-legacy-shell`: all pass.
+- Screenshots: 16 shots (before and after, light and dark, at 1280px and 375px, of the table and the open dialog) were captured on a temporary, uncommitted Bid route. They aren't committed.
 
-## Conflicts and merge order
+## Code quality
 
-There are no textual conflicts with the other six PRs. #1661 and #1663 also touch `apps/web`, but not the same files. Merge after the fixes. It's independent of #1658.
+- Small and focused.
+- The caption-id context is the least machinery that wires the name.
+- The comments explain the "why".
+- The `biome-ignore` on the legal wrapper's `tabIndex` is justified.
 
-## Wave 4/5 set: conflicts and merge order (#1657–#1663)
-
-- **Textual conflicts:** none. Every pair of the seven branches merges cleanly with `git merge-tree`, and each applies cleanly on `main` `1edf444b`.
-- **Shared files:** #1657 and #1661 both add `axe-core` and edit `pnpm-lock.yaml`. They merge cleanly today. If the lockfile drifts, regenerate it with `pnpm install` rather than hand-merging.
-- **Semantic overlap:**
-  - #1658 changes the untyped button in `recommendation-watchlist-button.tsx`, which #1663 renames. Its own classes win, so the two don't interact.
-  - #1662 and #1659 both touch `@auction/ui`, but in different components.
-- **Suggested order:**
-  1. #1659 (SHIP);
-  2. #1660 (after its two fixes);
-  3. #1658 (after its fixes, as group 7's kit PR);
-  4. #1662 (after its fixes);
-  5. #1661 (SHIP);
-  6. #1657 (after its fix);
-  7. #1663 (after its fixes, with the e2e updates in the same PR).
-
-  Kit PRs go first, then adoption. Within the wave, any order is safe.
-
-## Screenshots
-
-In `review-shots/`: before (`main`) and after (this PR), light and dark, 375px and 1280px. Files starting `touch-` were captured with touch emulation.
+Once the `focus-visible` change is in, this is ready to ship.
