@@ -37,6 +37,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
       </table>
     );
     if (!scrollContainer) return table;
+    // The region and the table share one name on purpose, as they do with a caption (which names
+    // the table natively): the region is what a keyboard lands on, and the table keeps its own
+    // name for table navigation. Screen readers announce "Sales, region" then "Sales, table".
     const name = caption
       ? { "aria-labelledby": captionId }
       : props["aria-label"]
