@@ -156,7 +156,8 @@ test.describe("LAX Admin gallery print sales @a11y", () => {
 
       await openStaffPage(page, `${GALLERY_ORDERS_PATH}&q=${encodeURIComponent(reference)}`);
       const row = page.getByRole("row").filter({ hasText: reference });
-      await expect(row.getByText("Reserved")).toBeVisible();
+      await expect(row.getByText("Reserved", { exact: true })).toBeVisible();
+      await expect(row.getByText("Reserved today")).toBeVisible();
       await expect(row.getByText(FIXTURE_CLIENT)).toBeVisible();
       await row.getByRole("button", { name: /Actions for order/ }).click();
       await page.getByRole("menuitem", { name: "Record full payment…" }).click();
