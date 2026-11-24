@@ -59,3 +59,16 @@ Suggested fix (small):
   - No navy and no new face.
 - axe in the browser (WCAG 2.0–2.2 A/AA, contrast included) on that page found no violations in light or dark at either width. Contrast is checked once the theme transition has finished.
 - Not run: e2e. Nothing renders this component yet.
+
+## Fixes after review
+
+Fixed on `feat/ui-route-error-state` in `10cdc013`, after merging `origin/main` in (merge, no rebase).
+
+- **B1 (section announcement), fixed.** The wrapper no longer has `role="status"`. The section form renders a visually hidden `<output aria-live="polite" aria-atomic="true">` that is empty on the first render and is filled on the next frame with "{title}. {sentence}", so the region is in the accessibility tree before its text arrives. The buttons are outside the region. A new error clears and refills it, so it is announced again. Tests: the region is empty right after mount and then holds the title and sentence; it does not contain the Try again button; a new error is announced again. The page form is unchanged (focus on the h1, no status, no alert).
+- **S1 (copied hook), fixed.** `useReportOnce` is now exported once from `@auction/ui/lib/use-report-once` (with its own tests: inline callback, StrictMode double effect, a new error, no callback). Lax `RouteErrorState` and staff-ui's `RouteErrorState` both use it. staff-ui's tests (832) still pass.
+- **N1 (numeric digest), fixed.** The digest is read like `readNextErrorDigest`: a finite number or a non-blank string. The public prop type stays `Error & { digest?: string }`, so existing `report` callbacks still type-check. Tests cover a numeric digest and a blank one.
+- **N2 (two announcement rules in the kit), not changed here, as the review says.** Moving `apps/art/src/app/error.tsx` onto `RouteErrorState` belongs to the lax.art adoption PR, and retiring `EmptyState`'s `variant="error"` to a later kit PR.
+- **N3 (`main` landmark), fixed.** The JSDoc now says the page form renders no landmark and goes inside the route's `<main>`.
+- **N4, no change needed.** The outline suppression only applies to the programmatic focus on a `tabIndex=-1` heading.
+
+Verification: `packages/ui` vitest (`--maxWorkers=2`) 104 files, 940 tests pass; `packages/staff-ui` 832 tests pass; `tsc --noEmit` and `build` pass in both; `biome check` clean; `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `compositor`, `test-mocks` and `staff-legacy-shell` pass. Screenshots (not committed) of the page and section forms under Account's compiled `globals.css`, light and dark, at 1280px and 375px: no visible change, no horizontal scroll, no navy.
