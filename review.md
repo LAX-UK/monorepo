@@ -116,3 +116,17 @@ finding-1 probe: local integration case -> captured; candidate fix -> 538/538 pa
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Branch `fix/bid-payment-races`, main merged in (`ad1a3659`). Fix commits: `5ee8ab8c` (findings and nits), `235ee316` (duplicate-delivery fixture wiring).
+
+1. **Held invoice whose intent was written at checkout creation was captured** — fixed in `5ee8ab8c` as proposed. The handler never captures from `requires_manual_review`: a different recorded intent becomes unapplied money; the same or no intent keeps the money in review. One refinement: a replay of money the review invoice already holds (same intent and charge recorded) is a no-op, so it does not republish `payment.requires_manual_review`. Evidence: your probe is now a permanent integration test (fails on the old handler: `payment_intent_succeeded` instead of `_held`), plus handler unit tests for the creation-time intent, a different intent, and the replay (two fail without the fix).
+2. **Compliance hold written after the revoke, unguarded** — fixed in `5ee8ab8c`. New `holdOpenForManualReview` (pending/authorized only, row-count checked) runs first, then the revoke. If it matches nothing and the invoice is not already in review, no revoke and no `payment.requires_manual_review` event. Evidence: unit tests "writes the hold before it revokes" and "announces no hold for a captured invoice" fail without the fix; a persistence integration test covers which statuses match.
+3. **One failing session skipped the intent cancel** — fixed in `5ee8ab8c`. Every step (ledger sessions, intent sessions, cancel or search) is attempted; the first error is raised at the end. Evidence: gateway test "still cancels the recorded intent when a ledger session fails to expire" fails without the fix.
+- **Nit, race test did not prove the lock** — fixed: new integration test with two events racing on a review invoice with no money (barrier). Removing the lock makes it fail; with it, one is held and one is a finance task.
+- **Nit, second pool connection** — fixed: `findByIdInTransaction` on the payment repository; the handler reads under the lock on the transaction connection.
+- **Nit, two reads** — fixed: `unappliedWhenNotCaptured` uses the locked row. One handler unit test that simulated a status change between reads was updated, since the lock rules that out.
+- **Nit, layering (gateway owns ledger bookkeeping)** — not changed. Merging revoke, held sweep and expiry into one "close this invoice's checkouts" service touches paths outside this PR and was flagged as non-blocking; better as its own change.
+
+Evidence run: `tsc` api/persistence/worker pass; `biome check .` 0 errors (3 existing warnings); every `lint:*`/`ci:*` guard in `ci:verify` incl. `lint:e2e-tags` and the queue registry pass. Suites with `--maxWorkers=2`: the webhook-duplicate-delivery fixture failures were caused by this change (fixture lacked `findByIdInTransaction`) and are fixed in `235ee316` (68/68 pass). The other failures (api 1, persistence 2, worker 8) need an `api_app` DB role absent locally; the worker ones fail identically on the merge-base.
