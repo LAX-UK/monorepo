@@ -1,4 +1,8 @@
 const DEFAULT_ICON = "/favicons/android-chrome-192x192.png";
+/** The page shown for a page opened with no connection; built from src/lib/pwa/offline-page.ts. */
+const OFFLINE_URL = "/offline.html";
+const OFFLINE_CACHE_PREFIX = "lax-bid-offline-";
+const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v1`;
 const DEFAULT_BADGE = "/favicons/favicon-32x32.png";
 
 function parsePushPayload(event) {
@@ -63,6 +67,49 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of clients) {
         client.postMessage({ type: "PUSH_SUBSCRIPTION_CHANGED" });
+      }
+    })(),
+  );
+});
+
+// Offline fallback (CSW-59): keep the offline page, and show it when a page cannot be fetched.
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(OFFLINE_CACHE)
+      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" }))),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(OFFLINE_CACHE_PREFIX) && key !== OFFLINE_CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      // Starts the page request alongside the worker, so the fallback costs online pages nothing.
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+    })(),
+  );
+});
+
+/** Pages only: every other request (data, images, scripts) goes to the network untouched. */
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    (async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        return await fetch(event.request);
+      } catch {
+        const cache = await caches.open(OFFLINE_CACHE);
+        return (await cache.match(OFFLINE_URL)) ?? Response.error();
       }
     })(),
   );
