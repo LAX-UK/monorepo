@@ -54,11 +54,24 @@ describe("PasswordInput (CSW-21)", () => {
     fireEvent.click(first as HTMLElement);
     expect(screen.getByLabelText("New password")).toHaveAttribute("type", "text");
     expect(screen.getByLabelText("Confirm new password")).toHaveAttribute("type", "password");
-    expect(screen.getByRole("button", { name: "Hide password" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    expect(second).toHaveAttribute("aria-pressed", "false");
     expect(second).toHaveAccessibleName("Show password");
+  });
+
+  it("keeps one name and lets the pressed state say whether it shows, like hosted sign-in", () => {
+    render(
+      <Field label="Password">
+        <PasswordInput />
+      </Field>,
+    );
+    const reveal = screen.getByRole("button", { name: "Show password" });
+    for (const pressed of ["true", "false", "true"]) {
+      fireEvent.click(reveal);
+      expect(reveal).toHaveAccessibleName("Show password");
+      expect(reveal).toHaveAttribute("aria-pressed", pressed);
+    }
+    expect(screen.queryByRole("button", { name: "Hide password" })).toBeNull();
   });
 
   it("keeps the Field's error on the input", () => {
@@ -74,18 +87,47 @@ describe("PasswordInput (CSW-21)", () => {
     fireEvent.keyDown(input, { key: "A", modifierCapsLock: true });
     const note = screen.getByText("Caps Lock is on");
     expect(input.getAttribute("aria-describedby")).toContain(note.id);
+    // Announced as it appears: the line sits in a live region that was already on the page.
+    expect(note.closest("output")).toHaveAttribute("class", "block");
     expect(input).toHaveAccessibleDescription("At least 12 characters Caps Lock is on");
     fireEvent.blur(input);
     expect(screen.queryByText("Caps Lock is on")).toBeNull();
   });
 
-  it("disables the reveal with the field", () => {
+  it("keeps the Caps Lock live region mounted while the line is hidden", () => {
+    render(
+      <Field label="Password">
+        <PasswordInput />
+      </Field>,
+    );
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+    fireEvent.keyDown(screen.getByLabelText("Password"), { key: "A", modifierCapsLock: true });
+    expect(region).toHaveTextContent("Caps Lock is on");
+  });
+
+  it("disables the reveal with the field, and dims its icon like the field text", () => {
     render(
       <Field label="Password" disabled>
         <PasswordInput />
       </Field>,
     );
-    expect(screen.getByRole("button", { name: "Show password" })).toBeDisabled();
+    const reveal = screen.getByRole("button", { name: "Show password" });
+    expect(reveal).toBeDisabled();
+    expect(reveal.className.split(" ")).toContain("disabled:text-lax-disabled-fg");
+  });
+
+  it("puts boxClassName on the wrapper, so the field box keeps the kit look", () => {
+    const { container } = render(
+      <Field label="Password">
+        <PasswordInput boxClassName="max-w-sm" />
+      </Field>,
+    );
+    const input = screen.getByLabelText("Password");
+    const wrapper = container.querySelector(".max-w-sm");
+    expect(wrapper).not.toBeNull();
+    expect(wrapper?.contains(input)).toBe(true);
+    expect(input.parentElement?.className).not.toContain("max-w-sm");
   });
 
   it("has no axe violations", async () => {
