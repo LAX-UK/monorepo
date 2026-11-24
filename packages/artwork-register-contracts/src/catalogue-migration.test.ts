@@ -7,6 +7,7 @@ import {
   type MigrationRunContext,
   type MigrationZohoLedger,
   type MigrationZohoRun,
+  RUN_SALE_FIELDS,
   type ZohoWrite,
   claimsCompanionRun,
   claimsMainRun,
@@ -17,6 +18,7 @@ import {
   migrationIsVerified,
   migrationLedgerPlan,
   openRatioOfLegacySplit,
+  runSaleWrite,
   zohoDateOf,
 } from "./catalogue-migration.js";
 
@@ -705,5 +707,98 @@ describe("liveRunWriteBack (the live sync's write-back, PR 3b)", () => {
         syncIssue: "",
       }),
     ).toEqual({ LAX_Sync_State: "Applied", LAX_Sync_Issue: null });
+  });
+});
+
+describe("runSaleWrite (the order mirror's run facts, PR 3c)", () => {
+  it("writes nothing when Zoho already holds LAX's sale fields", () => {
+    expect(runSaleWrite(laxRun(), zohoRun())).toBeNull();
+  });
+
+  it("writes only the sale fields that differ, as the live write-back would", () => {
+    const lax = laxRun({
+      limits: {
+        firstSaleAt: new Date("2026-03-01T10:00:00Z"),
+        highestNumber: 7,
+        allocated: { COL: 3, ART: 1, LAX: 3 },
+      },
+    });
+    const write = runSaleWrite(lax, zohoRun());
+    expect(write).toEqual({
+      LAX_Highest_Number_Allocated: 7,
+      LAX_Allocated_COL: 3,
+      LAX_Allocated_LAX: 3,
+    });
+    // The same pairs as the write-back, so the two writers never disagree.
+    const writeBack = liveRunWriteBack({
+      lax,
+      zoho: { ...zohoRun(), laxSyncState: "Applied", laxSyncIssue: null },
+      ids: { printGroupId: GROUP, runRef: MAIN_REF },
+      syncState: "Applied",
+      syncIssue: "",
+    });
+    expect(writeBack).toEqual(write);
+    for (const field of Object.keys(write ?? {})) {
+      expect(RUN_SALE_FIELDS as readonly string[]).toContain(field);
+    }
+  });
+
+  it("writes the first sale on the London day and clears it when every sale was refunded", () => {
+    const first = runSaleWrite(
+      laxRun({
+        limits: {
+          firstSaleAt: new Date("2026-06-30T23:30:00Z"),
+          highestNumber: 1,
+          allocated: { COL: 1, ART: 0, LAX: 0 },
+        },
+      }),
+      zohoRun({
+        laxFirstSale: null,
+        laxHighestNumberAllocated: 0,
+        laxAllocatedCol: 0,
+        laxAllocatedArt: 0,
+        laxAllocatedLax: 0,
+      }),
+    );
+    expect(first).toEqual({
+      LAX_First_Sale: "2026-07-01",
+      LAX_Highest_Number_Allocated: 1,
+      LAX_Allocated_COL: 1,
+    });
+    const refunded = runSaleWrite(
+      laxRun({
+        limits: { firstSaleAt: null, highestNumber: 0, allocated: { COL: 0, ART: 0, LAX: 0 } },
+      }),
+      zohoRun({ laxFirstSale: "2026-07-01", laxHighestNumberAllocated: 1, laxAllocatedCol: 1 }),
+    );
+    expect(refunded).toEqual({
+      LAX_First_Sale: null,
+      LAX_Highest_Number_Allocated: 0,
+      LAX_Allocated_COL: 0,
+      LAX_Allocated_ART: 0,
+      LAX_Allocated_LAX: 0,
+    });
+  });
+
+  it("leaves an open run's numbered fields alone (rule 6)", () => {
+    const open = laxRun({
+      edition: { type: "open", ratio: { collector: 10, artist: 10, lax: 4 } },
+      limits: {
+        firstSaleAt: new Date("2026-03-01T10:00:00Z"),
+        highestNumber: 0,
+        allocated: { COL: 0, ART: 4, LAX: 9 },
+      },
+    });
+    expect(
+      runSaleWrite(
+        open,
+        zohoRun({
+          laxHighestNumberAllocated: null,
+          laxAllocatedCol: null,
+          laxAllocatedArt: null,
+          laxAllocatedLax: null,
+        }),
+      ),
+    ).toBeNull();
   });
 });

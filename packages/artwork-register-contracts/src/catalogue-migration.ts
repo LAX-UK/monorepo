@@ -382,26 +382,40 @@ function zohoOwnedPairs(
   return pairs;
 }
 
-/** The LAX-owned fields of a run: identity codes and the limits Zoho's validation rules read. */
-function laxOwnedPairs(
-  lax: MigrationLaxRun,
-  zoho: MigrationZohoRun | null,
-  ids: { printGroupId: string; runRef: string },
+/**
+ * The `Print_Products` fields LAX keeps from its sales (design 1.3): `LAX_First_Sale` for every
+ * run, and for a numbered run `LAX_Highest_Number_Allocated` and `LAX_Allocated_*`. An open run
+ * leaves the numbered ones alone (rule 6). One list, read by the migration, the live sync's
+ * write-back and the order mirror, so the three can never disagree on a value.
+ */
+export const RUN_SALE_FIELDS = [
+  "LAX_First_Sale",
+  "LAX_Highest_Number_Allocated",
+  "LAX_Allocated_COL",
+  "LAX_Allocated_ART",
+  "LAX_Allocated_LAX",
+] as const;
+
+type RunSaleZoho = Pick<
+  MigrationZohoRun,
+  | "laxFirstSale"
+  | "laxHighestNumberAllocated"
+  | "laxAllocatedCol"
+  | "laxAllocatedArt"
+  | "laxAllocatedLax"
+>;
+
+function runSalePairs(
+  lax: Pick<MigrationLaxRun, "edition" | "limits">,
+  zoho: RunSaleZoho | null,
 ): FieldPair[] {
-  const pairs: FieldPair[] = [];
-  if (lax.role === "main") {
-    pairs.push({
-      field: "Print_Group_ID",
-      lax: ids.printGroupId,
-      zoho: zoho?.printGroupId ?? null,
-    });
-  }
-  pairs.push({ field: "LAX_Run_Ref", lax: ids.runRef, zoho: zoho?.runRef ?? null });
-  pairs.push({
-    field: "LAX_First_Sale",
-    lax: lax.limits.firstSaleAt ? zohoDateOf(lax.limits.firstSaleAt) : null,
-    zoho: zoho?.laxFirstSale ?? null,
-  });
+  const pairs: FieldPair[] = [
+    {
+      field: "LAX_First_Sale",
+      lax: lax.limits.firstSaleAt ? zohoDateOf(lax.limits.firstSaleAt) : null,
+      zoho: zoho?.laxFirstSale ?? null,
+    },
+  ];
   if (lax.edition?.type === "numbered") {
     pairs.push(
       {
@@ -426,6 +440,42 @@ function laxOwnedPairs(
       },
     );
   }
+  return pairs;
+}
+
+/**
+ * The order mirror's `Print_Products` write for a run (design 4.4, PR 3c): the sale fields
+ * (`RUN_SALE_FIELDS`) **only where Zoho's value differs**, by the same pairs the migration and the
+ * live sync's write-back use. A first sale whose prints were all refunded clears `LAX_First_Sale`,
+ * as the write-back does. Null when Zoho already holds LAX's values.
+ */
+export function runSaleWrite(
+  lax: Pick<MigrationLaxRun, "edition" | "limits">,
+  zoho: RunSaleZoho,
+): ZohoWrite | null {
+  const write: ZohoWrite = {};
+  for (const pair of runSalePairs(lax, zoho)) {
+    if (!sameValue(pair.lax, pair.zoho)) write[pair.field] = pair.lax;
+  }
+  return Object.keys(write).length > 0 ? write : null;
+}
+
+/** The LAX-owned fields of a run: identity codes and the limits Zoho's validation rules read. */
+function laxOwnedPairs(
+  lax: MigrationLaxRun,
+  zoho: MigrationZohoRun | null,
+  ids: { printGroupId: string; runRef: string },
+): FieldPair[] {
+  const pairs: FieldPair[] = [];
+  if (lax.role === "main") {
+    pairs.push({
+      field: "Print_Group_ID",
+      lax: ids.printGroupId,
+      zoho: zoho?.printGroupId ?? null,
+    });
+  }
+  pairs.push({ field: "LAX_Run_Ref", lax: ids.runRef, zoho: zoho?.runRef ?? null });
+  pairs.push(...runSalePairs(lax, zoho));
   pairs.push({
     field: "LAX_Price_Floor",
     lax: lax.priceFloorPence === null ? null : poundsOf(lax.priceFloorPence),

@@ -1,12 +1,20 @@
 import type { createDb } from "@auction/db";
-import { DrizzleArtworkRegisterRepository } from "@auction/persistence/repositories";
+import {
+  DrizzleArtworkRegisterRepository,
+  DrizzleZohoCatalogueRecordLock,
+  zohoListingLockPool,
+} from "@auction/persistence/repositories";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
 import type { CatalogueRecheckHook } from "../integrations/zoho/catalogue/catalogue-live-apply.js";
+import { createDrizzlePrintRunLaxFactsReader } from "../integrations/zoho/catalogue/drizzle-print-run-lax-facts.reader.js";
+import { CrmCatalogueMigrationZoho } from "../integrations/zoho/catalogue/migration/crm-catalogue-migration-zoho.js";
+import { createDrizzleCatalogueMigrationLaxReader } from "../integrations/zoho/catalogue/migration/drizzle-migration-lax-reader.js";
 import { createZohoCrmGatewayWithCoql } from "../integrations/zoho/create-zoho-crm-gateway.js";
 import { createDrizzleOrderFulfilmentFactsReader } from "../integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.js";
 import { createDrizzlePrintGroupFactsReader } from "../integrations/zoho/fulfilment/drizzle-print-group-facts.reader.js";
 import { OrderMirror } from "../integrations/zoho/fulfilment/order-mirror.js";
+import { OrderRunFacts } from "../integrations/zoho/fulfilment/order-run-facts.js";
 import { PrintGroupMirror } from "../integrations/zoho/fulfilment/print-group-mirror.js";
 import { ZohoFulfilmentMirror } from "../integrations/zoho/fulfilment/zoho-fulfilment-mirror.js";
 import { CrmZohoOrderRecords } from "../integrations/zoho/fulfilment/zoho-order-modules.js";
@@ -49,6 +57,27 @@ export function createZohoFulfilmentMirror(deps: {
   const gateway = createZohoCrmGatewayWithCoql(env);
   const register = new DrizzleArtworkRegisterRepository(db);
   const fields = { collectorShare: env.ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS === "on" };
+  const orderFacts = createDrizzleOrderFulfilmentFactsReader(db);
+  const records = new CrmZohoOrderRecords(gateway);
+  const catalogueMode = env.ZOHO_ORDER_MIRROR_CATALOGUE_MODE;
+  // Off builds nothing: the order mirror reads and writes exactly what it did before PR 3c.
+  const runFacts =
+    catalogueMode === "off"
+      ? undefined
+      : new OrderRunFacts({
+          lax: createDrizzleCatalogueMigrationLaxReader({
+            db,
+            register,
+            sales: createDrizzlePrintRunLaxFactsReader(db),
+            orders: orderFacts,
+          }),
+          zoho: new CrmCatalogueMigrationZoho(gateway),
+          records,
+          lock: new DrizzleZohoCatalogueRecordLock(zohoListingLockPool(db)),
+          // A dry-run order mirror never writes, whatever the catalogue step's own setting.
+          mode: mode === "live" && catalogueMode === "live" ? "live" : "dry_run",
+          log: log.child({ module: "zoho-order-run-facts" }),
+        });
   return new ZohoFulfilmentMirror({
     groups: new PrintGroupMirror({
       facts: createDrizzlePrintGroupFactsReader(db),
@@ -60,9 +89,9 @@ export function createZohoFulfilmentMirror(deps: {
       log,
     }),
     orders: new OrderMirror({
-      facts: createDrizzleOrderFulfilmentFactsReader(db),
+      facts: orderFacts,
       register,
-      zoho: new CrmZohoOrderRecords(gateway),
+      zoho: records,
       fields: {
         orderRef: env.ZOHO_FULFILMENT_ORDER_REF_FIELD,
         framingSpec: env.ZOHO_FULFILMENT_FRAMING_SPEC_FIELD,
@@ -70,6 +99,7 @@ export function createZohoFulfilmentMirror(deps: {
       },
       mode,
       collectorShare: fields.collectorShare,
+      ...(runFacts ? { runFacts } : {}),
       log,
     }),
     ...(deps.catalogueRecheck ? { recheck: deps.catalogueRecheck } : {}),

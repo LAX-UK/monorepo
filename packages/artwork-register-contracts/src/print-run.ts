@@ -4,6 +4,7 @@ import {
   type PrintPaperCode,
   type PrintSizeCode,
   buildPrintSku,
+  isPrintFrameCode,
   isPrintPaperCode,
   isPrintSizeCode,
   parsePrintSku,
@@ -151,4 +152,31 @@ export function offeredSkus(offer: RunOffer): string[] {
     }
   }
   return skus;
+}
+
+/**
+ * The run's offer as Zoho defines it on its `Print_Products` record (`Print_Size`, `Print_Paper`,
+ * `Frames_Offered`, design 1.5), or null when Zoho does not define one yet: a size or paper that is
+ * blank or not a LAX code. Frames that are not LAX codes are left out (an unknown picklist value
+ * is the catalogue sync's hold, never an offered frame).
+ */
+export function runOfferOf(
+  printGroupId: string,
+  record: {
+    printSize: string | null;
+    printPaper: string | null;
+    framesOffered: readonly string[];
+  },
+): RunOffer | null {
+  const size = record.printSize?.trim() ?? "";
+  const paper = record.printPaper?.trim() ?? "";
+  if (!isPrintSizeCode(size) || !isPrintPaperCode(paper)) return null;
+  return {
+    printGroupId,
+    size,
+    paper,
+    frames: record.framesOffered.filter((frame): frame is PrintFrameCode =>
+      isPrintFrameCode(frame),
+    ),
+  };
 }
