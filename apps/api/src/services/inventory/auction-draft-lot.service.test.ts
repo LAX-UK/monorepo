@@ -46,6 +46,7 @@ function setup(
     seller?: string | null;
     artists?: Array<{ id: string; displayName: string }>;
     create?: (input: CreateLotInput) => unknown;
+    categories?: { idForSlug(slug: string): Promise<string | null> };
   } = {},
 ) {
   const create = vi.fn(async (_seller: string, input: CreateLotInput) =>
@@ -73,6 +74,7 @@ function setup(
     },
     lots: { create: create as never },
     artists: { search: vi.fn().mockResolvedValue(over.artists ?? []) as never },
+    ...(over.categories ? { categories: over.categories } : {}),
     resolveHouseSellerLegalEntityId: vi
       .fn()
       .mockResolvedValue(over.seller === undefined ? SELLER_ID : over.seller),
@@ -316,5 +318,52 @@ describe("AuctionDraftLotService.createDraft", () => {
       ok: false,
       refusal: { error: "sale_not_open", message: "Lots cannot be added to this sale." },
     });
+  });
+});
+
+describe("AuctionDraftLotService: Bid items (zoho-catalogue-master PR 5)", () => {
+  const bidItem = (restrictedMaterial: string, cleared: string | null = null) =>
+    entry({
+      kind: "object",
+      bidItem: {
+        itemType: "watch",
+        maker: "Acme Watch Co",
+        details: { materials: "Steel", conditionSummary: null, provenance: null, fields: {} },
+        proposedConsignor: null,
+        restrictedMaterial,
+        restrictedMaterialCleared: cleared,
+      },
+    });
+  const watchRequest: DraftLotRequest = {
+    ...request,
+    content: { ...request.content, artistName: "Acme Watch Co", categorySlug: "watches-clocks" },
+  };
+
+  it("makes a watch's draft lot in the category LAX's map names", async () => {
+    const categories = { idForSlug: vi.fn().mockResolvedValue("cat-watches") };
+    const { service, create } = setup({ register: bidItem("None"), categories });
+    const result = await service.createDraft(watchRequest);
+    expect(result).toMatchObject({ ok: true, data: { created: true } });
+    expect(categories.idForSlug).toHaveBeenCalledWith("watches-clocks");
+    expect(create.mock.calls[0]?.[1]).toMatchObject({
+      categoryIds: ["cat-watches"],
+      artworkRegisterId: REGISTER_ID,
+      marketingDetails: { artistNote: "Acme Watch Co" },
+    });
+  });
+
+  it("refuses restricted material not cleared for its value, and makes no lot", async () => {
+    const { service, create } = setup({ register: bidItem("Ivory") });
+    const result = await service.createDraft(watchRequest);
+    expect(result).toMatchObject({ ok: false, status: 409 });
+    expect(!result.ok && result.refusal.message).toContain("restricted material");
+    expect(create).not.toHaveBeenCalled();
+    const cleared = setup({ register: bidItem("Ivory", "Ivory") });
+    expect(await cleared.service.createDraft(watchRequest)).toMatchObject({ ok: true });
+  });
+
+  it("still refuses a print", async () => {
+    const { service } = setup({ register: entry({ kind: "print" }) });
+    expect(await service.createDraft(request)).toMatchObject({ ok: false, status: 409 });
   });
 });

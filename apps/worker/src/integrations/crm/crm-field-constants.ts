@@ -98,6 +98,11 @@ export function lotWonDealEntityId(lotId: string): string {
   return `lot-won:${lotId}`;
 }
 
+/** A Bid item's consignment deal: one per register record (zoho-catalogue-master PR 5). */
+export function consignmentDealEntityId(registerId: string): string {
+  return `consignment:${registerId}`;
+}
+
 export function shopOrderDealEntityId(orderId: string): string {
   return `shop-order:${orderId}`;
 }

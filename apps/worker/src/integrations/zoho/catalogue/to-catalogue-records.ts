@@ -1,6 +1,14 @@
+import {
+  BID_CATEGORY_FIELDS,
+  type BidCategoryValue,
+  isBidItemType,
+  itemTypeFromZoho,
+  ownCategoryFields,
+} from "@auction/artwork-register-contracts";
 import type { CatalogueArtist } from "../artwork/catalogue-product.js";
 import { toCatalogueProduct } from "../artwork/to-catalogue-product.js";
 import type {
+  CatalogueBidFields,
   CatalogueOriginal,
   CataloguePrintRun,
   CatalogueSiblingRun,
@@ -90,13 +98,69 @@ export function toCatalogueSiblingRun(row: Record<string, unknown>): CatalogueSi
   };
 }
 
-/** Reads one `Products` row with its `Collection_Code`, the artist looked up as the artwork sync does. */
+/** A multi-line text as Zoho sends it, keeping its lines; blank is null. */
+function multiline(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const lines = value.replace(/\r\n?/g, "\n").trim();
+  return lines === "" ? null : lines;
+}
+
+/** A lookup with its display name (`{ id, name }`), or null. */
+function lookup(value: unknown): { id: string; name: string | null } | null {
+  const id = lookupId(value);
+  if (!id) return null;
+  const name =
+    typeof value === "object" && value !== null ? text((value as { name?: unknown }).name) : null;
+  return { id, name };
+}
+
+/** The Bid item fields of a `Products` row (PR 5): the common ones and every category field. */
+export function toCatalogueBidFields(row: Record<string, unknown>): CatalogueBidFields {
+  const fields: Record<string, BidCategoryValue> = {};
+  for (const field of Object.values(BID_CATEGORY_FIELDS).flat()) {
+    if (!(field.api in row)) continue;
+    const raw = row[field.api];
+    const value =
+      field.type === "number"
+        ? num(raw)
+        : field.type === "picklist"
+          ? pick(raw)
+          : field.type === "multiline"
+            ? multiline(raw)
+            : text(raw);
+    if (value !== null) fields[field.api] = value;
+  }
+  const proposed = lookup(row.Proposed_Consignor);
+  const itemType = pick(row.Item_Type);
+  const parsed = itemTypeFromZoho(itemType);
+  return {
+    itemType,
+    maker: text(row.Maker),
+    makerCode: pick(row.Maker_Code),
+    materials: text(row.Materials),
+    conditionSummary: multiline(row.Condition_Summary),
+    provenance: multiline(row.Provenance),
+    restrictedMaterial: pick(row.Restricted_Material),
+    proposedConsignor: proposed ? { zohoContactId: proposed.id, name: proposed.name } : null,
+    // Only the item's own category's fields (review nit 14): values left from another category
+    // on the shared layout are not its facts.
+    fields: ownCategoryFields(parsed !== null && isBidItemType(parsed) ? parsed : null, fields),
+  };
+}
+
+/**
+ * Reads one `Products` row with its `Collection_Code`, the artist looked up as the artwork sync
+ * does, and the Bid item fields when they were asked for.
+ */
 export function toCatalogueOriginal(
   row: Record<string, unknown>,
   artists: ReadonlyMap<string, CatalogueArtist>,
+  options: { bidItems?: boolean } = {},
 ): CatalogueOriginal | null {
   const product = toCatalogueProduct(row, artists);
-  return product ? { ...product, collectionCode: pick(row.Collection_Code) } : null;
+  if (!product) return null;
+  const original: CatalogueOriginal = { ...product, collectionCode: pick(row.Collection_Code) };
+  return options.bidItems ? { ...original, bid: toCatalogueBidFields(row) } : original;
 }
 
 /** The readers of Zoho's field shapes, for the other catalogue readers (the migration). */

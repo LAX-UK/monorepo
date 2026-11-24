@@ -93,10 +93,12 @@ export {
 export {
   ARTWORK_LOCATION_CHANGE_REASONS,
   artworkRegisterCatalogueChangedPayloadSchemaV1,
+  artworkRegisterConsignorChangedPayloadSchemaV1,
   artworkRegisterLocationChangedPayloadSchemaV1,
   artworkRegisterOfferChangedPayloadSchemaV1,
   artworkRegisterStockCodeAssignedPayloadSchemaV1,
   type ArtworkRegisterCatalogueChangedPayloadV1,
+  type ArtworkRegisterConsignorChangedPayloadV1,
   type ArtworkRegisterLocationChangedPayloadV1,
   type ArtworkRegisterOfferChangedPayloadV1,
   type ArtworkRegisterStockCodeAssignedPayloadV1,

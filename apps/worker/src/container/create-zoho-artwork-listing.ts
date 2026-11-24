@@ -51,16 +51,19 @@ export function createZohoArtworkListing(deps: {
   }
 
   const sources = new DrizzleZohoListingSourceReader(db);
+  // LAX_Consignor and LAX_Estimate exist in Zoho only once Bid items are live (PR 5).
+  const bidItems = env.ZOHO_BID_ITEMS_MODE === "live";
   const sync = new ZohoListingSync({
     mode,
     sources,
     laxArt: new ShopApiLaxArtListings(
       createInventoryPeerClient({ baseUrl: shopUrl, clientId, clientSecret }),
     ),
-    products: new CrmZohoListingProducts(createZohoCrmBatchStack(env)),
+    products: new CrmZohoListingProducts(createZohoCrmBatchStack(env), { bidItems }),
     lock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
     links: new ListingLinks({ artPublicUrl, laxAdminUrl, bidPublicUrl: env.WEB_ORIGIN }),
     log,
+    bidItems,
   });
   const runs = new DrizzleZohoListingRunStore(db);
   const statusSync = createZohoStatusSync({ env, db, log });
