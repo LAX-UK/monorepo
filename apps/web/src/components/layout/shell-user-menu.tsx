@@ -201,7 +201,7 @@ export function ShellUserMenu({ user, role, account = null }: ShellUserMenuProps
 
           {!isClient ? (
             <div className="border-b border-shell-stroke px-4 py-4">
-              <p className="mb-3 font-label text-xs font-semibold uppercase tracking-[0.18em] text-on-surface">
+              <p className="mb-3 font-label text-xs font-semibold text-on-surface">
                 Display settings
               </p>
               <div className="flex flex-col gap-5">
