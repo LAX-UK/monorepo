@@ -112,3 +112,89 @@ Fix commits on `perf/bid-home-lighthouse-ci`: `8c96e5ff` (main fix), `7ede1164` 
 7. **Superuser.** Fixed in `8c96e5ff`. `session_replication_role` is gone; `move-sales.test.mjs` fails if it comes back.
 
 Nits: `deleted_at is null` added; the `upcoming` plan leads with the scheduled sale so it works with one sale; `wait-on@8.0.5` pinned; `home-lighthouse-paths` added to `ci-result` needs; the empty-wrapper caveat is documented in `wait-for-state.mjs`. No UI changed, so no screenshots were retaken.
+
+## Final recheck (head 3573d365)
+
+Rechecked head `3573d365` (PR base `87515672`, which is the current `origin/main`; the branch merges cleanly and is not behind) against the spec on main (`docs/design/bid-home-ux.md`, H14) and the findings above.
+
+Verdict: FIX FIRST
+
+### Blocking
+
+1. **CI is red on this head, in two places.** Run 45428121201:
+   - `web vitest (5/8)`: `src/app/api/revalidate/route.test.ts` > "refuses tags outside the public sale and lot set" expects `catalogue-home` to get HTTP 400, and it now gets 204. This is the existing test for the route that `7ede1164` widened. The fix commit added `revalidate-request.test.ts` but did not update this test or run it. I reproduced the failure locally.
+   - `home-lighthouse` (the new job) failed: `justEnded: did not reach state (the home page did not show the justEnded state within 60s)`. The other four states were reached and measured. So Finding 1 is still open in CI.
+
+2. **The planned states do not hold: the API rewrites them while they are being measured. This is the cause of the CI miss, and it also invalidates the local numbers.**
+   - Where: `scripts/ci/home-lighthouse/move-sales.mjs` moves `sale.status` and dates only. The API started by the job runs the in-process lifecycle sweep every 10s (`apps/api/src/index.ts:99-111`: `lotLifecycleService.runTransitions()` then `saleLifecycleService.reconcileSaleStatuses()`, when `CRON_INTERNAL_SECRET` is unset, as in this job). The sweep derives sale status from the lots, which keep their seeded state and times.
+   - Evidence, isolated: I moved to `justEnded` and purged, then polled `/` every 2s. It showed `justEnded` at 0s and `live` from 63s. In the DB, 7s after the move, three of the plan's `scheduled` sales (start dates 3 to 8 days ahead) had become `active` and one had become `ended` (`updated_at` 16:21:52, move at 16:21:45). The page flips once the 60s cache window for the reads runs out.
+   - Evidence, in the full run: my probe polled `/` every 5s while `run.mjs` ran. Lighthouse runs at 16:15:09 and 16:15:29 (filed under `justEnded-desktop`) and 16:16:59 (filed under `upcoming-desktop`) loaded a page in the `live` state. So `waitForState` passing before the measurement does not prove the measurement saw that state.
+   - Fix: make the stack stop rewriting the plan. Either move the lots with their sales (status and times consistent with each planned sale status), or keep the API's in-process sweep off in this job (for example a `LIFECYCLE_EXECUTION_OWNER` other than `api`, or a CI-only `CRON_INTERNAL_SECRET` with no worker). Then re-read `data-home-state` after each `lhci autorun` and record "state changed during measurement" as a failure, so drift cannot pass silently. Add a test for both.
+
+3. **Finding 4 is not fixed: the measured pages have no working images, and the first state still loads Unsplash.**
+   - The fixture paths are written into `sale.cover_images` and `lot.images` as `/demo/home-lighthouse/fixture-*.jpg`. The API treats them as storage keys and returns `http://localhost:3001/static/uploads/demo/home-lighthouse/fixture-*.jpg`, which is a 404 (the files are in `apps/web/public`, which the API does not serve). Every `/_next/image?url=http://localhost:3001/static/uploads/demo/...` on the page returns HTTP 400. This covers the cover slide (`fixture-b`, `w=1920`) and every hang and lot tile. `http://localhost:3000/demo/home-lighthouse/fixture-a.jpg` itself returns 200, so the files are fine and only the URL the page uses is wrong.
+   - So justEnded, upcoming, recentResults and betweenSeasons were measured with broken images. That understates image cost, and the "desktop passes" result is not evidence about the real page.
+   - `live` was measured with the old Unsplash lot images. The purge drops `catalogue-*`, but the lot reads behind the hang section were not refreshed: the page carried no fixture references until 16:13:05, after all three live/mobile runs (16:12:04 to 16:12:39). Those three LHRs show 6 `images.unsplash.com` requests through `/_next/image` and 0 fixture requests. The PR body's "No request leaves the runner" is not true for this state.
+   - The `largest-contentful-paint-element` audit errors in this Lighthouse 12.1 / Chromium combination (`TraceElements ... frame_sequence`), so the reports do not name the LCP element. With Playwright, the LCP on live (mobile and desktop) is the `<h1>` sale title, not an image. That holds only while the images are broken or late, so it does not show that the image path is hermetic.
+   - Fix: give the fixtures a URL the stack actually serves. Either copy them into the API's local storage root (`STORAGE_LOCAL_ROOT`, default `uploads`) under the key that is written, or write absolute URLs on a host that `next.config` `remotePatterns` allows and that serves the files. Purge or wait out the per-item lot and sale reads before the first state too. Then assert in `run.mjs` that the cover image on the page returns 200 before measuring.
+   - Test gap: `move-sales.test.mjs` "sale covers and lot pictures become local fixtures" still passes when the `cover_images` rewrite is removed, because the lot images alone satisfy it. Assert the sale update and the lot update separately.
+
+### Fixes that are real (reverse-applied locally, never pushed)
+
+Each fix's source hunk was reverted on its own, the relevant tests were run, and the hunk was restored.
+
+| Finding | Reverted hunk | Result |
+|---|---|---|
+| 1 purge | `catalogue-home` removed from `HOME_CACHE_TAGS` | `cache.test` fails (1) |
+| 1 route | `CATALOGUE_HOME_TAG` removed from `BROAD_TAGS` | `revalidate-request.test.ts` fails (1) |
+| 2 | try/catch removed from `measureStates` | 3 tests fail |
+| 3 | LCP limit raised to 6000 / a desktop pair made report-only | 2 fail / 1 fails |
+| 4 | `cover_images` rewrite removed | **0 fail** (gap above); with the lot update also removed, 1 fails |
+| 5 | `packages/domain/**` removed from the filter | `workflow.test` fails |
+| 6 | `justEnded` lead set to 100h (outside the real 72h window) | 3 fail against the real `resolveHomeState` |
+| 7 | `set local session_replication_role = replica` put back | `move-sales.test` fails |
+| nits | `deleted_at` filter / `wait-on` pin / `ci-result` needs | 1 test fails each |
+
+- No superuser or FK-trigger tricks remain: no `session_replication_role` or trigger changes anywhere in the diff. The updates are plain, in one transaction.
+- The paths filter covers what the review asked: `packages/db/**` is a superset of `packages/db/src/seed/**`, and `apps/api/**` covers the sale routes and services. `packages/domain`, `validators` and `types` and `scripts/ci/start-e2e-web.mjs` are also in it.
+
+### Local end-to-end run
+
+Postgres 16, Redis 7, the job's env, migrate, seed, `db:roles`, `db:configure-oidc-clients`, production build of api, auth-app and web, the stack started as in the job, then `node scripts/ci/home-lighthouse/run.mjs` with Chromium 1243. It printed "shows the <state> state" for all five states and exited 0. Medians of 3 (4-core sandbox):
+
+| State | Mobile LCP / TBT / CLS | Desktop LCP / TBT / CLS |
+|---|---|---|
+| live | 5346 / 894 / 0.017 | 1153 / 46 / 0 |
+| justEnded | 5754 / 716 / 0.017 | 1398 / 83 / 0 |
+| upcoming | 5476 / 739 / 0 | 1340 / 33 / 0 |
+| recentResults | 5398 / 576 / 0.017 | 1306 / 28 / 0 |
+| betweenSeasons | 5566 / 866 / 0 | 1228 / 30 / 0 |
+
+These match the PR body within noise: mobile LCP 5.3 to 5.8s, and desktop under budget. My desktop TBT is higher on this box, but still under 200ms. CI on this head gives the same mobile picture (upcoming 5273 / 880, recentResults 5260 / 621, betweenSeasons 5277 / 875). Mobile being report-only is reasonable on these numbers, and the reasons record them. But because of Blocking 2 and 3, these numbers do not yet measure "each state with local images". The exit code was 0 while two desktop runs measured the wrong state.
+
+### Other checks
+
+- Repo guards run by static-checks all pass locally on the head: `biome check .`, queue-registry lint, `lint:ui-guardrails`, `client-boundary`, `admin-capability-drift`, `web-guardrails`, `web-hop-links`, `lib-admin-boundaries`, `staff-legacy-shell`, `bid-public-kit`, `web-barrel-imports`, `staff-route-composition`, `staff-list-template`, `datetime`, `e2e-portfolio`, `e2e-tags`, `z-schema-transform`, `test-mocks`, `client-copy`, `brand-name`, `seller-commission`, `compositor`, `route-js-budget`, `legal-names`, `lint:deps`, `check-layers`, `check-shop-api-layers` and the workflow permission check. The `static-checks` job is green in CI.
+- `node --test scripts/ci/home-lighthouse/*.test.mjs`: 43 pass. `home-sections-view.test.tsx` and `revalidate-request.test.ts` pass.
+- Merge with `origin/main`: clean (`git merge-tree`), 0 commits behind, so no merge was needed.
+- Scope and spec: still H14 only. The app changes are the `data-home-state` attribute and `catalogue-home` in the purge route's allowlist. The route stays secret-gated, and the change is reasonable once `route.test.ts` is updated to refuse a tag that is still outside the set (for example `catalogue-press`). I left that one-line test change to the author, because CI stays red on Blocking 2 either way.
+
+### Commands run
+
+```
+git fetch origin main review-notes-pr1698-review pull/1698/head:pr1698 && git checkout pr1698
+git merge-tree --write-tree origin/main pr1698                     # clean
+pnpm install --frozen-lockfile && pnpm turbo run build --filter='./packages/*' --concurrency=2
+pnpm --filter @auction/db db:migrate && db:seed:local && db:roles && db:configure-oidc-clients
+pnpm turbo run build --concurrency=2 --filter=@auction/api --filter=@auction/auth-app --filter=@auction/web
+# start api :3001, auth :3003, web via scripts/ci/start-e2e-web.mjs :3000; wait-on@8.0.5
+CHROME_PATH=/opt/pw-browsers/chromium node scripts/ci/home-lighthouse/run.mjs   # all 5 reached, EXIT=0
+# probe: curl / every 5s during the run, recording data-home-state and image hosts
+# LHR parse: network-requests (unsplash vs fixture), LCP/TBT/CLS per run
+# Playwright PerformanceObserver: LCP element per profile; img currentSrc per section
+# isolated: moveSalesTo('justEnded') + purge, poll / every 2s for 150s -> justEnded 0s, live 63s; psql shows statuses rewritten at +7s
+node --test scripts/ci/home-lighthouse/*.test.mjs                   # 43 pass; each reverse-apply as in the table
+(cd apps/web && pnpm exec vitest run src/lib/cache/revalidate-request.test.ts src/app/api/revalidate/route.test.ts src/components/sections/home/sections/home-sections-view.test.tsx --maxWorkers=1)   # route.test fails
+# all static-checks lint guards (listed above)
+# CI: run 45428121201, jobs home-lighthouse 138567108762 and web vitest (5/8) 138567109541, logs read via the GitHub API
+```
