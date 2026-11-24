@@ -1,5 +1,6 @@
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
+import { buildLotStrip } from "@/lib/home-sections/lot-strip";
 import type {
   HomeCardImage,
   HomeComingUp,
@@ -18,7 +19,7 @@ import {
   formatWeekday,
   toDate,
 } from "@auction/datetime";
-import type { Sale } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -72,7 +73,22 @@ function timeFor(sale: Sale, now: Date): HomeComingUpRow["time"] {
   };
 }
 
-function rowFor(row: SaleListRow, now: Date): HomeComingUpRow {
+/** What the strip draws from: the lots the page read for each coming-up sale, and the lots taken. */
+export type ComingUpLots = {
+  /** The lots read for a sale; a sale not in it gets no strip (never a guess from its preview). */
+  lotsBySale?: ReadonlyMap<string, readonly Lot[]>;
+  /** Ids the cover, hang and rails already placed: each lot appears once on the page. */
+  claimed?: ReadonlySet<string>;
+  /** Names a lot's department for the strip's per-department cap. */
+  departmentOf?: (lot: Lot) => string;
+};
+
+function rowFor(
+  row: SaleListRow,
+  now: Date,
+  layout: HomeComingUpLayout,
+  pool: ComingUpLots,
+): HomeComingUpRow {
   const sale = atgDisplaySale(row.sale, now);
   const deadline = consignmentDeadline(sale, now);
   const hasLots = row.lotCount > 0;
@@ -89,6 +105,9 @@ function rowFor(row: SaleListRow, now: Date): HomeComingUpRow {
     hasLots || !deadline
       ? { href: salePath(sale), label: hasLots ? "Preview" : "View sale" }
       : { href: CONSIGN_HREF, label: "Consign a work" };
+  // A strip comes only from a full read of the sale: when the read failed there is no strip, not
+  // one ranked among the few lots the sales list previews.
+  const lots = pool.lotsBySale?.get(sale.id);
   return {
     id: sale.id,
     href: salePath(sale),
@@ -99,6 +118,17 @@ function rowFor(row: SaleListRow, now: Date): HomeComingUpRow {
     image: coverImage(sale),
     time: timeFor(sale, now),
     action,
+    strip:
+      hasLots && lots
+        ? buildLotStrip({
+            sale,
+            lots,
+            lotCount: row.lotCount,
+            layout,
+            claimed: pool.claimed ?? new Set(),
+            departmentOf: pool.departmentOf ?? ((lot) => lot.categoryId),
+          })
+        : null,
     ...dates(sale, now),
   };
 }
@@ -108,16 +138,17 @@ export function buildComingUp(
   rows: readonly SaleListRow[],
   saleIds: readonly string[],
   now: Date,
+  pool: ComingUpLots = {},
 ): HomeComingUp | null {
   const byId = new Map(rows.map((row) => [row.sale.id, row]));
-  const shown = saleIds
+  const picked = saleIds
     .flatMap((id) => byId.get(id) ?? [])
-    .slice(0, HOME_SECTION_LIMITS.comingUp.max)
-    .map((row) => rowFor(row, now));
-  if (shown.length < HOME_SECTION_LIMITS.comingUp.min) return null;
+    .slice(0, HOME_SECTION_LIMITS.comingUp.max);
+  if (picked.length < HOME_SECTION_LIMITS.comingUp.min) return null;
+  const layout = comingUpLayout(picked.length);
   return {
-    rows: shown,
-    layout: comingUpLayout(shown.length),
+    rows: picked.map((row) => rowFor(row, now, layout, pool)),
+    layout,
     seeAll: { href: "/sales", label: "Auction calendar" },
   };
 }

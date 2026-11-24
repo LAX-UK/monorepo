@@ -208,8 +208,8 @@ services:
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: ${WEB_ORIGIN}
       API_URL: http://api:3001
-      OIDC_ISSUER: ${OIDC_ISSUER_URL}
-      JWKS_URL: http://auth:3003/.well-known/jwks.json
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:?set OIDC_ISSUER_URL in .env}
+      OIDC_INTERNAL_BASE_URL: http://auth:3003
       WS_JWT_AUDIENCE: ${WS_JWT_AUDIENCE:-lax-ws}
     depends_on:
       api:

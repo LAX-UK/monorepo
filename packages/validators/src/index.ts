@@ -17,6 +17,7 @@ export * from "./bid.js";
 export * from "./lot-live-events.js";
 export * from "./lot-realtime-events.js";
 export * from "./lot-bid-update.js";
+export * from "./public-bid.js";
 export * from "./bid-anti-sniping-policy.js";
 export * from "./auto-bid.js";
 export * from "./lot-reoffer.js";

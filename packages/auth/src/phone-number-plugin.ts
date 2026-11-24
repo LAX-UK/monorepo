@@ -1,6 +1,5 @@
 import type { BetterAuthOptions } from "better-auth";
-import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError } from "better-auth/api";
 import { phoneNumber } from "better-auth/plugins";
 import { readTrustedClientIp } from "./client-ip-headers.js";
 import { maskPhoneE164 } from "./mask-phone-e164.js";
@@ -81,37 +80,6 @@ export function buildPhoneNumberPlugin(options: {
       });
     },
   });
-}
-
-async function requireSignedInSession(ctx: Parameters<typeof getSessionFromCtx>[0]): Promise<void> {
-  const session = await getSessionFromCtx(ctx);
-  if (!session?.session) {
-    throw new APIError("UNAUTHORIZED", { message: "Sign in required" });
-  }
-}
-
-export function buildPhoneNumberGuardPlugin(phoneNumberStore: PhoneNumberStore): BetterAuthPlugin {
-  return {
-    id: "phone-number-guard",
-    hooks: {
-      before: [
-        {
-          matcher: (ctx) =>
-            ctx.path === "/phone-number/send-otp" || ctx.path === "/phone-number/verify",
-          handler: createAuthMiddleware(async (ctx) => {
-            await phoneNumberStore.purgeExpiredVerifications();
-            await requireSignedInSession(ctx);
-            if (ctx.path === "/phone-number/verify" && ctx.body && typeof ctx.body === "object") {
-              const body = ctx.body as Record<string, unknown>;
-              body.disableSession = true;
-              body.updatePhoneNumber = true;
-            }
-            return { context: ctx };
-          }),
-        },
-      ],
-    },
-  } satisfies BetterAuthPlugin;
 }
 
 export type AuthDatabase = NonNullable<BetterAuthOptions["database"]>;

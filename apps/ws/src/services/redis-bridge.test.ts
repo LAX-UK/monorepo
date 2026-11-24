@@ -91,30 +91,6 @@ function createMockSub(): Redis & EventEmitter {
 }
 
 describe("bridgeRedisToSockets", () => {
-  it("emits bidUpdate with outbidUserId for english bid_placed events", () => {
-    const io = createMockIo();
-    const sub = createMockSub();
-    bridgeRedisToSockets(io as never, sub);
-
-    const payload = JSON.stringify({
-      type: "bid_placed",
-      lotId: "lot-1",
-      currentPrice: "150.00",
-      outbidUserId: "prev-winner",
-      bid: { id: "b1", bidderId: "u2", amount: "150.00" },
-    });
-
-    sub.emit("pmessage", LOT_EVENTS_PATTERN, "lot:lot-1:events", payload);
-
-    expect(io.to).toHaveBeenCalledWith("lot:lot-1");
-    expect(io.to.mock.results[0]?.value.emit).toHaveBeenCalledWith(
-      "bidUpdate",
-      expect.objectContaining({
-        outbidUserId: "prev-winner",
-      }),
-    );
-  });
-
   it("emits lotExtended for lot_extended events", () => {
     const io = createMockIo();
     const sub = createMockSub();
@@ -209,12 +185,7 @@ describe("bridgeRedisToSockets", () => {
   });
 
   it("sends viewer.outbid only to the displaced bidder's own room", () => {
-    const sent: Array<{ room: string; event: string; payload: unknown }> = [];
-    const io = {
-      to: vi.fn((room: string) => ({
-        emit: (event: string, payload: unknown) => sent.push({ room, event, payload }),
-      })),
-    };
+    const { io, sent } = createRoomIo([]);
     const sub = createMockSub();
     bridgeRedisToSockets(io as never, sub);
 
@@ -235,8 +206,179 @@ describe("bridgeRedisToSockets", () => {
     const outbid = sent.filter((e) => e.event === "viewer.outbid");
     expect(outbid).toHaveLength(1);
     expect(outbid[0]).toMatchObject({
-      room: "user:prev-winner",
+      to: "user:prev-winner",
       payload: { lotId: "lot-1", nextBidAmount: "160.00" },
     });
+  });
+});
+
+type Sent = { to: string; except?: readonly string[]; event: string; payload: unknown };
+type FakeSocket = { id: string; data: { userId?: string; canSeeBidders?: boolean } };
+
+/** An io with one lot room of `sockets`, recording what each room or socket was sent. */
+function createRoomIo(sockets: FakeSocket[], room = "lot:lot-1") {
+  const sent: Sent[] = [];
+  const byId = new Map(
+    sockets.map((s) => [
+      s.id,
+      {
+        ...s,
+        emit: (event: string, payload: unknown) => sent.push({ to: s.id, event, payload }),
+      },
+    ]),
+  );
+  const io = {
+    to: vi.fn((to: string) => ({
+      emit: (event: string, payload: unknown) => sent.push({ to, event, payload }),
+      except: (except: readonly string[]) => ({
+        emit: (event: string, payload: unknown) => sent.push({ to, except, event, payload }),
+      }),
+    })),
+    in: vi.fn(() => ({ fetchSockets: vi.fn().mockResolvedValue([]) })),
+    sockets: {
+      adapter: { rooms: new Map([[room, new Set(sockets.map((s) => s.id))]]) },
+      sockets: byId,
+    },
+  };
+  return { io, sent };
+}
+
+/** What the API publishes when B's bid is answered by A's proxy: A leads, B is displaced. */
+const proxyAnswer = {
+  type: "bid_placed",
+  lotId: "lot-1",
+  currentPrice: "120.00",
+  nextBidAmount: "130.00",
+  outbidUserId: "user-b",
+  bidCount: 3,
+  bid: {
+    id: "bid-a2",
+    amount: "120.00",
+    placedByUserId: "user-a",
+    bidderRef: "ref-a",
+    isAutoBid: true,
+    autoBidStepAmount: "10.00",
+    placedVia: "web",
+    // An older or careless publisher that hands over the whole row:
+    maxAutoBidAmount: "500.00",
+    buyerLegalEntityId: "le-a",
+    clerkUserId: "clerk-1",
+    telephoneBookingId: "tb-1",
+  },
+};
+
+const PRIVATE = ["500.00", "le-a", "clerk-1", "tb-1", "maxAutoBidAmount", "buyerLegalEntityId"];
+
+function bidUpdates(sent: Sent[]) {
+  return sent.filter((e) => e.event === "bidUpdate");
+}
+
+describe("bidUpdate frame per viewer", () => {
+  const viewers: FakeSocket[] = [
+    { id: "s-anon", data: {} },
+    { id: "s-other", data: { userId: "user-c" } },
+    { id: "s-leader", data: { userId: "user-a" } },
+    { id: "s-outbid", data: { userId: "user-b" } },
+    { id: "s-staff", data: { userId: "clerk-9", canSeeBidders: true } },
+  ];
+
+  function run() {
+    const { io, sent } = createRoomIo(viewers);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit("pmessage", LOT_EVENTS_PATTERN, "lot:lot-1:events", JSON.stringify(proxyAnswer));
+    return bidUpdates(sent);
+  }
+
+  it("sends the room an anonymous frame, without the maximum, accounts or user ids", () => {
+    const room = run().filter((e) => e.to === "lot:lot-1");
+    expect(room).toHaveLength(1);
+    // Everyone who gets their own frame is left out of the room broadcast.
+    expect(room[0]?.except).toEqual(["s-leader", "s-outbid", "s-staff"]);
+    expect(room[0]?.payload).toStrictEqual({
+      type: "bid_placed",
+      lotId: "lot-1",
+      bid: {
+        id: "bid-a2",
+        amount: "120.00",
+        bidderId: "ref-a",
+        bidderRef: "ref-a",
+        isViewerOwn: false,
+        isAutoBid: true,
+        placedVia: "web",
+      },
+      currentPrice: "120.00",
+      nextBidAmount: "130.00",
+      bidCount: 3,
+    });
+    const text = JSON.stringify(room[0]?.payload);
+    for (const secret of [...PRIVATE, "user-a", "user-b", "10.00"]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it("gives no separate frame to an anonymous viewer or another signed-in bidder", () => {
+    const direct = run().map((e) => e.to);
+    expect(direct).not.toContain("s-anon");
+    expect(direct).not.toContain("s-other");
+  });
+
+  it("tells the leading bidder the bid is theirs, with their own step but never their maximum", () => {
+    const own = run().find((e) => e.to === "s-leader");
+    expect(own?.payload).toMatchObject({
+      bid: {
+        bidderId: "user-a",
+        placedByUserId: "user-a",
+        isViewerOwn: true,
+        autoBidStepAmount: "10.00",
+      },
+    });
+    expect(own?.payload).not.toHaveProperty("outbidUserId");
+    const text = JSON.stringify(own?.payload);
+    for (const secret of [...PRIVATE, "user-b"]) expect(text).not.toContain(secret);
+  });
+
+  it("tells the displaced bidder they were outbid, without naming the leader", () => {
+    const outbid = run().find((e) => e.to === "s-outbid");
+    expect(outbid?.payload).toMatchObject({
+      outbidUserId: "user-b",
+      bid: { bidderId: "ref-a", isViewerOwn: false },
+    });
+    const text = JSON.stringify(outbid?.payload);
+    for (const secret of [...PRIVATE, "user-a", "10.00"]) expect(text).not.toContain(secret);
+  });
+
+  it("gives staff who run sales the bidder, but still nothing the contract does not list", () => {
+    const staff = run().find((e) => e.to === "s-staff");
+    expect(staff?.payload).toMatchObject({
+      outbidUserId: "user-b",
+      bid: { placedByUserId: "user-a", autoBidStepAmount: "10.00" },
+    });
+    const text = JSON.stringify(staff?.payload);
+    for (const secret of PRIVATE) expect(text).not.toContain(secret);
+  });
+
+  it("drops a bid message that does not match the contract instead of forwarding it", () => {
+    const { io, sent } = createRoomIo(viewers);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({ ...proxyAnswer, currentPrice: 120 }),
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it("still sends the anonymous frame to the whole room when nobody is concerned", () => {
+    const { io, sent } = createRoomIo([{ id: "s-anon", data: {} }]);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+    sub.emit("pmessage", LOT_EVENTS_PATTERN, "lot:lot-1:events", JSON.stringify(proxyAnswer));
+    const updates = bidUpdates(sent);
+    expect(updates).toHaveLength(1);
+    expect(updates[0]?.to).toBe("lot:lot-1");
+    expect(updates[0]).not.toHaveProperty("except");
   });
 });

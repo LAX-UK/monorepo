@@ -1,6 +1,8 @@
 import {
   allocateHomePageLots,
+  claimedLotIds,
   homePinnedSaleIds,
+  planComingUpStripReads,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
@@ -188,5 +190,46 @@ describe("notable results in the lot pool", () => {
       notableLots: pool,
     });
     expect(ids(enough.notable)).toEqual(["n-2", "n-3", "n-4", "n-5"]);
+  });
+});
+
+describe("claimedLotIds", () => {
+  it("claims the cover's lots and every slot the allocation filled, the notable results too", () => {
+    const pool = lots(14);
+    const hero = [pool[0] as Lot];
+    const placed = allocateHomePageLots({
+      ...sizes,
+      heroLots: hero,
+      hangLots: pool.slice(1, 4),
+      hangLimit: 3,
+      railLots: pool.slice(4, 8),
+      resultsLots: pool.slice(8, 10),
+      notableLots: pool.slice(10, 14),
+      notableLimit: 4,
+      notableMin: 4,
+      notableRow: 4,
+    });
+    expect(placed.notable).toHaveLength(4);
+    expect([...claimedLotIds(placed, hero)].sort()).toEqual(ids(pool).sort());
+  });
+});
+
+describe("planComingUpStripReads", () => {
+  const state = { sections: ["comingUp"], comingUpSaleIds: ["a", "b", "c", "d"] };
+
+  it("reads the strip sales only while Coming up shows", () => {
+    expect(planComingUpStripReads({ ...state, sections: ["selling"] }, [])).toEqual([]);
+  });
+
+  it("reads at most the section's maximum, and never a sale the page already reads", () => {
+    expect(planComingUpStripReads(state, [])).toEqual(["a", "b", "c"]);
+    expect(planComingUpStripReads(state, new Set(["b"]))).toEqual(["a", "c"]);
+  });
+
+  it("reads a sale once", () => {
+    expect(planComingUpStripReads({ ...state, comingUpSaleIds: ["a", "a", "b"] }, [])).toEqual([
+      "a",
+      "b",
+    ]);
   });
 });

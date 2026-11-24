@@ -1,7 +1,10 @@
 import { HomeComingUpSection } from "@/components/sections/home/sections/home-coming-up";
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
+import { buildLotStrip } from "@/lib/home-sections/lot-strip";
 import type { HomeComingUp, HomeComingUpRow } from "@/lib/home-sections/types";
 import { isCoverFixtureReviewAvailable } from "@/lib/marketing-cover/cover-fixture-review";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import type { Lot } from "@auction/types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -47,7 +50,7 @@ function section(rows: HomeComingUpRow[]): HomeComingUp {
 }
 
 /** One section per Coming up state the design proves. `?only=<id>` shows a single one. */
-const SCENARIOS: readonly { id: string; label: string; comingUp: HomeComingUp }[] = [
+const SCENARIOS: { id: string; label: string; comingUp: HomeComingUp }[] = [
   { id: "1", label: "One sale", comingUp: section([sale(1)]) },
   { id: "2", label: "Two sales", comingUp: section([sale(1), sale(2)]) },
   { id: "3", label: "Three sales", comingUp: section([sale(1), sale(2), sale(3)]) },
@@ -76,6 +79,99 @@ const SCENARIOS: readonly { id: string; label: string; comingUp: HomeComingUp }[
     ]),
   },
 ];
+
+const PICTURES = {
+  painting: "/demo/lot-painting.svg",
+  watch: "/demo/lot-watch.svg",
+  car: "/demo/lot-car.svg",
+  handbag: "/demo/lot-handbag.svg",
+  cover: "/demo/flow-field-no-7.jpg",
+} as const;
+
+/** Lots of one sale, one per entry: the department and picture each has, estimate falling. */
+function lotsFor(saleId: string, kinds: readonly (keyof typeof PICTURES | null)[]): Lot[] {
+  return kinds.map((kind, i) =>
+    hangLot({
+      id: `${saleId}-lot-${i}`,
+      saleId,
+      lotNumber: i + 1,
+      status: "scheduled",
+      categoryId: kind ?? "none",
+      images: kind ? [PICTURES[kind]] : [],
+      marketingDetails: {
+        estimate: { low: String(90000 - i * 1000), high: "100000", currency: "GBP" },
+      },
+    }),
+  );
+}
+
+/** A card with its strip built by the page's own rule, from fixture lots. */
+function withStrip(
+  n: number,
+  layout: "feature" | "row",
+  kinds: readonly (keyof typeof PICTURES | null)[],
+  lotCount = kinds.length,
+): HomeComingUpRow {
+  const id = `sale-${n}`;
+  return sale(n, {
+    meta: `In the room, London · ${lotCount} lots`,
+    lotsLabel: `${lotCount} lots`,
+    strip: buildLotStrip({
+      sale: hangSale({ id, status: "scheduled" }),
+      lots: lotsFor(id, kinds),
+      lotCount,
+      layout,
+      claimed: new Set(),
+      departmentOf: (lot) => lot.categoryId,
+    }),
+  });
+}
+
+// Five different pictures first, so a feature card never shows one picture twice.
+const MIXED = ["painting", "watch", "car", "handbag", "cover", "watch"] as const;
+// A sale of only cars: the department cap lifts and the strip still shows.
+const ONLY_CARS = ["car", "car", "car", "car", "car", "car"] as const;
+
+SCENARIOS.push(
+  {
+    id: "strip1",
+    label: "One sale with a strip",
+    comingUp: section([withStrip(1, "feature", MIXED, 40)]),
+  },
+  {
+    id: "strip2",
+    label: "Two sales with strips",
+    comingUp: section([
+      withStrip(1, "row", MIXED, 40),
+      withStrip(2, "row", ["painting", "watch", "car", "handbag"], 4),
+    ]),
+  },
+  {
+    id: "strip3",
+    label: "Three sales with strips",
+    comingUp: section([
+      withStrip(1, "row", MIXED, 40),
+      withStrip(2, "row", MIXED, 12),
+      withStrip(3, "row", ONLY_CARS, 6),
+    ]),
+  },
+  {
+    id: "mixed",
+    label: "A mixed sale: painting, watch, car, handbag",
+    comingUp: section([
+      withStrip(1, "row", ["painting", "watch", "car", "handbag"], 24),
+      withStrip(2, "row", ["painting", "watch", "car", "handbag"], 4),
+    ]),
+  },
+  {
+    id: "under4",
+    label: "Under four photographs: no strip",
+    comingUp: section([
+      withStrip(1, "row", ["painting", "watch", "car", null, null], 5),
+      withStrip(2, "row", MIXED, 6),
+    ]),
+  },
+);
 
 type Props = { searchParams: Promise<{ only?: string; signedIn?: string }> };
 
