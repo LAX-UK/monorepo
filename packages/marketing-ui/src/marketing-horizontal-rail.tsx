@@ -2,6 +2,7 @@
 
 import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { ProgressBar } from "@auction/ui/lax";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { MarketingCarouselNextIcon, MarketingCarouselPreviousIcon } from "./marketing-icons.js";
 
@@ -51,19 +52,17 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Thin track with the scrolled share filled; decorative, the arrows carry the meaning. */
+/**
+ * Thin track with the scrolled share filled; decorative, the arrows carry the meaning, so the kit
+ * ProgressBar is left unnamed and hidden from assistive tech. Its fill slides with transform.
+ */
 function RailProgress({ progress, className }: { progress: number; className?: string }) {
   return (
-    <div
-      className={cn("h-0.5 overflow-hidden rounded-full bg-outline-variant/40", className)}
-      aria-hidden
-      data-testid="marketing-rail-progress"
-    >
-      <div
-        className="h-full bg-on-surface transition-[width] duration-[var(--motion-duration-fast,150ms)] motion-reduce:transition-none"
-        style={{ width: `${Math.max(8, Math.round(progress * 100))}%` }}
-      />
-    </div>
+    <ProgressBar
+      percent={Math.max(8, Math.round(progress * 100))}
+      className={cn("h-0.5 w-auto bg-outline-variant/40", className)}
+      fillClassName="rounded-none bg-on-surface"
+    />
   );
 }
 

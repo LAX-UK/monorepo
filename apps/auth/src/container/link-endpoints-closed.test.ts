@@ -281,6 +281,6 @@ describe("a refused provider round trip, through the real issuer", () => {
 
     const page = await app.request(target.pathname + target.search);
     expect(page.headers.get("content-type")).toContain("text/html");
-    expect(await page.text()).toContain("We couldn&#39;t finish that");
+    expect(await page.text()).toContain("We couldn’t finish that");
   });
 });

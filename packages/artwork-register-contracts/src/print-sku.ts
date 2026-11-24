@@ -59,6 +59,35 @@ export const isPrintFrameCode = (value: string): value is PrintFrameCode =>
 export const isPrintAllocationCode = (value: string): value is PrintAllocationCode =>
   isOneOf(PRINT_ALLOCATION_CODES, value);
 
+/** The catalogue frames (`shop_framing_option.frame`) and the SKU frame code each is sold under. */
+const CATALOGUE_FRAME_CODES: Readonly<Record<string, PrintFrameCode>> = {
+  black_wood: "FRB",
+  white_wood: "FRW",
+  natural_oak: "FRN",
+};
+
+/** The SKU frame code of a catalogue frame (`shop_framing_option.frame`), or null for none. */
+export function catalogueFrameSkuCode(frame: string): PrintFrameCode | null {
+  return CATALOGUE_FRAME_CODES[frame] ?? null;
+}
+
+/**
+ * The SKU frame code of a print that leaves without a catalogue frame: the listing's own frame
+ * code (`print_frame`) whatever its framing mode, else unframed (`UNF`) for a blank or "unframed"
+ * listing. An edition the artist framed is described in words, so it has no code to guess (null).
+ * The one rule for both the SKUs the order mirror sells and the frames the catalogue migration
+ * seeds in `Frames_Offered`.
+ */
+export function listingFrameSkuCode(input: {
+  printFrame: string | null;
+  framedByArtist: boolean;
+}): PrintFrameCode | null {
+  const listed = (input.printFrame ?? "").trim().toUpperCase();
+  if (isPrintFrameCode(listed)) return listed;
+  if (input.framedByArtist) return null;
+  return listed === "" || listed === "UNFRAMED" ? "UNF" : null;
+}
+
 /**
  * The SKU for a print, or null when the group code is not a print stock code or any part is not
  * an allowed code. Legacy `PRI` group codes are read and written as `PRT`.

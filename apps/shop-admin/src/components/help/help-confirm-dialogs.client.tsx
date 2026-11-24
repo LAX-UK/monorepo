@@ -153,7 +153,7 @@ export function useHelpReorder(input: {
         categoryId
           ? reorderHelpArticles({ categoryId, ids: order, idempotencyKey })
           : reorderHelpCategories({ ids: order, idempotencyKey }),
-      `Moved ${direction}`,
+      `${categoryId ? "Question" : "Category"} moved ${direction}`,
       categoryId ? "reorder these questions" : "reorder the categories",
     );
   };

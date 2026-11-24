@@ -15,6 +15,10 @@
     "./safe-return-path": {
       "types": "./dist/safe-return-path.d.ts",
       "default": "./dist/safe-return-path.js"
+    },
+    "./sign-in-callback-error": {
+      "types": "./dist/sign-in-callback-error.d.ts",
+      "default": "./dist/sign-in-callback-error.js"
     }
   },
   "scripts": {

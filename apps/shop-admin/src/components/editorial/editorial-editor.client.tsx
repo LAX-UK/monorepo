@@ -295,7 +295,7 @@ export function EditorialEditor<F, D extends EditorialDetailBase>({
     }
     if (!(await saveLinks(savingFields))) return;
     if (!savingFields) setSavedAt(new Date().toISOString());
-    toast.success("Changes saved");
+    toast.success(name.trim() ? `“${name.trim()}” saved` : "Changes saved");
   }
 
   /** Shows the fields the API named on the form; false when it named none. */

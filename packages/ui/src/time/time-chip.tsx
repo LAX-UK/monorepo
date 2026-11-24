@@ -68,7 +68,7 @@ export function TimeChip({ instant, officialZone, variant = "button" }: TimeChip
         onClick={disclosure.toggle}
         className={cn(
           "lax-focus relative inline-flex min-h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-lax-control border px-[7px] py-0.5",
-          "font-lax text-lax-13 leading-5 font-normal tabular-nums transition-colors duration-150",
+          "font-lax text-lax-13 leading-5 font-normal tabular-nums transition-colors",
           "after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']",
           differsDay
             ? "border-transparent bg-lax-info-bg text-lax-info-fg"

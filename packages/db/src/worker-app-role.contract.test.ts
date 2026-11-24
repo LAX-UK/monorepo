@@ -31,6 +31,7 @@ import {
   WORKER_SHOP_INVOICE_READ_COLUMNS,
   WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
   WORKER_SHOP_ORDER_READ_COLUMNS,
+  WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS,
   WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS,
   WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
   WORKER_SOLD_ATTENTION_UPDATE_COLUMNS,
@@ -42,6 +43,7 @@ import {
   WORKER_ZOHO_BOOKS_INSERT_COLUMNS,
   WORKER_ZOHO_BOOKS_SELECT_COLUMNS,
   WORKER_ZOHO_BOOKS_UPDATE_COLUMNS,
+  WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_PURGE_TABLES,
   WORKER_ZOHO_CATALOGUE_SYNC_TABLES,
 } from "./migrate-roles.js";
@@ -88,6 +90,7 @@ function grantedShopColumns(table: string): string[] {
         ...WORKER_SHOP_ENQUIRY_READ_COLUMNS,
         ...WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
         ...WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS,
+        ...WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS,
         ...WORKER_SHOP_ORDER_READ_COLUMNS,
         ...WORKER_SHOP_INVOICE_READ_COLUMNS,
         ...WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
@@ -212,6 +215,45 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
           ["SELECT", "INSERT", "UPDATE"].includes(row.privilege) ||
           (row.privilege === "DELETE" && purged.includes(row.table_name)),
       );
+    });
+  });
+
+  it("keeps the Zoho catalogue cut-over report and never deletes from it (0412)", async () => {
+    await withWorkerClient(async (client) => {
+      const rows = await readTablePrivileges(
+        client,
+        [...WORKER_ZOHO_CATALOGUE_MIGRATION_TABLES],
+        ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"],
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+    });
+  });
+
+  it("reads the Shop columns the catalogue migration seeds Zoho from (proofs, frames offered), and no whole table", async () => {
+    await withWorkerClient(async (client) => {
+      for (const [table, columns] of WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS) {
+        for (const column of columns) {
+          const result = await client.query<{ allowed: boolean }>(
+            "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
+            [table, column],
+          );
+          expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(true);
+        }
+        const whole = await readTablePrivileges(client, [table], ["INSERT", "UPDATE", "DELETE"]);
+        expectUniformTablePrivileges(whole, false);
+      }
+      // The framing option's prices and the listing's description stay out of reach.
+      for (const [table, column] of [
+        ["shop_framing_option", "name"],
+        ["shop_artwork", "description"],
+      ] as const) {
+        const result = await client.query<{ allowed: boolean }>(
+          "select has_column_privilege(current_user, 'public.' || $1, $2, 'SELECT') as allowed",
+          [table, column],
+        );
+        expect(result.rows[0]?.allowed, `${table}.${column}`).toBe(false);
+      }
     });
   });
 

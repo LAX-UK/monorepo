@@ -10,7 +10,7 @@ import {
   newAttemptKey,
 } from "@/lib/admin/collections/desk.vm";
 import { searchLegalEntityOptions } from "@/lib/admin/pickers/staff-entity-search";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import {
   ChoiceRow,
   EntityPicker,
@@ -106,6 +106,7 @@ function BookForm({
   const [attempts, setAttempts] = useState(0);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const stepUp = useAdminStepUp();
   const key = useRef(newAttemptKey());
   const required = needsReason || slot?.full === true;
   const asked = override || required;
@@ -175,7 +176,7 @@ function BookForm({
       router.refresh();
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (stepUp.handle(result, "book this visit")) return;
     key.current = newAttemptKey();
     if (result.errorCode === "slot_full" || result.errorCode === "notice_passed") {
       setNeedsReason(true);
@@ -374,6 +375,7 @@ function BookForm({
           Book for a client
         </StaffButton>
       </div>
+      {stepUp.dialog}
     </div>
   );
 }

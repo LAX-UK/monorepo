@@ -5,7 +5,7 @@ import {
   undoHandOverCollectionAction,
 } from "@/lib/actions/admin/admin-collection-desk";
 import { deskRefusalMessage, newAttemptKey, visitWhen } from "@/lib/admin/collections/desk.vm";
-import { handleStaffStepUp } from "@/lib/auth/step-up/staff-step-up.client";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { ConfirmActionDialog, Notice, toast } from "@auction/staff-ui";
 import type { DeskBookingView } from "@auction/types";
 import { useRouter } from "next/navigation";
@@ -39,6 +39,7 @@ export function useDeskDialogs({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const key = useRef(newAttemptKey());
+  const stepUp = useAdminStepUp();
 
   const find = (id: string | null): DeskBookingView | null =>
     id === null ? null : (bookings.find((booking) => booking.id === id) ?? null);
@@ -51,6 +52,7 @@ export function useDeskDialogs({
     action: (key: string) => Promise<Awaited<ReturnType<typeof markNotCollectedAction>>>,
     done: string,
     close: () => void,
+    stepUpAction: string,
   ) {
     setBusy(true);
     setFailure(null);
@@ -63,7 +65,7 @@ export function useDeskDialogs({
       router.refresh();
       return;
     }
-    if (handleStaffStepUp(result)) return;
+    if (stepUp.handle(result, stepUpAction)) return;
     key.current = newAttemptKey();
     close();
     setFailure(deskRefusalMessage(result.errorCode, result.error));
@@ -115,6 +117,7 @@ export function useDeskDialogs({
             (k) => markNotCollectedAction(target.id, k),
             `${target.buyer.name}'s collection marked not collected`,
             () => setMissingId(null),
+            "mark this visit not collected",
           );
         }}
       />
@@ -135,9 +138,11 @@ export function useDeskDialogs({
             (k) => undoHandOverCollectionAction(target.id, k),
             `Hand-over to ${target.collector.name} undone`,
             () => setUndoingId(null),
+            "undo this hand-over",
           );
         }}
       />
+      {stepUp.dialog}
     </>
   );
 

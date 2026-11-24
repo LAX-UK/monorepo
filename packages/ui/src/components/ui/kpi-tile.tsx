@@ -126,7 +126,7 @@ export function KpiTile({
   return (
     <div
       className={cn(
-        "relative flex h-full min-w-0 flex-col overflow-hidden border p-4 transition-shadow motion-safe:duration-200 sm:p-5",
+        "relative flex h-full min-w-0 flex-col overflow-hidden border p-4 transition-shadow motion-safe:duration-lax-enter sm:p-5",
         variant === "dashboard" ? "rounded-shell-card" : "rounded-xl",
         // Plain tiles are only as tall as their content.
         !plain && (variant === "dashboard" ? "min-h-[7.75rem]" : "min-h-[8.5rem]"),

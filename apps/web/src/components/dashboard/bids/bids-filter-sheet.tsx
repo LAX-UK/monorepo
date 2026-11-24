@@ -53,7 +53,7 @@ export function BidsFilterSheet({
       onApply={() => onApply(draft)}
       onClear={() => setDraft({ ...draft, sale: null, by: null, status: null })}
     >
-      <Field label="Sale">
+      <Field label="Sale" optional quiet>
         <NativeSelect
           value={draft.sale ?? ANY}
           onValueChange={(value) => setDraft({ ...draft, sale: value === ANY ? null : value })}
@@ -64,7 +64,7 @@ export function BidsFilterSheet({
         />
       </Field>
       {shared && vm.placers.length > 0 ? (
-        <Field label="Placed by">
+        <Field label="Placed by" optional quiet>
           <NativeSelect
             value={draft.by ?? ANY}
             onValueChange={(value) => setDraft({ ...draft, by: value === ANY ? null : value })}
@@ -76,7 +76,7 @@ export function BidsFilterSheet({
         </Field>
       ) : null}
       {statuses.length > 1 ? (
-        <Field label="Status">
+        <Field label="Status" optional quiet>
           <NativeSelect
             value={draft.status ?? ANY}
             onValueChange={(value) =>
