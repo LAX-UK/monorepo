@@ -211,3 +211,56 @@ Nothing below blocks merging:
 - The parcel-push order of fix 1 has no test of its own (see the table above).
 - A run that stays held at import keeps its orders retrying until they dead-letter. The rest of each order now reaches Zoho first.
 - Finding 5 (sold versus reserved prints) still waits on the owner, as the PR says.
+
+## Conflict resolution (after #1691)
+Verdict: SHIP
+
+Merged `origin/main` (951ab0c2, #1691) into `feat/zoho-catalogue-master-3c` with a merge commit, not a rebase. Merge commit `d9689a4a`, pushed normally on top of `c462277a`.
+
+### What conflicted
+
+Only `docs/integrations/zoho.md`, in one hunk: cut-over steps 9 and 10. Git merged everything else on its own, including the rest of `zoho.md` (the backoff and "flags out of order" bullets, the preflight section and table, and the PR's "Catalogue master: the order mirror" section, plus the pointer from the revert). Apart from that doc, the two PRs change no file in common. #1691 changes the catalogue sync service, its metrics, the preflight, the shop-api `master` route, persistence's `zoho-catalogue-sync` store and shop-admin. #1692 changes the order mirror, `order-run-facts`, the worker env, the contracts' `catalogue-migration` / `print-run`, the shop-api swap store, CI and the `.env` examples.
+
+### How it was resolved
+
+- **Step 9:** took #1691's wording, which adds "run `zoho:catalogue-cutover-preflight --before-step 9` first" and the pointer to the full-pass backoff. #1692 had not changed step 9.
+- **Step 10:** kept #1691's text (run the preflight with `--before-step 10` first, plus the fallback to incremental checks and the backoff). Added #1692's last sentence after it: "Then switch the order mirror's catalogue step live ([below](#catalogue-master-the-order-mirror))". Both intents are kept, in the order an operator would follow them.
+- No code changes were needed. Both PRs use the same advisory lock (`zoho_catalogue_record:<module>:<id>`, in the migration store) and the same `IZohoCatalogueRecordLock` interface, and #1691 changes neither. The 3c env refusals still check `ZOHO_PRINT_CATALOGUE_MODE`, the allow-list and `ZOHO_PRINT_GROUP_MIRROR_MODE` exactly as before.
+
+### Evidence (on `d9689a4a`, Postgres 16 on a fresh database, Redis running, no real Zoho org)
+
+- `db:migrate`, `seed-worker-role-contract-probes` and `db:roles` all succeed. Neither PR adds a migration.
+- `pnpm turbo run build lint typecheck` for the worker and its dependencies, the contracts and their dependents, persistence, shop-api and shop-admin: 97 of 97 tasks pass.
+- `npx biome check .`: 0 errors. The 3 warnings are pre-existing ones.
+- `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks` and `lint:admin-capability-drift` all pass.
+- Tests, all run with `vitest run --maxWorkers=2`:
+  - artwork-register-contracts: 709 passed (30 files).
+  - persistence, full suite with Postgres: 1,178 passed and 11 skipped (186 files passed, 1 skipped). This includes #1691's `zoho-catalogue-sync.integration.test.ts` (10 of 10).
+  - worker, full suite with Postgres as `worker_app` (`WORKER_ROLE_CONTRACT_REQUIRED=true`): 3,292 passed and 3 skipped, 325 of 326 files. The one failure is `crm-deal-naming-reader.integration.test.ts` (its own seed breaks `shop_order_line_target_xor`). Neither PR touches it, and it fails the same way on `main`, as noted in the PR.
+  - CI's `worker-role-contract` file list on its own: 19 of 19 files, 692 of 692 tests.
+  - shop-api: `env`, the `zoho-print-catalogue` routes, the register review service, and `print-fulfilment.integration` with `shop_app` (the swap store) all pass: 99 of 99.
+  - Main's new tests pass beside the PR's: `catalogue-sync-service.test.ts` (36), `cutover-preflight.test.ts` (7) and `catalogue-live.integration.test.ts` (13).
+
+### Order-mirror invariants re-checked after the merge
+
+`order-run-facts.test.ts` (23), `order-run-facts.integration.test.ts` (13) and `zoho-catalogue-env.test.ts` (20) all pass, 56 of 56.
+- **Zoho's allocated and held counts match LAX.** The Postgres tests use the real readers, the register and the advisory lock:
+  - A paid order brings `LAX_Allocated_*`, `LAX_Highest_Number_Allocated` and the ledger actuals into line.
+  - A refund or cancel lowers them.
+  - In the open run, `Held_For_Collector` drops to 0 when the original sells while the order is being mirrored, and the sold held print stays LAX's.
+  - A companion keeps its own record and ledger.
+  - Concurrent orders of one run give the right totals.
+- **Idempotent:**
+  - A second delivery writes nothing (unit and Postgres).
+  - A write Zoho refuses half way is finished by the retry without writing anything twice.
+  - The busy lock retries, writes nothing meanwhile, and then catches up.
+- **A full pass changes nothing:**
+  - After the concurrent orders, a full pass writes nothing.
+  - The 3b live write-back (`liveRunWriteBack`, `liveLedgerWrite`) finds nothing to change, so the two LAX writers do not conflict.
+- **Guards:**
+  - `live` is still refused in every case: during the canary allow-list, before the sync is live, with the collector-share fields off, and with the group mirror back at `follow`.
+  - `off` reads nothing.
+
+### Notes (not blocking)
+
+- #1691's preflight `--before-step 10` does not check `ZOHO_ORDER_MIRROR_CATALOGUE_MODE`. That is fine: the worker already refuses to start that step `live` before step 10's conditions hold. A later preflight could still report it, once the step reaches its own cut-over position.
