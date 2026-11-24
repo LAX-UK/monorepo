@@ -95,7 +95,7 @@ Counts are files importing the primitive (excluding tests). Rows from the origin
 | Skeleton | `@auction/ui` | — | 29 | 1 (route skeletons) | Shop has local `shop-page-skeleton` / `shop-route-loading` |
 | DotStatusPill | `@auction/ui` | 10 | 32 | 1 | Registries emit tones only |
 | Sheet / Dialog | `@auction/ui` | Dialog 1 | Sheet 7, Dialog 18 | via `MarketingSideSheet` | Bid has product-specific sheets (iOS install, venue drawer, admin filters) |
-| Side sheet (576px desktop, bottom sheet mobile) | `@auction/marketing-ui` `MarketingSideSheet` | — | — | 3 (two enquiry sheets, artwork "More options" sheet) | `titleCase="sentence"` option; the default keeps the caps style. Shop/Bid candidates to adopt |
+| Side sheet (576px desktop, bottom sheet mobile) | `@auction/marketing-ui` `MarketingSideSheet` | — | — | 3 (two enquiry sheets, artwork "More options" sheet) | One title style: a 24/32 sentence-case heading (no caps, no wide tracking). Shop/Bid candidates to adopt |
 | Pull quote | `@auction/marketing-ui` `MarketingPullQuote` | — | 1 (press) | 1 (editorial blocks) | Bid keeps local `pull-quote.tsx` until migrated |
 | Info strip | `@auction/marketing-ui` `MarketingInfoStrip` | — | — | 1 (editorial blocks) | Exhibition date/venue/hours row; exhibition detail now uses `MarketingFactColumns` |
 | Hero | `@auction/marketing-ui` `MarketingHero` | — | 1 | 1 (home, editorial `home_hero` placement) | Art falls back to a text hero when the placement has no image |
