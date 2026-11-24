@@ -107,3 +107,19 @@ GitHub: PR #1704 check runs (all success/skipped)
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fix commit: `a708b7516` on `fix/g4-g5-ws-oidc-tfplan-main` (merged `origin/main` into the branch first, no rebase).
+
+1. **Finding 1, `$GITHUB_ENV` exports.** `tfVars()` now also collects `TF_VAR_*=… >> $GITHUB_ENV` names, compared by name only (value recorded as `<runtime>`), as the review proposed. Tests: a run-time export present only in apply is reported in `missingInPlan`, and a run-time export in both with different shell values is not drift. Evidence: the new tests fail on the old script, pass now (7/7); real workflows report parity OK.
+2. **Finding 2, image-tag exemption.** Removed `EXEMPT` entirely, since the workflows already agree on names and values. The old "ignores image tags" test is replaced by "does not exempt image-tag vars" (a missing `_image_tag` var shows in `missingInPlan`) and a plain value-drift test.
+3. **Nit, ws test assertions.** The production cases in `apps/ws/src/env.test.ts` now assert `error.issues[0].path` equals `["OIDC_ISSUER_URL"]`.
+4. **Nit, regex case.** The name pattern is now `[A-Za-z0-9_]`; test added for an upper-case name.
+5. **Nit, localhost substring rule (`0.0.0.0`, `[::1]`, `*.localhost`).** Not changed, as the review suggested: it matches auth and api, and a shared helper is better done separately.
+6. **Nit, `ZOHO_ARTWORK_WEBHOOK_SECRET` in plan output.** Not verifiable from this repo; needs a check in `auction-infra` that the variable is marked sensitive. No change here.
+7. **Nit, design doc wording.** The doc lives on the #1702 branch, so it is not changed here; update after this merges.
+
+PR body updated to describe the new check behaviour and test counts. No screenshots were requested.
+
+Checks run: `biome check` on `scripts/ci` and `apps/ws` (clean after format), `apps/ws` `tsc --noEmit` clean, `vitest run --maxWorkers=2` 24/24, parity test 7/7, lint guards `lint:e2e-tags`, `lint:test-mocks`, `lint:deps`, `lint:layers`, `lint:datetime`, `lint:brand-name`, `lint:client-copy`, `lint:z-schema-transform` pass. Across `scripts/ci/*.test.mjs`, 2 tests fail (`staff-totp-at-rest-bootstrap`, worker projector SSOT); they fail identically without my change.
