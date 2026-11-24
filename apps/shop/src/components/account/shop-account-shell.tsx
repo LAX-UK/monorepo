@@ -74,13 +74,14 @@ export function ShopAccountShell({
 export type ShopAccountLinkButtonProps = {
   href: string;
   label: string;
-  variant?: "default" | "outline" | "secondaryOutline";
+  /** `primary` (the default) is the same flat CTA as basket "Checkout" (CSW-24). */
+  variant?: "primary" | "outline" | "secondaryOutline";
 };
 
 export function ShopAccountLinkButton({
   href,
   label,
-  variant = "default",
+  variant = "primary",
 }: ShopAccountLinkButtonProps) {
   return (
     <Button asChild variant={variant} className="min-h-11 w-full sm:w-auto">
