@@ -32,6 +32,9 @@ export function parseOrderListQuery(query: AdminOrderListQuery): AdminOrderListI
     ...(query.checkout ? { checkout: query.checkout } : {}),
     ...(query.createdFrom ? { createdFrom: query.createdFrom } : {}),
     ...(query.createdTo ? { createdTo: query.createdTo } : {}),
+    // A payment method belongs to a gallery sale, so it narrows to the gallery channel.
+    ...(query.payment ? { channel: "gallery" as const, payment: query.payment } : {}),
+    ...(query.channel && !query.payment ? { channel: query.channel } : {}),
     ...(q ? { q } : {}),
     ...(query.cursor ? { cursor: query.cursor } : {}),
     ...(query.limit ? { limit: query.limit } : {}),

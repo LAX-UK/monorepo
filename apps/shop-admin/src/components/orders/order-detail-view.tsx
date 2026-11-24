@@ -246,6 +246,7 @@ export function OrderDetailView({
                       <OrderLineMenu
                         line={line}
                         cancellation={permissions.refund ? lineCancellation(detail, line) : null}
+                        gallerySale={detail.salesChannel === "gallery"}
                       />
                     </div>
                   </li>

@@ -53,6 +53,15 @@ function unstubbed(name: string) {
   };
 }
 
+/** What the stub gallery sale writer answers: a print Reserved for the buyer. */
+const GALLERY_SALE_RESULT = {
+  orderId: "00000000-0000-4000-8000-000000000041",
+  orderReference: "LAX-S-10041",
+  status: "reserved" as const,
+  printLabel: null,
+  editionNumber: 7,
+};
+
 export function createMinimalShopApiTestDeps(
   overrides: Partial<ShopApiAppDeps> = {},
 ): ShopApiAppDeps {
@@ -86,6 +95,7 @@ export function createMinimalShopApiTestDeps(
       SHOP_PAYOUTS_ENABLED: false,
       SHOP_THIRD_PARTY_ENABLED: false,
       SHOP_ORIGINALS_ENABLED: false,
+      SHOP_GALLERY_SALES_ENABLED: false,
       SHOP_MERCHANDISE_ENABLED: false,
       SHOP_FRAMING_ENABLED: false,
       SHOP_EXPRESS_CHECKOUT: false,
@@ -268,6 +278,7 @@ export function createMinimalShopApiTestDeps(
           thirdPartySales: false,
           originalSales: false,
           merchandise: false,
+          gallerySales: false,
         }),
       },
       stepUpMaxAuthAgeSeconds: 900,
@@ -427,6 +438,12 @@ export function createMinimalShopApiTestDeps(
         retireLocation: unstubbed("stockLocations.retireLocation"),
         restoreLocation: unstubbed("stockLocations.restoreLocation"),
         moveArtworks: unstubbed("stockLocations.moveArtworks"),
+      },
+      codeRegistry: {
+        read: async () => ({ artists: [], collections: [], makers: [], uncodedArtists: [] }),
+        addArtist: unstubbed("codeRegistry.addArtist"),
+        addCollection: unstubbed("codeRegistry.addCollection"),
+        addMaker: unstubbed("codeRegistry.addMaker"),
       },
       consignorAgreements: {
         list: unstubbed("consignorAgreements.list"),
@@ -825,6 +842,15 @@ export function createMinimalShopApiTestDeps(
           saleId: "00000000-0000-4000-8000-000000000014",
           status: "draft",
         }),
+      },
+      gallerySales: {
+        recordSale: async () => GALLERY_SALE_RESULT,
+        markPaidInFull: async () => ({
+          ...GALLERY_SALE_RESULT,
+          status: "sold",
+          printLabel: "7/24",
+        }),
+        cancelReserved: async () => ({ ...GALLERY_SALE_RESULT, status: "cancelled" }),
       },
       originalSales: {
         createReservation: async () => ({

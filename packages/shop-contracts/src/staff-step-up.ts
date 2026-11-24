@@ -34,6 +34,8 @@ export const SHOP_ADMIN_STEP_UP_PATHS = [
   "/admin/v1/clients/:partyId/consignor-agreements",
   // Setting or changing who consigned an original in the register.
   "/admin/v1/artwork-register/:registerId/consignor",
+  // Adding artist, collection and maker codes to LAX's code registries (Administrator only).
+  "/admin/v1/artwork-code-registry",
 ] as const;
 
 function segmentsOf(path: string): string[] {

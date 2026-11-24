@@ -34,6 +34,7 @@ import {
   KeyValueList,
   MetaItem,
   Notice,
+  OpenInZohoButton,
   type OverflowAction,
   OverflowMenu,
   Section,
@@ -44,6 +45,7 @@ import {
   Timeline,
   WhereItIsChip,
   WhereItIsSection,
+  openInZohoState,
   toast,
 } from "@auction/staff-ui";
 import { Copy, ExternalLink, Gavel, Globe, MoveRight } from "@auction/staff-ui/icons";
@@ -67,7 +69,7 @@ async function copy(text: string, what: string) {
 /**
  * One artwork that came in from Zoho. Where it is comes first, because it is what staff come to
  * act on: they offer the artwork on lax.art from here, which makes a draft and opens it. The
- * catalogue details are read-only, because Zoho owns them: "Edit in Zoho" opens the Product.
+ * catalogue details are read-only, because Zoho owns them: "Open in Zoho" opens the Product.
  * Conflicts sit before everything else, since they are the one thing that needs a person; decided
  * ones stay below, and the rail holds the history.
  */
@@ -218,14 +220,9 @@ export function FromZohoRecord({
               : null
         }
         secondaryActions={
-          zohoUrl ? (
-            <StaffButton asChild variant="secondary" icon={<ExternalLink aria-hidden />}>
-              <a href={zohoUrl} target="_blank" rel="noopener noreferrer">
-                Edit in Zoho
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </StaffButton>
-          ) : null
+          <OpenInZohoButton
+            state={openInZohoState({ recordId: detail.zohoProductId, href: zohoUrl })}
+          />
         }
         overflow={<OverflowMenu actions={[...auctionActions, ...copyActions]} />}
         editRequires="artwork_register.review"

@@ -1,3 +1,4 @@
+import { PRINT_CATALOGUE_MASTERS } from "@auction/artwork-register-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STRIPE_DEPENDENT_FLAGS, loadShopApiEnv } from "./env.js";
 
@@ -393,5 +394,18 @@ describe("loadShopApiEnv Zoho mirror modes", () => {
     expect(() =>
       loadShopApiEnv(productionNodeBase({ ZOHO_FULFILMENT_MIRROR_MODE: "on" })),
     ).toThrow();
+  });
+});
+
+describe("loadShopApiEnv PRINT_CATALOGUE_MASTER", () => {
+  it("defaults to lax and takes exactly the contract's masters", () => {
+    expect(loadShopApiEnv(productionNodeBase()).PRINT_CATALOGUE_MASTER).toBe("lax");
+    for (const master of PRINT_CATALOGUE_MASTERS) {
+      expect(
+        loadShopApiEnv(productionNodeBase({ PRINT_CATALOGUE_MASTER: master }))
+          .PRINT_CATALOGUE_MASTER,
+      ).toBe(master);
+    }
+    expect(() => loadShopApiEnv(productionNodeBase({ PRINT_CATALOGUE_MASTER: "both" }))).toThrow();
   });
 });

@@ -71,6 +71,7 @@ export function createDrizzleAdminLookupReader(db: Database): AdminLookupReader 
           artworkId: shopArtwork.id,
           title: shopArtwork.title,
           artistName: shopParty.displayName,
+          printPricePence: shopArtwork.printPricePence,
         })
         .from(shopArtwork)
         .innerJoin(shopArtist, eq(shopArtwork.artistId, shopArtist.id))

@@ -32,6 +32,20 @@ describe("picker options read by name, never by id", () => {
     ).toEqual({ id: "a1", label: "Vessel Study", description: "Theo Marsh" });
   });
 
+  it("keeps an artwork's listing price of one print, for a gallery sale to start from", () => {
+    expect(
+      artworkOption({
+        artworkId: "a1",
+        title: "Vessel Study",
+        artistName: "Theo Marsh",
+        printPricePence: 45_000,
+      }),
+    ).toEqual({ id: "a1", label: "Vessel Study", description: "Theo Marsh", pricePence: 45_000 });
+    expect(
+      artworkOption({ artworkId: "a1", title: "V", artistName: "T", printPricePence: null }),
+    ).not.toHaveProperty("pricePence");
+  });
+
   it("shows an edition as the work and its print label, with the artist and status", () => {
     const option = editionOption({
       editionId: "e2",

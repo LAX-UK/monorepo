@@ -1,8 +1,11 @@
 import {
   type InventoryPeerClient,
   PRINT_CATALOGUE_APPLY_SUBROUTE,
+  PRINT_CATALOGUE_MASTER_SUBROUTE,
+  type PrintCatalogueMaster,
   createInventoryPeerClient,
   printCatalogueApplyAnswerSchema,
+  printCatalogueMasterAnswerSchema,
 } from "@auction/artwork-register-contracts";
 import type { createDb } from "@auction/db";
 import { lot } from "@auction/db/schema";
@@ -116,6 +119,25 @@ export function createShopApiPrintCatalogue(peer: InventoryPeerClient): PrintCat
     apply: (request) =>
       peer.call("POST", PRINT_CATALOGUE_APPLY_SUBROUTE, printCatalogueApplyAnswerSchema, request),
   };
+}
+
+/**
+ * shop-api's running `PRINT_CATALOGUE_MASTER` over the inventory machine route, for the cut-over
+ * preflight; null when shop-api cannot be reached or does not answer it.
+ */
+export async function readShopPrintCatalogueMaster(
+  peer: InventoryPeerClient,
+): Promise<PrintCatalogueMaster | null> {
+  try {
+    const answer = await peer.call(
+      "GET",
+      PRINT_CATALOGUE_MASTER_SUBROUTE,
+      printCatalogueMasterAnswerSchema,
+    );
+    return answer.printCatalogueMaster;
+  } catch {
+    return null;
+  }
 }
 
 /**

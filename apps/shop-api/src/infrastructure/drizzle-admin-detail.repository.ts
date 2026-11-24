@@ -468,6 +468,7 @@ export function createDrizzleAdminDetailReaders(db: Database) {
                 ].filter((line): line is string => Boolean(line?.trim())),
               }
             : null,
+        salesChannel: order.salesChannel,
         stripeCheckoutSessionId: order.stripeCheckoutSessionId,
         stripePaymentIntentId: order.stripePaymentIntentId,
         paidAt: order.paidAt ? order.paidAt.toISOString() : null,

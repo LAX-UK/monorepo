@@ -183,7 +183,7 @@ describe("FromZohoRecord offer on lax.art", () => {
           {
             message:
               "Zoho shows this artwork as reserved. Offer it once Zoho shows it as available.",
-            link: { label: "Edit in Zoho", target: "zoho_record" },
+            link: { label: "Open in Zoho", target: "zoho_record" },
           },
         ],
       }),

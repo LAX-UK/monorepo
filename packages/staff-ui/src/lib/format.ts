@@ -62,6 +62,16 @@ export function formatStaffDate(value: DateLike, now: DateLike = new Date()): st
 }
 
 /**
+ * "Fri 20 Nov 2026": `formatStaffDate` with the year always shown, for dates that are kept and
+ * read years later (a registry entry's "Added"), so the reading never changes with the clock.
+ */
+export function formatStaffDateWithYear(value: DateLike): string {
+  const date = toDate(value);
+  if (!date) return String(value);
+  return `${formatWeekday(date, STAFF_TIME_ZONE)} ${formatDate(date, STAFF_TIME_ZONE)}`;
+}
+
+/**
  * "24 Oct 2026": a London date with the year always present and no weekday. For files staff
  * download (CSV), which are read and sorted outside the app and must not change with the clock.
  * Screens use `formatStaffDate`.

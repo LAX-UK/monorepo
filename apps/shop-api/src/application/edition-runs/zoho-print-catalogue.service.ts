@@ -4,6 +4,7 @@ import {
   type PrintCatalogueApplyAnswer,
   type PrintCatalogueApplyRequest,
   type PrintCatalogueFields,
+  type PrintCatalogueMaster,
   type PrintCatalogueRefusal,
   managedInZohoRefusal,
 } from "@auction/artwork-register-contracts";
@@ -28,7 +29,7 @@ import type { EditionRunTx } from "./edition-run.ports.js";
  * `zoho`: they are Zoho's; Shop Admin refuses an edit with `409 managed_in_zoho`, and only the
  * Zoho apply (and its revert's copy-back) changes them.
  */
-export type PrintCatalogueMaster = "lax" | "zoho";
+export type { PrintCatalogueMaster };
 
 /** The refusal of a Shop Admin edit to a Zoho-owned print field while Zoho is the master. */
 export class ManagedInZohoError extends ShopApiError {

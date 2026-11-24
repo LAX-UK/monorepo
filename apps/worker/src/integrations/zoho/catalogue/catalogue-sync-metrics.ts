@@ -32,10 +32,30 @@ export const zohoCatalogueCreditFloorGauge = new Gauge({
   help: "1 while the Zoho catalogue passes are stopped at the API credit floor",
 });
 
+/**
+ * Full live passes that failed or stopped in a row under the allow-list in force (0 once one
+ * finishes). From 2 the sync alerts `zoho_catalogue_full_pass_failing`.
+ */
+export const zohoCatalogueFullPassFailuresGauge = new Gauge({
+  name: "auction_worker_zoho_catalogue_full_pass_failures",
+  help: "Full live Zoho catalogue passes that failed or stopped in a row under the allow-list in force",
+});
+
+/**
+ * Records the newest live pass could not apply because LAX Shop still masters the print catalogue
+ * (`PRINT_CATALOGUE_MASTER=lax` while the worker is live): the flags are out of order.
+ */
+export const zohoCatalogueFlagsOutOfOrderGauge = new Gauge({
+  name: "auction_worker_zoho_catalogue_flags_out_of_order",
+  help: "Zoho catalogue records refused by LAX Shop in the newest live pass because PRINT_CATALOGUE_MASTER is still lax",
+});
+
 export function bindZohoCatalogueMetrics(reg: Registry): void {
   reg.registerMetric(zohoCatalogueHoldsGauge);
   reg.registerMetric(zohoCatalogueOldestHoldAgeGauge);
   reg.registerMetric(zohoCatalogueDriftGauge);
   reg.registerMetric(zohoCatalogueLastIncrementalGauge);
   reg.registerMetric(zohoCatalogueCreditFloorGauge);
+  reg.registerMetric(zohoCatalogueFullPassFailuresGauge);
+  reg.registerMetric(zohoCatalogueFlagsOutOfOrderGauge);
 }

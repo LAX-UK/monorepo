@@ -272,6 +272,17 @@ export const envSchema = z
         )
         .pipe(z.array(z.string().regex(/^\d{5,25}$/, "Zoho record ids are digits"))),
     ),
+    /**
+     * The order mirror's catalogue-master step (design zoho-catalogue-master 4.4, PR 3c). `off`
+     * leaves the order mirror as it was. `dry_run` also reads each sold print's run and logs what
+     * it would write and which SKUs it would refuse, never changing how an order is delivered.
+     * `live` keeps each run's LAX_First_Sale, LAX_Highest_Number_Allocated, LAX_Allocated_*,
+     * Print_Sold and its Edition_Ledgers record (Held_For_Collector included) current, main and
+     * companion runs alike, and refuses a SKU outside the run's Zoho offer. Live is refused unless
+     * the fulfilment mirror and the catalogue sync are live for all runs (no allow-list), the group
+     * mirror is in its shadow and the collector-share fields are on: step 10 of the cut-over.
+     */
+    ZOHO_ORDER_MIRROR_CATALOGUE_MODE: z.enum(["off", "dry_run", "live"]).default("off"),
     /** The org's daily Zoho CRM API credit allowance (Setup > Developer Space > APIs in Zoho). */
     ZOHO_CRM_DAILY_CREDIT_ALLOWANCE: z.coerce.number().int().positive().default(50_000),
     /**
@@ -845,6 +856,50 @@ export const envSchema = z
             "ZOHO_ARTWORK_LISTING_MODE must be live when ZOHO_BID_ITEMS_MODE is live, so LAX_Listing, LAX_Consignor and LAX_Estimate follow each Bid item",
           path: ["ZOHO_ARTWORK_LISTING_MODE"],
         });
+      }
+    }
+    if (e.ZOHO_ORDER_MIRROR_CATALOGUE_MODE !== "off" && e.ZOHO_FULFILMENT_MIRROR_MODE === "off") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ZOHO_FULFILMENT_MIRROR_MODE must not be off when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is not off: the catalogue step is part of the order mirror",
+        path: ["ZOHO_ORDER_MIRROR_CATALOGUE_MODE"],
+      });
+    }
+    if (e.ZOHO_ORDER_MIRROR_CATALOGUE_MODE === "live") {
+      // One owner per field: the run's sale facts and ledger have two LAX writers after the flip,
+      // this step and the live catalogue sync's write-back, and they share one computation and one
+      // lock. Before step 10 (canary or earlier) a run's Zoho offer may hold edits LAX has not
+      // applied, and while the group mirror follows it writes the same ledger another way.
+      const needs: [boolean, string, string][] = [
+        [
+          e.ZOHO_FULFILMENT_MIRROR_MODE === "live",
+          "ZOHO_FULFILMENT_MIRROR_MODE",
+          "ZOHO_FULFILMENT_MIRROR_MODE must be live when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is live",
+        ],
+        [
+          e.ZOHO_PRINT_CATALOGUE_MODE === "live",
+          "ZOHO_PRINT_CATALOGUE_MODE",
+          "ZOHO_PRINT_CATALOGUE_MODE must be live when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is live, so every run's offer and ledger come from Zoho",
+        ],
+        [
+          e.ZOHO_PRINT_CATALOGUE_ALLOWLIST.length === 0,
+          "ZOHO_PRINT_CATALOGUE_ALLOWLIST",
+          "ZOHO_PRINT_CATALOGUE_ALLOWLIST must be empty when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is live: runs off the canary list may hold Zoho edits LAX has not applied",
+        ],
+        [
+          e.ZOHO_PRINT_GROUP_MIRROR_MODE === "dry_run",
+          "ZOHO_PRINT_GROUP_MIRROR_MODE",
+          "ZOHO_PRINT_GROUP_MIRROR_MODE must be dry_run when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is live, so the group mirror never writes the same ledger",
+        ],
+        [
+          e.ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS === "on",
+          "ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS",
+          "ZOHO_FULFILMENT_COLLECTOR_SHARE_FIELDS must be on when ZOHO_ORDER_MIRROR_CATALOGUE_MODE is live, since Held_For_Collector is kept on every open run's ledger",
+        ],
+      ];
+      for (const [ok, name, message] of needs) {
+        if (!ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [name] });
       }
     }
     if (e.ZOHO_PRINT_CATALOGUE_MODE !== "off" && !e.WEBHOOK_EVENTS_PROCESS) {

@@ -1471,6 +1471,7 @@ export type {
   IZohoCatalogueSyncReport,
   IZohoCatalogueSyncRunReader,
   IZohoCatalogueSyncWatermark,
+  ZohoCatalogueEndedPass,
   ZohoCatalogueHoldRow,
   ZohoCatalogueModule,
   ZohoCatalogueOutcome,

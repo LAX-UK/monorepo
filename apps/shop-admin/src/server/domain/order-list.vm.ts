@@ -1,6 +1,10 @@
 import { LONDON_TIME_ZONE, dayKey } from "@auction/datetime";
 import {
+  ADMIN_GALLERY_PAYMENT_METHODS,
+  ADMIN_ORDER_CHANNELS,
   ADMIN_ORDER_STATUSES,
+  type AdminGalleryPaymentMethod,
+  type AdminOrderChannel,
   type AdminOrderStatus,
   type AdminOrderSummary,
 } from "@auction/shop-contracts";
@@ -37,6 +41,10 @@ export type OrderListQuery = {
   refund?: "failed";
   /** `held`: only orders the checkout sweep could not settle and took out of the sweep. */
   checkout?: "held";
+  /** Where the order was made; `gallery` with the day is the card terminal reconciliation. */
+  channel?: AdminOrderChannel;
+  /** Only gallery sales paid this way. */
+  payment?: AdminGalleryPaymentMethod;
   /** Inclusive first and last day (UK time) an order was created on. */
   from?: string;
   to?: string;
@@ -95,6 +103,8 @@ export function parseOrderListQuery(params: RawSearchParams): OrderListQuery {
   const status = oneOf(singleParam(params.status), ADMIN_ORDER_STATUSES);
   const refund = singleParam(params.refund) === "failed" ? ("failed" as const) : undefined;
   const checkout = singleParam(params.checkout) === "held" ? ("held" as const) : undefined;
+  const channel = oneOf(singleParam(params.channel), ADMIN_ORDER_CHANNELS);
+  const payment = oneOf(singleParam(params.payment), ADMIN_GALLERY_PAYMENT_METHODS);
   const from = calendarDayParam(singleParam(params.from));
   const to = calendarDayParam(singleParam(params.to));
   const sort = orderSortParam(singleParam(params.sort));
@@ -105,6 +115,8 @@ export function parseOrderListQuery(params: RawSearchParams): OrderListQuery {
     ...(status ? { status } : {}),
     ...(refund ? { refund } : {}),
     ...(checkout ? { checkout } : {}),
+    ...(channel ? { channel } : {}),
+    ...(payment ? { payment } : {}),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
     ...(sort ? { sort } : {}),
@@ -116,7 +128,14 @@ export function parseOrderListQuery(params: RawSearchParams): OrderListQuery {
 /** True when any filter narrows the list; paging does not count. */
 export function hasActiveOrderFilters(query: OrderListQuery): boolean {
   return Boolean(
-    query.q || query.status || query.refund || query.checkout || query.from || query.to,
+    query.q ||
+      query.status ||
+      query.refund ||
+      query.checkout ||
+      query.channel ||
+      query.payment ||
+      query.from ||
+      query.to,
   );
 }
 
@@ -191,6 +210,8 @@ export function orderListApiQuery(query: OrderListQuery): Record<string, string>
     status: query.status,
     refund: query.refund,
     checkout: query.checkout,
+    channel: query.channel,
+    payment: query.payment,
     createdFrom,
     createdTo,
     limit: query.limit,

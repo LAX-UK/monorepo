@@ -20,7 +20,7 @@ const urgent: DealSettlementFollowUp = {
   lock: {
     reason: "sold_in_gallery",
     message: "Zoho shows this artwork as sold in the gallery, so it can't be offered.",
-    link: { label: "Edit in Zoho", target: "zoho_record", href: "https://crm.example/p/1" },
+    link: { label: "Open in Zoho", target: "zoho_record", href: "https://crm.example/p/1" },
   },
   canRetry: true,
 };
@@ -49,7 +49,7 @@ describe("settlementNotice", () => {
       "Zoho shows this artwork as sold in the gallery, so it can't be offered. It may have been sold twice. Talk to the Sales manager before anything else moves.",
     );
     expect(view.canRetry).toBe(false);
-    expect(view.link).toEqual({ label: "Edit in Zoho", href: "https://crm.example/p/1" });
+    expect(view.link).toEqual({ label: "Open in Zoho", href: "https://crm.example/p/1" });
   });
 
   it("still says it is urgent when the register's words are missing", () => {

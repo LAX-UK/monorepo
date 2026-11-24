@@ -172,6 +172,14 @@ export const SHOP_COMMERCE_APPEND_ONLY_TABLES = [
   /** Each addition of prints to an open edition; history is never edited. */
   "shop_edition_stock_batch",
 ] as const;
+/**
+ * Gallery print sales (0414): LAX Admin records the sale, then marks it paid in full or cancels it
+ * while the print is reserved. The row is the only record of the payment method and the terminal
+ * or transfer reference finance reconciles against, so shop_app never deletes it. Neither the
+ * worker nor the Bid API is granted anything: the Zoho order mirror and the books read the shop
+ * order, never this table.
+ */
+export const SHOP_GALLERY_SALE_TABLES = ["shop_gallery_sale"] as const;
 export const API_DENY_TABLES = [
   /**
    * The Zoho catalogue sync's report (0411): written by the worker, read by LAX Admin (shop_app).
@@ -253,6 +261,7 @@ export const API_DENY_TABLES = [
   ...AUTH_LEGAL_ACCEPTANCE_TABLES,
   ...SHOP_COMMERCE_TABLES,
   ...SHOP_COMMERCE_APPEND_ONLY_TABLES,
+  ...SHOP_GALLERY_SALE_TABLES,
 ] as const;
 /** Identity-backed read models exposed to the Bid API without write privileges. */
 /**
@@ -497,6 +506,8 @@ export const WORKER_SHOP_INVOICE_READ_COLUMNS = [
       "fulfilment_vat_pence",
       "total_pence",
       "paid_at",
+      // Where the order was paid: a gallery sale (0414) is held from the books for finance.
+      "sales_channel",
     ],
   ],
   [
@@ -706,6 +717,16 @@ export const SHOP_ARTWORK_REGISTER_READ_TABLES = [
 ] as const;
 export const SHOP_ARTWORK_REGISTER_CONFLICT_TABLES = ["artwork_register_conflict"] as const;
 /**
+ * LAX's code registries (design zoho-catalogue-master 10.2): an Administrator adds an artist,
+ * collection or maker code in LAX Admin (INSERT, SELECT). Never UPDATE or DELETE: an entry is
+ * never renamed or reused, because stock codes are, or may be, issued under it.
+ */
+export const SHOP_CODE_REGISTRY_TABLES = [
+  "artwork_code_registry_artist",
+  "artwork_code_registry_collection",
+  "artwork_code_registry_maker",
+] as const;
+/**
  * "Zoho says Sold" items: LAX Admin reads them (the pause check, the Needs attention list) and
  * decides one ("It is not sold" or "Dealt with": UPDATE). The worker raises and closes them, so it
  * also INSERTs.
@@ -788,6 +809,7 @@ export const WORKER_DENY_TABLES = [
   ...SHOP_SSF_RECEIVER_TABLES,
   ...SHOP_COMMERCE_TABLES,
   ...SHOP_COMMERCE_APPEND_ONLY_TABLES,
+  ...SHOP_GALLERY_SALE_TABLES,
   /** Staff courier refund requests are the API's alone (migration 0395). */
   ...API_DELIVERY_REFUND_TABLES,
 ] as const;
@@ -1869,6 +1891,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         for (const tableName of SHOP_COMMERCE_APPEND_ONLY_TABLES) {
           await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT");
         }
+        for (const tableName of SHOP_GALLERY_SALE_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT, UPDATE");
+          await revokeIfExists(client, "shop_app", tableName, "DELETE, TRUNCATE");
+        }
         await grantIfExists(client, "shop_app", "domain_events", "INSERT, SELECT");
         for (const tableName of SHOP_EMAIL_OUTBOX_TABLES) {
           await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT");
@@ -1890,6 +1916,10 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
         }
         for (const tableName of SHOP_ARTWORK_REGISTER_CONFLICT_TABLES) {
           await grantIfExists(client, "shop_app", tableName, "SELECT, UPDATE");
+        }
+        for (const tableName of SHOP_CODE_REGISTRY_TABLES) {
+          await grantIfExists(client, "shop_app", tableName, "INSERT, SELECT");
+          await revokeIfExists(client, "shop_app", tableName, "UPDATE, DELETE");
         }
         /** shop's only write is the staff override; it cannot re-point or reopen an item. */
         for (const tableName of SHOP_SOLD_ATTENTION_TABLES) {

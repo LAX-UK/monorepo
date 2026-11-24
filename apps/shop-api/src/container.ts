@@ -8,6 +8,7 @@ import { SharpCoverImageAnalyser } from "@auction/image-processing";
 import {
   DrizzleArtworkRegisterQueueReader,
   DrizzleArtworkRegisterRepository,
+  DrizzleCodeRegistryStore,
   DrizzleConsignorAgreementStore,
   DrizzleLotNumberReader,
   DrizzleSoldAttentionStore,
@@ -38,6 +39,7 @@ import {
   withZohoLinks,
 } from "./application/artwork-register/artwork-zoho-link.service.js";
 import { CatalogueChangeService } from "./application/artwork-register/catalogue-change.service.js";
+import { createCodeRegistryService } from "./application/artwork-register/code-registry.service.js";
 import { createConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
 import { RestrictedMaterialClearanceService } from "./application/artwork-register/restricted-material-clearance.service.js";
@@ -137,6 +139,10 @@ import { createDrizzleArtworkInterestRepository } from "./infrastructure/drizzle
 import { createDrizzleLaxArtCatalogueCopyStore } from "./infrastructure/drizzle-catalogue-copy.js";
 import { createDrizzleCategoryCatalogueRepository } from "./infrastructure/drizzle-category-catalogue.repository.js";
 import {
+  createDrizzleCodeRegistryReads,
+  createDrizzleCodeRegistryWritesFor,
+} from "./infrastructure/drizzle-code-registry.js";
+import {
   createDrizzleConsignorAgreementReads,
   createDrizzleConsignorAgreementWritesFor,
   createDrizzleMoveAgreementReads,
@@ -204,6 +210,7 @@ import { createDrizzleEditionFramingReader } from "./infrastructure/framing/driz
 import { createDrizzleEditionFramingUnitOfWork } from "./infrastructure/framing/drizzle-edition-framing.unit-of-work.js";
 import { createDrizzleFramingListReader } from "./infrastructure/framing/drizzle-framing.store.js";
 import { createDrizzleFramingUnitOfWork } from "./infrastructure/framing/drizzle-framing.unit-of-work.js";
+import { createGallerySaleCommands } from "./infrastructure/gallery/gallery-sale-commands.js";
 import { grantShopStaffRole } from "./infrastructure/grant-staff-role.js";
 import { createDrizzleGuestErasureStore } from "./infrastructure/guest-checkout/drizzle-guest-erasure.store.js";
 import { createAdjustMerchandiseStockHandler } from "./infrastructure/handlers/admin/adjust-merchandise-stock.handler.js";
@@ -255,6 +262,7 @@ import { resolveShopDocumentStorageConfig } from "./infrastructure/shop-document
 import { createShopFeatureFlagsReader } from "./infrastructure/shop-feature-flags-env.js";
 import { resolveShopMediaStorage } from "./infrastructure/shop-media-storage.js";
 import type { UnappliedMoneyLookup } from "./infrastructure/shop-unapplied-payment.js";
+import { loadShopVatPolicy } from "./infrastructure/shop-vat-policy.js";
 import { assertShopVatPolicyWhenPayoutsEnabled } from "./infrastructure/shop-vat-policy.js";
 import { createStripeShopConnectGateway } from "./infrastructure/stripe-shop-connect.gateway.js";
 import { createStripeShopInvoiceGateway } from "./infrastructure/stripe-shop-invoice.gateway.js";
@@ -530,6 +538,11 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
       },
     ),
   };
+  const gallerySales = createGallerySaleCommands({
+    uow: shopUow,
+    domainEventMode: eventMode,
+    vatPolicy: loadShopVatPolicy(env),
+  });
   const thirdPartySales = {
     recordSale: idempotentAdminCommand(
       { uow: shopUow },
@@ -879,6 +892,13 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           writesFor: createDrizzleStockLocationWritesFor(stockLocationStoreOn),
           staffNames: createDrizzleStaffNameReader(db),
         }),
+        codeRegistry: createCodeRegistryService({
+          uow: shopUow,
+          reads: createDrizzleCodeRegistryReads(db),
+          writesFor: createDrizzleCodeRegistryWritesFor(
+            (session: Database) => new DrizzleCodeRegistryStore(session),
+          ),
+        }),
         consignorAgreements: createConsignorAgreementService({
           uow: shopUow,
           reads: createDrizzleConsignorAgreementReads(db, consignorAgreementStoreOn),
@@ -939,6 +959,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         deliveryQuotes,
         exportPaymentEnabled: env.SHOP_EXPORT_PAYMENT_ENABLED,
         thirdPartySales,
+        gallerySales,
         originalSales: adminOriginalSales,
         linkArtistIdentity,
         unlinkArtistIdentity,

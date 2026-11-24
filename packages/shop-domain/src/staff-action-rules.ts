@@ -49,4 +49,5 @@ export const ADMINISTRATOR_ONLY_CAPABILITIES = [
   "artwork_register.reopen_sold",
   "artwork_register.clear_restricted_material",
   "artwork_location.manage",
+  "artwork_code_registry.manage",
 ] as const satisfies readonly ShopStaffCapability[];

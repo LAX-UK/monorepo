@@ -38,13 +38,13 @@ describe("lockMessage", () => {
     [
       "sold_in_gallery",
       "Zoho shows this artwork as sold in the gallery, so it can't be offered.",
-      "Edit in Zoho",
+      "Open in Zoho",
       "zoho_record",
     ],
     [
       "reserved_in_zoho",
       "Zoho shows this artwork as reserved. Offer it once Zoho shows it as available.",
-      "Edit in Zoho",
+      "Open in Zoho",
       "zoho_record",
     ],
     [

@@ -117,4 +117,21 @@ describe("isHeldOutOfCheckoutSweep", () => {
       expect(isHeldOutOfCheckoutSweep({ status, checkoutExpiresAt: null })).toBe(false);
     }
   });
+
+  it("is never a Reserved gallery sale, which waits for staff rather than the sweep", () => {
+    expect(
+      isHeldOutOfCheckoutSweep({
+        status: "pending_payment",
+        checkoutExpiresAt: null,
+        salesChannel: "gallery",
+      }),
+    ).toBe(false);
+    expect(
+      isHeldOutOfCheckoutSweep({
+        status: "pending_payment",
+        checkoutExpiresAt: null,
+        salesChannel: "shop",
+      }),
+    ).toBe(true);
+  });
 });

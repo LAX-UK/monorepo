@@ -42,11 +42,13 @@ import {
   SHOP_ARTWORK_REGISTER_EVENT_TABLES,
   SHOP_ARTWORK_REGISTER_OFFER_TABLES,
   SHOP_ARTWORK_REGISTER_READ_TABLES,
+  SHOP_CODE_REGISTRY_TABLES,
   SHOP_COMMERCE_APPEND_ONLY_TABLES,
   SHOP_COMMERCE_TABLES,
   SHOP_CONSIGNOR_AGREEMENT_TABLES,
   SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS,
   SHOP_DEMO_SEED_TARGET_READ_TABLES,
+  SHOP_GALLERY_SALE_TABLES,
   SHOP_SUBJECT_EXPORT_READ_TABLES,
   WORKER_ACCOUNTING_APPEND_ONLY_TABLES,
   WORKER_ACCOUNTING_COPY_TABLES,
@@ -87,6 +89,7 @@ import {
   WORKER_REOFFER_TABLES,
   WORKER_SELLER_TERMS_READ_COLUMNS,
   WORKER_SHOP_ENQUIRY_READ_COLUMNS,
+  WORKER_SHOP_INVOICE_READ_COLUMNS,
   WORKER_SHOP_ORDER_FULFILMENT_READ_COLUMNS,
   WORKER_SHOP_ORDER_READ_COLUMNS,
   WORKER_SHOP_PRINT_GROUP_READ_COLUMNS,
@@ -817,6 +820,18 @@ describe("migrate-roles invariants", () => {
     expect([...WORKER_DENY_TABLES]).not.toContain("artwork_register");
   });
 
+  it("lets LAX Admin add to the code registries, never rename or remove an entry", () => {
+    expect([...SHOP_CODE_REGISTRY_TABLES].sort()).toEqual([
+      "artwork_code_registry_artist",
+      "artwork_code_registry_collection",
+      "artwork_code_registry_maker",
+    ]);
+    for (const table of SHOP_CODE_REGISTRY_TABLES) {
+      expect([...SHOP_ARTWORK_REGISTER_READ_TABLES]).toContain(table);
+      expect([...SHOP_ARTWORK_REGISTER_CONFLICT_TABLES]).not.toContain(table);
+    }
+  });
+
   it("keeps the demo seed mark owner-written: Shop reads it, the API has no access", () => {
     expect([...SHOP_DEMO_SEED_TARGET_READ_TABLES]).toEqual(["demo_seed_target"]);
     expect([...API_DENY_TABLES]).toContain("demo_seed_target");
@@ -827,6 +842,23 @@ describe("migrate-roles invariants", () => {
       "email_suppression",
       "newsletter_signup_log",
     ]);
+  });
+
+  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0414)", () => {
+    expect([...SHOP_GALLERY_SALE_TABLES]).toEqual(["shop_gallery_sale"]);
+    for (const table of SHOP_GALLERY_SALE_TABLES) {
+      expect([...SHOP_COMMERCE_TABLES]).not.toContain(table);
+      expect([...WORKER_DENY_TABLES]).toContain(table);
+      expect([...API_DENY_TABLES]).toContain(table);
+      expect([...WORKER_READ_TABLES]).not.toContain(table);
+    }
+  });
+
+  it("lets the books projection see where a Shop order was paid, to hold gallery sales (0414)", () => {
+    const order = WORKER_SHOP_INVOICE_READ_COLUMNS.find(([table]) => table === "shop_order");
+    expect(order?.[1]).toContain("sales_channel");
+    // Still never the address or the phone.
+    expect(order?.[1]).not.toContain("delivery_line1");
   });
 
   it("lets LAX Admin keep the location list and only add moves, which are append-only", () => {

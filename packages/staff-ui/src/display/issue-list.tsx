@@ -15,6 +15,8 @@ export type IssueItem = {
   tag?: string;
   /** Where to fix it. */
   action?: { label: string; href: string };
+  /** A second line under the label: the values involved, or when it clears. */
+  detail?: React.ReactNode;
 };
 
 const toneIcon = {
@@ -73,10 +75,37 @@ export function IssueList({
             const tone = item.tone ?? "neutral";
             const { Icon, className: iconClass } = toneIcon[tone];
             return (
-              <li key={item.id} className="flex min-h-11 items-center gap-3 px-4 py-2">
-                <Icon aria-hidden className={cn("size-4 shrink-0", iconClass)} />
-                <span className="min-w-0 flex-1 text-staff-sm text-staff-fg">{item.label}</span>
-                {item.tag ? <StatusBadge tone={tagTone[tone]}>{item.tag}</StatusBadge> : null}
+              <li
+                key={item.id}
+                className={cn(
+                  "flex min-h-11 gap-3 px-4 py-2",
+                  item.detail ? "items-start" : "items-center",
+                )}
+              >
+                <Icon
+                  aria-hidden
+                  className={cn("size-4 shrink-0", item.detail && "mt-0.5", iconClass)}
+                />
+                {item.detail ? (
+                  // A row with a second line keeps its tag above the text, so a long field name
+                  // never squeezes the sentence on a phone.
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                    {item.tag ? (
+                      // The row's icon already carries the tone: the tag shows a plain dot, not
+                      // a second warning icon.
+                      <StatusBadge tone={tagTone[tone]} shape="dot">
+                        {item.tag}
+                      </StatusBadge>
+                    ) : null}
+                    <span className="text-staff-sm text-staff-fg">{item.label}</span>
+                    {item.detail}
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1 text-staff-sm text-staff-fg">{item.label}</span>
+                )}
+                {item.tag && !item.detail ? (
+                  <StatusBadge tone={tagTone[tone]}>{item.tag}</StatusBadge>
+                ) : null}
                 {item.action ? (
                   <StaffButtonLink size="sm" variant="ghost" href={item.action.href} Link={Link}>
                     {item.action.label}

@@ -15,6 +15,8 @@ export type LookupOption = {
   label: string;
   description?: string;
   meta?: string;
+  /** An artwork's listing price of one print, in pence, VAT included; a gallery sale starts from it. */
+  pricePence?: number;
 };
 
 const PARTY_KIND_LABELS: Record<string, string> = {
@@ -41,7 +43,12 @@ export function partyOption(item: AdminPartyLookupItem): LookupOption {
 }
 
 export function artworkOption(item: AdminArtworkLookupItem): LookupOption {
-  return { id: item.artworkId, label: item.title, description: item.artistName };
+  return {
+    id: item.artworkId,
+    label: item.title,
+    description: item.artistName,
+    ...(typeof item.printPricePence === "number" ? { pricePence: item.printPricePence } : {}),
+  };
 }
 
 /** "Vessel Study, 7/24": the work and the print's label as the API words it. */

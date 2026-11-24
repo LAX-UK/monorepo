@@ -539,6 +539,7 @@ export {
 } from "./admin-saved-views.js";
 export {
   ADMIN_ORDER_SEARCH_MAX_LENGTH,
+  ADMIN_ORDER_CHANNELS,
   ADMIN_ORDER_STATUSES,
   AdminArtistListItemSchema,
   AdminArtistListSchema,
@@ -566,6 +567,7 @@ export {
   type AdminOrderList,
   type AdminOrderSummary,
   type AdminOrderListQuery,
+  type AdminOrderChannel,
   type AdminOrderStatus,
   type AdminOverviewKpis,
   type AdminStaffMemberList,
@@ -691,6 +693,22 @@ export {
   type AdminLookupQuery,
   type AdminPartyLookupItem,
 } from "./admin-lookups.js";
+export {
+  ADMIN_GALLERY_PAYMENT_METHODS,
+  ADMIN_GALLERY_SALE_FULFILMENTS,
+  ADMIN_GALLERY_SALE_STATUSES,
+  AdminGalleryRefundSchema,
+  AdminGallerySaleResultSchema,
+  AdminPayGallerySaleBodySchema,
+  AdminRecordGallerySaleBodySchema,
+  type AdminGalleryPaymentMethod,
+  type AdminGalleryRefund,
+  type AdminGallerySaleFulfilment,
+  type AdminGallerySaleResult,
+  type AdminGallerySaleStatus,
+  type AdminPayGallerySaleBody,
+  type AdminRecordGallerySaleBody,
+} from "./admin-gallery-sales.js";
 export {
   ADMIN_EDITION_FACTS_BULK_MAX,
   AdminAffectedOrderSchema,
@@ -1334,6 +1352,27 @@ export {
   type AdminStockLocationUpdateBody,
   type AdminStockLocationWriteResult,
 } from "./admin-stock-location.js";
+export {
+  AdminCodeRegistryArtistBodySchema,
+  AdminCodeRegistryArtistSchema,
+  AdminCodeRegistryCollectionBodySchema,
+  AdminCodeRegistryCollectionSchema,
+  AdminCodeRegistryErrorSchema,
+  AdminCodeRegistryMakerBodySchema,
+  AdminCodeRegistryMakerSchema,
+  AdminCodeRegistrySchema,
+  AdminCodeRegistryUncodedArtistSchema,
+  AdminCodeRegistryWriteResultSchema,
+  type AdminCodeRegistry,
+  type AdminCodeRegistryArtist,
+  type AdminCodeRegistryArtistBody,
+  type AdminCodeRegistryCollection,
+  type AdminCodeRegistryCollectionBody,
+  type AdminCodeRegistryMaker,
+  type AdminCodeRegistryMakerBody,
+  type AdminCodeRegistryUncodedArtist,
+  type AdminCodeRegistryWriteResult,
+} from "./admin-code-registry.js";
 export {
   AdminHomeCoverIssueSchema,
   AdminHomeCoverPictureCandidateSchema,

@@ -2,6 +2,7 @@ import {
   type CodeRegistry,
   EMPTY_CODE_REGISTRY,
   type RegistryBackfillRow,
+  effectiveCodeRegistry,
   planRegistryBackfill,
 } from "@auction/artwork-register-contracts";
 import type { Database } from "@auction/db";
@@ -59,12 +60,8 @@ export function storedWithDerived(
   stored: CodeRegistry,
   rows: readonly RegistryBackfillRow[],
 ): CodeRegistry {
-  const { add } = planRegistryBackfill(rows, stored);
-  return {
-    artists: [...stored.artists, ...add.artists],
-    collections: [...stored.collections, ...add.collections],
-    makers: [...stored.makers, ...add.makers],
-  };
+  // One rule for the sync and LAX Admin (the registry screens check new codes against the same).
+  return effectiveCodeRegistry(stored, rows);
 }
 
 /**

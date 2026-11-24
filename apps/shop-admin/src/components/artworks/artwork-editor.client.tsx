@@ -129,6 +129,7 @@ import {
   MetaItem,
   MoneyInput,
   Notice,
+  OpenInZohoButton,
   OverflowMenu,
   PageHeader,
   SegmentedControl,
@@ -143,6 +144,7 @@ import {
   UnsavedChangesDialog,
   formatStaffDateTime,
   formatStaffMoney,
+  openInZohoState,
   parsePoundsToPence,
   toast,
   useStaffAccess,
@@ -248,7 +250,7 @@ export function ArtworkEditor({
   currentYear: number;
   /** Arrived from "Offer on lax.art": tell the person what to do next. */
   arrivedFromZoho?: boolean;
-  /** The Zoho Product's page, for "Edit in Zoho" on a linked artwork. */
+  /** The Zoho Product's page, for "Open in Zoho" on a linked artwork. */
   zohoUrl?: string | null;
   /** Where Bid admin lives, for a person who can open it; null for everyone else. */
   bidAdminUrl?: string | null;
@@ -946,6 +948,7 @@ export function ArtworkEditor({
           ) : zohoLink && record ? (
             <ZohoOwnedDetails
               zohoUrl={zohoUrl}
+              zohoRecordId={zohoLink.zohoProductId}
               values={{
                 title: values.title,
                 artistName: values.artistName ?? record.artist.displayName,
@@ -1276,15 +1279,16 @@ export function ArtworkEditor({
                     <Notice
                       tone="warning"
                       title="Not ready to publish"
-                      {...(zohoUrl && zohoLink
+                      {...(zohoLink
                         ? {
                             actions: (
-                              <StaffButton asChild size="sm" variant="secondary">
-                                <a href={zohoUrl} target="_blank" rel="noopener noreferrer">
-                                  Edit in Zoho
-                                  <span className="sr-only"> (opens in a new tab)</span>
-                                </a>
-                              </StaffButton>
+                              <OpenInZohoButton
+                                size="sm"
+                                state={openInZohoState({
+                                  recordId: zohoLink.zohoProductId,
+                                  href: zohoUrl,
+                                })}
+                              />
                             ),
                           }
                         : {})}
