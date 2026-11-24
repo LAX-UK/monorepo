@@ -218,3 +218,56 @@ Where this review differs:
   primary from its neighbours (finding 2).
 - I also flag the remaining lax.art `"default"` primaries (finding 3), `global-error` in lax.art and Bid, and the orphaned
   JSDoc block.
+
+## Fixes after review
+
+Fixed on `feat/ui-button-default-primary` in `9e0938d7` and `9f066785`, after merging `origin/main` (`d2b23256`) in. This covers the findings of this review and of the earlier review in `3db98037`.
+
+### Findings
+
+1. **Shop half of CSW-24 (`ShopAccountLinkButton`).** Fixed.
+   - It now defaults to `variant = "primary"`, and its type is `"primary" | "outline" | "secondaryOutline"`.
+   - On the production build, "Sign in again", "Try again" and "Contact support" (`/signed-out`, `/session-expired`, `/sign-in-error`, `/account/disabled`) compute:
+     - light: `rgb(0,0,0)` fill, `rgb(242,241,223)` label, no shadow;
+     - dark: `rgb(246,244,238)` fill, black label;
+     - 44px, the same as "Checkout".
+   - Test: `apps/shop/src/components/account/shop-account-link-button.test.tsx`.
+2. **lax.art `global-error.tsx` and Bid `global-error-shell.tsx`.** No change needed after merging `main`.
+   - lax.art's global error is now `GlobalErrorPage` from `@auction/ui/lax` (#1656), which doesn't use the shared `Button`.
+   - The only `global-error-shell` in the tree is `apps/shop-admin/.../global-error-shell.client.tsx`, which uses `StaffButton variant="primary"`.
+3. **`KycVerificationLauncher` defaults to `"default"` (organisation onboarding split).** Fixed.
+   - It now defaults to `primary`, typed `"primary" | "outline" | "secondary"`, and no caller passed `"default"`.
+   - The identity step now matches the four "Continue" steps. Callers that pass `buttonClassName` (`identity-start-actions`, `verify-identity`) keep their own look.
+   - Test added to `kyc-verification-launcher.test.tsx`.
+4. **lax.art `"default"` primaries.** Fixed. They're now `primary`:
+   - `ArtGeneralEnquirySheet`/`Panel` `triggerVariant`;
+   - `ArtArtistFollowButton` `followingVariant`;
+   - the `index === 0` action in `art-editorial-card.tsx` and `art-selling-routes.tsx`.
+
+   The chip-like uses stay on `default`: `art-help-index.tsx:80`, the `date-range-picker` presets and `analytics-debug-panel.tsx:112`.
+   - Test: `apps/art/src/components/primary-actions.csw24.test.tsx`. It fails on the old code.
+   - Computed with lax.art's compiled CSS: "Following", "Send a message" and "Sell with LAX" are identical to `variant="cta"` in both themes, at 44px. The second route stays outlined.
+5. **Orphaned JSDoc in `button.tsx`.** Fixed. The "Filled buttons never fade…" note now sits on the `variant` map.
+6. **Shop artwork error passes `"default"` to `shopButtonClassName`.** Fixed. It now uses `variant="cta"` and `shopButtonClassName("cta", "standard")`, which is the look it already drew, plus Shop's cta hover and press.
+   - In the production build it's cream on ink with no shadow: 36px on desktop, 44px on touch.
+   - Not caused by this PR: the artwork error route doesn't pick up `html.dark`, so it renders light in dark mode. It needs its own fix.
+7. **PR body leaves out call sites** (earlier review). Fixed in the PR description. It lists `wizard-nav`, `date-time-picker`, the buyer-agent `LoadingButton`, the `LoadingButton` pass-through and every converted wrapper.
+   - Wizard captures: `WizardNav` "Continue" and the picker "Done" with lax.art's CSS beside `cta`. They're identical in both themes at 44px.
+   - They're described in the PR, not attached, because screenshots aren't committed.
+8. **Missing tests pinning converted call sites.** Fixed by the four tests above.
+
+### Not done here
+
+- `exports/export-button.tsx` still allows `"default"`, but its default is `outline`, so nothing is drawn in the old look.
+- Deprecating `variant="default"` with a guardrail is a later group 7 PR, as both reviews suggest. It's named in the PR's residual risk.
+
+### Gates
+
+- `vitest --maxWorkers=2`, all pass:
+  - `packages/ui`: 914;
+  - `apps/art`: 879;
+  - `apps/shop`: 813. One unrelated test failed once under load and passed on rerun.
+  - `apps/web` `kyc`, `onboarding`, `connect`, `(task)` and `verify-identity`: 64.
+- `tsc` passes for `packages/ui`, `apps/art`, `apps/shop` and `apps/web`.
+- `next build` passes for `apps/art` and `apps/shop`.
+- `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
