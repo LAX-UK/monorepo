@@ -139,3 +139,58 @@ Evidence, against local Postgres 16 and Redis 7:
 - All `lint:*` guards in CI `static-checks`, including `lint:e2e-tags` and `lint:e2e-portfolio`, plus `ci:identity-boundary`, `ci:identity-extractability` and `ci:identity-exit-criteria`: pass.
 - `vitest run --maxWorkers=2`: `packages/auth` 707 passed; `apps/auth` 1877 passed, including the integration suite.
 - The PR body is updated.
+
+## Final recheck (head 75e478b5)
+
+An independent recheck of head `75e478b596f7`. This is the same head the fixes section names. `main` has since moved to `9cd61ee3` with one unrelated commit (#1707, in `apps/api` and docs). It merges cleanly, and nothing it touches is in the PR's paths.
+
+Run against local Postgres 16 and Redis 7 with the CI env (`DATABASE_URL=…/auction_ci`, `REDIS_URL`), after `db:migrate` and `db:roles`.
+
+### Each finding, proved by reverting the fix locally (nothing was pushed)
+
+| Item | Status | Test that fails without the fix |
+|---|---|---|
+| P0-1 sealed where clauses | Fixed | I restored `main`'s `adapter-at-rest.ts` and `contracts.ts` and rebuilt `@auction/auth`. The integration test then failed with `expected 409 to be 200`. The 7 compare-and-swap unit tests in `adapter-at-rest.test.ts` failed too. |
+| P1-3 phone endpoints | Fixed | With the same revert, both `server.test.ts` "returns 404 for the legacy phone endpoint" cases failed. |
+| F1 racing uses | Fixed | I disabled only the `update` branch in `incrementOne` and rebuilt. The race test then failed on 3 of 3 runs, with two sessions from one code (`expected [ …(2) ] to have a length of 1 but got 2`). The unit test "swaps with a conditional update, not incrementOne" also failed. After restoring and rebuilding, the integration file passed 6 of 6 runs (8 racing pairs per run). |
+| Nit 1 rate-limit branches | Fixed | Restoring `main`'s `auth-rate-limit.ts` makes both "applies no phone-specific limit" tests fail. |
+| Nits 2, 4, 5 | Fixed | Cleanups, and tests that pass both ways. As stated in the fixes section. |
+| Nit 3 client methods | Fixed, with one inaccuracy (see below) | `tsc` would reject a call; there is no runtime test. |
+
+### Checked independently
+
+- **Is the conditional update really re-checked on Postgres?** Yes. In `@better-auth/drizzle-adapter`, `update` builds `db.update(...).set(...).where(<full clause>).returning()`, so the guard is in the outer `UPDATE`. Postgres re-checks it on the new row version after a lock wait. `incrementOne` is still `WHERE id IN (SELECT … <guard> LIMIT 1)`.
+- **Is the branch scoped correctly?** It is taken only when a sealed clause was rewritten, `set` is present and `increment` is empty. Better Auth 1.6.22's backup-code swap matches all three (`increment: {}`, `set: { backupCodes }`). The failed-attempt counter, which has an id-only where and a real increment, still uses `incrementOne`.
+- **Encryption at rest.** `set` is sealed before the write, and the result is opened. The rewritten clause carries only ids and the ciphertext that was read. The integration test still asserts that both stored columns stay sealed and that the plaintext code never appears.
+- **Removed guard plugin.** It also purged expired phone verifications. That purge still runs on the auth schedule (`create-auth-schedules.ts`) and the internal route, so nothing is lost.
+- **Callers of removed code.** No code outside the PR references `buildPhoneNumberGuardPlugin`, `phoneNumber.sendOtp`, `phoneNumber.verify` or the two paths.
+
+### CI-equivalent checks
+
+All of these pass locally:
+- `tsc --noEmit` in `packages/auth` and `apps/auth`
+- `pnpm turbo run typecheck lint --filter=@auction/auth --filter=@auction/auth-app` (8/8)
+- `pnpm exec biome check .`
+- every `static-checks` guard in `ci.yml`, including `lint:e2e-tags`, `lint:e2e-portfolio`, `lint:test-mocks`, `lint:deps`, `ci:identity-exit-criteria`, `ci:identity-extractability` and `check-layers`
+- `ci:identity-boundary` with the DB env set. It failed once without the env, as expected: CI provides it.
+
+Tests (`vitest run --maxWorkers=2`):
+
+| Package | Result |
+|---|---|
+| `packages/auth` | 707 passed |
+| `apps/auth` | 1877 passed, including `backup-code-at-rest.integration.test.ts` |
+
+Nothing was skipped.
+
+GitHub checks on this head are all green, except `browser-gates`, which was still running when I checked.
+
+There is no UI change, so there are no screenshots to check.
+
+### Remaining items (none block)
+
+1. **Wrong rationale for nit 3.** The fixes section and the PR body say `phoneNumberClient()` stays registered because it provides `signIn.phoneNumber` for a live phone sign-in route. But `/sign-in/phone-number` is already in `DISABLED_AUTH_ENDPOINT_PATHS`, and `server.test.ts` asserts it returns 404. Keeping the client plugin is harmless, since every call it can make is refused at the route. The typed `signIn.phoneNumber` in `AuctionAuthClient` is dead surface, so a follow-up can drop it, and the PR wording should be corrected. This is not a security issue.
+2. **The drizzle adapter's subquery-only guard** still applies to other guarded `incrementOne` calls on Postgres, such as counters with a ceiling. Guarded `consumeOne` is a delete, and a delete that waited on the lock finds the row already gone, so it is not affected. This was already on `main` and is outside this PR. It still needs the upstream report or a patch in `patches/`.
+3. Nit 6 (fake session cookie in the 404 test) is cosmetic and unchanged.
+
+Verdict: SHIP
