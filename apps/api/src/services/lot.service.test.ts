@@ -650,6 +650,46 @@ describe("LotService.updateMarketingDetails", () => {
     expect(r.isOk()).toBe(true);
     expect(updateMarketingDetails).toHaveBeenCalledWith(lotId, { artistNote: "new" });
   });
+
+  it("announces a changed estimate, so a Bid item's LAX_Estimate follows it (PR 5 review)", async () => {
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const estimate = { low: "6000", high: "8000", currency: "GBP" as const };
+    const sut = (current: Lot["marketingDetails"]) => {
+      const lot: Lot = { ...baseLot, marketingDetails: current };
+      return new LotService({
+        lotRepo: {
+          findById: vi.fn().mockResolvedValue(lot),
+          updateMarketingDetails: vi.fn().mockResolvedValue(lot),
+        } as unknown as ILotRepository,
+        bids: {} as IBidRepository,
+        watchlist: {} as IWatchlistRepository,
+        jobScheduler: null,
+        lotNotifications: null,
+        domainEventSink: { publish, withTx: vi.fn() },
+      });
+    };
+    const admin = ["administrator"] as const;
+
+    await sut({
+      estimate: { low: "5000", high: "7000", currency: "GBP" as const },
+    }).updateMarketingDetails("staff", lotId, { estimate }, [...admin]);
+    expect(publish).toHaveBeenCalledWith({
+      aggregateType: "lot",
+      aggregateId: lotId,
+      eventType: "lot.estimate_changed",
+      payload: { saleId: baseLot.saleId ?? null },
+    });
+
+    publish.mockClear();
+    // The same estimate, or a patch without one, changes nothing in Zoho: no event.
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { estimate }, [...admin]);
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { artistNote: "x" }, [...admin]);
+    expect(publish).not.toHaveBeenCalled();
+
+    // Clearing the estimate empties LAX_Estimate, so it is announced too.
+    await sut({ estimate }).updateMarketingDetails("staff", lotId, { estimate: null }, [...admin]);
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("LotService.cancel", () => {

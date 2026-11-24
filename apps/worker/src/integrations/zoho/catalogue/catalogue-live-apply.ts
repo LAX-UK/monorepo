@@ -6,11 +6,15 @@ import {
   type PrintCatalogueApplyAnswer,
   type PrintCatalogueApplyRequest,
   type ZohoWrite,
+  bidItemArtist,
+  isBidItemType,
+  itemTypeFromZoho,
   laxShopRefusedHold,
   laxSyncIssue,
   ledgerMirrorKey,
   liveLedgerWrite,
   liveRunWriteBack,
+  makerSegment,
   printCatalogueFieldsOf,
   printCodeForOriginal,
   runRoleFromZoho,
@@ -24,6 +28,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { Logger } from "pino";
 import { zohoPriceText } from "../artwork/assess-product.js";
+import { type CatalogueBidProduct, bidItemFields, newBidItemFacts } from "./assess-bid-item.js";
 import type { CatalogueOriginal, CataloguePrintRun } from "./catalogue-records.js";
 import type { LiveZohoProduct, LiveZohoRun } from "./migration/crm-catalogue-migration-zoho.js";
 import type {
@@ -63,7 +68,14 @@ export type CatalogueLiveDeps = {
   shop: PrintCatalogueShop;
   lax: Pick<CatalogueMigrationLaxReader, "run">;
   listings: Pick<PrintRunLaxFactsReader, "listingFor">;
-  register: Pick<IArtworkRegisterRepository, "issue" | "issuePrintGroup" | "findByZohoProductId">;
+  register: Pick<
+    IArtworkRegisterRepository,
+    | "issue"
+    | "issuePrintGroup"
+    | "findByZohoProductId"
+    | "applyZohoChange"
+    | "applyRestrictedMaterialFromZoho"
+  >;
   holds: IZohoCatalogueHoldStore;
   /**
    * The `zoho_listing:{registerId}` lock every Zoho Products writer takes (the artwork write-back,
@@ -378,6 +390,118 @@ export class CatalogueLiveApply {
           reason: `register_refused_${issued.reason}`,
           detail: { ...assessed.detail, registerMessage: issued.message },
         };
+      }
+    }
+
+    const open = reconciled.open as CatalogueHold[];
+    const write = existing
+      ? await this.deps.productLock.withLock([existing.id], () =>
+          this.writeOriginalState(product.id, existing, open),
+        )
+      : await this.writeOriginalState(product.id, existing, open);
+    if (write === undefined) return this.liveOutcome(assessed, writes);
+    if (write) writes.writeBack = write;
+    return this.liveOutcome(
+      writes.stockCodeIssued
+        ? { ...assessed, code: writes.stockCodeIssued, reason: "stock_code_issued" }
+        : assessed,
+      writes,
+    );
+  }
+
+  /**
+   * A Bid item (PR 5): the holds are stored (restricted material included, which does not stop
+   * the record); a new item gets its `LAX-OBJ` code from `issue` (serialised per category and
+   * maker, written back by the artwork write-back as for originals); an item already registered
+   * takes Zoho's changed fields through `applyZohoChange`, which also drops a restricted-material
+   * clearance when the value changes. Zoho then shows `LAX_Sync_State` and `LAX_Sync_Issue`.
+   */
+  async applyBidItem(
+    product: CatalogueBidProduct,
+    assessed: ZohoCatalogueOutcomeInput,
+    ctx: { existing: ArtworkRegisterEntry | null },
+    closedBy: ZohoCatalogueHoldCloser,
+  ): Promise<ZohoCatalogueOutcomeInput> {
+    if (assessed.outcome === "skipped" || assessed.outcome === "stale") return assessed;
+    const writes: LiveWrites = { ...NO_WRITES };
+    const reconciled = await this.deps.holds.reconcile({
+      module: "Products",
+      zohoRecordId: product.id,
+      holds: assessed.holds as CatalogueHold[],
+      scopeRef: null,
+      zohoModifiedAt: product.modifiedAt,
+      closedBy,
+      at: this.now(),
+    });
+    writes.holdsOpened = reconciled.opened;
+    writes.holdsClosed = reconciled.closed;
+
+    let existing = ctx.existing;
+    const itemType = itemTypeFromZoho(product.bid.itemType);
+    if (assessed.outcome === "hold" && existing?.kind === "object" && product.modifiedAt) {
+      // Held records apply nothing, except Restricted_Material: a value Zoho changed must reach the
+      // register (and drop a clearance for the old value) whatever else holds the record, so no
+      // offer path or clearance reads a stale value (CITES).
+      const material = await this.deps.register.applyRestrictedMaterialFromZoho(
+        {
+          zohoProductId: product.id,
+          value: product.bid.restrictedMaterial,
+          modifiedAt: product.modifiedAt,
+        },
+        this.now(),
+      );
+      if (material.status === "applied") {
+        existing = material.entry;
+        writes.registerRow = "restrictedMaterial";
+      }
+    }
+    if (assessed.outcome !== "hold" && itemType !== null && isBidItemType(itemType)) {
+      if (!existing && assessed.outcome === "create" && product.title) {
+        const issued = await this.deps.register.issue(
+          "object",
+          {
+            zohoProductId: product.id,
+            title: product.title,
+            artist: bidItemArtist(itemType, product.bid.maker),
+            medium: null,
+            dimensions: product.dimensions,
+            year: product.year,
+            imageRefs: [],
+            catalogueStatus: product.status,
+            zohoPrice: zohoPriceText(product.unitPrice),
+            zohoModifiedAt: product.modifiedAt,
+            bidItem: newBidItemFacts(product, itemType),
+            collectionCode: makerSegment(product.bid.makerCode),
+          },
+          "system",
+          this.now(),
+        );
+        if (issued.ok) {
+          existing = issued.entry;
+          writes.stockCodeIssued = issued.entry.stockCode;
+        } else if (issued.reason === "duplicate_zoho_product") {
+          existing = await this.deps.register.findByZohoProductId(product.id);
+        } else {
+          return {
+            ...assessed,
+            outcome: "skipped",
+            reason: `register_refused_${issued.reason}`,
+            detail: { ...assessed.detail, registerMessage: issued.message },
+          };
+        }
+      } else if (existing && assessed.outcome === "update" && product.modifiedAt) {
+        const applied = await this.deps.register.applyZohoChange(
+          {
+            zohoProductId: product.id,
+            modifiedAt: product.modifiedAt,
+            fields: bidItemFields(product, itemType),
+          },
+          this.now(),
+        );
+        if (applied.status === "applied") {
+          existing = applied.entry;
+          if (applied.applied.length > 0) writes.registerRow = applied.applied.join(",");
+        }
       }
     }
 

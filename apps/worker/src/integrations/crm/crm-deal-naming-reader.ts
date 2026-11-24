@@ -1,13 +1,15 @@
 import type { Database } from "@auction/db";
 import {
+  artworkConsignorLink,
   artworkRegister,
   bidIdentityDirectory,
   shopGuestCustomer,
   shopOrder,
   shopOrderLine,
+  shopParty,
   shopUserProfile,
 } from "@auction/db/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 /**
  * What a deal name needs beyond the event: who the client is and which work the deal is about.
@@ -20,11 +22,17 @@ export type CrmDealNamingFacts = {
   /** The register stock code of the work, when it has one. */
   stockCode: string | null;
   /** Whether the work is an original or a print, from the register; null when unknown. */
-  artworkKind: "original" | "print" | null;
+  artworkKind: "original" | "print" | "object" | null;
   /** Further order lines beyond the one named. */
   additionalWorks: number;
   /** LAX's own reference for the sale (the shop order reference); null when it has none. */
   reference: string | null;
+  /** A consignment deal only: the consignor's account (identity subject), null when they have none. */
+  subjectId?: string | null;
+  /** A consignment deal only: when the consignor was set (names the deal's month). */
+  at?: Date;
+  /** A consignment deal only: who consigns the item now, a client or LAX's own stock. */
+  consignor?: "client" | "lax";
 };
 
 export interface CrmDealNamingReader {
@@ -35,6 +43,11 @@ export interface CrmDealNamingReader {
     subjectId: string;
     lineCount: number;
   }): Promise<CrmDealNamingFacts>;
+  /**
+   * A Bid item's consignment: who consigns it now (a client with their name and account, or LAX's
+   * own stock) and the item's stock code; null when the record has no consignor.
+   */
+  forConsignment?(input: { registerId: string }): Promise<CrmDealNamingFacts | null>;
 }
 
 export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingReader {
@@ -67,7 +80,7 @@ export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingRea
 
   const facts = (
     clientName: string | null,
-    entry: { stockCode: string; kind: "original" | "print" } | null,
+    entry: { stockCode: string; kind: "original" | "print" | "object" } | null,
     additionalWorks = 0,
     reference: string | null = null,
   ): CrmDealNamingFacts => ({
@@ -79,6 +92,32 @@ export function createDrizzleCrmDealNamingReader(db: Database): CrmDealNamingRea
   });
 
   return {
+    async forConsignment({ registerId }) {
+      const [row] = await db
+        .select({
+          stockCode: artworkRegister.stockCode,
+          kind: artworkRegister.kind,
+          consignor: artworkConsignorLink.consignor,
+          setAt: artworkConsignorLink.setAt,
+          name: shopParty.displayName,
+          subjectId: shopParty.identitySubjectId,
+        })
+        .from(artworkConsignorLink)
+        .innerJoin(artworkRegister, eq(artworkRegister.id, artworkConsignorLink.registerId))
+        .leftJoin(shopParty, eq(shopParty.id, artworkConsignorLink.partyId))
+        .where(eq(artworkConsignorLink.registerId, registerId))
+        .orderBy(desc(artworkConsignorLink.setAt))
+        .limit(1);
+      if (!row) return null;
+      const client = row.consignor === "client";
+      return {
+        ...facts(client ? (row.name ?? null) : null, { stockCode: row.stockCode, kind: row.kind }),
+        subjectId: client ? (row.subjectId ?? null) : null,
+        at: row.setAt,
+        consignor: client ? "client" : "lax",
+      };
+    },
+
     async forLotWon({ lotId, userId }) {
       return facts(await bidName(userId), await registerEntry("bid_lot", lotId));
     },

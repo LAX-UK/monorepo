@@ -15,6 +15,7 @@ import {
 import type { Database } from "@auction/db";
 import {
   consignorAgreement as agreement,
+  domainEvent,
   artworkConsignorLink as link,
   shopParty as party,
   artworkRegister as register,
@@ -280,6 +281,16 @@ export class DrizzleConsignorAgreementStore implements IConsignorAgreementStore 
         })
         .returning();
       if (!row) throw new Error("artwork_consignor_link insert returned no row");
+      // Bid items show their consignor in Zoho (`LAX_Consignor`, zoho-catalogue-master 1.2): the
+      // writer re-reads it, so the event names the record only, never the client.
+      await tx.insert(domainEvent).values({
+        aggregateType: "artwork_register",
+        aggregateId: input.registerId,
+        eventType: "artwork_register.consignor_changed",
+        producer: "packages/db",
+        payload: { schemaVersion: 1, registerId: input.registerId },
+        schemaVersion: 1,
+      });
       return { ok: true, changed: true, link: toLink(row), previous: current } as const;
     });
   }

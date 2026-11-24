@@ -19,7 +19,8 @@ export type ZohoCatalogueHoldWaitsFor =
   | "zoho_edit"
   | "basket_closed"
   | "original_in_register"
-  | "reservation_done";
+  | "reservation_done"
+  | "restricted_material_cleared";
 export type ZohoCatalogueHoldClosedBy = "recheck_zoho" | "recheck_lax" | "record_gone";
 
 export const zohoCatalogueHold = pgTable(

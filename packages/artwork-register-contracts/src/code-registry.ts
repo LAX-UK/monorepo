@@ -246,6 +246,9 @@ export function planRegistryBackfill(
       report(row.stockCode, "stock_code_unreadable", row.stockCode);
       continue;
     }
+    // A Bid item's code holds a category and a maker, not an artist and a collection: makers come
+    // only from the maker registry, which an Administrator keeps (PR 5).
+    if (parts.kind === "object") continue;
     if (!ARTIST_CODE_PATTERN.test(parts.artist)) {
       report(row.stockCode, "artist_code_non_conforming", parts.artist);
       continue;

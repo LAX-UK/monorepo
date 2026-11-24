@@ -19,6 +19,7 @@ export function laxArtOfferBlockers(
   entry: ArtworkRegisterEntry,
   ref: OfferPlaceRef,
 ): readonly LockMessage[] {
+  if (entry.kind === "object") return [lockMessage("bid_item_not_on_lax_art")];
   if (entry.kind !== "original") return [lockMessage("print")];
   const blockers: LockMessage[] = [];
   const check = checkOfferable(entry, ref);

@@ -50,3 +50,22 @@ describe("lot.soft_deleted", () => {
     expect(s.registerIdsForLot).toHaveBeenCalledWith("lot-1");
   });
 });
+
+describe("lot.estimate_changed (PR 5 review finding 5)", () => {
+  const event: ListingTriggerEvent = {
+    eventType: "lot.estimate_changed",
+    aggregateId: "lot-1",
+    payload: { saleId: "sale-1" },
+  };
+
+  it("is a listing trigger, so LAX_Estimate does not wait for the nightly pass", () => {
+    expect(LISTING_TRIGGER_EVENT_TYPES).toContain("lot.estimate_changed");
+  });
+
+  it("refreshes the item on that lot only", async () => {
+    const s = sources();
+    expect(await registerIdsFor(event, s)).toEqual(["lot-reg"]);
+    expect(s.registerIdsForLot).toHaveBeenCalledWith("lot-1");
+    expect(s.registerIdsForSale).not.toHaveBeenCalled();
+  });
+});

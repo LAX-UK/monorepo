@@ -134,8 +134,8 @@ export type GallerySalePlan =
   | { action: "wait_for_staff"; place: GallerySaleWait };
 
 /**
- * What a Zoho Sold means for one artwork. Zoho wins: an original Zoho shows as Sold is recorded as
- * sold in the gallery, unless a Bid lot or a private sale still holds it, which only staff can
+ * What a Zoho Sold means for one artwork. Zoho wins: an original or a Bid item (one piece each)
+ * Zoho shows as Sold is recorded as sold in the gallery, unless a Bid lot or a private sale still holds it, which only staff can
  * close. Prints are sold in runs and are never governed. Already sold, however it was sold, is a
  * no-op, so a repeated notice or LAX's own write-back changes nothing.
  */
@@ -144,7 +144,7 @@ export function planGallerySale(entry: {
   catalogueStatus: string | null;
   offer: RegisterOffer;
 }): GallerySalePlan {
-  if (entry.kind !== "original") return { action: "none" };
+  if (entry.kind !== "original" && entry.kind !== "object") return { action: "none" };
   if (reconcileZohoStatus(entry.offer, entry.catalogueStatus).action !== "record_gallery_sale") {
     return { action: "none" };
   }

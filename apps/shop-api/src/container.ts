@@ -42,6 +42,7 @@ import { CatalogueChangeService } from "./application/artwork-register/catalogue
 import { createCodeRegistryService } from "./application/artwork-register/code-registry.service.js";
 import { createConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
+import { RestrictedMaterialClearanceService } from "./application/artwork-register/restricted-material-clearance.service.js";
 import { SoldAttentionReviewService } from "./application/artwork-register/sold-attention-review.service.js";
 import { createStockLocationService } from "./application/artwork-register/stock-location.service.js";
 import { ZohoLinkService } from "./application/artwork-register/zoho-link.service.js";
@@ -175,6 +176,7 @@ import { createDrizzlePrintPartyStore } from "./infrastructure/drizzle-print-par
 import { createDrizzleProductionTaskRepository } from "./infrastructure/drizzle-production-task.repository.js";
 import { createDrizzleQcReadyToPack } from "./infrastructure/drizzle-qc-ready-to-pack.js";
 import { createDrizzleRegisterOverviewReader } from "./infrastructure/drizzle-register-overview.js";
+import { createRestrictedMaterialClearanceTransaction } from "./infrastructure/drizzle-restricted-material-clearance.js";
 import { createDrizzleSaleAuthorityWriter } from "./infrastructure/drizzle-sale-authority.writer.js";
 import { createDrizzleSavedViewRepository } from "./infrastructure/drizzle-saved-view.repository.js";
 import { createDrizzleShopMediaAssetRepository } from "./infrastructure/drizzle-shop-media-asset.repository.js";
@@ -833,6 +835,15 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           lots: new DrizzleLotNumberReader(db),
           sales: artworkRegisterRepository,
           audit: (row) => insertShopAdminAudit(db, row),
+        }),
+        restrictedMaterial: new RestrictedMaterialClearanceService({
+          register: artworkRegisterRepository,
+          audit: (row) => insertShopAdminAudit(db, row),
+          // The clearance and its audit commit together.
+          transaction: createRestrictedMaterialClearanceTransaction(
+            db,
+            (session) => new DrizzleArtworkRegisterRepository(session),
+          ),
         }),
         zohoSyncHealth: new ZohoSyncHealthService({
           health: zohoSyncHealth,
