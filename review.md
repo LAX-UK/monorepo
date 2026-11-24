@@ -113,3 +113,64 @@ Yes. Plan group 8, PR 2 says: "`@auction/ui`: dialog close at 44px (CSW-70). The
 - The `biome-ignore` on the legal wrapper's `tabIndex` is justified.
 
 Once the `focus-visible` change is in, this is ready to ship.
+
+## Final recheck (head a3185cd9)
+Verdict: SHIP
+
+Rechecked PR head `a3185cd9c9a2920fe000e01dd10ff8c9317855ce`, the head both earlier reviews' fixes landed on. I merged it locally onto the current `origin/main` at `1df7caeb`, with no conflicts. The PR branch was not changed.
+
+### Blocking items from both reviews
+
+- **The 44px ringed box drawn on open by mouse or touch** (first review, must-fix 1; second review, blocker 1): **fixed.**
+  - The close uses `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none`, with no bare `focus:`.
+  - In Chromium, light and dark, at 375px (tapped) and 1280px (clicked), the dialog opens with Close focused, `:focus-visible` false, and no ring drawn.
+  - Opened with the keyboard (Tab, then Enter), `:focus-visible` is true and the 2px ring is drawn. The ring is black on light and off-white on dark.
+  - `dialog.test.tsx` covers this.
+- **The title runs under the 44px target** (first review, must-fix 2; second review, should-fix 3): **fixed.**
+  - `DialogHeader` has `px-7 sm:pl-0`.
+  - With "Remove this passkey from your LAX Account?", the title ends 53px from the dialog's right edge and the close box starts 47px from it, at both 375px and 1280px.
+  - Account's `sale-request-dialog` overrides the header with `pl-0 text-left`, so it stays left-aligned. It no longer has its own close patch.
+  - The only other caller that passes `className` is `command.tsx` (`sr-only`).
+
+### Should-fix items
+
+- The caller's own caption id is used for `aria-labelledby`: fixed, and tested.
+- `aria-label` naming both the region and the table: kept on purpose, with a comment.
+- Account's local close patch: removed.
+- Tab stop when nothing overflows: accepted under the plan.
+
+### Checks on the merge with `origin/main`
+
+- CI is green on `a3185cd9`, including `ci-result`, `build`, `test`, `static-checks`, `browser-gates`, `account-browser-gates` and web vitest 1 to 8.
+- `packages/ui`:
+  - `vitest --maxWorkers=2`: 103 files, 928 tests pass.
+  - `tsc` and `build` pass.
+- `packages/marketing-ui`:
+  - `vitest --maxWorkers=2`: 119 files, 775 tests pass.
+  - `tsc` and `build` pass.
+- `apps/account`:
+  - `vitest --maxWorkers=2`: 123 files, 1,087 tests pass.
+  - `tsc` and `next build` pass.
+- `apps/web`:
+  - `tsc` passes.
+  - `vitest --maxWorkers=2` over `auth`, `legal-entity`, `submission-wizard`, `sections/artwork` and `marketing`: 61 files, 313 tests pass, 10 skipped as on `main`.
+- `biome check` on the changed files is clean.
+- Guardrails, all passing: `ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `deps` and `staff-legacy-shell`.
+
+### Screenshots
+
+12 shots, not committed:
+- The real kit `Dialog` and `Table`, bundled with LAX Account's compiled CSS, in light and dark, at 375px (touch) and 1280px.
+- The dialog opened by pointer and by keyboard, and the captioned table.
+
+Results:
+- **Table:** the wrapper is a `SECTION`, `tabindex=0`, named "Your works, newest first". At 375px, two ArrowRight presses scroll it 80px, and the outline is drawn. There's no page-level horizontal scroll.
+- **Dialog:** there's no ring on a pointer open, and the title is clear of the close.
+
+### Not blocking
+
+The PR body is still stale:
+- It says "0 pixels changed", but the header inset is now a visible change.
+- It says the caption id is "wired through context", but it now uses `cloneElement`.
+
+Updating the body before merge would keep the record accurate.
