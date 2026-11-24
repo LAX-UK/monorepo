@@ -19,8 +19,8 @@ const CONTROLLER_ADDRESS_LINES = [OPERATOR.name, ...OPERATOR.registeredAddress.l
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Privacy Notice",
-  description: `Privacy Notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
+  title: "Privacy notice",
+  description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
   path: "/privacy",
 });
 
@@ -232,9 +232,9 @@ export default function PrivacyPage() {
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/privacy",
-          breadcrumbName: "Privacy Notice",
+          breadcrumbName: "Privacy notice",
           pageName: "Privacy notice",
-          description: `Privacy Notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
+          description: `Privacy notice for ${SITE_SEO_NAME} and how personal data is collected, used, and protected.`,
         })}
       </script>
       <LegalPage
