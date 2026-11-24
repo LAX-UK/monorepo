@@ -102,7 +102,8 @@ export const EMPTY_CODE_FORM: CodeFormValues = {
 export const CODE_HINT: Record<CodeRegistryKind, string> = {
   artists: "2 to 3 capital letters, for example MP. It cannot be changed later.",
   collections: "2 to 4 capitals or digits, for example GAC. It cannot be changed later.",
-  makers: "2 to 4 capitals or digits, for example ROL. GEN is kept for items with no maker.",
+  makers:
+    "2 to 4 capitals or digits, for example ROL. GEN is kept for items with no maker. It cannot be changed later.",
 };
 
 /**
