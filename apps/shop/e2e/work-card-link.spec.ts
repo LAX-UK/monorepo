@@ -42,6 +42,9 @@ test.describe("Shop edition card card link @optin", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     const res = await page.goto(PAGE);
+    // A production build answers 404 unless started with CARD_FIXTURE_REVIEW=1 (the art PR gate
+    // sets it, so there the spec runs); a gate that serves one without it has no fixture to test.
+    test.skip(res?.status() === 404 && process.env.CARD_FIXTURE_REVIEW !== "1", skipReason);
     expect(res?.ok(), "the fixture page is served").toBeTruthy();
   });
 
