@@ -165,3 +165,42 @@ These answer the two nits in the SHIP review above that the first fixes didn't c
   - Shop `vitest --maxWorkers=2`: 818 pass. `tsc` and `next build` pass.
   - `biome check` and the 14 guardrail lints pass.
   - Captures of `/categories/zzz-nope`, light and dark, at 1280px and 375px touch (not committed), show the same text, colour and sizes as `5fb811bc`: 44px on touch, 21px and 24px on desktop.
+
+## Final recheck (head 78a983bf)
+Verdict: SHIP
+
+Re-checked on `78a983bf`, the current PR head. It merges cleanly with today's `main` (`1df7caeb`, which now includes #1659 and #1661).
+
+### Every finding from both reviews
+
+| Finding | Source | Status on `78a983bf` |
+|---|---|---|
+| Browse link (and back link) under 44px on touch | parallel review, must fix | **Fixed.** Measured on the production build at 375px with touch: "← Back to LAX Shop" 126×44, "Browse artists" and "Browse categories" 303×44. At 1280px (fine pointer) they're unchanged: 126×21 and 100×24 / 130×24. |
+| Heading test coupled to markup | both reviews, should fix | **Fixed.** `getByRole("heading", { level: 1, name })`. |
+| Copy and component in `components/artwork/` | both reviews, nit | **Fixed.** `content/catalogue-not-found-copy.ts` and `components/catalogue/detail-not-found.tsx`. |
+| "LAX Shop" hard-coded | SHIP review, nit | **Fixed.** It uses `LAX_PRODUCT_NAMES.shop`, and renders "← Back to LAX Shop". |
+| `FOCUS_RING` next to `shop-focus-ring` | SHIP review, nit | **Fixed.** Every link in the state uses `shop-focus-ring`. |
+| `.shop-page--detail` has no header offset, so the back link is hidden (WCAG 2.4.11) | both reviews, existing | **Still open, not caused by this PR.** At y=32 the back link sits under the fixed header at both widths and in both themes (`elementFromPoint` hits the header). It needs its own PR. |
+| `/artists/<unknown>` answers 200 | both reviews, existing | **Still open (CSW-44).** Measured again: artist 200, category 404. |
+
+### Nothing new broke
+
+- The diff against `main` is the 8 Shop files listed in the fixes log. The `axe-core` and lockfile change has dropped out because `main` already has it. The touch rule in `catalogue.css` is scoped to `.shop-detail__back` and `.shop-detail__action` inside `(pointer: coarse)`.
+- The words, the aubergine link colour (`rgb(90,42,92)` light, `rgb(214,168,212)` dark) and Outfit are unchanged. No navy, no new face, logo untouched.
+- No horizontal scroll at 375px (`scrollWidth` 375).
+
+### Screenshots
+
+These are in `final-shots/` on this branch: `/artists/zzz-nope` and `/categories/zzz-nope` from a local production build against a stub API that answers 404, light and dark, at 375px (touch) and 1280px.
+- Dark is set with the `lax_theme` cookie, and both pages render dark with it.
+- Without the cookie, a dark system preference doesn't darken the category 404. That page answers HTTP 404, and the theme is chosen server-side from the cookie. This is how Shop already themes, not something this PR changes.
+
+### Gates on `78a983bf`
+
+- Shop `vitest run --maxWorkers=2`: 131 files, 818 tests pass.
+- `tsc --noEmit` (Shop): clean. `next build` (Shop): passes.
+- `biome check` on the changed files.
+- 14 guardrail lints pass: `ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`.
+- CI on `78a983bf`: all 40 checks finished, every one success or skipped (path-filtered). That includes `static-checks`, `build`, `test`, `browser-gates` and all 4 `shop-v1-phase-smoke` parts.
+
+No blocking item is left. The two remaining items are existing problems outside CSW-62 and need their own PRs.
