@@ -95,7 +95,7 @@ function LotStatusOverlay({ lot }: { lot: CatalogLotVM }) {
   );
 }
 
-/** The search link that names the lot's view transition (picture and title). */
+/** The search link that names the lot's view transition (the card's title link). */
 function CatalogLotLink({ lotId, ...props }: LotCardLinkProps) {
   if (!lotId) return <Link {...props} />;
   return <LotViewTransitionLink lotId={lotId} {...props} />;

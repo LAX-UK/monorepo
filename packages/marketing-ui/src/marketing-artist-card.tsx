@@ -1,8 +1,7 @@
-import { FOCUS_RING } from "@auction/branding";
 import { cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import Link from "next/link";
 import { Children, type ReactNode, isValidElement } from "react";
+import { CARD_LINK_CARD, CardLink, CardLinkRaised } from "./card-link.js";
 import { MarketingCardMedia } from "./marketing-card-media.js";
 import { MarketingCardReveal } from "./motion/index.js";
 
@@ -82,7 +81,8 @@ export function MarketingArtistCard({
   return (
     <article
       className={cn(
-        "lax-card group relative flex min-w-0 flex-col",
+        "lax-card group flex min-w-0 flex-col",
+        CARD_LINK_CARD,
         textOnly ? "h-auto" : "h-full",
         textOnly && "rounded-xl border border-border-hairline p-4",
         className,
@@ -96,12 +96,7 @@ export function MarketingArtistCard({
             work && !portrait ? "marketing-work-mat" : "bg-surface-container-low",
           )}
         >
-          <Link
-            href={href}
-            tabIndex={-1}
-            aria-hidden
-            className={cn("absolute inset-0 block", work && !portrait && "p-[7%]")}
-          >
+          <div className={cn("absolute inset-0 block", work && !portrait && "p-[7%]")}>
             {portrait ??
               (work ? (
                 <span className="relative block size-full [&_img]:!object-contain">{work}</span>
@@ -110,14 +105,14 @@ export function MarketingArtistCard({
               ) : (
                 <MediaPlaceholder fill monogram={marketingArtistInitials(name)} />
               ))}
-          </Link>
+          </div>
           {badges ? (
             <div className="pointer-events-none absolute left-2 top-2 z-[1] flex flex-wrap gap-1">
               {badges}
             </div>
           ) : null}
           {overlayAction ? (
-            <div className="absolute bottom-2 right-2 z-10">{overlayAction}</div>
+            <CardLinkRaised className="absolute bottom-2 right-2">{overlayAction}</CardLinkRaised>
           ) : null}
         </MarketingCardMedia>
       ) : null}
@@ -135,15 +130,7 @@ export function MarketingArtistCard({
                 compact ? "text-sm leading-5" : "text-base leading-6 md:text-lg md:leading-7",
               )}
             >
-              <Link
-                href={href}
-                className={cn(
-                  "lax-card-title rounded-sm underline-offset-4 hover:underline",
-                  FOCUS_RING,
-                )}
-              >
-                {name}
-              </Link>
+              <CardLink href={href}>{name}</CardLink>
             </Name>
             {facts ? (
               <p className="line-clamp-1 font-body text-sm leading-5 text-on-surface-variant">
@@ -151,7 +138,7 @@ export function MarketingArtistCard({
               </p>
             ) : null}
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? <CardLinkRaised className="shrink-0">{action}</CardLinkRaised> : null}
         </div>
         {caption ? (
           <p className="mt-auto pt-2 font-body text-sm font-medium leading-5 text-on-surface">

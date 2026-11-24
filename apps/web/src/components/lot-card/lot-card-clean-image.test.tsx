@@ -150,9 +150,7 @@ function renderSaleCard(isAuthenticated: boolean, lot: SaleLotCardVM = saleLot) 
 
 function pictureBox(scope: HTMLElement = document.body) {
   const box = within(scope).getByTestId("lot-card-media");
-  const imageLink = box.querySelector("a");
-  if (!imageLink) throw new Error("picture link missing");
-  return { imageLink, box };
+  return { box };
 }
 
 /** Every control drawn inside a card's picture box (the picture link itself is not a tab stop). */
@@ -170,13 +168,27 @@ function tabStops() {
 describe("sale page lot card: clean picture", () => {
   it("puts nothing on the picture at rest but the status pill", () => {
     renderSaleCard(true);
-    const { imageLink, box } = pictureBox();
+    const { box } = pictureBox();
     expect(within(box).getByTestId("status-pill")).toBeInTheDocument();
     expect(controlsInPicture(box)).toEqual([]);
     expect(box.querySelector("svg.lucide-heart, svg.lucide-eye")).toBeNull();
-    // The picture opens the lot page but is not a second tab stop: the title is the card's link.
-    expect(imageLink).toHaveAttribute("href", "/lot/still-life/lot-1");
-    expect(imageLink).toHaveAttribute("tabindex", "-1");
+    // No hidden duplicate picture link: the title is the card's one link, stretched over it.
+    expect(box.querySelector("a")).toBeNull();
+    const card = screen.getByTestId("lot-card");
+    const links = [...card.querySelectorAll("a[href='/lot/still-life/lot-1']")];
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent("Still Life");
+    expect(links[0]).toHaveClass("after:absolute", "after:inset-0");
+    expect(card.querySelector("a[aria-hidden], a[tabindex='-1']")).toBeNull();
+    expect(card).toHaveClass("relative");
+  });
+
+  it("raises the heart and the card's button above the link layer, and they do not open the lot", () => {
+    renderSaleCard(true);
+    const heart = screen.getByRole("button", { name: /watch|saved/i });
+    expect(heart.closest(".lot-card-save")).toHaveClass("relative", "z-10");
+    fireEvent.click(heart);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("puts the save heart at the right end of the Lot N line", () => {
@@ -233,7 +245,7 @@ describe("sale page lot card: quick look trigger", () => {
     const trigger = screen.getByRole("button", { name: "Quick look at Still Life" });
     expect(trigger).toHaveAttribute("type", "button");
     expect(trigger).toHaveTextContent("Quick look");
-    expect(pictureBox().imageLink).not.toContainElement(trigger);
+    expect(pictureBox().box).not.toContainElement(trigger);
     // It is a cell-mate of the picture in the card's grid: drawn over it, read after the title.
     expect(trigger.parentElement).toBe(screen.getByTestId("lot-card"));
     expect(LOT_CARD_CSS.labelOverPicture).toBe(true);
@@ -276,7 +288,10 @@ describe("sale page lot card: quick look trigger", () => {
     expect(LOT_CARD_CSS.hiddenByDefault).toBe(true);
     expect(LOT_CARD_CSS.shownOnlyFor).toBe("(hover: hover) and (pointer: fine)");
     expect(trigger).toHaveClass("lot-card-quick-look");
-    expect(pictureBox().imageLink).toHaveAttribute("href", "/lot/still-life/lot-1");
+    expect(screen.getByRole("link", { name: "Still Life" })).toHaveAttribute(
+      "href",
+      "/lot/still-life/lot-1",
+    );
   });
 });
 
@@ -334,7 +349,7 @@ describe.each([
     expect(heart).toHaveAttribute("aria-pressed", "true");
     expect(heart.closest(".lot-card-save")).not.toBeNull();
     const trigger = screen.getByRole("button", { name: "Quick look at Harbour at Dusk" });
-    expect(pictureBox().imageLink).not.toContainElement(trigger);
+    expect(pictureBox().box).not.toContainElement(trigger);
     expect(trigger.parentElement).toBe(screen.getByTestId("lot-card"));
   });
 
@@ -349,6 +364,22 @@ describe.each([
     expect(
       screen.getByRole("button", { name: "Sign in to watch Harbour at Dusk" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the search view transition on the card's one link", () => {
+    renderSearch(View, { isAuthenticated: false });
+    const card = screen.getByTestId("lot-card");
+    expect(card.querySelectorAll("a[data-card-link]")).toHaveLength(1);
+    expect(card.querySelector("[data-lot-transition-image] a")).toBeNull();
+    const title = screen.getByRole("link", { name: "Harbour at Dusk" });
+    push.mockClear();
+    fireEvent.click(title);
+    // The transition link took the click: the lot is named for the transition and the router
+    // pushes, rather than the browser following the link.
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0]?.[0]).toContain("lot-9");
+    const named = document.querySelector<HTMLElement>("[data-lot-transition-image]");
+    expect(named?.style.viewTransitionName).toContain("lot-9");
   });
 
   it("has the full-width button, Bid on an open lot", () => {

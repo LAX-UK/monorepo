@@ -81,7 +81,7 @@ describe("MarketingWorkCard media style", () => {
     const frame = frameOf(container);
     expect(frame?.getAttribute("data-media-style")).toBe(style);
     expect(frame?.className).toContain(aspect);
-    expect(container.querySelector("a > span")?.className).toContain(fit);
+    expect(container.querySelector("[data-media-style] span")?.className).toContain(fit);
   });
 
   it("gives every style one frame: the same mat and shadow", () => {
@@ -116,5 +116,52 @@ describe("MarketingWorkCard overlay action", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+});
+
+describe("MarketingWorkCard card link", () => {
+  function renderCard() {
+    return render(
+      <MarketingWorkCard
+        href="/works/reed"
+        title="Reed Study"
+        media={<img src="/x.webp" alt="" />}
+        overlayAction={<button type="button">Save on mat</button>}
+        action={<button type="button">Save beside title</button>}
+        subtitle={<a href="/artists/reed">Reed</a>}
+        footer={<a href="/alerts">Get alerts</a>}
+      />,
+    );
+  }
+
+  it("has one link to the work, the title, with no hidden picture link", () => {
+    const { container } = renderCard();
+    expect(container.querySelectorAll("a[href='/works/reed']")).toHaveLength(1);
+    expect(container.querySelector("a[aria-hidden], a[tabindex='-1']")).toBeNull();
+    const link = screen.getByRole("link", { name: "Reed Study" });
+    expect(link).toHaveClass("after:absolute", "after:inset-0");
+    expect(link.hasAttribute("data-card-link")).toBe(true);
+  });
+
+  it("is the box the link layer fills, and draws the focus ring around the whole card", () => {
+    renderCard();
+    const card = screen.getByTestId("marketing-work-card");
+    expect(card).toHaveClass("relative", "has-[[data-card-link]:focus-visible]:outline-ring");
+  });
+
+  it("raises every control with its own job above the layer, and they do not open the card", () => {
+    renderCard();
+    for (const name of ["Save on mat", "Save beside title"]) {
+      expect(screen.getByRole("button", { name }).parentElement).toHaveClass("z-10");
+    }
+    expect(screen.getByRole("link", { name: "Reed" }).closest("div")).toHaveClass(
+      "[&_a]:relative",
+      "[&_a]:z-10",
+    );
+    expect(
+      screen.getByRole("link", { name: "Get alerts" }).closest("[data-slot=footer]"),
+    ).toHaveClass("[&_:is(a,button)]:relative", "[&_:is(a,button)]:z-10");
+    // The raised links keep their own destinations.
+    expect(screen.getByRole("link", { name: "Reed" }).getAttribute("href")).toBe("/artists/reed");
   });
 });

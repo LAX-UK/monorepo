@@ -2,10 +2,9 @@ import { MarketingSection } from "@/components/marketing/marketing-section";
 import { ScrollRegion } from "@/components/marketing/rail/scroll-region";
 import { MediaImage } from "@/components/ui/media-image";
 import type { HomeDepartment } from "@/lib/home-sections/types";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
+import { CARD_LINK_CARD, CardLink } from "@auction/marketing-ui/card-link";
 import { MarketingCardMedia } from "@auction/marketing-ui/marketing-card-media";
 import { cn } from "@auction/ui/lib/utils";
-import Link from "next/link";
 
 /**
  * What the house sells: one square tile per department with a picture, from the one list of
@@ -27,12 +26,11 @@ export function HomeDepartmentsSection({
               key={department.id}
               className="w-[38vw] max-w-44 shrink-0 snap-start md:w-auto md:max-w-none md:min-w-0"
             >
-              <article className="lax-card group relative flex min-w-0 flex-col">
+              <article
+                className={cn("lax-card lax-card-lift group flex min-w-0 flex-col", CARD_LINK_CARD)}
+              >
                 <MarketingCardMedia className="marketing-work-mat aspect-square">
-                  <Link
-                    href={department.href}
-                    tabIndex={-1}
-                    aria-hidden
+                  <div
                     className={cn(
                       "absolute inset-0 block",
                       department.imageSource === "lot" && "p-[18%]",
@@ -53,18 +51,10 @@ export function HomeDepartmentsSection({
                         sizes="(max-width: 768px) 38vw, 16vw"
                       />
                     </span>
-                  </Link>
+                  </div>
                 </MarketingCardMedia>
                 <h3 className="m-0 mt-3 font-headline text-[15px] font-medium leading-[22px] text-on-surface md:text-base md:leading-6">
-                  <Link
-                    href={department.href}
-                    className={cn(
-                      "lax-card-title rounded-sm underline-offset-4 hover:underline",
-                      FOCUS_RING,
-                    )}
-                  >
-                    {department.name}
-                  </Link>
+                  <CardLink href={department.href}>{department.name}</CardLink>
                 </h3>
               </article>
             </li>

@@ -2,19 +2,21 @@ import { ArtSectionHeader } from "@/components/layout/art-section";
 import { ArtMediaImage } from "@/components/media/art-media-image";
 import { ART_HUB_HEADINGS, type ArtHubSpotlightVm } from "@/lib/editorial/art-hub.vm";
 import {
+  CARD_LINK_CARD,
+  CardLink,
   MarketingArrowRightIcon,
   MarketingCardMedia,
   marketingArtistInitials,
 } from "@auction/marketing-ui";
 import { cn } from "@auction/ui";
 import { MediaPlaceholder } from "@auction/ui/components/media-placeholder";
-import Link from "next/link";
 
 function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: boolean }) {
   return (
     <article
       className={cn(
-        "lax-card group relative flex flex-col gap-5",
+        "lax-card group flex flex-col gap-5",
+        CARD_LINK_CARD,
         solo && artist.imageUrl && "md:grid md:grid-cols-2 md:items-center md:gap-12",
       )}
       data-testid="art-hub-spotlight-card"
@@ -44,12 +46,9 @@ function SpotlightCard({ artist, solo }: { artist: ArtHubSpotlightVm; solo: bool
       )}
       <div className="flex flex-col gap-3">
         <h3 className="font-headline text-2xl font-medium leading-tight text-on-surface md:text-[2rem]">
-          <Link
-            href={artist.href}
-            className="lax-card-title art-focus-ring rounded-sm underline-offset-4 after:absolute after:inset-0"
-          >
+          <CardLink href={artist.href} className="art-focus-ring">
             {artist.name}
-          </Link>
+          </CardLink>
         </h3>
         {artist.caption ? (
           <p className="text-sm leading-5 text-on-surface-variant">{artist.caption}</p>
