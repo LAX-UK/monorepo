@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PrintRunRecord } from "./catalogue-holds.js";
+import type { MoveRefusalCode } from "./move-originals.js";
 import { editionTypeFromZoho } from "./print-run-plan.js";
 import { type RunRole, runRoleFromZoho } from "./print-run.js";
 import {
@@ -127,6 +128,14 @@ export const PRINT_CATALOGUE_MASTER_SUBROUTE = "/zoho-print-catalogue/master";
 
 export const PRINT_CATALOGUE_MASTERS = ["lax", "zoho"] as const;
 export type PrintCatalogueMaster = (typeof PRINT_CATALOGUE_MASTERS)[number];
+
+/**
+ * LAX Shop's refusal of a live apply while it still masters the print catalogue
+ * (`PRINT_CATALOGUE_MASTER=lax`). shop-api sends it and the worker recognises it (flags out of
+ * order), so both sides use this one constant.
+ */
+export const PRINT_CATALOGUE_MASTER_IS_LAX =
+  "print_catalogue_master_is_lax" satisfies MoveRefusalCode;
 
 export const printCatalogueMasterAnswerSchema = z.object({
   printCatalogueMaster: z.enum(PRINT_CATALOGUE_MASTERS),

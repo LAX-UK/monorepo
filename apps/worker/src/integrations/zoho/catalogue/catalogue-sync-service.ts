@@ -3,6 +3,7 @@ import {
   type CodeRegistry,
   type HoldWaitsFor,
   InventoryPeerRefusedError,
+  PRINT_CATALOGUE_MASTER_IS_LAX,
   type StockCodeSeries,
   deletedPrintRunHolds,
   laxSyncIssue,
@@ -112,9 +113,6 @@ export const FULL_PASS_FAILURE_ALERT_AFTER = 2;
 
 /** How many recent full passes are read to count the ones that failed in a row. */
 export const FULL_PASS_HISTORY = 20;
-
-/** LAX Shop's refusal while it still masters the print catalogue (`PRINT_CATALOGUE_MASTER=lax`). */
-export const PRINT_CATALOGUE_MASTER_IS_LAX = "print_catalogue_master_is_lax";
 
 /**
  * How long a record LAX Shop refused because the flags are out of order still holds the watermark,

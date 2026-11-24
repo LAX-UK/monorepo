@@ -1,3 +1,8 @@
+import {
+  InventoryPeerRefusedError,
+  PRINT_CATALOGUE_MASTER_IS_LAX,
+  moveRefusalSchema,
+} from "@auction/artwork-register-contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createShopApiApp } from "../../app.js";
 import { createMinimalShopApiTestDeps } from "../../test-app-deps.js";
@@ -86,8 +91,18 @@ describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing
       const { ask, apply } = app(true, "lax");
       const response = await ask(BODY);
       expect(response.statusCode).toBe(409);
-      expect(response.json()).toMatchObject({ error: "print_catalogue_master_is_lax" });
+      expect(response.json()).toMatchObject({ error: PRINT_CATALOGUE_MASTER_IS_LAX });
       expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("sends the shared refusal code, which the worker's client parses as a refusal", async () => {
+      const { ask } = app(true, "lax");
+      const body = (await ask(BODY)).json();
+      // The worker turns this body into InventoryPeerRefusedError and matches the same constant.
+      const refusal = moveRefusalSchema.parse(body);
+      expect(new InventoryPeerRefusedError(refusal, 409).refusal.error).toBe(
+        PRINT_CATALOGUE_MASTER_IS_LAX,
+      );
     });
 
     it("still answers a dry run, which writes nothing", async () => {

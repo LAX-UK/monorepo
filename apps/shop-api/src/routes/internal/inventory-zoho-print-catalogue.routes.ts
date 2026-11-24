@@ -1,6 +1,7 @@
 import {
   INVENTORY_INTERNAL_PREFIX,
   PRINT_CATALOGUE_APPLY_SUBROUTE,
+  PRINT_CATALOGUE_MASTER_IS_LAX,
   PRINT_CATALOGUE_MASTER_SUBROUTE,
   type PrintCatalogueMasterAnswer,
   printCatalogueApplyRequestSchema,
@@ -50,7 +51,7 @@ export async function registerInventoryZohoPrintCatalogueRoutes(
         parsed.data.dryRun !== true
       ) {
         return reply.status(409).send({
-          error: "print_catalogue_master_is_lax",
+          error: PRINT_CATALOGUE_MASTER_IS_LAX,
           message:
             "LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax), so it does not take Zoho's values.",
         });
