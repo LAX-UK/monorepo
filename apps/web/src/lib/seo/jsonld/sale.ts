@@ -1,38 +1,44 @@
 import { SITE_NAME } from "@/lib/brand";
 import { coerceToIsoString } from "@/lib/data/http/parse";
+import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { Sale, SaleDayMedia } from "@auction/types";
 import { nonEmpty } from "./utils";
 
-function saleLocationJsonLd(sale: Sale, url: string): Record<string, unknown> {
-  if (sale.deliveryMode !== "onsite") {
-    return {
-      attendanceMode: "https://schema.org/OnlineEventAttendanceMode",
-      location: {
-        "@type": "VirtualLocation",
-        url,
-      },
-    };
-  }
+function salePlaceJsonLd(sale: Sale): Record<string, unknown> {
   return {
-    attendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location: {
-      "@type": "Place",
-      name: nonEmpty(sale.locationName) ?? SITE_NAME,
-      ...(sale.locationMapUrl ? { url: sale.locationMapUrl } : {}),
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: [nonEmpty(sale.locationAddressLine1), nonEmpty(sale.locationAddressLine2)]
-          .filter(Boolean)
-          .join(", "),
-        addressLocality: nonEmpty(sale.locationCity),
-        addressRegion: nonEmpty(sale.locationCounty),
-        postalCode: nonEmpty(sale.locationPostcode),
-        addressCountry: nonEmpty(sale.locationCountry),
-      },
+    "@type": "Place",
+    name: nonEmpty(sale.locationName) ?? SITE_NAME,
+    ...(sale.locationMapUrl ? { url: sale.locationMapUrl } : {}),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: [nonEmpty(sale.locationAddressLine1), nonEmpty(sale.locationAddressLine2)]
+        .filter(Boolean)
+        .join(", "),
+      addressLocality: nonEmpty(sale.locationCity),
+      addressRegion: nonEmpty(sale.locationCounty),
+      postalCode: nonEmpty(sale.locationPostcode),
+      addressCountry: nonEmpty(sale.locationCountry),
     },
   };
+}
+
+function saleLocationJsonLd(sale: Sale, url: string): Record<string, unknown> {
+  const virtual = { "@type": "VirtualLocation", url };
+  if (sale.deliveryMode === "onsite") {
+    return {
+      attendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      location: salePlaceJsonLd(sale),
+    };
+  }
+  if (sale.deliveryMode === "hybrid") {
+    return {
+      attendanceMode: "https://schema.org/MixedEventAttendanceMode",
+      location: [salePlaceJsonLd(sale), virtual],
+    };
+  }
+  return { attendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: virtual };
 }
 
 /** Sale events render with delivery-mode-specific location. `eventStatus` mirrors the
@@ -50,6 +56,7 @@ export function saleEventJsonLd(sale: Sale): Record<string, unknown> {
         : "https://schema.org/EventScheduled";
   const startDate = coerceToIsoString(sale.startTime);
   const endDate = coerceToIsoString(sale.endTime);
+  const image = resolveMediaSrc(sale.coverImages?.find((src) => src?.trim()));
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -57,6 +64,7 @@ export function saleEventJsonLd(sale: Sale): Record<string, unknown> {
     description: sale.description ?? undefined,
     ...(startDate ? { startDate } : {}),
     ...(endDate ? { endDate } : {}),
+    ...(image ? { image: [image.startsWith("/") ? `${base}${image}` : image] } : {}),
     eventStatus: status,
     eventAttendanceMode: location.attendanceMode,
     organizer: { "@type": "Organization", name: SITE_NAME, url: base },

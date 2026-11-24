@@ -11,6 +11,7 @@ import { fetchSalesForSitemap } from "@/lib/data/http/sales.server";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
 import { isIndexingAllowedAtBuildTime } from "@/lib/seo/is-indexing-allowed";
 import { buildPressHubSitemapEntry } from "@/lib/seo/press/sitemap";
+import { lotSitemapImages } from "@/lib/seo/sitemap-image";
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import type { MetadataRoute } from "next";
@@ -71,13 +72,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const a of [...active, ...ended]) {
     if (seen.has(a.id)) continue;
     seen.add(a.id);
-    const images = a.images?.filter(Boolean).slice(0, 3);
+    const images = lotSitemapImages(a.images, base);
     lots.push({
       url: `${base}${lotPath(a)}`,
       lastModified: a.endTime,
       changeFrequency: a.status === "active" ? "hourly" : "monthly",
       priority: a.status === "active" ? 0.9 : 0.5,
-      ...(images && images.length > 0 ? { images } : {}),
+      ...(images.length > 0 ? { images } : {}),
     });
   }
 
