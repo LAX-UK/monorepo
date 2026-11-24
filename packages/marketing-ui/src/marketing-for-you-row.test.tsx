@@ -77,4 +77,20 @@ describe("MarketingForYouRow", () => {
     expect(forYouHeading("Prints")).toBe("From Prints");
     expect(forYouSubtitle("Prints")).toBe("Because you chose Prints");
   });
+
+  it("stacks Change interests under the heading below 375px and lets the heading wrap", () => {
+    const { container } = render(
+      <MarketingForYouRow department="Contemporary" changeInterestsHref="/x">
+        <p>c</p>
+      </MarketingForYouRow>,
+    );
+    const row = screen.getByRole("heading", { name: "From Contemporary" }).parentElement
+      ?.parentElement;
+    expect(row?.className).toContain("flex-col");
+    expect(row?.className).toContain("min-[375px]:flex-row");
+    expect(screen.getByRole("heading").parentElement?.className).toContain(
+      "[overflow-wrap:anywhere]",
+    );
+    expect(container).toBeTruthy();
+  });
 });
