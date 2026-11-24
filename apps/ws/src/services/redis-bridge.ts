@@ -4,7 +4,13 @@ import {
   parseSocketRevocationPayloadV1,
 } from "@auction/identity-contracts";
 import { captureBackgroundError } from "@auction/observability";
-import { lotLiveDeliveries, parseLotRealtimeRedisMessage } from "@auction/validators";
+import {
+  type LotRealtimeBidPlacedPublic,
+  bidOwnerUserId,
+  bidPlacedFrameForViewer,
+  lotLiveDeliveries,
+  parseLotRealtimeRedisMessage,
+} from "@auction/validators";
 import type { Redis } from "ioredis";
 import type { Server, Socket } from "socket.io";
 
@@ -74,6 +80,37 @@ function deliverLotLiveEvents(
   }
 }
 
+/**
+ * A public `bid_placed` as each socket in the lot room may see it. The room gets the anonymous
+ * frame (amount, channel, per-lot bidder reference); the bidder's own sockets, the displaced
+ * bidder's and staff who may see bidders get theirs one by one. The frame is never the published
+ * message as is: whatever a publisher puts on the channel, only {@link bidPlacedFrameForViewer}'s
+ * fields reach a browser.
+ *
+ * The tailored sockets are read from this node's room membership. The gateway runs one node with
+ * the in-memory adapter; with a cluster adapter, remote sockets would get the anonymous frame.
+ */
+function emitBidPlaced(io: Server, room: string, message: LotRealtimeBidPlacedPublic): void {
+  const owner = bidOwnerUserId(message.bid);
+  const tailored: string[] = [];
+  const members = io.sockets.adapter.rooms.get(room);
+  for (const socketId of members ?? []) {
+    const socket = io.sockets.sockets.get(socketId);
+    if (!socket) continue;
+    const { userId, canSeeBidders } = socket.data;
+    const concerned = Boolean(userId && (userId === owner || userId === message.outbidUserId));
+    if (!canSeeBidders && !concerned) continue;
+    tailored.push(socketId);
+    socket.emit(
+      "bidUpdate",
+      bidPlacedFrameForViewer(message, { userId, canSeeBidders: canSeeBidders === true }),
+    );
+  }
+  const anonymous = bidPlacedFrameForViewer(message, { canSeeBidders: false });
+  const target = tailored.length > 0 ? io.to(room).except(tailored) : io.to(room);
+  target.emit("bidUpdate", anonymous);
+}
+
 const channelRouters: ChannelRouter[] = [
   {
     pattern: "user:*:notifications",
@@ -112,7 +149,17 @@ const channelRouters: ChannelRouter[] = [
       return match ? `lot:${match[1]}` : null;
     },
     emit: (io, room, parsed) => {
-      const validated = parseLotRealtimeRedisMessage(parsed) ?? parsed;
+      const message = parseLotRealtimeRedisMessage(parsed);
+      if (parsed.type === "bid_placed") {
+        // A bid message that does not match the contract is dropped, never forwarded as it came.
+        if (!message || message.type !== "bid_placed") return;
+        if (!("sealed" in message)) {
+          deliverLotLiveEvents(io, room, message);
+          emitBidPlaced(io, room, message);
+          return;
+        }
+      }
+      const validated = message ?? parsed;
       const payload = validated as Record<string, unknown>;
       if (payload.type === "bid_placed" && payload.sealed === true) {
         void io
@@ -132,9 +179,7 @@ const channelRouters: ChannelRouter[] = [
         return;
       }
       deliverLotLiveEvents(io, room, validated);
-      if (payload.type === "bid_placed") {
-        io.to(room).emit("bidUpdate", payload);
-      } else if (payload.type === "lot_extended") {
+      if (payload.type === "lot_extended") {
         io.to(room).emit("lotExtended", payload);
       } else if (payload.type === "lot_ended") {
         io.to(room).emit("lotEnded", payload);
