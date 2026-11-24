@@ -1,6 +1,6 @@
 import { cn } from "@auction/ui";
-import Link from "next/link";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import NextLink from "next/link";
+import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 
 /**
  * A click anywhere on a card opens it: the card's title link is stretched over the card by an
@@ -9,7 +9,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
  * the title. Card text cannot be selected by dragging; lot pages keep theirs selectable.
  *
  * To adopt it (MarketingWorkCard, the Bid lot card, department, artist and press cards, the Art
- * Hub spotlight), without changing this file:
+ * Hub spotlight), without changing this file (a card with its own link component, such as the
+ * lot card's view-transition link, passes it as `Link`):
  *   1. Put `CARD_LINK_CARD` on the card element, beside `MARKETING_CARD_LIFT` for the hover.
  *      Nothing between the card and the link may be positioned, or the layer fills that instead.
  *   2. Make the card's title a `CardLink`. Its text is the link's name, so images inside the
@@ -27,26 +28,33 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
  */
 export const CARD_LINK_CARD = cn(
   "relative",
+  // The link's own outline goes only where the card draws the ring instead, so a browser
+  // without `:has()` keeps the link's.
+  "supports-[selector(:has(*))]:[&_[data-card-link]:focus-visible]:outline-none",
   "has-[[data-card-link]:focus-visible]:outline has-[[data-card-link]:focus-visible]:outline-2",
   "has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-ring",
 );
 
-export type CardLinkProps = Omit<ComponentPropsWithoutRef<typeof Link>, "children"> & {
+type CardLinkComponent = ComponentType<ComponentPropsWithoutRef<typeof NextLink>>;
+
+export type CardLinkProps = Omit<ComponentPropsWithoutRef<typeof NextLink>, "children"> & {
   /** The card's title. */
   children: ReactNode;
+  /** The app's link component, for a card that needs its own (a view-transition link). */
+  Link?: CardLinkComponent;
 };
 
 /** The card's one real link: the title, with its layer stretched over the nearest `CARD_LINK_CARD`. */
-export function CardLink({ className, children, ...link }: CardLinkProps) {
+export function CardLink({ Link = NextLink, className, children, ...link }: CardLinkProps) {
   return (
     <Link
-      data-card-link=""
       className={cn(
-        "lax-card-title rounded-sm underline-offset-4 focus-visible:outline-none",
+        "lax-card-title rounded-sm underline-offset-4",
         "after:absolute after:inset-0 after:content-['']",
         className,
       )}
       {...link}
+      data-card-link=""
     >
       {children}
     </Link>

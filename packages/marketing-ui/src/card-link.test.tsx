@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentPropsWithoutRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CARD_LINK_CARD, CardLink, CardLinkCue, CardLinkRaised } from "./card-link.js";
 
@@ -30,6 +31,38 @@ describe("CardLink", () => {
   });
 });
 
+describe("CardLink with the app's own link component", () => {
+  it("renders through it, giving it the href, the stretch classes and data-card-link", () => {
+    const received = vi.fn();
+    function ViewTransitionLink(props: ComponentPropsWithoutRef<"a">) {
+      received(props);
+      return <a {...props} data-transition="" />;
+    }
+    render(
+      <CardLink Link={ViewTransitionLink as never} href="/lots/1">
+        Lot one
+      </CardLink>,
+    );
+    const link = screen.getByRole("link", { name: "Lot one" });
+    expect(link.hasAttribute("data-transition")).toBe(true);
+    const props = received.mock.calls[0]?.[0];
+    expect(props.href).toBe("/lots/1");
+    expect(props.className).toContain("after:absolute");
+    expect(props.className).toContain("after:inset-0");
+    expect(props["data-card-link"]).toBe("");
+    expect(props.Link).toBeUndefined();
+  });
+
+  it("keeps data-card-link, which the focus ring depends on, whatever else is passed", () => {
+    render(
+      <CardLink href="/a" {...({ "data-card-link": "no" } as object)}>
+        A
+      </CardLink>,
+    );
+    expect(screen.getByRole("link").getAttribute("data-card-link")).toBe("");
+  });
+});
+
 describe("CARD_LINK_CARD", () => {
   it("positions the card and rings all of it while the link has keyboard focus", () => {
     const classes = CARD_LINK_CARD.split(" ");
@@ -37,6 +70,14 @@ describe("CARD_LINK_CARD", () => {
     expect(classes).toContain("has-[[data-card-link]:focus-visible]:outline");
     expect(classes).toContain("has-[[data-card-link]:focus-visible]:outline-2");
     expect(classes).toContain("has-[[data-card-link]:focus-visible]:outline-ring");
+  });
+
+  it("takes the link's own outline away only where the card draws the ring instead", () => {
+    expect(CARD_LINK_CARD).toContain(
+      "supports-[selector(:has(*))]:[&_[data-card-link]:focus-visible]:outline-none",
+    );
+    const link = render(<CardLink href="/a">A</CardLink>).getByRole("link");
+    expect(link.className).not.toContain("outline-none");
   });
 
   it("has no hover of its own: hover comes from the kit's card tokens", () => {
