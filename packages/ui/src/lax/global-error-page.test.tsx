@@ -111,6 +111,24 @@ describe("GlobalErrorPage", () => {
     expect(document.querySelector("link[rel=stylesheet]")).toBeNull();
   });
 
+  it.each(["light", "dark"] as const)(
+    "follows a saved %s theme instead of the device's setting",
+    (scheme) => {
+      renderPage(<GlobalErrorPage product="shop" reset={vi.fn()} scheme={scheme} />);
+      const css = document.querySelector("style")?.textContent ?? "";
+      const other = scheme === "dark" ? "light" : "dark";
+      expect(css).not.toContain("prefers-color-scheme");
+      expect(css).toContain(`color-scheme:${scheme};`);
+      expect(css).toContain(`--ge-page:${GLOBAL_ERROR_PAGE_COLORS[scheme].page}`);
+      expect(css).not.toContain(`--ge-page:${GLOBAL_ERROR_PAGE_COLORS[other].page}`);
+      expect(css).toContain(":focus-visible");
+      expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute(
+        "content",
+        scheme,
+      );
+    },
+  );
+
   it("keeps the actions' background and border out of the inline styles, so hover and pressed apply", () => {
     renderPage(<GlobalErrorPage product="bid" reset={vi.fn()} />);
     const css = document.querySelector("style")?.textContent ?? "";

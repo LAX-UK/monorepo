@@ -78,18 +78,22 @@ export function AddExceptionDialog({ open, onOpenChange, venueId, today, initial
       }),
     [venueId, draft],
   );
-  const change = useCollectionChange(send, (result) => {
-    onOpenChange(false);
-    setDraft(initial);
-    setAttempted(false);
-    notify.success(
-      result.cancelled > 0
-        ? `Added. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
-        : draft.kind === "closure"
-          ? "Closure added."
-          : "Extra opening added.",
-    );
-  });
+  const change = useCollectionChange(
+    send,
+    (result) => {
+      onOpenChange(false);
+      setDraft(initial);
+      setAttempted(false);
+      notify.success(
+        result.cancelled > 0
+          ? `Added. ${result.cancelled} ${result.cancelled === 1 ? "visit" : "visits"} cancelled.`
+          : draft.kind === "closure"
+            ? "Closure added."
+            : "Extra opening added.",
+      );
+    },
+    "add this change to the hours",
+  );
 
   const set = <K extends keyof ExceptionDraft>(key: K, value: ExceptionDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
@@ -261,6 +265,7 @@ export function AddExceptionDialog({ open, onOpenChange, venueId, today, initial
         onConfirm={(choice) => void change.confirm(choice)}
         onCancel={change.dismissAffected}
       />
+      {change.stepUpDialog}
     </>
   );
 }

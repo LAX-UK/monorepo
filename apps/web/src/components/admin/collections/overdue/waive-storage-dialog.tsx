@@ -61,8 +61,9 @@ export function WaiveStorageDialog({
       document.getElementById(reasonId)?.focus();
       return;
     }
-    const outcome = await change.run(() =>
-      waiveLotStorageAction(venueId, lotId, { reason: reason.trim() }),
+    const outcome = await change.run(
+      () => waiveLotStorageAction(venueId, lotId, { reason: reason.trim() }),
+      "waive these storage charges",
     );
     if (outcome.ok) {
       onSaved(outcome.lots);
@@ -135,6 +136,7 @@ export function WaiveStorageDialog({
           />
         </Field>
       </form>
+      {change.stepUpDialog}
     </StaffDialog>
   );
 }

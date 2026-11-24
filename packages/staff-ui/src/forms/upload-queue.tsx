@@ -1,5 +1,6 @@
 "use client";
 
+import { ProgressBar as LaxProgressBar } from "@auction/ui/lax";
 import { CircleAlert, FileUp, LoaderCircle, RotateCw, X } from "lucide-react";
 import { cn } from "../lib/cn.js";
 import { StaffButton } from "../primitives/button.js";
@@ -73,20 +74,13 @@ export function UploadQueue({
                 <span className="text-staff-xs text-staff-muted">Checking the file…</span>
               ) : (
                 <div className="flex items-center gap-2">
-                  {/* biome-ignore lint/a11y/useFocusableInteractive: a progress bar is read-only status, not a control. */}
-                  <div
-                    role="progressbar"
-                    aria-label={`Uploading ${item.name}`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={progress}
-                    className="h-1 flex-1 overflow-hidden rounded-full bg-staff-sunken"
-                  >
-                    <div
-                      className="h-full rounded-full bg-staff-fg transition-[width] duration-200 ease-out"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
+                  <LaxProgressBar
+                    percent={progress}
+                    label={`Uploading ${item.name}`}
+                    valueNow={progress}
+                    className="h-1 w-auto flex-1 bg-staff-sunken"
+                    fillClassName="bg-staff-fg"
+                  />
                   <span className="w-9 text-right text-staff-xs tabular-nums text-staff-muted">
                     {progress}%
                   </span>

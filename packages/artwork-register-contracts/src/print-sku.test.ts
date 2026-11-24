@@ -5,7 +5,9 @@ import {
   PRINT_PAPER_CODES,
   PRINT_SIZE_CODES,
   buildPrintSku,
+  catalogueFrameSkuCode,
   formatEditionLabel,
+  listingFrameSkuCode,
   parsePrintSku,
   printAllocationCode,
 } from "./print-sku.js";
@@ -90,5 +92,23 @@ describe("printAllocationCode", () => {
     expect(printAllocationCode("original_buyer_entitlement")).toBe("COL");
     expect(printAllocationCode("artist")).toBe("ART");
     expect(printAllocationCode("lax")).toBe("LAX");
+  });
+});
+
+describe("the SKU frame rule (one rule for the SKUs sold and the frames offered)", () => {
+  it("codes a catalogue frame, and nothing else", () => {
+    expect(catalogueFrameSkuCode("black_wood")).toBe("FRB");
+    expect(catalogueFrameSkuCode("white_wood")).toBe("FRW");
+    expect(catalogueFrameSkuCode("natural_oak")).toBe("FRN");
+    expect(catalogueFrameSkuCode("gilt")).toBeNull();
+  });
+
+  it("uses the listing's own code whatever its mode, else unframed, and never guesses an artist's frame", () => {
+    expect(listingFrameSkuCode({ printFrame: " frb ", framedByArtist: true })).toBe("FRB");
+    expect(listingFrameSkuCode({ printFrame: "FRN", framedByArtist: false })).toBe("FRN");
+    expect(listingFrameSkuCode({ printFrame: null, framedByArtist: false })).toBe("UNF");
+    expect(listingFrameSkuCode({ printFrame: "Unframed", framedByArtist: false })).toBe("UNF");
+    expect(listingFrameSkuCode({ printFrame: null, framedByArtist: true })).toBeNull();
+    expect(listingFrameSkuCode({ printFrame: "Oak, hand-made", framedByArtist: false })).toBeNull();
   });
 });

@@ -44,6 +44,7 @@ vi.mock("@/components/forms/image-upload-field", () => ({ ImageUploadField: () =
 vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 function lot(overrides: Partial<Lot> & Pick<Lot, "id" | "title">): Lot {

@@ -4,11 +4,12 @@ import {
   FONT_STACK_BODY,
   FONT_STACK_HEADING,
   LAX_FOCUS_RING,
+  LAX_MARK,
+  LAX_MARK_INK,
+  LAX_MARK_MIST,
   LAX_PRODUCT_NAMES,
   LAX_RADIUS,
   type LaxBrandProduct,
-  laxLockup,
-  laxLockupColors,
 } from "@auction/branding";
 import type * as React from "react";
 import { ERROR_STATE_COPY, errorPageDescription, homePageLinkLabel } from "./error-copy.js";
@@ -38,16 +39,20 @@ export type GlobalErrorPageProps = {
    * stack.
    */
   htmlClassName?: string;
+  /**
+   * The visitor's saved LAX theme, when they chose one. The root layout's theme bootstrap never
+   * runs on this page, so an app with a theme switch reads the saved choice on the client (e.g.
+   * `readLaxTheme()`) and passes it here. Without it the page follows the device's setting.
+   */
+  scheme?: "light" | "dark" | undefined;
 };
 
 type Scheme = keyof typeof GLOBAL_ERROR_PAGE_COLORS;
 
 const ROOT = "[data-lax-global-error]";
-const MARK = laxLockup("mark");
 
 function schemeVariables(scheme: Scheme): string {
   const c = GLOBAL_ERROR_PAGE_COLORS[scheme];
-  const mark = laxLockupColors("mark", scheme);
   return [
     `--ge-page:${c.page}`,
     `--ge-fg:${c.fg}`,
@@ -57,27 +62,36 @@ function schemeVariables(scheme: Scheme): string {
     `--ge-on-ink:${c.onInk}`,
     `--ge-edge:${c.controlEdge}`,
     `--ge-hover:${c.hover}`,
-    `--ge-mark-ink:${mark.ink}`,
-    `--ge-mark-mist:${mark.mist}`,
+    `--ge-mark-ink:${LAX_MARK_INK[scheme]}`,
+    `--ge-mark-mist:${LAX_MARK_MIST}`,
   ].join(";");
 }
 
 /**
- * The page's own stylesheet: the colours for the device's light or dark setting, the actions'
- * background and edge, and their hover, pressed and focus states. Layout and type are inline.
- * The actions' background and border stay out of the inline styles: an inline declaration beats
- * every stylesheet rule, so `:hover` and `:active` could never change them.
+ * The page's own stylesheet: the colours (for the saved scheme, or else the device's light or
+ * dark setting), the actions' background and edge, and their hover, pressed and focus states.
+ * Layout and type are inline. The actions' background and border stay out of the inline styles:
+ * an inline declaration beats every stylesheet rule, so `:hover` and `:active` could never change
+ * them.
  */
-const STYLESHEET = [
-  `${ROOT}{color-scheme:light dark;${schemeVariables("light")}}`,
-  `@media (prefers-color-scheme:dark){${ROOT}{${schemeVariables("dark")}}}`,
+const ACTION_RULES = [
   `${ROOT} [data-ge-action="primary"]{background:var(--ge-fg);border:1px solid transparent}`,
   `${ROOT} [data-ge-action="secondary"]{background:transparent;border:1px solid var(--ge-edge)}`,
   `${ROOT} [data-ge-action="primary"]:hover{background:var(--ge-ink-hover)}`,
   `${ROOT} [data-ge-action="primary"]:active{background:var(--ge-ink-pressed)}`,
   `${ROOT} [data-ge-action="secondary"]:hover{background:var(--ge-hover)}`,
   `${ROOT} [data-ge-action]:focus-visible{outline:${LAX_FOCUS_RING.width}px solid var(--ge-fg);outline-offset:${LAX_FOCUS_RING.offset}px}`,
-].join("\n");
+];
+
+const STYLESHEETS: Record<Scheme | "device", string> = {
+  device: [
+    `${ROOT}{color-scheme:light dark;${schemeVariables("light")}}`,
+    `@media (prefers-color-scheme:dark){${ROOT}{${schemeVariables("dark")}}}`,
+    ...ACTION_RULES,
+  ].join("\n"),
+  light: [`${ROOT}{color-scheme:light;${schemeVariables("light")}}`, ...ACTION_RULES].join("\n"),
+  dark: [`${ROOT}{color-scheme:dark;${schemeVariables("dark")}}`, ...ACTION_RULES].join("\n"),
+};
 
 const color = (name: string, fallback: string) => `var(--ge-${name}, ${fallback})`;
 const LIGHT = GLOBAL_ERROR_PAGE_COLORS.light;
@@ -125,7 +139,8 @@ const secondaryStyle: React.CSSProperties = {
 /**
  * The crash page every client product shows when its root layout fails (`app/global-error.tsx`).
  * That page replaces the root layout, so none of the app's stylesheets, fonts or theme reach it:
- * everything it needs is inline here, and it follows the device's light or dark setting.
+ * everything it needs is inline here. It follows the device's light or dark setting, or the
+ * visitor's saved theme when the app passes `scheme`.
  *
  * It draws the plain LAX mark, says what failed, and offers "Try again" and the way home. The
  * landmark is a plain `<main>`; the live region is an inner wrapper, so landmark navigation and
@@ -137,6 +152,7 @@ export function GlobalErrorPage({
   homeHref = "/",
   description,
   htmlClassName,
+  scheme,
 }: GlobalErrorPageProps) {
   const { title } = ERROR_STATE_COPY.error;
   return (
@@ -144,28 +160,28 @@ export function GlobalErrorPage({
       <head>
         <title>{`${title} · ${LAX_PRODUCT_NAMES[product]}`}</title>
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="color-scheme" content="light dark" />
-        <style>{STYLESHEET}</style>
+        <meta name="color-scheme" content={scheme ?? "light dark"} />
+        <style>{STYLESHEETS[scheme ?? "device"]}</style>
       </head>
       <body data-lax-global-error="" style={bodyStyle}>
         <main id="main-content" style={{ maxWidth: "36rem", margin: "0 auto" }}>
           <svg
             data-ge-mark=""
-            viewBox={MARK.viewBox}
+            viewBox={LAX_MARK.viewBox}
             width={58}
             height={28}
             aria-hidden="true"
             focusable="false"
             style={{ display: "block", marginBottom: "2.5rem" }}
           >
-            <g fill={color("mark-ink", laxLockupColors("mark", "light").ink)}>
-              {MARK.ink.map((path) => (
-                <path key={path.d} d={path.d} />
+            <g fill={color("mark-ink", LAX_MARK_INK.light)}>
+              {LAX_MARK.ink.map((d) => (
+                <path key={d} d={d} />
               ))}
             </g>
-            <g fill={color("mark-mist", laxLockupColors("mark", "light").mist)}>
-              {MARK.mist.map((path) => (
-                <path key={path.d} d={path.d} />
+            <g fill={color("mark-mist", LAX_MARK_MIST)}>
+              {LAX_MARK.mist.map((d) => (
+                <path key={d} d={d} />
               ))}
             </g>
           </svg>

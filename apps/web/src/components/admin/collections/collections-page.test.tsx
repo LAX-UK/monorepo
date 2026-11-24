@@ -33,7 +33,6 @@ vi.mock("@/lib/actions/admin/admin-lot-fulfilment", () => ({
   adminLotFulfilmentReleaseResultAction: vi.fn(),
 }));
 vi.mock("@/lib/admin/pickers/staff-entity-search", () => ({ searchLegalEntityOptions: vi.fn() }));
-vi.mock("@/lib/auth/step-up/staff-step-up.client", () => ({ handleStaffStepUp: () => false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const { CollectionsPage } = await import("./collections-page");

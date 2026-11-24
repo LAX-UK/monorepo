@@ -16,6 +16,7 @@ vi.mock("@/lib/actions/compliance", () => ({
 }));
 vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
 function screening(id: string, client: string, screenedAt: string): AmlStaffRow {

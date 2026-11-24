@@ -113,6 +113,21 @@ export function differingFields<T extends Record<string, unknown>>(
   return changed;
 }
 
+/**
+ * Each field LAX would write that Zoho holds otherwise, with both values: what the group mirror's
+ * shadow reports while Zoho is the catalogue master (design zoho-catalogue-master 4.3 step 3).
+ * A field LAX has no value for is left out, as in the write.
+ */
+export function shadowDifferences<T extends Record<string, unknown>>(
+  wanted: T,
+  current: Partial<T> | null,
+): Record<string, { lax: unknown; zoho: unknown }> {
+  const changed = differingFields(wanted, current);
+  return Object.fromEntries(
+    Object.keys(changed).map((key) => [key, { lax: wanted[key], zoho: current?.[key] ?? null }]),
+  );
+}
+
 /** The Print_Products write, or null when the record already agrees. */
 export function planPrintProduct(
   code: string,

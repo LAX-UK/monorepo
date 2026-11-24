@@ -29,7 +29,7 @@ export function useReadOnlyView(): boolean {
   return React.useContext(ReadOnlyContext);
 }
 
-type FieldContextValue = {
+export type FieldContextValue = {
   controlId: string;
   /** The label's id, for controls that are not labelable elements and name themselves with it. */
   labelId: string;
@@ -56,7 +56,11 @@ export type FieldProps = {
   error?: string | null | undefined;
   /** Announces the error as it appears: for a field that already has focus when it fails. */
   announce?: boolean;
-  /** Marks the label "Optional" instead; required is the default. */
+  /**
+   * Marks the label "Optional" instead; required is the default. This is the one way to mark an
+   * optional field (CSW-16): never type "(optional)" into the label, and never mark required
+   * fields with an asterisk. Controls inside a required field set `aria-required`.
+   */
   optional?: boolean;
   /** With `optional`, drops the visible "Optional" mark: for filters, where every field is optional. */
   quiet?: boolean;

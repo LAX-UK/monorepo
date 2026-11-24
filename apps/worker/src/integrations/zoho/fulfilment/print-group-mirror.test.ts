@@ -85,8 +85,8 @@ function fakeRegister(rows: ArtworkRegisterEntry[]) {
 }
 
 /** Zoho as the keyed upserts behave: the same key updates the same record. */
-function fakeZoho() {
-  const state: ZohoPrintGroupState = { printProduct: null, ledger: null };
+function fakeZoho(initial: ZohoPrintGroupState = { printProduct: null, ledger: null }) {
+  const state: ZohoPrintGroupState = { ...initial };
   const upsertPrintProduct = vi.fn(async (fields: PrintProductFields) => {
     state.printProduct = { id: "pp-1", fields };
     return "pp-1";
@@ -290,6 +290,61 @@ describe("PrintGroupMirror", () => {
     expect(upsertPrintProduct).not.toHaveBeenCalled();
     expect(upsertLedger).not.toHaveBeenCalled();
     expect(register.issuePrintGroup).not.toHaveBeenCalled();
+  });
+
+  it("in shadow logs, field by field, what it would have written against what Zoho holds", async () => {
+    const log = { info: vi.fn(), warn: vi.fn() };
+    const zoho = fakeZoho({
+      printProduct: {
+        id: "zp-group",
+        fields: {
+          Print_Group_ID: GROUP_CODE,
+          Total_Edition_Quantity: 20,
+          Collector_Allocation: 10,
+          Artist_Allocation: 6,
+          LAX_Allocation: 4,
+          Edition_Type: "Numbered",
+          Linked_Original_Artwork: "zp-orig",
+        },
+      },
+      ledger: null,
+    });
+    const mirror = new PrintGroupMirror({
+      facts: { read: async () => facts() },
+      register: fakeRegister([entry({})]),
+      zoho: zoho.zoho,
+      mode: "dry_run",
+      now: () => NOW,
+      log,
+    });
+    expect(await mirror.deliver("prints-1")).toEqual({ outcome: "skipped", reason: "dry_run" });
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        wouldWrite: {
+          Total_Edition_Quantity: { lax: 24, zoho: 20 },
+          Artist_Allocation: { lax: 10, zoho: 6 },
+        },
+      }),
+      "print group planned, nothing written",
+    );
+    expect(zoho.upsertPrintProduct).not.toHaveBeenCalled();
+  });
+
+  it("previews the re-mirror without writing, and says why a listing is not mirrored", async () => {
+    const { mirror, upsertPrintProduct, upsertLedger, register } = setup();
+    const preview = await mirror.preview("prints-1");
+    expect(preview).toMatchObject({ planned: true, code: GROUP_CODE });
+    expect(preview.planned && preview.wouldWrite.Total_Edition_Quantity).toEqual({
+      lax: 24,
+      zoho: null,
+    });
+    expect(upsertPrintProduct).not.toHaveBeenCalled();
+    expect(upsertLedger).not.toHaveBeenCalled();
+    expect(register.issuePrintGroup).not.toHaveBeenCalled();
+    expect(await setup({ facts: facts({ isMainRun: false }) }).mirror.preview("x")).toEqual({
+      planned: false,
+      result: { outcome: "skipped", reason: "not_the_main_run" },
+    });
   });
 
   it("skips a listing that is not a print of an original, and an original not in the register", async () => {

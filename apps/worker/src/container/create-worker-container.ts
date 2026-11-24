@@ -13,6 +13,7 @@ import {
   DrizzleRegisterLotIntegrityReader,
   DrizzleUnsoldChoiceDeadlineStore,
   DrizzleUnsoldLotFollowUpRepository,
+  DrizzleZohoCutoverWorkerModes,
   DrizzleZohoSyncHealthStore,
 } from "@auction/persistence/repositories";
 import { DrizzleRepositoryFactory } from "@auction/persistence/repositories";
@@ -116,6 +117,7 @@ import { createZohoCatalogueSyncRuntime } from "./create-zoho-catalogue-sync.js"
 import { createZohoFulfilmentMirror } from "./create-zoho-fulfilment-mirror.js";
 import { createZohoQcReady } from "./create-zoho-qc-ready.js";
 import { createZohoStatusNightly } from "./create-zoho-status-nightly.js";
+import { CutoverModeReporter, workerZohoPrintModes } from "./cutover-mode-reporter.js";
 
 export type WorkerContainer = {
   env: WorkerEnv;
@@ -406,6 +408,14 @@ export function createWorkerContainer(): WorkerContainer {
   const zohoArtworkListing = createZohoArtworkListing({ env, db, log });
   const zohoArtworkLocation = createZohoArtworkLocation({ env, db, log });
   const zohoFulfilment = createZohoFulfilmentMirror({ env, db, log });
+  // What the catalogue cut-over's scripts check before they write to Zoho (design
+  // zoho-catalogue-master 4.3): this worker's print modes, reported from the delivery loop.
+  const cutoverModes = new CutoverModeReporter({
+    store: new DrizzleZohoCutoverWorkerModes(db),
+    modes: workerZohoPrintModes(env),
+    startedAt: new Date(bootedAt),
+    log,
+  });
   const zohoQcReady = createZohoQcReady({ env, log });
   const accounting = createAccountingRuntime({
     env,
@@ -692,7 +702,10 @@ export function createWorkerContainer(): WorkerContainer {
     transactionRunner: repositories.transactionRunner,
     notificationWriteRepo: repositories.notificationWriteRepo,
     log,
-    heartbeat: () => heartbeat("domain-events"),
+    heartbeat: async () => {
+      await heartbeat("domain-events");
+      await cutoverModes.beat(new Date());
+    },
     relayIdentityOutbox: async () => {
       await runIdentityOutboxRelayJob({
         identityOutboxRelayRepo: repositories.identityOutboxRelayRepo,

@@ -2,15 +2,9 @@
 
 import { sofReopenAction } from "@/lib/actions/compliance";
 import type { SofStaffRow } from "@/lib/admin/compliance/sof-staff-list.vm";
-import { redirectToHostedReauth } from "@/lib/auth/step-up/use-step-up-coordinator";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
-import {
-  ConfirmActionDialog,
-  KeyValueList,
-  Notice,
-  type OverflowAction,
-  useStaffStepUp,
-} from "@auction/staff-ui";
+import { ConfirmActionDialog, KeyValueList, Notice, type OverflowAction } from "@auction/staff-ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useTransition } from "react";
 
@@ -29,7 +23,7 @@ export function useSofReopenAction({ canReopen }: { canReopen: boolean }) {
     setPendingState(next);
   }, []);
   const [busy, startTransition] = useTransition();
-  const stepUp = useStaffStepUp({ onReauthenticate: redirectToHostedReauth });
+  const stepUp = useAdminStepUp();
 
   const actionsFor = useCallback(
     (row: SofStaffRow): OverflowAction[] =>

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const SOURCES = [
   "./fulfilment/order-mirror.ts",
+  "./fulfilment/print-group-mirror.ts",
   "./artwork/zoho-artwork-writeback-service.ts",
   "./artwork/listing/zoho-listing-writeback.ts",
   "./artwork/status/zoho-status-sync.ts",

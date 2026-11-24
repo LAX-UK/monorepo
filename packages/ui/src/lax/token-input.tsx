@@ -75,7 +75,7 @@ export function TokenInput({
     <div
       className={cn(
         fieldBox,
-        "min-h-lax-control-md flex-wrap gap-1.5 py-1.5 text-lax-14",
+        "min-h-lax-control-md flex-wrap gap-1.5 py-1.5 text-lax-field",
         "has-[[aria-invalid=true]]:border-lax-danger",
         className,
       )}

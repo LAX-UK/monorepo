@@ -323,7 +323,7 @@ export function SoldAndPayoutsView({
           onClear={() => setDraft({ ...draft, year: null, stage: null })}
         >
           {stages.length > 1 ? (
-            <Field label="Money">
+            <Field label="Money" optional quiet>
               <NativeSelect
                 value={draft.stage ?? ANY}
                 onValueChange={(value) =>
@@ -340,7 +340,7 @@ export function SoldAndPayoutsView({
             </Field>
           ) : null}
           {years.length > 1 ? (
-            <Field label="Year sold">
+            <Field label="Year sold" optional quiet>
               <NativeSelect
                 value={draft.year ? String(draft.year) : ANY}
                 onValueChange={(value) =>
