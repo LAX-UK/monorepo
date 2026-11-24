@@ -45,6 +45,8 @@ export const LISTING_TRIGGERS: Readonly<Record<string, Resolve>> = {
   "lot.created": ofLot,
   "lot.published": ofLot,
   "lot.unpublished": ofLot,
+  /** A Bid item's `LAX_Estimate` is the open lot's estimate. */
+  "lot.estimate_changed": ofLot,
   "lot.attached_to_sale": ofLot,
   "lot.detached_from_sale": ofLot,
   "lot.cancelled": ofLot,

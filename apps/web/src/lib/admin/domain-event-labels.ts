@@ -135,6 +135,7 @@ const LABELS: Record<string, string> = {
   "lot.detached_from_sale": "Detached from sale",
   "lot.published": "Lot scheduled",
   "lot.unpublished": "Lot reverted to draft",
+  "lot.estimate_changed": "Lot estimate changed",
   "lot.cancelled": "Lot cancelled",
   "lot.ended": "Lot ended",
   "lot.voided": "Lot voided",

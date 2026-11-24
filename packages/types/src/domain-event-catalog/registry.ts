@@ -211,6 +211,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.created",
   "lot.detached_from_sale",
   "lot.ended",
+  "lot.estimate_changed",
   "lot.published",
   "lot.reawarded",
   "lot.reoffer_accepted",
@@ -629,6 +630,13 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "lot.returned_to_inventory": {
     schema: LotEventSchemas["lot.returned_to_inventory"],
     consumers: ["artwork_offer_lock", "lot_lifecycle_snapshot", "zoho_artwork_listing"],
+    piiClassification: "none",
+  },
+  /** A Bid item's Zoho `LAX_Estimate` follows the lot's estimate (zoho-catalogue-master PR 5). */
+  "lot.estimate_changed": {
+    schema: LotEventSchemas["lot.estimate_changed"],
+    producers: ["apps/api"],
+    consumers: ["zoho_artwork_listing"],
     piiClassification: "none",
   },
   "lot.soft_deleted": {
