@@ -1500,7 +1500,8 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   /** A Bid item's consignor: Zoho Products `LAX_Consignor` and its consignment deal (zoho-catalogue-master 1.2, 10.3). */
   "artwork_register.consignor_changed": {
     schema: artworkRegisterConsignorChangedPayloadSchemaV1,
-    producers: ["packages/db"],
+    /** `shop-api`: the identity purge renamed a consignor party (`LAX_Consignor` drops the name). */
+    producers: ["packages/db", "shop-api"],
     /** `zoho`: a Bid item's Auction Consignment deal (only when its deal stage is set). */
     consumers: ["zoho_artwork_listing", "zoho"],
     idempotencyPolicy: "none",
