@@ -134,3 +134,49 @@ DATABASE_URL=... vitest run --maxWorkers=2:
   api              793 files: 1 fail, record-signed-agreement (same missing api_app role)
 revert-to-prove: reverting the five source files fails all 7 new integration tests and 2 new unit tests.
 ```
+
+## Final recheck (head 629235c4)
+
+Head checked: `4e6050e8` from the PR. It did not include the latest `origin/main`, so I merged `origin/main` into it with no rebase. The merge had no conflicts and none of the incoming files are on the bid or KYC paths. I pushed the merge as `629235c4` to `fix/bid-eligibility`; it makes no other change.
+
+**Findings**
+
+| # | Status | Evidence at `629235c4` |
+|---|--------|------------------------|
+| 1 | Fixed. Suspending an account clears its proxy maximums on active lots, with one `bid.proxy_cancelled` per lot and reason `account_suspended`, and voids its scheduled absentee bids, all in the suspension transaction. `findEligibleBidsForLotClose` skips suspended bidders. | `drizzle-admin-user-suspender.integration.test.ts` (2) and `drizzle-bid.close-suspension.integration.test.ts` (2 of 3; the third is the "restored after unsuspension" control and passes either way) fail with the source reverted. |
+| 2 | Fixed. `getPendingExposure` is one query that sums, for each lot other than the one being bid on, the largest of the account's winning amount, its open proxy maximum and its scheduled absentee maximum. | The two-lot proxy case and the other-lot absentee case in `bid.eligibility.integration.test.ts` fail with the source reverted. The same-lot case is not double counted and passes. |
+| N2 | Fixed. An absentee bid refused at replay for suspension is now `voided`, not `lost`. | The integration replay test and `absentee-bid.suspension.test.ts` fail with the source reverted. |
+| N3 | Fixed. Absentee scheduling checks suspension, and the API wrapper passes the gate through. | `absentee-bid.suspension.test.ts`. The API wrapper test fails when only the wrapper is reverted. |
+| N1, N4, N5, N6 | Fixed (worker test, test name, `getStatus` signature, release notes in the PR body). | tsc, the worker suite, the PR body |
+
+Reviewed and correct:
+- Taking the largest amount per lot matches how ceilings are already read elsewhere (`aggregateBidderCeilings`, `listBidderCeilingStates`).
+- `excludeLotId` is passed by the API gate and by the worker gate.
+- An unsuspended account's maximum keeps competing.
+
+**Revert-to-prove** (local only; the revert was restored and never pushed). I reset `drizzle-admin-user-suspender.ts`, `drizzle-bid.repository.ts`, `drizzle-kyc.repository.ts` and `bidding-runtime/src/absentee-bid.service.ts` to `61b08526`, the PR state before the review fixes, and rebuilt. Results:
+- 7 of the new integration tests failed.
+- 2 of the 3 tests in `absentee-bid.suspension.test.ts` failed.
+- Reverting only the API absentee wrapper failed its pass-through test.
+
+After restoring the source, the same 5 test files pass: 46 tests.
+
+**Checks at `629235c4`**
+
+```
+pnpm install --frozen-lockfile; build of api^... and worker^...      # ok
+db:migrate on a fresh Postgres 16 database                           # ok
+ci:verify static part (biome + every lint:/ci: guard incl. lint:e2e-tags, lint-queue-registry)   # exit 0; biome 0 errors, 3 existing warnings
+turbo typecheck api, worker, bidding-runtime, persistence, lot-lifecycle-app   # 34/34
+vitest run --maxWorkers=2 with DATABASE_URL:
+  bidding-runtime  21 files, 130 tests pass
+  api              792 pass, 1 skipped (793), 8113 tests pass. The record-signed-agreement failure noted before is gone because I created an api_app role locally.
+  worker           307 pass, 26 skipped (333). The skipped files need REDIS_URL, Zoho or role-specific URLs, and none is on the bid-eligibility path.
+  persistence      188 pass, 1 fail, 1 skipped. The failure is the seller proceeds reader: `set local role worker_app`, a role missing locally (environmental, unrelated).
+  lot-lifecycle-app  has no test files
+```
+
+**Remaining (does not block shipping)**
+- Suspension records the `bid.proxy_cancelled` event but sends the account no in-app "maximum cancelled" notice. The account already gets the suspension email, so this is follow-up polish.
+
+Verdict: SHIP
