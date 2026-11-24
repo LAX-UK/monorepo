@@ -198,3 +198,58 @@ Fixed on `feat/zoho-catalogue-pr5-bid-items` (origin/main merged in first, no re
   - `db:migrate`, the probe seeding and `db:roles` on a fresh database, then the `worker-app-role` contract: pass.
 - Still failing as on `origin/main`: `crm-deal-naming-reader.integration.test.ts` (`shop_order_line_target_xor` fixture).
 - The PR body is updated: migration number, the fixes, the owner decision on unsold, and the generated footer removed.
+
+## Final recheck (head c0e57f3d)
+Verdict: FIX FIRST
+
+1. **The PR no longer merges into `main`.** #1689 (`0414_shop_gallery_sale`) merged after the fixes, and the branch does not contain `origin/main` (`fdeb00ba`). GitHub reports it as not mergeable, with two conflicts:
+   - `packages/db/drizzle/meta/_journal.json`: keep main's `0414` (idx 406) and then `0416_zoho_bid_items` (idx 407, `when` 1814184000000).
+   - `packages/shop-contracts/src/admin-artwork-register.ts`: keep the PR's `kind` union with `object`, and main's comment wording ("Open in Zoho").
+
+   I resolved both in a local trial merge, which was not committed or pushed. On that tree:
+   - Typecheck on 10 packages (47 tasks) passes.
+   - A fresh `db:migrate`, probes and `db:roles` run cleanly.
+   - `migration-0414`, `migration-0416`, `migration-journal`, `migrate-roles` and `worker-app-role` pass: 150 tests.
+   - The CI `worker-role-contract` file list passes as `worker_app`: 19 files, 694 tests.
+   - `artwork-register-contracts` passes 728 tests, worker zoho and crm pass 741, and the shop-api register, admin, purge and clearance tests pass 356.
+
+   So the resolution is mechanical. **Fix:** merge `origin/main` into the branch (no rebase), push, and let CI go green on the merged head.
+
+2. **Merge order is a hard condition, not only a numbering choice.** #1693 (`0415`, `when` 1814097600000) is still open and also conflicts with main. `migrate-runner.ts` throws "Migration history is missing … manual reconciliation is required" if `0416` is applied before `0415`. So:
+   - #1693 must merge (and deploy) before this PR, or
+   - if this PR goes first, `0416` must take #1693's place in the order (renumber), and #1693 renumbers after it.
+
+   Once #1693 merges, merge `origin/main` into this branch again so the journal reads 0414, 0415, 0416 in order.
+
+Everything else holds on head `c0e57f3d`:
+
+- **CI:** all 41 checks pass (`ci-result` success; `art-browser-gates` skipped by path filter). `static-checks` and `worker-role-contract` are now green.
+- **Each fix was re-proved, not just re-run.** I re-ran each reviewer scenario on the head, where it passes. I then reverse-applied only that fix's source hunks in a local copy (never pushed), and the scenario failed again:
+  - 1 (Restricted_Material while held): `bid-items.integration.test.ts` fails "drops the clearance when Restricted_Material changes in the same edit as a held field" without the `applyRestrictedMaterialFromZoho` call. With it, 12/12 pass, including a re-run on a used database.
+  - 2 (publish and re-offer): without it, 4 tests fail in `offer-lock` and `bid-item`, and 1 in `register-artwork-place.guard`. With it, 728/728 and api reoffer 108/108. I also checked that `markSold` and `withdraw` do not go through `checkOfferable`, so a lapse mid-auction cannot block recording the result. The real publish path (`OfferLockLotLifecycleRecording.recordPublished` → `offer`) returns 409.
+  - 3: `lint:datetime` flags `bid-item.ts` with the fix reverted and passes with it.
+  - 4: `assess-product.test.ts` "refuses a typed LAX-OBJ code" fails without the fix.
+  - 5: the `lot.service.test.ts` estimate test fails without the fix. The sink is wired in `create-lot-catalog-services.ts`.
+  - 7: `sold-in-gallery.test.ts` fails without the fix.
+  - 10: removing the CI entry fails `catalogue-ci-coverage.test.ts`.
+  - 12: three tests fail without the fix, in `crm-deal-sync-handler` and `zoho-crm-config`.
+  - 15: `artwork-consignor.service.integration.test.ts` fails without the fix (Postgres, `shop_app`).
+  - 17: `bid-item-writes.test.ts` fails without the fix.
+- **Owner rules:**
+  - One owner per field: a typed `LAX-OBJ` code is refused by the artwork sync, and new fields stay Zoho-owned.
+  - `LAX-OBJ` codes: still issued only by `issue()` under the series lock, with the compare write-back unchanged.
+  - Restricted_Material: re-held on change, including inside a held edit.
+  - `LAX_Consignor`: comes only from the consignor link.
+  - The intake → code → write-back → consignor → draft → publish → sold/unsold walk passes in both systems at each step.
+  - Idempotency: a second full pass changes nothing.
+- **Defaults:** `ZOHO_BID_ITEMS_MODE` is `off`, and both consignment stages default to empty.
+- **Migration on a fresh database:**
+  - `0416_rollback.sql` round-trips: the columns are gone and the ledger row deleted, `design-decorative-arts` is kept, and re-migrate plus `db:roles` twice restores it.
+  - `worker_app` has column-level SELECT on `artwork_consignor_link` (`register_id`, `consignor`, `party_id`, `set_at`) and nothing table-wide.
+- **Gates on the head:**
+  - Typecheck on 10 packages (47 tasks) and build for worker, api and shop-api (35 tasks): pass.
+  - `biome check .`: pass, 3 warnings.
+  - The lints `datetime`, `deps`, `layers`, `admin-capability-drift`, `z-schema-transform`, `test-mocks`, `client-boundary` and `lib-admin-boundaries`: pass.
+  - Persistence artwork-register passes serially on a fresh database: 155 passed, 4 skipped.
+  - All tests ran with `--maxWorkers=2` or fewer.
+- **Nit, not blocking:** `applyRestrictedMaterialFromZoho` does not advance `zoho_modified_at`. An out-of-order older read between the register's version and the held edit could put back the older material value until the next pass. It cannot revive a clearance, because the clearance is tied to the value and was dropped, so the item stays blocked. No real Zoho org was contacted.
