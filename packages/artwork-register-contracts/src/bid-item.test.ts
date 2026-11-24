@@ -287,6 +287,23 @@ describe("LAX-owned fields written to Zoho", () => {
     expect(laxEstimateText({ estimate: { low: "abc", high: "1" }, saleStartsAt: null })).toBeNull();
   });
 
+  it("writes the sale day in London time and the house month spelling, through @auction/datetime", () => {
+    // 23:30 UTC on 14 Sep is already 15 Sep in London (BST); the house spelling is "Sep", not "Sept".
+    expect(
+      laxEstimateText({
+        estimate: { low: "1000", high: "1500" },
+        saleStartsAt: new Date("2026-09-14T23:30:00Z"),
+      }),
+    ).toBe("£1,000 – £1,500 (sale 15 Sep)");
+    // In winter London is on UTC: 23:30 UTC on 14 Dec stays 14 Dec.
+    expect(
+      laxEstimateText({
+        estimate: { low: "1000", high: "1500" },
+        saleStartsAt: new Date("2026-12-14T23:30:00Z"),
+      }),
+    ).toBe("£1,000 – £1,500 (sale 14 Dec)");
+  });
+
   it("names a consignment deal with the category in the artist place and Auction Consignment", () => {
     expect(
       formatDealName({

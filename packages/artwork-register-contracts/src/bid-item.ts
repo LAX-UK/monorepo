@@ -1,3 +1,4 @@
+import { LONDON_TIME_ZONE, formatDayMonthOnly } from "@auction/datetime";
 import type { BidCategoryValue, BidItemDetails, BidItemFacts } from "./bid-item-facts.js";
 import type { ArtworkRegisterEntry } from "./entry.js";
 import { type BidItemType, objectCategoryCode } from "./item-type.js";
@@ -285,10 +286,6 @@ export function laxEstimateText(input: {
   if (!low || !high) return null;
   const range = low === high ? low : `${low} – ${high}`;
   if (!input.saleStartsAt) return clip(range);
-  const day = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    day: "numeric",
-    month: "short",
-  }).format(input.saleStartsAt);
+  const day = formatDayMonthOnly(input.saleStartsAt, LONDON_TIME_ZONE);
   return clip(`${range} (sale ${day})`);
 }
