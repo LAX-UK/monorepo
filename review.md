@@ -1,0 +1,82 @@
+Verdict: SHIP
+
+# Review of #1657: Shop detail 404s go back to LAX Shop, artist and category 404s (CSW-62)
+
+Head reviewed: `6b72eca6` (one commit on top of `origin/main`).
+
+## Plan and audit match
+
+- Plan 4.2, PR 3: "Shop: 'Back to LAX Shop', and the artist and category 404 voice (CSW-62)". The diff does exactly
+  that and nothing else.
+- CSW-62 asks for "← Back to LAX Shop" and the "We can’t find that artist" voice with a Browse link.
+  - `artwork-detail-state.tsx:30` now says "← Back to LAX Shop". This one string covers every `ArtworkDetailState` user:
+    the artist and category 404s, `artworks/[slug]/error.tsx` and `ArtworkUnlistedState` (the artwork 404). That matches
+    the row, which names both the not-found and the error states.
+  - The artist and category 404s now say "We can’t find that artist" / "…category". They link to "Browse artists" (`/artists`)
+    and "Browse categories" (`/categories`). Both index routes exist under `(index)`. The title wording matches Bid's
+    `not-found-copy.ts` ("We can’t find that artist", "Browse artists").
+- No "Collect" product name is left in Shop UI copy. The other hits are the delivery option "Collect from our London
+  gallery", which is a verb and correct.
+- The `<title>` stays "Artist not found | LAX Shop" and "Category not found | LAX Shop". Bid's `documentTitle` is also
+  "Artist not found", so this is consistent.
+
+## Owner rules
+
+- One LAX identity: the copy uses the family 404 voice and "LAX Shop". No new names.
+- Accent: the link uses `shop-inline-link`, which is Shop's own link token (its recorded aubergine exception). No navy.
+- Fonts: computed font is Outfit for both links. Headings stay on the lax display face. No new faces.
+- The lax.art logo is not touched.
+- Established design is kept: same `EmptyState`, `ticket` drawing, "Not found" eyebrow and layout. The only visible changes
+  are the planned words and one new inline link in the actions slot, which `ArtworkDetailState` already supports.
+- No dates are involved.
+
+## Screenshots (local production build, stub API that answers 404)
+
+`shots/` on this branch has light and dark, 375px and 1280px, for `/artists/nope` and `/categories/nope`. No horizontal
+scroll at 375px (`scrollWidth` 375). Dark mode uses the existing tokens, and the link stays readable on the dark page.
+
+## Accessibility
+
+- One `h1`. The eyebrow stays `aria-hidden`, as before.
+- The new link has a visible underline and a focus ring.
+- The axe run in the new test has no violations (WCAG 2.0, 2.1 and 2.2 AA tags; contrast is left to the browser).
+- **Existing problem, not caused by this PR, follow-up recommended:** `.shop-page--detail` has no header offset. Every
+  other Shop page uses `pt-[var(--header-height)]`. So on every `ArtworkDetailState` page, `main` starts at y=0 under the
+  fixed 57px/72px header, and the back link sits at y=32, fully hidden behind the header. At 375px and at 1280px,
+  `elementFromPoint` on the link returns the header. Two effects:
+  - Sighted users never see the "← Back to LAX Shop" text this PR fixes.
+  - Keyboard focus lands on a hidden element (WCAG 2.4.11, Focus Not Obscured).
+
+  The CSS in `catalogue.css` did not change here, so this PR does not make it worse. Fixing it is a layout change outside
+  CSW-62's scope (design rule 1). Track it as its own small PR: give `.shop-page--detail` the header offset, then take a
+  screenshot of the artwork 404, the error and the unlisted states.
+- Also existing and outside scope: `/artists/nope` still answers HTTP 200 (`categories/nope` answers 404). That is CSW-44,
+  which is plan 4.2 PR 1.
+
+## Tests
+
+- `apps/shop`: `vitest run --maxWorkers=2` on `src/components/artwork`, `src/app/artists`, `src/app/categories`,
+  `src/app/artworks`: 11 files, 65 tests passed. `shop-empty-states.test.tsx`: 17 passed.
+- The new `detail-not-found.test.tsx` covers:
+  - the back link name and href;
+  - both kinds' heading and Browse link;
+  - the copy rules (curly apostrophes, no "Please");
+  - axe.
+- `tsc` (`pnpm typecheck` in Shop): clean.
+- `next build` for Shop: succeeds.
+- Guardrails all pass: biome, ui-guardrails, client-boundary, deps, layers, datetime, client-copy, brand-name, legal-names,
+  compositor, test-mocks, bid-public-kit and web-guardrails.
+- `pnpm install --frozen-lockfile` passes with the lockfile change. `axe-core` is pinned to 4.11.4, the same version as
+  `packages/ui`, `marketing-ui` and `staff-ui`.
+
+## Code quality
+
+- A small single-purpose component, `DetailNotFound`. The copy is one typed table (`DETAIL_NOT_FOUND_COPY`) keyed by
+  kind, so adding a kind is data, not code (open/closed). The two route files are now one line each.
+- Nits, not blocking:
+  - "LAX Shop" is hard-coded in `artwork-detail-state.tsx`, but `LAX_PRODUCT_NAMES.shop` exists in `@auction/branding`
+    (`artwork-structured-data.ts` already uses it). Using the constant keeps the family name in one place.
+  - The new link uses `FOCUS_RING` while the back link next to it uses `shop-focus-ring`. Both are in use in Shop, but
+    CSW-30 will merge them later, so one choice per component reads better.
+  - `detail-not-found.tsx` sits in `components/artwork/`, but it serves artists and categories. A `components/catalogue/`
+    home would fit better.
