@@ -1,5 +1,6 @@
 import {
   type ArtworkRegisterEntry,
+  type BidItemDetails,
   type FieldConflict,
   type NewArtworkRegisterEntry,
   type RegisterConflictField,
@@ -10,6 +11,7 @@ import {
   type ZohoChange,
   type ZohoImageSource,
   assertSeries,
+  bidDetailsForEvent,
   canAcceptZohoValue,
   imageKeysOf,
   isCatalogueField,
@@ -1256,7 +1258,15 @@ export class DrizzleArtworkRegisterRepository
       changes: Object.fromEntries(
         changed.map((field) => [
           field,
-          { from: registerFieldValue(before, field), to: values[field] },
+          field === "bidDetails"
+            ? {
+                // No serial number or provenance text in a domain event (review nit 13).
+                from: bidDetailsForEvent(
+                  registerFieldValue(before, field) as BidItemDetails | null,
+                ),
+                to: bidDetailsForEvent(values[field] as BidItemDetails | null),
+              }
+            : { from: registerFieldValue(before, field), to: values[field] },
         ]),
       ),
     });

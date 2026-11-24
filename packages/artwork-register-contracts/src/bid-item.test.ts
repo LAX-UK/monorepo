@@ -5,12 +5,14 @@ import {
   BID_ITEM_ZOHO_FIELDS,
   type BidItemFacts,
   EMPTY_BID_ITEM_DETAILS,
+  bidDetailsForEvent,
   bidItemArtist,
   bidItemDetailLines,
   bidLotCategorySlug,
   bidLotPrefill,
   laxConsignorText,
   laxEstimateText,
+  ownCategoryFields,
   restrictedMaterialBlocks,
   restrictedMaterialClearanceRefusal,
 } from "./bid-item.js";
@@ -335,5 +337,29 @@ describe("the code registry backfill", () => {
     expect(plan.add.artists.map((a) => a.code)).toEqual(["MP"]);
     expect(plan.add.makers).toEqual([]);
     expect(plan.problems).toEqual([]);
+  });
+});
+
+describe("Bid item facts kept and published (PR 5 review nits 13 and 14)", () => {
+  it("keeps only the item's own category fields", () => {
+    const mixed = { Watch_Model: "Submariner", Jewellery_Type: "Brooch", Metal: "Gold" };
+    expect(ownCategoryFields("watch", mixed)).toEqual({ Watch_Model: "Submariner" });
+    expect(ownCategoryFields("jewellery", mixed)).toEqual({
+      Jewellery_Type: "Brooch",
+      Metal: "Gold",
+    });
+    expect(ownCategoryFields(null, mixed)).toEqual({});
+  });
+
+  it("leaves the serial number out of a domain event and withholds the provenance text", () => {
+    const details = watch({ details: { ...watch().details } }).details;
+    const published = bidDetailsForEvent(details);
+    expect(published?.fields).not.toHaveProperty("Serial_Number");
+    expect(published?.fields.Watch_Model).toBe("Submariner");
+    expect(published?.provenance).toBe("withheld");
+    expect(JSON.stringify(published)).not.toContain("T123456");
+    expect(JSON.stringify(published)).not.toContain("one owner");
+    expect(bidDetailsForEvent({ ...details, provenance: null })?.provenance).toBeNull();
+    expect(bidDetailsForEvent(null)).toBeNull();
   });
 });

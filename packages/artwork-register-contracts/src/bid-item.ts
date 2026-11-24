@@ -84,6 +84,49 @@ export const BID_CATEGORY_FIELDS: Readonly<Record<BidItemType, readonly BidCateg
   ],
 };
 
+/**
+ * The category fields LAX keeps for an item: only its own category's (section 5). An item whose
+ * `Item_Type` is not one LAX knows keeps none. Values left on the Zoho layout from another
+ * category (a jewel once entered as a watch) are not the item's facts.
+ */
+export function ownCategoryFields(
+  itemType: BidItemType | null,
+  fields: Readonly<Record<string, BidCategoryValue>>,
+): Record<string, BidCategoryValue> {
+  if (!itemType) return {};
+  const own = new Set(BID_CATEGORY_FIELDS[itemType].map((field) => field.api));
+  return Object.fromEntries(Object.entries(fields).filter(([api]) => own.has(api)));
+}
+
+const INTERNAL_BID_FIELDS: ReadonlySet<string> = new Set(
+  Object.values(BID_CATEGORY_FIELDS)
+    .flat()
+    .filter((field) => field.internal)
+    .map((field) => field.api),
+);
+
+/**
+ * A Bid item's details as a domain event carries them (`catalogue_changed`): the internal fields
+ * (`Serial_Number`) left out and the free-text provenance, which can name earlier owners, withheld.
+ * The register keeps the full facts; the event only says what kind of change it was.
+ */
+export function bidDetailsForEvent(details: BidItemDetails | null | undefined): {
+  materials: string | null;
+  conditionSummary: string | null;
+  provenance: "withheld" | null;
+  fields: Record<string, BidCategoryValue>;
+} | null {
+  if (!details) return null;
+  return {
+    materials: details.materials,
+    conditionSummary: details.conditionSummary,
+    provenance: details.provenance === null ? null : "withheld",
+    fields: Object.fromEntries(
+      Object.entries(details.fields).filter(([api]) => !INTERNAL_BID_FIELDS.has(api)),
+    ),
+  };
+}
+
 /** Every Zoho field the inbound sync reads for Bid items, for the COQL select. */
 export const BID_ITEM_ZOHO_FIELDS: readonly string[] = [
   ...BID_ITEM_COMMON_ZOHO_FIELDS,

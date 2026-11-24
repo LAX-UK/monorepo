@@ -1,4 +1,10 @@
-import { BID_CATEGORY_FIELDS, type BidCategoryValue } from "@auction/artwork-register-contracts";
+import {
+  BID_CATEGORY_FIELDS,
+  type BidCategoryValue,
+  isBidItemType,
+  itemTypeFromZoho,
+  ownCategoryFields,
+} from "@auction/artwork-register-contracts";
 import type { CatalogueArtist } from "../artwork/catalogue-product.js";
 import { toCatalogueProduct } from "../artwork/to-catalogue-product.js";
 import type {
@@ -125,8 +131,10 @@ export function toCatalogueBidFields(row: Record<string, unknown>): CatalogueBid
     if (value !== null) fields[field.api] = value;
   }
   const proposed = lookup(row.Proposed_Consignor);
+  const itemType = pick(row.Item_Type);
+  const parsed = itemTypeFromZoho(itemType);
   return {
-    itemType: pick(row.Item_Type),
+    itemType,
     maker: text(row.Maker),
     makerCode: pick(row.Maker_Code),
     materials: text(row.Materials),
@@ -134,7 +142,9 @@ export function toCatalogueBidFields(row: Record<string, unknown>): CatalogueBid
     provenance: multiline(row.Provenance),
     restrictedMaterial: pick(row.Restricted_Material),
     proposedConsignor: proposed ? { zohoContactId: proposed.id, name: proposed.name } : null,
-    fields,
+    // Only the item's own category's fields (review nit 14): values left from another category
+    // on the shared layout are not its facts.
+    fields: ownCategoryFields(parsed !== null && isBidItemType(parsed) ? parsed : null, fields),
   };
 }
 

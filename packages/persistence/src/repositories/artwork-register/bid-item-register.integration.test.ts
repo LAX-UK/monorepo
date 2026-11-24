@@ -242,6 +242,38 @@ describe.skipIf(!url)("Bid items in the register (Postgres)", { timeout: 30_000 
     ).toEqual({ status: "not_a_bid_item" });
   });
 
+  it("publishes a Bid item's changed facts with no serial number or provenance text (nit 13)", async () => {
+    const entry = await issued();
+    const changed = await repo.applyZohoChange(
+      {
+        zohoProductId: "7001",
+        modifiedAt: T2,
+        fields: {
+          bidDetails: {
+            materials: "Steel",
+            conditionSummary: null,
+            provenance: "Bought from Mr A. Collector, 1998",
+            fields: { Watch_Model: "Submariner", Serial_Number: "T999999" },
+          },
+        },
+      },
+      T2,
+    );
+    expect(changed.status).toBe("applied");
+    // The register keeps the full facts for staff...
+    expect((await repo.findById(entry.id))?.bidItem?.details.fields.Serial_Number).toBe("T999999");
+    // ...the domain event does not.
+    const events = await db.execute<{ payload: unknown }>(
+      sql`select payload from domain_events where aggregate_id = ${entry.id} and event_type = 'artwork_register.catalogue_changed'`,
+    );
+    expect(events.rows).toHaveLength(1);
+    const text = JSON.stringify(events.rows[0]?.payload);
+    expect(text).not.toContain("T999999");
+    expect(text).not.toContain("Collector");
+    expect(text).toContain("withheld");
+    expect(text).toContain("Submariner");
+  });
+
   it("refuses a clearance with nothing to clear, and on an original", async () => {
     const none = await issued("7001", "GEN", watch({ restrictedMaterial: "None" }));
     expect(
