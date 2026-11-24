@@ -190,6 +190,7 @@ function orderRowToRecord(order: typeof shopOrder.$inferSelect, extras: OrderExt
     createdAt: order.createdAt,
     paidAt: order.paidAt,
     checkoutExpiresAt: order.checkoutExpiresAt,
+    soldInGallery: order.salesChannel === "gallery",
     refundPeriodEndsAt: order.refundPeriodEndsAt,
     deliveryAddress: deliveryAddressFromOrder(order),
     progress: extras.progress,

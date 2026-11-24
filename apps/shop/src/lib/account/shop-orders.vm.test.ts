@@ -7,9 +7,12 @@ import {
   buildShopOrderTimeline,
   buildShopOrderTotals,
   isPlacedShopOrder,
+  isReservedInGallery,
   shopDeliveryQuote,
+  shopFinishPaying,
   shopOrderProgressStatus,
   shopOrderTitle,
+  shopPendingCheckoutOrder,
 } from "./shop-orders.vm";
 
 const NOW = new Date("2026-10-20T09:10:00.000Z");
@@ -566,5 +569,67 @@ describe("buildShopOrderDetailVm", () => {
     expect(lapsed.finishPaying).toBeNull();
     expect(lapsed.notice).toBe("The time to pay for this order has run out.");
     expect(lapsed.invoiceHref).toBeNull();
+  });
+});
+
+describe("a print sold in the gallery, Reserved for the shopper", () => {
+  // A gallery sale not yet paid in full: pending payment, with no checkout hold, owned by the
+  // client's own LAX account.
+  const reserved = () =>
+    order("pending_payment", {
+      soldInGallery: true,
+      checkoutExpiresAt: null,
+      fulfilment: "collect_new_cavendish",
+      deliveryAddress: null,
+      invoiceAvailable: false,
+    });
+  const online = () =>
+    order("pending_payment", {
+      checkoutExpiresAt: new Date(NOW.getTime() + 10 * 60_000).toISOString(),
+      createdAt: "2026-10-10T09:00:00.000Z",
+    });
+
+  it("is Reserved in the gallery, never a checkout in progress", () => {
+    expect(isReservedInGallery(reserved())).toBe(true);
+    expect(isReservedInGallery(order("paid", { soldInGallery: true }))).toBe(false);
+    expect(isReservedInGallery(online())).toBe(false);
+  });
+
+  it("leaves the basket's pending checkout to the shopper's own online checkout", () => {
+    expect(shopPendingCheckoutOrder([reserved()])).toBeNull();
+    const checkout = online();
+    expect(shopPendingCheckoutOrder([reserved(), checkout])?.orderId).toBe(checkout.orderId);
+  });
+
+  it("offers no Finish paying, even with a hold time on it", () => {
+    const withHold = {
+      ...reserved(),
+      checkoutExpiresAt: new Date(NOW.getTime() + 60_000).toISOString(),
+    };
+    expect(shopFinishPaying([reserved(), withHold], NOW)).toBeNull();
+    expect(buildShopOrderListVm([reserved()], NOW).finishPaying).toBeNull();
+  });
+
+  it("is listed among the shopper's orders as Reserved in the gallery", () => {
+    const sale = reserved();
+    const vm = buildShopOrderListVm([sale], NOW);
+    expect(vm.rows.map((row) => row.orderId)).toEqual([sale.orderId]);
+    expect(vm.rows[0]?.status).toEqual({ label: "Reserved in the gallery", tone: "pending" });
+  });
+
+  it("says on its page that the print is reserved in the gallery, not that time ran out", () => {
+    const vm = buildShopOrderDetailVm(reserved(), NOW);
+    expect(vm.status.label).toBe("Reserved in the gallery");
+    expect(vm.finishPaying).toBeNull();
+    expect(vm.notice).toBe(
+      "This print is reserved for you in the gallery. Pay the gallery in full to complete your purchase: your invoice follows here once you have.",
+    );
+    expect(vm.notice).not.toContain("run out");
+  });
+
+  it("reads as any paid order once paid in full", () => {
+    const paid = order("paid", { soldInGallery: true });
+    expect(shopOrderProgressStatus(paid).label).toBe("Paid");
+    expect(buildShopOrderDetailVm(paid, NOW).notice).toBeNull();
   });
 });

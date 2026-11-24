@@ -201,6 +201,8 @@ export type OrderRecord = {
   createdAt: Date;
   paidAt: Date | null;
   checkoutExpiresAt: Date | null;
+  /** A print LAX sold in the gallery (the `gallery` channel); paid there, never checked out. */
+  soldInGallery?: boolean;
   /** When the cancellation period ends; null until delivery or collection is recorded. */
   refundPeriodEndsAt: Date | null;
   deliveryAddress: ShopDeliveryAddressRecord | null;

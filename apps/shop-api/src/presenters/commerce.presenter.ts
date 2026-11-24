@@ -159,6 +159,7 @@ export function presentOrder(record: OrderRecord, now: Date = new Date()): Order
     })),
     problemReport: { open: window.open, endsAt: iso(window.endsAt) },
     invoiceAvailable: record.paidAt !== null && record.invoiceNumber !== null,
+    ...(record.soldInGallery ? { soldInGallery: true } : {}),
     invoiceNumber: record.invoiceNumber,
     problemReports: record.problemReports.map((at) => ({ reportedAt: at.toISOString() })),
     ...(record.status === "pending_payment" && record.deliveryQuote

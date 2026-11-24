@@ -10,6 +10,7 @@ import { ORDER_MIRROR_EVENT_TYPES } from "@auction/types";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { presentOrder } from "../../presenters/commerce.presenter.js";
 import {
   grantLaxSaleAuthority,
   importTestArtwork,
@@ -22,6 +23,7 @@ import {
   setupShopIntegrationPools,
 } from "../../test-support/shop-integration-setup.js";
 import { createDrizzleAdminReadRepository } from "../drizzle-admin-read.repository.js";
+import { createDrizzleOrderRepository } from "../drizzle-order.repository.js";
 import { createDrizzleGallerySaleWriter } from "./drizzle-gallery-sale.writer.js";
 
 /**
@@ -217,6 +219,18 @@ describe.skipIf(!hasShopIntegrationDb)("gallery print sale (Postgres)", { timeou
     expect(held.reservedByOrderId).toBe(reserved.orderId);
     // Reserved is not Sold: nothing the mirror or the books read is written yet.
     expect(await eventsOf(reserved.orderId)).not.toContain("shop.order.paid");
+
+    // The client's own Shop reads it as a gallery sale, never as a checkout to resume.
+    const buyerOrders = await createDrizzleOrderRepository(db).listOrders(subject, { limit: 10 });
+    const asBuyer = requireDefined(
+      buyerOrders.items.find((item) => item.orderId === reserved.orderId),
+      "the client's order",
+    );
+    expect(presentOrder(asBuyer)).toMatchObject({
+      status: "pending_payment",
+      soldInGallery: true,
+      checkoutExpiresAt: null,
+    });
 
     // Another sale cannot take the reserved print.
     await expect(writer.recordSale(walkIn(artworkId))).rejects.toMatchObject({ statusCode: 409 });

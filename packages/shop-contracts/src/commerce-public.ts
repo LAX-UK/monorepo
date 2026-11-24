@@ -330,6 +330,12 @@ export const OrderSummarySchema = Type.Object(
     problemReport: Type.Optional(OrderProblemReportWindowSchema),
     /** True once the order is paid: its invoice can be downloaded. */
     invoiceAvailable: Type.Optional(Type.Boolean()),
+    /**
+     * True for a print LAX sold in the gallery and recorded in LAX Admin. Until it is paid in full
+     * it is Reserved for the buyer in the gallery: not a checkout to finish online. Absent from
+     * older answers.
+     */
+    soldInGallery: Type.Optional(Type.Boolean()),
     /** "LAX-INV-000124", issued when the order is paid; null before. */
     invoiceNumber: Type.Optional(Type.Union([Type.String({ minLength: 1 }), Type.Null()])),
     /** Present while the delivery to an address outside the UK is being quoted. */

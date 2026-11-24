@@ -29,6 +29,36 @@ export function isPlacedShopOrder(order: Pick<OrderSummary, "status" | "paidAt">
   return order.status === "cancelled" && order.paidAt !== null;
 }
 
+/**
+ * A print LAX sold in the gallery that is not yet paid in full: it is Reserved for the shopper in
+ * the gallery, who pays the gallery. It is never a checkout to finish or resume online.
+ */
+export function isReservedInGallery(
+  order: Pick<OrderSummary, "status" | "soldInGallery">,
+): boolean {
+  return order.soldInGallery === true && order.status === "pending_payment";
+}
+
+/**
+ * The checkout the shopper started online and has not paid, if any: the basket offers to resume
+ * it in place of a new checkout. A gallery sale Reserved for them is not one.
+ */
+export function shopPendingCheckoutOrder(orders: readonly OrderSummary[]): OrderSummary | null {
+  return (
+    orders.find((order) => order.status === "pending_payment" && !isReservedInGallery(order)) ??
+    null
+  );
+}
+
+const RESERVED_IN_GALLERY_STATUS: ShopStatusPresentation = {
+  label: "Reserved in the gallery",
+  tone: "pending",
+};
+
+/** The order page's note on a gallery sale not yet paid in full. */
+export const RESERVED_IN_GALLERY_NOTICE =
+  "This print is reserved for you in the gallery. Pay the gallery in full to complete your purchase: your invoice follows here once you have.";
+
 /** What the shopper quotes: "LAX-S-10482", or a date for an order read from an older shop-api. */
 export function shopOrderReference(order: Pick<OrderSummary, "reference" | "createdAt">): string {
   return order.reference ?? `from ${formatShopDate(order.createdAt)}`;
@@ -87,6 +117,7 @@ function isCancelled(order: OrderSummary): boolean {
 
 /** Where a paid order is now, in one label. Unpaid attempts keep their payment status. */
 export function shopOrderProgressStatus(order: OrderSummary): ShopStatusPresentation {
+  if (isReservedInGallery(order)) return RESERVED_IN_GALLERY_STATUS;
   if (!isPlacedShopOrder(order)) return resolveShopOrderStatusPresentation(order.status);
   if (isCancelled(order)) return { label: "Cancelled", tone: "neutral" };
   if (order.status === "refunded") return { label: "Refunded", tone: "neutral" };
@@ -179,6 +210,7 @@ function isOpenUnpaid(
 } {
   return (
     order.status === "pending_payment" &&
+    !isReservedInGallery(order) &&
     Boolean(order.checkoutExpiresAt) &&
     Date.parse(order.checkoutExpiresAt as string) > now.getTime()
   );
@@ -243,7 +275,8 @@ export function shopFinishPaying(
 
 export function buildShopOrderListVm(orders: readonly OrderSummary[], now: Date): ShopOrderListVm {
   const rows = orders
-    .filter(isPlacedShopOrder)
+    // A gallery sale Reserved for the shopper is an order they made, unpaid as yet.
+    .filter((order) => isPlacedShopOrder(order) || isReservedInGallery(order))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .map((order) => ({
       orderId: order.orderId,
@@ -610,9 +643,11 @@ export function buildShopOrderDetailVm(order: OrderSummary, now: Date): ShopOrde
         ? null
         : finishPaying
           ? `${finishPaying.reservedLabel} Pay before then to keep them.`
-          : order.status === "pending_payment"
-            ? "The time to pay for this order has run out."
-            : (resolveShopOrderStatusPresentation(order.status).hint ?? null),
+          : isReservedInGallery(order)
+            ? RESERVED_IN_GALLERY_NOTICE
+            : order.status === "pending_payment"
+              ? "The time to pay for this order has run out."
+              : (resolveShopOrderStatusPresentation(order.status).hint ?? null),
     timeline: buildShopOrderTimeline(order),
     lines: buildShopOrderLines(order),
     totals: buildShopOrderTotals(order),

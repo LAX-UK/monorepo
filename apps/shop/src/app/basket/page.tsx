@@ -11,6 +11,7 @@ import { ShopNotice } from "@/components/shop-notice";
 import { shopPageWayfinding } from "@/components/shop-page-header";
 import { ShopStatusState, ShopStatusStateLink } from "@/components/shop-status-state";
 import { SHOP_POLICY_PATHS } from "@/content/policies/shop-policy-status";
+import { shopPendingCheckoutOrder } from "@/lib/account/shop-orders.vm";
 import {
   basketCheckoutBlockMessage,
   basketCheckoutBlockReasons,
@@ -86,9 +87,7 @@ export default async function BasketPage() {
       : Promise.resolve({ status: "empty" as const });
   const [basketResult, ordersResult] = await Promise.all([fetchShopBasket(), ordersPromise]);
   const pendingCheckoutOrder =
-    ordersResult.status === "ok"
-      ? (ordersResult.data.find((order) => order.status === "pending_payment") ?? null)
-      : null;
+    ordersResult.status === "ok" ? shopPendingCheckoutOrder(ordersResult.data) : null;
 
   const lines: BasketLine[] = basketResult.status === "ok" ? basketResult.data.lines : [];
   const known = basketResult.status === "ok" || basketResult.status === "empty";
