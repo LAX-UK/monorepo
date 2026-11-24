@@ -1,4 +1,47 @@
-Verdict: FIX FIRST
+Verdict: SHIP
+
+# Review of PR #1663: Bid says Watching, Watch and Stop watching for saved lots (CSW-110)
+
+## Update: re-reviewed at head `d426dda5`
+
+While this review was being written, the PR gained `d426dda5` and a merge of `main`. I re-ran everything on `d426dda5` merged onto `origin/main` at `d2b23256`, with no conflicts.
+
+How the four blockers stand:
+
+1. **The `@smoke` e2e is fixed.** `lot-card-clean-image.spec.ts` now finds hearts by `/^(Watch|Stop watching|Sign in to watch) /`. The grid check also counts the hearts it finds and fails at zero, so a future copy change can't pass with nothing checked. That's better than I asked for. `identity-onboarding.spec.ts` finds `/^Watch(ing)? /`.
+2. **The onboarding accessible name is fixed.** The `aria-label` is gone, and the name is now the visible word plus an sr-only lot title ("Watch {lot}" or "Watching {lot}"), with `aria-pressed` giving the state. That passes WCAG 2.5.3 and is tested.
+3. **The leftover variants are fixed.**
+   - In-app, push and WhatsApp titles in the API and worker: "A lot you’re watching is now live" and "A lot you’re watching ends soon", with tests in both factories.
+   - The search page now says "Watch lots to follow them in Watching."
+   - Watching's loading, error and fetch-error copy now say "the lots you’re watching".
+   - The reminder dialog now says "your Watching alerts".
+   - The lot page's outlined toggle went from Follow/Following and Save/Saved to Watch/Watching.
+   - Account's data export now says "watched lots".
+   - The glossary records Bid Watching against lax.art Favourites as deliberate, as the plan asks.
+4. **Not changed, and now non-blocking.**
+   - The settings row people see, and the email footer, still say "Lots you watch" (`alert-matrix-copy.ts:20`, `watched-lot-reminder.tsx`).
+   - `NOTIFICATION_PREFERENCE_EVENTS[*].label` is still not shown anywhere.
+   - "Lots you watch" uses the same verb as the glossary and matches the email footer word for word. It reads as consistent, so I'm no longer blocking on it.
+   - A follow-up should either rename the row and the footer to "Watching" together, or delete the unused registry labels and their test so nobody edits dead copy again.
+
+New nit (non-blocking):
+
+- `dashboard-copy.ts:160` says "We couldn’t load the lots you’re watching", and `dashboard-fetch-errors` builds "The lots you’re watching couldn't be loaded". Each sentence now mixes a straight and a curly apostrophe. Fix it in passing on any further push, or leave it to the CSW-49 apostrophe lint.
+
+Re-run on the new head:
+
+- `apps/web`: `vitest` passes for `lot-card`, `marketing`, `sections/artwork`, `onboarding`, `dashboard/notifications`, `dashboard/watchlist`, `dashboard/settings`, `lib/notifications`, `lib/watchlist`, `lib/dashboard` and `app/(client)`: 97 files, 542 tests, 10 skipped as on `main`. `tsc` passes.
+- `apps/api`: the notification factory and watched-lot reminder tests pass (22 tests). `tsc` passes.
+- `apps/worker`: the notification factory test passes. `tsc` passes.
+- `apps/account`: the data-export panel test passes.
+- `biome` and the guardrail lints pass (`ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `test-mocks`, `deps`, `e2e-tags`, `layers`).
+- Playwright wasn't run (it needs the full stack). I read both e2e changes and they're correct.
+
+The original review, for head `dbb941dc`, follows unchanged for the record.
+
+---
+
+Original verdict at dbb941dc: FIX FIRST
 
 # Review of PR #1663: Bid says Watching, Watch and Stop watching for saved lots (CSW-110)
 
@@ -99,106 +142,3 @@ The notification titles matter most. The inbox row now shows the type label "Wat
 - The literal swaps are clean and the tests assert accessible names, which is good.
 - The verb ("Watch …") and the announcements now read as one voice.
 - Once the blockers are fixed, the strings would be better in one small `WATCH_COPY` module, so the heart, the list action, onboarding and notifications can't drift again. That fits the "one shared copy list" in plan 5.1.
-
-## Fixes after review
-
-These were fixed on `fix/web-watch-naming` in `d426dda5` and `50eed214`. This section covers both reviews on this branch. The second review's blockers 1–3 are the same as the first review's Must fix 1–3, plus the table below. Its blocker 4 is covered at the end of this section. `origin/main` was merged in first (no rebase).
-
-### Must fix
-
-1. **E2E broken, and two checks passing on nothing.** Fixed in `apps/web/e2e/lot-card-clean-image.spec.ts`.
-   - All three selectors now match the new heart names: `/^(Watch|Stop watching|Sign in to watch) /`.
-   - The overlap check gets the same pattern.
-   - The grid test counts the hearts it checked across every grid and fails if the count is 0. A future copy change can't empty the guards silently again.
-   - I used a name guard rather than a new `data-testid`, so the test still checks what a person hears.
-2. **Recommendation button: the label is not in the name (WCAG 2.5.3).** Fixed in `recommendation-watchlist-button.tsx`.
-   - The old `aria-label` is gone. The name is now the visible word plus an sr-only lot title: "Watch {lot}", then "Watching {lot}". `aria-pressed` carries the state.
-   - `identity-onboarding.spec.ts` now finds it by `/^Watch(ing)? /`.
-   - `recommendation-watchlist-button.test.tsx` had been left on the old names and failed against the PR. It is updated and covers both states.
-3. **"watchlist" left in client copy.** Fixed.
-   - `lot-reminder-dialog.tsx` now reads "It arrives the way your Watching alerts do."
-   - The privacy page's "watchlist activity" and "manage watchlists" are legal text, so they are left for the legal owner. The glossary entry says so.
-
-### Should fix
-
-- **"We couldn’t update Watching."** It's now "We couldn’t change Watching for this lot. Try again." The test is updated.
-- **Record Bid vs lax.art naming.** Added to `docs/onboarding/05-glossary.md` under "Watching (Bid) and Favourites (lax.art)". It's a deliberate split.
-  - Bid uses Watching, Watch, Stop watching and "a lot you're watching". lax.art uses Favourites.
-  - "Watchlist" is kept only in code names, API paths and the privacy notice.
-  - The AML sanctions "watchlist" is a different thing and keeps its name.
-
-### Sweep by meaning (not just "watchlist")
-
-These variants for the same thing, a lot the person keeps an eye on, were also changed:
-
-| Where | Was | Now |
-|---|---|---|
-| Lot page main toggle and the "more from" rail (`artwork-watch-toggle.tsx` outlined block, on every Bid lot page) | "Follow" / "Following" / "Sign in to follow". The unused `notifyIfRelisted` variant said "Save" / "Saved". | "Watch" / "Watching" / "Sign in to watch" |
-| `search/page.tsx` description | "Save lots to your watch list to follow them in Watching." | "Watch lots to follow them in Watching." |
-| `watching/loading.tsx` | "Loading the lots you follow" | "Loading the lots you’re watching" |
-| `dashboard-fetch-errors.ts`, `dashboard-copy.ts` | "The lots you follow…" | "The lots you’re watching…" |
-| In-app, push and WhatsApp titles: `apps/api` `notification.factory.ts` and `apps/worker` `worker-notification-factory.ts` | "Saved lot is now live" / "Saved lot ending soon" | "A lot you’re watching is now live" / "A lot you’re watching ends soon" |
-| LAX Account data-export list (Bid's contents) | "…messages, watchlist" | "…messages, watched lots" |
-| Notification preference "Lost auctions" | "When an auction you followed closes without you winning." Wrong: it's sent to bidders. | "When a lot you bid on closes without you winning." |
-
-These were left as they are, on purpose:
-
-- **Follow:** artist follow and sale follow ("Following") use "follow" for a different object, an artist or a sale, not a lot.
-- **lax.art Favourites:** deliberate, and recorded in the glossary.
-- **Emails:** `watched-lot-reminder` already says "lots you watch" and uses no "watchlist" or "saved".
-- **Shop:** "saved works" is Shop's own product.
-- **Staff:** AML "watchlist" is sanctions screening, not saved lots.
-
-### Tests added or updated
-
-- `recommendation-watchlist-button.test.tsx`
-- `artwork-watch-toggle.test.tsx` (Sign in to watch)
-- `dashboard-fetch-errors.test.ts`
-- `apps/api` `notification.factory.test.ts` (watched-lot titles)
-- new `apps/worker` `worker-notification-factory.test.ts`
-- `apps/account` `data-export-panel.test.tsx` (no "watchlist")
-
-### Checks run
-
-- `apps/web` `vitest --maxWorkers=2`: 121 files, 669 tests pass (10 skipped). Run over:
-  - `components/marketing`, `sections/artwork`, `onboarding`, `lot-card`, `dashboard`;
-  - `lib/watchlist`, `lib/notifications`, `lib/dashboard`;
-  - the search and Watching routes.
-- `apps/api` notification factory, `apps/worker` lifecycle and `apps/account` data-export tests pass.
-- `turbo typecheck` passes for web, api, worker and account, with dependencies.
-- `apps/web` `next build` passes.
-- `biome check`.
-- Guardrails: `ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `staff-legacy-shell`, `web-barrel-imports`, `client-boundary`, `test-mocks`, `deps`, `datetime`, `e2e-tags` and `e2e-portfolio`. All pass.
-- E2E needs the staging stack, so it was not run here. The specs were updated as above.
-
-### Visual check
-
-- What was rendered: the real `ArtworkWatchToggle` (outlined block, both states and signed-out; list action, both states) and `RecommendationWatchlistButton` (both states), with Bid web's compiled CSS.
-- Where: light and dark, at 375px (touch) and 1280px.
-- Results: only the words change. Nothing wraps at 375px, and the heights are unchanged (44px, and 48px for the recommendation button).
-- These screenshots are not committed.
-
-### Second review: blocker 4 and its non-blocking notes
-
-- **Blocker 4: the settings change edited words nobody sees.** Fixed, using the first option: one name everywhere.
-  - The settings row people see (`alert-matrix-copy.ts`) said "Lots you watch". It now says "Watching", the same as the inbox type label and the page.
-  - The comments that name this switch also say "Watching" now: the reminder email template, `packages/domain` `watched-lot-reminder.ts`, `notification-preference-keys.ts` and the dispatcher test names.
-  - The email footer shows no switch name, so nothing visible changes in email.
-  - The registry labels the PR changed are unused by the UI but now agree with the shown row.
-  - Test: new `alert-matrix-copy.test.ts` checks that the row is "Watching" and that no row says "watchlist" or "saved lot".
-- **LAX Account export words.** Fixed.
-  - `data-export-panel.tsx` says "watched lots", as in the table above.
-  - The subject-export category heading in `packages/identity-contracts` is "Watching and alerts".
-- **The `outlined` appearance labelled Follow / Following / Save / Saved.** Fixed: it's the outlined block on the lot page, renamed to Watch / Watching (see the table above).
-- **Privacy notice "watchlist activity".** Left for legal review, as advised.
-- **"Watched lot reminder" staff template label.** Staff-only, left as is.
-- **The heart changes its name and is also `aria-pressed`.** Left for CSW-77 (group 8, PR 7), as noted.
-
-#### Checks for `50eed214`
-
-- `apps/web` `vitest` on `lib/notifications`, `dashboard/settings` and `dashboard/notifications`: 111 tests pass.
-- `packages/identity-contracts`: 332 tests pass.
-- `apps/api`: the reminder dispatcher and `subject-export` tests pass (213 tests, 7 skipped).
-- `apps/account`: 1,088 tests pass.
-- `turbo typecheck` passes for web, api, identity-contracts, email and account.
-- `lint:client-copy`, `brand-name` and `deps` pass.
