@@ -5,7 +5,7 @@ describe("policyHubPageJsonLd", () => {
   it("returns escaped JSON-LD string with WebPage and BreadcrumbList", () => {
     const raw = policyHubPageJsonLd({
       path: "/privacy",
-      breadcrumbName: "Privacy Notice",
+      breadcrumbName: "Privacy notice",
       pageName: "Privacy notice",
       description: "Test description for structured data.",
     });
