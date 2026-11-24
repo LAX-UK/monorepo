@@ -159,3 +159,24 @@ Independent recheck of `a708b7516` on `fix/g4-g5-ws-oidc-tfplan-main`. The PR di
 - Consider a shared prod-origin helper covering `0.0.0.0`, `[::1]` and `*.localhost` for ws, api and auth.
 
 Verdict: SHIP
+
+## Merge with main
+
+Merged `origin/main` into `fix/g4-g5-ws-oidc-tfplan-main` (merge commit, no rebase). One conflict, no reviewed behaviour changed.
+
+### Conflict: `.github/workflows/ci.yml` (static-checks job)
+
+- Branch side added a "Terraform prod plan/apply var parity" step and added `verify-terraform-prod-var-parity.test.mjs` to the "CI script unit tests" list.
+- Main side added a "Build domain for the home Lighthouse state-plan tests" step and appended `scripts/ci/home-lighthouse/*.test.mjs` to the same list.
+- Resolution: kept both. Order is identity-contracts build, parity step, domain build, then a single "CI script unit tests" step. Its list is main's list plus the parity test. Nothing else was dropped or reordered.
+
+### Verification after merge
+
+- `tsc` (turbo typecheck, 88 tasks): pass.
+- `biome check`: pass, with 3 warnings only.
+- All `lint:*` guards in the static-checks job, including `lint:e2e-tags` and `lint:e2e-portfolio`: pass.
+- `ci:shop-architecture`, `ci:seo-migration`, `ci:docker-patches`, `ci:identity-exit-criteria` and `ci:orphan-scripts-report`: pass.
+- Terraform prod var parity check: pass.
+- CI script unit tests, including home-lighthouse: 313 pass, 1 fail. The failure is `worker-projector-names.test.mjs`. It fails the same way on a clean `origin/main` checkout and the branch does not touch it, so it is pre-existing.
+- `apps/ws` vitest (`--maxWorkers=2`): 30 pass.
+- `apps/api` `src/integration` suites (`--maxWorkers=2`): 7 pass. The Postgres-backed integration suites were not run because no database is available in this environment.
