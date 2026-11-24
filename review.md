@@ -90,3 +90,55 @@ Head reviewed: `6e347d92` (base `55e6c94c`, one commit). This review checks the 
 ## Recommendation
 
 Fix finding 1 (do not pin the watermark on flags-out-of-order refusals, and rely on a full pass to pick the records up) and update its test and runbook paragraph. Findings 3 and 4 are small and worth folding into the same push. Findings 2, 5 and 6 can be follow-ups. Everything else matches the two follow-ups as written.
+
+## Fixes after review
+
+Branch `zoho-catalogue-followups`, now at `228b9cae`. `origin/main` was merged in first (`2cc105af`), with no conflicts. Nothing was run against a real Zoho org.
+
+1. **Blocking: misordered flags held the watermark indefinitely.** Fixed in `c5d4e4eb`.
+   - A `print_catalogue_master_is_lax` refusal now holds the watermark only for `FLAGS_OUT_OF_ORDER_HOLD_MS` (1h) after the record's Zoho edit. Within that hour, fixing the flags still applies the record on the next 15-minute check. After it, the watermark moves on, so the read window and the credits per check stop growing.
+   - The refused records are never marked assessed. A full pass that met refusals counts as failed for the backoff (`lastStatus: flags_out_of_order`), and `fullPassNeeded` asks for a full pass while the last finished one met refusals. So the full pass is retried after 1, 2, 4 and at most 8 hours (and at night), and the first retry after shop-api is switched applies them.
+   - The runbook paragraph "Flags out of order" was rewritten to match, and the old sentence "It does not clear by itself" now refers only to the alert.
+   - Tests (`catalogue-sync-service.test.ts`):
+     - "lets the watermark move on after the hold window, and the next full pass applies the refused records once the flags are fixed": covers the moved watermark, nothing marked assessed, the next check incremental with `fullPassPending` `flags_out_of_order`, then the retry applying both records and zeroing the gauge.
+     - `fullPassBackoff`: "counts a full pass that finished while LAX Shop refused records as failed".
+     - The existing test is renamed "… holds the watermark within the hold window …" and still checks the pin for a record edited under an hour ago.
+   - All three new tests fail on the PR head and pass with the fix.
+2. **#1692 conflicts in the runbook, cut-over steps 9 and 10.** No change here: this is coordination between two open PRs.
+   - Re-checked with `git merge-tree` against `feat/zoho-catalogue-master-3c`: still a conflict in `docs/integrations/zoho.md` only.
+   - Whichever PR merges second must keep both sentences in steps 9 and 10: the preflight and backoff notes from here, and "Then switch the order mirror's catalogue step live" from #1692.
+3. **The full-pass-failures gauge reset on every check under an unchanged list.** Fixed in `c5d4e4eb`.
+   - The incremental branch now sets the gauge from `fullPassBackoffNow()`, so only a full pass that finished (with no refusals) zeroes it. The runbook says so.
+   - Test: "keeps the failures gauge after failed nightly passes under an unchanged allow-list". After a finished pass and two failed nightly ones, the next incremental check still reads 2. It fails on the PR head.
+4. **Duplicate types and strings.** Fixed in `2e24776d`.
+   - `PRINT_CATALOGUE_MASTER_IS_LAX` now lives in `@auction/artwork-register-contracts`, next to `PrintCatalogueMaster` and `PRINT_CATALOGUE_MASTERS`. It is typed `satisfies MoveRefusalCode`, so it can't drift from the refusal schema.
+   - shop-api's route sends the constant, its `PrintCatalogueMaster` is re-exported from the contracts, and its env enum is `z.enum(PRINT_CATALOGUE_MASTERS)`. The worker's `isFlagsOutOfOrder` imports the same constant, and its local copy is gone.
+   - Tests:
+     - shop-api route test "sends the shared refusal code, which the worker's client parses as a refusal" (`moveRefusalSchema` → `InventoryPeerRefusedError`).
+     - `env.test.ts` "PRINT_CATALOGUE_MASTER defaults to lax and takes exactly the contract's masters".
+5. **A crashed full pass was never counted.** Fixed in `37498e02`.
+   - A full pass now records its allow-list in `detail` when it starts (`startRun` takes an optional `detail`, and `finishRun` replaces it).
+   - `recentFullPasses(mode, limit, abandonedBefore)` lists a run still `running` that started before the bound as `failed` with `detail.abandoned: true`. The worker passes `now − FULL_PASS_ABANDONED_AFTER_MS` (2h).
+   - A crash that repeats therefore backs off and alerts. A pass that is really still running is not listed, as before.
+   - Tests:
+     - Unit: "counts a full pass whose worker died mid-run once it is older than the bound, and backs off". A crash plus a failed retry makes 2 in a row, which alerts and then waits 2h.
+     - Unit: `fullPassBackoff` "counts a full pass abandoned while running …".
+     - Persistence integration (`recentFullPasses order and filters`): the running pass is listed as failed with its start-time allow-list once it is past the bound.
+     - The role-contract probe now passes the third argument.
+6. **The preflight reads one shop-api instance (nit).** Fixed in `228b9cae`.
+   - The runbook says to run the preflight after shop-api's rollout has finished.
+   - The report carries `shopApiNote` saying the same, so the operator sees it in the output too.
+   - Test: `cutover-preflight.test.ts` "reminds the operator that shop-api's flag was read from one instance".
+
+### Gates run after the fixes
+
+- `pnpm turbo run typecheck build` for worker, shop-api, shop-admin, persistence, shop-contracts and artwork-register-contracts: 43/43.
+- `biome check .`: clean (the same 3 existing warnings, in `staff-ui`).
+- `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:datetime`, `lint:test-mocks`, `lint:staff-legacy-shell`, `lint:brand-name`, `lint:z-schema-transform`, `lint:admin-capability-drift`: pass.
+- Tests, all with `--maxWorkers=2`:
+  - Worker `src/integrations/zoho src/container src/scripts src/jobs`: 1661 passed.
+  - shop-api routes/internal, artwork-register and env: 271 passed.
+  - shop-admin from-zoho: 173 passed.
+- Local Postgres 16 (migrated, probes seeded, role grants applied, as CI's `worker-role-contract` job does):
+  - Persistence `zoho-catalogue-sync.integration.test.ts`: 10 passed.
+  - Worker `worker-store-role-contract`, `catalogue-sync`, `catalogue-migration` and `catalogue-live` integration tests: 393 passed.
