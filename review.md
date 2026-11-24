@@ -147,3 +147,67 @@ All fixes are on `feat/zoho-catalogue-master-3c`, one commit per finding, after 
 | `@auction/artwork-register-contracts` vitest | 709 pass |
 | `turbo build lint typecheck` for the worker, shop-api and contracts | 39 of 39 |
 | `biome check .`, `lint:deps`, `lint:layers` | clean (3 existing warnings in `packages/staff-ui`) |
+
+## Final recheck (head c462277a)
+Verdict: SHIP
+
+Rechecked the current PR head `c462277a83bcf92b5e183aa655a0309796ba30fe`. It is the six fix commits above plus a merge of `origin/main` (`3b8aa2a9`, no newer main since). The PR branch was not changed. Nothing was written to a real Zoho org: every run used `FakeZohoCrm` and a local Postgres 16.
+
+### Each finding, with its fix removed
+
+I removed each fix with a targeted local edit (never committed or pushed) and re-ran the PR's tests, then restored the file.
+
+| Finding | Fix removed | Result |
+| --- | --- | --- |
+| 1 (blocking) | Offer checked on every event, not only the first SKU write (`run && !printSku` → `run`) | 2 tests fail: unit "a frame removed after the sale never wipes the print off its dispatch record (review 1, A)" and the Postgres "offer changed after a sale…" test |
+| 1 (blocking) | LAX's applied offer ignored in `skuProblem` | 3 tests fail, including "a size change held by the sync … (review 1, J)" and the Postgres test |
+| 1 (blocking) | Parcel push moved back after the offer check | No test fails. It only matters when a SKU is refused on its first write, and that line already fails for staff, so I'm not counting it as a blocker. |
+| 2 | Live run read rethrown at once instead of deferred | 1 test fails ("a companion with no record yet …") |
+| 2 | Live `mirrorRuns` failure rethrown at once | 2 tests fail (unit "review 2, C" and the Postgres companion-ledger test) |
+| 3 | `shop.artwork.updated` put back into `RUN_FACT_EVENTS` | 1 test fails ("a title, price or image edit … costs no run reads") |
+| 4 | Swap-store `artworkId` guard removed | shop-api "never swaps a print for one of another run …" fails |
+
+Re-running the reviewer's scenarios on the head:
+- A/A2: a frame removed after the sale leaves `LAX_Prints` in place, and no event is `fatal`.
+- J: a held size change refuses nothing.
+- C: a missing companion ledger still lets dispatch, framing and the main run be written, then the delivery is retried.
+- I, D, R and G pass.
+
+### My own adversarial sequences (not committed)
+
+After each step I checked that `runSaleWrite(lax, record)` and `liveLedgerWrite(...)` both return no write, meaning Zoho's `LAX_First_Sale`, `LAX_Highest_Number_Allocated`, `LAX_Allocated_*`, `Print_Sold` and ledger actuals (including `Held_For_Collector`) all match LAX. All 6 sequences pass:
+
+1. A sale, then a second order's sale, then a late duplicate paid event, a refund (`shop.edition.released`), a `shop.editions.allocated` pass and a duplicated listing event. Zoho is in step after every step, and the last two passes write nothing.
+2. The main record is busy and the companion ledger is missing at the same time. The first try retries. The second finishes the main run and retries for the ledger. Once the ledger exists, both runs are in step and the companion SKU hangs from `7002`. One more delivery writes nothing.
+3. Dry run over sale, refund and both listing events: zero Zoho writes.
+4. A frame removed in Zoho but held by the sync, then a new sale of it: the SKU is still written.
+5. A frame removed on both sides, then a new sale: `fatal` for staff, and the run's facts stay in step.
+6. An open run: a batch added, the original sold via listing events only, then a LAX sale. `Held_For_Collector` goes 5 → 0, and a final full pass writes nothing.
+
+### Other properties
+
+- **Concurrent orders:** reads and writes happen under the catalogue sync's record lock, and LAX is re-read inside it. A busy record is retried, never waited for.
+- **One owner per field:** when the step is live, the old main-run ledger write is skipped for every line that has a run, including deferred ones. Live also requires the group mirror to be `dry_run`, so it cannot write the same ledger.
+- **Defaults:** `ZOHO_ORDER_MIRROR_CATALOGUE_MODE` defaults to `off`, and `off` builds nothing. A dry-run order mirror forces the step to dry run.
+- **Swaps:** the new swap-store guard matches `lockRunPrints(line.artworkId)`, so legitimate same-run swaps are unaffected.
+
+### Migrations
+
+This PR adds no migration, rollback SQL or grant change. `main` ends at `0413_zoho_catalogue_flip` and `0413_rollback`, and #1689 now uses `0414_shop_gallery_sale`, so there is no numbering clash. On a fresh database, `db:migrate`, the probe seed, `db:roles` and `@auction/db test -- worker-app-role` all pass (54).
+
+### Checks run
+
+| Check | Result |
+| --- | --- |
+| CI `worker-role-contract` file list, `--maxWorkers=2`, fresh DB | 691 pass (19 files) |
+| Worker `src/integrations` + `src/container`, `worker_app` env, `--maxWorkers=2` | 1813 pass. 1 file fails: `crm-deal-naming-reader.integration.test.ts` (`shop_order_line_target_xor`). The PR does not touch it; this is the same pre-existing failure noted above. |
+| shop-api print-fulfilment (infrastructure + application) | 31 pass |
+| `@auction/artwork-register-contracts` vitest | 709 pass |
+| `turbo build lint typecheck` for the worker, shop-api and contracts | 39 of 39 |
+| `biome check .`, `lint:deps`, `lint:layers` | clean (the 3 existing warnings) |
+| GitHub CI on `c462277a` (run 45347624542 and its companion workflows) | Green: all 35 jobs in run 45347624542 succeeded, including `build`, `test`, `worker-role-contract` and `ci-result`. The browser-gate workflows on the same head passed or were skipped by their path filters. |
+
+Nothing below blocks merging:
+- The parcel-push order of fix 1 has no test of its own (see the table above).
+- A run that stays held at import keeps its orders retrying until they dead-letter. The rest of each order now reaches Zoho first.
+- Finding 5 (sold versus reserved prints) still waits on the owner, as the PR says.
