@@ -195,7 +195,7 @@ async function writeApprovedSourceOfFunds(
  * Any other department in the domain's list (jewellery, handbags) gets its category, with no
  * picture, so the sell page and filters have it; the demo has no works for them yet.
  */
-async function ensureDepartments(db: Db, base: Awaited<ReturnType<typeof loadBase>>) {
+export async function ensureDepartments(db: Db, base: Awaited<ReturnType<typeof loadBase>>) {
   for (const [index, department] of DEPARTMENTS.entries()) {
     const source = departmentHeroSource(department.slug);
     const picture = source ? demoImageUrl(source, "cover") : null;
@@ -216,7 +216,7 @@ async function ensureDepartments(db: Db, base: Awaited<ReturnType<typeof loadBas
     await db
       .insert(schema.category)
       .values({ name: department.label, slug: department.slug, sortOrder: index })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({ target: schema.category.slug, set: { archived: false } });
   }
 }
 

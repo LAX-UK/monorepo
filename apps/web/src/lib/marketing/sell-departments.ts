@@ -136,16 +136,14 @@ export const SELL_DEPARTMENT_GROUPS: readonly SellDepartmentGroup[] = [
     label: "Jewellery, handbags & luxury",
     departments: [
       {
-        id: "jewellery",
-        label: "Jewellery",
+        ...departmentIdentity("jewellery"),
         examples: ["Signed pieces", "Gem-set", "Vintage"],
         intake: "wizard",
         hidden: true,
         note: "Specialist review before you send it",
       },
       {
-        id: "handbags-accessories",
-        label: "Handbags & accessories",
+        ...departmentIdentity("handbags-accessories"),
         examples: ["Designer handbags", "Luxury accessories"],
         intake: "wizard",
         hidden: true,

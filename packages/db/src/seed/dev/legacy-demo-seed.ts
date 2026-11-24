@@ -2863,7 +2863,7 @@ export async function runLegacyDemoSeed(options: {
     { id: CAT.jewellery, name: "Jewellery", slug: "jewellery", parentId: null },
     {
       id: CAT.handbags,
-      name: "Handbags & Accessories",
+      name: "Handbags & accessories",
       slug: "handbags-accessories",
       parentId: null,
     },

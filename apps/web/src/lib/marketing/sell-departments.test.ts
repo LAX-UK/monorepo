@@ -50,10 +50,14 @@ describe("the department list", () => {
     expect(sell).toHaveLength(12);
   });
 
-  it("keeps the hidden sell entries on the domain's slugs and names", () => {
+  it("gives the hidden sell entries the domain's slug and name, ready to pre-select when shown", () => {
     const hidden = SELL_DEPARTMENT_GROUPS.flatMap((g) => g.departments).filter((d) => d.hidden);
-    expect(hidden.map((d) => ({ id: d.id, label: d.label }))).toEqual(
-      HIDDEN_ON_SELL_PAGE.map((slug) => ({ id: slug, label: departmentBySlug(slug)?.label })),
+    expect(hidden.map((d) => ({ id: d.id, label: d.label, slug: d.slug }))).toEqual(
+      HIDDEN_ON_SELL_PAGE.map((slug) => ({
+        id: slug,
+        label: departmentBySlug(slug)?.label,
+        slug,
+      })),
     );
   });
 });

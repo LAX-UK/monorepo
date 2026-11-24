@@ -41,9 +41,10 @@ describe("migration 0417 Handbags & accessories category", () => {
     expect(migration).toContain(`'${department?.label}'`);
   });
 
-  it("uses the id the dev seed gives the category, so every environment agrees", () => {
+  it("uses the id and name the dev seed gives the category, so every environment agrees", () => {
     const seed = readFileSync(join(__dirname, "seed/dev/legacy-demo-seed.ts"), "utf8");
     expect(seed).toContain(`handbags: "${ID}"`);
+    expect(seed).toContain(`name: "${departmentBySlug(SLUG)?.label}"`);
   });
 
   it("rolls back by id and slug, after the buyer interests, and keeps a category in use", () => {
