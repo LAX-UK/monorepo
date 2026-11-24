@@ -23,6 +23,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { Logger } from "pino";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { lotCreatedReader } from "../../../container/create-zoho-catalogue-sync.js";
+import { createDrizzleCrmDealNamingReader } from "../../crm/crm-deal-naming-reader.js";
 import { ListingLinks } from "../artwork/listing/listing-links.js";
 import type { ZohoListingProducts } from "../artwork/listing/zoho-listing-products.js";
 import { ZohoListingSync } from "../artwork/listing/zoho-listing-sync.js";
@@ -462,6 +463,16 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(events.rows.map((r) => r.payload)).toEqual([
         { schemaVersion: 1, registerId: entries.watch.id },
       ]);
+      // The consignment deal's facts, read as worker_app (0415's column grant on the consignor).
+      const deal = await createDrizzleCrmDealNamingReader(workerDb).forConsignment?.({
+        registerId: entries.watch.id,
+      });
+      expect(deal).toMatchObject({
+        clientName: "Jane Consignor",
+        stockCode: entries.watch.stockCode,
+        artworkKind: "object",
+        subjectId: null,
+      });
     });
 
     it("prefills the draft lot from Zoho's facts and shows it, with the estimate", async () => {
