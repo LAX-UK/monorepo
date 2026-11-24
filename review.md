@@ -161,3 +161,79 @@ The notification titles matter most. The inbox row now shows the type label "Wat
 - The literal swaps are clean and the tests assert accessible names, which is good.
 - The verb ("Watch …") and the announcements now read as one voice.
 - Once the blockers are fixed, the strings would be better in one small `WATCH_COPY` module, so the heart, the list action, onboarding and notifications can't drift again. That fits the "one shared copy list" in plan 5.1.
+
+## Final recheck (head 50eed214)
+Verdict: SHIP
+
+Rechecked PR head `50eed21439d8d36b9d49756ab549cd1a6a01cf96`, merged locally onto the current `origin/main` at `1df7caeb`, with no conflicts. The PR branch was not changed.
+
+I collected the findings from both reviews on this branch: the first at `dbb941dc` (`749974aa`), and the second independent one (`6eeab5fe`). I also read both "Fixes after review" sections from the branch history (`3c49e68b`, `09b32f49`), which later rewrites of this file dropped.
+
+### Blocking items from both reviews, on the current head
+
+1. **The `@smoke` e2e selectors** in `lot-card-clean-image.spec.ts`: fixed.
+   - All three places use `heartName = /^(Watch|Stop watching|Sign in to watch) /`: the overlap check, the grid loop and the Lot-line heart.
+   - The grid test fails if it checks no hearts (`heartsChecked > 0`).
+   - `identity-onboarding.spec.ts` finds `/^Watch(ing)? /`.
+2. **The onboarding button's accessible name** (WCAG 2.5.3): fixed.
+   - There's no `aria-label`. The name is the visible word plus an sr-only lot title, and `aria-pressed` carries the state.
+   - In Chromium the names are "Watch Untitled (Blue Study), 1962" (not pressed) and "Watching Untitled (Blue Study), 1962" (pressed).
+3. **Leftover names for watched lots**: fixed.
+   - The in-app, push and WhatsApp titles in `apps/api` `notification.factory.ts:106,118` and `apps/worker` `worker-notification-factory.ts:80,92` are "A lot you’re watching is now live" and "A lot you’re watching ends soon".
+   - `search/page.tsx:334` says "Watch lots to follow them in Watching."
+   - `lot-reminder-dialog.tsx:84` says "your Watching alerts".
+   - `dashboard-fetch-errors.ts:108` says "The lots you’re watching".
+4. **The settings row people see**: fixed. It's "Watching" (`alert-matrix-copy.ts:20`), the same as the inbox type label and the page, and a test checks it.
+
+### My own sweep by meaning, across every product and email
+
+I grepped `apps/*` and `packages/*` (excluding tests) for watchlist, watch list, saved lot, unwatch, the lots you follow, lots you watch, Follow and Save near "lot", Favourite, bookmark and "added to".
+
+- **Bid:** every shown name for the thing is now Watch, Watching, Stop watching, Sign in to watch, "a lot you’re watching", or "watched lot(s)" as an adjective ("Nothing watched yet", "Search watched lots", the list's `aria-label` "Watched lots", the settings description "When a watched lot opens or has news"). All agree with the glossary.
+- **Kept on purpose:**
+  - Artist and sale "Follow" / "Following" refer to a different thing.
+  - Staff AML "watchlist" is sanctions screening.
+  - The privacy notice ("watchlist activity", "manage watchlists", "lots viewed or followed") waits for legal review.
+  - The staff email-template label "Watched lot reminder".
+- **LAX Account:** the data export says "watched lots", and the identity-contracts heading says "Watching and alerts".
+- **lax.art, Shop and the kits:** no variants for Bid's watched lots. lax.art's Favourites is recorded as deliberate in the glossary.
+- **Emails:** `watched-lot-reminder` shows no switch name. Its subject is "Bidding has opened on {lot}" or "{lot} closes soon". Nothing says watchlist or saved lot.
+
+### Checks on the merge with `origin/main`
+
+- CI is green on `50eed214`. `ci-result`, `build`, `test`, `browser-gates`, `account-browser-gates`, web vitest 1 to 8 and the shop smoke all pass. `art-browser-gates` was skipped by its path filter.
+- `apps/web`:
+  - `vitest --maxWorkers=2` over `lot-card`, `marketing`, `sections/artwork`, `onboarding`, `dashboard`, `settings`, `lib/notifications`, `lib/watchlist`, `lib/dashboard`, `app/(client)` and the search route: 143 files, 761 tests pass, 10 skipped as on `main`.
+  - `tsc` and `next build` (production) pass.
+- `apps/api`:
+  - `vitest --maxWorkers=2` over the notification factory, the dispatcher, the reminder and `subject-export`: 16 files, 299 tests pass, 7 skipped.
+  - `tsc` passes.
+- `apps/worker`:
+  - `vitest` on `src/lifecycle` passes: 15 tests, 4 skipped.
+  - `tsc` passes.
+- `apps/account`:
+  - `vitest --maxWorkers=2`: 123 files, 1,088 tests pass.
+  - `tsc` passes.
+- `packages/identity-contracts`: 332 tests pass, and `tsc` passes.
+- `tsc` passes for `packages/domain`, `packages/email` and `packages/persistence`.
+- `biome check` on the changed files is clean.
+- Guardrails, all passing: `ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `deps`, `staff-legacy-shell`, `layers`, `datetime`, `e2e-tags` and `e2e-portfolio`.
+- Playwright e2e wasn't run locally, because it needs the full stack. CI's `browser-gates` passed, and I read both changed specs against the new names.
+
+### Screenshots
+
+8 shots, not committed:
+- Rendered with Bid web's compiled CSS, in light and dark, at 375px (touch) and 1280px.
+- Every `ArtworkWatchToggle` appearance (default, outlined block, list action, sticky bar), watching and not, plus signed out, and the onboarding button in both states.
+
+Results:
+- Only the words change, and nothing wraps at 375px. "Stop watching" in the list action is 141px wide.
+- Heights at 375px are 44px, and 48px for onboarding.
+
+### Not blocking
+
+- `DASHBOARD_EMPTY.watchlist` in `apps/web/src/lib/dashboard/dashboard-copy.ts:86` still says "Follow lots you like".
+  - Nothing renders it. The shown empty state is "Nothing watched yet" in `watching-view.tsx:322`.
+  - It's dead copy, like the unused registry labels. Delete it or align it in a follow-up.
+- The mixed-apostrophe nit from the earlier update still stands: "We couldn't load the lots you’re watching" (`dashboard-copy.ts:160`) and the fetch-error sentence. Leave it to the CSW-49 apostrophe lint.
+- GitHub shows the PR as `blocked`, because it's waiting for the required approval. It's not a CI problem.
