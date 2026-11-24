@@ -323,3 +323,9 @@ Verification after the merge:
 - The CI script node tests passed.
 - Vitest suites passed for `http-headers`, `auth`, `identity-rp`, `apps/account`, the affected `apps/web` paths and all of `apps/api`. The single failing test was the env test above, now fixed.
 - The API integration tests passed against a local Postgres, with `--maxWorkers=2`.
+
+## CI fix
+
+**Cause:** `static-checks` runs `@auction/web check:e2e-portfolio` without building packages. The guard loads `e2e/admin-visual-cases` -> `e2e/helpers/auth.ts`, which imported `isSafeNextPath` from `src/lib/auth/safe-next-path.ts`. That file now imports `@auction/identity-rp/safe-return-path`, which resolves to `dist/` and fails with `ERR_MODULE_NOT_FOUND` when nothing is built.
+
+**Fix:** `e2e/helpers/auth.ts` now imports `safeRelativeReturnPath` from `packages/identity-rp/src/safe-return-path` by relative path, the way other e2e helpers import `packages/db` source. The guard script is unchanged. `lint:e2e-portfolio` passes with no `dist/` present, and the other static-checks lint steps and biome pass.
