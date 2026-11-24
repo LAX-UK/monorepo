@@ -92,3 +92,31 @@ every ci:verify step except turbo typecheck/build and the full test suite, one b
 Not run: Playwright e2e, axe, visual regression and Lighthouse CI (no seeded API here, and H14 is a separate PR).
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+All fixes are on `feat/home-lot-preview-strip`: merge commit `895df0772` (origin/main merged in, no rebase, with the fixes below in the same commit) and screenshots commit `32c094631`. The PR body is updated. Each new test was run against the code without its fix and failed.
+
+1. **Conflicts with `main` and the claimed pool (finding 1).** Resolved the three conflicts keeping #1700's notable-results wiring. `claimedLotIds(placed, coverLots)` in `get-home-data.lot-pool.ts` reads every slot off the `allocateHomePageLots` result (`Object.values`), so `notable` is claimed and a future slot is too. Strip-only sales are kept out of `lotsBySale` and `allLots`. Test: `get-home-data.lot-pool.test.ts` "claims the cover's lots and every slot the allocation filled, the notable results too".
+2. **Department cap (finding 2).** `buildLotStrip` takes `departmentOf`, wired to `departmentKeyOf(source.categories)` in the Coming up builder. Test: `lot-strip.test.ts` "caps by department, not by a lot's first category" (three paintings whose first category is a style, plus a watch and a car; fails with the old first-category rule).
+3. **Wiring untested (finding 3).** Pulled out `planComingUpStripReads(state, alreadyRead)` next to `claimedLotIds`. Tests in `get-home-data.lot-pool.test.ts`: reads only while Coming up shows, at most `comingUp.max`, never a sale already read, a sale once. I did not add a test that drives `getHomeData` itself, which is server-only and calls the API. The two helpers hold the decisions, and `getHomeData` just calls them.
+4. **Failed read fell back to the 4-lot preview (finding 4).** `coming-up.ts` now builds a strip only when `lotsBySale` has the sale, and the `row.lots` fallback is gone. Test: `coming-up.test.ts` "shows no strip when the sale's lot read is missing...".
+5. **Departments repeat a strip lot (finding 5).** Fixed rather than recorded as an exception. The Departments builder skips lots shown on a strip (`stripLotIds`) when it picks a lot picture. Test: `build-home-sections.test.ts` "does not repeat a strip's lot as a department's picture".
+
+Nits:
+
+- Empty first picture: the candidate filter uses `Boolean(lot.images[0])`. Test: "counts a lot with an empty first picture as having none".
+- Frame values: a different fix from the one proposed. `lot-card-media-frame.ts` gains `lotCardMediaGroundClass(style)`. The strip uses it and `lotCardMediaFrame("wall").inset`, not `lotCardMediaClasses`, because that also brings the 4:5 ratio and wall shadow, which the 1:1 thumbs must not have. Test: `lot-preview-strip.test.tsx` swaps the frame table's `wall` entry and checks the strip follows.
+- Empty fifth column: `md:grid-cols-5` only with five pictures. Test: "keeps a feature card with four pictures four columns wide...".
+- `LOTS_PER_SALE = 100`: added to the PR's residual risks.
+- Cars-only sale and duplicate picture: `strip3` is now cars-only, and `MIXED` leads with five different pictures (the cover jpg is the fifth), so the `strip1` feature card has no repeat. This is a fixture change with no unit test; the screenshots show it.
+- PR body: H13, H18 and H19 removed; only H6 and H15.
+
+Evidence:
+
+- Screenshots: all 40 retaken from `/dev/coming-up` (dev server, `COVER_FIXTURE_REVIEW=1`) at 1440, 768, 375 and 320px, light and dark, with no horizontal overflow reported. I opened `strip1-768-dark` (five different pictures), `strip3-1440-light` (cars only, +36, +8 and +2), `under4-375-light` (no strip, no gap) and `mixed-320-dark` (a row that fits). The cookie banner overlays part of the 375 and 320px shots, as it did before.
+- `tsc --noEmit` clean in `apps/web` (apart from `@auction/exports` and `@auction/api/app`, which this sandbox cannot resolve) and `packages/marketing-ui`.
+- `pnpm exec biome check .` clean. `pnpm turbo run lint typecheck` for web and marketing-ui: 37/37 tasks pass.
+- Every `ci:verify` lint guard, including `lint:e2e-tags`, passes, one by one.
+- `vitest --maxWorkers=2`: web `src/lib/home-sections`, `src/components/sections/home`, `src/app`: 83 files, 494 passed. marketing-ui `lot-media`, `card-link`: 3 files, 20 passed.
+- Not run: Playwright e2e, axe, visual regression, Lighthouse CI, and the full test suite and turbo build (the marketing-ui build step failed in this sandbox before my changes were involved, and I did not chase it).
