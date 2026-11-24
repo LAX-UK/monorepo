@@ -38,10 +38,14 @@ export type ZohoOwnedValues = {
 export function ZohoOwnedDetails({
   values,
   zohoUrl,
+  zohoRecordId,
   children,
 }: {
   values: ZohoOwnedValues;
+  /** The Zoho record's page, or null when its address cannot be built (no CRM address set). */
   zohoUrl: string | null;
+  /** The linked Zoho Product's id: shown with a copy button when there is no address. */
+  zohoRecordId: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -54,7 +58,10 @@ export function ZohoOwnedDetails({
           <Lock aria-hidden className="size-3.5" />
           Edited in Zoho and kept up to date here.
         </p>
-        <OpenInZohoButton size="sm" state={openInZohoState({ recordId: zohoUrl, href: zohoUrl })} />
+        <OpenInZohoButton
+          size="sm"
+          state={openInZohoState({ recordId: zohoRecordId, href: zohoUrl })}
+        />
       </div>
       <SourcedField label="Title" source={SOURCE}>
         {values.title}

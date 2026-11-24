@@ -144,6 +144,7 @@ import {
   UnsavedChangesDialog,
   formatStaffDateTime,
   formatStaffMoney,
+  openInZohoState,
   parsePoundsToPence,
   toast,
   useStaffAccess,
@@ -947,6 +948,7 @@ export function ArtworkEditor({
           ) : zohoLink && record ? (
             <ZohoOwnedDetails
               zohoUrl={zohoUrl}
+              zohoRecordId={zohoLink.zohoProductId}
               values={{
                 title: values.title,
                 artistName: values.artistName ?? record.artist.displayName,
@@ -1277,12 +1279,15 @@ export function ArtworkEditor({
                     <Notice
                       tone="warning"
                       title="Not ready to publish"
-                      {...(zohoUrl && zohoLink
+                      {...(zohoLink
                         ? {
                             actions: (
                               <OpenInZohoButton
                                 size="sm"
-                                state={{ kind: "ready", href: zohoUrl }}
+                                state={openInZohoState({
+                                  recordId: zohoLink.zohoProductId,
+                                  href: zohoUrl,
+                                })}
                               />
                             ),
                           }
