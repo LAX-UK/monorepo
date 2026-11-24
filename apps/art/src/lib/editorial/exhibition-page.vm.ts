@@ -6,7 +6,7 @@ import type {
 } from "@/lib/editorial/art-editorial.types";
 import { formatExhibitionDates, venueKickerLabel } from "@/lib/editorial/editorial-card.vm";
 import type { OpeningHoursRow } from "@/lib/editorial/editorial-pages.composer";
-import { formatDate } from "@auction/datetime";
+import { LONDON_TIME_ZONE, formatDate } from "@auction/datetime";
 import type { PublicArtistDetail } from "@auction/shop-contracts";
 
 /** The exhibition's named gallery contact, as the API returns it. */
@@ -129,7 +129,9 @@ export type ExhibitionPressVm = {
 function longDate(value: string | null | undefined): string | null {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : formatDate(date, "UTC", { month: "long" });
+  return Number.isNaN(date.getTime())
+    ? null
+    : formatDate(date, LONDON_TIME_ZONE, { month: "long" });
 }
 
 /** Stories of kind `press`, in the order the API returns them. */

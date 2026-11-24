@@ -82,6 +82,33 @@ describe("AccountOnboardingForm", () => {
     expect(terms).toHaveAccessibleDescription("You must accept the Conditions of Business");
   });
 
+  it("draws the terms box as the lax Checkbox, 20px under client density with an ink fill (CSW-18)", () => {
+    renderForm();
+    const terms = screen.getByRole("checkbox", { name: /I agree to/ });
+    const classes = terms.className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "in-data-[lax-density=client]:size-5",
+        "data-[state=checked]:bg-lax-ink",
+      ]),
+    );
+    expect(classes).not.toContain("size-6");
+    expect(terms.closest("[data-lax-density]")).toHaveAttribute("data-lax-density", "client");
+    fireEvent.click(terms);
+    expect(terms).toHaveAttribute("data-state", "checked");
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = renderForm();
+    const axe = (await import("axe-core")).default;
+    const results = await axe.run(container, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      // jsdom does not paint, so contrast is checked in the browser captures.
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
   it("links an invalid phone number to its input, announced only by the summary", async () => {
     renderForm({ first: "Ada", last: "Lovelace" });
     fireEvent.click(screen.getByRole("checkbox"));

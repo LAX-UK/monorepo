@@ -31,7 +31,7 @@ export function SubmissionLotReadyChecklist({ submission, lot, connectRequired =
     <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/50 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-headline text-base text-on-surface">Catalogue readiness</h3>
-        <span className="font-label text-xs font-semibold uppercase tracking-wider text-secondary">
+        <span className="font-label text-xs font-semibold text-secondary">
           {readiness.percent}%
         </span>
       </div>
