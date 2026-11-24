@@ -223,7 +223,7 @@ Fix commits on `perf/bid-home-lighthouse-ci` (merged with `origin/main` first; i
 
 **Numbers (CI, medians of 3).** Desktop passes in every state: LCP 1275 to 1362ms, TBT 0, CLS 0. Mobile misses in every state: LCP 6461 to 6636ms, TBT 270 to 337ms, CLS 0.017. The mobile pairs stay report-only, and `budget.mjs` now records these numbers (`e288717a`). With working pictures, mobile LCP is about 1.2s slower than the 5.3s measured with broken ones. Locally (4 cores), mobile LCP was 5792 to 6473ms with TBT 755 to 940ms, and desktop LCP 1169 to 1251ms with TBT 12 to 41ms. The full tables are in the PR body.
 
-**Other checks.** Every static-checks guard passes locally (biome, queue registry, every `lint:*` in the job, deps, layers, shop architecture, seo migration, docker patches, identity exit criteria, workflow permissions, orphan scripts, identity lockfile, route DIP coverage). The full "CI script unit tests" step gives 163 pass and 2 pre-existing skips. CI run 45448454986 on `e288717a` (the record-only budget commit): every job finished so far has passed, `home-lighthouse` and `static-checks` included; the result of the rest is in the PR checks.
+**Other checks.** Every static-checks guard passes locally (biome, queue registry, every `lint:*` in the job, deps, layers, shop architecture, seo migration, docker patches, identity exit criteria, workflow permissions, orphan scripts, identity lockfile, route DIP coverage). The full "CI script unit tests" step gives 163 pass and 2 pre-existing skips. CI run 45448454986 on `e288717a` (the record-only budget commit, now the PR head): **success**, every job green, `home-lighthouse` and `static-checks` included.
 
 ### Commands run (fixes)
 
