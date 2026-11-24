@@ -1,4 +1,5 @@
 import type { DayGalleryVM, SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { absoluteMediaUrl } from "@/lib/media/absolute-media-url";
 import { resolveSaleStreamContext } from "@/lib/sale-stream-policy";
 import {
   breadcrumbJsonLd,
@@ -51,7 +52,11 @@ export function buildSaleroomPageJsonLd(input: BuildSaleroomPageSeoInput): strin
       ? parseStreamEmbedUrl(input.sale.streamUrl)
       : null;
   const videoLd = recordingEmbed
-    ? saleRecordingVideoJsonLd(input.sale, recordingEmbed.src, input.sale.coverImages[0] ?? null)
+    ? saleRecordingVideoJsonLd(
+        input.sale,
+        recordingEmbed.src,
+        absoluteMediaUrl(input.sale.coverImages[0], base),
+      )
     : null;
   const galleryLd =
     input.dayGalleryVM && input.sale.dayImageAssets && input.sale.dayImageAssets.length > 0
