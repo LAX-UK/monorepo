@@ -168,3 +168,90 @@ All 7 new kit tests fail on the PR head and pass with the fixes.
   - The no-address ZohoOwnedDetails shows "Zoho record 5725767000001" with Copy.
   - The established design is unchanged apart from the fixes above.
 - Nothing was run against a real Zoho org.
+
+## Final recheck (head 9ece0108)
+Verdict: FIX FIRST
+
+The code is ready to ship. The only blocker is CI: on head `9ece0108`, `api vitest (2/2)` failed, which turns `ci-result` red. In that job all 394 files and 3514 tests passed. The job then failed on an unhandled Postgres `57P01` error ("terminating connection due to administrator command") from an integration database being torn down. In `apps/api` this PR changes only a comment in `env.ts`, so the failure isn't caused by this PR, but CI still isn't green. Rerun `api vitest (2/2)` and ship once it's green. No code change is needed.
+
+Everything else on CI is green: web vitest 1-8, shop-api vitest 1-4, api vitest 1/2, build, test, the shop-v1 smoke jobs, the role and identity contract checks, and the Web, Account and Art browser gates.
+
+### Blocking items from the review, rechecked on `9ece0108`
+
+1. **HoldCard, finding 1: fixed.**
+   - `holdCardIntro` picks one of three sentences.
+   - Each row says what clears it: `HOLD_CLEARS_BY`, with `zoho_edit` reading "Change this in Zoho.".
+   - Seen rendered:
+     - mixed: "Change the Zoho values marked below; the rest clear by themselves."
+     - LAX-only: "LAX is waiting for its own state to change; nothing to do in Zoho."
+     - Zoho-only: "Zoho has 2 changes LAX can't apply…".
+   - With several reasons there is one row per reason, tagged with the field, showing In Zoho / LAX keeps / what clears it / Opened <time>.
+   - There is no accept or keep button in any state.
+   - `holds=[]` draws nothing.
+2. **Duplication, finding 2: fixed.**
+   - `KEEP_LAX_LABEL`, `ACCEPT_ZOHO_LABEL`, `ConflictDecision` and `joinLabels` are defined once, in `packages/staff-ui/src/display/zoho-kit-copy.ts`, which has no `"use client"`.
+   - `zoho-register.vm.ts` re-exports them from the kit.
+   - `RESOLUTION_LABEL` is `satisfies Record<ConflictDecision, string>`.
+   - `joinFields` is gone; `zoho-link.vm.ts` uses `joinLabels`.
+   - No other copy remains in the diff.
+3. **Record id, finding 3: fixed.**
+   - `ZohoOwnedDetails` and the "Not ready to publish" notice both pass `zohoLink.zohoProductId` as `recordId`.
+   - Seen rendered with no CRM address: "Zoho record 5725767000001" plus Copy, where nothing used to show.
+4. **Nits 5-9: fixed** as the fixes section says:
+   - `StaffButtonLink`.
+   - The loading state is `StaffButton loading` and reads "Open in Zoho (loading)".
+   - Detail rows draw one warning icon.
+   - Each row shows when it opened; the oldest hold is found by instant.
+   - `CatalogueChanges` uses `try/finally` and shows the "Try again" error.
+5. **Deferred to the adoption PR, not in this diff:** ED `##/TOTAL` labels, QR labels (never a URL), `managed_in_zoho` refusals, Held / Transferred to the collector, and the Playwright specs for design row 4. Nothing in this diff touches ED or QR labels, so there is nothing here to regress.
+   Those items must be in the adoption PR's checklist; the PR body lists them.
+
+### Gates run by the reviewer on `9ece0108`
+
+- **Tests (`vitest run --maxWorkers=2`):**
+  - `packages/staff-ui`: 98 files, 852 passed.
+  - `packages/artwork-register-contracts`: 30 files, 702 passed.
+  - `apps/shop-admin` (`src/components/from-zoho`, `src/components/artworks`, `src/server/domain`): 77 files, 1017 passed.
+  - `apps/web` `settlement-follow-up.vm`: 6 passed.
+- **tsc `--noEmit`:** clean for `staff-ui`, `shop-admin` and `artwork-register-contracts`.
+- **Build:** `turbo build --filter=@auction/shop-admin` ran 15/15 tasks successfully.
+- **Lint:**
+  - `biome check` on the 26 changed TS/TSX files: clean.
+  - All of these exit 0: `lint:ui-guardrails`, `client-boundary`, `admin-capability-drift`, `deps`, `layers`, `web-guardrails`, `web-hop-links`, `lib-admin-boundaries`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `staff-route-composition`, `staff-list-template`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`.
+- **Merge:** `git merge-tree` against `origin/main` (`3b8aa2a9`) is clean.
+
+### Screenshots and accessibility (reviewer's own harness, not committed)
+
+**Setup:** a Vite page using shop-admin's `globals.css` (the staff theme, Montserrat / Outfit from `packages/branding/fonts`) and `staffThemeHtmlAttributes` for light and dark, captured at 1280px and 375px. Each scene below was captured in light, dark, 1280px and 375px, which makes 40 screenshots:
+
+- `OpenInZohoButton`: ready, loading, no_link, not_in_zoho.
+- `FromZohoSection`: in all four states.
+- `HoldCard`:
+  - mixed, with 3 reasons;
+  - LAX-only;
+  - Zoho-only while the link loads;
+  - two Zoho reasons with no address;
+  - empty.
+- `ConflictCard`:
+  - both choices;
+  - LAX-only, with the reason line;
+  - a viewer without permission.
+- `CatalogueChangeView`: draft, saving, published with a note, and the update-failed error.
+- `ZohoOwnedDetails`: with and without a CRM address.
+
+**Results:**
+- No horizontal scroll at 375px in any scene.
+- No component console errors. The only error was a favicon 404 from the harness page.
+- axe (WCAG 2 A/AA, 2.1 AA) on `main`: 0 violations in every scene, in both themes.
+- Tabbing reaches "Open in Zoho (opens in a new tab)" with `target=_blank`, and the tooltip "Opens the record in Zoho CRM (needs a Zoho login)" shows on focus.
+- Zoho-owned values are read-only `SourcedField`s marked "From Zoho" (lock icon). Empty ones say "Not in Zoho yet".
+- **Brand and fonts:**
+  - The only typefaces are Outfit / Montserrat, plus the system monospace for the Zoho record id, which PRD-4 allows.
+  - There is one LAX identity, built from staff tokens.
+  - The diff adds no navy, no Bid colours, no raw hex and no arbitrary font.
+  - The established design is unchanged.
+- **Staff UX:** each HoldCard row says plainly what to do or that nothing is needed.
+
+**Non-blocking nits:**
+- The mixed sentence says "marked below", but the mark is a muted "Change this in Zoho." line in the same style as the other details. Giving it the `text-staff-fg` weight would make the marked rows easier to spot.
+- The no-address state in `FromZohoSection` wraps its description to three lines at 375px. It's readable.
