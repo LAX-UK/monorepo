@@ -119,7 +119,7 @@ export function HomeSaleCard({ row, variant, signedIn }: Props) {
         </div>
         <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
           {row.action.href === row.href ? (
-            <CardLinkCue className={buttonVariants({ variant: "primary" })}>
+            <CardLinkCue className={buttonVariants({ variant: "primary", size: "lg" })}>
               {row.action.label}
             </CardLinkCue>
           ) : (

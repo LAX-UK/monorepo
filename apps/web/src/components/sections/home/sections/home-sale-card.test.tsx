@@ -87,6 +87,11 @@ describe("HomeSaleCard", () => {
       expect(cue.className).toContain("bg-lax-ink");
       // It paints above the link layer (`relative`), so it must not take the click.
       expect(cue).toHaveClass("pointer-events-none");
+    });
+
+    it("draws Preview as tall as the raised controls beside it (44px)", () => {
+      render(<HomeSaleCard row={row} variant="row" signedIn />);
+      expect(screen.getByText("Preview")).toHaveClass("h-lax-control-lg");
       expect(screen.queryByRole("link", { name: /Preview/ })).toBeNull();
     });
 
@@ -117,12 +122,13 @@ describe("HomeSaleCard", () => {
       expect(screen.getAllByRole("link")).toHaveLength(1);
     });
 
-    it("draws the focus ring around the card, and hovers only through the kit's tokens", () => {
+    it("draws the focus ring around the card, and adds no hover: utility of its own", () => {
       const { container } = render(<HomeSaleCard row={row} variant="row" signedIn={false} />);
       const card = container.querySelector("article");
       expect(card?.className).toContain("has-[[data-card-link]:focus-visible]:outline-2");
       expect(card).toHaveClass("lax-card", "lax-card-lift");
       expect(container.querySelector(".lax-card-media")?.querySelector("img")).toBeTruthy();
+      // Tailwind gates `motion-safe:hover:` behind (hover: hover), and the kit's own tokens do the rest.
       expect(card?.className).not.toMatch(/(^|\s)hover:/);
     });
   });
