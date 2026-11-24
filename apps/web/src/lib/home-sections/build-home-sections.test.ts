@@ -29,7 +29,7 @@ function source(
     now,
     rows: sales.map((sale) => saleListRow(sale, [], 8)),
     lotsBySale: new Map(),
-    placed: { rail: [], results: [] },
+    placed: { rail: [], notable: [], results: [] },
     artistNames: {},
     categories: [],
     artists: [],
@@ -57,7 +57,7 @@ describe("buildHomeSections", () => {
     const input = source({
       sales: [live, next],
       lotsBySale: new Map([["live", lots]]),
-      placed: { rail: lots, results: [] },
+      placed: { rail: lots, notable: [], results: [] },
     });
     const sections = buildHomeSections(input);
     expect(input.state.state).toBe("live");
@@ -216,5 +216,43 @@ describe("the selling band and the results band", () => {
       source: "placeholder",
       imageUrls: [],
     });
+  });
+});
+
+describe("notable results", () => {
+  const sale = hangSale({
+    id: "past",
+    title: "past",
+    status: "ended",
+    startTime: new Date("2026-05-01T18:00:00.000Z"),
+    endTime: new Date("2026-05-03T20:00:00.000Z"),
+  });
+  const sold = (n: number, price: string) =>
+    hangLot({
+      id: `n${n}`,
+      saleId: "past",
+      status: "ended",
+      hasWinner: true,
+      currentPrice: price,
+      images: [`/img/n${n}.jpg`],
+    });
+  const between = (notable: ReturnType<typeof sold>[]) =>
+    source({ sales: [sale], soldCounts: { past: 9 }, placed: { rail: [], notable, results: [] } });
+
+  it("leads between seasons, ahead of the recent results", () => {
+    const input = between([1, 2, 3, 4].map((n) => sold(n, `${n}00`)));
+    const sections = buildHomeSections(input);
+    expect(input.state.sections.slice(0, 2)).toEqual(["notableResults", "recentResults"]);
+    expect(visibleHomeSections(input.state, sections)[0]).toBe("notableResults");
+  });
+
+  it("is hidden with fewer than four lots", () => {
+    const sections = buildHomeSections(between([1, 2, 3].map((n) => sold(n, "100"))));
+    expect(sections.notableResults).toBeUndefined();
+  });
+
+  it("is not part of any other state", () => {
+    const live = source({ sales: [hangSale({ id: "live", status: "active" })] });
+    expect(live.state.sections).not.toContain("notableResults");
   });
 });

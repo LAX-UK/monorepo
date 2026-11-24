@@ -16,7 +16,7 @@ export type HomeLotWatch = {
 };
 
 /** A home rail lot as the one lot card: heart on the "Lot N" line, quick look on hover. */
-function HomeLot({ lot, watch }: { lot: HomeLotCard; watch: HomeLotWatch }) {
+export function HomeLot({ lot, watch }: { lot: HomeLotCard; watch: HomeLotWatch }) {
   return (
     <LotCard
       href={lot.href}

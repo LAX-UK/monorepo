@@ -125,7 +125,7 @@ describe("allocateHomePageLots", () => {
   });
 
   it("is empty when the page has no candidates", () => {
-    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], results: [] });
+    expect(allocateHomePageLots(sizes)).toEqual({ hang: [], rail: [], notable: [], results: [] });
   });
 });
 
@@ -140,5 +140,40 @@ describe("homePinnedSaleIds", () => {
         { id: "b", homePinOrder: 2 },
       ]),
     ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("notable results in the lot pool", () => {
+  const notableSizes = { notableLimit: 8, notableMin: 4, notableRow: 4 };
+
+  it("shows whole rows and gives the leftover lots to the results band", () => {
+    const pool = lots(6, "n");
+    const { notable, results } = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      notableLots: pool,
+      resultsLots: pool,
+      resultsMin: 2,
+    });
+    expect(ids(notable)).toEqual(["n-0", "n-1", "n-2", "n-3"]);
+    expect(ids(results)).toEqual(["n-4", "n-5"]);
+  });
+
+  it("claims nothing with fewer than four, and never repeats a lot of the rail or hero", () => {
+    const pool = lots(8, "n");
+    const few = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 5),
+      notableLots: pool,
+    });
+    expect(few.notable).toEqual([]);
+    const enough = allocateHomePageLots({
+      ...sizes,
+      ...notableSizes,
+      heroLots: pool.slice(0, 2),
+      notableLots: pool,
+    });
+    expect(ids(enough.notable)).toEqual(["n-2", "n-3", "n-4", "n-5"]);
   });
 });

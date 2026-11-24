@@ -1,5 +1,5 @@
 import { hangLot } from "@/lib/hang/hang-fixtures";
-import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { describe, expect, it } from "vitest";
 
 const ids = (lots: { id: string }[]) => lots.map((lot) => lot.id);
@@ -38,5 +38,30 @@ describe("soldOrder", () => {
       hangLot({ id: "live", status: "active", currentPrice: "100000.00" }),
     ];
     expect(ids(soldOrder(lots))).toEqual(["high", "low"]);
+  });
+});
+
+describe("notableOrder", () => {
+  const sold = (id: string, categoryId: string, price: string, over = {}) =>
+    hangLot({ id, categoryId, status: "ended", hasWinner: true, currentPrice: price, ...over });
+
+  it("ranks sold lots by hammer price and leaves out unsold and unphotographed lots", () => {
+    const lots = [
+      sold("low", "a", "100"),
+      sold("high", "b", "900"),
+      sold("bare", "c", "5000", { images: [] }),
+      hangLot({ id: "unsold", status: "ended", hasWinner: false, currentPrice: "7000" }),
+    ];
+    expect(ids(notableOrder(lots, 2))).toEqual(["high", "low"]);
+  });
+
+  it("takes at most two from a department before the others, then the rest", () => {
+    const lots = [
+      sold("p1", "paintings", "900"),
+      sold("p2", "paintings", "800"),
+      sold("p3", "paintings", "700"),
+      sold("w1", "watches", "100"),
+    ];
+    expect(ids(notableOrder(lots, 2))).toEqual(["p1", "p2", "w1", "p3"]);
   });
 });

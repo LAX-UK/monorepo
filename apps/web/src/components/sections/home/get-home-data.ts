@@ -26,7 +26,7 @@ import {
   homeSellingNeedsStaffImage,
 } from "@/lib/home-sections/build-home-sections";
 import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
-import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
+import { catalogueOrder, notableOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { coverSaleIds } from "@/lib/marketing-cover/home-cover";
 import type { SaleListRow } from "@/lib/sale-list-row";
 import { type HomeSaleFacts, liveTabSaleIds, resolveHomeState } from "@auction/domain";
@@ -117,6 +117,10 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   const sellingSaleId = homeState.sections.includes("selling")
     ? homeState.resultsBandSaleIds[0]
     : undefined;
+  // The notable results rank the year's sold lots, so every sale in the results band is read.
+  const notableSaleIds = homeState.sections.includes("notableResults")
+    ? homeState.resultsBandSaleIds
+    : [];
   const loaded = await getHomeHangSales(
     [
       ...new Set([
@@ -125,6 +129,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
         ...liveTabSaleIds(homeState.liveSaleIds, homeState.leadSaleId),
         ...(resultsSaleId ? [resultsSaleId] : []),
         ...(sellingSaleId ? [sellingSaleId] : []),
+        ...notableSaleIds,
       ]),
     ],
     rows,
@@ -148,6 +153,13 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     railLimit: HOME_SECTION_LIMITS.lotRail.max,
     railMin: HOME_SECTION_LIMITS.lotRail.min,
     railRow: HOME_SECTION_LIMITS.lotRail.row,
+    notableLots: notableOrder(
+      notableSaleIds.flatMap((id) => lotsBySale.get(id) ?? []),
+      HOME_SECTION_LIMITS.notableResults.perDepartment,
+    ),
+    notableLimit: HOME_SECTION_LIMITS.notableResults.max,
+    notableMin: HOME_SECTION_LIMITS.notableResults.min,
+    notableRow: HOME_SECTION_LIMITS.notableResults.row,
     resultsLots: soldOrder(resultsSaleId ? (lotsBySale.get(resultsSaleId) ?? []) : []),
     resultsLimit: HOME_SECTION_LIMITS.resultsLots.max,
     resultsMin: HOME_SECTION_LIMITS.resultsLots.min,
@@ -169,6 +181,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     : undefined;
   const artistNames = await cachedResolveArtistNames([
     ...allocated.rail.map((lot) => lot.artistId),
+    ...allocated.notable.map((lot) => lot.artistId),
     ...allocated.results.map((lot) => lot.artistId),
     topLotArtistId,
   ]);
@@ -178,7 +191,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     now,
     rows,
     lotsBySale,
-    placed: { rail: allocated.rail, results: allocated.results },
+    placed: { rail: allocated.rail, notable: allocated.notable, results: allocated.results },
     artistNames,
     ...extras,
   };

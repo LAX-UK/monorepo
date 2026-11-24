@@ -99,6 +99,30 @@ describe("just ended (72h)", () => {
   });
 });
 
+describe("section order", () => {
+  it("puts departments after coming up in the upcoming state", () => {
+    expect(HOME_SECTION_ORDER.upcoming).toEqual([
+      "highlightsFromNextSale",
+      "comingUp",
+      "departments",
+      "recentResults",
+      "selling",
+      "alerts",
+    ]);
+  });
+
+  it("leads the quiet season with notable results, right after the cover", () => {
+    expect(HOME_SECTION_ORDER.betweenSeasons).toEqual([
+      "notableResults",
+      "recentResults",
+      "selling",
+      "departments",
+      "artists",
+      "fromLaxAndPress",
+    ]);
+  });
+});
+
 describe("upcoming (60d)", () => {
   it("applies when a sale opens at exactly 60 days", () => {
     const r = resolve([scheduled("a", 60 * DAY)]);

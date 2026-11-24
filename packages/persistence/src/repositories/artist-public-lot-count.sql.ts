@@ -108,7 +108,8 @@ export function artistPublicResultCountSubquery() {
 
 /**
  * First image of a representative public lot, for directory cards of artists without a portrait:
- * what is on sale first, then the most recent result. Lots without an image are skipped.
+ * what is on sale first, then the most recent sold lot, then any other. Lots without an image are
+ * skipped.
  */
 export function artistRepresentativeWorkImageSubquery() {
   return sql<string | null>`(
@@ -117,7 +118,10 @@ export function artistRepresentativeWorkImageSubquery() {
     where ${artistPublicCatalogLotPredicatesSql()}
       and cardinality(lot.images) > 0
       and coalesce(lot.images[1], '') <> ''
-    order by (lot.status in ('active', 'scheduled')) desc, lot.created_at desc
+    order by (lot.status in ('active', 'scheduled')) desc,
+      (lot.winner_id is not null) desc,
+      lot.end_time desc,
+      lot.created_at desc
     limit 1
   )`;
 }
