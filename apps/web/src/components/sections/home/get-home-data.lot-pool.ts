@@ -1,3 +1,4 @@
+import { HOME_SECTION_LIMITS } from "@/lib/home-sections/limits";
 import { allocateHomeLots } from "@auction/domain";
 import type { Lot, Sale } from "@auction/types";
 
@@ -87,4 +88,28 @@ function place({
     notable: slots.notable ?? [],
     results: slots.results ?? [],
   };
+}
+
+/**
+ * The ids of every lot the page placed: the cover's, and each slot `allocateHomePageLots` filled.
+ * It reads the slots off the result, so a section added to the allocation is claimed without
+ * anyone remembering to list it. The Coming up strips leave these lots out (each lot appears once).
+ */
+export function claimedLotIds(placed: PlacedLots, coverLots: readonly Lot[]): Set<string> {
+  return new Set([...coverLots, ...Object.values(placed).flat()].map((lot) => lot.id));
+}
+
+/**
+ * The sales whose lots the Coming up strips need read: the first `comingUp.max` coming-up sales,
+ * only while the section shows, and none the page already reads (no sale is read twice).
+ */
+export function planComingUpStripReads(
+  state: { sections: readonly string[]; comingUpSaleIds: readonly string[] },
+  alreadyReadSaleIds: Iterable<string>,
+): string[] {
+  if (!state.sections.includes("comingUp")) return [];
+  const read = new Set(alreadyReadSaleIds);
+  return [...new Set(state.comingUpSaleIds.slice(0, HOME_SECTION_LIMITS.comingUp.max))].filter(
+    (id) => !read.has(id),
+  );
 }

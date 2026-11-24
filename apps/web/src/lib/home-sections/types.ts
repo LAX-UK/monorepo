@@ -40,6 +40,12 @@ export type HomeCardImage = { src: string; alt: string; focal: { x: number; y: n
 /** The line under the date: static text, counting every second in the final hour. */
 export type HomeComingUpTime = { text: string; tick?: { endsAt: string; template: string } };
 
+/** One lot picture in a card's preview strip. */
+export type HomeStripLot = { id: string; src: string };
+
+/** A sale card's lot preview strip (spec H6): the pictures, and how many more lots there are. */
+export type HomeLotStrip = { lots: HomeStripLot[]; moreCount: number };
+
 export type HomeComingUpRow = {
   id: string;
   href: string;
@@ -59,6 +65,8 @@ export type HomeComingUpRow = {
   /** "Opens Tue 10 Nov, 18:00 GMT · in 2 days"; null when the sale has no start. */
   time: HomeComingUpTime | null;
   action: HomeLink;
+  /** A few of the sale's lots; null unless the catalogue is out and enough lots have a photo. */
+  strip?: HomeLotStrip | null;
 };
 
 /** One sale is a wide feature card; two or three are a row of cards. */

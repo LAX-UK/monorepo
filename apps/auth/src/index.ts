@@ -27,6 +27,11 @@ import {
   createSecurityNoticeService,
 } from "./container/create-security-services.js";
 import { createSubjectExportService } from "./container/create-subject-export.js";
+import { createIssuerTwoFactorAuthorizeGate } from "./container/create-two-factor-authorize-gate.js";
+import {
+  createBetterAuthAuthorizationRequestStore,
+  createIssuedAuthorizationCodeGate,
+} from "./container/issued-authorization-code-gate.js";
 import { reconcileSigningKeyMetric } from "./container/signing-key-metric.js";
 import { loadAuthEnv } from "./env.js";
 import { withAlertingLog } from "./infrastructure/alerting-log.js";
@@ -220,6 +225,11 @@ const identityLifecycle = createIdentityLifecycleService({
 // One store of permissions to make a passkey, shared by the hand-off that gives them and the
 // request handler that asks for them. Passkeys are offered only when the environment turns them on.
 const passkeyGrants = new RedisPasskeyEnrolmentGrants(redis);
+const twoFactorAuthorizeGate = createIssuerTwoFactorAuthorizeGate({
+  db,
+  readRequirement: readTwoFactorRequirement,
+  issuerOrigin: env.OIDC_ISSUER_URL,
+});
 const authHandler = createAuthRequestHandler({
   log,
   durable: durableSecurityEffects,
@@ -236,6 +246,11 @@ const authHandler = createAuthRequestHandler({
     log,
   }),
   oidcSessions: services.oidc.sessions,
+  issuedCodeGate: createIssuedAuthorizationCodeGate({
+    gate: twoFactorAuthorizeGate,
+    requests: createBetterAuthAuthorizationRequestStore(auth),
+    log,
+  }),
   ...(env.PASSKEYS_ENABLED
     ? {
         passkeys: {
@@ -406,6 +421,7 @@ const app = createAuthApp({
     db,
     sessionStampStore: identityPorts.sessionStampStore,
     readTwoFactorRequirement,
+    twoFactorAuthorizeGate,
     redis,
     auth,
     webOrigins,

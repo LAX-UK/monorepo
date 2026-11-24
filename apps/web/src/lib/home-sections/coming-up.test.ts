@@ -1,4 +1,4 @@
-import { hangSale } from "@/lib/hang/hang-fixtures";
+import { hangLot, hangSale } from "@/lib/hang/hang-fixtures";
 import { buildComingUp, comingUpLayout } from "@/lib/home-sections/coming-up";
 import { saleListRow } from "@/lib/sale-list-row";
 import { describe, expect, it } from "vitest";
@@ -135,5 +135,51 @@ describe("buildComingUp", () => {
 
   it("is hidden with no sale to show", () => {
     expect(buildComingUp([], [], now)).toBeNull();
+  });
+});
+
+describe("buildComingUp strips", () => {
+  const lotsOf = (n: number, over: Record<string, unknown> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      hangLot({
+        id: `${over.prefix ?? "x"}${i}`,
+        saleId: "a",
+        lotNumber: i,
+        status: "scheduled",
+        categoryId: `d${i}`,
+      }),
+    );
+  const row = (id: string) =>
+    scheduled(id, { startTime: new Date("2026-11-10T18:00:00.000Z") }, 20);
+
+  it("gives each card a strip from its own lots, with the +N for a row", () => {
+    const list = buildComingUp([row("a"), row("b")], ["a", "b"], now, {
+      lotsBySale: new Map([["a", lotsOf(6)]]),
+    });
+    expect(list?.rows[0]?.strip?.lots).toHaveLength(4);
+    expect(list?.rows[0]?.strip?.moreCount).toBe(16);
+    expect(list?.rows[1]?.strip).toBeNull();
+  });
+
+  it("takes the claimed lots out of the pool", () => {
+    const lots = lotsOf(5);
+    const list = buildComingUp([row("a")], ["a"], now, {
+      lotsBySale: new Map([["a", lots]]),
+      claimed: new Set(["x0", "x1"]),
+    });
+    expect(list?.rows[0]?.strip).toBeNull();
+  });
+
+  it("shows no strip when the sale's lot read is missing, not one from its sales-list preview", () => {
+    const preview = scheduled("a", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 20);
+    const withPreview = { ...preview, lots: lotsOf(6) };
+    const list = buildComingUp([withPreview], ["a"], now, { lotsBySale: new Map() });
+    expect(list?.rows[0]?.strip).toBeNull();
+    expect(buildComingUp([withPreview], ["a"], now)?.rows[0]?.strip).toBeNull();
+  });
+
+  it("a sale with no lots has no strip", () => {
+    const empty = scheduled("e", { startTime: new Date("2026-11-10T18:00:00.000Z") }, 0);
+    expect(buildComingUp([empty], ["e"], now)?.rows[0]?.strip).toBeNull();
   });
 });

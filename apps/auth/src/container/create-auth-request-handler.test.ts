@@ -56,6 +56,7 @@ function setup(
   );
   const notices = { notify: vi.fn(async () => undefined) };
   const handler = createAuthRequestHandler({
+    issuedCodeGate: async () => null,
     log,
     durable,
     notices,
@@ -200,6 +201,7 @@ describe("auth request lifecycle ordering", () => {
       api: { getSession },
     };
     const handler = createAuthRequestHandler({
+      issuedCodeGate: async () => null,
       log: silentLog(),
       durable: { settle: vi.fn(async () => undefined) },
       notices: { notify: vi.fn(async () => undefined) },
@@ -258,6 +260,7 @@ describe("auth request lifecycle ordering", () => {
       },
     };
     const handler = createAuthRequestHandler({
+      issuedCodeGate: async () => null,
       log: silentLog(),
       durable: { settle: vi.fn(async () => undefined) },
       notices: { notify: vi.fn(async () => undefined) },
@@ -506,6 +509,7 @@ describe("when a lookup fails before 2FA changes", () => {
     const getSession = vi.fn().mockRejectedValue(new Error("db down"));
     const captureAuthorizationSession = vi.fn();
     const handler = createAuthRequestHandler({
+      issuedCodeGate: async () => null,
       log: silentLog(),
       durable: { settle: vi.fn(async () => undefined) },
       notices: { notify: vi.fn(async () => undefined) },
