@@ -110,3 +110,64 @@ Branch `feat/zoho-catalogue-4c-code-registry`, now at `9ba86e66`. `origin/main` 
   - Result: 0 serious or critical violations, 0px overflow, fonts Outfit and Montserrat only, plus monospace for codes.
 - Not run: the staging Playwright spec, which needs the full stack.
 - PR body: updated to match these changes, with the generated footer removed.
+
+## Final recheck (head 9ba86e66)
+Verdict: SHIP
+
+Rechecked PR head `9ba86e66` (base `origin/main` `3b8aa2a9`, which the head contains). I read the whole review and "Fixes after review" and checked each blocking item on this head. The PR branch was not changed. Postgres 16, a fresh database, least-privilege roles, `--maxWorkers=2`. No Zoho org was called.
+
+The DB and test checks ran twice. Once on the head itself, and once on a local trial merge of this head with #1689's current head (`38055dd7`, the 0414 migration and the e2e fix). The trial was never committed or pushed. It shows how the code will run once #1689 is in.
+
+### Blocking items
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Administrator-only add, server side | Holds | Each of the three POST routes runs `requireShopStaffCapability(request, "artwork_code_registry.manage")`, then `requireRecentAuthentication`, then `requireIdempotencyKey`. The capability is granted to `shop_admin` only (`staff-capabilities.test.ts`). The route test probes every role and expects 403 with the service not called. GET needs `artwork_register.read`. There are no PATCH, PUT or DELETE routes. |
+| "Never reused" against issued stock codes (old finding 1) | Fixed | `CodeRegistryService` reads the register in the same unit of work and checks against `effectiveCodeRegistry` plus `issuedRegistryCodes`. The worker's sync uses the same rule. Integration test `code-registry.service.integration.test.ts`, run as `shop_app`, passes, including the reuse scenario from the first review. |
+| Uniqueness in the database | Holds | Primary keys: artist `code`; collection `(artist_code, code)`; maker `code`. There is a unique `zoho_artist_id`, the CHECK patterns, and the FK is `ON DELETE RESTRICT`. A concurrent add returns 409 (`ON CONFLICT DO NOTHING` plus a count check). |
+| No rename or reuse in the database | Fixed (0415) | Probe as the **owner**: `UPDATE`, `DELETE` and `TRUNCATE … CASCADE` are each refused with `23001 … is append-only`. INSERT works. As `shop_app`, UPDATE and DELETE are refused with `permission denied`, and INSERT works. Six triggers are installed. |
+| Audit trail | Holds | `tx.audit.append` runs in the same `uow.run` as the insert and the idempotency record (`withAdminIdempotency`). A refusal rolls back all three. |
+| Staff UX easy | Holds | Live search over code and name, with a "Search: …" chip. The artist picker is a searchable `EntityPicker` that filters as you type. The page copy says what a code is and that it is never renamed. The read-only view says who can add. "Added" shows the year ("Fri 20 Nov 2026"). |
+| Form-errors rule | Holds | Checked in the real dialog. A failed submit shows a `FormErrorSummary` with links ("There is a problem · Artist: Choose the artist. · Code: Enter the code."), inline errors beside each field, and focus on the summary. API issues and 409s map to the Code field. |
+| Loading / empty / error states | Holds | `ListPage loading={pending}`. Each registry has an empty state, with different copy for someone who can add and someone who cannot. `disabledReason` shows when nothing can be added. `AdminFailedPage` shows on a failed fetch. |
+| a11y | Holds | axe-core (WCAG 2.0/2.1/2.2 A and AA) found **0 serious or critical** violations on all 32 views (below). The `@a11y` spec `e2e/code-registry.spec.ts` is in `test:e2e:a11y`, and `a11y-e2e-run.test.ts` guards that list. |
+| Screenshots light / dark / 375px | Done | See "Screenshots" below. |
+| Migration 0415 after main's newest and after #1689's 0414 | Holds | Main's newest is `0413_zoho_catalogue_flip` (`when` 1813924800000). #1689's `0414_shop_gallery_sale` is 1814011200000. This PR's `0415_artwork_code_registry_append_only` is 1814097600000, later than both. `migrate-runner.ts` refuses a history that is missing an earlier timestamp, so the merge order is enforced: a wrong order fails the deploy instead of skipping 0414. |
+| Rollback | Holds | The real `0415_rollback.sql` was run twice through psql. The first run dropped 6 triggers and the function and deleted 1 ledger row. The second run was a no-op (`DELETE 0`). Registry rows were kept (2 before, 2 after). The journal is back to 0414 (`max(created_at)` 1814011200000), and `shop_gallery_sale` is untouched. `db:migrate` then reapplied 0415 (6 triggers), and `db:roles` ran clean. |
+| Grants + `db:migrate`, `db:roles` | Holds | On the trial merge, `db:migrate` applied the ledger 404 → 405 → 406 (0414) → 407 (0415). `db:roles` ran twice and is idempotent. Grants: `shop_app` has `INSERT,SELECT` on all three registries; `worker_app` has `INSERT,SELECT`; nobody has UPDATE or DELETE. `shop_gallery_sale` gives `shop_app` `INSERT,SELECT,UPDATE`, as #1689 intends. |
+| CI | Green | All 41 check runs on `9ba86e66` succeeded, including `browser-gates`, `test`, `build`, `static-checks`, the shop-v1 smokes and `ci-result`. `art-browser-gates` was skipped by path filter. |
+
+### Tests and checks (trial merge with #1689, `--maxWorkers=2`, Postgres)
+
+| Check | Result |
+| --- | --- |
+| shop-api `src/application/artwork-register` + `admin-code-registry.routes.test.ts` (with Postgres, as `shop_app`) | 269/269 |
+| `packages/db`: `migration-0413/0414/0415` (unit + integration), `migrate-roles`, journal | 98/98. The 0415 integration test ran; it was not skipped. |
+| worker `src/integrations/zoho/catalogue` (Postgres, as `worker_app`) | 142/142 |
+| shop-admin `from-zoho`, `server/domain`, `e2e-gates` | 888/888, including the `@a11y` list guard with both specs |
+| staff-ui / artwork-register-contracts / shop-contracts / shop-domain | 833 / 705 / 131 / 1414 |
+| `turbo typecheck` for shop-api, shop-admin, worker and their dependencies | 71/71 |
+| `biome check .` | clean |
+| `lint:ui-guardrails`, `client-boundary`, `admin-capability-drift`, `layers`, `lib-admin-boundaries`, `staff-legacy-shell`, `deps`, `e2e-tags`, `e2e-portfolio` | all exit 0 |
+
+### Screenshots
+
+I rendered the real `CodeRegistryList` and `CodeRegistryDialog` on a throwaway page in LAX Admin (`next dev`, fixtures, not committed, removed afterwards). Eight views: artists, collections, makers, empty, read-only, search ("noor"), the add dialog after an empty submit, and the artist picker searching "noor". Each view in light and dark at 1280px and 375px makes 32 shots.
+
+- 0px horizontal overflow on every shot.
+- The dialog is 440px wide at 1280px and 343px at 375px.
+- At 375px the rows become cards, and the search leaves one card (Noor Al-Rashid · NAR).
+- Fonts are Outfit and Montserrat, plus monospace for codes. Next's dev overlay font is the only other one.
+- Both themes are legible.
+- Focus lands on the error summary after a failed submit, at both widths and in both themes.
+
+### Before merging (after #1689 merges; not a defect of this head)
+
+Merging #1689 first makes this branch conflict in two places. The trial merge resolved both:
+
+- `packages/db/drizzle/meta/_journal.json`: keep #1689's `0414_shop_gallery_sale` at `idx` 406, and move this PR's 0415 entry to `idx` 407 with its `when` unchanged.
+- `apps/shop-admin/package.json` `test:e2e:a11y`: list both `e2e/gallery-sales.spec.ts` and `e2e/code-registry.spec.ts`.
+
+Merge `origin/main` in (do not rebase), resolve both as above, and wait for CI to go green again. Every check above passed on that resolution.
+
+Not run: the staging Playwright spec against the full signed-in stack. CI's `browser-gates` runs it, and it is green on this head.
