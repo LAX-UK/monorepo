@@ -18,6 +18,7 @@ import { registerAdminArtistRoutes } from "./routes/admin/v1/admin-artists.route
 import { registerAdminArtworkConsignorRoutes } from "./routes/admin/v1/admin-artwork-consignor.routes.js";
 import { registerAdminArtworkRegisterRoutes } from "./routes/admin/v1/admin-artwork-register.routes.js";
 import { registerAdminCatalogueChangeRoutes } from "./routes/admin/v1/admin-catalogue-change.routes.js";
+import { registerAdminCodeRegistryRoutes } from "./routes/admin/v1/admin-code-registry.routes.js";
 import { registerAdminConsignorAgreementRoutes } from "./routes/admin/v1/admin-consignor-agreement.routes.js";
 import { registerAdminEditorialRoutes } from "./routes/admin/v1/admin-editorial.routes.js";
 import { registerAdminEnquiryRoutes } from "./routes/admin/v1/admin-enquiries.routes.js";
@@ -241,6 +242,7 @@ export function createShopApiApp(options: CreateShopApiAppOptions) {
         void registerAdminCatalogueChangeRoutes(adminScope, options.deps.admin);
         void registerAdminZohoLinkRoutes(adminScope, options.deps.admin);
         void registerAdminStockLocationRoutes(adminScope, options.deps.admin);
+        void registerAdminCodeRegistryRoutes(adminScope, options.deps.admin);
         void registerAdminConsignorAgreementRoutes(adminScope, options.deps.admin);
         void registerAdminArtworkConsignorRoutes(adminScope, options.deps.admin);
         void registerAdminReleaseAlertRoutes(adminScope, {

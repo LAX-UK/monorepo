@@ -1,5 +1,6 @@
 import { AdminFailedPage } from "@/components/admin-fetch-state";
 import { AllFromZohoList } from "@/components/from-zoho/all-from-zoho-list.client";
+import { CodeRegistryList } from "@/components/from-zoho/code-registry-list.client";
 import { NeedsDecisionList, NewFromZohoList } from "@/components/from-zoho/from-zoho-list.client";
 import { LastCheckView } from "@/components/from-zoho/last-check-view.client";
 import { LinkLaxArtReport } from "@/components/from-zoho/link-lax-art-report.client";
@@ -20,6 +21,7 @@ import {
 } from "@/server/domain/zoho-register.vm";
 import { DRIFT_LISTS } from "@/server/domain/zoho-sync-health.vm";
 import type {
+  AdminCodeRegistry,
   AdminRegisterAllList,
   AdminRegisterConflictList,
   AdminRegisterCounts,
@@ -135,6 +137,29 @@ export default async function FromZohoPage({
         counts={counts.data}
         unlinked={unlinked}
         locations={locations.data.items}
+      />
+    );
+  }
+
+  if (tab === "codes") {
+    const [counts, registry] = await Promise.all([
+      fetchAdminJson<AdminRegisterCounts>("artwork-register/counts"),
+      fetchAdminJson<AdminCodeRegistry>("artwork-code-registry"),
+    ]);
+    if (counts.status === "unauthorized" || registry.status === "unauthorized") {
+      redirect("/login");
+    }
+    if (counts.status !== "ok") return <AdminFailedPage title={TITLE} status={counts.status} />;
+    if (registry.status !== "ok") {
+      return <AdminFailedPage title={TITLE} status={registry.status} />;
+    }
+    return (
+      <CodeRegistryList
+        query={query}
+        counts={counts.data}
+        unlinked={unlinked}
+        kind={query.codes ?? "artists"}
+        registry={registry.data}
       />
     );
   }

@@ -91,6 +91,12 @@ export const SHOP_STAFF_CAPABILITIES = [
    */
   "artwork_location.manage",
   /**
+   * Adding artist, collection and maker codes to LAX's code registries (design
+   * zoho-catalogue-master 10.2). Administrators only: a code is part of every stock code issued
+   * under it, so it is never renamed or reused. Anyone who can open From Zoho reads the registries.
+   */
+  "artwork_code_registry.manage",
+  /**
    * Seeing a consignor's agreements on their client page: the places LAX may offer their works,
    * the dates, the lowest price, the commission and the signed file. Comes with reading clients.
    */

@@ -8,6 +8,7 @@ import type { ArtistApplicationReviewService } from "./application/artist-applic
 import type { ArtworkConsignorService } from "./application/artwork-register/artwork-consignor.service.js";
 import type { ArtworkRegisterReviewService } from "./application/artwork-register/artwork-register-review.service.js";
 import type { CatalogueChangeService } from "./application/artwork-register/catalogue-change.service.js";
+import type { CodeRegistryService } from "./application/artwork-register/code-registry.service.js";
 import type { ConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import type { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
 import type { SoldAttentionReviewService } from "./application/artwork-register/sold-attention-review.service.js";
@@ -129,6 +130,8 @@ export type AdminRoutesDeps = {
   >;
   /** Stock location: the list of places an original can be, and moving artworks between them. */
   stockLocations: StockLocationService;
+  /** LAX's artist, collection and maker code registries: read, and add (Administrator). */
+  codeRegistry: CodeRegistryService;
   /** A consignor's agreements on their client page: list, add, replace, retire, signed files. */
   consignorAgreements: ConsignorAgreementService;
   /** Who consigned each original in the register: read and set on its From Zoho record. */

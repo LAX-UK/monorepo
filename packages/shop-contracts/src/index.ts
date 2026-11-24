@@ -1329,6 +1329,27 @@ export {
   type AdminStockLocationWriteResult,
 } from "./admin-stock-location.js";
 export {
+  AdminCodeRegistryArtistBodySchema,
+  AdminCodeRegistryArtistSchema,
+  AdminCodeRegistryCollectionBodySchema,
+  AdminCodeRegistryCollectionSchema,
+  AdminCodeRegistryErrorSchema,
+  AdminCodeRegistryMakerBodySchema,
+  AdminCodeRegistryMakerSchema,
+  AdminCodeRegistrySchema,
+  AdminCodeRegistryUncodedArtistSchema,
+  AdminCodeRegistryWriteResultSchema,
+  type AdminCodeRegistry,
+  type AdminCodeRegistryArtist,
+  type AdminCodeRegistryArtistBody,
+  type AdminCodeRegistryCollection,
+  type AdminCodeRegistryCollectionBody,
+  type AdminCodeRegistryMaker,
+  type AdminCodeRegistryMakerBody,
+  type AdminCodeRegistryUncodedArtist,
+  type AdminCodeRegistryWriteResult,
+} from "./admin-code-registry.js";
+export {
   AdminHomeCoverIssueSchema,
   AdminHomeCoverPictureCandidateSchema,
   AdminHomeCoverPictureCandidatesSchema,

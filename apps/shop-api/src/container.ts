@@ -8,6 +8,7 @@ import { SharpCoverImageAnalyser } from "@auction/image-processing";
 import {
   DrizzleArtworkRegisterQueueReader,
   DrizzleArtworkRegisterRepository,
+  DrizzleCodeRegistryStore,
   DrizzleConsignorAgreementStore,
   DrizzleLotNumberReader,
   DrizzleSoldAttentionStore,
@@ -38,6 +39,7 @@ import {
   withZohoLinks,
 } from "./application/artwork-register/artwork-zoho-link.service.js";
 import { CatalogueChangeService } from "./application/artwork-register/catalogue-change.service.js";
+import { createCodeRegistryService } from "./application/artwork-register/code-registry.service.js";
 import { createConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
 import { SoldAttentionReviewService } from "./application/artwork-register/sold-attention-review.service.js";
@@ -135,6 +137,10 @@ import { createDrizzleArtworkImportRepository } from "./infrastructure/drizzle-a
 import { createDrizzleArtworkInterestRepository } from "./infrastructure/drizzle-artwork-interest.repository.js";
 import { createDrizzleLaxArtCatalogueCopyStore } from "./infrastructure/drizzle-catalogue-copy.js";
 import { createDrizzleCategoryCatalogueRepository } from "./infrastructure/drizzle-category-catalogue.repository.js";
+import {
+  createDrizzleCodeRegistryReads,
+  createDrizzleCodeRegistryWritesFor,
+} from "./infrastructure/drizzle-code-registry.js";
 import {
   createDrizzleConsignorAgreementReads,
   createDrizzleConsignorAgreementWritesFor,
@@ -867,6 +873,13 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           reads: createDrizzleStockLocationReads(db, stockLocationStoreOn),
           writesFor: createDrizzleStockLocationWritesFor(stockLocationStoreOn),
           staffNames: createDrizzleStaffNameReader(db),
+        }),
+        codeRegistry: createCodeRegistryService({
+          uow: shopUow,
+          reads: createDrizzleCodeRegistryReads(db),
+          writesFor: createDrizzleCodeRegistryWritesFor(
+            (session: Database) => new DrizzleCodeRegistryStore(session),
+          ),
         }),
         consignorAgreements: createConsignorAgreementService({
           uow: shopUow,

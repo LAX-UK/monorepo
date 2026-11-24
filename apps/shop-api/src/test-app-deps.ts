@@ -424,6 +424,12 @@ export function createMinimalShopApiTestDeps(
         restoreLocation: unstubbed("stockLocations.restoreLocation"),
         moveArtworks: unstubbed("stockLocations.moveArtworks"),
       },
+      codeRegistry: {
+        read: async () => ({ artists: [], collections: [], makers: [], uncodedArtists: [] }),
+        addArtist: unstubbed("codeRegistry.addArtist"),
+        addCollection: unstubbed("codeRegistry.addCollection"),
+        addMaker: unstubbed("codeRegistry.addMaker"),
+      },
       consignorAgreements: {
         list: unstubbed("consignorAgreements.list"),
         createFileUpload: unstubbed("consignorAgreements.createFileUpload"),

@@ -219,6 +219,10 @@ describe("the From Zoho queue", () => {
     expect(rolesGranting("artwork_location.manage")).toEqual(["shop_admin"]);
   });
 
+  it("lets only Administrators add to the code registries", () => {
+    expect(rolesGranting("artwork_code_registry.manage")).toEqual(["shop_admin"]);
+  });
+
   /** Owner decision, 17 Nov 2026: the people responsible for the catalogue move artworks. */
   const MOVES: Record<ShopStaffRole, boolean> = {
     shop_admin: true,
