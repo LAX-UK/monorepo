@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BidItemFacts } from "./bid-item.js";
 import { OFFER_REF_KINDS, OFFER_STATES, type OfferRef, type OfferState } from "./offer-state.js";
 import { STOCK_CODE_KINDS, STOCK_CODE_PATTERN } from "./stock-code.js";
 
@@ -68,6 +69,11 @@ export type ArtworkRegisterEntry = {
    */
   zohoPrice?: string | null;
   offer: { state: OfferState; ref: OfferRef | null };
+  /**
+   * A Bid item's facts from Zoho (kind `object`): item type, maker, category details and
+   * restricted material with its clearance. Null or absent for originals and prints.
+   */
+  bidItem?: BidItemFacts | null;
   zohoModifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

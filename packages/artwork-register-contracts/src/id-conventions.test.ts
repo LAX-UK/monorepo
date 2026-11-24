@@ -14,6 +14,7 @@ import {
   isObjectStockCode,
   makerSegment,
   nextObjectStockCode,
+  objectSeries,
   parseObjectStockCode,
 } from "./object-stock-code.js";
 import { isSkuInOffer } from "./print-run.js";
@@ -26,7 +27,6 @@ import {
 } from "./qr-content.js";
 import {
   StockCodeError,
-  isStockCode,
   nextStockCode,
   parseStockCode,
   printCodeForOriginal,
@@ -322,8 +322,31 @@ describe("10.3: Bid item code LAX-OBJ-{WAT|JWL|OBJ}-{Maker_Code or GEN}-{YY}-{NN
     expect(parseObjectStockCode("LAX-OBJ-WAT-GEN-26-0000")).toBeNull();
   });
 
-  it("does not change how original and print codes are read", () => {
-    expect(isStockCode("LAX-OBJ-WAT-GEN-26-0001")).toBe(false);
+  it("reads as a register stock code of kind object, without changing originals and prints", () => {
+    // Wired in PR 5: the register issues and reads Bid item codes in the same shape.
+    expect(parseStockCode("LAX-OBJ-WAT-GEN-26-0001")).toEqual({
+      kind: "object",
+      artist: "WAT",
+      second: "GEN",
+      year: 26,
+      number: 1,
+    });
     expect(parseStockCode("LAX-ORI-MP-GAC-26-0037")?.kind).toBe("original");
+    expect(parseStockCode("LAX-PRI-MP-GAC-26-0037")?.kind).toBe("print");
+    expect(() => printCodeForOriginal("LAX-OBJ-WAT-GEN-26-0001")).toThrow(StockCodeError);
+  });
+
+  it("issues through the same series rules: a known category and a maker code", () => {
+    expect(nextStockCode({ kind: "object", artist: "JWL", second: "CAR", year: 26 }, 6)).toBe(
+      "LAX-OBJ-JWL-CAR-26-0007",
+    );
+    expect(() =>
+      nextStockCode({ kind: "object", artist: "MP", second: "GEN", year: 26 }, null),
+    ).toThrow(StockCodeError);
+    expect(objectSeries({ category: "WAT", maker: "GEN" })).toEqual({
+      kind: "object",
+      artist: "WAT",
+      second: "GEN",
+    });
   });
 });

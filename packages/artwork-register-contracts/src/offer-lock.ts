@@ -13,6 +13,7 @@ import type {
   OfferTransitionRefusal,
 } from "./offer-state.js";
 import { isReservedInZoho, isSoldInZoho, soldWhere } from "./sold-in-gallery.js";
+import { isOneOffKind } from "./stock-code.js";
 
 const STATE_FOR_REF_KIND: Record<OfferPlaceRefKind, OfferState> = {
   shop_artwork: "lax_art",
@@ -108,7 +109,7 @@ export function isOfferedAt(entry: ArtworkRegisterEntry, ref: OfferPlaceRef): bo
 
 /**
  * Whether an artwork may be offered at this place. Prints are sold in runs, not one place at a
- * time, so only originals are governed. An artwork that is held or withdrawn may be offered; one
+ * time, so only originals and Bid items (one piece each) are governed. An artwork that is held or withdrawn may be offered; one
  * already offered at this place may be offered again (a retry); anything else is refused. Zoho's
  * own status counts too: Sold means it left the building, and Reserved holds back new offers
  * (an offer already made is left alone).
@@ -117,7 +118,7 @@ export function checkOfferable(
   entry: ArtworkRegisterEntry,
   ref: OfferPlaceRef,
 ): { ok: true } | { ok: false; error: ArtworkOfferedElsewhereError } {
-  if (entry.kind !== "original") return { ok: true };
+  if (!isOneOffKind(entry.kind)) return { ok: true };
   const { state } = entry.offer;
   if (state === "held" || state === "withdrawn") {
     if (isSoldInZoho(entry.catalogueStatus)) {
@@ -191,7 +192,7 @@ export class ArtworkOfferLock {
   /** Checks, then records the artwork as offered at this place. Safe to repeat. */
   offer(link: RegisterLink | null, ref: OfferPlaceRef, actor: string): Promise<OfferLockOutcome> {
     return this.change(link, async (entry) => {
-      if (entry.kind !== "original") return { status: "not_governed" };
+      if (!isOneOffKind(entry.kind)) return { status: "not_governed" };
       const check = checkOfferable(entry, ref);
       if (!check.ok) throw check.error;
       if (isOfferedAt(entry, ref)) return { status: "unchanged", entry };
@@ -206,7 +207,7 @@ export class ArtworkOfferLock {
     actor: string,
   ): Promise<OfferLockOutcome> {
     return this.change(link, async (entry) => {
-      if (entry.kind !== "original") return { status: "not_governed" };
+      if (!isOneOffKind(entry.kind)) return { status: "not_governed" };
       if (!isOfferedAt(entry, ref)) return { status: "unchanged", entry };
       return this.move(entry, "withdrawn", null, actor);
     });
@@ -223,7 +224,7 @@ export class ArtworkOfferLock {
     actor: string,
   ): Promise<OfferLockOutcome> {
     return this.change(link, async (entry) => {
-      if (entry.kind !== "original") return { status: "not_governed" };
+      if (!isOneOffKind(entry.kind)) return { status: "not_governed" };
       const { state } = entry.offer;
       if (state === "sold") {
         return sameRef(entry.offer.ref, ref)

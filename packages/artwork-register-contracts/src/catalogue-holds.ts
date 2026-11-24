@@ -39,6 +39,8 @@ export const HOLD_WAITS_FOR = [
   "basket_closed",
   "original_in_register",
   "reservation_done",
+  // Bid items: an Administrator clears the restricted material in LAX (PR 5).
+  "restricted_material_cleared",
 ] as const;
 export type HoldWaitsFor = (typeof HOLD_WAITS_FOR)[number];
 
@@ -787,6 +789,7 @@ function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueH
         material,
         state.restrictedMaterialCleared,
         `Restricted_Material is ${material}. It cannot be offered at auction until an Administrator clears it in LAX.`,
+        "restricted_material_cleared",
       ),
     );
   }
@@ -812,6 +815,19 @@ export function productHolds(record: ProductRecord, state: ProductLaxState): Cat
         record.itemType,
         applied?.itemType ?? null,
         `Item_Type ${record.itemType} is not one LAX knows. Choose a value from the list.`,
+      ),
+    );
+  } else if (applied && (parsed === "artwork") !== (applied.itemType === "artwork")) {
+    // The register kind (original or Bid item) and its stock code (ORI or OBJ) follow from the
+    // item type when LAX issues the code, and an issued code never changes.
+    const kept = ZOHO_ITEM_TYPE_VALUES[applied.itemType];
+    holds.push(
+      hold(
+        "Item_Type",
+        "item_type_locked",
+        record.itemType,
+        kept,
+        `Item_Type cannot change between Artwork and a Bid item once LAX has issued the stock code. LAX keeps ${kept}. Change it back.`,
       ),
     );
   } else if (applied && state.lotCreated && parsed !== applied.itemType) {
@@ -843,6 +859,14 @@ export function productHolds(record: ProductRecord, state: ProductLaxState): Cat
     holds.push(...bidItemHolds(record, state));
   }
   return distinct(holds);
+}
+
+/**
+ * Whether a hold stops LAX applying the record. Restricted material does not: the item is still
+ * registered and kept up to date, and only "Offer at auction" waits for the clearance (flow 2.4).
+ */
+export function holdBlocksApply(h: Pick<CatalogueHold, "reason">): boolean {
+  return h.reason !== "restricted_material";
 }
 
 /* ------------------------------------------------------------------------------------------ */

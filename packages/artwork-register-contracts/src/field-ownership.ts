@@ -1,4 +1,6 @@
+import type { BidItemDetails, ProposedConsignor } from "./bid-item.js";
 import type { ArtworkRegisterEntry } from "./entry.js";
+import type { ItemType } from "./item-type.js";
 
 /**
  * Each piece of information has one owner; the owner's value always wins and the other system
@@ -16,6 +18,11 @@ export const FIELD_OWNERS = {
   imageRefs: "zoho",
   catalogueStatus: "zoho",
   zohoPrice: "zoho",
+  /** Bid items (PR 5): what kind of item it is, and its Zoho facts. Originals hold `artwork`. */
+  itemType: "zoho",
+  bidDetails: "zoho",
+  restrictedMaterial: "zoho",
+  proposedConsignor: "zoho",
   stockCode: "lax",
   kind: "lax",
   sourceOriginalId: "lax",
@@ -57,6 +64,7 @@ export const CATALOGUE_FIELDS = [
   "dimensions",
   "year",
   "imageRefs",
+  "bidDetails",
 ] as const satisfies readonly ZohoOwnedField[];
 export type CatalogueField = (typeof CATALOGUE_FIELDS)[number];
 
@@ -74,6 +82,10 @@ export type RegisterFieldValues = {
   imageRefs: ArtworkRegisterEntry["imageRefs"];
   catalogueStatus: ArtworkRegisterEntry["catalogueStatus"];
   zohoPrice: ArtworkRegisterEntry["zohoPrice"];
+  itemType: ItemType;
+  bidDetails: BidItemDetails | null;
+  restrictedMaterial: string | null;
+  proposedConsignor: ProposedConsignor | null;
   stockCode: ArtworkRegisterEntry["stockCode"];
   kind: ArtworkRegisterEntry["kind"];
   sourceOriginalId: ArtworkRegisterEntry["sourceOriginalId"];
@@ -94,6 +106,10 @@ export function registerFieldValue<F extends RegisterField>(
     imageRefs: entry.imageRefs,
     catalogueStatus: entry.catalogueStatus,
     zohoPrice: entry.zohoPrice ?? null,
+    itemType: entry.bidItem?.itemType ?? "artwork",
+    bidDetails: entry.bidItem?.details ?? null,
+    restrictedMaterial: entry.bidItem?.restrictedMaterial ?? null,
+    proposedConsignor: entry.bidItem?.proposedConsignor ?? null,
     stockCode: entry.stockCode,
     kind: entry.kind,
     sourceOriginalId: entry.sourceOriginalId,
