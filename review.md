@@ -53,3 +53,28 @@ Head reviewed: `ee4a5d1cf` (`feat/ui-money-ranges`). It is 4 commits behind `ori
 
 - No other open PR touches `packages/ui/src/lib/money.ts`, its test, or `packages/ui/src/index.ts`.
 - #1686 adds an email-only `formatGbpPence`. It's a separate package with no dependency on `@auction/ui`, so there's no textual conflict. See that review for the overlap in what the two helpers do.
+
+## Fixes after review
+
+Fixed on `feat/ui-money-ranges` at `ec224d45` (after merging `origin/main` in, no rebase).
+
+1. **Duplicates Shop's money helper** (blocking): `formatGbpPenceForDisplay` in `packages/shop-portal/src/vm/shop-money.presenter.ts` now returns `formatGbpWhole(pence)` from `@auction/ui/lib/money`, and its own `GBP_WHOLE` formatter is gone. The rule exists once. A new shop-portal test asserts the two agree across 0, 1, 9950, 34000, 125000 and 99999999 pence. The existing Shop presenter tests still pass, so the output is unchanged.
+2. **Range ends in different forms / estimates keep pence** (blocking): took the second option. A private `formatMinorRange` formats **both** ends to the penny when either end has pence (`"£99.50 – £150.00"`), and in whole units otherwise. Both `formatPriceRange` and `formatEstimateRange` use it, so ends always read alike, as `formatStaffMoneyRange` promises. The `formatEstimateRange` JSDoc records the departure from CSW-104's "drops pence": every whole-pound estimate, which is every real one, reads in whole pounds, and only an estimate with pence keeps them on both ends rather than rounding a figure the auction house set. The PR body says the same. Tests were added for the mixed case in both helpers.
+
+Non-blocking notes:
+
+- **Equal ends**: `formatPriceRange` now collapses equal ends to one figure (`"£500"`, `"£0"`), like `formatEstimateRange`. Tested.
+- **Integer guard**: no throw, because `formatGbpPenceForDisplay` now delegates and Shop's behaviour must not change. A test pins the behaviour instead (`formatGbpWhole(1.5)` gives `"£0.02"`), and the JSDoc says callers must pass integer pence.
+- **Negative amounts**: the JSDoc on all three helpers says "non-negative integer pence".
+- **Naming clash with Bid's local `formatEstimateRange`**: no change here. The PR body notes that the Bid adoption PR must delete the local one in `apps/web/src/lib/money/currency.ts`.
+- **lax.art "Over £25,000" against "From"**: left for the lax.art adoption PR and the owner's copy rules, as the review says. Noted in the PR body.
+- Tidy-up: the two `Intl.NumberFormat` caches are now one, keyed by currency and precision.
+
+Conflicts with other open PRs: still none on `packages/ui/src/lib/money.ts`, its test or `packages/ui/src/index.ts`. The fix touches `packages/shop-portal/src/vm/shop-money.presenter.ts` and its test. #1686's email-only `formatGbpPence` is in a separate package with no `@auction/ui` dependency, so there's still no textual conflict.
+
+Checks after the fixes:
+
+- `vitest run --maxWorkers=2`: `packages/ui` (104 files, 958 tests), `packages/shop-portal` (8 files, 22 tests), and Shop's money-using suites (`src/lib/{presenters,delivery,home,artwork,catalogue}` and `src/components/basket`, 31 files, 266 tests). All pass.
+- `tsc --noEmit` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` and `apps/art`. `build` passes in `packages/ui`, `packages/shop-portal`, `apps/shop` and `apps/art`.
+- `biome check` and all of these pass: `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell`.
+- No visible change, so no screenshots: Shop's delegated helper gives identical output, and nothing else calls the new helpers yet.
