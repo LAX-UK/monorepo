@@ -107,7 +107,7 @@ export default async function BuyerRecommendationsPage({
                   priority={index === 0}
                   tone="dark"
                 />
-                <span className="absolute left-3 top-3 rounded bg-secondary/90 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-on-secondary">
+                <span className="absolute left-3 top-3 rounded bg-secondary/90 px-2 py-1 text-xs font-semibold text-on-secondary">
                   {lot.lotLabel}
                 </span>
               </div>

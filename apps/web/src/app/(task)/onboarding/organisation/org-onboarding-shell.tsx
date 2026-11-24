@@ -95,7 +95,7 @@ export function OrgOnboardingShell({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="space-y-1">
             <LabelCaps>Organisation onboarding</LabelCaps>
-            <p className="font-label text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+            <p className="font-label text-xs font-bold text-on-surface-variant">
               {orgLabel ? (
                 <span className="text-on-surface">{orgLabel}</span>
               ) : entityId ? (
