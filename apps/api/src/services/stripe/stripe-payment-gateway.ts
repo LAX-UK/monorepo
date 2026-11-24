@@ -1,3 +1,4 @@
+import type { IPaymentCheckoutSessionStore } from "@auction/persistence/interfaces";
 import Stripe from "stripe";
 import type { Env } from "../../env.js";
 import type { IStripeClientFactory } from "../../lib/stripe-client.js";
@@ -96,7 +97,18 @@ export interface IStripePaymentGateway
 export class StripePaymentGateway implements IStripePaymentGateway {
   private readonly stripeFactory: IStripeClientFactory;
 
-  constructor(_env: Pick<Env, "STRIPE_SECRET_KEY">, stripeFactory: IStripeClientFactory) {
+  constructor(
+    _env: Pick<Env, "STRIPE_SECRET_KEY">,
+    stripeFactory: IStripeClientFactory,
+    /**
+     * Every Checkout session opened for an invoice. A card session has no payment intent until
+     * the buyer confirms it, so this ledger is the only way to find the ones still open.
+     */
+    private readonly checkoutSessions: Pick<
+      IPaymentCheckoutSessionStore,
+      "listSessions" | "markClosed"
+    > | null = null,
+  ) {
     this.stripeFactory = stripeFactory;
   }
 
@@ -359,6 +371,9 @@ export class StripePaymentGateway implements IStripePaymentGateway {
 
     const cancelIntentIfOpen = (piId: string) => this.cancelPaymentIntent(piId);
 
+    // First, so a buyer holding the page of a session that has no intent yet cannot pay it.
+    await this.expireRecordedSessions(paymentId);
+
     if (paymentIntentId) {
       await expireOpenSessionsForIntent(paymentIntentId);
       await cancelIntentIfOpen(paymentIntentId);
@@ -382,6 +397,27 @@ export class StripePaymentGateway implements IStripePaymentGateway {
       await expireOpenSessionsForIntent(pi.id);
       await cancelIntentIfOpen(pi.id);
     }
+  }
+
+  /**
+   * Closes every session of the invoice's ledger that is not yet known closed. One that was
+   * completed first is left as it is (it carries money). Every session is tried before the first
+   * failure is raised, so one that cannot be closed never leaves the others open.
+   */
+  private async expireRecordedSessions(paymentId: string): Promise<void> {
+    if (!this.checkoutSessions) return;
+    const sessions = await this.checkoutSessions.listSessions(paymentId);
+    let failure: unknown;
+    for (const { stripeSessionId, closedAt } of sessions) {
+      if (closedAt) continue;
+      try {
+        const status = await this.expireCheckoutSession(stripeSessionId);
+        if (status === "expired") await this.checkoutSessions.markClosed(stripeSessionId);
+      } catch (err) {
+        failure ??= err;
+      }
+    }
+    if (failure) throw failure;
   }
 
   async findChargeIdForPayment(paymentId: string): Promise<string | null> {
