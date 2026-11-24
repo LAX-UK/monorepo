@@ -105,3 +105,32 @@ revert-to-prove (local only, restored afterwards): full source revert; rule + th
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Merged `origin/main` into the PR branch (no rebase), then fixed on top. Fix commit: `4e6050e8` (pushed to `fix/bid-eligibility`). The PR body is updated.
+
+| # | Item | Fix | Evidence |
+|---|------|-----|----------|
+| 1 | Suspension cancels nothing; suspended leader still wins | `DrizzleAdminUserSuspender.suspendMany` now, in the same transaction, clears the account's proxy maximums on active lots (one `bid.proxy_cancelled` per lot, reason `account_suspended`) and voids its scheduled absentee bids. Close policy: `findEligibleBidsForLotClose` excludes suspended bidders, so the next eligible bid wins, or the lot is voided under `no_valid_winner`. I chose exclusion over flagging because the existing void path already handles it and a lifted suspension restores the bidder. Not done: the in-app proxy-cancelled notification to the user (the resolver's notifier is not available inside the suspension transaction); the audit event is recorded. | `drizzle-admin-user-suspender.integration.test.ts` (2) and `drizzle-bid.close-suspension.integration.test.ts` (3) on real Postgres; all fail with the source reverted |
+| 2 | KYC exposure ignored open and scheduled maximums | `getPendingExposure` is one query: per lot (excluding `excludeLotId`) the larger of own winning amount, own open proxy maximum and own scheduled absentee maximum, then summed. | `bid.eligibility.integration.test.ts`: two-lot proxy case and absentee case fail without the fix; a same-lot absentee maximum is not double counted |
+| N1 | Worker test regression | Already fixed in `61b08526`. | worker `create-worker-bid-eligibility.test.ts` passes |
+| N2 | Refused absentee bids marked `lost` | Replay refusal with `account_suspended` now calls `markVoided`; other refusals stay `lost`. `markVoided` also clears `executingAt`. | `absentee-bid.suspension.test.ts` (unit); integration replay test |
+| N3 | No suspension check at absentee schedule | `AbsenteeBidService` takes an optional suspension gate, checked before the identity gate; wired in the API container through the API wrapper (`apps/api/src/services/absentee-bid.service.ts` is a separate class that also needed the pass-through; a missed wiring was caught by tsc). | `absentee-bid.suspension.test.ts`, API wrapper test |
+| N4 | Test-name overclaim | Renamed; added absentee replay against real Postgres. The worker wiring is covered by the shared service, not a separate worker integration test. | `bid.eligibility.integration.test.ts` |
+| N5 | `getStatus` interface drift | `IKycGateService.getStatus(userId, bid?)`. | tsc |
+| N6 | Release notes | Listed in the PR body, plus: suspending now ends proxies and absentee bids immediately, and unsuspending does not restore them. | PR body |
+
+### Verification
+
+```
+pnpm exec biome check .                       # 0 errors (3 existing warnings)
+pnpm turbo run typecheck --filter=@auction/api --filter=@auction/worker --filter=@auction/bidding-runtime --filter=@auction/persistence   # 33/33
+every ci:verify guard incl. lint:e2e-tags, ci:identity-boundary, lint-queue-registry   # all pass
+DATABASE_URL=... vitest run --maxWorkers=2:
+  bidding-runtime  21 files, 130 tests pass
+  persistence      190 files: 2 fail (agreement versions, seller proceeds reader: missing api_app role; fail on base too)
+  worker           333 files: 5 tests fail in bid-refunds-books.integration (same missing api_app role)
+  api              793 files: 1 fail, record-signed-agreement (same missing api_app role)
+revert-to-prove: reverting the five source files fails all 7 new integration tests and 2 new unit tests.
+```
