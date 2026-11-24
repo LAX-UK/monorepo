@@ -105,7 +105,6 @@ export {
   type HostedAuthCapabilities,
   type HostedAuthView,
 } from "./hosted-auth/index.js";
-export { isSafeHostedReturnPath, resolveHostedReturnUrl } from "./safe-return-url.js";
 export * from "./contracts.js";
 export {
   type PasskeyConfig,
