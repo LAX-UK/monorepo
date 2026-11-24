@@ -201,7 +201,12 @@ export function assessBidItem(
       fields: bidItemFields(product, parsed),
     };
     const result = reconcileZohoChange(existing, change);
-    if (result.stale) {
+    // Stale only when the register holds a newer Zoho version. The same version read again (a
+    // LAX-side re-check, such as a clearance) is unchanged, so its holds are still re-checked.
+    const newer =
+      existing.zohoModifiedAt !== null &&
+      existing.zohoModifiedAt.getTime() > product.modifiedAt.getTime();
+    if (newer) {
       return outcome(
         product,
         { outcome: "stale", reason: "older_than_register", code: existing.stockCode, ...held },

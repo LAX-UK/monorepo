@@ -15,7 +15,7 @@ import {
   restrictedMaterialClearanceRefusal,
 } from "./bid-item.js";
 import { type ProductLaxState, holdBlocksApply, productHolds } from "./catalogue-holds.js";
-import { EMPTY_CODE_REGISTRY } from "./code-registry.js";
+import { EMPTY_CODE_REGISTRY, planRegistryBackfill } from "./code-registry.js";
 import { BID_ITEM_TYPES } from "./item-type.js";
 import { formatDealName } from "./naming.js";
 import { checkOfferable } from "./offer-lock.js";
@@ -296,5 +296,20 @@ describe("LAX-owned fields written to Zoho", () => {
         at: new Date("2026-11-24T10:00:00Z"),
       }),
     ).toBe("Smith — WAT — LAX-OBJ-WAT-GEN-26-0001 — Auction Consignment — 2026-11");
+  });
+});
+
+describe("the code registry backfill", () => {
+  it("never reads a Bid item code as an artist and collection", () => {
+    const plan = planRegistryBackfill(
+      [
+        { stockCode: "LAX-OBJ-WAT-GEN-26-0001", artistZohoId: null, artistName: "Rolex" },
+        { stockCode: "LAX-ORI-MP-GAC-26-0001", artistZohoId: "A1", artistName: "M P" },
+      ],
+      EMPTY_CODE_REGISTRY,
+    );
+    expect(plan.add.artists.map((a) => a.code)).toEqual(["MP"]);
+    expect(plan.add.makers).toEqual([]);
+    expect(plan.problems).toEqual([]);
   });
 });
