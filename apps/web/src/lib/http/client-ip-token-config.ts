@@ -1,3 +1,5 @@
+import { normalizeServerClientIpToken } from "@auction/http-headers/client-ip";
+
 /** Shortest shared token the API accepts (`API_SSR_CLIENT_IP_TOKEN` in apps/api/src/env.ts). */
 export const MIN_CLIENT_IP_TOKEN_LENGTH = 24;
 
@@ -15,7 +17,7 @@ function isProduction(env: Env): boolean {
  */
 export function assertClientIpTokenConfigured(env: Env = process.env): void {
   if (!isProduction(env)) return;
-  const token = env.API_SSR_CLIENT_IP_TOKEN?.trim() ?? "";
+  const token = normalizeServerClientIpToken(env.API_SSR_CLIENT_IP_TOKEN) ?? "";
   if (token.length < MIN_CLIENT_IP_TOKEN_LENGTH) {
     throw new Error(
       `API_SSR_CLIENT_IP_TOKEN is required in production (at least ${MIN_CLIENT_IP_TOKEN_LENGTH} characters, the same value as on the API)`,

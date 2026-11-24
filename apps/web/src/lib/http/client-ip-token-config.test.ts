@@ -8,6 +8,7 @@ describe("assertClientIpTokenConfigured", () => {
     ["unset", undefined],
     ["blank", "   "],
     ["too short", "short-token"],
+    ["short once its quotes are removed", `"${"t".repeat(22)}"`],
   ])("refuses to start production with the token %s", (_name, token) => {
     expect(() =>
       assertClientIpTokenConfigured({
@@ -28,6 +29,16 @@ describe("assertClientIpTokenConfigured", () => {
         NODE_ENV: "production",
         APP_ENV: "production",
         API_SSR_CLIENT_IP_TOKEN: TOKEN,
+      }),
+    ).not.toThrow();
+  });
+
+  it("reads the token the way the API does: trimmed and unquoted", () => {
+    expect(() =>
+      assertClientIpTokenConfigured({
+        NODE_ENV: "production",
+        APP_ENV: "production",
+        API_SSR_CLIENT_IP_TOKEN: ` "${TOKEN}"\n`,
       }),
     ).not.toThrow();
   });
