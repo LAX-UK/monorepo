@@ -72,3 +72,37 @@ Fixed on `feat/ui-route-error-state` in `10cdc013`, after merging `origin/main` 
 - **N4, no change needed.** The outline suppression only applies to the programmatic focus on a `tabIndex=-1` heading.
 
 Verification: `packages/ui` vitest (`--maxWorkers=2`) 104 files, 940 tests pass; `packages/staff-ui` 832 tests pass; `tsc --noEmit` and `build` pass in both; `biome check` clean; `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `compositor`, `test-mocks` and `staff-legacy-shell` pass. Screenshots (not committed) of the page and section forms under Account's compiled `globals.css`, light and dark, at 1280px and 375px: no visible change, no horizontal scroll, no navy.
+
+## Final recheck (head 10cdc013)
+Verdict: SHIP
+
+I re-read the whole review: the FIX FIRST review of `615825df` (B1, S1, N1 to N4) and the "Fixes after review" section. Then I checked the current PR head `10cdc013`. It hasn't changed since the fixes, and it merges cleanly onto `origin/main` `ae0a039d`. #1659 and #1671 have landed in `packages/ui` since the review.
+
+### Every finding
+
+| Finding | Status on `10cdc013` |
+|---|---|
+| **B1** The section's live region was mounted with its text | **Fixed.** The wrapper has no role. The section form renders an `sr-only` `<output aria-live="polite" aria-atomic="true">` that is empty on the first render and filled on the next frame. In Chromium, a MutationObserver installed before the app ran saw it mount as `''` and then fill with "Something went wrong. We couldn’t load this page. Try again in a moment." It holds no button. Tests cover: empty after mount, then filled; no Try again inside; a new error announced again. |
+| **S1** Copied report-once hook | **Fixed.** `useReportOnce` lives once in `@auction/ui/lib/use-report-once` (exported in `package.json`, with its own tests). Lax and staff-ui `RouteErrorState` both import it, and staff-ui's copy is deleted. |
+| **N1** Numeric digest | **Fixed.** A finite number or a non-blank string, as `readNextErrorDigest` reads it. Tests cover numeric and blank. |
+| **N2** Two announcement rules in the kit | **Deferred, as the review asked.** That's the lax.art adoption PR, then a later kit PR to retire `variant="error"`. |
+| **N3** `main` landmark | **Fixed** in the JSDoc. |
+| **N4** Outline suppression | No change needed. |
+
+### Checks on the head
+
+- `packages/ui` `vitest run --maxWorkers=2`: 104 files, 940 tests pass. On the head merged with `origin/main` `ae0a039d` (not pushed): 105 files, 957 tests pass, and `tsc` is clean.
+- `packages/staff-ui` `vitest run --maxWorkers=2`: 97 files, 832 tests pass.
+- `tsc --noEmit` passes in `ui` and `staff-ui`, and `turbo run build` for both passes (5 tasks).
+- `biome check packages/ui/src packages/staff-ui/src`: no errors. There are 3 warnings, all in `changes-table.contrast.test.ts`, which this PR doesn't touch.
+- All 22 `lint:*` guardrails pass.
+- CI on `10cdc013`: all 38 checks pass or are path-skipped. That includes `ci-result`, `browser-gates`, `art-browser-gates`, `account-browser-gates`, `ui-chromium` and `static-checks`. `browser-gates` was still running at the first review, and it has now passed.
+- **Screenshots** (not committed): the real component under Account's `globals.css` compiled with Tailwind 4, in Chromium, light and dark at 1280px and 375px, as a lax.art page (h1) and as an Account section (h2, "Go to my account") under a page h1.
+  - The page form focuses the h1. The section form leaves focus on the body.
+  - There are no `role="alert"` elements.
+  - "Reference 2718281828" is 12px, in muted grey (`#5b5e5e` light, `#a4a7a7` dark).
+  - "Try again" is ink, then the outlined way home.
+  - There's no horizontal scroll at 375px in either theme, and no navy.
+  - axe (WCAG 2.0 to 2.2 A/AA) finds only `document-title`, which comes from the harness page, not the component.
+
+Nothing new is broken. Ship it.
