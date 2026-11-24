@@ -57,6 +57,10 @@ describe("Shop detail 404s (CSW-62)", () => {
     expect(screen.getByRole("link", { name: "Browse artists" }).className).toContain(
       "shop-detail__action",
     );
+    // One focus ring per component: both links use Shop's own ring.
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.className).toContain("shop-focus-ring");
+    }
     cleanup();
     render(<ArtworkUnlistedState editions={[]} />);
     expect(document.querySelector("main a.shop-detail__action")).not.toBeNull();

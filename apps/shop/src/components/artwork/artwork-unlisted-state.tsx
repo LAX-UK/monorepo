@@ -1,9 +1,7 @@
 import { ArtworkDetailState } from "@/components/artwork/artwork-detail-state";
 import { CatalogueGrid } from "@/components/catalogue-grid";
 import { EDITION_UNLISTED_COPY } from "@/content/artwork-edition-copy";
-import { FOCUS_RING } from "@auction/branding";
 import type { PublicArtworkSummary } from "@auction/shop-contracts";
-import { cn } from "@auction/ui";
 import Link from "next/link";
 
 /** A removed or unlisted edition: says so, and offers other editions and the newest ones. */
@@ -21,7 +19,7 @@ export function ArtworkUnlistedState({ editions }: { editions: readonly PublicAr
       actions={
         <Link
           href="/artworks?sort=newest"
-          className={cn("shop-inline-link shop-detail__action", FOCUS_RING)}
+          className="shop-inline-link shop-detail__action shop-focus-ring"
         >
           {EDITION_UNLISTED_COPY.newEditionsLink}
         </Link>
