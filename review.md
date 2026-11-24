@@ -201,3 +201,29 @@ tsx probe of isSafeNextPath / safeRelativeReturnPath / isSafeHostedReturnPath / 
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Branch `fix/bff-visitor-ip-and-next-redirect`, merged with `origin/main` first (merge commit `c114670fe`, no rebase). Each fix was checked by running its new test against the unfixed source, where it failed.
+
+| # | Item | Fix commit | Evidence |
+|---|------|-----------|----------|
+| 1 | `isSafeMagicLinkNextPath` not hardened | `ee977a2cc` | New private guard `packages/auth/src/relative-path-guard.ts` (raw control characters, control characters plus `//` and `\` after each decode step, origin assertion), used by the magic-link parser. Test table in `magic-link-callback.test.ts`: 11 of the new cases fail on the old parser. |
+| 2 | Web sent the token raw, API normalised it | `d302f6a0e` | One helper, `normalizeServerClientIpToken` in `@auction/http-headers/client-ip`, used by the API env, the web start-up assert and `serverClientIpHeaders` (so a padded token is sent normalised). Tests: `client-ip-token-config.test.ts` (a token that is 24 characters only with its quotes is refused; a padded, quoted valid token starts) fails without the fix; `client-ip.test.ts` covers sending and normalising. |
+| 3 | prod compose never trusted web's address | `81c56b619` | Fixed subnet `172.28.0.0/24` for the compose network, `API_TRUSTED_PROXY_CIDRS` set to exactly that subnet, and nginx sets `DO-Connecting-IP $remote_addr` and clears `CF-Connecting-IP` on every `proxy_pass` location. I set it on all locations, not only the web one, because the API now trusts nginx's subnet and also reads `DO-Connecting-IP`. New `scripts/ci/verify-prod-client-ip-topology.test.mjs` (added to the CI script unit tests): 3 of 3 fail on the old files. Runbook `client-ip-trust.md` records the App Platform requirement. nginx must face visitors directly in this stack; behind another proxy all visitors would share that proxy's address. |
+| 4 | Bearer requests still keyed per address | `b9d2ca071` | `POST /bids` and `PUT`/`DELETE /lots/:id/auto-bid` with an `Authorization` header are counted per hashed session. **Deviation from the proposal:** the address bucket is kept at ten times the budget instead of dropped. Keying only on the session would let one address send a made-up token with every request and never be counted, since a fresh token is a fresh bucket. 4 of the 6 new tests in `rate-limit.test.ts` fail on the old limiter (the others pin unchanged behaviour). |
+| Nit 1 | `hasControlCharacter` copied, rules drifted | `74d70bed9` | identity-rp `safeRelativeReturnPath` now also rejects encoded `//` and `\` (4 new cases fail without it); web `isSafeNextPath` is built on it plus web's blocked prefixes, which removes one copy. `packages/auth` keeps its own small guard: it is the issuer-side package and a new dependency on identity-rp is a larger change than this review warrants. |
+| Nit 2 | Unused hosted helpers | `1c7728afb` | Deleted `isSafeHostedReturnPath`, `resolveHostedReturnUrl`, their export and tests. No test can fail for a deletion; `tsc` and the full auth suite confirm nothing used them. |
+| Nit 3 | PR text called characterisation tests "new behaviour" | PR body | Reworded under "Changes after review". |
+| Nit 4 | Placeholder origin names differ | none | Left as is, cosmetic; the web copy is gone, two small guards remain. |
+
+### Commands run (final head, `--maxWorkers=2`)
+
+```text
+tsc --noEmit: api, web, auth, identity-rp, http-headers, account          # all 0
+pnpm exec biome check .; pnpm turbo run lint --affected                   # clean
+static-checks steps of ci.yml except gitleaks and actionlint (unavailable) # all rc=0, incl. lint:e2e-tags, lint:e2e-portfolio, lint:test-mocks, lint:deps, layers, route DIP coverage, CI script unit tests with the new topology test
+vitest: http-headers 37 | identity-rp 81 | packages/auth 709 | account 1113 | api 7782 passed, 51 integration files skipped (no database here; none touch these areas) | web 10799 passed, 10 skipped
+```
+
+Not run locally: gitleaks, actionlint, E2E and the database-backed integration tests.
