@@ -348,4 +348,48 @@ describe.skipIf(!hasShopIntegrationDb)("artwork consignor service (Postgres)", (
     expect(await links(print)).toEqual([]);
     expect(await audits(print)).toEqual([]);
   });
+  it("takes a Bid item's consignor, shows Zoho's proposal, and tells the Zoho writer", async () => {
+    const created = await new DrizzleArtworkRegisterRepository(owner()).issue(
+      "object",
+      {
+        zohoProductId: `zoho-${integrationSuffix("w")}`,
+        title: "Acme Diver 300",
+        artist: { zohoArtistId: null, name: "Acme Watch Co", code: "WAT" },
+        medium: null,
+        dimensions: null,
+        year: null,
+        imageRefs: [],
+        catalogueStatus: "Available",
+        bidItem: {
+          itemType: "watch",
+          maker: "Acme Watch Co",
+          details: { materials: null, conditionSummary: null, provenance: null, fields: {} },
+          proposedConsignor: { zohoContactId: "C-9", name: "Ivo Marren" },
+          restrictedMaterial: "None",
+          restrictedMaterialCleared: null,
+        },
+        collectionCode: "GEN",
+      },
+      "system",
+      NOW,
+    );
+    if (!created.ok) throw new Error(created.message);
+    const registerId = created.entry.id;
+    const read = await service().get(registerId);
+    expect(read?.current).toBeNull();
+    expect(read?.proposedConsignor).toEqual({ zohoContactId: "C-9", name: "Ivo Marren" });
+    // The person attaching the agreement confirms or replaces the proposal; LAX never sets it.
+    const partyId = await client("Ivo Marren");
+    const set = await service().set({
+      actorSubjectId: "admin-1",
+      idempotencyKey: key(),
+      registerId,
+      consignor: { kind: "client", partyId },
+    });
+    expect(set.current?.consignor).toMatchObject({ kind: "client", partyId });
+    const events = await owner().execute<{ payload: unknown }>(
+      sql`SELECT payload FROM domain_events WHERE aggregate_id = ${registerId} AND event_type = 'artwork_register.consignor_changed'`,
+    );
+    expect(events.rows.map((row) => row.payload)).toEqual([{ schemaVersion: 1, registerId }]);
+  });
 });
