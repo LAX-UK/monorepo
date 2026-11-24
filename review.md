@@ -50,3 +50,22 @@ Fixed on `fix/shop-artist-slug-404` in `96f6f10f3`, after merging `origin/main` 
 - **† check (`curl -I` on test), still open.** It runs after deploy, as the plan's "Checks on test" says.
 
 Verification: `apps/shop` vitest (`--maxWorkers=2`) 131 files, 814 tests pass. `tsc -p tsconfig.json --noEmit` passes. `turbo run build --filter=@auction/shop` passes (17 tasks), and `/artists/[slug]` is still dynamic (ƒ). `biome check` is clean. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `brand-name`, `client-copy` and `test-mocks` pass. Screenshots: none taken, because the change is test-only and no rendered state changes.
+
+## Final recheck (head 96f6f10f3)
+Verdict: SHIP
+
+Rechecked on the PR head `96f6f10f3ce8f190b5e8a4c1fa48fdaea120e531`. The PR is 2 commits behind `origin/main` (`ae0a039d`, #1671 and #1668). It merges cleanly. #1668 only touches `merchandise/(index)/loading.tsx`, which isn't an ancestor of a slug route.
+
+- **Blocking 1 (the root `loading.tsx` is never checked): fixed and confirmed.** `appDir` is `dirname(fileURLToPath(import.meta.url))`, and `loadingBoundaries()` checks every directory up to and including the app root. Its own test covers the root, `artists`, `artists/[slug]`, a sibling route and a directory above `app`. I also tried it on the real tree: with an empty `apps/shop/src/app/loading.tsx` added, the guard fails ("render outside every loading.tsx boundary…", 1 failed, 2 passed). With the file removed, it passes again.
+- **Non-blocking: done or answered.** "are found" now asserts `merchandise/[slug]` and `categories/[slug]` too. The `isPrivate` and duplicated `pages()` notes need no change.
+- **Nothing new broke.** The diff against `main` is still only the deleted `artists/[slug]/loading.tsx` and the new test. No `loading.tsx` exists above any public slug route. The list routes keep their skeletons under `(index)` and `(hub)`.
+
+Checks on the head:
+- `apps/shop` `vitest run --maxWorkers=2`: 131 files, 814 tests pass.
+- `tsc -p tsconfig.json --noEmit`: pass.
+- `turbo run build --filter=@auction/shop`: 17 tasks pass, and `/artists/[slug]` is still dynamic (ƒ).
+- `biome check`: clean.
+- `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `brand-name`, `client-copy` and `test-mocks`: pass.
+- CI: every check on the head is green (`ci-result`, `build`, `test`, `static-checks`, `browser-gates`, shop smoke, all vitest shards). The account and art browser gates are skipped by path filter.
+
+Screenshots: none. The change is a test and a deleted loading skeleton, so no rendered state changes. I didn't get a runtime 404 locally: `next start` without the shop's service env answers 500 from middleware, so the † `curl -I` check on test stays open, as before.
