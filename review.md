@@ -151,3 +151,17 @@ Fixed on `fix/shop-not-found-voice` at `5fb811bc`, after merging `origin/main` (
 - `apps/shop`: `vitest --maxWorkers=2`, 131 files, 818 tests pass. `tsc --noEmit` and `next build` pass.
 - `biome check`. `lint:ui-guardrails`, `client-boundary`, `deps`, `layers`, `web-guardrails`, `staff-legacy-shell`, `web-barrel-imports`, `bid-public-kit`, `datetime`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`: all pass.
 - Screenshots (not committed): `/artists/zzz-nope` and `/categories/zzz-nope` from the production build, light and dark, at 1280px and at 375px with touch.
+
+## Fixes after review (re-check nits, at `78a983bf`)
+
+These answer the two nits in the SHIP review above that the first fixes didn't cover. The folder nit is already done in `5fb811bc`.
+
+- **"LAX Shop" is hard-coded in `artwork-detail-state.tsx`.** Fixed. The back link reads `LAX_PRODUCT_NAMES.shop` from `@auction/branding`. It renders the same "← Back to LAX Shop", and the existing test still asserts that name.
+- **`FOCUS_RING` next to `shop-focus-ring`.** Fixed. `DetailNotFound`'s Browse link and the unlisted edition's link use `shop-focus-ring`, like the back link beside them.
+  - Both draw the same 2px `--color-ring` outline at a 2px offset. Measured on the production build: `solid 2px rgb(0,0,0) offset 2px`, as before.
+  - A test asserts every link in the state uses `shop-focus-ring`.
+- **Not fixed (out of scope, carried forward):** the hidden back link under the fixed header (`.shop-page--detail` header offset), and `/artists/<unknown>` answering 200 (CSW-44).
+- **Gates:**
+  - Shop `vitest --maxWorkers=2`: 818 pass. `tsc` and `next build` pass.
+  - `biome check` and the 14 guardrail lints pass.
+  - Captures of `/categories/zzz-nope`, light and dark, at 1280px and 375px touch (not committed), show the same text, colour and sizes as `5fb811bc`: 44px on touch, 21px and 24px on desktop.
