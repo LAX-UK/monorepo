@@ -36,6 +36,12 @@ export {
   absenteePlacementKey,
 } from "./absentee-bid.service.js";
 export { BidError } from "./bid-error.js";
+export {
+  bidderRefForBid,
+  lotBidderRef,
+  publicBidForViewer,
+  realtimeBidRecord,
+} from "./bid/public-bid-projection.js";
 export { amountRefusedError } from "./bid-amount-refusal.js";
 export { BidService, type BidServiceOptions } from "./bid.service.js";
 export { createBidPlacer, type CreateBidPlacerDeps } from "./create-bid-placer.js";

@@ -95,6 +95,7 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
   );
   const handler = db
     ? createAuthRequestHandler({
+        issuedCodeGate: async () => null,
         log,
         durable,
         notices: { notify: vi.fn(async () => undefined) },

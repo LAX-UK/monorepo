@@ -476,6 +476,13 @@ export {
   type LotCardMediaFrame,
 } from "./lot-media/lot-card-media-frame.js";
 export {
+  LOT_PREVIEW_STRIP_SIZES,
+  LotPreviewStrip,
+  lotPreviewStripLimit,
+  type LotPreviewStripItem,
+  type LotPreviewStripProps,
+} from "./lot-media/lot-preview-strip.js";
+export {
   MarketingWorkCard,
   type MarketingWorkCardProps,
   MarketingWorkGrid,

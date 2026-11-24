@@ -1,4 +1,5 @@
-import type { Bid } from "@auction/types";
+import { publicBidForViewer } from "@auction/bidding-runtime";
+import type { PublicBid } from "@auction/validators";
 import { resolveActingBuyerLegalEntity } from "../../lib/resolve-acting-buyer-legal-entity.js";
 import type { AutoBidService, AutoBidSettings } from "../auto-bid.service.js";
 import type { IBiddingAutoBidHttpApplicationService } from "../interfaces/bidding-routes/bidding-auto-bid-http.js";
@@ -31,7 +32,7 @@ export class BiddingAutoBidHttpApplicationService implements IBiddingAutoBidHttp
     maxAutoBidAmount: number;
     autoBidStepAmount: number;
     idempotencyKey?: string;
-  }): Promise<BiddingRouteOutcome<Bid | AutoBidSettings>> {
+  }): Promise<BiddingRouteOutcome<PublicBid | AutoBidSettings>> {
     const entity = resolveActingBuyerLegalEntity({
       actingLegalEntityId: input.actingLegalEntityId,
     });
@@ -57,7 +58,12 @@ export class BiddingAutoBidHttpApplicationService implements IBiddingAutoBidHttp
         .catch(() => undefined);
       return biddingRouteFromBidError(result.error);
     }
-    return { kind: "ok", data: result.value, status: 200 };
+    const value = result.value;
+    // Settings are the caller's own. A placed bid can be another bidder's proxy answer (fresh or
+    // replayed), so it is projected for the caller like any bid.
+    const data =
+      "id" in value ? publicBidForViewer(value, { userId: input.placedByUserId }) : value;
+    return { kind: "ok", data, status: 200 };
   }
 
   async clearAutoBid(input: {

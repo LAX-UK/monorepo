@@ -45,3 +45,6 @@ docs/reports/*
 
 # Redis dumps written by a local redis-server started in the repo root.
 dump.rdb
+
+# Lighthouse CI reports
+.lighthouseci/
