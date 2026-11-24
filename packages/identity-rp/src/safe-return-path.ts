@@ -19,10 +19,12 @@ export function safeRelativeReturnPath(raw: string | null | undefined): string |
   if (value.includes("\\")) return null;
   if (hasControlCharacter(value)) return null;
   try {
-    // Encoded forms too: a later reader that decodes the path must not find a control character.
+    // Encoded forms too: a later reader that decodes the path must not find a control character,
+    // a second slash or a backslash.
     let decoded = value.split("?")[0] ?? value;
     while (true) {
       const nextDecoded = decodeURIComponent(decoded);
+      if (nextDecoded.includes("//") || nextDecoded.includes("\\")) return null;
       if (hasControlCharacter(nextDecoded)) return null;
       if (nextDecoded === decoded) break;
       decoded = nextDecoded;

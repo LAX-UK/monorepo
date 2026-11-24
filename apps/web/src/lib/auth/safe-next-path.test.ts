@@ -38,3 +38,20 @@ describe("isSafeNextPath with control characters", () => {
     expect(isSafeNextPath("/search?q=caf%C3%A9%20au%20lait")).toBe(true);
   });
 });
+
+describe("isSafeNextPath shares its same-origin rules with the other return-path parsers", () => {
+  it.each([
+    ["/account", true],
+    ["/sales/summer?lot=3", true],
+    [" /account", false],
+    ["/account ", false],
+    ["/%2F%2Fother.invalid", false],
+    ["/%5Cother.invalid", false],
+    ["/api/bff/bids", false],
+    ["/admin/api/x", false],
+    ["/login", false],
+    ["/auth/callback", false],
+  ])("%j -> %s", (value, expected) => {
+    expect(isSafeNextPath(value)).toBe(expected);
+  });
+});

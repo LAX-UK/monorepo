@@ -27,6 +27,10 @@ describe("safeRelativeReturnPath", () => {
     "/%0D%0A/evil.example",
     "/%2509/evil.example",
     "/%7F",
+    "/%2F%2Fevil.example",
+    "/%5Cevil.example",
+    "/%252F%252Fevil.example",
+    "/%255Cevil.example",
   ])("rejects %j", (raw) => {
     expect(safeRelativeReturnPath(raw)).toBeNull();
   });
