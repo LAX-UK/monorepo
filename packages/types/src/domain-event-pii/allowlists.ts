@@ -485,6 +485,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "toLocationId",
   ]),
   "artwork_register.stock_code_assigned": new Set(["stockCode"]),
+  /** The register id only: who consigned the item is read by the writer, never carried. */
+  "artwork_register.consignor_changed": new Set([]),
   "data_request.viewed": new Set(["reference"]),
   "data_request.logged": new Set(["reference"]),
   "data_request.updated": new Set(["reference"]),

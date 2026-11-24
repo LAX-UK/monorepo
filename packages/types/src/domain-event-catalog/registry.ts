@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { alertSubscriptionConfirmedPayloadSchemaV1 } from "./alert-payload-schemas.js";
 import {
   artworkRegisterCatalogueChangedPayloadSchemaV1,
+  artworkRegisterConsignorChangedPayloadSchemaV1,
   artworkRegisterLocationChangedPayloadSchemaV1,
   artworkRegisterOfferChangedPayloadSchemaV1,
   artworkRegisterStockCodeAssignedPayloadSchemaV1,
@@ -114,6 +115,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "artist.propose_matches",
   "artist.reviewed",
   "artwork_register.catalogue_changed",
+  "artwork_register.consignor_changed",
   "artwork_register.location_changed",
   "artwork_register.offer_changed",
   "artwork_register.stock_code_assigned",
@@ -1484,6 +1486,14 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: artworkRegisterOfferChangedPayloadSchemaV1,
     producers: ["packages/db"],
     consumers: ["zoho_artwork_writeback", "zoho_artwork_listing"],
+    idempotencyPolicy: "none",
+    piiClassification: "operational",
+  },
+  /** A Bid item's consignor is mirrored to Zoho Products `LAX_Consignor` (zoho-catalogue-master 1.2). */
+  "artwork_register.consignor_changed": {
+    schema: artworkRegisterConsignorChangedPayloadSchemaV1,
+    producers: ["packages/db"],
+    consumers: ["zoho_artwork_listing"],
     idempotencyPolicy: "none",
     piiClassification: "operational",
   },

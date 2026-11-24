@@ -20,6 +20,7 @@ import {
   reconcileZohoChange,
   registerFieldValue,
   reopenGallerySale,
+  restrictedMaterialClearanceRefusal,
   sameImageSources,
   transitionOffer,
 } from "@auction/artwork-register-contracts";
@@ -36,6 +37,8 @@ import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type {
   ApplyZohoChangeResult,
   CatalogueStatusLedger,
+  ClearRestrictedMaterialInput,
+  ClearRestrictedMaterialResult,
   ConflictCursor,
   CreateRegisterEntryResult,
   IArtworkDraftHistory,
@@ -293,7 +296,7 @@ export class DrizzleArtworkRegisterRepository
     for (const part of [series.artist, series.second]) {
       if (!/^[A-Z0-9]{1,6}$/.test(part)) return null;
     }
-    const segment = series.kind === "original" ? "ORI" : "(PRT|PRI)";
+    const segment = { original: "ORI", print: "(PRT|PRI)", object: "OBJ" }[series.kind];
     const pattern = `^LAX-${segment}-${series.artist}-${series.second}-[0-9]{2}-[0-9]{4}$`;
     const result = await executor.execute(
       sql`SELECT max(substring(stock_code from '[0-9]{4}$')::int) AS highest
@@ -331,6 +334,14 @@ export class DrizzleArtworkRegisterRepository
         catalogueStatus: entry.catalogueStatus,
         zohoPrice: entry.zohoPrice ?? null,
         zohoModifiedAt: entry.zohoModifiedAt ?? null,
+        ...(entry.kind === "object" && entry.bidItem
+          ? {
+              itemType: entry.bidItem.itemType,
+              categoryDetails: entry.bidItem.details,
+              proposedConsignor: entry.bidItem.proposedConsignor,
+              restrictedMaterial: entry.bidItem.restrictedMaterial,
+            }
+          : {}),
         createdAt: now,
         updatedAt: now,
       })
@@ -379,10 +390,22 @@ export class DrizzleArtworkRegisterRepository
       if (result.stale) return { status: "stale", entry: current };
 
       const applied = Object.keys(result.apply) as RegisterField[];
+      // A restricted-material clearance is for the value it cleared: a new Zoho value drops it.
+      const lapsed =
+        "restrictedMaterial" in result.apply &&
+        locked.restrictedMaterialCleared !== null &&
+        result.apply.restrictedMaterial !== locked.restrictedMaterialCleared;
       const [row] = await tx
         .update(register)
         .set({
           ...columnsForZohoFields(result.apply),
+          ...(lapsed
+            ? {
+                restrictedMaterialCleared: null,
+                restrictedMaterialClearedBy: null,
+                restrictedMaterialClearedAt: null,
+              }
+            : {}),
           zohoModifiedAt: change.modifiedAt,
           updatedAt: now,
           version: applied.length > 0 ? sql`${register.version} + 1` : register.version,
@@ -402,11 +425,51 @@ export class DrizzleArtworkRegisterRepository
           zohoModifiedAt: change.modifiedAt.toISOString(),
         });
       }
+      if (lapsed) {
+        await this.record(tx, row.id, "restricted_material_clearance_lapsed", "zoho", now, {
+          cleared: locked.restrictedMaterialCleared,
+          clearedBy: locked.restrictedMaterialClearedBy,
+          zohoValue: result.apply.restrictedMaterial ?? null,
+        });
+      }
       await this.publishCatalogueChange(tx, current, applied, result.apply);
       for (const found of result.conflicts) {
         await this.recordConflict(tx, row.id, found, change.modifiedAt, now);
       }
       return { status: "applied", entry: toEntry(row), applied, conflicts: result.conflicts };
+    });
+  }
+
+  async clearRestrictedMaterial(
+    input: ClearRestrictedMaterialInput,
+  ): Promise<ClearRestrictedMaterialResult> {
+    return this.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(register)
+        .where(eq(register.id, input.registerId))
+        .for("update");
+      if (!locked) return { ok: false, reason: "not_found" };
+      const entry = toEntry(locked);
+      const refusal = restrictedMaterialClearanceRefusal(entry.bidItem ?? null, input.expected);
+      if (refusal) return { ok: false, reason: refusal };
+      const [row] = await tx
+        .update(register)
+        .set({
+          restrictedMaterialCleared: input.expected,
+          restrictedMaterialClearedBy: input.actor,
+          restrictedMaterialClearedAt: input.now,
+          updatedAt: input.now,
+          version: sql`${register.version} + 1`,
+        })
+        .where(eq(register.id, locked.id))
+        .returning();
+      if (!row) return { ok: false, reason: "not_found" };
+      await this.record(tx, row.id, "restricted_material_cleared", input.actor, input.now, {
+        material: input.expected,
+        reason: input.reason,
+      });
+      return { ok: true, entry: toEntry(row) };
     });
   }
 
@@ -1054,7 +1117,7 @@ export class DrizzleArtworkRegisterRepository
       .from(register)
       .where(
         and(
-          eq(register.kind, "original"),
+          inArray(register.kind, ["original", "object"]),
           or(isNull(register.imagesCheckedAt), lt(register.imagesCheckedAt, before)),
         ),
       )

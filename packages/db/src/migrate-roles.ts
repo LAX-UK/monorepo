@@ -760,6 +760,15 @@ export const SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS = [
   "retired_by",
 ] as const;
 export const SHOP_ARTWORK_CONSIGNOR_LINK_TABLES = ["artwork_consignor_link"] as const;
+/**
+ * Bid items (0415, zoho-catalogue-master PR 5): the worker writes `LAX_Consignor` to Zoho from the
+ * consignor LAX holds for an item, so it reads who consigned it (the client's name comes from the
+ * `shop_party` columns it already reads), by column and never the reason or who set it. The
+ * agreements themselves stay out of its reach.
+ */
+export const WORKER_BID_ITEM_CONSIGNOR_READ_COLUMNS = [
+  ["artwork_consignor_link", ["register_id", "consignor", "party_id", "set_at"]],
+] as const;
 /** Worker projectors upsert Shop/Bid local projections from Identity domain events. */
 export const WORKER_PRODUCT_PROFILE_TABLES = [
   "shop_user_profile",
@@ -2275,6 +2284,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
         for (const [tableName, columns] of WORKER_SHOP_PRINT_CATALOGUE_READ_COLUMNS) {
+          await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
+        }
+        for (const [tableName, columns] of WORKER_BID_ITEM_CONSIGNOR_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "worker_app", tableName, columns);
         }
         for (const [tableName, columns] of WORKER_SHOP_PRINT_CATALOGUE_MIGRATION_READ_COLUMNS) {

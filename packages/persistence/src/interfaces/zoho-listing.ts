@@ -2,6 +2,7 @@ import type {
   ArtworkRegisterEntry,
   BidLotStatus,
   BidSaleStatus,
+  ConsignorForZoho,
   OfferState,
 } from "@auction/artwork-register-contracts";
 
@@ -15,6 +16,8 @@ export type ListingLot = {
   deleted: boolean;
   /** ATG reports the lot sold: it has no LAX winner, so the listing needs this to say so. */
   soldOnAtg: boolean;
+  /** The lot's estimate as LAX Bid holds it (pounds as text), or null when it has none. */
+  estimate: { low: string; high: string; currency: string | null } | null;
   sale: {
     id: string;
     title: string;
@@ -35,6 +38,11 @@ export type RegisterListingSource = {
   lastMove: ListingMove | null;
   lot: ListingLot | null;
   privateSale: { id: string; reference: string } | null;
+  /**
+   * Bid items only (`LAX_Consignor`): who consigned the item, from the consignor LAX holds; null
+   * while none is set, and always null for originals (their consignor is not written to Zoho).
+   */
+  consignor?: ConsignorForZoho | null;
 };
 
 /**
@@ -42,7 +50,7 @@ export type RegisterListingSource = {
  * LAX Shop, which owns those tables. Reads only; nothing here changes a record.
  */
 export interface IZohoListingSourceReader {
-  /** The sources for these records, originals only, in no particular order. */
+  /** The sources for these records, originals and Bid items, in no particular order. */
   read(registerIds: readonly string[]): Promise<RegisterListingSource[]>;
   /** The record a lot offers, as a list (empty when the lot has none). */
   registerIdsForLot(lotId: string): Promise<string[]>;
