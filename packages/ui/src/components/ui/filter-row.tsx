@@ -6,7 +6,7 @@ import { FilterChip } from "./filter-chip.js";
 import { ScrollRow } from "./scroll-row.js";
 
 const CHIP_BASE =
-  "inline-flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center rounded-full border px-4 font-label text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 font-label text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const CHIP_ACTIVE = "border-primary/35 bg-primary-container/45 text-primary shadow-sm";
 const CHIP_IDLE =

@@ -2,7 +2,8 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { AdminShell } from "../../shell/admin-shell.js";
-import { axeViolations, elementsWithCapsStyle } from "../../test/label-case.js";
+import { axeViolations } from "../../test/axe.js";
+import { elementsWithCapsStyle } from "../../test/label-case.js";
 import { AlphabetJumpBar } from "./alphabet-jump-bar.js";
 import { FilterChip } from "./filter-chip.js";
 import { FilterRow } from "./filter-row.js";
@@ -87,5 +88,18 @@ describe("navigation and filter labels (TCM-14, CSW-108)", () => {
   it.each(FAMILY)("%s has no axe violations", async (_, renderUi) => {
     const { container } = render(renderUi());
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("FilterRow link chips space the count badge from the label, now tracking no longer does", () => {
+    const { getByRole } = render(
+      <FilterRow
+        mode="link"
+        label="Status"
+        items={[{ id: "all", label: "All", href: "/", active: true, badge: 3 }]}
+      />,
+    );
+    const chip = getByRole("link", { name: /All/ });
+    expect(chip.className.split(/\s+/)).toContain("gap-2");
+    expect(chip.children).toHaveLength(2);
   });
 });

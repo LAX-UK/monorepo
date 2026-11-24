@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Textarea } from "../components/ui/textarea.js";
 import { cn } from "../lib/utils.js";
+import { axeViolations } from "../test/axe.js";
 import { Field } from "./field.js";
 import { TextArea, TextInput } from "./input.js";
 import { NativeSelect } from "./native-select.js";
@@ -12,16 +13,6 @@ import { TokenInput } from "./token-input.js";
  * and touch screens (field-text-resolved.test.ts), so iOS never zooms the page in (CSW-1). The
  * shared shadcn `Textarea` steps the same way with `text-base md:text-sm` (CSW-2).
  */
-async function axeViolations(container: Element) {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(container, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom does not lay out or paint; size and contrast are checked in Chromium.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
-}
-
 const OPTIONS = [
   { value: "gb", label: "United Kingdom" },
   { value: "fr", label: "France" },

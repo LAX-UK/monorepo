@@ -1,17 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { axeViolations } from "../test/axe.js";
 import { Field } from "./field.js";
 import { MoneyInput } from "./money-input.js";
-
-async function axeViolations(container: Element) {
-  const axe = (await import("axe-core")).default;
-  const results = await axe.run(container, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom does not lay out or paint, so contrast is checked in the browser.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
-}
 
 describe("MoneyInput (CSW-12)", () => {
   it("shows a leading £ and asks phones for the decimal keypad", () => {
