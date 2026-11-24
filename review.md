@@ -102,7 +102,7 @@ The notification titles matter most. The inbox row now shows the type label "Wat
 
 ## Fixes after review
 
-These were fixed on `fix/web-watch-naming` in `d426dda5`. `origin/main` was merged in first (no rebase).
+These were fixed on `fix/web-watch-naming` in `d426dda5` and `50eed214`. This section covers both reviews on this branch. The second review's blockers 1–3 are the same as the first review's Must fix 1–3, plus the table below. Its blocker 4 is covered at the end of this section. `origin/main` was merged in first (no rebase).
 
 ### Must fix
 
@@ -177,3 +177,28 @@ These were left as they are, on purpose:
 - Where: light and dark, at 375px (touch) and 1280px.
 - Results: only the words change. Nothing wraps at 375px, and the heights are unchanged (44px, and 48px for the recommendation button).
 - These screenshots are not committed.
+
+### Second review: blocker 4 and its non-blocking notes
+
+- **Blocker 4: the settings change edited words nobody sees.** Fixed, using the first option: one name everywhere.
+  - The settings row people see (`alert-matrix-copy.ts`) said "Lots you watch". It now says "Watching", the same as the inbox type label and the page.
+  - The comments that name this switch also say "Watching" now: the reminder email template, `packages/domain` `watched-lot-reminder.ts`, `notification-preference-keys.ts` and the dispatcher test names.
+  - The email footer shows no switch name, so nothing visible changes in email.
+  - The registry labels the PR changed are unused by the UI but now agree with the shown row.
+  - Test: new `alert-matrix-copy.test.ts` checks that the row is "Watching" and that no row says "watchlist" or "saved lot".
+- **LAX Account export words.** Fixed.
+  - `data-export-panel.tsx` says "watched lots", as in the table above.
+  - The subject-export category heading in `packages/identity-contracts` is "Watching and alerts".
+- **The `outlined` appearance labelled Follow / Following / Save / Saved.** Fixed: it's the outlined block on the lot page, renamed to Watch / Watching (see the table above).
+- **Privacy notice "watchlist activity".** Left for legal review, as advised.
+- **"Watched lot reminder" staff template label.** Staff-only, left as is.
+- **The heart changes its name and is also `aria-pressed`.** Left for CSW-77 (group 8, PR 7), as noted.
+
+#### Checks for `50eed214`
+
+- `apps/web` `vitest` on `lib/notifications`, `dashboard/settings` and `dashboard/notifications`: 111 tests pass.
+- `packages/identity-contracts`: 332 tests pass.
+- `apps/api`: the reminder dispatcher and `subject-export` tests pass (213 tests, 7 skipped).
+- `apps/account`: 1,088 tests pass.
+- `turbo typecheck` passes for web, api, identity-contracts, email and account.
+- `lint:client-copy`, `brand-name` and `deps` pass.
