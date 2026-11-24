@@ -1,4 +1,5 @@
 import {
+  ZOHO_BID_ITEM_LISTING_FIELDS,
   ZOHO_LISTING_FIELDS,
   type ZohoListing,
   type ZohoListingState,
@@ -21,8 +22,8 @@ const same = (a: string | null, b: string | null) => (a ?? "") === (b ?? "");
 export const STALE_WINDOW_MS = 10 * 60 * 1000;
 
 /**
- * What to send for one Product. Only the four listing fields are ever written, and only when one
- * of them differs, so delivering twice sends once and Zoho's own fields are never touched.
+ * What to send for one Product. Only the four listing fields are ever written (and, for a Bid
+ * item, `LAX_Consignor` and `LAX_Estimate`), and only when one of them differs, so delivering twice sends once and Zoho's own fields are never touched.
  */
 export function planListingUpdate(input: {
   wanted: ZohoListing;
@@ -31,10 +32,14 @@ export function planListingUpdate(input: {
   observedAt: Date;
 }): ListingPlan {
   const { wanted, current, observedAt } = input;
+  const bid = wanted.bidItem;
   if (
     same(current.value, wanted.value) &&
     same(current.detail, wanted.detail) &&
-    same(current.link, wanted.link)
+    same(current.link, wanted.link) &&
+    (!bid ||
+      (same(current.consignor ?? null, bid.consignor) &&
+        same(current.estimate ?? null, bid.estimate)))
   ) {
     return { kind: "unchanged" };
   }
@@ -50,6 +55,12 @@ export function planListingUpdate(input: {
       [ZOHO_LISTING_FIELDS.detail]: wanted.detail,
       [ZOHO_LISTING_FIELDS.link]: wanted.link,
       [ZOHO_LISTING_FIELDS.updated]: formatZohoDateTime(observedAt),
+      ...(bid
+        ? {
+            [ZOHO_BID_ITEM_LISTING_FIELDS.consignor]: bid.consignor,
+            [ZOHO_BID_ITEM_LISTING_FIELDS.estimate]: bid.estimate,
+          }
+        : {}),
     },
   };
 }

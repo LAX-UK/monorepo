@@ -54,6 +54,8 @@ export type ZohoListingSyncDeps = {
   links: ListingLinks;
   log: Logger;
   now?: () => Date;
+  /** ZOHO_BID_ITEMS_MODE live: Bid items also get `LAX_Consignor` and `LAX_Estimate`. */
+  bidItems?: boolean;
 };
 
 type Planned = {
@@ -122,6 +124,7 @@ export class ZohoListingSync {
         { ...source, laxArt: laxArtByProduct.get(entry.zohoProductId) ?? null },
         observedAt,
         this.deps.links,
+        { bidItems: this.deps.bidItems === true },
       );
       const plan = planListingUpdate({ wanted, current: shown, observedAt });
       if (plan.kind === "unchanged") report.unchanged += 1;

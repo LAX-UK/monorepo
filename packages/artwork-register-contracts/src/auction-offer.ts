@@ -1,3 +1,4 @@
+import { bidItemOfferBlockers } from "./bid-item.js";
 import type { ArtworkRegisterEntry } from "./entry.js";
 import { type LockMessage, type LockReason, lockMessage } from "./lock-messages.js";
 import { offerRefusal, offerRefusalReason } from "./offer-lock.js";
@@ -27,13 +28,14 @@ const PLACE_REASON: Partial<Record<OfferState, LockReason>> = {
  * with the link of the lock. Empty means it can go. An original that is held, withdrawn or live on
  * lax.art through a linked listing may be offered (the listing is taken down as part of the move);
  * anything else is refused. Zoho's Reserved is listed beside the place that holds the artwork,
- * because staff need both to act. Prints are sold in runs and never take this path.
+ * because staff need both to act. Prints are sold in runs and never take this path. A Bid item
+ * (kind object) is offered like an original, once its restricted material is None or cleared.
  */
 export function auctionOfferBlockers(
-  entry: Pick<ArtworkRegisterEntry, "kind" | "offer" | "catalogueStatus">,
+  entry: Pick<ArtworkRegisterEntry, "kind" | "offer" | "catalogueStatus" | "bidItem">,
   listing: AuctionOfferListing | null,
 ): LockMessage[] {
-  if (entry.kind !== "original") return [lockMessage("print")];
+  if (entry.kind === "print") return [lockMessage("print")];
   const { state } = entry.offer;
   const reasons: LockMessage[] = [];
   const add = (message: LockMessage) => {
@@ -52,5 +54,8 @@ export function auctionOfferBlockers(
   if (state === "lax_art" && !listing?.live) add(lockMessage("live_on_lax_art"));
 
   if (isReservedInZoho(entry.catalogueStatus)) add(lockMessage("reserved_in_zoho"));
+  // A Bid item also waits for an Administrator to clear restricted material (question 9.7).
+  if (entry.kind === "object")
+    for (const blocker of bidItemOfferBlockers(entry.bidItem)) add(blocker);
   return reasons;
 }

@@ -338,3 +338,54 @@ describe("CrmDealSyncHandler guards", () => {
     expect(result).toEqual({ outcome: "skipped", reason: "deletion_requested" });
   });
 });
+
+describe("CrmDealSyncHandler Auction Consignment deal (PR 5 review finding 12)", () => {
+  const consignment = (subjectId: string, stage = "Consigned"): DealUpsert => ({
+    kind: "deal_upsert",
+    subjectId,
+    dealEntityId: "consignment:reg-1",
+    dealKey: "consignment:reg-1",
+    eligibility: "bid",
+    stageOnUpdate: true,
+    fields: {
+      Deal_Name: "Smith — WAT — LAX-OBJ-WAT-GEN-26-0001 — Auction Consignment — 2026-11",
+      Stage: stage,
+      [CRM_FIELD.dealExternalKey]: "consignment:reg-1",
+    },
+  });
+
+  function personPatches(gateway: ReturnType<typeof fakeCrmGateway>) {
+    return gateway.updateById.mock.calls
+      .map((c: unknown[]) => c[0] as { module: string; fields: Record<string, unknown> })
+      .filter((c) => c.module === "Contacts" || c.module === "Leads")
+      .map((c) => c.fields);
+  }
+
+  it("marks a Bid consignor eligible for LAX Bid, never LAX Art", async () => {
+    const { gateway, linkRepo, handler } = setup();
+    await linkRepo.seedSubject("sub-1", "Contacts", "contact-1");
+    expect((await handler.syncDeal(consignment("sub-1"))).outcome).toBe("success");
+    const patches = personPatches(gateway);
+    expect(patches.some((f) => f[CRM_FIELD.eligibilityBid] === true)).toBe(true);
+    expect(patches.some((f) => CRM_FIELD.eligibilityArt in f)).toBe(false);
+  });
+
+  it("moves the deal and its ledger to the new client, and reopens an ended deal", async () => {
+    const { gateway, linkRepo, handler } = setup();
+    await linkRepo.seedSubject("sub-1", "Contacts", "contact-1");
+    await linkRepo.seedSubject("sub-2", "Contacts", "contact-2");
+    await handler.syncDeal(consignment("sub-1"));
+    // LAX's own stock for a while: the deal is ended.
+    await handler.updateDealStage("consignment:reg-1", "Closed Lost");
+    // Then a second client consigns it.
+    expect((await handler.syncDeal(consignment("sub-2"))).outcome).toBe("success");
+
+    const last = gateway.updateById.mock.calls
+      .map((c: unknown[]) => c[0] as { module: string; fields: Record<string, unknown> })
+      .filter((c) => c.module === "Deals")
+      .at(-1)?.fields;
+    expect(last).toMatchObject({ Stage: "Consigned", Contact_Name: { id: "contact-2" } });
+    // The earlier client's erasure must not remove the new client's deal.
+    expect((await linkRepo.findByEntity("deal", "consignment:reg-1"))?.subjectId).toBe("sub-2");
+  });
+});

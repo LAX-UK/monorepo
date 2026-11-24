@@ -60,6 +60,7 @@ const LABELS: Record<string, string> = {
   "export.requested": "Export requested",
 
   "artwork_register.catalogue_changed": "Zoho changed an artwork's details",
+  "artwork_register.consignor_changed": "Consignor of an item changed",
   "artwork_register.location_changed": "Artwork moved to another location",
   "artwork_register.offer_changed": "Artwork moved to a new place",
   "artwork_register.stock_code_assigned": "Artwork stock code assigned",
@@ -134,6 +135,7 @@ const LABELS: Record<string, string> = {
   "lot.detached_from_sale": "Detached from sale",
   "lot.published": "Lot scheduled",
   "lot.unpublished": "Lot reverted to draft",
+  "lot.estimate_changed": "Lot estimate changed",
   "lot.cancelled": "Lot cancelled",
   "lot.ended": "Lot ended",
   "lot.voided": "Lot voided",

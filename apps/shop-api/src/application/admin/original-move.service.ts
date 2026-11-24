@@ -7,6 +7,8 @@ import {
   type LockMessage,
   type MoveRecord,
   auctionOfferBlockers,
+  bidLotPrefill,
+  lockMessage,
 } from "@auction/artwork-register-contracts";
 import type {
   AdminAuctionOfferAssessment,
@@ -21,7 +23,7 @@ import type {
   OriginalForMove,
   OriginalMoveReader,
 } from "../ports/original-move.js";
-import type { MoveAgreementService } from "./move-agreement.service.js";
+import type { MoveAgreementRead, MoveAgreementService } from "./move-agreement.service.js";
 
 /** The register, as far as a move needs to read it. */
 export type MoveRegisterReader = {
@@ -174,6 +176,21 @@ export class OriginalMoveService {
     );
   }
 
+  /**
+   * A Bid item goes to auction only under a consignor agreement in force (or as LAX's own stock):
+   * it has no checkbox fallback (design 2.4, "Attach the consignor agreement first").
+   */
+  private static bidItemAgreementBlocker(
+    subject: MoveSubject,
+    agreement: Pick<MoveAgreementRead, "reading">,
+  ): LockMessage | null {
+    if (subject.entry.kind !== "object") return null;
+    const { state } = agreement.reading;
+    return state === "in_force" || state === "lax_owns"
+      ? null
+      : lockMessage("consignor_agreement_missing");
+  }
+
   private async assessSubject(subject: MoveSubject): Promise<AdminAuctionOfferAssessment> {
     const blockers = OriginalMoveService.blockersOf(subject);
     // The lot LAX Bid already holds is shown, not asked for again; an outage hides it, no more.
@@ -183,7 +200,13 @@ export class OriginalMoveService {
       mayHoldDraft ? this.deps.auction.findDraftLot(subject.entry.id).catch(() => null) : null,
       this.deps.agreements.read(subject.entry.id, "lax_bid"),
     ]);
-    return this.assessment({ ...subject, draftLot, blockers, consignorAgreement: agreement.view });
+    const missing = OriginalMoveService.bidItemAgreementBlocker(subject, agreement);
+    return this.assessment({
+      ...subject,
+      draftLot,
+      blockers: missing ? [...blockers, missing] : blockers,
+      consignorAgreement: agreement.view,
+    });
   }
 
   private assessment(input: {
@@ -212,7 +235,10 @@ export class OriginalMoveService {
     };
   }
 
-  /** What lax.art says about the artwork where it has a listing; Zoho's details otherwise. */
+  /**
+   * What lax.art says about the artwork where it has a listing; Zoho's details otherwise. A Bid
+   * item is filled from Zoho's facts through LAX's prefill and category map (design 2.4, 5).
+   */
   private contentOf({ entry, original }: MoveSubject): DraftLotContent {
     const keys = original
       ? [original.primaryImageUrl, ...original.imageKeys]
@@ -222,6 +248,20 @@ export class OriginalMoveService {
       .filter((url): url is string => url !== null)
       .filter((url, index, all) => all.indexOf(url) === index)
       .slice(0, MAX_IMAGES);
+    if (entry.kind === "object" && entry.bidItem) {
+      const prefill = bidLotPrefill({ ...entry, bidItem: entry.bidItem });
+      return {
+        title: prefill.title,
+        artistName: prefill.makerName,
+        medium: prefill.medium,
+        dimensions: prefill.dimensions,
+        year: prefill.year,
+        description: prefill.description,
+        provenance: prefill.provenance,
+        imageUrls,
+        categorySlug: prefill.categorySlug,
+      };
+    }
     return {
       title: original?.title ?? entry.title,
       artistName: original?.artistName ?? entry.artist.name,
@@ -245,6 +285,8 @@ export class OriginalMoveService {
     }
     // Read again here: an agreement may have ended, or a consignor been set, since the dialog opened.
     const agreement = await this.deps.agreements.read(entry.id, "lax_bid");
+    const missing = OriginalMoveService.bidItemAgreementBlocker(subject, agreement);
+    if (missing) throw new ShopDomainError(missing.message);
     const consignorAgreed = terms.consignorAgreed === true;
     agreement.assertAllowed({ consignorAgreed });
 

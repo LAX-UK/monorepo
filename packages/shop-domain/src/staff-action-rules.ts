@@ -37,8 +37,8 @@ export function checkSeparateApprover(input: {
 /**
  * Capabilities only the Administrator holds, whatever other roles are added later: correcting a
  * run's edition facts after sales, approving hors commerce proofs, moving a sold print to a print another party owns, settings, and erasing a
- * guest's personal data, reopening a sale made in the gallery, and keeping the list of
- * locations an artwork can be in.
+ * guest's personal data, reopening a sale made in the gallery, clearing a Bid item's restricted
+ * material, and keeping the list of locations an artwork can be in.
  */
 export const ADMINISTRATOR_ONLY_CAPABILITIES = [
   "edition_facts.correct",
@@ -47,6 +47,7 @@ export const ADMINISTRATOR_ONLY_CAPABILITIES = [
   "settings.write",
   "lead.erase",
   "artwork_register.reopen_sold",
+  "artwork_register.clear_restricted_material",
   "artwork_location.manage",
   "artwork_code_registry.manage",
 ] as const satisfies readonly ShopStaffCapability[];

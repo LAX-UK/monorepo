@@ -30,7 +30,28 @@ export type ArtworkRegisterStockCodeAssignedPayloadV1 = z.infer<
   typeof artworkRegisterStockCodeAssignedPayloadSchemaV1
 >;
 
-const CATALOGUE_FIELD = z.enum(["title", "artist", "medium", "dimensions", "year", "imageRefs"]);
+const CATALOGUE_FIELD = z.enum([
+  "title",
+  "artist",
+  "medium",
+  "dimensions",
+  "year",
+  "imageRefs",
+  "bidDetails",
+]);
+
+/**
+ * Who consigned a register record changed (a consignor link was added). Names the record only:
+ * the Zoho writer reads the consignor itself, so no client name or id is in the event. A Bid item's
+ * `LAX_Consignor` follows it (zoho-catalogue-master 1.2).
+ */
+export const artworkRegisterConsignorChangedPayloadSchemaV1 = z.object({
+  schemaVersion: z.literal(1),
+  registerId: z.string().uuid(),
+});
+export type ArtworkRegisterConsignorChangedPayloadV1 = z.infer<
+  typeof artworkRegisterConsignorChangedPayloadSchemaV1
+>;
 
 /**
  * Zoho changed catalogue facts of an artwork on the register: the fields that changed, with the

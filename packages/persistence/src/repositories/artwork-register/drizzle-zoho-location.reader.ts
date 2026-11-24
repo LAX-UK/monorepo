@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { artworkRegister as register } from "@auction/db/schema";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, inArray } from "drizzle-orm";
 import type {
   IZohoLocationSourceReader,
   RegisterLocationSource,
@@ -30,7 +30,7 @@ export class DrizzleZohoLocationSourceReader implements IZohoLocationSourceReade
         zohoProductId: register.zohoProductId,
       })
       .from(register)
-      .where(and(inArray(register.id, ids), eq(register.kind, "original")))
+      .where(and(inArray(register.id, ids), inArray(register.kind, ["original", "object"])))
       .orderBy(asc(register.id));
     if (rows.length === 0) return [];
     const current = await this.locations.currentLocations(rows.map((row) => row.registerId));

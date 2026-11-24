@@ -748,9 +748,23 @@ describe("productHolds: Bid items", () => {
   });
 
   it("holds a Maker_Code that is not in the maker registry", () => {
+    expect(
+      reasons(productHolds(watch({ makerCode: "ZZZ" }), watchState({ applied: null }))),
+    ).toEqual(["Maker_Code:unknown_code"]);
+  });
+
+  it("holds a changed stock code or maker once the code is issued; blank or the segment is fine", () => {
+    // Issued under ACME: another registered maker is still not this code's maker.
     expect(reasons(productHolds(watch({ makerCode: "ZZZ" }), watchState()))).toEqual([
+      "Maker_Code:stock_code_part_locked",
       "Maker_Code:unknown_code",
     ]);
+    expect(reasons(productHolds(watch({ makerCode: null }), watchState()))).toEqual([]);
+    expect(
+      reasons(
+        productHolds(watch({ referenceStockCode: "LAX-OBJ-WAT-ACME-26-0002" }), watchState()),
+      ),
+    ).toEqual(["Reference_Stock_Code:identity_code_conflict"]);
   });
 
   it("trims Maker_Code and Restricted_Material before comparing them", () => {

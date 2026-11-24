@@ -64,6 +64,15 @@ describe("assessProduct", () => {
     expect(fields).not.toHaveProperty("kind");
   });
 
+  it("refuses a typed LAX-OBJ code: Bid items are registered by the catalogue sync only", () => {
+    // Review finding 4: the artwork sync must not register an object with no Bid item facts.
+    const a = assessProduct({ ...product(1), stockCode: "LAX-OBJ-WAT-GEN-26-0001" });
+    expect(a.blockers).toContain("invalid_stock_code");
+    expect(a.newEntry).toBeNull();
+    expect(a.change?.fields).not.toHaveProperty("stockCode");
+    expect(a.change?.fields).not.toHaveProperty("kind");
+  });
+
   it("blocks a Product whose artist is missing from Zoho, and omits the artist from the change", () => {
     const a = assessProduct(product(6));
     expect(a.blockers).toEqual(["missing_artist"]);

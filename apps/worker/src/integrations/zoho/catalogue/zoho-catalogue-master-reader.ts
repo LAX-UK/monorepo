@@ -52,6 +52,8 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
   constructor(
     private readonly coql: CrmCoqlQuery,
     private readonly nowMs: () => number = Date.now,
+    /** Read the Bid item fields too (ZOHO_BID_ITEMS_MODE not off). */
+    private readonly options: { bidItems?: boolean } = {},
   ) {}
 
   async fetchPrintRun(id: string): Promise<CataloguePrintRun | null> {
@@ -62,9 +64,9 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
 
   async fetchOriginal(id: string): Promise<CatalogueOriginal | null> {
     const artists = await this.loadArtists();
-    const page = await this.coql.queryCoql(catalogueRecordByIdQuery("Products", id));
+    const page = await this.coql.queryCoql(catalogueRecordByIdQuery("Products", id, this.options));
     const row = page.rows[0];
-    return row ? toCatalogueOriginal(row, artists) : null;
+    return row ? toCatalogueOriginal(row, artists, this.options) : null;
   }
 
   printRunsModifiedSince(since: Date | null): AsyncGenerator<CataloguePrintRun[]> {
@@ -76,7 +78,7 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
     this.artists = null;
     yield* this.pages("Products", since, async () => {
       const artists = await this.loadArtists();
-      return (row: Record<string, unknown>) => toCatalogueOriginal(row, artists);
+      return (row: Record<string, unknown>) => toCatalogueOriginal(row, artists, this.options);
     });
   }
 
@@ -100,7 +102,9 @@ export class CoqlZohoCatalogueMasterReader implements ZohoCatalogueMasterReader 
     // Keyset paging: the cursor is the last (Modified_Time, id) returned, and only moves forward.
     let after: CatalogueReadCursor | null = null;
     for (;;) {
-      const page = await this.coql.queryCoql(catalogueModifiedFromQuery(module, since, after));
+      const page = await this.coql.queryCoql(
+        catalogueModifiedFromQuery(module, since, after, undefined, this.options),
+      );
       const records = page.rows
         .map((row) => toRecord(row))
         .filter((record): record is T => record !== null);

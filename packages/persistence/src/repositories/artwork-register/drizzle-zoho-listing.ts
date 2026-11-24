@@ -1,6 +1,7 @@
-import type { OfferState } from "@auction/artwork-register-contracts";
+import type { ConsignorForZoho, OfferState } from "@auction/artwork-register-contracts";
 import type { Database } from "@auction/db";
 import {
+  artworkConsignorLink,
   atgLotLink,
   domainEventDelivery,
   lot,
@@ -8,6 +9,7 @@ import {
   artworkRegister as register,
   artworkRegisterEvent as registerEvent,
   sale,
+  shopParty,
   zohoListingSyncRun,
 } from "@auction/db/schema";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
@@ -40,6 +42,17 @@ function stateOf(value: unknown): OfferState | null {
   return typeof state === "string" ? (state as OfferState) : null;
 }
 
+/** The estimate in a lot's marketing details (`LotMarketingDetails.estimate`), or null. */
+function estimateOf(
+  details: Record<string, unknown> | null,
+): NonNullable<ListingLot["estimate"]> | null {
+  const estimate = details?.estimate as Record<string, unknown> | undefined;
+  if (!estimate || typeof estimate !== "object") return null;
+  const { low, high, currency } = estimate;
+  if (typeof low !== "string" || typeof high !== "string") return null;
+  return { low, high, currency: typeof currency === "string" ? currency : null };
+}
+
 type LotRow = {
   id: string;
   registerId: string | null;
@@ -48,6 +61,7 @@ type LotRow = {
   status: ListingLot["status"];
   deletedAt: Date | null;
   atgSold: boolean | null;
+  marketingDetails: Record<string, unknown> | null;
   saleId: string | null;
   saleTitle: string | null;
   saleStatus: NonNullable<ListingLot["sale"]>["status"] | null;
@@ -70,6 +84,7 @@ function toLot(row: LotRow): ListingLot {
     status: row.status,
     deleted: row.deletedAt !== null,
     soldOnAtg: row.atgSold === true,
+    estimate: estimateOf(row.marketingDetails),
     sale: hasSale
       ? {
           id: row.saleId as string,
@@ -95,21 +110,23 @@ export class DrizzleZohoListingSourceReader
     const rows = await this.db
       .select()
       .from(register)
-      .where(and(inArray(register.id, ids), eq(register.kind, "original")));
+      .where(and(inArray(register.id, ids), inArray(register.kind, ["original", "object"])));
     if (rows.length === 0) return [];
     const entries = rows.map(toEntry);
     const found = entries.map((entry) => entry.id);
 
-    const [moves, lots, deals] = await Promise.all([
+    const [moves, lots, deals, consignors] = await Promise.all([
       this.latestMoves(found),
       this.lotsFor(entries),
       this.dealsFor(entries),
+      this.consignorsOf(entries.filter((entry) => entry.kind === "object").map((e) => e.id)),
     ]);
     return entries.map((entry) => ({
       entry,
       lastMove: moves.get(entry.id) ?? null,
       lot: lots.get(entry.id) ?? null,
       privateSale: deals.get(entry.id) ?? null,
+      ...(entry.kind === "object" ? { consignor: consignors.get(entry.id) ?? null } : {}),
     }));
   }
 
@@ -193,7 +210,12 @@ export class DrizzleZohoListingSourceReader
     const rows = await this.db
       .select({ id: register.id })
       .from(register)
-      .where(and(eq(register.kind, "original"), after ? gt(register.id, after) : sql`TRUE`))
+      .where(
+        and(
+          inArray(register.kind, ["original", "object"]),
+          after ? gt(register.id, after) : sql`TRUE`,
+        ),
+      )
       .orderBy(asc(register.id))
       .limit(limit);
     return rows.map((row) => row.id);
@@ -241,6 +263,7 @@ export class DrizzleZohoListingSourceReader
         status: lot.status,
         deletedAt: lot.deletedAt,
         atgSold: atgLotLink.sold,
+        marketingDetails: lot.marketingDetails,
         saleId: sale.id,
         saleTitle: sale.title,
         saleStatus: sale.status,
@@ -273,6 +296,34 @@ export class DrizzleZohoListingSourceReader
       }
     }
     return lots;
+  }
+
+  /** Each Bid item's consignor now: the newest consignor link, with the client's name. */
+  private async consignorsOf(ids: string[]): Promise<Map<string, ConsignorForZoho>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .selectDistinctOn([artworkConsignorLink.registerId], {
+        registerId: artworkConsignorLink.registerId,
+        consignor: artworkConsignorLink.consignor,
+        partyId: artworkConsignorLink.partyId,
+        name: shopParty.displayName,
+      })
+      .from(artworkConsignorLink)
+      .leftJoin(shopParty, eq(shopParty.id, artworkConsignorLink.partyId))
+      .where(inArray(artworkConsignorLink.registerId, ids))
+      .orderBy(artworkConsignorLink.registerId, desc(artworkConsignorLink.setAt));
+    const consignors = new Map<string, ConsignorForZoho>();
+    for (const row of rows) {
+      if (row.consignor === "lax") consignors.set(row.registerId, { kind: "lax" });
+      else if (row.partyId) {
+        consignors.set(row.registerId, {
+          kind: "client",
+          partyId: row.partyId,
+          name: row.name ?? "",
+        });
+      }
+    }
+    return consignors;
   }
 
   private async dealsFor(

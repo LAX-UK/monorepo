@@ -25,7 +25,7 @@ export const artworkRegister = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     zohoProductId: text("zoho_product_id").notNull(),
     stockCode: text("stock_code").notNull(),
-    kind: text("kind").$type<"original" | "print">().notNull(),
+    kind: text("kind").$type<"original" | "print" | "object">().notNull(),
     sourceOriginalId: uuid("source_original_id").references((): AnyPgColumn => artworkRegister.id, {
       onDelete: "restrict",
     }),
@@ -61,6 +61,33 @@ export const artworkRegister = pgTable(
     >(),
     offerRefId: text("offer_ref_id"),
     zohoModifiedAt: timestamp("zoho_modified_at", { mode: "date", withTimezone: true }),
+    /**
+     * Bid items (migration 0416, zoho-catalogue-master PR 5): Zoho's Item_Type as applied, and a
+     * Bid item's Zoho facts. Originals and prints hold `artwork` and nulls.
+     */
+    itemType: text("item_type")
+      .$type<"artwork" | "watch" | "jewellery" | "object">()
+      .notNull()
+      .default("artwork"),
+    categoryDetails: jsonb("category_details").$type<{
+      materials: string | null;
+      conditionSummary: string | null;
+      provenance: string | null;
+      fields: Record<string, string | number | null>;
+    }>(),
+    proposedConsignor: jsonb("proposed_consignor").$type<{
+      zohoContactId: string;
+      name: string | null;
+    }>(),
+    restrictedMaterial: text("restricted_material"),
+    /** The Restricted_Material value an Administrator cleared; dropped when Zoho's value changes. */
+    restrictedMaterialCleared: text("restricted_material_cleared"),
+    /** `staff:<user id>`. */
+    restrictedMaterialClearedBy: text("restricted_material_cleared_by"),
+    restrictedMaterialClearedAt: timestamp("restricted_material_cleared_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
     version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
@@ -76,7 +103,19 @@ export const artworkRegister = pgTable(
     index("artwork_register_offer_ref_idx")
       .on(table.offerRefKind, table.offerRefId)
       .where(sql`${table.offerRefId} IS NOT NULL`),
-    check("artwork_register_kind_check", sql`${table.kind} IN ('original', 'print')`),
+    check("artwork_register_kind_check", sql`${table.kind} IN ('original', 'print', 'object')`),
+    check(
+      "artwork_register_item_type_check",
+      sql`${table.itemType} IN ('artwork', 'watch', 'jewellery', 'object') AND (${table.kind} = 'object') = (${table.itemType} <> 'artwork')`,
+    ),
+    check(
+      "artwork_register_bid_item_check",
+      sql`${table.kind} = 'object' OR (${table.categoryDetails} IS NULL AND ${table.proposedConsignor} IS NULL AND ${table.restrictedMaterial} IS NULL AND ${table.restrictedMaterialCleared} IS NULL)`,
+    ),
+    check(
+      "artwork_register_restricted_clearance_check",
+      sql`(${table.restrictedMaterialCleared} IS NULL) = (${table.restrictedMaterialClearedBy} IS NULL) AND (${table.restrictedMaterialCleared} IS NULL) = (${table.restrictedMaterialClearedAt} IS NULL) AND (${table.restrictedMaterialCleared} IS NULL OR ${table.restrictedMaterialCleared} = ${table.restrictedMaterial})`,
+    ),
     check("artwork_register_version_check", sql`${table.version} >= 1`),
   ],
 );
@@ -107,6 +146,8 @@ export const artworkRegisterEvent = pgTable(
         | "gallery_sale_recorded"
         | "gallery_sale_reopened"
         | "location_moved"
+        | "restricted_material_cleared"
+        | "restricted_material_clearance_lapsed"
       >()
       .notNull(),
     /** `zoho`, `system`, or `staff:<user id>`. */

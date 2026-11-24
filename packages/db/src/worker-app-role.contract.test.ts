@@ -294,12 +294,35 @@ describe.skipIf(!WORKER_URL)("worker_app role contract", { timeout: 60_000 }, ()
     });
   });
 
-  it("has no privilege on consignor agreements or the consignor of an original", async () => {
+  it("has no privilege on consignor agreements, and only reads who consigned an item", async () => {
     await withWorkerClient(async (client) => {
+      const column = async (table: string, name: string, privilege: string) =>
+        (
+          await client.query<{ allowed: boolean }>(
+            "select has_column_privilege(current_user, $1, $2, $3) as allowed",
+            [`public.${table}`, name, privilege],
+          )
+        ).rows[0]?.allowed;
+      // LAX_Consignor (0416): the consignor and when it was set, never the reason or who set it.
+      for (const name of ["register_id", "consignor", "party_id", "set_at"]) {
+        expect(await column("artwork_consignor_link", name, "SELECT"), name).toBe(true);
+      }
+      for (const name of ["change_reason", "set_by", "id"]) {
+        expect(await column("artwork_consignor_link", name, "SELECT"), name).toBe(false);
+      }
+      const writes = await client.query<{ allowed: boolean }>(
+        "select has_any_column_privilege(current_user, 'public.artwork_consignor_link', 'INSERT, UPDATE, REFERENCES') as allowed",
+      );
+      expect(writes.rows[0]?.allowed).toBe(false);
       for (const table of ["consignor_agreement", "artwork_consignor_link"]) {
         const any = await client.query<{ allowed: boolean }>(
-          "select has_any_column_privilege(current_user, $1, 'SELECT, INSERT, UPDATE, REFERENCES') as allowed",
-          [`public.${table}`],
+          "select has_any_column_privilege(current_user, $1, $2) as allowed",
+          [
+            `public.${table}`,
+            table === "consignor_agreement"
+              ? "SELECT, INSERT, UPDATE, REFERENCES"
+              : "INSERT, UPDATE, REFERENCES",
+          ],
         );
         expect(any.rows[0]?.allowed, table).toBe(false);
         for (const privilege of ["DELETE", "TRUNCATE", "TRIGGER"]) {

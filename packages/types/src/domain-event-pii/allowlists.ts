@@ -305,6 +305,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "sale.cancelled": new Set(["from_status", "to_status", "lotCount", "cancelledLotIds"]),
   "sale.soft_deleted": new Set(["title", "from_status", "lotCount", "deleted_at"]),
   "lot.soft_deleted": new Set(["title", "from_status", "saleId", "deleted_at"]),
+  "lot.estimate_changed": new Set(["saleId"]),
   "sale.ended": new Set(["from_status", "to_status", "reason"]),
   "sale.lot_premiums_reset": new Set(["lot_ids", "previous_rates", "differed_from_sale"]),
   "venue.created": new Set(["legalEntityId", "name", "slug", "status"]),
@@ -485,6 +486,8 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "toLocationId",
   ]),
   "artwork_register.stock_code_assigned": new Set(["stockCode"]),
+  /** The register id only: who consigned the item is read by the writer, never carried. */
+  "artwork_register.consignor_changed": new Set([]),
   "data_request.viewed": new Set(["reference"]),
   "data_request.logged": new Set(["reference"]),
   "data_request.updated": new Set(["reference"]),

@@ -14,6 +14,9 @@ export const LOCK_REASONS = [
   "buyer_holds",
   "not_linked",
   "print",
+  "restricted_material",
+  "bid_item_not_on_lax_art",
+  "consignor_agreement_missing",
 ] as const;
 export type LockReason = (typeof LOCK_REASONS)[number];
 
@@ -51,6 +54,9 @@ const LINKS: Record<LockReason, LockMessage["link"]> = {
   buyer_holds: { label: "Open the sale", target: "open_sale" },
   not_linked: { label: "Link to Zoho record…", target: "link_to_zoho" },
   print: null,
+  restricted_material: { label: "Open in Zoho", target: "zoho_record" },
+  bid_item_not_on_lax_art: null,
+  consignor_agreement_missing: null,
 };
 
 function bidSaleWhere(detail: OfferPlaceDetail | undefined): string {
@@ -82,6 +88,12 @@ function textFor(reason: LockReason, detail: OfferPlaceDetail | undefined): stri
       return "Link this artwork to its Zoho record before publishing.";
     case "print":
       return "Prints are sold in runs on LAX Shop, not on lax.art or at auction.";
+    case "restricted_material":
+      return "Zoho shows restricted material on this item. An Administrator must clear it in LAX before it can be offered at auction.";
+    case "bid_item_not_on_lax_art":
+      return "Watches, jewellery and objects are offered at auction or in a private sale, not on lax.art.";
+    case "consignor_agreement_missing":
+      return "Attach the consignor agreement first.";
   }
 }
 

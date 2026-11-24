@@ -142,6 +142,12 @@ export class CrmSyncService {
           ? reader.forShopOrder({ orderId, subjectId, lineCount })
           : undefined;
       }
+      case "artwork_register.consignor_changed": {
+        const registerId = text("registerId");
+        return registerId && reader.forConsignment
+          ? ((await reader.forConsignment({ registerId })) ?? undefined)
+          : undefined;
+      }
       default:
         return undefined;
     }

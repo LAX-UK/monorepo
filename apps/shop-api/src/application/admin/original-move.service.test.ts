@@ -717,3 +717,83 @@ describe("OriginalMoveService and the consignor agreement", () => {
     expect(assessment.consignorAgreement).toBeNull();
   });
 });
+
+describe("OriginalMoveService: Bid items (zoho-catalogue-master PR 5)", () => {
+  const watch = (restrictedMaterial = "None", cleared: string | null = null) =>
+    heldEntry({
+      kind: "object",
+      stockCode: "LAX-OBJ-WAT-GEN-26-0001",
+      title: "Acme Diver 300",
+      artist: { zohoArtistId: null, name: "Acme Watch Co", code: "WAT" },
+      medium: null,
+      dimensions: "40 mm",
+      year: 1998,
+      imageRefs: ["w1.jpg"],
+      bidItem: {
+        itemType: "watch",
+        maker: "Acme Watch Co",
+        details: {
+          materials: "Steel",
+          conditionSummary: null,
+          provenance: "One owner",
+          fields: { Watch_Model: "Diver 300", Serial_Number: "S-1" },
+        },
+        proposedConsignor: null,
+        restrictedMaterial,
+        restrictedMaterialCleared: cleared,
+      },
+    });
+
+  it("fills the draft lot from Zoho's facts and LAX's category map, never the serial number", async () => {
+    const { service, createDraftLot } = setup({ original: null, entry: watch() });
+    await service.offerRegisterAtAuction(registerCommand);
+    expect(createDraftLot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        registerId: REGISTER_ID,
+        content: {
+          title: "Acme Diver 300",
+          artistName: "Acme Watch Co",
+          medium: "Steel",
+          dimensions: "40 mm",
+          year: 1998,
+          description: "Model: Diver 300",
+          provenance: "One owner",
+          imageUrls: ["https://media.example/w1.jpg"],
+          categorySlug: "watches-clocks",
+        },
+      }),
+    );
+  });
+
+  it("says restricted material blocks the offer until it is cleared for its value", async () => {
+    const held = await setup({ original: null, entry: watch("Ivory") }).service.assessRegister(
+      REGISTER_ID,
+    );
+    expect(held.eligible).toBe(false);
+    expect(messages(held)).toContain("restricted material");
+    const cleared = await setup({
+      original: null,
+      entry: watch("Ivory", "Ivory"),
+    }).service.assessRegister(REGISTER_ID);
+    expect(cleared.eligible).toBe(true);
+  });
+
+  it("needs the consignor agreement: no checkbox fallback for a Bid item", async () => {
+    const { service, createDraftLot } = setup({ original: null, entry: watch(), consignor: null });
+    const assessment = await service.assessRegister(REGISTER_ID);
+    expect(messages(assessment)).toContain("Attach the consignor agreement first.");
+    await expect(
+      service.offerRegisterAtAuction({ ...registerCommand, consignorAgreed: true }),
+    ).rejects.toThrow("Attach the consignor agreement first.");
+    expect(createDraftLot).not.toHaveBeenCalled();
+    // A client's agreement in force, or LAX's own stock, lets it go.
+    const covered = setup({
+      original: null,
+      entry: watch(),
+      consignor: { kind: "client", partyId: CONSIGNOR_PARTY_ID },
+      agreements: [consignorAgreement()],
+    });
+    await covered.service.offerRegisterAtAuction(registerCommand);
+    expect(covered.createDraftLot).toHaveBeenCalledOnce();
+  });
+});

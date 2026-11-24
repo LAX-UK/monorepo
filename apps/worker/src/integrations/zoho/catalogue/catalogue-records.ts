@@ -1,4 +1,8 @@
-import type { PrintRunRecord } from "@auction/artwork-register-contracts";
+import type {
+  BidCategoryValue,
+  PrintRunRecord,
+  ProposedConsignor,
+} from "@auction/artwork-register-contracts";
 import type { CatalogueProduct } from "../artwork/catalogue-product.js";
 
 /**
@@ -27,8 +31,28 @@ export type CatalogueSiblingRun = {
   printPaper: string | null;
 };
 
+/** A Bid item's own `Products` fields (PR 5), as Zoho holds them. */
+export type CatalogueBidFields = {
+  /** `Item_Type` as Zoho sends it; blank reads as Artwork. */
+  itemType: string | null;
+  maker: string | null;
+  makerCode: string | null;
+  materials: string | null;
+  conditionSummary: string | null;
+  provenance: string | null;
+  restrictedMaterial: string | null;
+  proposedConsignor: ProposedConsignor | null;
+  /** The category fields of section 5 Zoho sent, by API name. */
+  fields: Record<string, BidCategoryValue>;
+};
+
 /** A `Products` record read for the catalogue conventions: the artwork fields and its collection. */
 export type CatalogueOriginal = CatalogueProduct & {
   /** `Collection_Code` (the collection segment LAX issues the stock code under). */
   collectionCode: string | null;
+  /**
+   * The Bid item fields, read only while ZOHO_BID_ITEMS_MODE is not off; absent otherwise, and
+   * the record is then an original as before.
+   */
+  bid?: CatalogueBidFields;
 };
