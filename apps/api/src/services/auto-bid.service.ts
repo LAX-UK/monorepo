@@ -132,6 +132,7 @@ export class AutoBidService {
         winnerStep: stepStr,
         reservePrice: lot.reservePrice,
       });
+      let settingsOnly = true;
       if (reservePrice && moneyStringGtCurrent(reservePrice, lot.currentPrice)) {
         const lifted = await this.opts.bidPlacer.placeBid({
           placedByUserId: input.placedByUserId,
@@ -143,13 +144,19 @@ export class AutoBidService {
           placement: { placedVia: "web" },
           raiseOwnMaximum: true,
         });
-        if (lifted.isErr()) {
-          // The lead changed hands while we were deciding: fall through to a normal bid below.
-          if (lifted.error.code !== "leader_changed") return err(lifted.error);
-        } else {
+        if (lifted.isOk()) {
           return ok({ maxAutoBidAmount: maxStr, autoBidStepAmount: stepStr, isActive: true });
         }
-      } else {
+        if (lifted.error.code === "leader_changed") {
+          // The lead changed hands while we were deciding: fall through to a normal bid below.
+          settingsOnly = false;
+        } else if (lifted.error.code !== "lift_not_needed") {
+          return err(lifted.error);
+        }
+        // "lift_not_needed": a concurrent or retried raise already lifted the price under the
+        // lot lock, so only the settings are left to save.
+      }
+      if (settingsOnly) {
         const updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }) => {
           const lotRow = await lots.findByIdForUpdate(input.lotId);
           if (!lotRow || lotRow.status !== "active") {

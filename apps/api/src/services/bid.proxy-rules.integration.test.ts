@@ -5,6 +5,7 @@ import {
   DrizzleAbsenteeBidRepository,
   DrizzleRepositoryFactory,
 } from "@auction/persistence/repositories";
+import { DEFAULT_ANTI_SNIPING_EXTENSION_MS } from "@auction/validators";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LotStrategyFactory } from "../strategies/strategy.factory.js";
@@ -297,6 +298,128 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
 
     expect(await standing()).toEqual({ leader: users.a, price: "300.00" });
     expect((await states()).find((s) => s.bidderId === users.a)?.ceilingSetAt).toEqual(before);
+  });
+
+  it("concurrent identical leader raises lift the reserve once (R1)", async () => {
+    await seed("500.00");
+    await place("a", 110, 400);
+    const nearEnd = new Date(Date.now() + 30_000);
+    await db.update(lot).set({ endTime: nearEnd }).where(eq(lot.id, lotId));
+    broadcasts.length = 0;
+
+    // Hold both requests until each has read the lot, so both decide to lift from the same view.
+    let arrived = 0;
+    let release: () => void = () => {};
+    const bothRead = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const gated = new AutoBidService({
+      repos,
+      bidPlacer: {
+        placeBid: async (input) => {
+          arrived += 1;
+          if (arrived >= 2) release();
+          await bothRead;
+          return service.placeBid(input);
+        },
+      },
+      bidEligibility: null,
+      legalEntityRepository: {} as never,
+    });
+    const raise = () =>
+      gated.setAutoBid({
+        lotId,
+        placedByUserId: users.a,
+        buyerLegalEntityId: entities.a,
+        maxAutoBidAmount: 600,
+        autoBidStepAmount: 10,
+      });
+    const results = await Promise.all([raise(), raise()]);
+    expect(results.map((r) => (r.isErr() ? r.error.message : "ok"))).toEqual(["ok", "ok"]);
+
+    expect(await standing()).toEqual({ leader: users.a, price: "500.00" });
+    const lifted = await db
+      .select({ id: bid.id })
+      .from(bid)
+      .where(sql`${bid.lotId} = ${lotId}::uuid AND ${bid.amount} = 500`);
+    expect(lifted).toHaveLength(1);
+    expect(broadcasts).toHaveLength(1);
+    const [row] = await db.select({ endTime: lot.endTime }).from(lot).where(eq(lot.id, lotId));
+    const extendedBy = (row?.endTime.getTime() ?? 0) - nearEnd.getTime();
+    expect(extendedBy).toBeGreaterThan(0);
+    expect(extendedBy).toBeLessThanOrEqual(DEFAULT_ANTI_SNIPING_EXTENSION_MS);
+  });
+
+  it("a repeated leader raise after the lift only saves the settings (R1)", async () => {
+    await seed("500.00");
+    await place("a", 110, 400);
+    const raise = (max: number) =>
+      autoBids.setAutoBid({
+        lotId,
+        placedByUserId: users.a,
+        buyerLegalEntityId: entities.a,
+        maxAutoBidAmount: max,
+        autoBidStepAmount: 10,
+      });
+    expect((await raise(600)).isOk()).toBe(true);
+    broadcasts.length = 0;
+    expect((await raise(700)).isOk()).toBe(true);
+
+    expect(await standing()).toEqual({ leader: users.a, price: "500.00" });
+    expect(broadcasts).toHaveLength(0);
+    const [own] = await db
+      .select({ max: bid.maxAutoBidAmount })
+      .from(bid)
+      .where(sql`${bid.lotId} = ${lotId}::uuid AND ${bid.bidderId} = ${users.a}`)
+      .orderBy(sql`${bid.maxAutoBidAmount} DESC NULLS LAST`);
+    expect(Number(own?.max)).toBe(700);
+  });
+
+  it("absentee replay stamps the maximum with the booking time (P2-3)", async () => {
+    await seed(null);
+    const booked = new Date(Date.now() - 3_600_000);
+    booked.setMilliseconds(0);
+    await db.insert(absenteeBid).values({
+      lotId,
+      userId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAmount: "300.00",
+      placedAt: booked,
+    });
+    const replay = new AbsenteeBidService(
+      new DrizzleAbsenteeBidRepository(db),
+      service,
+      repos.root.lot,
+      {} as never,
+      repos.root.bid,
+      null,
+      {} as never,
+    );
+    await replay.replayScheduledForLot(lotId);
+
+    const states = await repos.root.bid.listBidderCeilingStates(lotId);
+    expect(states.find((s) => s.bidderId === users.a)?.ceilingSetAt).toEqual(booked);
+  });
+
+  it("scheduled absentee bids with equal maximums are listed earliest booking first (P2-3)", async () => {
+    await seed(null);
+    const bookedFirst = new Date(Date.now() - 3_600_000);
+    await db.insert(absenteeBid).values({
+      lotId,
+      userId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAmount: "300.00",
+      placedAt: new Date(bookedFirst.getTime() + 60_000),
+    });
+    await db.insert(absenteeBid).values({
+      lotId,
+      userId: users.b,
+      buyerLegalEntityId: entities.b,
+      maxAmount: "300.00",
+      placedAt: bookedFirst,
+    });
+    const listed = await new DrizzleAbsenteeBidRepository(db).listScheduledForLot(lotId);
+    expect(listed.map((r) => r.userId)).toEqual([users.b, users.a]);
   });
 
   it("equal absentee maximums: the earlier booking wins whatever the replay order (P2-3)", async () => {

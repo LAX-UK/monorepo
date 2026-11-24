@@ -10,7 +10,7 @@ import type {
 import type { Bid, Lot } from "@auction/types";
 import { numberToMinorUnits, parseMoneyToMinorUnits } from "@auction/validators";
 import { BidError } from "../bid-error.js";
-import { numberToMoneyString } from "../bid-money.js";
+import { moneyStringGtCurrent, numberToMoneyString, settleProxyPrice } from "../bid-money.js";
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { IDomainEventSink, ILotStrategyFactory, PlaceBidInput } from "../ports.js";
 import type { BidCriticalNotificationStager } from "./bid-critical-notification.stager.js";
@@ -208,13 +208,30 @@ export async function createInitialBid(
  * an unchanged maximum keeps the time it was first set, so the earlier-maximum tie-break holds.
  */
 async function prepareOwnMaximumRaise(
-  input: PlaceBidInTransactionInput,
+  rawInput: PlaceBidInTransactionInput,
+  lotRow: Lot,
   bids: IBidRepository,
   prevWinnerId: string | null,
 ): Promise<PlaceBidInTransactionInput> {
-  if (prevWinnerId !== input.placedByUserId) {
+  if (prevWinnerId !== rawInput.placedByUserId) {
     throw new BidError("Another bid was placed; please retry", 409, "leader_changed");
   }
+  // The caller decided to lift from a lot read outside the lock. Recompute the lift from the
+  // locked row: a concurrent or retried raise may already have lifted the price, and then there
+  // is nothing left to place (the caller falls back to a settings-only update).
+  if (rawInput.maxAutoBidAmount === undefined || rawInput.autoBidStepAmount === undefined) {
+    throw new BidError("No reserve lift is needed", 409, "lift_not_needed");
+  }
+  const lift = settleProxyPrice({
+    winnerCeiling: numberToMoneyString(rawInput.maxAutoBidAmount),
+    runnerUpCeiling: null,
+    winnerStep: numberToMoneyString(rawInput.autoBidStepAmount),
+    reservePrice: lotRow.reservePrice,
+  });
+  if (!lift || !moneyStringGtCurrent(lift, lotRow.currentPrice)) {
+    throw new BidError("No reserve lift is needed", 409, "lift_not_needed");
+  }
+  const input = { ...rawInput, amount: Number.parseFloat(lift) };
   if (input.maxAutoBidAmount === undefined) return input;
   const states = await bids.listBidderCeilingStates(input.lotId);
   const own = states.find((s) => s.bidderId === input.placedByUserId);
@@ -352,7 +369,7 @@ export async function runPlaceBidInTransaction(
   const validated = await validateLotForBid(deps, rawInput, lots, bids, tx);
   const { lotRow, prevWinnerId, prevWinningBid } = validated;
   const input = rawInput.raiseOwnMaximum
-    ? await prepareOwnMaximumRaise(rawInput, bids, prevWinnerId)
+    ? await prepareOwnMaximumRaise(rawInput, lotRow, bids, prevWinnerId)
     : rawInput;
   await deps.limitGuard?.assertInTransaction(tx, {
     placedByUserId: input.placedByUserId,
