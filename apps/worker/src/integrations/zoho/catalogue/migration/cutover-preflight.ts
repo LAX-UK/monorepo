@@ -32,6 +32,8 @@ export type CutoverPreflightReport = {
   beforeStep: CutoverPreflightStep;
   /** shop-api's running `PRINT_CATALOGUE_MASTER`, or null when it could not be read. */
   printCatalogueMaster: PrintCatalogueMaster | null;
+  /** shop-api's flag comes from one instance: the preflight only holds after its rollout. */
+  shopApiNote: string;
   /** The workers that reported their modes in the last 5 minutes. */
   workers: {
     instanceId: string;
@@ -133,6 +135,7 @@ export function cutoverPreflight(input: {
     ok: problems.length === 0,
     beforeStep,
     printCatalogueMaster,
+    shopApiNote: SHOP_API_ONE_INSTANCE_NOTE,
     workers: running.map((w) => ({
       instanceId: w.instanceId,
       groupMode: w.groupMode,
@@ -143,6 +146,13 @@ export function cutoverPreflight(input: {
     problems,
   };
 }
+
+/**
+ * The route answers from whichever shop-api instance takes the request; during a rolling deploy
+ * another may still run the old flag. The workers are covered per instance.
+ */
+export const SHOP_API_ONE_INSTANCE_NOTE =
+  "shop-api's flag was read from one instance: run this after shop-api's rollout has finished, so every instance runs the same flag";
 
 /** `[--before-step 7|9|10]` for `zoho:catalogue-cutover-preflight`; step 7 by default. */
 export function parseCutoverPreflightArgs(argv: readonly string[]): {

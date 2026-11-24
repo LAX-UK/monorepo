@@ -1,6 +1,10 @@
 import type { ZohoCutoverWorkerModes } from "@auction/persistence/interfaces";
 import { describe, expect, it } from "vitest";
-import { cutoverPreflight, parseCutoverPreflightArgs } from "./cutover-preflight.js";
+import {
+  SHOP_API_ONE_INSTANCE_NOTE,
+  cutoverPreflight,
+  parseCutoverPreflightArgs,
+} from "./cutover-preflight.js";
 
 const NOW = new Date("2026-11-24T10:00:00.000Z");
 
@@ -28,6 +32,17 @@ describe("cutoverPreflight", () => {
     });
     expect(report).toMatchObject({ ok: true, problems: [], printCatalogueMaster: "zoho" });
     expect(report.workers.map((w) => w.instanceId)).toEqual(["worker-a", "worker-b"]);
+  });
+
+  it("reminds the operator that shop-api's flag was read from one instance", () => {
+    const report = cutoverPreflight({
+      beforeStep: "7",
+      workers: [worker()],
+      printCatalogueMaster: "zoho",
+      now: NOW,
+    });
+    expect(report.shopApiNote).toBe(SHOP_API_ONE_INSTANCE_NOTE);
+    expect(report.shopApiNote).toMatch(/after shop-api's rollout has finished/);
   });
 
   it("names the misorder: the worker live while shop-api is still on lax", () => {
