@@ -1,138 +1,220 @@
 Verdict: FIX FIRST
 
-# Review of #1658: feat(ui): a shared Button with no variant is the primary (CSW-24)
+# Review of #1658: a shared Button with no variant is the primary (CSW-24)
 
-Reviewed at `9a1e6a4b` against `main` at `1edf444b` (re-checked: still applies cleanly on `2167ab99`). Independent review. The PR branch was not changed.
+Head reviewed: `9a1e6a4b` (one commit on top of `origin/main`).
 
-## Plan and audit match
+## Summary
 
-- Plan: group 7, PR 3, first half, "`@auction/ui`: the Button default variant `primary` (CSW-24)". This is the wave 5 kit PR for group 7. CSW-23 is correctly left out, because it is † and waits for its check on test.
-- The change is one line, `defaultVariants.variant: "default"` → `"primary"`, and `variant="default"` keeps the old look. That's the plan's fix.
-- **CSW-24 is only half closed.** The audit row names two products:
-  - lax.art "Send enquiry" vs "Send application": fixed.
-  - Shop `apps/shop/src/components/account/shop-account-shell.tsx:80-87` vs basket "Checkout": **not fixed**. `ShopAccountLinkButton` defaults its own prop to `variant = "default"` and passes it explicitly, so it never reaches the new kit default.
-    - The affected pages are `/signed-out` ("Sign in again"), `/sign-in-error` ("Try again"), `/session-expired` and `/account/disabled`. They keep `bg-primary`, a white label and a shadow, while "Checkout" is the cream-on-ink primary.
-    - The PR body quotes the Shop half of the row as part of the problem, but it does not fix it or say that it stays open.
+The one-line change, `defaultVariants.variant: "default"` → `"primary"`, is the change plan §7 PR 3 asks for. It is safe for
+Account, where no call site changes. It adds no navy, no new face and no logo change.
 
-## CSW-24: every call site with no variant (checked by script, not by grep)
+It does not close CSW-24 as claimed, and it adds a new split in Bid onboarding:
 
-I parsed every `.tsx` under `apps/` and `packages/` (not tests or stories). I resolved imports of the shared `Button`/`LoadingButton` from:
+1. **Two call sites that CSW-24 cites are still the old look.** Both name `variant="default"` explicitly, so the new
+   default does not reach them:
+   - `apps/art/src/app/global-error.tsx:26`, lax.art "Try again".
+   - `apps/shop/src/components/account/shop-account-shell.tsx:83`. `ShopAccountLinkButton` defaults to
+     `variant = "default"`, so the Shop primaries on `/sign-in-error`, `/signed-out`, `/session-expired` and
+     `/account/disabled` stay as before.
 
-- `@auction/ui`;
-- `@auction/ui/components/button`;
-- `@auction/ui/components/loading-button`;
-- relative kit paths;
-- Account's `account-button` wrapper.
+   I checked this on the PR build: `/sign-in-error` "Try again" still computes to black, `#fff` label and the
+   `0 1px 3px` shadow. Basket "Checkout" is cta (cream label, flat). The Shop half of the row is still open.
+2. **New split in the Bid organisation onboarding wizard.** The type, details, documents and connect steps have no variant,
+   so they become primary: cream label, flat. The identity step's button is `KycVerificationLauncher`, which defaults to
+   `variant = "default"` (`kyc-verification-launcher.tsx:45`). It is used with no variant in
+   `org-identity-step-client.tsx:96`, `identity-onboarding-verify-client.tsx:110` and `connect-workspace.tsx:198`. So one
+   step of the same wizard keeps the white label and shadow while its neighbours change. Before this PR all five matched.
+3. **lax.art still has two primaries side by side**, which is the defect CSW-24 describes:
+   - The artwork "Enquire" trigger (`art-enquiry-sheet.client.tsx:70`, no variant) becomes primary.
+   - The general enquiry trigger (`art-general-enquiry-sheet.client.tsx:73`, `triggerVariant = "default"`) does not.
+   - The same goes for the follow button's following state (`art-artist-follow-button.client.tsx:28`).
+   - The same goes for the first action on editorial cards and selling routes (`art-editorial-card.tsx:66`,
+     `art-selling-routes.tsx:36`, `index === 0 ? "default" : …`).
 
-Then I read each JSX opening tag for a `variant` prop. There are **35 production call sites** (plus one test stub, `apps/shop-admin/src/test/radix-stubs.tsx`, not shipped).
+**To ship:** in this PR, or as a stated follow-up that the PR text names before it claims CSW-24, point those primaries at
+`primary` (or drop the variant):
 
-**Visible change at each one, measured in Chromium on each app's compiled CSS:**
+- `ShopAccountLinkButton` default
+- lax.art `global-error.tsx`
+- Bid `global-error-shell.tsx:26` (same pattern)
+- `KycVerificationLauncher` default
+- `triggerVariant` and `followingVariant` defaults
+- the two `index === 0` primaries
 
-- light: the label goes from white to cream (`#fff` → `#f2f1df`), the 1–3px shadow goes, and hover and press step through `--color-cta-bg-hover`/`-pressed`;
-- dark: no change except the shadow, which is invisible on dark;
-- the fill stays ink in Bid, Shop and lax.art, and the focus ring stays ink (`--lax-focus` = `--lax-fg` on Bid);
-- the height (44px for `lg`) and the radius (6px) don't change.
+Leave the chip-like uses on `default`. They are not primary actions:
 
-This is the change CSW-24 intends: each button now matches the primary beside it.
+- `art-help-index.tsx:80` selected chip
+- `date-range-picker.tsx:92,102` presets
+- `analytics-debug-panel.tsx:112`
 
-| App | File:line | Action | Intended by the plan? |
-|---|---|---|---|
-| lax.art | `apps/art/src/app/art-hub/page.tsx:139` | hub CTA | yes |
-| lax.art | `apps/art/src/components/artist-application/application-status-views.tsx:136,165,189` | status CTAs (audit row) | yes |
-| lax.art | `apps/art/src/components/artist-application/for-artists-page.tsx:18` | Apply | yes |
-| lax.art | `apps/art/src/components/editorial/editorial-block-renderer.tsx:228` | editorial CTA | yes |
-| lax.art | `apps/art/src/components/enquiry/art-enquiry-confirmation.tsx:42` | follow-up | yes |
-| lax.art | `apps/art/src/components/enquiry/art-enquiry-form.client.tsx:194` | Send enquiry (audit row) | yes |
-| lax.art | `apps/art/src/components/enquiry/art-enquiry-sheet.client.tsx:70` | Enquire trigger | yes |
-| lax.art | `apps/art/src/components/search/art-search-browse-card.tsx:35` | browse card. Its own cream fill wins, so no change | n/a |
-| lax.art | `apps/art/src/components/search/art-search-form.tsx:55` | Search submit | yes |
-| Shop | `apps/shop/src/app/artworks/[slug]/error.tsx:15` | Try again. `shopButtonClassName` wins | n/a |
-| Bid web | `apps/web/src/app/(task)/onboarding/organisation/step/{connect:111,details:328,documents:191,type:146}` | Continue | yes |
-| Bid web | `apps/web/src/components/auth/account-onboarding-form.tsx:152` | submit | yes |
-| Bid web | `apps/web/src/components/auth/step-up/setup-password-prompt-dialog.tsx:29`, `step-up-dialog.tsx:24` | step-up actions | yes |
-| Bid web | `apps/web/src/components/auth/verify-pending-actions.tsx:35` | Resend | yes |
-| Bid web | `apps/web/src/components/exports/export-confirm-sheet.tsx:91` | Start export | yes |
-| Bid web | `apps/web/src/components/onboarding/buyer-interests-form.tsx:49` | Continue (own class) | yes |
-| Bid web | `apps/web/src/components/onboarding/buyer-onboarding-route-error.tsx:26` | Try again | yes |
-| Bid web | `apps/web/src/components/onboarding/recommendation-watchlist-button.tsx:28` | Watch toggle. Its own surface and text classes win, so no change | n/a |
-| Bid web | `apps/web/src/components/pwa/ios-install-sheet.tsx:44`, `pwa-install-prompt.tsx:100` | Got it, Install | yes |
-| Bid web | `apps/web/src/features/saleroom/components/display/saleroom-display-pairing.tsx:38,49,61` | pairing. Own neutral fill and hover win | n/a |
-| Bid web | **`apps/web/src/components/legal-entity/buyer-agents/authorise-buyer-agent-dialog.tsx:351`** (`LoadingButton`) | Authorise / Save | yes, **not listed in the PR** |
-| marketing-ui | `packages/marketing-ui/src/marketing-directory.tsx:100` | Search | yes |
-| marketing-ui | `packages/marketing-ui/src/marketing-audio-player.tsx:90` | play (icon) | yes |
-| ui (kit) | **`packages/ui/src/components/ui/wizard-nav.tsx:102`** | "Next". Reaches the Bid submission wizard (`wizard-footer.tsx`) and the lax.art artist application wizard | yes, **not listed in the PR** |
-| ui (kit) | **`packages/ui/src/components/ui/date-time-picker.tsx:122`** | "Done" in the picker. Reaches Bid `rhf-date-time-picker` | yes, **not listed in the PR** |
-| ui (kit) | `packages/ui/src/components/ui/loading-button.tsx:25` | passes through to every `LoadingButton` without a variant (see above) | yes |
+Each converted site is the same subtle change listed below. Then the one-primary claim holds.
 
-- **LAX Account: none.** All 44 imports of `account-button` pass a variant, so nothing turns teal. That's correct for the one-accent rule.
-- **Admins:** no use of the shared `Button` without a variant.
+Also fix this nit: `button.tsx` now has two stacked JSDoc blocks above `default`. The first, "Filled buttons never fade…",
+describes all filled variants and is now an orphan that tooling attaches to nothing. Merge it into the variants comment or
+move it above `FILLED_STATES`.
 
-None of the 35 changes is unintended. Every one is a primary action, or overrides its own fill. But the PR's list (31) leaves out the four kit and wrapper sites in bold above. The plan's rule 1 asks for every surface to be listed.
+## What changes visually (per product token values)
 
-## Must fix
+| Product | Before (`default`) | After (`primary`) |
+|---|---|---|
+| Bid web, Shop, lax.art (light) | `#000` fill, `#fff` label, `shadow` (0 1px 3px / 0 1px 2px at 10%) | `#000` fill, cream `#f2f1df` label, no shadow |
+| Bid web, Shop, lax.art (dark) | paper `#f6f4ee` fill, `#000` label, shadow | the same fill and label, no shadow |
+| LAX Account | ink fill, `#fff` label | would be teal, **but no Account call site changes** (all pass a variant) |
 
-1. Close the Shop half of CSW-24. Make `ShopAccountLinkButton` default to `variant = "primary"`, or drop its default so the kit default applies. Then confirm that `/signed-out`, `/sign-in-error`, `/session-expired` and `/account/disabled` match "Checkout". If this is held back on purpose, say in the PR that CSW-24 stays open for Shop, and why.
-2. Add the missing call sites to the PR body:
-   - `wizard-nav` "Next" (Bid submission wizard, lax.art application wizard);
-   - `date-time-picker` "Done";
-   - the buyer-agent `LoadingButton`;
-   - the `LoadingButton` pass-through.
+- Hover mixes toward the label colour in both cases, so the hover step is the same size.
+- The focus ring moves from `ring-primary` to `ring-ring`. In Bid that is `--lax-focus`, which is `--lax-fg` (ink). In
+  Shop and lax.art it is obsidian or cream. So the ring is ink-on-light either way.
+- Radius (6px), height (`lg`, 44px) and font (Outfit) are unchanged. I measured all of these in the browser, before and
+  after.
 
-   Add screenshots of the two wizards, because they're high-traffic.
+This is the documented CTA look: ink in Bid, Shop and lax.art, and no navy. It follows the accent rule.
 
-## Should fix
+## Every call site whose look changes, and my judgement
 
-- `apps/web/src/components/kyc/kyc-verification-launcher.tsx:45` and `apps/web/src/components/exports/export-button.tsx` default to or allow `"default"` explicitly. Under the new contract ("default is the older look, kept for pages that name it"), check whether each of these is meant to be the old look or is just a leftover. That belongs in a later group 7 PR, not this one.
+I found these with a TypeScript AST scan of every `.ts`/`.tsx` under `apps/` and `packages/`. The scan covers:
 
-## Visual check (done myself)
+- the shared `Button` and `buttonVariants` imported from `@auction/ui`, `@auction/ui/components/button` or the relative
+  path, with no `variant` or a dynamic one;
+- the wrappers that forward `variant` (`LoadingButton`/`AsyncButton`, Account's `Button`/`LoadingButton`,
+  `ShopCommerceButton`, `SendVerificationEmailButton`, `ExportButton`, `KycVerificationLauncher`, carousel and calendar).
 
-- I rendered the real shared `Button` from `main` and from this branch with lax.art's compiled Tailwind CSS, in light and dark, at 375px and 1280px, next to `variant="cta"`, disabled and `secondaryOutline`.
-- Computed values for the untyped button:
-  - light: `rgb(0,0,0)` fill, label `rgb(255,255,255)` → `rgb(242,241,223)`, shadow `0 1px 3px` → none;
-  - dark: `rgb(246,244,238)` fill, `rgb(0,0,0)` label, no change.
-- Height 44px and radius 6px, unchanged.
-- After the change, the untyped button is pixel-identical to the `cta` button beside it.
+Each wrapper's default was resolved by hand. Tests and stories are left out.
 
-## Tests and gates run
+### Bid web: change is right (primary action, now matches the cta beside it)
 
-- `packages/ui`: `vitest --maxWorkers=2`, 861 tests pass. `tsc` passes.
-- Full `vitest --maxWorkers=2`:
-  - `apps/art`: 869 tests;
-  - `apps/shop`: 803 tests;
-  - `packages/marketing-ui`: 771 tests.
-- `apps/web` areas with untyped buttons (auth, exports, pwa, onboarding, `(task)`, saleroom, legal-entity, submission-wizard): 278 tests. All pass.
-- `apps/art` `next build` passes.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `lint:web-guardrails`, `lint:bid-public-kit`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:staff-legacy-shell`, `lint:datetime`, `lint:web-barrel-imports`, `lint:client-boundary`, `lint:test-mocks` and `lint:deps`. All pass.
+| Site | Control | Judgement |
+|---|---|---|
+| `(task)/onboarding/organisation/step/connect/org-connect-step-client.tsx:111` | "Continue to identity verification" | Right. See finding 2 for the identity step. |
+| `…/step/details/org-details-step-client.tsx:328` | "Continue" | Right |
+| `…/step/documents/org-documents-step-client.tsx:191` | "Continue" | Right |
+| `…/step/type/org-type-step-client.tsx:146` | "Continue" | Right |
+| `components/auth/account-onboarding-form.tsx:152` | "Continue" | Right |
+| `components/auth/step-up/setup-password-prompt-dialog.tsx:29` | "Set up a password" | Right |
+| `components/auth/step-up/step-up-dialog.tsx:24` | "Sign in again" | Right |
+| `components/auth/verify-pending-actions.tsx:35` | "Resend…" | Right, it is the page's main action |
+| `components/exports/export-confirm-sheet.tsx:91` | "Start export" / "Download CSV" | Right |
+| `components/onboarding/buyer-onboarding-route-error.tsx:26` | "Try again" | Right |
+| `components/onboarding/recommendation-watchlist-button.tsx:28` | watch toggle (`aria-pressed`) | Acceptable. The fill is the same, only the label tone and shadow change. A toggle on a primary fill is existing design. |
+| `components/pwa/ios-install-sheet.tsx:44` | "Got it" | Right |
+| `components/pwa/pwa-install-prompt.tsx:100` | "Install" | Right |
+| `components/legal-entity/buyer-agents/authorise-buyer-agent-dialog.tsx:351` | `LoadingButton` "Authorise" / "Save" | Right |
+| `packages/marketing-ui/src/marketing-directory.tsx:100`, used by `artist-directory-shell.tsx` | "Search" | Right |
+| `packages/ui/src/components/ui/wizard-nav.tsx:102`, used by the Bid submission wizard footer and the lax.art application form | "Next" | Right |
+| `packages/ui/src/components/ui/date-time-picker.tsx:122`, used only by `rhf-date-time-picker.tsx`, which has no importers | "Done" | No live effect |
 
-## Clean code
+### Bid web: class overrides already set the colours, so almost no change
 
-The change is minimal, and the documentation on `default` explains the contract. The tests assert both the new default and that the named old look is kept. Good.
+- `components/onboarding/buyer-interests-form.tsx:49`. `onboardingPrimaryButton` sets its own fill, label, shadow and
+  hover. Only the pressed fill changes: `active:` mixes cta instead of primary. That pressed state was already off-palette
+  and still is.
+- `features/saleroom/components/display/saleroom-display-pairing.tsx:38,49,61`. `bg-neutral-100` and `text-neutral-950`
+  override the fill and label. The shadow goes and the pressed fill changes in the same way. This is existing behaviour and
+  low visibility (the display pairing screen).
 
-## Conflicts and merge order
+### lax.art: change is right (this is the row's own complaint)
 
-- There are no textual conflicts with #1657, #1659, #1660, #1661, #1662 or #1663.
-- Semantically, the untyped button in #1663's `recommendation-watchlist-button` overrides its own fill and text, so the two don't interact.
-- Merge after the fixes. It's best kept as the first PR of group 7, before any CSW-23 or CSW-26 work.
+| Site | Control |
+|---|---|
+| `components/artist-application/application-status-views.tsx:136,165,189` (cited in CSW-24) | "Follow it in LAX Account", "Open the artist portal" |
+| `components/enquiry/art-enquiry-form.client.tsx:194` (cited in CSW-24) | "Send enquiry" |
+| `components/enquiry/art-enquiry-sheet.client.tsx:70` | "Enquire" trigger |
+| `components/enquiry/art-enquiry-confirmation.tsx:42` | follow-up link |
+| `components/artist-application/for-artists-page.tsx:18` | "Apply to join" (screenshots) |
+| `app/art-hub/page.tsx:139` | collecting CTA |
+| `components/editorial/editorial-block-renderer.tsx:228` | editorial block button |
+| `components/search/art-search-form.tsx:55` | "Search" (desktop only; screenshots) |
+| `packages/marketing-ui/src/marketing-audio-player.tsx:90` (lax.art, 3 uses) | round 48px play/pause. Right: ink with cream glyph, flat. |
 
-## Wave 4/5 set: conflicts and merge order (#1657–#1663)
+- `components/search/art-search-browse-card.tsx:35`: the classes set a cream fill and an obsidian label. Only the shadow
+  goes and the pressed fill changes. Acceptable.
 
-- **Textual conflicts:** none. Every pair of the seven branches merges cleanly with `git merge-tree`, and each applies cleanly on `main` `1edf444b`.
-- **Shared files:** #1657 and #1661 both add `axe-core` and edit `pnpm-lock.yaml`. They merge cleanly today. If the lockfile drifts, regenerate it with `pnpm install` rather than hand-merging.
-- **Semantic overlap:**
-  - #1658 changes the untyped button in `recommendation-watchlist-button.tsx`, which #1663 renames. Its own classes win, so the two don't interact.
-  - #1662 and #1659 both touch `@auction/ui`, but in different components.
-- **Suggested order:**
-  1. #1659 (SHIP);
-  2. #1660 (after its two fixes);
-  3. #1658 (after its fixes, as group 7's kit PR);
-  4. #1662 (after its fixes);
-  5. #1661 (SHIP);
-  6. #1657 (after its fix);
-  7. #1663 (after its fixes, with the e2e updates in the same PR).
+### LAX Shop
 
-  Kit PRs go first, then adoption. Within the wave, any order is safe.
+- `app/artworks/[slug]/error.tsx:15` "Try again" goes through `shopButtonClassName("default", …)`, which adds no
+  colour class. It becomes primary: cream label, flat. That is right, and it now matches "Checkout". The `"default"`
+  passed to `shopButtonClassName` is now misleading, so `"cta"` would say what it draws. Nit.
+- Unchanged, but it should change (finding 1): `ShopAccountLinkButton` primaries.
+
+### LAX Account, Bid admin, LAX Admin
+
+- Account: no change. Every shared `Button` and `LoadingButton` call goes through `components/account-button.tsx` with
+  an explicit variant. No teal spreads to new places.
+- Bid admin and LAX Admin: no live change. Staff use `@auction/staff-ui`, which is built on the lax button.
+  `apps/shop-admin/src/test/radix-stubs.tsx:55` is a test stub.
+
+### Wrappers with their own default, so no change
+
+These keep their own default:
+
+- `ShopCommerceButton` (`cta`)
+- `SendVerificationEmailButton` (`outline`)
+- `ExportButton` (`outline`)
+- carousel arrows (`outline`)
+- calendar day buttons (`ghost`)
+- `ConfirmDialog` (`confirmVariant[tone]`)
+- `guest-checkout` `SignInButton` (required prop)
 
 ## Screenshots
 
-In `review-shots/`: before (`main`) and after (this PR), light and dark, 375px and 1280px. Files starting `touch-` were captured with touch emulation.
+These are local production builds of lax.art and Shop, before (`origin/main`) and after (this PR), in light and dark at
+375px and 1280px, cropped to the button. They are in `shots/` on this branch:
+
+- `for_artists`: lax.art "Apply to join";
+- `search`: lax.art "Search" (desktop only, so 1280px only);
+- `artworks_boom`: the Shop artwork error "Try again".
+
+The computed styles match the table above. No layout shift, the same height (44px; 36px for Shop's standard scale), no
+horizontal scroll.
+
+## Accessibility
+
+- In light mode, cream `#f2f1df` on `#000` is about 18.6:1. White was 21:1. Both are far above 4.5:1.
+- Dark mode is unchanged apart from the shadow.
+- The focus ring is still visible, and it is ink or cream from the product token.
+- Disabled states use the same `FILLED_STATES` pair on both variants, so they do not change.
+
+## Tests and checks
+
+- `packages/ui` `vitest --maxWorkers=2`: 95 files, 861 tests passed. The two new tests pin the default and the named
+  `default` look.
+- `apps/art`: 113 files, 869 passed.
+- `packages/marketing-ui`: 119 files, 771 passed.
+- `apps/web` call-site folders (onboarding, auth, exports, pwa, kyc, saleroom display, task onboarding): 19 files, 85
+  passed.
+- `tsc` is clean for `packages/ui`, `apps/art`, `apps/shop` and `packages/marketing-ui`.
+- `next build` succeeds for lax.art and Shop, with their dependency graph.
+- Guardrails all pass: biome, ui-guardrails, client-boundary, deps, layers, datetime, client-copy, brand-name, legal-names,
+  compositor, test-mocks, bid-public-kit and web-guardrails.
+- Missing: no test pins the converted call sites. When finding 1 is fixed, a test that renders `ShopAccountLinkButton` and
+  `KycVerificationLauncher` with no variant and expects `bg-cta-bg` would stop them drifting back.
+
+## Code quality
+
+- It is a minimal, single-property change, as design rule 1 asks.
+- Keeping `variant="default"` as an opt-in is reasonable for staged migration. But the variant is now a second primary that
+  pages can still pick. A follow-up could deprecate it (JSDoc `@deprecated`, plus a guardrail that flags new
+  `variant="default"` on client surfaces). Then CSW-24 cannot come back.
+
+## Earlier review on this branch
+
+The review in commit `3db98037` was written independently, at the same time, and also says **FIX FIRST**. Its
+`review-shots/` folder stays on this branch.
+
+We agree on:
+
+- the Shop half of CSW-24 (`ShopAccountLinkButton`);
+- Account having no change;
+- the call-site list.
+
+Where this review differs:
+
+- **Shop artwork error "Try again" (`artworks/[slug]/error.tsx:15`) does change.** The earlier review says
+  `shopButtonClassName` wins. But in a Shop production build, before and after, the button computes to a `#fff` label
+  with a shadow on `main`, and a cream `#f2f1df` label with no shadow on this PR. See `shots/1658-*-artworks_boom-*`.
+  `shopButtonClassName("default", …)` adds no colour class, so the kit variant decides the colour.
+- **The `KycVerificationLauncher` default is a blocker here, not a later clean-up.** It sits in the same organisation
+  onboarding wizard as the four "Continue" steps this PR changes. After this PR, one step of that flow draws a different
+  primary from its neighbours (finding 2).
+- I also flag the remaining lax.art `"default"` primaries (finding 3), `global-error` in lax.art and Bid, and the orphaned
+  JSDoc block.
