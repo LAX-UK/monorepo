@@ -90,6 +90,15 @@ export class DrizzleLaxAdminRolesRepository
     return known(rows);
   }
 
+  async holdsAnyCurrent(subjectId: string, now: Date): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: laxStaffRoleDirectory.subjectId })
+      .from(laxStaffRoleDirectory)
+      .where(and(eq(laxStaffRoleDirectory.subjectId, subjectId), notEndedAt(now)))
+      .limit(1);
+    return row !== undefined;
+  }
+
   async listAllCurrent(now: Date): Promise<LaxAdminRoleAssignmentRecord[]> {
     const rows = await this.db
       .select()

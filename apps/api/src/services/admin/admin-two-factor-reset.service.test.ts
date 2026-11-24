@@ -35,7 +35,7 @@ function setup(
   const identity = { resetTwoFactor: vi.fn().mockResolvedValue(undefined) };
   const users = { getById: vi.fn().mockResolvedValue(target) };
   const audit = { publish: vi.fn().mockResolvedValue(undefined) };
-  const laxAdminRoles = { listCurrent: vi.fn().mockResolvedValue(laxRoles) };
+  const laxAdminRoles = { holdsAnyCurrent: vi.fn().mockResolvedValue(laxRoles.length > 0) };
   const service = new AdminTwoFactorResetService({
     identity,
     users: users as never,

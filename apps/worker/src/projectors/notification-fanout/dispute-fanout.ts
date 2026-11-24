@@ -126,7 +126,10 @@ export async function fanoutDisputeNeedsAllocation(options: {
 }) {
   const base = options.webOrigin?.replace(/\/$/, "") ?? "";
   const vars = {
-    entityName: "a payment that matches no single invoice",
+    entityName:
+      (options.payload.candidateCount ?? 0) > 0
+        ? "a combined payment"
+        : "a payment that matches no single invoice",
     amount: centsToAmount(options.payload.amountCents),
     currency: options.payload.currency,
     reason: options.payload.reason ?? null,

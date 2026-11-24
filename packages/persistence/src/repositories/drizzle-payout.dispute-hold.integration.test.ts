@@ -6,6 +6,7 @@ import {
   legalEntity,
   lot,
   payment,
+  payoutLine,
   user,
 } from "@auction/db/schema";
 import { eq } from "drizzle-orm";
@@ -116,6 +117,46 @@ describe.skipIf(!HAS_DB)("payout run holds payments of unallocated disputes (int
           .set({ status: "needs_response", allocationState: "allocated" })
           .where(eq(disputeCase.id, dispute.id));
         expect(await ids()).toEqual([free, held].sort());
+
+        // A payout already made for the held payment (scheduled, not yet sent) is held too, while
+        // one with only the free payment is not.
+        const heldPayout = await repo.create({
+          legalEntityId: sellerA,
+          periodStart: new Date(0),
+          periodEnd: now,
+          grossAmount: "7750.00",
+          platformFee: "0.00",
+          stripeFee: "0.00",
+          netAmount: "7750.00",
+          currency: "GBP",
+        });
+        const freePayout = await repo.create({
+          legalEntityId: sellerA,
+          periodStart: new Date(0),
+          periodEnd: now,
+          grossAmount: "7750.00",
+          platformFee: "0.00",
+          stripeFee: "0.00",
+          netAmount: "7750.00",
+          currency: "GBP",
+        });
+        await tx.insert(payoutLine).values([
+          { payoutId: heldPayout.id, paymentId: held, amount: "7750.00", kind: "sale" },
+          { payoutId: freePayout.id, paymentId: free, amount: "7750.00", kind: "sale" },
+        ]);
+        const heldBy = (id: string) => repo.hasLineInUnallocatedDispute(id);
+        expect(await heldBy(heldPayout.id)).toBe(false);
+        await tx
+          .update(disputeCase)
+          .set({ allocationState: "needs_allocation" })
+          .where(eq(disputeCase.id, dispute.id));
+        expect(await heldBy(heldPayout.id)).toBe(true);
+        expect(await heldBy(freePayout.id)).toBe(false);
+        await tx
+          .update(disputeCase)
+          .set({ status: "warning_closed" })
+          .where(eq(disputeCase.id, dispute.id));
+        expect(await heldBy(heldPayout.id)).toBe(false);
         throw rollback;
       });
     } catch (err) {

@@ -60,7 +60,9 @@ function setup(
   };
   const kyc = { listSessionsForUser: vi.fn().mockResolvedValue(options.sessions ?? [KYC_SESSION]) };
   const audit = { publish: vi.fn().mockResolvedValue(undefined) };
-  const laxAdminRoles = { listCurrent: vi.fn().mockResolvedValue(options.laxAdminRoles ?? []) };
+  const laxAdminRoles = {
+    holdsAnyCurrent: vi.fn().mockResolvedValue((options.laxAdminRoles ?? []).length > 0),
+  };
   const service = new AdminStaffEmailChangeService({
     identity,
     users: users as never,
