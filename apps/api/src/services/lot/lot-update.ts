@@ -175,5 +175,21 @@ export async function updateLotMarketingDetails(
     return err(new LotError("Cannot update marketing details for this lot", 400));
   }
   const updated = await deps.lotRepo.updateMarketingDetails(lotId, patch);
+  if (patch.estimate !== undefined && !sameEstimate(a.marketingDetails?.estimate, patch.estimate)) {
+    // A Bid item's Zoho `LAX_Estimate` follows the estimate (systems in sync, PR 5 review).
+    await deps.domainEventSink?.publish({
+      aggregateType: "lot",
+      aggregateId: lotId,
+      eventType: "lot.estimate_changed",
+      payload: { saleId: updated.saleId ?? null },
+    });
+  }
   return ok(updated);
+}
+
+type EstimateLike = { low?: string; high?: string; currency?: string } | null | undefined;
+
+function sameEstimate(a: EstimateLike, b: EstimateLike): boolean {
+  if (!a || !b) return !a && !b;
+  return a.low === b.low && a.high === b.high && (a.currency ?? null) === (b.currency ?? null);
 }

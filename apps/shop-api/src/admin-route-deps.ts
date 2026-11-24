@@ -11,6 +11,7 @@ import type { CatalogueChangeService } from "./application/artwork-register/cata
 import type { CodeRegistryService } from "./application/artwork-register/code-registry.service.js";
 import type { ConsignorAgreementService } from "./application/artwork-register/consignor-agreement.service.js";
 import type { OfferOnLaxArtService } from "./application/artwork-register/offer-on-lax-art.service.js";
+import type { RestrictedMaterialClearanceService } from "./application/artwork-register/restricted-material-clearance.service.js";
 import type { SoldAttentionReviewService } from "./application/artwork-register/sold-attention-review.service.js";
 import type { StockLocationService } from "./application/artwork-register/stock-location.service.js";
 import type { ZohoLinkService } from "./application/artwork-register/zoho-link.service.js";
@@ -110,6 +111,8 @@ export type AdminRoutesDeps = {
   artworkRegister: ArtworkRegisterReviewService;
   /** Artworks Zoho says are sold that are still for sale, waiting for staff to decide. */
   soldAttention: SoldAttentionReviewService;
+  /** An Administrator clears a Bid item's restricted material (zoho-catalogue-master 9.7). */
+  restrictedMaterial: RestrictedMaterialClearanceService;
   /** The From Zoho Sync health tab: sync runs, queue, token and where Zoho and LAX disagree. */
   zohoSyncHealth: ZohoSyncHealthService;
   zohoMirror: ZohoMirrorStatusService;

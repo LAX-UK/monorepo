@@ -1,6 +1,13 @@
+import { isObjectCategoryCode } from "./item-type.js";
+
 /**
  * The LAX stock code: `LAX-{ORI|PRT}-{ARTIST}-{COLLECTION}-{YY}-{NNNN}`, for example
  * `LAX-ORI-MP-GAC-26-0037`. Staff already read and quote these, so the shape is fixed.
+ *
+ * Bid items (watches, jewellery, objects) use the same shape with kind `OBJ`: the category
+ * (`WAT`, `JWL`, `OBJ`) takes the artist slot and the maker registry code (or `GEN`) the
+ * collection slot, `LAX-OBJ-WAT-GEN-26-0001` (design zoho-catalogue-master 10.3, approved
+ * 2026-11-23). `object-stock-code.ts` has the Bid item names for the same parts.
  *
  * - The artist code is 2 to 3 capital letters; the collection code is 2 to 4 capital letters or
  *   digits. Both are checked when LAX issues a code. Reading is lenient (1 to 6) so older codes
@@ -12,18 +19,36 @@
  * - LAX issues numbers; Zoho never does, so a code is never issued twice.
  */
 
-export const STOCK_CODE_KINDS = ["original", "print"] as const;
+export const STOCK_CODE_KINDS = ["original", "print", "object"] as const;
 export type StockCodeKind = (typeof STOCK_CODE_KINDS)[number];
 
-const KIND_SEGMENT: Record<StockCodeKind, "ORI" | "PRT"> = { original: "ORI", print: "PRT" };
+const KIND_SEGMENT: Record<StockCodeKind, "ORI" | "PRT" | "OBJ"> = {
+  original: "ORI",
+  print: "PRT",
+  object: "OBJ",
+};
 /** `PRI` is the segment older prints were issued with; it is read but never issued. */
-const SEGMENT_KIND: Record<string, StockCodeKind> = { ORI: "original", PRT: "print", PRI: "print" };
+const SEGMENT_KIND: Record<string, StockCodeKind> = {
+  ORI: "original",
+  PRT: "print",
+  PRI: "print",
+  OBJ: "object",
+};
+
+/**
+ * One physical piece offered in one place at a time: an original, or a Bid item (watch,
+ * jewellery, object). Prints are sold in runs and never are. The offer lock, the consignor,
+ * `LAX_Listing`, `LAX_Location` and "Offer at auction" apply to both kinds alike.
+ */
+export function isOneOffKind(kind: StockCodeKind): kind is "original" | "object" {
+  return kind === "original" || kind === "object";
+}
 
 export const STOCK_CODE_MAX_NUMBER = 9999;
 
 const CODE_PART = "[A-Z0-9]{1,6}";
 export const STOCK_CODE_PATTERN = new RegExp(
-  `^LAX-(ORI|PRT|PRI)-(${CODE_PART})-(${CODE_PART})-(\\d{2})-(\\d{4})$`,
+  `^LAX-(ORI|PRT|PRI|OBJ)-(${CODE_PART})-(${CODE_PART})-(\\d{2})-(\\d{4})$`,
 );
 
 /** What LAX accepts when it issues a new code. */
@@ -82,8 +107,23 @@ function assertPrefix(prefix: StockCodePrefix): void {
   }
 }
 
-/** Throws unless the artist and collection codes are ones LAX may issue new codes under. */
+/**
+ * Throws unless the artist and collection codes are ones LAX may issue new codes under. For a Bid
+ * item they are the category (`WAT`, `JWL`, `OBJ`) and the maker code (2 to 4 capitals or digits,
+ * `GEN` for none).
+ */
 export function assertSeries(series: StockCodeSeries): void {
+  if (series.kind === "object") {
+    if (!isObjectCategoryCode(series.artist)) {
+      throw new StockCodeError(`Category "${series.artist}" must be WAT, JWL or OBJ`);
+    }
+    if (!COLLECTION_CODE_PATTERN.test(series.second)) {
+      throw new StockCodeError(
+        `Maker code "${series.second}" must be 2 to 4 capital letters or digits`,
+      );
+    }
+    return;
+  }
   if (!ARTIST_CODE_PATTERN.test(series.artist)) {
     throw new StockCodeError(`Artist code "${series.artist}" must be 2 to 3 capital letters`);
   }

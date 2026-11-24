@@ -30,6 +30,15 @@ export const lotUnpublishedPayloadSchema = z.object({
   reason: z.enum(["sale_unpublish", "manual"]),
 });
 
+/**
+ * Staff changed a lot's pre-sale estimate (the marketing details). Names the lot (the aggregate)
+ * and its sale only; the estimate is read from the lot by whoever needs it. A Bid item's Zoho
+ * `LAX_Estimate` follows it (zoho-catalogue-master PR 5).
+ */
+export const lotEstimateChangedPayloadSchema = z.object({
+  saleId: z.string().uuid().nullable(),
+});
+
 export const lotCancelledPayloadSchema = z.object({
   reason: z.enum([
     "manual",
@@ -222,6 +231,7 @@ export const LotEventSchemas = {
   "lot.detached_from_sale": lotDetachedFromSalePayloadSchema,
   "lot.published": lotPublishedPayloadSchema,
   "lot.unpublished": lotUnpublishedPayloadSchema,
+  "lot.estimate_changed": lotEstimateChangedPayloadSchema,
   "lot.cancelled": lotCancelledPayloadSchema,
   "lot.ended": lotEndedPayloadSchema,
   "lot.voided": lotVoidedPayloadSchema,

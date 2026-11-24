@@ -2850,6 +2850,13 @@
       "when": 1814097600000,
       "tag": "0415_artwork_code_registry_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 408,
+      "version": "7",
+      "when": 1814184000000,
+      "tag": "0416_zoho_bid_items",
+      "breakpoints": true
     }
   ]
 }

@@ -39,6 +39,8 @@ export const HOLD_WAITS_FOR = [
   "basket_closed",
   "original_in_register",
   "reservation_done",
+  // Bid items: an Administrator clears the restricted material in LAX (PR 5).
+  "restricted_material_cleared",
 ] as const;
 export type HoldWaitsFor = (typeof HOLD_WAITS_FOR)[number];
 
@@ -742,8 +744,45 @@ function stockCodePartHolds(record: ProductRecord, state: ProductLaxState): Cata
   return holds;
 }
 
-function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+/**
+ * A Bid item's issued code is its identity too (`LAX-OBJ-WAT-ROL-26-0001`): the code itself and its
+ * maker segment never change. Blank `Maker_Code` or the segment itself is fine (a code issued under
+ * `GEN` stays `GEN` when the maker is learnt later); any other maker code is held.
+ */
+function bidStockCodeHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+  const stockCode = state.applied?.stockCode ?? null;
+  if (stockCode === null) return [];
   const holds: CatalogueHold[] = [];
+  const typed = trimmed(record.referenceStockCode);
+  if (typed !== null && typed !== stockCode) {
+    holds.push(
+      hold(
+        "Reference_Stock_Code",
+        "identity_code_conflict",
+        typed,
+        stockCode,
+        `The stock code ${stockCode} is issued by LAX and cannot change in Zoho. LAX keeps ${stockCode}. Change it back.`,
+      ),
+    );
+  }
+  const parts = parseStockCode(stockCode);
+  const maker = trimmed(record.makerCode);
+  if (parts?.kind === "object" && maker !== null && maker !== parts.second) {
+    holds.push(
+      hold(
+        "Maker_Code",
+        "stock_code_part_locked",
+        maker,
+        parts.second,
+        `Maker_Code ${maker} does not match the maker ${parts.second} in stock code ${stockCode}, which cannot change. LAX keeps ${parts.second}. Change Maker_Code back, or leave it blank.`,
+      ),
+    );
+  }
+  return holds;
+}
+
+function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueHold[] {
+  const holds: CatalogueHold[] = [...bidStockCodeHolds(record, state)];
   const maker = trimmed(record.makerCode);
   if (maker !== null && !isRegisteredMaker(state.registry, maker)) {
     holds.push(
@@ -787,6 +826,7 @@ function bidItemHolds(record: ProductRecord, state: ProductLaxState): CatalogueH
         material,
         state.restrictedMaterialCleared,
         `Restricted_Material is ${material}. It cannot be offered at auction until an Administrator clears it in LAX.`,
+        "restricted_material_cleared",
       ),
     );
   }
@@ -812,6 +852,19 @@ export function productHolds(record: ProductRecord, state: ProductLaxState): Cat
         record.itemType,
         applied?.itemType ?? null,
         `Item_Type ${record.itemType} is not one LAX knows. Choose a value from the list.`,
+      ),
+    );
+  } else if (applied && (parsed === "artwork") !== (applied.itemType === "artwork")) {
+    // The register kind (original or Bid item) and its stock code (ORI or OBJ) follow from the
+    // item type when LAX issues the code, and an issued code never changes.
+    const kept = ZOHO_ITEM_TYPE_VALUES[applied.itemType];
+    holds.push(
+      hold(
+        "Item_Type",
+        "item_type_locked",
+        record.itemType,
+        kept,
+        `Item_Type cannot change between Artwork and a Bid item once LAX has issued the stock code. LAX keeps ${kept}. Change it back.`,
       ),
     );
   } else if (applied && state.lotCreated && parsed !== applied.itemType) {
@@ -843,6 +896,14 @@ export function productHolds(record: ProductRecord, state: ProductLaxState): Cat
     holds.push(...bidItemHolds(record, state));
   }
   return distinct(holds);
+}
+
+/**
+ * Whether a hold stops LAX applying the record. Restricted material does not: the item is still
+ * registered and kept up to date, and only "Offer at auction" waits for the clearance (flow 2.4).
+ */
+export function holdBlocksApply(h: Pick<CatalogueHold, "reason">): boolean {
+  return h.reason !== "restricted_material";
 }
 
 /* ------------------------------------------------------------------------------------------ */

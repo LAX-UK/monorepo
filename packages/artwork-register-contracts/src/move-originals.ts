@@ -55,6 +55,11 @@ export const draftLotContentSchema = z.object({
   provenance: z.string().max(5_000).nullable(),
   /** Public image addresses, first is the cover. */
   imageUrls: z.array(z.string().url()).max(20),
+  /**
+   * A Bid item's LAX Bid category slug, from LAX's category map (`bidLotCategorySlug`); absent
+   * for originals. A slug LAX Bid does not have leaves the lot without a category.
+   */
+  categorySlug: z.string().min(1).max(100).nullable().optional(),
 });
 export type DraftLotContent = z.infer<typeof draftLotContentSchema>;
 

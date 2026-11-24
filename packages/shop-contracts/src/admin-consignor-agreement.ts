@@ -172,6 +172,23 @@ export const AdminArtworkConsignorSchema = Type.Object(
      * whether one is in force today. Empty for LAX, or when no consignor is set.
      */
     agreements: Type.Array(AdminArtworkConsignorAgreementSchema),
+    /**
+     * A Bid item's `Proposed_Consignor` from Zoho: who intake staff noted as bringing it in. Only
+     * a suggestion for the person attaching the agreement, who confirms or replaces it; LAX never
+     * sets the consignor from it. Absent for originals, null when Zoho names no one.
+     */
+    proposedConsignor: Type.Optional(
+      Type.Union([
+        Type.Object(
+          {
+            zohoContactId: Type.String({ minLength: 1 }),
+            name: Type.Union([Type.String(), Type.Null()]),
+          },
+          { additionalProperties: false },
+        ),
+        Type.Null(),
+      ]),
+    ),
   },
   { additionalProperties: false },
 );

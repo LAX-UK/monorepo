@@ -36,7 +36,9 @@ export type RegisterEventType =
   | "sold_while_live_overridden"
   | "gallery_sale_recorded"
   | "gallery_sale_reopened"
-  | "location_moved";
+  | "location_moved"
+  | "restricted_material_cleared"
+  | "restricted_material_clearance_lapsed";
 
 export type RegisterEvent = {
   id: string;
@@ -120,6 +122,41 @@ export type ApplyZohoChangeResult =
       applied: RegisterField[];
       conflicts: FieldConflict[];
     };
+
+export type ClearRestrictedMaterialInput = {
+  registerId: string;
+  /** The value staff saw and cleared; refused when Zoho's value is no longer this. */
+  expected: string;
+  reason: string;
+  /** `staff:<user id>`. */
+  actor: RegisterActor;
+  now: Date;
+};
+
+export type ClearRestrictedMaterialResult =
+  | { ok: true; entry: ArtworkRegisterEntry }
+  | {
+      ok: false;
+      reason:
+        | "not_found"
+        | "not_a_bid_item"
+        | "nothing_to_clear"
+        | "value_changed"
+        | "already_cleared";
+    };
+
+/** Zoho's `Restricted_Material` as read on a record LAX otherwise holds (nothing else applied). */
+export type RestrictedMaterialFromZohoInput = {
+  zohoProductId: string;
+  /** Zoho's raw value (null when blank). */
+  value: string | null;
+  /** Zoho's `Modified_Time` for the read; an older read than the register holds changes nothing. */
+  modifiedAt: Date;
+};
+
+export type RestrictedMaterialFromZohoResult =
+  | { status: "not_found" | "not_a_bid_item" | "stale" | "unchanged" }
+  | { status: "applied"; entry: ArtworkRegisterEntry; clearanceLapsed: boolean };
 
 export type MoveOfferInput = {
   registerId: string;
@@ -299,6 +336,24 @@ export interface IArtworkRegisterRepository
    * differ become open conflicts and are never applied. Safe to call twice with the same change.
    */
   applyZohoChange(change: ZohoChange, now: Date): Promise<ApplyZohoChangeResult>;
+  /**
+   * An Administrator clears a Bid item's restricted material for the value Zoho shows now
+   * (`expected`), with a reason. The clearance is dropped by `applyZohoChange` as soon as Zoho's
+   * value changes, so the item is held again (question 9.7).
+   */
+  clearRestrictedMaterial(
+    input: ClearRestrictedMaterialInput,
+  ): Promise<ClearRestrictedMaterialResult>;
+  /**
+   * Keeps a Bid item's `Restricted_Material` in step with Zoho while the rest of the record is held
+   * (an unknown `Maker_Code`, an `Item_Type` change, a typed stock code...): only that one field is
+   * written, and a clearance for another value is dropped with a `restricted_material_clearance_lapsed`
+   * history entry, so "Offer at auction" and the clearance screen never read a stale value.
+   */
+  applyRestrictedMaterialFromZoho(
+    input: RestrictedMaterialFromZohoInput,
+    now: Date,
+  ): Promise<RestrictedMaterialFromZohoResult>;
   /** Moves the artwork to a new place under the one-place-at-a-time rules. */
   moveOffer(input: MoveOfferInput): Promise<MoveOfferResult>;
   /**

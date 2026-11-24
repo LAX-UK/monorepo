@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { alertSubscriptionConfirmedPayloadSchemaV1 } from "./alert-payload-schemas.js";
 import {
   artworkRegisterCatalogueChangedPayloadSchemaV1,
+  artworkRegisterConsignorChangedPayloadSchemaV1,
   artworkRegisterLocationChangedPayloadSchemaV1,
   artworkRegisterOfferChangedPayloadSchemaV1,
   artworkRegisterStockCodeAssignedPayloadSchemaV1,
@@ -114,6 +115,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "artist.propose_matches",
   "artist.reviewed",
   "artwork_register.catalogue_changed",
+  "artwork_register.consignor_changed",
   "artwork_register.location_changed",
   "artwork_register.offer_changed",
   "artwork_register.stock_code_assigned",
@@ -209,6 +211,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "lot.created",
   "lot.detached_from_sale",
   "lot.ended",
+  "lot.estimate_changed",
   "lot.published",
   "lot.reawarded",
   "lot.reoffer_accepted",
@@ -627,6 +630,13 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "lot.returned_to_inventory": {
     schema: LotEventSchemas["lot.returned_to_inventory"],
     consumers: ["artwork_offer_lock", "lot_lifecycle_snapshot", "zoho_artwork_listing"],
+    piiClassification: "none",
+  },
+  /** A Bid item's Zoho `LAX_Estimate` follows the lot's estimate (zoho-catalogue-master PR 5). */
+  "lot.estimate_changed": {
+    schema: LotEventSchemas["lot.estimate_changed"],
+    producers: ["apps/api"],
+    consumers: ["zoho_artwork_listing"],
     piiClassification: "none",
   },
   "lot.soft_deleted": {
@@ -1484,6 +1494,16 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     schema: artworkRegisterOfferChangedPayloadSchemaV1,
     producers: ["packages/db"],
     consumers: ["zoho_artwork_writeback", "zoho_artwork_listing"],
+    idempotencyPolicy: "none",
+    piiClassification: "operational",
+  },
+  /** A Bid item's consignor: Zoho Products `LAX_Consignor` and its consignment deal (zoho-catalogue-master 1.2, 10.3). */
+  "artwork_register.consignor_changed": {
+    schema: artworkRegisterConsignorChangedPayloadSchemaV1,
+    /** `shop-api`: the identity purge renamed a consignor party (`LAX_Consignor` drops the name). */
+    producers: ["packages/db", "shop-api"],
+    /** `zoho`: a Bid item's Auction Consignment deal (only when its deal stage is set). */
+    consumers: ["zoho_artwork_listing", "zoho"],
     idempotencyPolicy: "none",
     piiClassification: "operational",
   },

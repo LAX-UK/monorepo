@@ -68,4 +68,43 @@ describe("RegisterArtworkPlaceGuard (real offer lock)", () => {
   it("does not govern a lot with no register record", async () => {
     expect((await guardFor(null).check(LOT)).ok).toBe(true);
   });
+
+  it("refuses a Bid item Sold or Reserved in Zoho, even while it still points at this lot", async () => {
+    // Review finding 2: a watch Zoho shows as Sold must not go to the underbidder.
+    const watch = (catalogueStatus: string) =>
+      ({
+        ...entryOf("bid_sale", here, catalogueStatus),
+        kind: "object",
+        stockCode: "LAX-OBJ-WAT-GEN-26-0001",
+        bidItem: {
+          itemType: "watch",
+          maker: "Rolex",
+          proposedConsignor: null,
+          restrictedMaterial: "None",
+          restrictedMaterialCleared: null,
+          details: { materials: null, conditionSummary: null, provenance: null, fields: {} },
+        },
+      }) as ArtworkRegisterEntry;
+    expect((await guardFor(watch("Sold")).check(LOT)).ok).toBe(false);
+    expect((await guardFor(watch("Reserved")).check(LOT)).ok).toBe(false);
+    expect((await guardFor(watch("Available")).check(LOT)).ok).toBe(true);
+  });
+
+  it("refuses a re-offer of a Bid item whose restricted material is no longer cleared", async () => {
+    const jewel = {
+      ...entryOf("bid_sale", here, "Available"),
+      kind: "object",
+      stockCode: "LAX-OBJ-JWL-GEN-26-0001",
+      bidItem: {
+        itemType: "jewellery",
+        maker: null,
+        proposedConsignor: null,
+        restrictedMaterial: "Tortoiseshell",
+        restrictedMaterialCleared: null,
+        details: { materials: null, conditionSummary: null, provenance: null, fields: {} },
+      },
+    } as ArtworkRegisterEntry;
+    const result = await guardFor(jewel).check(LOT);
+    expect(result).toMatchObject({ ok: false });
+  });
 });
