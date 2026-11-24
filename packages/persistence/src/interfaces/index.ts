@@ -1363,6 +1363,8 @@ export type {
   CatalogueStatusLedger,
   ClearRestrictedMaterialInput,
   ClearRestrictedMaterialResult,
+  RestrictedMaterialFromZohoInput,
+  RestrictedMaterialFromZohoResult,
   ConflictCursor,
   CreateRegisterEntryResult,
   AuctionOfferDraftLot,

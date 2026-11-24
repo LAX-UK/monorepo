@@ -70,7 +70,11 @@ export type CatalogueLiveDeps = {
   listings: Pick<PrintRunLaxFactsReader, "listingFor">;
   register: Pick<
     IArtworkRegisterRepository,
-    "issue" | "issuePrintGroup" | "findByZohoProductId" | "applyZohoChange"
+    | "issue"
+    | "issuePrintGroup"
+    | "findByZohoProductId"
+    | "applyZohoChange"
+    | "applyRestrictedMaterialFromZoho"
   >;
   holds: IZohoCatalogueHoldStore;
   /**
@@ -434,6 +438,23 @@ export class CatalogueLiveApply {
 
     let existing = ctx.existing;
     const itemType = itemTypeFromZoho(product.bid.itemType);
+    if (assessed.outcome === "hold" && existing?.kind === "object" && product.modifiedAt) {
+      // Held records apply nothing, except Restricted_Material: a value Zoho changed must reach the
+      // register (and drop a clearance for the old value) whatever else holds the record, so no
+      // offer path or clearance reads a stale value (CITES).
+      const material = await this.deps.register.applyRestrictedMaterialFromZoho(
+        {
+          zohoProductId: product.id,
+          value: product.bid.restrictedMaterial,
+          modifiedAt: product.modifiedAt,
+        },
+        this.now(),
+      );
+      if (material.status === "applied") {
+        existing = material.entry;
+        writes.registerRow = "restrictedMaterial";
+      }
+    }
     if (assessed.outcome !== "hold" && itemType !== null && isBidItemType(itemType)) {
       if (!existing && assessed.outcome === "create" && product.title) {
         const issued = await this.deps.register.issue(

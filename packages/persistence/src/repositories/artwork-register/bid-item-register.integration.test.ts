@@ -150,6 +150,98 @@ describe.skipIf(!url)("Bid items in the register (Postgres)", { timeout: 30_000 
     expect(types).toContain("restricted_material_clearance_lapsed");
   });
 
+  it("takes Zoho's Restricted_Material while the record is otherwise held, and lapses the clearance", async () => {
+    // Review finding 1: an unknown Maker_Code in the same Zoho edit holds the record, but the new
+    // material must still reach the register so no offer path or clearance reads the old value.
+    const entry = await issued();
+    await repo.clearRestrictedMaterial({
+      registerId: entry.id,
+      expected: "Ivory",
+      reason: "CITES certificate on file",
+      actor: "staff:admin",
+      now: T1,
+    });
+    const before = await repo.findById(entry.id);
+    const held = (value: string | null, modifiedAt: Date) =>
+      repo.applyRestrictedMaterialFromZoho(
+        { zohoProductId: "7001", value, modifiedAt },
+        modifiedAt,
+      );
+
+    expect(await held("Ivory", T2)).toEqual({ status: "unchanged" });
+    const changed = await held("Tortoiseshell", T2);
+    expect(changed).toMatchObject({ status: "applied", clearanceLapsed: true });
+    const after = await repo.findById(entry.id);
+    expect(after?.bidItem).toMatchObject({
+      restrictedMaterial: "Tortoiseshell",
+      restrictedMaterialCleared: null,
+    });
+    // Nothing else is applied and Zoho's version stays where the last full apply left it.
+    expect(after?.title).toBe(before?.title);
+    expect(after?.zohoModifiedAt).toEqual(before?.zohoModifiedAt);
+    expect(after?.version).toBe((before?.version ?? 0) + 1);
+    // The stale value can no longer be cleared.
+    expect(
+      await repo.clearRestrictedMaterial({
+        registerId: entry.id,
+        expected: "Ivory",
+        reason: "x",
+        actor: "staff:admin",
+        now: T2,
+      }),
+    ).toEqual({ ok: false, reason: "value_changed" });
+    // An unknown picklist value is kept as Zoho has it, so it still blocks the offer.
+    expect(await held(" Coral ", T3)).toMatchObject({ status: "applied", clearanceLapsed: false });
+    expect((await repo.findById(entry.id))?.bidItem?.restrictedMaterial).toBe("Coral");
+    const types = (await repo.listEvents(entry.id, 20)).map((e) => e.type);
+    expect(types.filter((t) => t === "restricted_material_clearance_lapsed")).toHaveLength(1);
+  });
+
+  it("ignores an older Zoho read, and records that are not Bid items", async () => {
+    const entry = await issued();
+    await repo.applyZohoChange(
+      { zohoProductId: "7001", modifiedAt: T2, fields: { title: "Rolex Submariner" } },
+      T2,
+    );
+    expect(
+      await repo.applyRestrictedMaterialFromZoho(
+        { zohoProductId: "7001", value: "Tortoiseshell", modifiedAt: T1 },
+        T3,
+      ),
+    ).toEqual({ status: "stale" });
+    expect((await repo.findById(entry.id))?.bidItem?.restrictedMaterial).toBe("Ivory");
+    expect(
+      await repo.applyRestrictedMaterialFromZoho(
+        { zohoProductId: "nope", value: "Ivory", modifiedAt: T3 },
+        T3,
+      ),
+    ).toEqual({ status: "not_found" });
+    const original = await repo.create(
+      {
+        zohoProductId: "5002",
+        stockCode: "LAX-ORI-PH-GAC-26-0002",
+        kind: "original",
+        sourceOriginalId: null,
+        title: "Harbour",
+        artist: { zohoArtistId: "77", name: "Aidan Phelan", code: "PH" },
+        medium: null,
+        dimensions: null,
+        year: null,
+        imageRefs: [],
+        catalogueStatus: null,
+      },
+      "system",
+      T0,
+    );
+    if (!original.ok) throw new Error(original.reason);
+    expect(
+      await repo.applyRestrictedMaterialFromZoho(
+        { zohoProductId: "5002", value: "Ivory", modifiedAt: T3 },
+        T3,
+      ),
+    ).toEqual({ status: "not_a_bid_item" });
+  });
+
   it("refuses a clearance with nothing to clear, and on an original", async () => {
     const none = await issued("7001", "GEN", watch({ restrictedMaterial: "None" }));
     expect(

@@ -72,6 +72,8 @@ import type {
   ReplaceZohoImagesResult,
   ResolveConflictInput,
   ResolveConflictResult,
+  RestrictedMaterialFromZohoInput,
+  RestrictedMaterialFromZohoResult,
 } from "../../interfaces/artwork-register.js";
 import { columnsForZohoFields, toConflict, toEntry, toEvent } from "./artwork-register.mapper.js";
 import { appendRegisterEvent } from "./register-event-writer.js";
@@ -470,6 +472,58 @@ export class DrizzleArtworkRegisterRepository
         reason: input.reason,
       });
       return { ok: true, entry: toEntry(row) };
+    });
+  }
+
+  async applyRestrictedMaterialFromZoho(
+    input: RestrictedMaterialFromZohoInput,
+    now: Date,
+  ): Promise<RestrictedMaterialFromZohoResult> {
+    return this.db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select()
+        .from(register)
+        .where(eq(register.zohoProductId, input.zohoProductId))
+        .for("update");
+      if (!locked) return { status: "not_found" };
+      if (locked.kind !== "object") return { status: "not_a_bid_item" };
+      if (locked.zohoModifiedAt && locked.zohoModifiedAt.getTime() > input.modifiedAt.getTime()) {
+        return { status: "stale" };
+      }
+      const value = input.value?.trim() || null;
+      if (value === locked.restrictedMaterial) return { status: "unchanged" };
+      const lapsed =
+        locked.restrictedMaterialCleared !== null && locked.restrictedMaterialCleared !== value;
+      const [row] = await tx
+        .update(register)
+        .set({
+          restrictedMaterial: value,
+          ...(lapsed
+            ? {
+                restrictedMaterialCleared: null,
+                restrictedMaterialClearedBy: null,
+                restrictedMaterialClearedAt: null,
+              }
+            : {}),
+          updatedAt: now,
+          version: sql`${register.version} + 1`,
+        })
+        .where(eq(register.id, locked.id))
+        .returning();
+      if (!row) return { status: "not_found" };
+      await this.record(tx, row.id, "zoho_change_applied", "zoho", now, {
+        fields: { restrictedMaterial: { from: locked.restrictedMaterial, to: value } },
+        zohoModifiedAt: input.modifiedAt.toISOString(),
+        whileHeld: true,
+      });
+      if (lapsed) {
+        await this.record(tx, row.id, "restricted_material_clearance_lapsed", "zoho", now, {
+          cleared: locked.restrictedMaterialCleared,
+          clearedBy: locked.restrictedMaterialClearedBy,
+          zohoValue: value,
+        });
+      }
+      return { status: "applied", entry: toEntry(row), clearanceLapsed: lapsed };
     });
   }
 

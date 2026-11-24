@@ -660,5 +660,60 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(zohoField(jewelId, "LAX_Sync_State")).toBe("Held");
       expect((await reload(jewel)).bidItem?.restrictedMaterialCleared).toBeNull();
     });
+
+    it("drops the clearance when Restricted_Material changes in the same edit as a held field", async () => {
+      // Review finding 1: cleared for Ivory, then one Zoho edit sets Tortoiseshell and an unknown
+      // Maker_Code. The record is held for the maker, but the material must still reach the
+      // register, so "Offer at auction" is refused and the stale value cannot be cleared.
+      const before = await reload(entries.jewel);
+      expect(before.bidItem?.restrictedMaterial).toBe("Ivory");
+      const cleared = await ownerRegister.clearRestrictedMaterial({
+        registerId: before.id,
+        expected: "Ivory",
+        reason: "Antique, pre-1947; certificate on file",
+        actor: "staff:admin",
+        now: clock,
+      });
+      expect(cleared.ok).toBe(true);
+      expect(auctionOfferBlockers(await reload(before), null)).toEqual([]);
+
+      save(jewelId, { Restricted_Material: "Tortoiseshell", Maker_Code: "QQQ9" });
+      await pass();
+      const held = await reload(before);
+      expect(held.bidItem).toMatchObject({
+        restrictedMaterial: "Tortoiseshell",
+        restrictedMaterialCleared: null,
+      });
+      expect(auctionOfferBlockers(held, null).map((b) => b.reason)).toContain(
+        "restricted_material",
+      );
+      expect(
+        await ownerRegister.clearRestrictedMaterial({
+          registerId: held.id,
+          expected: "Ivory",
+          reason: "stale",
+          actor: "staff:admin",
+          now: clock,
+        }),
+      ).toEqual({ ok: false, reason: "value_changed" });
+      expect(zohoField(jewelId, "LAX_Sync_State")).toBe("Held");
+
+      // The second reviewer's case: an unknown picklist value with the record still held.
+      save(jewelId, { Restricted_Material: "Coral" });
+      await pass();
+      const coral = await reload(before);
+      expect(coral.bidItem?.restrictedMaterial).toBe("Coral");
+      expect(auctionOfferBlockers(coral, null).map((b) => b.reason)).toContain(
+        "restricted_material",
+      );
+      // A second pass over the same Zoho version changes nothing (idempotent).
+      await pass();
+      expect((await reload(before)).version).toBe(coral.version);
+
+      // Put Zoho back as the maker hold found it, so the record applies again.
+      save(jewelId, { Restricted_Material: "Ivory", Maker_Code: null });
+      await pass();
+      expect((await reload(before)).bidItem?.restrictedMaterial).toBe("Ivory");
+    });
   },
 );
