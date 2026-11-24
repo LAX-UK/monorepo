@@ -41,3 +41,14 @@ I served the PR's `public/sw.js` and `offline.html` from localhost, registered t
 ## Overlap with open PRs (#1657 to #1682)
 
 - `apps/web/package.json` and `pnpm-lock.yaml` are shared with #1667 and #1674. `packages/ui/package.json` is shared with #1666 and #1679. I test-merged this PR with each on top of `origin/main`, and all merge cleanly.
+
+## Fixes after review
+
+Fixed on `fix/web-offline-page` at `c687f1da` (after merging `origin/main` in, no rebase).
+
+1. **Stray `apps/web/src/lib/pwa/undefined`** (blocking): deleted.
+2. **Offline page falls back to Helvetica or Arial**: `offline-page.ts` now inlines the two branding woff2 files (`montserrat-latin-wght-normal.woff2`, `outfit-latin-wght-normal.woff2`, the same files `src/app/fonts.ts` self-hosts) as `@font-face` data URLs, weight `100 900`, `font-display: swap`. The page is still one file and one cache entry (about 94 KB). `offline.html` was regenerated. New test: the committed page carries each face's exact bytes and asks for no other file (no `<link>`, no `src=`, no non-data `url(`). The colour and copy checks now skip the font bytes. In Chromium offline, `document.fonts.check` is true for both faces, and the h1 renders in Montserrat and the body in Outfit.
+3. **A failed precache fails the worker's install, and push with it**: `sw.js` has a best-effort `precacheOfflinePage()` that catches every error and skips the fetch when the page is already kept. Install uses it, activate retries it after the preload step, and a navigation that loads online retries it through `event.waitUntil`. New tests: install resolves when the fetch fails; activate fills a missing page; activate still enables preload when the retry fails; an online navigation fills a missing page; nothing is fetched again once the page is kept.
+4. **Signed-out installs don't register the worker**: recorded against CSW-59 in the plan's "Needs a browser check" table, naming the follow-up (register the worker for `display-mode: standalone` sessions). Registration itself is unchanged here, to keep the PR in scope.
+
+Checks after the fixes: `vitest run --maxWorkers=2 src/lib/pwa src/lib/push src/components/pwa` (4 files, 27 tests pass), `tsc --noEmit` pass, `next build` pass, and `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:web-barrel-imports`, `lint:bid-public-kit`, `lint:datetime`, `lint:client-copy`, `lint:brand-name`, `lint:legal-names`, `lint:compositor`, `lint:test-mocks`, `lint:staff-legacy-shell` all pass. Browser check (real `sw.js`, offline context) at 375px and 1280px, light and dark: "You’re offline" at the original address, both brand faces loaded, "Try again" 44px, no horizontal overflow. Screenshots not committed.
