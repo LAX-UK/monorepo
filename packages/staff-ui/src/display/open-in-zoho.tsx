@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/cn.js";
+import { StaffButtonLink } from "../primitives/button-link.js";
 import { StaffButton } from "../primitives/button.js";
 import { StaffTooltip, StaffTooltipProvider } from "../primitives/menu.js";
 import { CopyButton } from "./copy-button.js";
@@ -76,33 +77,35 @@ export function OpenInZohoButton({
   }
   if (state.kind === "loading") {
     return (
+      // The button's own loading state: a spinner in place of the icon at the full width, busy,
+      // and presses ignored; the hidden word tells a screen reader why nothing happens yet.
       <StaffButton
         variant="secondary"
         size={size}
         icon={<ExternalLink aria-hidden />}
-        disabled
-        aria-busy="true"
+        loading
         {...(className ? { className } : {})}
       >
         {OPEN_IN_ZOHO_LABEL}
+        <span className="sr-only"> (loading)</span>
       </StaffButton>
     );
   }
   return (
     <StaffTooltipProvider>
       <StaffTooltip label={OPEN_IN_ZOHO_HINT} multiline>
-        <StaffButton
-          asChild
+        <StaffButtonLink
+          href={state.href}
+          target="_blank"
+          rel="noopener noreferrer"
           variant="secondary"
           size={size}
           icon={<ExternalLink aria-hidden />}
           {...(className ? { className } : {})}
         >
-          <a href={state.href} target="_blank" rel="noopener noreferrer">
-            {OPEN_IN_ZOHO_LABEL}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </StaffButton>
+          {OPEN_IN_ZOHO_LABEL}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </StaffButtonLink>
       </StaffTooltip>
     </StaffTooltipProvider>
   );

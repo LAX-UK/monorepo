@@ -14,17 +14,43 @@ export type HoldWaitsFor =
   | "reservation_done";
 
 /**
- * The line under a hold that clears by itself once LAX's own state changes. A hold that waits
- * for a Zoho edit has none: the row already says what to change in Zoho.
+ * The line under each hold: what clears it. A hold that waits for a Zoho edit is marked as the
+ * one to change in Zoho; the others clear by themselves once LAX's own state changes.
  */
-export const HOLD_CLEARS_BY: Record<HoldWaitsFor, string | null> = {
-  zoho_edit: null,
+export const HOLD_CLEARS_BY: Record<HoldWaitsFor, string> = {
+  zoho_edit: "Change this in Zoho.",
   basket_closed: "Clears by itself when the basket closes.",
   original_in_register: "Clears by itself when the original arrives from Zoho.",
   reservation_done: "Clears by itself when the reservation is completed or released.",
 };
 
 export const HOLD_CARD_TITLE = "Held: LAX is still using its earlier values";
+
+/**
+ * The card's first sentence, from what the holds wait for. Staff are only sent to Zoho for the
+ * holds a Zoho edit clears; a hold waiting on LAX says there is nothing to do in Zoho.
+ */
+export function holdCardIntro(holds: readonly Pick<HoldReason, "waitsFor">[]): string {
+  const inZoho = holds.filter((hold) => hold.waitsFor === "zoho_edit").length;
+  if (inZoho === holds.length) {
+    return inZoho === 1
+      ? "Zoho has a change LAX can't apply. Change it in Zoho and the hold clears by itself."
+      : `Zoho has ${inZoho} changes LAX can't apply. Change them in Zoho and the hold clears by itself.`;
+  }
+  if (inZoho === 0) return "LAX is waiting for its own state to change; nothing to do in Zoho.";
+  return "Change the Zoho values marked below; the rest clear by themselves.";
+}
+
+/** The earliest of these ISO times, compared as instants (any offset), or null with none. */
+export function oldestOpenedAt(holds: readonly Pick<HoldReason, "openedAt">[]): string | null {
+  let oldest: { at: string; ms: number } | null = null;
+  for (const hold of holds) {
+    const ms = new Date(hold.openedAt).getTime();
+    if (Number.isNaN(ms)) continue;
+    if (!oldest || ms < oldest.ms) oldest = { at: hold.openedAt, ms };
+  }
+  return oldest?.at ?? null;
+}
 
 /** One open hold: one field, one reason. */
 export type HoldReason = {
@@ -62,12 +88,13 @@ function Values({ hold }: { hold: HoldReason }) {
       </span>,
     );
   }
-  const clearsBy = HOLD_CLEARS_BY[hold.waitsFor];
-  if (parts.length === 0 && !clearsBy) return null;
   return (
     <span className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-staff-xs text-staff-muted">
       {parts}
-      {clearsBy ? <span>{clearsBy}</span> : null}
+      <span>{HOLD_CLEARS_BY[hold.waitsFor]}</span>
+      <span>
+        Opened <RelativeTime value={hold.openedAt} />
+      </span>
     </span>
   );
 }
@@ -90,10 +117,7 @@ export function HoldCard({
   className?: string;
 }) {
   if (holds.length === 0) return null;
-  const oldest = holds.reduce(
-    (first, hold) => (hold.openedAt < first ? hold.openedAt : first),
-    holds[0]?.openedAt ?? "",
-  );
+  const oldest = oldestOpenedAt(holds);
   const count = holds.length;
   return (
     <Notice
@@ -104,9 +128,13 @@ export function HoldCard({
     >
       <div className="flex flex-col gap-3">
         <p>
-          Zoho has {count === 1 ? "a change" : `${count} changes`} LAX can't apply. Change{" "}
-          {count === 1 ? "it" : "them"} in Zoho and the hold clears by itself. Held since{" "}
-          <RelativeTime value={oldest} />.
+          {holdCardIntro(holds)}
+          {oldest ? (
+            <>
+              {" "}
+              Held since <RelativeTime value={oldest} />.
+            </>
+          ) : null}
         </p>
         <IssueList
           title={count === 1 ? "1 reason" : `${count} reasons`}

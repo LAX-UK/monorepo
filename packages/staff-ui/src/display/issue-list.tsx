@@ -90,7 +90,13 @@ export function IssueList({
                   // A row with a second line keeps its tag above the text, so a long field name
                   // never squeezes the sentence on a phone.
                   <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                    {item.tag ? <StatusBadge tone={tagTone[tone]}>{item.tag}</StatusBadge> : null}
+                    {item.tag ? (
+                      // The row's icon already carries the tone: the tag shows a plain dot, not
+                      // a second warning icon.
+                      <StatusBadge tone={tagTone[tone]} shape="dot">
+                        {item.tag}
+                      </StatusBadge>
+                    ) : null}
                     <span className="text-staff-sm text-staff-fg">{item.label}</span>
                     {item.detail}
                   </span>

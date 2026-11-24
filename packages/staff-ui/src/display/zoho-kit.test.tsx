@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import { StaffAccessProvider } from "../access/staff-access.js";
 import { StaffTooltipProvider } from "../primitives/menu.js";
-import { CatalogueChanges } from "./catalogue-changes.js";
+import { CatalogueChanges, UPDATE_FAILED_MESSAGE } from "./catalogue-changes.js";
 import { ConflictCard } from "./conflict-card.js";
-import { HoldCard, type HoldReason } from "./hold-card.js";
+import { HoldCard, type HoldReason, holdCardIntro, oldestOpenedAt } from "./hold-card.js";
+import { IssueList } from "./issue-list.js";
 import {
   FromZohoSection,
   OPEN_IN_ZOHO_HINT,
@@ -12,6 +13,7 @@ import {
   openInZohoState,
 } from "./open-in-zoho.js";
 import { SourcedField } from "./sourced-field.js";
+import { ACCEPT_ZOHO_LABEL, KEEP_LAX_LABEL, joinLabels } from "./zoho-kit-copy.js";
 
 const HREF = "https://crm.zoho.eu/crm/org1/tab/Print_Products/123";
 
@@ -37,15 +39,20 @@ describe("OpenInZohoButton", () => {
     expect(link).toHaveAttribute("href", HREF);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    // The design's secondary StaffButtonLink: the link itself carries the button styling.
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAccessibleName("Open in Zoho (opens in a new tab)");
     expect(screen.queryByText(/Edit in Zoho/)).toBeNull();
     expect(OPEN_IN_ZOHO_HINT).toBe("Opens the record in Zoho CRM (needs a Zoho login)");
   });
 
-  it("is drawn disabled at full size while the link loads", () => {
+  it("is drawn busy at full size while the link loads, and says it is loading", () => {
     render(<OpenInZohoButton state={{ kind: "loading" }} />);
-    const button = screen.getByRole("button", { name: "Open in Zoho" });
-    expect(button).toBeDisabled();
+    const button = screen.getByRole("button", { name: "Open in Zoho (loading)" });
     expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("data-loading");
+    // A spinner takes the icon's place, so the width does not change.
+    expect(button.querySelector(".animate-spin")).not.toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
@@ -141,6 +148,53 @@ describe("HoldCard", () => {
     );
   });
 
+  it("sends staff to Zoho only when every hold waits for a Zoho edit", () => {
+    const zohoOnly = holds.filter((hold) => hold.waitsFor === "zoho_edit");
+    expect(holdCardIntro(zohoOnly)).toBe(
+      "Zoho has a change LAX can't apply. Change it in Zoho and the hold clears by itself.",
+    );
+    expect(holdCardIntro([...zohoOnly, ...zohoOnly])).toMatch(/^Zoho has 2 changes/);
+  });
+
+  it("says there is nothing to do in Zoho for a hold that waits on LAX", () => {
+    const laxOnly = holds.filter((hold) => hold.id === "frame");
+    render(<HoldCard holds={laxOnly} zoho={{ kind: "ready", href: HREF }} />);
+    expect(
+      screen.getByText(/LAX is waiting for its own state to change; nothing to do in Zoho\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Change it in Zoho/)).toBeNull();
+    expect(screen.getByText("Clears by itself when the basket closes.")).toBeInTheDocument();
+    expect(screen.queryByText("Change this in Zoho.")).toBeNull();
+  });
+
+  it("marks the Zoho values to change when the holds are mixed", () => {
+    render(<HoldCard holds={holds} zoho={{ kind: "ready", href: HREF }} />);
+    expect(
+      screen.getByText(/Change the Zoho values marked below; the rest clear by themselves\./),
+    ).toBeInTheDocument();
+    const rows = within(screen.getByRole("region", { name: "3 reasons" })).getAllByRole("listitem");
+    expect(within(rows[0] as HTMLElement).getByText("Change this in Zoho.")).toBeInTheDocument();
+    expect(within(rows[1] as HTMLElement).queryByText("Change this in Zoho.")).toBeNull();
+  });
+
+  it("shows when each hold opened, and finds the oldest by instant, not by text", () => {
+    render(<HoldCard holds={holds} zoho={{ kind: "ready", href: HREF }} />);
+    const rows = within(screen.getByRole("region", { name: "3 reasons" })).getAllByRole("listitem");
+    expect(
+      within(rows[1] as HTMLElement)
+        .getByText("Opened", { exact: false })
+        .querySelector("time"),
+    ).toHaveAttribute("datetime", "2026-11-21T10:00:00.000Z");
+    // 09:00 at +01:00 is 08:00 UTC, older than 09:30Z though it sorts later as text.
+    expect(
+      oldestOpenedAt([
+        { openedAt: "2026-11-20T09:30:00.000Z" },
+        { openedAt: "2026-11-20T09:00:00.000+01:00" },
+      ]),
+    ).toBe("2026-11-20T09:00:00.000+01:00");
+    expect(oldestOpenedAt([])).toBeNull();
+  });
+
   it("renders nothing with no open hold", () => {
     const { container } = render(<HoldCard holds={[]} zoho={{ kind: "loading" }} />);
     expect(container).toBeEmptyDOMElement();
@@ -215,8 +269,51 @@ describe("CatalogueChanges", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
+  it("stops spinning and keeps the difference when an update throws", async () => {
+    const onUpdate = vi.fn().mockRejectedValueOnce(new Error("network"));
+    render(<CatalogueChanges changes={[change]} permitted onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Update from Zoho" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(UPDATE_FAILED_MESSAGE));
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry).not.toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText(/Zoho has a different title/)).toBeInTheDocument();
+  });
+
   it("has no update button for people who may not update", () => {
     render(<CatalogueChanges changes={[change]} permitted={false} onUpdate={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("the kit's shared words", () => {
+  it("are the one copy of the decision labels and the field-list join", () => {
+    expect(KEEP_LAX_LABEL).toBe("Keep LAX value");
+    expect(ACCEPT_ZOHO_LABEL).toBe("Accept Zoho value");
+    expect(joinLabels([])).toBe("");
+    expect(joinLabels(["Title"])).toBe("title");
+    expect(joinLabels(["Title", "Size"])).toBe("title and size");
+    expect(joinLabels(["Title", "Size", "Year"])).toBe("title, size and year");
+  });
+});
+
+describe("IssueList rows with a second line", () => {
+  it("draw one warning icon: the tag shows a dot, not its own alert", () => {
+    const { container } = render(
+      <IssueList
+        title="1 reason"
+        allClear={null}
+        items={[
+          {
+            id: "a",
+            label: "Edition size is below the numbers allocated.",
+            tone: "warning",
+            tag: "Total_Edition_Quantity",
+            detail: <span>In Zoho: 20</span>,
+          },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('[data-shape="alert"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[data-shape="dot"]')).toHaveLength(1);
   });
 });

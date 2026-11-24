@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import * as React from "react";
 import { StaffButton } from "../primitives/button.js";
 import { type ChangesRow, ChangesTable } from "./changes-table.js";
+import { joinLabels } from "./zoho-kit-copy.js";
 
 /** One copy of a Zoho record (a lax.art listing, a Bid lot, a prints listing) that differs. */
 export type CatalogueChange = {
@@ -23,13 +24,6 @@ export type CatalogueChange = {
   /** Why the copy is not changed automatically, when it is not. */
   note?: string | null;
 };
-
-/** "title", "title and size", "title, size and year". */
-function joinLabels(labels: readonly string[]): string {
-  const lower = labels.map((label) => label.toLowerCase());
-  if (lower.length <= 1) return lower.join("");
-  return `${lower.slice(0, -1).join(", ")} and ${lower[lower.length - 1]}`;
-}
 
 export type CatalogueChangeViewProps = {
   change: CatalogueChange;
@@ -97,6 +91,9 @@ export function CatalogueChangeView({
  * nothing when they all match. `onUpdate` takes one copy's values from Zoho and answers with the
  * error to show, or null when it worked; the app shows its own success toast and refreshes.
  */
+/** Shown when an update did not answer at all (it threw), rather than returning a reason. */
+export const UPDATE_FAILED_MESSAGE = "The update did not finish. Nothing was changed. Try again.";
+
 export function CatalogueChanges({
   changes,
   permitted,
@@ -113,8 +110,15 @@ export function CatalogueChanges({
   async function update(key: string) {
     setSaving(key);
     setErrors((current) => ({ ...current, [key]: undefined }));
-    const error = await onUpdate(key);
-    setSaving(null);
+    let error: string | null;
+    try {
+      error = await onUpdate(key);
+    } catch {
+      // A rejected update must not spin for ever: say so beside the difference, keep it on screen.
+      error = UPDATE_FAILED_MESSAGE;
+    } finally {
+      setSaving(null);
+    }
     if (error) setErrors((current) => ({ ...current, [key]: error }));
   }
 
