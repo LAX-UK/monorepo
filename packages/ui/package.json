@@ -38,6 +38,10 @@
       "types": "./dist/lax/global-error-page.d.ts",
       "default": "./dist/lax/global-error-page.js"
     },
+    "./lax/route-error-state": {
+      "types": "./dist/lax/route-error-state.d.ts",
+      "default": "./dist/lax/route-error-state.js"
+    },
     "./lax-theme.css": "./src/lax/theme.css",
     "./components/button": {
       "types": "./dist/components/ui/button.d.ts",
@@ -634,6 +638,10 @@
     "./lib/status-presentation-bridge": {
       "types": "./dist/lib/status-presentation-bridge.d.ts",
       "default": "./dist/lib/status-presentation-bridge.js"
+    },
+    "./lib/use-report-once": {
+      "types": "./dist/lib/use-report-once.d.ts",
+      "default": "./dist/lib/use-report-once.js"
     },
     "./lib/wizard-copy": {
       "types": "./dist/lib/wizard-copy.d.ts",
