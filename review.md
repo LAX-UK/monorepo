@@ -142,3 +142,73 @@ Branch `zoho-catalogue-followups`, now at `228b9cae`. `origin/main` was merged i
 - Local Postgres 16 (migrated, probes seeded, role grants applied, as CI's `worker-role-contract` job does):
   - Persistence `zoho-catalogue-sync.integration.test.ts`: 10 passed.
   - Worker `worker-store-role-contract`, `catalogue-sync`, `catalogue-migration` and `catalogue-live` integration tests: 393 passed.
+
+## Final recheck (head 228b9cae)
+
+Verdict: SHIP
+
+Rechecked PR head `228b9cae` (base `origin/main` `3b8aa2a9`, which the head contains). The PR branch
+was not changed. Nothing was run against a real Zoho org. Postgres 16 on a fresh database, migrated,
+worker role-contract probes seeded and `db:roles` applied, as CI's `worker-role-contract` job does.
+All tests with `--maxWorkers=2`.
+
+### Blocking items, on this head
+
+- **The backoff never silently drops off-list edits.** Holds.
+  - `fullPassNeeded` compares the allow-list with the last *finished* full live pass, and is also
+    true while that pass met flags-out-of-order refusals. Incremental fallbacks never clear it.
+  - During the backoff the 15-minute checks run incremental and record `fullPassPending`; the
+    triggered full pass runs again at `retryAt` (1h, 2h, 4h, capped at 8h), and the nightly pass
+    still reads every record regardless of the watermark.
+  - A failed, credit-floor-stopped, refused or abandoned (`running` > 2h) full pass counts as
+    failed; only a full pass that finished with no refusals ends the count and zeroes the gauge.
+    Incremental checks under an unchanged list no longer reset the gauge.
+  - Tests: "falls back to incremental checks, retries with a doubling wait, alerts from the second
+    failure and clears once one finishes", "counts a full pass stopped at the credit floor as
+    failed, and the nightly pass still runs in full", "counts a full pass whose worker died mid-run…",
+    "keeps the failures gauge after failed nightly passes…", and the `fullPassBackoff` unit cases.
+- **Flags-out-of-order state and alert.** Holds, and the review's blocker (finding 1) is fixed.
+  - A `print_catalogue_master_is_lax` refusal is `apply_failed` with `detail.refusal`, is never
+    marked assessed, is counted in `detail.flagsOutOfOrder`, sets
+    `auction_worker_zoho_catalogue_flags_out_of_order`, and alerts
+    `zoho_catalogue_flags_out_of_order` once per pass, notice or re-check job (no per-record
+    `zoho_catalogue_apply_failed`).
+  - The watermark is held only for `FLAGS_OUT_OF_ORDER_HOLD_MS` (1h) after the record's Zoho edit,
+    then moves on, so the read window no longer grows. The records are picked up by the next full
+    pass: a full pass that met refusals counts as failed and is retried under the backoff, and the
+    nightly pass reads everything.
+  - Shared code and type: `PRINT_CATALOGUE_MASTER_IS_LAX`, `PrintCatalogueMaster` and
+    `PRINT_CATALOGUE_MASTERS` come from `@auction/artwork-register-contracts` on both sides.
+  - Last check shows both notices (`catalogueRunNotices`).
+- **The preflight really checks both apps.** Holds.
+  - Workers: the modes each running worker reported in the last 5 minutes
+    (`zoho_catalogue_cutover_worker`, `DrizzleZohoCutoverWorkerModes`); none reporting is
+    `no_worker_reporting`.
+  - shop-api: `GET /internal/inventory/zoho-print-catalogue/master` over the inventory machine
+    credential (`no-store`, 503 until configured, 401 on a wrong credential); unreadable or
+    unconfigured is `shop_api_unreadable`. The shell's environment is never read for the flags.
+  - Exit 1 on any problem; the report and the runbook say to run it after shop-api's rollout.
+
+### Not blocking
+
+- Stale wording after `c5d4e4eb`: `cutover-preflight.ts` still says, in its doc comment (line 59)
+  and in the `flags_out_of_order` message (line 91), that the watermark "stays where it is" / "holds
+  until shop-api is switched". Since the fix it holds for an hour, then the next full pass applies
+  the records. The runbook paragraph is correct. Worth a one-line follow-up so the operator-facing
+  message matches.
+- Finding 2 (runbook conflict with #1692 in cut-over steps 9 and 10) still applies to whichever PR
+  merges second. `git merge-tree` of this head with #1689's head is clean.
+
+### Commands run on this head
+
+| Check | Result |
+| --- | --- |
+| `turbo build typecheck` worker, shop-api, shop-admin, persistence, shop-contracts, artwork-register-contracts | 43/43 |
+| Biome on the 27 changed files | clean |
+| Repo lints (ui-guardrails, client-boundary, admin-capability-drift, layers, lib-admin-boundaries, staff-legacy-shell, datetime, z-schema-transform, brand-name, test-mocks, deps) | all pass |
+| Worker `src/integrations/zoho src/container src/scripts src/jobs` (with Postgres) | 1661/1661 |
+| Worker `worker-store-role-contract` + `src/integrations/zoho/catalogue` (Postgres, as `worker_app`) | 535/535 |
+| Persistence `zoho-catalogue-sync.integration.test.ts` | 10/10 |
+| shop-api `src/routes/internal`, `src/application/artwork-register`, `env.test.ts` (with Postgres) | 315/315 |
+| shop-admin `src/components/from-zoho`, `src/server/domain/zoho*` | 265/265 |
+| CI on `228b9cae` | all green (`ci-result`, `test`, `worker-role-contract`, `browser-gates`, builds); `art-browser-gates` skipped by path filter |
