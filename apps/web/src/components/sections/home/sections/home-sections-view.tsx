@@ -74,7 +74,8 @@ export function HomeSectionsView({
   const visible = visibleHomeSections(homeState, sections);
   if (visible.length === 0) return null;
   return (
-    <div className="pb-16 md:pb-24">
+    // data-home-state lets the speed gate (scripts/ci/home-lighthouse) see which state a page is in.
+    <div className="pb-16 md:pb-24" data-home-state={homeState.state}>
       {visible.map((id) => {
         const render = RENDERERS[id] as Render<HomeSectionId>;
         return (

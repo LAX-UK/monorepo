@@ -35,7 +35,7 @@ importers:
         specifier: ^1.9.4
         version: 1.9.4
       '@lhci/cli':
-        specifier: ^0.14.0
+        specifier: 0.14.0
         version: 0.14.0
       '@sentry/cli':
         specifier: 2.58.6
