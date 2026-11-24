@@ -1,0 +1,726 @@
+# LAX Bid production cutover: release → main
+
+Status: **plan for owner approval, docs only** (2026-11-24). Nothing in this document is built,
+deployed or changed by the PR that adds it. No production system, secret or database was read to
+write it; every statement comes from this repository, with file paths given. Anything that could
+only be confirmed from production, the private `LAX-UK/auction-infra` repository or GitHub
+environment settings is listed as an **open question** (section 10).
+
+Snapshot used: `origin/main` at `87515672b` (24 Nov 2026), `origin/release` at `71d3ee707`
+(15 Nov 2026), merge base `1d1d845d6` (29 Jun 2026). Main is 1,696 commits ahead of release;
+release has 360 commits that are not on main (66 of them non-merge).
+
+## Summary for the owner
+
+- **What ships:** the six components that `.github/workflows/app-deploy-prod.yml` deploys today
+  (api, auth, ws, worker, migrate, web), plus the ClamAV and event images that production already
+  runs, all built from one commit whose content is exactly `main`.
+- **Sign-in works with `apps/auth` alone.** It does not need `apps/account` or
+  `apps/shop-identity`. But main's web sends profile, email change, two-factor, sessions and
+  account-deletion pages to `https://account.lax.bid`, which production does not run. Either
+  `apps/account` ships in the same window, or those settings pages are broken at launch. This
+  is the main scope decision (**D1**).
+- **The database is the hard part, and it is already designed for.** Production's migration
+  history (release lineage, ends at release `0135`) is refused by main's runner as it stands.
+  Main ships a checked, dry-runnable "normalise then adopt" step for exactly this
+  (`docs/engineering/release-main-parity.md`, "Migration lineage"). Two things are stale and
+  must be fixed on main first: `APPROVED_RELEASE_HEAD` still names `44be9ee8`, not `71d3ee707`,
+  and the parity ledger has no rows for release's last 10 commits.
+- **Two release fixes are missing on main** and must be rebuilt there first: the sealed-lot
+  price mask on the sales list (#1456), and the email alert for unmatched Stripe disputes (#804)
+  (or an owner decision that the admin queue is enough).
+- **The cutover is one maintenance window, not a rolling deploy.** Migration `0153` drops 22
+  columns from `user` that release code still reads, so every release component must be stopped
+  or isolated before the migrate job runs. That makes the window the riskiest step. Rollback is
+  "restore the database to the pre-window restore point and redeploy release's pinned images".
+  Per-migration rollback across about 280 migrations is not practical.
+- **Everyone is signed out once** (cookies move from shared `Domain=.lax.bid` to host-only), and
+  **staff without an authenticator app are made to set one up** at their next sign-in (D35).
+- **Efficient path:** fix the code and config gaps on main now, in parallel. Rehearse on a
+  restored copy of production in an isolated environment and time it. Run the full end-to-end
+  test on the test environment. Then, after the owner's go, run one window of roughly 4–6 hours
+  (the exact figure comes from the rehearsal), at a time with no sale open or closing.
+
+---
+
+## 1. Scope
+
+### 1.1 What ships
+
+On main, `app-deploy-prod.yml` still deploys on `push` to `release`
+(`.github/workflows/app-deploy-prod.yml:2-4`). It gates on green CI for the exact commit
+(`ci-gate`, `scripts/ci/require-ci-success-for-sha.mjs`), builds images through
+`.github/workflows/build-images.yml`, then deploys with `.github/actions/app-platform-deploy`
+and checks only `https://api.lax.bid/health/ready`.
+
+| Component | Image / Dockerfile | Notes on main vs release |
+| --- | --- | --- |
+| api | `apps/api/Dockerfile` | Adds accounting-domain, background-runtime, finance-runtime, identity-contracts, lot-lifecycle-app, stripe-connect and others. Auth code moved out of the API (see section 4). |
+| auth | `apps/auth/Dockerfile` | Rewritten: isolated install of `@auction/auth-app...`. No longer uses `db`, `email`, `queues` or `sms`. Sets `SENTRY_RELEASE` from `IMAGE_SHA`. |
+| ws | `apps/ws/Dockerfile` | Bearer-only; the issuer variable was renamed (section 4). |
+| worker | `apps/worker/Dockerfile` | Adds accounting-zoho-books, identity-db, image-processing, finance and lifecycle runtimes. |
+| migrate | `docker/migrate.Dockerfile` | Runs `node packages/db/dist/migrate-prod.js` as App Platform's pre-deploy Job (`docs/architecture/06-deployment.md:200-208`). |
+| web | `apps/web/Dockerfile` | Adds `identity-rp` (the Bid BFF that signs users in through auth), marketing-ui, staff-ui. Build args now come from `auction-infra` `web-build/prod.env` (`scripts/ci/web-build-args.sh`), not from the in-repo `infra/web-build/prod.env`. |
+| clamav | `apps/clamav/Dockerfile` | Already in production; the worker requires it (`apps/worker/src/env.ts:639-644`, and the same on release). |
+| event | `apps/event/Dockerfile` (`build-push-event` job, prod only) | Already in production on release (`origin/release:.github/workflows/build-images.yml:150-191`); main still builds it (`build-images.yml:275-321`). |
+
+**Side effect of main's build step:** main's matrix (`scripts/ci/build-images-matrix.mjs`) builds
+all 13 images, including shop, shop-identity, shop-api, shop-admin, account and art, whenever
+`components` is empty. `app-deploy-prod.yml` passes no `components`. If any of those builds fails,
+the production deploy is skipped. The rolling `prod` tag is moved only for api, auth, ws, worker,
+migrate, web and clamav (`build-images.yml`, tags expression at about line 204).
+
+### 1.2 Runtime dependencies on apps production does not run
+
+| From → to | Where | Effect if the target is absent | Can it be switched off? |
+| --- | --- | --- | --- |
+| web → `account.lax.bid` | `apps/web/src/lib/lax-account-url.ts:22` (`DEFAULT_LAX_ACCOUNT_ORIGIN`); permanent redirects in `apps/web/next.config.ts` and `legacy-dashboard-redirects.ts` for profile, account, email-change confirmation, addresses, security, 2FA and sessions; also links in settings, nav, footer and the delete-account notice | **Wide, soft breakage:** users cannot change email, manage 2FA or sessions, or delete their account from Bid | **No.** The build arg `NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN` only changes where the links point. |
+| web telephone bidding → account | `telephone-participation-gate.tsx:53-54` ("The verified mobile number is kept in LAX Account") | Users without a verified mobile cannot register for telephone bidding | No |
+| auth → account | Links in security-notice and email-change emails and hosted pages (`apps/auth/src/index.ts`, `packages/auth/src/hosted-auth/pages/confirm.ts`, `two-factor-setup.ts`) | Dead links in emails | `LAX_ACCOUNT_ORIGIN` is optional, but defaults to account.lax.bid |
+| auth → shop-api | `SHOP_API_INTERNAL_BASE_URL` (`apps/auth/src/env.ts:33-37`: with none set, deletion is blocked) | Self-service account deletion fails closed | Leave unset (fails safe) |
+| auth → api | `API_INTERNAL_BASE_URL` for verification and reset emails | **Hard**, but api ships | — |
+| api → shop-api, account | `SHOP_API_INTERNAL_URL` (503 when unset, `apps/api/src/infrastructure/http-art-listing.gateway.ts:25-31`); `LAX_ACCOUNT_PUBLIC_ORIGIN` for email links | Art-listing actions return 503; dead email links | Leave unset |
+| worker → shop-api | Only when Zoho artwork/QC/print modes are not `off` (`apps/worker/src/env.ts:212-248`) | None while those modes are off | Yes (default `off`) |
+| web → shop/art/admin links | `lib/ecosystem/product-directory.server.ts`, `lib/admin/load-staff-products.ts` | Links omitted when unset | Yes |
+| auth start-up → product origins | `apps/auth/src/env.ts:244-293`: `SHOP_ORIGIN`, `LAX_ART_ORIGIN`, `SHOP_ADMIN_ORIGIN` must be non-localhost HTTPS in production | **Auth will not start** if they are left at their localhost defaults | Set them to the planned hostnames; the apps need not exist yet |
+| OIDC client registration → all five confidential clients | `packages/db/src/scripts/configure-oidc-clients.ts:64-84` refuses `OIDC_CLIENT_IDS` subsetting in production and needs `OIDC_CLIENT_SECRET_*` for `lax-bid-web`, `lax-shop-web`, `lax-art-web`, `lax-shop-admin` and `lax-account-web` (`packages/identity-contracts/src/clients.ts`) | **Bid sign-in fails** until `lax-bid-web` is registered, and it cannot be registered alone | Generate all five secrets |
+
+**What this means.** Sign-in and bidding need only auth, web (the BFF) and api. But main's Bid
+has no switch that hides the LAX Account pages. **Decision D1 (owner):**
+
+- **Option A (recommended): ship `apps/account` in the same window.** It is already built by the
+  prod image build and pinned by `terraform-apply-prod.yml` (`TF_VAR_account_image_tag`). It
+  needs DNS for `account.lax.bid`, its OIDC client secret (needed anyway, see above) and its env
+  in `auction-infra`. D34 in `docs/architecture/02-decisions.md` says production has no account
+  component, DNS or OIDC secrets in Terraform yet, so this is extra infra work, but it removes a
+  user-facing hole.
+- **Option B:** launch without account. Settings, email change, 2FA management, session list,
+  account deletion and phone verification for telephone bidding are broken until it ships.
+  Support must handle these by hand.
+
+## 2. Parity: release-only changes since divergence
+
+The rule is that release-only work is rebuilt on main, never cherry-picked
+(`docs/engineering/release-main-parity.md`, opening paragraph). Method:
+`git log --cherry-pick --right-only --no-merges origin/main...origin/release` (57 commits after
+removing 9 that are patch-identical on main), grouped by feature, each checked against main's code.
+
+| Change | Release commit(s) | Main equivalent or GAP | Checked |
+| --- | --- | --- | --- |
+| Strip reserve amounts from public and bidder lot reads; sort open sealed lots by starting price | `71d3ee707` #1468 | `7a455817c` #1469: `maskLotForPublicView` / `presentCatalogueRowForViewer` in `apps/api/src/lib/lot-public-view.ts`; sort in `packages/persistence/src/repositories/lot/lot-list-filters.ts` | In code |
+| Hide sealed lot price from checkout figures and lists | `d68d5e6b4` #1456 | **Partial. GAP on the sales list.** Lot detail and dashboard mask before pricing (`catalog-lot-read-http-application.service.ts`, `user-dashboard-read.service.ts`). But `apps/api/src/services/sale-list-read.service.ts:124` maps preview lots with plain `mapLotToSummary`, so an open sealed lot's `currentPrice` reaches non-staff viewers. Release masks it (`origin/release:apps/api/src/services/sale-list-read.service.ts:101`, `maskSealedLotPriceForViewer`). | In code |
+| ATG: fee mismatch kept on cancelled sales, returning error reported | `89dd77093` #1255 | `99e381abf` #1254 (patch-identical); `apps/worker/src/integrations/atg/atg-sync-service.ts` | In code |
+| ATG: Live shown unavailable until fees confirmed | `2e0f82400` #1252 | `7f0e2b79f` #1251; `packages/types/src/atg.ts`, `atg-settings-section.tsx` | In code |
+| ATG: independent tick steps and fee read-back | `7518baa2c` #1247 | `50005f465` #1246; `atg-fee-check.ts`, `atg-fee-verifier.ts` | In code |
+| ATG: LAX's own address for a sale without a venue | `7d9e750b0` #1243 | `c5250cc13` #1244; `venueFor()` in `atg-mappers.ts` | In code |
+| ATG: VAT sent as a multiplier | `49326f33d` #1241 | `789350441` #1242 (patch-identical); `gapVatMultiplier` in `atg-mappers.ts` | In code |
+| ATG: venue address required before sending | `7acfbd526` #1240 | `9403db64e` #1239; `atg-mappers.ts:68-70` | In code |
+| ATG: charges sent with every auction | `b56a630e3` #1237 | `ab662b625` #1236; `atg-fees.ts` | In code |
+| Unmatched Stripe disputes recorded and alerted; won dispute reversed only after a clawback | `a73ece0c7` #804 | **Re-designed, with a GAP.** `4029e77c1` #800 and `68a3ad206` #821. Every dispute becomes a `dispute_case`; unmatched ones become `needs_allocation`, with a metric and the admin Disputes queue (`apps/api/src/services/disputes/dispute-case-recorder.ts`). Reversal only after clawback: `packages/domain/src/dispute-case.ts:142-153`. **No email alert:** main has no `dispute-unmatched-admin-notice` template and no worker fan-out for `dispute_case.needs_allocation`. | In code |
+| Private-test ATG drafts hidden | `44be9ee83` #790 | `8f1fd8ab9` #791 | Ledger |
+| ATG White Label sync, cookie isolation, per-sale settings, badge, TimedStart, `.jpg` names | #509, #512, #667, #668, #734, #737 | #587–#590, #666, #732, #735, #738 | Ledger |
+| Two-factor lockout columns; worker table grants; refund notice backlog skip; offline probe | #576, #715, #776 | #574, #725 (backlog skip deliberately archive-only), #775 | Ledger |
+| Buyer KYC, onboarding, strict eligibility, interests, rollout hardening | `e5a2edebf`, `8e341b590`, `ae6e8765d`, `3cc8ed6e6`, `f9e060dfa`, `794eec4ad`, `1c0f97d27`, `6a6cc3320`, `c89b8fcae`, `99d20e3da`, `b557a2868`, `55e1d7f70`, `96a20f18e`, `0af613c6d` | Ledger rows and same-titled main commits (`ba0e946b5`, `241813c3b`, `8d9918fae`, `994e18a6f`, `871f9b70b`); migrations `0137`–`0139` | Ledger + title |
+| Bid blocker UX; marketing prompts; CI secret-scan scoping | `172873265`, `d5a422082`, `3e8a1fb3e`, `f634d8bb7`, `91a048b37` | Ledger rows. `91a048b37` is a key rename in a file main re-designed. | Ledger; `91a048b37` title only |
+| UTM attribution rollout and build fixes | `938e5c659`, `158601300`, `c63b1a88b`, `7d1e47f55`, `206a50705`, `21975dbc9`, `4408ad448` | #309, #315 (migration `0135`), `b3f4c6433`; `redis-oauth-attribution.store.ts` | Ledger; build fixes title only |
+| Onsite/hybrid schedule saves | `df7e91ace`, `dc4e98335`, `6a016d781` | `1adcca316` #317 | Ledger |
+| Registration/resend, 2FA email, Turnstile, footer tagline | `a63e645f4`, `bf8f63cb9`, `6f1042966`, `00231d4a7`, `85ce35bac` | Ledger rows (hosted identity) | Ledger |
+| Press hub | `6dda9ec2c`, `1d7c6dddb`, `7e8d3e4f5` | Duplicates on main `39b640e38`, `6b271ad4a`, `1e29727e4` (`apps/api/src/routes/press.ts`) | Title + files |
+| Release-only noise | `9638d365a` (test helper), `98469fb8e` + revert `0cecb410d`, `8ef91aa6c` (lint) | None needed | Title |
+
+**Before the window, on main (normal PRs to main, then to test):**
+
+1. **G1:** mask sealed prices in the sales-list previews, as on release #1456.
+2. **G2:** add an email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or
+   the owner records that the admin queue plus metric replaces it. Either way, add a ledger row.
+3. **G3:** add ledger rows to `docs/engineering/release-main-parity.md` for the 10 release
+   commits after `44be9ee8`, and set `APPROVED_RELEASE_HEAD` in
+   `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release
+   SHA. Release's `packages/db` is unchanged since `44be9ee8`
+   (`git diff --stat 44be9ee8 origin/release -- packages/db` is empty), so no new migration rows
+   are needed.
+4. **Freeze release** from the day G3 merges (promotion checklist step 1 in the parity doc). Any
+   further release hotfix moves the approved head again.
+
+## 3. Database
+
+### 3.1 How production's history gets onto main's lineage
+
+Production's ledger (`drizzle.__drizzle_migrations`) holds release `0000`–`0135`. `0000`–`0127`
+are byte-identical on both branches. Release `0128`–`0135` are eight rows whose stamps collide
+with main's own (`docs/engineering/release-main-parity.md`, "Migration lineage"). Main's runner
+stops on them ("Migration history diverged at 1788000004000"; `packages/db/src/migrate-runner.ts:124-156`).
+
+The mapping is already built and tested:
+
+| Release row | Main equivalent | What happens |
+| --- | --- | --- |
+| `0128_marketing_attribution` | `0135_marketing_attribution` | Adopted (recorded, SQL not run) |
+| `0129_user_category_interests` | `0137_user_category_interests` | Adopted. Running it would mark every buyer since August as finished with interest onboarding. |
+| `0130_buyer_interest_categories` | `0138_buyer_interest_categories` | Adopted |
+| `0131_complete_buyer_interest_categories` | `0139_complete_buyer_interest_categories` | Adopted |
+| `0132_atg_sync_links` | `0131a_atg_sync_links` (same stamp) | Adopted |
+| `0133_two_factor_lockout_columns` | `0222_two_factor_lockout_columns` | Adopted |
+| `0134_atg_sale_settings` | `0234_atg_sale_settings` (same stamp) | Adopted |
+| `0135_payment_refund_notify_skip_backlog` | none | Archived only; its effect is already in production data |
+
+Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
+`release-lineage-normalisation.ts`, `release-lineage-archive.ts`, `release-lineage-adoption.ts`,
+`release-lineage-mapping.ts`):
+
+1. **Normalise, dry run:**
+   `pnpm --filter @auction/db db:normalise-release-lineage --release-head=<frozen release sha>`,
+   using the owner connection. It runs in a read-only transaction and always rolls back. It checks
+   that rows up to `0127` carry main's hash and that the rows above are exactly the eight approved
+   rows (by stamp and SHA-256). Expect it to list 8 rows: 7 adopt, 1 archive-only.
+2. **Normalise, apply:** the same command with `--apply`. It sets `lock_timeout 10s`, takes an
+   ACCESS EXCLUSIVE lock on the ledger, and moves the eight rows into
+   `drizzle.__release_lineage_archive`. Run it again: it must report "already normalised".
+3. **Migrate:** the migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`. It builds the declared
+   online indexes first (`drizzle/online/0399*`, `0400*`, with `CREATE INDEX CONCURRENTLY`), then
+   runs `0128`→`0416` one transaction per migration, adopting the seven allow-listed migrations,
+   then resets application role grants (`packages/db/src/migrate-prod.ts`,
+   `migrate-roles.ts:1733-2357`). The log must show exactly seven "Adopted" lines.
+
+`packages/db/src/release-to-main-upgrade.integration.test.ts` reproduces production's ledger at
+the approved head and proves this path ends with a schema equal to a fresh main build.
+
+**The ceiling.** Main's default is `0159` (`packages/db/src/production-migration-ceiling.ts:31`);
+`head` applies everything. With the default, main's code would run against a schema about 250
+migrations short. The value reaches the Job through
+`TF_VAR_production_migration_through: ${{ vars.PRODUCTION_MIGRATION_THROUGH || '' }}`
+(`.github/workflows/terraform-apply-prod.yml`). An empty string fails closed
+(`production-migration-ceiling.test.ts`). Release's `migrate-prod.ts` has no ceiling at all.
+
+### 3.2 What must be read from production first (owner or whoever holds the prod DB credentials)
+
+Read-only. Provided by the **owner** (or the person they name with production database access).
+Paste the output into the rehearsal record; it contains no secrets.
+
+1. `SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY created_at;`: the
+   applied ledger. It must end at stamp `1795593660000` with the eight hashes in
+   `release-lineage-mapping.ts`.
+2. Row counts and on-disk sizes of the tables the heavy migrations touch: `user`, `bid`,
+   `bid_user_profile` (absent before migration), `lot`, `sale`, `payment`, `payout_line`,
+   `notification`, `domain_events`, `email_outbox`, `session`, `item_submission`, `legal_entity`.
+3. Data conditions that can make a migration abort:
+   - `0242_staff_role_cleanup` raises if any membership or pending invitation still uses
+     `specialist` or `staff`. Run `pnpm --filter @auction/db db:report-staff-role-cleanup`
+     (read-only).
+   - `0384` aborts on duplicate unapplied-money events.
+   - `0380` (buyer premium): run
+     `pnpm --filter @auction/api exec tsx scripts/verify-buyer-premium-config.ts --pre-deploy`
+     (read-only, `docs/runbooks/buyer-premium-tiers.md:116-140`).
+4. Whether the `auction_owner` role can `CREATE EXTENSION` (needed by `0169`, `0171` and `0297`
+   for trigram search) on the DigitalOcean cluster.
+5. Whether the auth encryption-at-rest backfill has already been applied in production (main's
+   auth refuses to start in production while plaintext auth rows remain:
+   `apps/auth/src/container/auth-health.ts:19-23`).
+6. Whether Xero tokens are stored in plaintext (sealed by `db:backfill-xero-token-sealing` after
+   `0367`).
+
+### 3.3 Migrations by risk (main `0128`–`0416`, 281 journal entries)
+
+**Data-changing, on tables that already hold production rows:**
+
+- `0129`: links onsite events to sales.
+- `0140`: copies `user` profile columns into the new `bid_user_profile`. `0145` copies the
+  disabled and merged flags.
+- `0146`: merges duplicate `oauth_consent` rows and deletes the extras.
+- `0153`: copies the onboarding date to the profile, then drops the `user` columns.
+- `0154`: `UPDATE bid SET subject_id = bidder_id` on every bid.
+- `0159`: copies `user` into `bid_identity_directory`.
+- `0177`: legacy terms acceptance on every profile.
+- `0205`, `0206`, `0207`: access markers, invitation grants and staff directory. `0205` seeds the
+  staff 2FA policy **on**.
+- `0224`: `user_address` → `identity_address`.
+- `0236`, `0237`: consignment agreements; welcome dismissal.
+- `0241`, `0242`: staff roles move to assignments; role remaps.
+- `0251`: cancels or merges duplicate open payments.
+- `0254`: assigns an account to existing notifications.
+- `0258`: numbers item submissions.
+- `0262`: converts quiet hours from UTC to London time.
+- `0290`, `0299`: alert subscriptions; `projector_state`.
+- `0319`: creates `bid_invoice` and its lines from `payment`.
+- `0320`: `legal_entity.pay_held_since`.
+- `0344`: refund backfill across all payments.
+- `0348`: `sale.first_published_at` and `sale.time_zone`, which defaults existing sales to
+  `Europe/London`. This is the per-sale time-zone change; it replaces release's worker-wide
+  `ATG_TIMEZONE` (`origin/release:apps/worker/src/env.ts:52`, default `Europe/London`).
+- `0372`: `bid_finance_setting`.
+- `0380`: clears `lot.buyer_premium_rate` on lots in banded sales. The old values are kept in
+  `drizzle.lot_premium_rate_before_0380`.
+- `0393`: collection storage terms.
+- `0402`: opt-outs move into `notification_preference`.
+- `0416`: adds a category.
+
+Most `shop_*` migrations between `0162` and `0233` fill tables created in the same run and touch
+no existing rows.
+
+**Destructive:**
+
+- `0150`: drops `shop_identity_session.id_token`.
+- **`0153_contract_user_identity_only`: drops 22 columns from `user`** (`role`, `staff_role`,
+  `kyc_status`, `first_name` and others). Release code reads them
+  (`origin/release:packages/db/src/schema/auth.ts`).
+- `0242` and `0248`: rebuild the staff-role enums (values removed, columns retyped).
+- `0293`: `DROP TABLE marketing_contact_sync_log`, which release's worker writes.
+- `0309`: drops a main-only table.
+- `0380`: drops the default and NOT NULL on `lot.buyer_premium_rate`.
+
+**Likely long-running or lock-heavy.** Production table sizes are not known; the rehearsal must
+time each one.
+
+- Whole-table updates: `0154` (`bid`), `0140` and `0159` (copies of `user`), `0153` and `0177`
+  (`bid_user_profile`), `0254` (`notification`), `0319` (`payment`), `0344` (payout lines).
+- Table rewrites: `0242` changes column types on `bid_user_profile`, `staff_role_assignment` and
+  `user_invitation`.
+- Index builds without `CONCURRENTLY` on busy tables:
+  - `bid`: `0154`, `0255`
+  - `domain_events`: `0132`, `0384`
+  - `payment`: `0251`, `0261`, `0319`, `0371`
+  - `session`: `0356`, `0361`, `0365`
+  - `notification`: `0254`, `0299`, `0402`
+  - `email_outbox`: `0349`, `0350`
+  - `lot`: `0294`, `0296`
+  - trigram indexes in `0297` across `lot`, `sale` and the identity directory
+- Constraint re-validation: `notification_type_check` is dropped and re-added in about 18
+  migrations (`0236`–`0406`). Also `0352` on `user` and `0270`/`0348` on `sale`.
+
+Because all of this runs with writes stopped, locks are acceptable. Only elapsed time matters.
+
+**Changes that break running release code**, so release must be stopped before the Job starts:
+
+- `0143` and `0153`: compatibility triggers and `user` columns removed.
+- `0157` and `0158`: auth loses product-table grants.
+- `0160` and `0161`: worker and API lose `SELECT` on `user`.
+- `0242` and `0248`: enum values removed.
+- `0293`: table dropped.
+- The final role reset revokes every grant main does not list (`migrate-roles.ts:1757-1760`).
+
+The parity doc mentions only `0160`/`0161` here (`release-main-parity.md`, promotion step 4).
+`0153` comes much earlier, so the "stop release first" rule covers the whole Job.
+
+### 3.4 Steps outside SQL
+
+These are not in the promotion checklist today. Each one needs confirming in the rehearsal
+(open question Q9).
+
+| Step | When | Source |
+| --- | --- | --- |
+| `db:configure-oidc-clients` (all five `OIDC_CLIENT_SECRET_*`) | After migrate, before web takes traffic | `packages/db/src/scripts/configure-oidc-clients.ts`; test runs it in `scripts/ci/run-test-ephemeral-predeploy-migrate.sh`. **No production workflow runs it.** |
+| `db:backfill-auth-at-rest` (inventory → `--apply` → `--verify`) | Before main's auth starts, if anything is pending | `docs/runbooks/auth-go-live-rollout.md`, step 3 |
+| `db:backfill-xero-token-sealing` (`--apply`, `--verify`) | After old api/worker are gone and new ones run with `XERO_TOKEN_DEK_KEY` | Script header, `packages/db/src/scripts/backfill-xero-token-sealing.ts` |
+| `db:report-user-read-cutover`, `db:reconcile-identity-profiles`, `scripts/ci/verify-identity-directory-drift.mjs` | After migrate (read-only checks) | `packages/db/package.json` |
+| `db:backfill-identity-addresses` | After migrate (catches addresses `0224` skipped) | `packages/db/package.json` |
+| Remove the stale BullMQ repeatables `purge-expired-verifications-6h` and `purge-soft-deleted-users-weekly` | After cutover | `docs/runbooks/auth-go-live-rollout.md`, step 8 |
+
+### 3.5 Proposed database order in the window
+
+1. Writes stopped and release components stopped or isolated (section 7, step W3).
+2. Restore point taken and confirmed (W4).
+3. Normalise dry run, read the plan; normalise `--apply`; re-run and expect "already normalised".
+4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 7 "Adopted" lines and a ledger
+   ending at `0416`.
+5. Run the steps in section 3.4, in that order.
+6. After the window: set `PRODUCTION_MIGRATION_THROUGH` back. Once `0161` is applied, the staged
+   values no longer mean anything; the docs do not say what it should be afterwards (Q10).
+
+**Never run a release deploy after step 3.** Release's own migrator has no lineage check. Against
+a normalised ledger it would try to re-run release `0128`–`0135`, including the `UPDATE` that
+marks every buyer as onboarded.
+
+## 4. Configuration
+
+Production config on main lives in the private `LAX-UK/auction-infra` repository, checked out as
+`.infra-config` (`.github/actions/checkout-infra/action.yml`). On release it was in this repo
+(`origin/release:infra/terraform/ephemeral/prod/main.tf`). This section lists what main's code
+requires; whether `auction-infra` already sets each value is open question Q1.
+
+### 4.1 Required or changed, by app
+
+Fail-fast means the app will not start in production without it.
+
+**api** (`apps/api/src/env.ts`)
+
+| Variable | Change | Required? | Secret | Safe value |
+| --- | --- | --- | --- | --- |
+| `OIDC_ISSUER_URL` | now required, no localhost | Fail-fast | no | `https://auth.lax.bid` |
+| `CHECK_IN_TOKEN_SECRET` | now required, ≥48 characters | Fail-fast | yes | new random value |
+| `IDENTITY_MACHINE_CLIENT_ID` / `_SECRET` | new; must equal auth's pair | Fail-fast | yes | new pair |
+| `ALERT_LINK_SECRET` | new, ≥32; same on worker | Fail-fast in `APP_ENV=production` | yes | new random value |
+| `XERO_TOKEN_DEK_KEY` | new, 32 bytes; same on worker | Fail-fast while `XERO_CLIENT_ID` is set | yes | new key |
+| `JWT_AUDIENCE` | `lax-bid-api`; `ALLOW_LEGACY_LAX_API_AUDIENCE=false` | yes | no | as stated |
+| `WEB_REVALIDATE_URL` / `WEB_REVALIDATE_SECRET` | new; same secret on api, worker, web | needed for cache purge (`docs/runbooks/public-page-cache.md`) | yes | set |
+| `LIFECYCLE_EXECUTION_OWNER`, `ABSENTEE_REPLAY_OWNER`, `FINANCE_CRON_EXECUTION_OWNER`, `FINANCE_CRON_API_ROLLBACK` | new; must match worker | optional | no | defaults `api`, `api_rollback`, `api_rollback`, `true` (`docs/runbooks/worker-runtime-cutover.md`) |
+| `COOKIE_DOMAIN`, `BETTER_AUTH_SECRET`, `AUTH_DEK_KEY`, `DATABASE_URL_AUTH`, `GOOGLE_*`, `APPLE_*`, `BREVO_WEBHOOK_SECRET`, `SHOPIFY_*`, `WORDPRESS_*` | **removed** (auth left the API; Brevo removed) | — | — | remove after cutover |
+
+Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY`,
+`VERIFY_ORIGIN=true`, `OPS_SUPPORT_EMAIL`, `OPS_ONCALL_EMAIL`, `POSTMARK_WEBHOOK_BASIC_AUTH`,
+`CRON_INTERNAL_SECRET`.
+
+**auth** (`apps/auth/src/env.ts`)
+
+| Variable | Change | Required? | Safe value |
+| --- | --- | --- | --- |
+| `IDENTITY_MACHINE_CLIENT_ID` / `_SECRET` | new | Fail-fast | same pair as api |
+| `SHOP_ORIGIN`, `LAX_ART_ORIGIN`, `SHOP_ADMIN_ORIGIN` | new; HTTPS, no localhost | Fail-fast | `https://shop.lax.art`, `https://www.thelax.art`, `https://admin.shop.lax.art` (from `packages/identity-contracts/src/clients.ts`) |
+| `API_INTERNAL_BASE_URL` | new; auth sends its email through the API | in practice yes | internal api URL |
+| `AUTH_TRUSTED_PROXY_CIDRS`, `AUTH_TRUSTED_CLOUDFLARE_PROXY_CIDRS` | new | "required behind a reverse proxy" (root `.env.production.example`) | Cloudflare ranges |
+| `LAX_ACCOUNT_ORIGIN` | new, optional | — | `https://account.lax.bid` if D1 = A |
+| `SHOP_API_INTERNAL_BASE_URL` | new, optional | — | unset (deletion fails closed) |
+| `DISABLE_NEW_USER_REGISTRATION` | registration kill switch on the issuer | — | keep `false`; note it as the emergency switch (`docs/runbooks/bid-hosted-login-rollout.md`) |
+| `COOKIE_DOMAIN`, `API_PUBLIC_URL`, `EMAIL_*`, `POSTMARK_*` | **removed**; cookies are host-only, email goes through the API | — | remove after cutover |
+
+Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=false`.
+
+**ws** (`apps/ws/src/env.ts:8-9`)
+
+| Variable | Change | Note |
+| --- | --- | --- |
+| `OIDC_ISSUER_URL` | **renamed from `OIDC_ISSUER`**; `JWKS_URL` removed | Defaults to `http://localhost:3003` **with no production check**. A spec that still sets only `OIDC_ISSUER` makes every websocket login fail with no start-up error. Set `https://auth.lax.bid`. (`docker-compose.prod.yml` on main still uses the old names; it is not used by App Platform, but should be tidied.) |
+| `OIDC_INTERNAL_BASE_URL` | new, optional | internal auth URL |
+
+**worker** (`apps/worker/src/env.ts`)
+
+| Variable | Change | Required? | Safe value |
+| --- | --- | --- | --- |
+| `ALERT_LINK_SECRET` | new | Fail-fast | same as api |
+| `XERO_TOKEN_DEK_KEY` (+ `XERO_CLIENT_*` now read by worker) | new | Fail-fast while Xero is configured | same as api |
+| `ALERTS_SEND_MODE` | new | — | `off` |
+| All Zoho modes (`ZOHO_CRM_SYNC_MODE`, `ZOHO_ARTWORK_*`, `ZOHO_QC_READY_MODE`, `ZOHO_PRINT_CATALOGUE_MODE`, `ZOHO_BID_ITEMS_MODE`, …) | new | — | `off` |
+| `ZOHO_BOOKS_ORG_CONFIG`, `SHOP_ZOHO_*` | new | — | unset / `false` |
+| `STRIPE_SECRET_KEY`, `STRIPE_BOOKS_READ_KEYS` | new on worker | — | unset unless Books is on |
+| `WEBHOOK_EVENTS_PROCESS`, `DOMAIN_EVENT_PUBLISH_VALIDATE`, `XERO_PROJECTOR_MODE`, execution owners | new | — | `false`, `off`, `off`, same as api |
+| `ATG_TIMEZONE` | **removed**; each sale now has its own `time_zone` (`0348`) | — | remove; confirm production did not set a non-London value (Q12) |
+| `MARKETING_CONTACT_SYNC_PROVIDER`, `BREVO_*` | **removed** (release production uses `brevo`) | — | remove; Brevo contact sync stops at cutover (D4) |
+
+**migrate** (`packages/db/src/migrate-prod.ts`, `migrate-roles.ts`)
+
+| Variable | Change | Safe value |
+| --- | --- | --- |
+| `PRODUCTION_MIGRATION_THROUGH` | new ceiling, fails closed on invalid values | `head` for the window only |
+| `SHOP_APP_DB_PASSWORD` | new `shop_app` role | optional; set to create a login role |
+| `APPLICATION_ROLE_GRANT_LOCK_DATABASE` | new, optional | unset |
+
+**web** (`apps/web`)
+
+| Variable | Change | Required? | Safe value |
+| --- | --- | --- | --- |
+| `OIDC_CLIENT_SECRET_LAX_BID_WEB` | new | **Yes**: throws on the first sign-in, not at start-up (`apps/web/src/lib/bff/config.server.ts`) | from the registered client |
+| `BID_BFF_SESSION_ENCRYPTION_KEY` | new, 32 bytes | Yes | new key |
+| `OIDC_ISSUER_URL`, `OIDC_INTERNAL_BASE_URL` | new | issuer yes | `https://auth.lax.bid` |
+| `REDIS_URL` | new (BFF sessions) | Yes; defaults to localhost | managed Redis |
+| `NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN` (build) | new | no | depends on D1 |
+| `NEXT_PUBLIC_FORCE_ORG_MODULE` (build) | **removed** from the Dockerfile | — | the org module becomes **visible**; release production hides it (`origin/release:infra/web-build/prod.env`). Decision D3. |
+| `NEXT_PUBLIC_COOKIE_DOMAIN` | kept, only for consent and attribution cookies and to expire the old acting-entity cookie (`apps/web/src/lib/legal-entity/client-acting-context.ts:73-81`) | — | `.lax.bid` |
+
+**Terraform variables** (`git diff origin/release origin/main -- .github/workflows/terraform-apply-prod.yml`):
+
+- **Added:** Zoho credentials and modes, `alerts_send_mode`, `email_from_by_product`,
+  `xero_token_dek_key`, Shop/Stripe-Shop flags, `storefronts_public`, `art_editorial_enabled`,
+  `enable_auth_ssf_delivery`, `production_migration_through`, `maintenance_enabled`,
+  `maintenance_allowed_ips`, `lax_art_dns_enabled`, and per-component image tags.
+- **Removed:** Brevo, Shopify, WordPress, `sentry_release`.
+- `terraform-plan-prod.yml` is missing five that apply passes (`alerts_send_mode`,
+  `email_from_by_product`, `zoho_artwork_sync_mode`, `zoho_artwork_writeback_mode`,
+  `zoho_artwork_webhook_secret`), so a plan does not show what apply will do. Fix on main (G5).
+- These are **not** passed as TF vars at all and must come from `auction-infra`:
+  `IDENTITY_MACHINE_CLIENT_*`, `OIDC_CLIENT_SECRET_*`, `BID_BFF_SESSION_ENCRYPTION_KEY`,
+  `ALERT_LINK_SECRET`, `SHOP_APP_DB_PASSWORD`, `AUTH_TRUSTED_*_CIDRS`.
+
+### 4.2 Feature flags at launch
+
+The rule is: launch with production behaving as it does today, with every new integration off.
+Turn things on one at a time afterwards.
+
+| Area | Setting | Launch value | Source |
+| --- | --- | --- | --- |
+| Zoho CRM | `ZOHO_CRM_SYNC_MODE`, `ZOHO_CRM_LEAD_CONVERSION` | `off`, `false` | `apps/worker/src/env.ts` |
+| Zoho catalogue master / artwork / QC / print / Bid items | `ZOHO_*_MODE` | `off` | `apps/worker/src/env.ts`; `docs/design/zoho-catalogue-master.md` |
+| Zoho Books | `ZOHO_BOOKS_ORG_CONFIG` unset; DB `accounting_source_setting` stays `xero=live, books=off` | off | `packages/db/drizzle/0368_accounting_tables.sql`; `docs/design/books-go-live-and-xero-removal.md` (production go-live is a separate later step) |
+| Xero | stays live; `XERO_PROJECTOR_MODE=off`, `XERO_API_WRITES_DISABLED=false`, `XERO_WEBHOOK_INBOX_MODE=legacy` | as today | `docs/runbooks/worker-runtime-cutover.md` |
+| Background ownership | `LIFECYCLE_EXECUTION_OWNER=api`, `ABSENTEE_REPLAY_OWNER=api_rollback`, `FINANCE_CRON_EXECUTION_OWNER=api_rollback` on **both** api and worker | defaults | same runbook |
+| ATG | `ATG_SYNC_ENABLED`, `ATG_WHITE_LABEL_ENABLED`, `ATG_ACM_VALIDATION_ENABLED` | **`false` for the window**, then back to today's value only after the ATG smoke check | `terraform-apply-prod.yml`; `docs/integrations/atg.md` |
+| ATG per-sale settings and time zone | `0234` (adopted) and `0348` (`Europe/London` for every existing sale) | no flag; check each upcoming ATG sale's zone and settings | parity doc |
+| Strict bid eligibility, KYC onboarding, full buyer onboarding | `STRICT_BID_ELIGIBILITY_ENABLED`, `KYC_ONBOARDING_ENABLED`, `FULL_BUYER_ONBOARDING_ENABLED` | **set explicitly** to today's production values; unset means off in production | parity doc, promotion step 6 |
+| Marketing prompts / attribution | `MARKETING_PROMPTS_ENABLED`, `MARKETING_ATTRIBUTION_ENABLED` | as today | `apps/web/src/lib/marketing/prompts/rollout.server.ts` |
+| Stripe (Bid) | live keys | on (as today) | `apps/api/src/env.ts` |
+| Stripe Shop / Shop / lax.art | `SHOP_*`, `STOREFRONTS_PUBLIC`, `ART_EDITORIAL_ENABLED`, `LAX_ART_DNS_ENABLED` | `false` | `terraform-apply-prod.yml` |
+| Postmark | api only now (auth sends through api) | as today; inbound replies `ENQUIRY_INBOUND_REPLIES_ENABLED=false` | `apps/api/src/env.ts` |
+| Email alerts | `ALERTS_SEND_MODE` | `off` | worker env |
+| Self-serve collection / delivery in payment | `COLLECTION_SELF_SERVE_ENABLED`, `DELIVERY_IN_PAYMENT_ENABLED` | `false` | api env |
+| Passkeys, SSF, identity merge, FedCM | `PASSKEYS_ENABLED`, `enable_auth_ssf_delivery`, `IDENTITY_MERGE_ENABLED`, `FEDCM_ENABLED` | `false` | auth env |
+| CSP | `CSP_ENFORCE` | unset (report-only) | `apps/web/src/middleware.ts` |
+| Maintenance page | `MAINTENANCE_ENABLED` + `MAINTENANCE_ALLOWED_IPS` | **on during the window only** | `terraform-apply-prod.yml` |
+
+## 5. Infrastructure
+
+All of this is owner or infra work in `auction-infra`, reviewed with `terraform-plan-prod.yml`
+(`docs/runbooks/prod-terraform-plan.md`) before any apply.
+
+1. **Terraform source moved.** Main deleted `infra/`. Prod state and DNS are owned by
+   `auction-infra` (`docs/runbooks/lax-art-production-launch.md:8`). Confirm its
+   `terraform/ephemeral/prod` matches what release's in-repo Terraform last applied (Q1). Run
+   `terraform-plan-prod.yml` from main and read the diff before anything else.
+2. **Auth domain.** The issuer stays `https://auth.lax.bid` on both branches (`jwks-rotate.yml`,
+   `terraform-apply-prod.yml` readiness checks). No new auth hostname is needed. There is no
+   `id.lax.bid`.
+3. **Cookies across lax.bid subdomains.**
+   - Release: sessions are shared on `Domain=.lax.bid` (`COOKIE_DOMAIN`).
+   - Main: the Bid session is the host-only `__Host-lax-bid-session` on `lax.bid`
+     (`apps/web/src/lib/bff/session-cookie.constants.ts`). Better Auth cookies are host-only on
+     `auth.lax.bid` (`packages/auth/src/server.ts`). Web expires any leftover `.lax.bid`
+     acting-entity cookie.
+   - Effect: **every user is signed out once** (`docs/architecture/06-deployment.md`; the
+     deploy checklist). The ATG cookie-shield Worker stays as defence in depth
+     (`release-main-parity.md`, ATG cookie row).
+   - Remove `COOKIE_DOMAIN` from api/auth only after cutover, because release reads it while it
+     runs.
+4. **DNS.** None is needed for Bid itself: `lax.bid`, `api.`, `auth.`, `ws.` and `event.` exist
+   today. `account.lax.bid` is needed if D1 = A.
+5. **Web instance count.** Must be **one** until the cache-purge fan-out follow-up lands
+   (`docs/runbooks/public-page-cache.md:61`; `docs/runbooks/deploy-checklist.md`). Release
+   production ran `instance_count = 2` (`origin/release:infra/terraform/ephemeral/prod/main.tf:169`).
+   Check web's capacity on one instance in the rehearsal.
+6. **`SENTRY_RELEASE` in the app spec.** Main's deploy action fails a prebuilt-image deploy if any
+   component sets it (`scripts/ci/assert-app-platform-spec.mjs`, `collectReleaseEnvOverrides`).
+   Release's Terraform sets it (`origin/release:infra/terraform/ephemeral/prod/sentry_remote_state.tf:44-49`).
+   Remove it before the window; this is harmless to release.
+7. **Image pinning for auth.** On the rolling path that production uses, `app-platform-deploy`
+   sets image tags for api, ws, worker, web, migrate and clamav, but not auth. Its post-deploy
+   check expects every pinned component, auth included, to carry the deploy SHA
+   (`.github/actions/app-platform-deploy/action.yml:96-111`). Confirm on the rehearsal deploy
+   that this does not fail (Q6).
+8. **Maintenance page.** A Cloudflare Worker toggled by `MAINTENANCE_ENABLED`, with an IP
+   allow-list (`terraform-apply-prod.yml`), exists only on main's workflow. Its code is in
+   `auction-infra`. It must be applied from main's workflow before the window. The apps have no
+   maintenance page of their own.
+9. **Database roles.** The migrate Job creates the new `shop_app` role and re-grants all four
+   roles (`migrate-roles.ts`). After `0161`, api can no longer read the identity `user` table
+   (`docs/architecture/06-deployment.md`).
+10. **JWKS.** Signing keys stay in the database, sealed with `AUTH_DEK_KEY`. Snapshots go to
+    Spaces under `secrets-backup/jwks/<env>/`. The rotate and restore workflows
+    (`jwks-rotate.yml`, `jwks-restore-active.yml`) are new and dry-run by default. Take a JWKS
+    snapshot as part of the restore point.
+
+**Additive-first rule.** Every new variable in section 4 can be added to the live production spec
+before the window, because release ignores variables it does not know. Variables that release
+still needs (`COOKIE_DOMAIN`, `OIDC_ISSUER`, `BREVO_*`, `ATG_TIMEZONE`) are removed only after the
+cutover. This keeps the window to deploy and migrate, not configuration.
+
+## 6. Rehearsal
+
+**Goal:** run the exact window steps against a copy of production, record timings, and prove the
+rollback. Blocking per `release-main-parity.md`, promotion step 3.
+
+1. **Isolated copy (owner action).** Fork or restore the production cluster to a new, throwaway
+   cluster by point in time (`docs/runbooks/postgres-backup-restore.md`, "fork / restore to a new
+   cluster"). Record T0 to T2 as that runbook asks; this also fills in its blank RTO table. The
+   copy holds real personal data: it must stay in the production account, with production-level
+   access, no public endpoint, and must be destroyed afterwards.
+2. **No outbound effects.** Anything pointed at the copy must have outbound side effects off:
+   email to a sink (no Postmark live token), Stripe test keys, `ATG_SYNC_ENABLED=false`, Xero and
+   Zoho unset, and alerts `off`. Run only the migration and read-only checks against it, unless an
+   app stack with these settings is stood up.
+3. **Run the database steps of section 3.5** with timings per step. The runner logs each
+   migration; capture the ten slowest. Run normalise twice (expect "already normalised").
+4. **Compare the schema** with a fresh main database (`pg_dump --schema-only` diff), the same
+   check `release-to-main-upgrade.integration.test.ts` makes in CI.
+5. **Run the section 3.4 scripts** and record their counts (auth-at-rest pending rows, Xero
+   tokens, identity addresses, drift report).
+6. **App smoke against the copy, if an isolated stack is available** (Q7): sign-in through
+   hosted login, bid on a test lot, websocket updates, and an admin page.
+   `scripts/ci/staging-deploy-smoke.mjs` and `scripts/ci/verify-bid-web-bff-roundtrip.mjs` are the
+   existing drivers.
+7. **Prove the rollback:** restore the copy again to its pre-normalise point and time it. That is
+   the window's worst-case rollback time.
+8. **Record** the results in the parity doc's checklist and size the window from them.
+
+Separately, and also blocking: run the **full end-to-end test on the test environment** with the
+candidate SHA on every component and onboarding flags at their production values. The hosted-login
+parity audit (`docs/runbooks/bid-hosted-login-parity-audit.md`) must pass; its "Credentialed
+completion" rows are all still unchecked today. Test runs the full stack, including account, shop
+and art (`terraform-test-up.yml`), so it does not exactly match a Bid-only production if D1 = B.
+
+## 7. Cutover runbook
+
+**[OWNER]** marks actions that need the owner, production credentials or `auction-infra` access.
+
+### Promotion mechanism (no force push)
+
+Production deploys whatever lands on `release`. To make `release` exactly `main`'s content
+without rewriting history:
+
+```sh
+git switch -c promote/main-to-release <main sha>
+git merge -s ours --no-ff origin/release -m "Promote main <short sha> to release"
+# tree == main's tree; parents: main, release. Release fast-forwards to this commit.
+```
+
+This is merged into `release` through a PR (fast-forward). Pushing it to `release` starts CI on
+that SHA, then the image build, then the deploy, whose pre-deploy Job is the migration
+(`app-deploy-prod.yml`; `ci.yml` runs on `push` to `release`). It must therefore land only at step
+W7. `git diff <main sha> <promotion sha>` must be empty.
+
+### Before the window (days ahead)
+
+- P1. G1–G5 merged to main and green on test. `APPROVED_RELEASE_HEAD` equals the frozen release
+  SHA. Release is frozen.
+- P2. **[OWNER]** `auction-infra`: add every new variable and secret from section 4 additively
+  (keep the old ones), generate `IDENTITY_MACHINE_*`, five `OIDC_CLIENT_SECRET_*`,
+  `BID_BFF_SESSION_ENCRYPTION_KEY`, `ALERT_LINK_SECRET`, `XERO_TOKEN_DEK_KEY` and
+  `CHECK_IN_TOKEN_SECRET`. Remove `SENTRY_RELEASE` from the spec. Set web to one instance. Write
+  `web-build/prod.env` for main. If D1 = A, add the account component and DNS.
+  Review with `terraform-plan-prod.yml` from main.
+- P3. **[OWNER]** Set the GitHub `prod` variables: `PRODUCTION_MIGRATION_THROUGH` stays unset
+  until W6. Confirm `USE_PREBUILT_IMAGES_PROD`.
+- P4. Rehearsal (section 6) passed; timings recorded; window length set.
+- P5. Full end-to-end test on test passed; hosted-login parity audit signed off.
+- P6. **[OWNER]** Go decision. Pick a window with **no sale open, closing or starting** and no
+  payout run due. Tell bidders and staff: maintenance, one-time sign-out, and staff must set up
+  an authenticator app (D35).
+- P7. Pre-build: create the promotion commit and check its tree equals main. Dispatch
+  `build-images.yml` with `environment=prod`, `git_sha=<promotion sha>`, `move_rolling_tag=false`
+  so the images exist in DOCR before the window and do not move the live `prod` tag.
+
+### In the window
+
+| Step | Action | Who | Check |
+| --- | --- | --- | --- |
+| W1 | Maintenance page on (`MAINTENANCE_ENABLED=true`, allow-list the operators' IPs) via `terraform-apply-prod.yml` | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside |
+| W2 | Set `ATG_SYNC_ENABLED=false` (and white label off); pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | No active jobs; no ATG calls in logs |
+| W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
+| W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
+| W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
+| W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
+| W7 | Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0416`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0416`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready` |
+| W8 | Section 3.4 scripts: configure OIDC clients; auth-at-rest backfill if pending; Xero token sealing; drift and identity reports | **[OWNER]** | Each script's verify mode is clean |
+| W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
+| W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
+| W11 | Watch Sentry, Cloudflare WAF, and queue depth for 60 minutes (`docs/runbooks/deploy-checklist.md`, "After production deploy") | engineer | no new error classes |
+
+**Smoke checks (W9):**
+
+- **Sign-in:** `/login` hosted on `auth.lax.bid` and back to `lax.bid`; sign-up
+  (`/register?intent=sell`); onboarding after sign-up; 2FA challenge; step-up re-auth from
+  settings; staff sign-in with forced TOTP setup; sign-out. `verify-bid-web-bff-roundtrip.mjs`
+  with a production test account (Q8).
+- **Bidding:** a live websocket connection on a test lot in a private test sale; place a bid and
+  an absentee bid; check reserve and sealed prices are hidden as a non-staff user, including on
+  the sales list (G1).
+- **ATG:** the admin ATG page loads; per-sale settings show; one private-test sale syncs on the
+  first tick with no fee mismatch; check the sale's time zone.
+- **Payments:** a Stripe payment on a test invoice with a real card for a small amount, refunded;
+  the webhook is received and recorded; Xero connection status is healthy; the disputes queue
+  loads.
+- **Email:** a verification email and a password reset arrive (auth → api → Postmark).
+- **Health:** `/health/ready` on api, auth and ws; web's revalidation endpoint answers.
+
+### Rollback
+
+**Trigger:** any failed step from W5 onwards that cannot be fixed within the agreed limit (set
+it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke check.
+
+1. Maintenance page stays on; queues stay paused.
+2. **Database:**
+   - If the failure is **before W7's Job started**, normalisation can be undone by moving the
+     eight archived rows back. Restoring the W4 point is simpler and tested.
+   - If the Job **started**, restore the W4 restore point. Per-migration `_rollback.sql` files
+     are not a practical way back across about 280 migrations, and some are irreversible
+     (`0153`, `0155`, `0242`; `docs/runbooks/migration-rollback.md`). Reconnect the apps' roles to
+     the restored cluster (Q11: whether a PITR restore keeps the same hostname and connection
+     strings).
+3. **Apps:** roll the App Platform app back to the W4 deployment id (DigitalOcean console
+   one-click rollback, `docs/runbooks/deploy-checklist.md`), or dispatch `terraform-apply-prod.yml`
+   with `app_image_tag=<release image sha>`. The release images still exist by SHA in DOCR.
+4. Set `PRODUCTION_MIGRATION_THROUGH` back to unset, and restore `ATG_SYNC_ENABLED`.
+5. **Release branch:** `release` now points at the promotion commit, so any push would redeploy
+   main. Revert it with a normal revert commit (no force push) before anything else lands on
+   `release`.
+6. Resume queues, maintenance off, then smoke-check release as above.
+
+The rollback is tested in the rehearsal (section 6, step 7). Data written between W4 and the
+rollback is lost; with writes stopped, that should be none.
+
+### Window estimate
+
+Section 6 replaces these estimates with measured times.
+
+| Block | Estimate |
+| --- | --- |
+| W1–W4 (maintenance, drain, stop, backup) | 30–45 min |
+| W5–W6 (normalise) | 10 min |
+| W7: CI on the promotion SHA (the deploy waits for it, up to 90 min; `require-ci-success-for-sha.mjs`) | 30–60 min (unknown; measure) |
+| W7: image build (cached) and rollout | 20–30 min |
+| W7: migrations `0128`→`0416` | **unknown until rehearsal** |
+| W8 scripts | 15–30 min |
+| W9 smoke | 30–45 min |
+| W10–W11 | 15 min + 60 min watching |
+
+That gives **roughly 3–4 hours plus migration time**. Book **6 hours**, overnight or on a day
+with no sales. Rollback adds the measured restore time.
+
+## 8. Risks, ranked
+
+| # | Risk | Likelihood / impact | Mitigation |
+| --- | --- | --- | --- |
+| R1 | Release components keep reading or writing while `0153`+ run (columns dropped, grants revoked) | High impact | W3 stop; W1 maintenance; W2 queue pause and ATG off; a no-sale window |
+| R2 | A migration aborts on production data (`0242` roles, `0384` duplicates, `0380` premium check) | Medium / window overrun | Read-only checks in section 3.2; the rehearsal on a real copy; each migration commits on its own, so fix and re-run |
+| R3 | Migrations take far longer than expected (whole-table updates, non-concurrent indexes) | Medium / overrun | Rehearsal timings set the window; rollback limit agreed in P6 |
+| R4 | Main starts with missing or misnamed config (auth origins, machine client, ws `OIDC_ISSUER_URL` silently localhost, BFF secrets) | High likelihood if not checked / sign-in down | Additive config in P2; run the test-environment end-to-end test with the same variable set; W7 readiness checks plus W9 websocket check |
+| R5 | OIDC clients not registered in production (no workflow does it) | High / sign-in down | W8 step with all five secrets; rehearsed |
+| R6 | A release deploy runs after normalisation and re-runs release `0129` (marks every buyer onboarded) | Low / data damage | Release frozen (P1); no release push between W5 and the promotion; rollback restores the DB before any release deploy |
+| R7 | LAX Account pages dead (D1 = B) | Certain if B / support load | Choose D1 = A, or prepare support macros |
+| R8 | Everyone signed out; staff forced to set up TOTP | Certain / support load | Announce in P6; staff guide ready |
+| R9 | Sealed prices exposed on the sales list (G1); no email for unmatched disputes (G2) | Certain unless fixed | Fix on main before the window |
+| R10 | Rolling `prod` tag moved before the deploy, so a component restart pulls main images onto the old schema | Medium | P7 builds with `move_rolling_tag=false`; confirm production pins by SHA (Q6) |
+| R11 | Production copy used in the rehearsal leaks personal data or sends real emails or ATG/Stripe calls | Low / serious | Section 6, steps 1–2: isolated, outbound off, destroyed afterwards |
+| R12 | Web on one instance cannot carry peak load | Low-medium | Measure in the rehearsal; keep the window outside sale days |
+| R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
+| R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
+
+## 9. Efficient sequence and timeline
+
+Work that can start **now, in parallel**:
+
+| Track | Work | Who | Rough effort |
+| --- | --- | --- | --- |
+| A. Code on main | G1 sealed-price mask; G2 dispute alert or decision; G3 ledger rows + `APPROVED_RELEASE_HEAD`; G4 tidy `docker-compose.prod.yml` ws vars; G5 align `terraform-plan-prod.yml` with apply | engineering | 2–3 days of PRs |
+| B. Production read-only facts | Section 3.2 queries and checks; GitHub `prod` variables; `auction-infra` prod spec contents (Q1–Q4) | **[OWNER]** | half a day |
+| C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component if D1 = A | **[OWNER]** + engineering | 2–4 days (more for account) |
+| D. Decisions | D1 account, D2 dispute alert, D3 org module visible, D4 Brevo | **[OWNER]** | one meeting |
+
+Must wait:
+
+1. **Rehearsal** (section 6) waits for G3 (normalisation refuses the old head) and B. About 1 day.
+2. **Full end-to-end test on test** waits for A and C (same variable set as production). About 1–2
+   days, including the hosted-login parity audit.
+3. **Owner go**, then a window booked at least a few days out to announce it (P6).
+4. **Window** (section 7).
+
+**Rough timeline:** about one week of parallel preparation; rehearsal and the end-to-end test in
+the second week; the window early in the third week, subject to the owner's go and the sale
+calendar. If D1 = A and `auction-infra` has no account component yet, add roughly one week to
+track C.
+
+## 10. Open questions
+
+| # | Question | Who answers |
+| --- | --- | --- |
+| Q1 | Does `auction-infra` `terraform/ephemeral/prod` match what release's in-repo Terraform last applied, and which of the section 4 variables does it already set? Does `web-build/prod.env` exist for main? | Owner / infra |
+| Q2 | Current values of GitHub `prod` variables: `USE_PREBUILT_IMAGES_PROD`, `PRODUCTION_MIGRATION_THROUGH`, `ATG_SYNC_ENABLED`, the onboarding and eligibility flags. | Owner |
+| Q3 | Production's applied migration ledger (section 3.2, item 1) and table sizes (item 2). | Owner |
+| Q4 | Whether production's `oauth_application` rows and machine-client secrets exist yet. D34 says production has no account component, DNS or OIDC client secrets in Terraform. | Owner |
+| Q5 | How to stop all release components on App Platform for W3: a temporary spec without services, or scaling. Can a pre-deploy Job run while services are stopped? | Owner / infra |
+| Q6 | Does production pin images by SHA or by the rolling `prod` tag, and does the auth pin check in `app-platform-deploy` pass on the rolling path? | Engineering (in rehearsal) |
+| Q7 | Is an isolated app stack against the restored copy wanted, or is a database-only rehearsal plus the full test-environment end-to-end test enough? | Owner |
+| Q8 | A production test account (bidder and staff) and a private test sale for the smoke checks. | Owner |
+| Q9 | Which section 3.4 scripts are required at cutover. Is auth-at-rest already applied in production? Are Xero tokens plaintext today? | Engineering + rehearsal |
+| Q10 | What `PRODUCTION_MIGRATION_THROUGH` should be after the cutover (`head`, or the default removed from the code). | Engineering |
+| Q11 | Does a DigitalOcean PITR restore keep the same cluster and connection strings, or does it create a new cluster that the app spec must be repointed to? | Owner / infra |
+| Q12 | Did production set `ATG_TIMEZONE` to anything other than `Europe/London`? If so, `0348`'s default is wrong for open ATG sales. | Owner |
+| Q13 | Can `auction_owner` create extensions (`pg_trgm`) on the production cluster? | Owner |
+| Q14 | Was dropping the unmatched-dispute email (#804 → #800/#821) deliberate? | Owner (D2) |
+| Q15 | Should the org module be visible at launch? Main removed the build-time switch that hides it in production today. | Owner (D3) |
+| Q16 | Brevo contact sync is removed on main. Is that acceptable at launch, or does Zoho Campaigns suppression need to be on first? | Owner (D4) |
