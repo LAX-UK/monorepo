@@ -86,3 +86,12 @@ Screenshots (independent, not committed):
 - With the network back, clicking "Try again" loaded the real page at the same address.
 
 Non-blocking note for a later PR: `precacheOfflinePage()` now skips the fetch when `/offline.html` is already in `lax-bid-offline-v1`. Once a device has the page, it keeps that copy until `OFFLINE_CACHE` is bumped, even after a new `sw.js` installs. Any future change to the page's copy or look has to bump the version. The drift test could enforce that, for example by deriving the cache name from a hash of the page.
+
+Main moved on during the recheck (to `78286c25`, with #1660, #1665, #1666, #1667, #1681 and #1686 merged). The PR still merges cleanly. On `main` with #1677, #1679 and #1685 merged in (a local check only, nothing pushed):
+
+- `packages/ui` vitest: 107 files, 991 tests pass.
+- `apps/web` `src/lib/pwa`, `src/lib/push` and `src/components/pwa`: 27 tests pass.
+- `tsc` passes in `packages/ui`, `apps/web` and `apps/shop`.
+- `biome check` and all the lints above pass, including #1667's field text-size guardrail.
+
+The verdict stands.
