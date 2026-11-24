@@ -44,7 +44,7 @@ export const policyRoutes: readonly PolicyRoute[] = [
   {
     href: "/shipping",
     label: "Shipping",
-    sidebarLabel: "Shipping and logistics",
+    sidebarLabel: "Shipping & logistics",
     footerLabel: "Shipping & logistics",
     legal: true,
   },
