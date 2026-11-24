@@ -1,10 +1,10 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { createAuth } from "@auction/auth";
 import { AUTH_ROUTE_PATH } from "@auction/identity-contracts";
 import type {
   AuthorizeGateSubject,
   TwoFactorAuthorizeGate,
 } from "../infrastructure/two-factor-authorize-gate.middleware.js";
+import { createOidcLoginPromptReader } from "../services/oidc-login-prompt.js";
 import {
   createAuthorizationServerErrorResponse,
   replaceAuthorizationResponseTarget,
@@ -44,7 +44,6 @@ export type IssuedAuthorizationCodeGate = (input: {
   subject: AuthorizeGateSubject;
 }) => Promise<Response | null>;
 
-const LOGIN_PROMPT_COOKIE = "oidc_login_prompt";
 const AUTHORIZE_PATH = `${AUTH_ROUTE_PATH}/oauth2/authorize`;
 
 /**
@@ -169,6 +168,8 @@ export function createBetterAuthAuthorizationRequestStore(
   auth: ReturnType<typeof createAuth>,
 ): AuthorizationRequestStore {
   const internals = () => (auth as unknown as { $context: Promise<BetterAuthInternals> }).$context;
+  // The same signed-cookie check the hosted pages use for this cookie.
+  const readLoginPrompt = createOidcLoginPromptReader(async () => (await internals()).secret);
   return {
     async findIssuedCode(code) {
       const found = await (await internals()).internalAdapter.findVerificationValue(code);
@@ -189,44 +190,8 @@ export function createBetterAuthAuthorizationRequestStore(
       await (await internals()).internalAdapter.deleteVerificationByIdentifier(code);
     },
     async readLoginPrompt(headers) {
-      const raw = readCookie(headers.get("cookie"), LOGIN_PROMPT_COOKIE);
-      if (!raw) return null;
-      const value = verifySignedCookieValue(raw, (await internals()).secret);
-      if (!value) return null;
-      try {
-        const parsed = JSON.parse(value) as unknown;
-        return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
-      } catch {
-        return null;
-      }
+      const prompt = await readLoginPrompt(headers);
+      return prompt ? Object.fromEntries(prompt) : null;
     },
   };
-}
-
-/** The first cookie of that name, decoded, as Better Auth's cookie parser reads it. */
-function readCookie(header: string | null, name: string): string | null {
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const separator = part.indexOf("=");
-    if (separator <= 0 || part.slice(0, separator).trim() !== name) continue;
-    let value = part.slice(separator + 1).trim();
-    if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-    try {
-      return decodeURIComponent(value);
-    } catch {
-      return value;
-    }
-  }
-  return null;
-}
-
-/** Checks a Better Auth signed cookie (`value.base64(HMAC-SHA256(secret, value))`). */
-function verifySignedCookieValue(raw: string, secret: string): string | null {
-  const separator = raw.lastIndexOf(".");
-  if (separator < 1) return null;
-  const value = raw.slice(0, separator);
-  const signature = Buffer.from(raw.slice(separator + 1), "base64");
-  const expected = createHmac("sha256", secret).update(value).digest();
-  if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) return null;
-  return value;
 }
