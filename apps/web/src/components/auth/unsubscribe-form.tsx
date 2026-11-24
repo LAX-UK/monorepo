@@ -1,5 +1,6 @@
 "use client";
 
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { AUTH_FOOTER_LINK_ROW } from "@/lib/auth/auth-link-classes";
 import { confirmUnsubscribe } from "@/lib/data/http/email-unsubscribe.client";
 import { Button } from "@auction/ui/components/button";
@@ -20,7 +21,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
         >
           Your email preference has been updated.
         </output>
-        <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+        <Button asChild {...TASK_PRIMARY_BUTTON}>
           <Link href="/settings#alerts" prefetch>
             Manage all preferences
           </Link>
@@ -38,9 +39,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
       ) : null}
       <Button
         type="button"
-        variant="cta"
-        size="xl"
-        className="font-headline shadow-none"
+        {...TASK_PRIMARY_BUTTON}
         disabled={pending}
         onClick={() => {
           setError(null);
