@@ -204,11 +204,6 @@ describe("issuer-owned sensitive endpoint rate limits", () => {
       max: AUTH_RATE_LIMIT_POLICY.confirmEmailChangeMax,
       body: { newEmail: "new@example.com" },
     },
-    {
-      path: "/api/auth/phone-number/send-otp",
-      max: AUTH_RATE_LIMIT_POLICY.phoneSendOtpMax,
-      body: { phoneNumber: "+14155550100" },
-    },
   ];
 
   it.each(cases)("allows $path below its Redis threshold", async ({ path, body }) => {
@@ -245,6 +240,30 @@ describe("issuer-owned sensitive endpoint rate limits", () => {
     expect(response.status).toBe(429);
     expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
+
+  it.each(["/api/auth/phone-number/send-otp", "/api/auth/phone-number/verify"])(
+    "applies no phone-specific limit to the disabled legacy route %s",
+    async (path) => {
+      const resolveSubjectId = vi.fn(async () => "subject-1");
+      const app = new Hono();
+      app.use(
+        "/api/auth/*",
+        createAuthIssuerRateLimitMiddleware(buildFakeRedis([1]) as never, clientIp, {
+          resolveSubjectId,
+        }),
+      );
+      app.post(path, (c) => c.json({ ok: true }));
+
+      const response = await app.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phoneNumber: "+14155550100" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(resolveSubjectId).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     {

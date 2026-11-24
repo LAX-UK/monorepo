@@ -2,7 +2,7 @@ import { AUTH_ROUTE_PATH } from "@auction/identity-contracts";
 
 /**
  * Primary login credential endpoints that must be same-origin only (hosted issuer UI).
- * Account-management routes (2FA enrol/verify, phone OTP for profile) are excluded.
+ * Account-management routes (2FA enrol/verify) are excluded.
  */
 export function isPrimaryLoginCredentialPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "");

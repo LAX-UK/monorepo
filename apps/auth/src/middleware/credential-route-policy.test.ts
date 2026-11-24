@@ -8,10 +8,8 @@ describe("isPrimaryLoginCredentialPath", () => {
     expect(isPrimaryLoginCredentialPath(`${AUTH_ROUTE_PATH}/sign-up/email`)).toBe(true);
   });
 
-  it("excludes account-management 2FA and phone routes from same-origin-only CORS", () => {
+  it("excludes account-management 2FA routes from same-origin-only CORS", () => {
     expect(isPrimaryLoginCredentialPath(`${AUTH_ROUTE_PATH}/two-factor/verify`)).toBe(false);
-    expect(isPrimaryLoginCredentialPath(`${AUTH_ROUTE_PATH}/phone-number/send-otp`)).toBe(false);
-    expect(isPrimaryLoginCredentialPath(`${AUTH_ROUTE_PATH}/phone-number/verify`)).toBe(false);
   });
 
   it("includes phone sign-in for hosted login", () => {
