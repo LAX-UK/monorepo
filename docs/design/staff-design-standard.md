@@ -1439,22 +1439,26 @@ badge text.**
   - The button beside such values is **Open in Zoho**, and only that: never "Edit in Zoho",
     "Managed in Zoho" or "View in Zoho". It opens the Zoho record in a new tab, its tooltip says
     "Opens the record in Zoho CRM (needs a Zoho login)", and staff without a Zoho seat still see it.
-  - Its states: while the link loads it is drawn disabled at its full size; with no Zoho record it
+  - It is the secondary `StaffButtonLink`. Its states: while the link loads it is drawn busy at
+    its full size (the button's loading state, read out as "loading"); with no Zoho record it
     is not drawn and the section says "Not in Zoho yet"; when the address cannot be built, the
     Zoho record id and a copy button take its place.
   - An API refusal of a Zoho-owned field (`managed_in_zoho`) is shown as a Notice with the
     server's words ("This comes from Zoho. Change it in Zoho. It arrives here by itself."), never
     a raw 409.
   - A Zoho change LAX cannot apply (a hold) is a `HoldCard`: every open reason with its Zoho
-    field, when it opened, and Open in Zoho. It has no accept or keep button, because nothing is
-    decided in LAX. A disagreement LAX staff settle is a `ConflictCard`.
+    field, when it opened, what clears it, and Open in Zoho. Its first line sends staff to Zoho
+    only for the holds a Zoho edit clears; a hold waiting on LAX's own state says there is nothing
+    to do in Zoho. It has no accept or keep button, because nothing is decided in LAX. A disagreement LAX staff settle is a `ConflictCard`.
 - **Why:** staff must never type a value into LAX that the next sync overwrites, and one name for
   one button is found faster than three.
 - **Check:** on a Zoho-linked record, no Zoho-owned value is an input; every such section has
   "From Zoho" marks and one "Open in Zoho"; no screen says "Edit in Zoho".
 - **Kit:** `MET`. `SourcedField` / `SourceMark`, `OpenInZohoButton` with `openInZohoState`
   (loading, ready, not in Zoho, no address), `FromZohoSection`, `HoldCard`, `ConflictCard` and
-  `CatalogueChanges`; `OPEN_IN_ZOHO_LABEL` and `FROM_ZOHO_SOURCE` hold the two words.
+  `CatalogueChanges`; `OPEN_IN_ZOHO_LABEL` and `FROM_ZOHO_SOURCE` hold the two words, and
+  `KEEP_LAX_LABEL`, `ACCEPT_ZOHO_LABEL`, `ConflictDecision` and `joinLabels` are the one copy the
+  apps' view models import.
 - **Sources:** [carbon-readonly]
 
 ---
