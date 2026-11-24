@@ -1,0 +1,59 @@
+Verdict: FIX FIRST
+
+# Review: PR #1667, "fields on phones keep the kit's 16px text, with no local 14px overrides (CSW-2)"
+
+Reviewed head `21ce884b` (merge-base `2167ab99`). It merges cleanly onto current `origin/main` (`d2b23256`, 2 commits ahead).
+
+## Summary
+
+The PR matches the plan: group 6.1, PR 2, "Bid web, lax.art and Account: drop the local `text-sm` overrides (the rest of CSW-2)".
+- Every field it touches is correct. Each is 16px at 375px and 14px at 1280px, and the home alerts workaround is gone.
+- Nothing else changes: no fonts, colours, accent, logo or motion.
+- Tests, typecheck, build and guardrails pass.
+
+One thing blocks. The PR sweeps the submission wizard and fixes its two provenance notes, but three more text areas in the same wizard keep the same `font-body text-sm` override. They stay at 14px on phones, so iOS still zooms when one is focused. This is the row the PR says it finishes ("the rest of CSW-2"), and the plan says the local `text-sm` overrides "are removed".
+
+## Plan and audit fit
+
+| CSW-2 field | Status |
+| --- | --- |
+| Bid onsite absentee and telephone forms (`fieldClass`) | Fixed. Inputs and text areas are 16px on phones, and the select trigger is a button, so it keeps `text-sm`. |
+| Bid condition report note | Fixed: 14px to 16px at 375px |
+| Bid phone number field (non-auth) | Fixed: 14px to 16px at 375px |
+| Account sale request note | Fixed: 14px to 16px at 375px |
+| lax.art enquiry message and artist application | Nothing to do. There's no local override, and #1648's shared `Textarea` already covers them. |
+| Home alerts `max-md:text-base` workaround (CSW-1) | Removed. The kit's `text-lax-field` gives 16px. |
+| Submission wizard provenance notes (found by the PR) | Fixed |
+| **Submission wizard description, condition and reviewer notes** | **Missed (B1)** |
+
+Owner rules: nothing visible changes at md and up. Nothing changes in Bid admin. There's no restyle beyond the text size the row names.
+
+## Findings
+
+### Blocking
+
+**B1. Three text areas in the submission wizard keep the 14px override.** A JSX sweep of `apps/web`, `apps/art` and `apps/account` for text fields with a local `text-xs`/`text-sm`/`text-[<16px]` class finds three left, all `className="font-body text-sm"`:
+- `apps/web/src/components/dashboard/submission-wizard/steps/details-step.tsx:82` "Description"
+- `apps/web/src/components/dashboard/submission-wizard/steps/pricing-step.tsx:56` "Condition"
+- `apps/web/src/components/dashboard/submission-wizard/steps/pricing-step.tsx:76` "Notes for reviewers"
+
+In the same harness as the fields above, the "Description" text area computes to **14px at 375px**. The provenance notes, which the PR fixed, compute to 16px. These three fields are the wizard's longest free-text fields on a phone. Drop `text-sm` from all three, as the PR did in `provenance-step.tsx`, and extend the wizard test so it covers every step.
+
+### Non-blocking
+
+- **N1. The phone field's country search box is still 14px.** The country picker in `PhoneNumberField` is the kit `Combobox`, and its search box is `CommandInput`. `packages/ui/src/components/ui/command.tsx:59` sets `text-sm` with no mobile step, so iOS zooms when you type a country name. It's kit code, so it belongs with 6.1 PR 1 (CSW-1 kit part) as a follow-up, not in this PR. Worth logging, because this PR's evidence says the phone field is fixed.
+- **N2.** The new class tests check for `text-base` and `md:text-sm` and for no bare `text-sm`. That's fine as a guard. A plain repo-wide check (like the sweep above) would have caught B1. Consider adding a `lint:ui-guardrails` rule that rejects `text-sm`/`text-xs` on `Input`/`Textarea` in client apps, outside `/admin`.
+
+## Verification (run by the reviewer on the PR head)
+
+- `apps/web`: `vitest run --maxWorkers=2` on the phone number field, condition report form, onsite, submission wizard and home alerts tests. 12 files and 46 tests pass.
+- `apps/account`: `vitest run --maxWorkers=2 src/components/selling`. 4 files and 14 tests pass.
+- `tsc --noEmit`: web and account clean.
+- `turbo run build --filter=@auction/web --filter=@auction/account`: 37 tasks pass, including both `next build` runs.
+- `biome check` on the changed files: clean.
+- Guardrails: `lint:ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `test-mocks`, `web-barrel-imports` and `client-boundary` all pass.
+- Visual check: I rendered the real `Textarea`, `Input` and `PhoneNumberField` with the PR's exact class strings, under each app's `globals.css` compiled with Tailwind 4, in Chromium in light and dark at 375px and 1280px.
+  - Computed font size at 375px: condition report note 16px, provenance note 16px, onsite input 16px, phone number 16px, Account sale request note 16px. The unchanged wizard "Description" (B1) is 14px.
+  - At 1280px every field is 14px.
+  - There's no horizontal scroll and nothing is clipped, in either theme.
+- Not run: a physical iPhone, and e2e.
