@@ -62,3 +62,51 @@ I did not run the staging Playwright spec (`e2e/code-registry.spec.ts`), because
 - **Form-errors rule.** On submit with 2 or more fields, there is a `FormErrorSummary` with links, plus inline errors beside each field. API validation issues and 409s are mapped to the Code field. Each field's error clears when it is edited.
 - **Loading, empty and error states.** `ListPage loading`, per-registry empty states with copy for those who can add and those who cannot, `disabledReason` when nothing can be added, and `AdminFailedPage` when the fetch fails.
 - **One LAX identity.** Only the staff-ui kit, the established From Zoho frame (`useQueueFrame` tabs), Montserrat/Outfit, no Bid navy, and nothing new in the design. `docs/integrations/zoho.md` is updated.
+
+## Fixes after review
+
+Branch `feat/zoho-catalogue-4c-code-registry`, now at `9ba86e66`. `origin/main` (`3b8aa2a9`) was merged in first (`1922f904`, no conflicts, not rebased). Each fix was pushed on its own.
+
+1. **[Blocker] "Never reused" against issued codes**: fixed in `22aa6fff`.
+   - `effectiveCodeRegistry(stored, rows)` is now in `@auction/artwork-register-contracts`, and the worker's `storedWithDerived` calls it, so the sync and LAX Admin use one rule.
+   - `CodeRegistryService` reads the register's stock codes in the same transaction and runs the `checkNew…` rules against that effective registry.
+   - It also refuses any artist code, or artist and collection pair, that is printed on an issued stock code (`issuedRegistryCodes`), including codes the backfill could not place (no Zoho artist, or a code on two artists).
+   - `uncodedArtists` leaves out every artist already coded in the effective registry.
+   - A collection under an artist known only from stock codes, not yet stored (the foreign key), is refused on `artistCode` with a clear message instead of a 500.
+   - Tests: `code-registry-effective.test.ts` (contracts). In the Postgres integration test, your scenario: Y taking X's printed code gets a 409; X refused a second code with a 409 and not offered; a code on a stock code with no Zoho artist gets a 409; X's printed collection gets a 409; a new collection under unstored X is refused on `artistCode`. The test fixtures now use legacy stock codes for "uncoded" artists, and `freeArtistCode` avoids printed codes.
+2. **[Should fix] The spec runs in no CI job**: fixed in `581f72ad`. `e2e/code-registry.spec.ts` is added to `test:e2e:a11y`. Test: `src/e2e-gates/a11y-e2e-run.test.ts` fails if any spec with `@a11y` tests is missing from that run.
+3. **[Should fix] The name shown and the name stored differ**: fixed in `22aa6fff`. One query (`registerArtistNames`: most common spelling, then the first alphabetically, using `DISTINCT ON` over counted spellings) feeds both the picker and `registerArtistName`. Test: an integration test with "Noor Al-Rashid" ×2 and "Noor Al Rashid" ×1 checks that the picker and the stored row both say "Noor Al-Rashid". The old alphabetical rule would have stored "Noor Al Rashid".
+4. **[Should fix] No search**: fixed in `8174413f`.
+   - Each list has the kit's `TableSearch` (live, full width) over code, name, the collection's artist name and code, and the Zoho artist ID, with the "Search: …" chip, Clear filters and `filtered`.
+   - Both artist pickers are now the kit's searchable `EntityPicker`, in place of `EnumSelect`.
+   - Tests: `searchCodeRegistryRows` unit test; a list test for search, filter and clearing by the chip; the add-artist test now types "noor" in the picker and checks that the other artist is filtered out.
+5. **[Nit] "Added" has no year**: fixed in `ac0adc4b`. The kit's `StaffDate` gains `withYear` (`formatStaffDateWithYear`, built on `@auction/datetime` `formatWeekday` and `formatDate`, in London time). The registry lists use it. Tests: `format.test.ts` (including a BST day boundary), and the list test expects "Fri 20 Nov 2026".
+6. **[Nit] Database guard for "never renamed"**: fixed in `9ba86e66` with migration `0415_artwork_code_registry_append_only`.
+   - BEFORE UPDATE OR DELETE (per row) and BEFORE TRUNCATE triggers on all three registries raise 23001 for every role, the owner included. INSERT is unchanged.
+   - Numbered after main's 0413 and #1689's 0414. The journal `idx` is 406, `when` is 1814097600000, which leaves 1814011200000 free for #1689. Whichever merges second bumps `idx`.
+   - `0415_rollback.sql` drops only the triggers, the function and the ledger row, and keeps every code. There are no new tables, so no grant changes.
+   - Tests: `migration-0415-…test.ts` (contract: journal order, ledger row, every table guarded, rollback drops each guard and no data) and `migration-0415-….integration.test.ts` (as the owner: UPDATE, DELETE and TRUNCATE refused on each table, INSERT allowed, rollback then re-apply).
+   - Probes: `db:migrate`, `db:roles` twice (idempotent); the real `0415_rollback.sql` via psql (triggers 0, ledger back to 0413), then `db:migrate` again (triggers 6), then `db:roles`. The shop-api registry integration test and the worker catalogue tests (142) pass with the triggers in place. `docs/integrations/zoho.md` is updated.
+7. **[Nit] Copy**: fixed in `fc7d5917`. The maker hint now ends "It cannot be changed later." like the others. Test: `code-registry.vm.test.ts` checks every registry's hint.
+8. **[Info] Migrations and other PRs**: no action needed in this PR, apart from the 0415 numbering noted in 6.
+
+**Re-run after the fixes** (`--maxWorkers=2`, local PG 16, migrated and with roles applied):
+
+- Test suites:
+  - shop-api: routes and `artwork-register`, 269 tests, including the 6 Postgres tests.
+  - shop-admin: `from-zoho`, `server/domain` and `e2e-gates`, 870 tests.
+  - staff-ui: 833 tests.
+  - artwork-register-contracts: 705 tests.
+  - shop-domain: 1406 tests.
+  - shop-contracts: 131 tests.
+  - `packages/db`: 257 files.
+  - Worker `zoho/catalogue`: 142 tests.
+- `turbo typecheck` and `turbo build` for shop-api, shop-admin and worker: ok.
+- `biome check .`: ok. Its only 3 warnings are in `changes-table.contrast.test.ts`, which this PR does not touch.
+- Every `lint:*` in `ci:verify`, `lint-queue-registry` and `ci:shop-architecture`: exit 0.
+- Screenshots and axe-core in a temporary local harness of `CodeRegistryList` (not committed):
+  - Views: artists with search, collections, makers, empty, read-only, the add dialog with errors, and the picker with search.
+  - Light and dark, at 1280px and 375px.
+  - Result: 0 serious or critical violations, 0px overflow, fonts Outfit and Montserrat only, plus monospace for codes.
+- Not run: the staging Playwright spec, which needs the full stack.
+- PR body: updated to match these changes, with the generated footer removed.
