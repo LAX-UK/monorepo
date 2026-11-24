@@ -1,7 +1,9 @@
 import type { createDb } from "@auction/db";
 import {
   DrizzleArtworkRegisterRepository,
+  DrizzleZohoListingLock,
   DrizzleZohoListingSourceReader,
+  zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import type { Logger } from "pino";
 import type { WorkerEnv } from "../env.js";
@@ -31,6 +33,7 @@ export function createZohoArtworkWriteback(deps: {
     register: new DrizzleArtworkRegisterRepository(db),
     status,
     sources: new DrizzleZohoListingSourceReader(db),
+    lock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
     log,
   });
 }

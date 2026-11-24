@@ -439,6 +439,21 @@ describe("admin edition run routes", () => {
     expect(createCompanionListing).not.toHaveBeenCalled();
   });
 
+  it("refuses a proof listing with 409 managed_in_zoho once Zoho is the master", async () => {
+    const createProofListing = vi.fn();
+    const app = await buildApp("shop_admin", { listings: { createProofListing } }, "zoho");
+    const response = await app.inject({
+      method: "POST",
+      url: `/admin/v1/artworks/${ARTWORK}/proof-listings`,
+      headers,
+      payload: { proofType: "ap", count: 1, owner: "lax", printPricePence: 30_000 },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: "shop.managed_in_zoho" });
+    expect(createProofListing).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it("keeps the same edits open while LAX is the master (the default)", async () => {
     const replace = vi.fn(async () => ({ version: "2026-10-01T10:00:00.000Z" }));
     const app = await buildApp("catalogue_editor", { runs: { replace } });

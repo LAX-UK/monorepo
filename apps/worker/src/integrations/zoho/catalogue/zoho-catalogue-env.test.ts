@@ -14,6 +14,7 @@ const LIVE_SETTINGS = {
   INVENTORY_MACHINE_CLIENT_ID: "worker",
   INVENTORY_MACHINE_CLIENT_SECRET: "x".repeat(40), // gitleaks:allow
   ZOHO_ARTWORK_WRITEBACK_MODE: "live",
+  ZOHO_PRINT_GROUP_MIRROR_MODE: "dry_run",
 };
 
 function stubEnv(values: Record<string, string>) {
@@ -91,6 +92,29 @@ describe("ZOHO_PRINT_CATALOGUE_MODE and its settings", () => {
         WEBHOOK_EVENTS_PROCESS: "true",
         ZOHO_PRINT_CATALOGUE_MODE: "live",
         ZOHO_ARTWORK_WRITEBACK_MODE: "dry_run",
+      },
+    ],
+    [
+      // R1: the group mirror in follow writes the Zoho-owned plan fields from LAX.
+      "live while the print group mirror still follows (R1)",
+      {
+        ...CREDENTIALS,
+        ...LIVE_SETTINGS,
+        WEBHOOK_EVENTS_PROCESS: "true",
+        ZOHO_PRINT_CATALOGUE_MODE: "live",
+        ZOHO_PRINT_GROUP_MIRROR_MODE: "follow",
+      },
+    ],
+    [
+      "live with the print group mirror left at its default (R1)",
+      {
+        ...CREDENTIALS,
+        SHOP_API_INVENTORY_BASE_URL: "http://shop-api.internal",
+        INVENTORY_MACHINE_CLIENT_ID: "worker",
+        INVENTORY_MACHINE_CLIENT_SECRET: "x".repeat(40), // gitleaks:allow
+        ZOHO_ARTWORK_WRITEBACK_MODE: "live",
+        WEBHOOK_EVENTS_PROCESS: "true",
+        ZOHO_PRINT_CATALOGUE_MODE: "live",
       },
     ],
   ])("refuses %s", (_label, values) => {

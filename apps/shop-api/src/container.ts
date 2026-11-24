@@ -961,6 +961,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
           runs: editionRuns.runs,
           printsFromOriginal: editionRuns.printsFromOriginal,
         }),
+        printCatalogueMaster: env.PRINT_CATALOGUE_MASTER,
         machine: {
           clientId: env.INVENTORY_MACHINE_CLIENT_ID,
           clientSecret: env.INVENTORY_MACHINE_CLIENT_SECRET,

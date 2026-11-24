@@ -1,9 +1,12 @@
-import type {
-  ArtworkRegisterEntry,
-  PrintCatalogueApplyAnswer,
+import {
+  type ArtworkRegisterEntry,
+  InventoryPeerRefusedError,
+  type PrintCatalogueApplyAnswer,
+  createInventoryPeerClient,
 } from "@auction/artwork-register-contracts";
 import type { ZohoCatalogueOutcomeInput } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
+import { createShopApiPrintCatalogue } from "../../../container/create-zoho-catalogue-sync.js";
 import { ZohoFulfilmentMirror } from "../fulfilment/zoho-fulfilment-mirror.js";
 import { CatalogueLiveApply, writeCount } from "./catalogue-live-apply.js";
 import { createQueueRecheckHook, recheckJobData } from "./catalogue-recheck-queue.js";
@@ -96,6 +99,7 @@ function live(shopAnswer: PrintCatalogueApplyAnswer) {
     listings: { listingFor: vi.fn(async () => null) },
     register: { issue: vi.fn(), issuePrintGroup: vi.fn(), findByZohoProductId: vi.fn() } as never,
     holds,
+    productLock: { withLock: async (_ids, fn) => fn() },
     recheck: { request: vi.fn(async () => {}) },
     log: { info: vi.fn(), warn: vi.fn() },
     now: () => NOW,
@@ -226,13 +230,18 @@ describe("the LAX-side re-check hook (3.3)", () => {
       1,
       "zoho-catalogue-recheck",
       { waitsFor: ["basket_closed", "reservation_done"], scopeRef: null },
-      expect.objectContaining({ jobId: "recheck-basket_closed+reservation_done-all" }),
+      {
+        deduplication: { id: "recheck-basket_closed+reservation_done-all" },
+        removeOnComplete: true,
+        // A failed re-check is not kept, so it never blocks the next request.
+        removeOnFail: true,
+      },
     );
     expect(add).toHaveBeenNthCalledWith(
       2,
       "zoho-catalogue-recheck",
       { waitsFor: ["original_in_register"], scopeRef: "5000001" },
-      expect.objectContaining({ jobId: "recheck-original_in_register-5000001" }),
+      expect.objectContaining({ deduplication: { id: "recheck-original_in_register-5000001" } }),
     );
     expect(recheckJobData({ waitsFor: ["zoho_edit"], scopeRef: 3 })).toEqual({
       waitsFor: ["zoho_edit"],
@@ -256,5 +265,48 @@ describe("the LAX-side re-check hook (3.3)", () => {
     });
     await mirror.deliver({ eventType: "shop.fulfilment.dispatched", payload: { orderId: "o1" } });
     expect(recheck.request).toHaveBeenCalledOnce();
+  });
+});
+
+describe("LAX Shop still the print catalogue master (PRINT_CATALOGUE_MASTER=lax)", () => {
+  it("turns LAX Shop's 409 refusal into a failed apply: nothing is held or written to Zoho (R1)", async () => {
+    const shop = createShopApiPrintCatalogue(
+      createInventoryPeerClient({
+        baseUrl: "http://shop-api.internal",
+        clientId: "worker",
+        clientSecret: "x".repeat(40), // gitleaks:allow
+        fetchImpl: async () =>
+          new Response(
+            JSON.stringify({
+              error: "print_catalogue_master_is_lax",
+              message: "LAX Shop still masters the print catalogue.",
+            }),
+            { status: 409, headers: { "content-type": "application/json" } },
+          ),
+      }),
+    );
+    const { apply, zoho, holds } = live({
+      outcome: "unchanged",
+      listingArtworkId: null,
+      changed: [],
+      refusal: null,
+    });
+    (apply as unknown as { deps: { shop: typeof shop } }).deps.shop = shop;
+    const failure = apply.applyRun(
+      run,
+      assessed(),
+      { original, printRow: printRow as never, listing: null },
+      "recheck_zoho",
+    );
+    // The sync service turns a thrown apply into `apply_failed`: the watermark stays, the next
+    // pass reads the record again, and it applies once LAX Shop is switched to zoho.
+    await expect(failure).rejects.toBeInstanceOf(InventoryPeerRefusedError);
+    await expect(failure).rejects.toMatchObject({
+      status: 409,
+      refusal: { error: "print_catalogue_master_is_lax" },
+    });
+    expect(holds.reconcile).not.toHaveBeenCalled();
+    expect(zoho.updatePrintRun).not.toHaveBeenCalled();
+    expect(zoho.upsertLedger).not.toHaveBeenCalled();
   });
 });

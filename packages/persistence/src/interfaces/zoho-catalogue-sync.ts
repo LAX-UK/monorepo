@@ -101,6 +101,11 @@ export interface IZohoCatalogueSyncReport {
   finishRun(runId: string, end: ZohoCatalogueRunEnd): Promise<void>;
   /** When the last incremental pass that finished started, or null before any. */
   lastFinishedIncrementalAt(mode: ZohoCatalogueSyncMode): Promise<Date | null>;
+  /**
+   * The detail of the newest full (nightly) pass that finished in this mode, or null before any.
+   * The live sync keeps the allow-list it ran under there, so a changed list starts a full pass.
+   */
+  lastFinishedFullPassDetail(mode: ZohoCatalogueSyncMode): Promise<Record<string, unknown> | null>;
   /** A pass's outcomes counted per module in SQL (uncapped), and its oldest held record. */
   passFigures(runId: string): Promise<ZohoCataloguePassFigures>;
   /**

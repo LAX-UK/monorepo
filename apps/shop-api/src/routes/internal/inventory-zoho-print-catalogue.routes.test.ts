@@ -31,7 +31,7 @@ const ANSWER = {
   refusal: null,
 };
 
-function app(configured = true) {
+function app(configured = true, printCatalogueMaster: "lax" | "zoho" = "zoho") {
   const apply = vi.fn(async () => ANSWER);
   const base = createMinimalShopApiTestDeps();
   const instance = createShopApiApp({
@@ -39,6 +39,7 @@ function app(configured = true) {
       inventory: {
         ...base.inventory,
         printCatalogue: { apply },
+        printCatalogueMaster,
         machine: configured
           ? { clientId: CLIENT_ID, clientSecret: CLIENT_SECRET }
           : { clientId: undefined, clientSecret: undefined },
@@ -76,5 +77,30 @@ describe("internal inventory route: Zoho's print catalogue on a LAX Shop listing
     expect(response.json()).toEqual(ANSWER);
     expect(response.headers["cache-control"]).toBe("no-store");
     expect(apply).toHaveBeenCalledWith(BODY);
+  });
+
+  describe("while LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax)", () => {
+    it("refuses a live zoho_master apply with 409 and changes nothing (R1)", async () => {
+      const { ask, apply } = app(true, "lax");
+      const response = await ask(BODY);
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ error: "print_catalogue_master_is_lax" });
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("still answers a dry run, which writes nothing", async () => {
+      const { ask, apply } = app(true, "lax");
+      const response = await ask({ ...BODY, dryRun: true });
+      expect(response.statusCode).toBe(200);
+      expect(apply).toHaveBeenCalledTimes(1);
+    });
+
+    it("still takes the revert's copy-back (reverted_from_zoho_master)", async () => {
+      const { ask, apply } = app(true, "lax");
+      const copyBack = { ...BODY, reason: "reverted_from_zoho_master", createIfMissing: false };
+      const response = await ask(copyBack);
+      expect(response.statusCode).toBe(200);
+      expect(apply).toHaveBeenCalledWith(copyBack);
+    });
   });
 });

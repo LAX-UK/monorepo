@@ -348,6 +348,7 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     },
   ],
   "DrizzleZohoCatalogueSyncStore.lastFinishedIncrementalAt": () => ["dry_run"],
+  "DrizzleZohoCatalogueSyncStore.lastFinishedFullPassDetail": () => ["live"],
   "DrizzleZohoCatalogueSyncStore.latestRun": () => ["nightly"],
   "DrizzleZohoCatalogueSyncStore.passFigures": () => ["role-contract"],
   "DrizzleZohoCatalogueSyncStore.purgeExpired": () => [

@@ -230,6 +230,20 @@ export class DrizzleZohoCatalogueSyncStore
     return row?.startedAt ?? null;
   }
 
+  async lastFinishedFullPassDetail(
+    mode: ZohoCatalogueSyncMode,
+  ): Promise<Record<string, unknown> | null> {
+    const [row] = await this.db
+      .select({ detail: runTable.detail })
+      .from(runTable)
+      .where(
+        and(eq(runTable.kind, "nightly"), eq(runTable.mode, mode), eq(runTable.status, "finished")),
+      )
+      .orderBy(desc(runTable.startedAt))
+      .limit(1);
+    return row?.detail ?? null;
+  }
+
   async latestRun(kind: ZohoCatalogueRunKind): Promise<ZohoCatalogueRunSummary | null> {
     const [run] = await this.db
       .select()

@@ -124,6 +124,7 @@ export function createMinimalShopApiTestDeps(
           refusal: null,
         }),
       },
+      printCatalogueMaster: "lax",
       machine: { clientId: undefined, clientSecret: undefined },
     },
     identitySubjectExport: {

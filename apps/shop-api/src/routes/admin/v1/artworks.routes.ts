@@ -29,6 +29,16 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AdminRoutesDeps } from "../../../admin-route-deps.js";
 import { cleanArtworkFields } from "../../../application/admin/artwork-input.js";
 import { assertPrintFieldsEditable } from "../../../application/edition-runs/zoho-print-catalogue.service.js";
+
+/** A prints listing's run fields (`LAX_RECORD_FIELDS.shop_artwork_prints`). */
+const PRINT_RUN_FIELDS = [
+  "runKind",
+  "runSize",
+  "allocBuyer",
+  "allocArtist",
+  "allocLax",
+  "openRatio",
+];
 import type { ImportArtworkCommand } from "../../../application/ports/artwork-import.writer.js";
 import { ShopApiError, notFound } from "../../../errors/shop-api-error.js";
 import { requireIdempotencyKey } from "../../../plugins/require-idempotency-key.js";
@@ -183,6 +193,18 @@ export async function registerAdminArtworkRoutes(app: FastifyInstance, deps: Adm
     async (request) => {
       const actor = catalogueWriter(request);
       const body = request.body as AdminArtworkCreateBody;
+      // A run, or prints saved with an original, makes a prints listing whose run fields are
+      // Zoho's once Zoho is the catalogue master: Zoho creates the run and LAX follows.
+      if (body.run || body.prints) {
+        assertPrintFieldsEditable(deps.printCatalogueMaster ?? "lax", [
+          "title",
+          "runRole",
+          ...PRINT_RUN_FIELDS,
+          "proofsKept",
+          "printPricePence",
+          ...(body.prints ? ["sourceOriginalArtworkId"] : []),
+        ]);
+      }
       const result = await deps.artworkCatalogue.createArtwork({
         ...actor,
         ...cleanArtworkFields(body),
@@ -329,6 +351,16 @@ export async function registerAdminArtworkRoutes(app: FastifyInstance, deps: Adm
       requireShopStaffCapability(request, "catalogue.write");
       const idempotencyKey = requireIdempotencyKey(request);
       const body = request.body as ImportArtworkCommand;
+      // An import of a run of prints creates or rewrites a prints listing's title, run and price,
+      // which are Zoho's once Zoho is the master. Eligibility cannot change after creation, so an
+      // import of an original never reaches a prints listing and stays open.
+      if (body.eligibleForEditionAllocation) {
+        assertPrintFieldsEditable(deps.printCatalogueMaster ?? "lax", [
+          "title",
+          ...PRINT_RUN_FIELDS,
+          "printPricePence",
+        ]);
+      }
       return deps.importArtwork(body, {
         idempotencyKey,
         actorSubjectId: requireShopAdminSubject(request),

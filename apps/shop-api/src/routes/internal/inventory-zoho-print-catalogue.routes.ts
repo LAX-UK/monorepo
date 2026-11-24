@@ -12,6 +12,12 @@ import { inventoryMachineStatus } from "./machine-client-auth.js";
  * listing (design zoho-catalogue-master 2.2, PR 3b), and the revert after the flip copies Zoho's
  * values back the same way. Machine-authenticated with the inventory credential. LAX Shop's rules
  * decide; a refusal is an answer (200, `refused`), which the worker turns into a hold.
+ *
+ * One owner per field: while LAX Shop masters the print catalogue (`PRINT_CATALOGUE_MASTER=lax`)
+ * Shop Admin edits these fields, so a live `zoho_master` apply is refused (409
+ * `print_catalogue_master_is_lax`) and the worker leaves the record unapplied (`apply_failed`, the
+ * next pass retries it). A dry run writes nothing and the revert's copy-back
+ * (`reverted_from_zoho_master`) is how LAX takes the fields back, so both stay allowed.
  */
 export async function registerInventoryZohoPrintCatalogueRoutes(
   app: FastifyInstance,
@@ -36,6 +42,17 @@ export async function registerInventoryZohoPrintCatalogueRoutes(
           .send({ error: "invalid_request", message: "The request was not understood." });
       }
       reply.header("cache-control", "no-store");
+      if (
+        deps.printCatalogueMaster === "lax" &&
+        parsed.data.reason === "zoho_master" &&
+        parsed.data.dryRun !== true
+      ) {
+        return reply.status(409).send({
+          error: "print_catalogue_master_is_lax",
+          message:
+            "LAX Shop still masters the print catalogue (PRINT_CATALOGUE_MASTER=lax), so it does not take Zoho's values.",
+        });
+      }
       return reply.send(await deps.printCatalogue.apply(parsed.data));
     },
   );

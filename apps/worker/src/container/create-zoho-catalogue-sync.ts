@@ -11,6 +11,7 @@ import {
   DrizzleZohoCatalogueHoldStore,
   DrizzleZohoCatalogueRecordLock,
   DrizzleZohoCatalogueSyncStore,
+  DrizzleZohoListingLock,
   zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import type { Logger } from "pino";
@@ -76,6 +77,7 @@ function createLive(deps: {
     listings: deps.shopFacts,
     register,
     holds: deps.holds,
+    productLock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
     recheck: deps.recheck ?? NO_RECHECK,
     log: deps.log,
   });

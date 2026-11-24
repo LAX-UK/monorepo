@@ -1,12 +1,20 @@
-import { printCatalogueFieldsOf, runRoleFromZoho } from "@auction/artwork-register-contracts";
+import {
+  type MigrationZohoRun,
+  printCatalogueFieldsOf,
+  runRoleFromZoho,
+} from "@auction/artwork-register-contracts";
 import type {
+  IArtworkRegisterReader,
   IZohoCatalogueHoldStore,
   IZohoCatalogueMigrationReport,
   IZohoCutoverLock,
   ZohoCatalogueMigrationOutcomeInput,
 } from "@auction/persistence/interfaces";
 import type { Logger } from "pino";
+import { assessPrintRun } from "../assess-print-run.js";
 import type { PrintCatalogueShop } from "../catalogue-live-apply.js";
+import type { CataloguePrintRun, CatalogueSiblingRun } from "../catalogue-records.js";
+import { readPrintRunLaxContext } from "../print-run-lax-context.js";
 import type { PrintRunLaxFactsReader } from "../print-run-lax-facts.js";
 import type { CutoverGuardStep } from "./cutover-guard.js";
 import type { CatalogueMigrationZoho } from "./migration-ports.js";
@@ -17,7 +25,10 @@ export type CopyBackLine =
   | "copied"
   /** The listing already matched Zoho. */
   | "in_step"
-  /** An open hold: LAX never took Zoho's value, so it is not copied either. */
+  /**
+   * An open hold, or a hold the live sync's assessment would make now (a price below the floor, a
+   * plan fixed by sales, ...): LAX never took, or would not take, Zoho's value, so it is not copied.
+   */
   | "held_not_copied"
   /** LAX Shop's rules refused the values; the listing keeps LAX's. */
   | "refused"
@@ -37,7 +48,9 @@ export type CopyBackSummary = {
 
 export type CatalogueCopyBackDeps = {
   zoho: Pick<CatalogueMigrationZoho, "printRuns">;
-  listings: Pick<PrintRunLaxFactsReader, "listingFor">;
+  listings: Pick<PrintRunLaxFactsReader, "listingFor" | "sales">;
+  /** The register, so each run is assessed as the live sync assesses it. */
+  register: Pick<IArtworkRegisterReader, "findById" | "findByZohoProductId">;
   shop: PrintCatalogueShop;
   holds: Pick<IZohoCatalogueHoldStore, "openFor">;
   report: IZohoCatalogueMigrationReport;
@@ -62,7 +75,10 @@ const EMPTY: Record<CopyBackLine, number> = {
  * fields of every linked run back into LAX Shop's listing, only where they differ, through the same
  * LAX Shop route as the live sync, with the reason `reverted_from_zoho_master` in the listing's
  * history. Edits made in Zoho after the flip are so kept. A run with an open hold is not copied
- * (LAX never took that value). `--dry-run` asks LAX Shop to answer and roll back.
+ * (LAX never took that value), and neither is a run the live sync's pure assessment
+ * (`assessPrintRun`) would hold now: runs never assessed live (off the canary list, or edited after
+ * the sync was turned off) get the same rules, so the copy-back never writes what the sync would
+ * have held. `--dry-run` asks LAX Shop to answer and roll back.
  *
  * `--apply` is refused unless the running worker's inbound print sync is not live and its print
  * group mirror is still shadowed; afterwards the operator lifts the shadow and runs the revert,
@@ -109,8 +125,26 @@ export class CatalogueCopyBackService {
     }
     try {
       const dryRun = step === "copy_back_dry_run";
-      for (const run of await this.deps.zoho.printRuns()) {
-        const outcome = await this.copyRun(run, dryRun);
+      const runs = await this.deps.zoho.printRuns();
+      // Every run's siblings come from the same read: no Zoho call per run.
+      const siblings = new Map<string, CatalogueSiblingRun[]>();
+      for (const run of runs) {
+        if (!run.linkedOriginalArtwork) continue;
+        const list = siblings.get(run.linkedOriginalArtwork) ?? [];
+        list.push({
+          id: run.id,
+          runRole: run.runRole,
+          printSize: run.printSize,
+          printPaper: run.printPaper,
+        });
+        siblings.set(run.linkedOriginalArtwork, list);
+      }
+      for (const run of runs) {
+        const outcome = await this.copyRun(
+          run,
+          dryRun,
+          run.linkedOriginalArtwork ? (siblings.get(run.linkedOriginalArtwork) ?? []) : [],
+        );
         summary.lines[outcome.finding as CopyBackLine] += 1;
         await report.record(runId, step, [outcome], this.now());
       }
@@ -125,8 +159,9 @@ export class CatalogueCopyBackService {
   }
 
   private async copyRun(
-    run: Awaited<ReturnType<CatalogueCopyBackDeps["zoho"]["printRuns"]>>[number],
+    run: MigrationZohoRun,
     dryRun: boolean,
+    siblings: readonly CatalogueSiblingRun[],
   ): Promise<ZohoCatalogueMigrationOutcomeInput> {
     const line = (
       finding: CopyBackLine,
@@ -156,6 +191,23 @@ export class CatalogueCopyBackService {
     const held = await this.deps.holds.openFor("Print_Products", run.id);
     if (held.length > 0) {
       return line("held_not_copied", { holds: held.map((h) => h.reason) }, null, listing.artworkId);
+    }
+    // The run as the live sync would assess it now. The full read carries no Modified_Time, and
+    // the copy-back reads the current version, so it is assessed as of now.
+    const asRead: CataloguePrintRun = { ...run, modifiedAt: this.now() };
+    const { assess } = await readPrintRunLaxContext(
+      asRead,
+      { register: this.deps.register, shop: this.deps.listings },
+      { siblings, allowlisted: false },
+    );
+    const assessed = assessPrintRun(asRead, assess);
+    if (assessed.outcome === "hold") {
+      return line(
+        "held_not_copied",
+        { holds: assessed.holds.map((h) => h.reason), assessed: true },
+        null,
+        listing.artworkId,
+      );
     }
     const fields = printCatalogueFieldsOf(
       {

@@ -46,6 +46,7 @@ export const CATALOGUE_HOLD_REASON_LABEL: Record<HoldReason, string> = {
   run_link_locked: "Original, role or main run changed after import",
   print_spec_locked: "Size or paper changed after the run reference was issued",
   base_price_below_floor: "Base price below the artist's floor",
+  base_price_missing: "Base price blank on prints LAX already offers",
   original_link_missing: "No original linked",
   original_not_in_register: "Original not in the LAX register yet",
   frame_in_use: "A removed frame is still in use",

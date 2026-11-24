@@ -222,6 +222,11 @@ export async function registerAdminEditionRunRoutes(
     async (request) => {
       const { auth, ...actor } = catalogueWriter(request);
       const body = request.body as AdminProofListingBody;
+      // The proofs kept and their price are Zoho's once Zoho is the catalogue master.
+      assertPrintFieldsEditable(master, [
+        "proofsKept",
+        ...((body.printPricePence ?? null) !== null ? ["printPricePence"] : []),
+      ]);
       return listings.createProofListing({
         ...actor,
         mainArtworkId: artworkId(request),

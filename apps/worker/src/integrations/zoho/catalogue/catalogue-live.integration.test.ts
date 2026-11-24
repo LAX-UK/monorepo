@@ -14,6 +14,7 @@ import {
   DrizzleZohoCatalogueRecordLock,
   DrizzleZohoCatalogueSyncStore,
   DrizzleZohoCutoverLock,
+  DrizzleZohoListingLock,
   zohoListingLockPool,
 } from "@auction/persistence/repositories";
 import pg from "pg";
@@ -255,6 +256,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         listings: facts,
         register,
         holds,
+        productLock: new DrizzleZohoListingLock(zohoListingLockPool(db)),
         recheck,
         log,
         now,
@@ -559,6 +561,44 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       expect(rows).toEqual([{ print_price_pence: 50_000 }]);
     });
 
+    it("never applies an older Zoho version over a newer one a notice applied during the pass (R5)", async () => {
+      const r1 = zoho.find("Print_Products", ids.r1) as Record<string, unknown>;
+      const listing = async () =>
+        (await owner.query("select title from shop_artwork where id = $1", [fakeShop.created[0]]))
+          .rows[0];
+      const original = r1.Name;
+      // The nightly reads its page (v1), then staff save the record again (v2) and its notice
+      // applies v2 before the pass reaches the record.
+      r1.Name = "Old name";
+      r1.Modified_Time = stamp(31);
+      snapshot = new Map([[ids.r1, { ...r1 }]]);
+      r1.Name = "New name";
+      r1.Modified_Time = stamp(32);
+      const { service } = wire();
+      await service.processPrintNotice({ recordId: ids.r1, eventKey: `n-${tag}-r5` });
+      expect(await listing()).toEqual({ title: "New name" });
+
+      const byId = await pass();
+      expect(byId[ids.r1]).toMatchObject({
+        mode: "live",
+        outcome: "stale",
+        reason: "newer_version_applied",
+      });
+      // LAX keeps the newer version, and Zoho still shows it applied.
+      expect(await listing()).toEqual({ title: "New name" });
+      expect(zoho.find("Print_Products", ids.r1)).toMatchObject({ LAX_Sync_State: "Applied" });
+      snapshot = null;
+      // The next pass reads the current version: in step, nothing to change.
+      const next = await pass();
+      expect(next[ids.r1]).toMatchObject({ mode: "live", outcome: "unchanged" });
+
+      // Put the name back for the tests after this one.
+      r1.Name = original;
+      r1.Modified_Time = stamp(33);
+      await pass();
+      expect(await listing()).toEqual({ title: original });
+    });
+
     it("leaves an edit to a run off the allow-list waiting, unapplied and not overwritten", async () => {
       const r1 = zoho.find("Print_Products", ids.r1) as Record<string, unknown>;
       r1.Name = "Renamed in Zoho";
@@ -576,6 +616,42 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       const after = await pass();
       expect(after[ids.r1]).toMatchObject({ mode: "live", outcome: "update" });
       expect(await listing()).toEqual({ title: "Renamed in Zoho" });
+    });
+
+    it("applies an edit made off the allow-list on the first check after the list is cleared, not the nightly (R3)", async () => {
+      const r1 = zoho.find("Print_Products", ids.r1) as Record<string, unknown>;
+      const listing = async () =>
+        (await owner.query("select title from shop_artwork where id = $1", [fakeShop.created[0]]))
+          .rows[0];
+      day += 1;
+      // The database is shared (and kept between local runs): this file's clock moves past any
+      // full live pass already recorded, so the newest one is the one this test runs.
+      const { rows: latest } = await owner.query<{ at: Date | null }>(
+        "select max(started_at) as at from zoho_catalogue_sync_run where kind = 'nightly' and mode = 'live'",
+      );
+      const latestAt = latest[0]?.at?.getTime() ?? 0;
+      while (T.getTime() + day * DAY <= latestAt) day += 1;
+      // The canary: checks run with only r2 on the list. The first one after the list changed is
+      // a full pass; the ones after it are incremental.
+      expect((await wire([ids.r2]).service.runIncremental()).ran).toBe(true);
+      r1.Name = "Edited off the list";
+      r1.Modified_Time = stamp(45);
+      const canary = wire([ids.r2]);
+      const during = await canary.service.runIncremental();
+      if (!during.ran) throw new Error("check did not run");
+      expect(during.runId.startsWith("incremental:live:")).toBe(true);
+      expect(await listing()).not.toEqual({ title: "Edited off the list" });
+
+      // Step 10: the list is cleared. The next 15-minute check is a full pass and applies it.
+      const cleared = await wire([]).service.runIncremental();
+      if (!cleared.ran) throw new Error("check did not run");
+      expect(cleared.runId.startsWith("full:live:")).toBe(true);
+      expect(await listing()).toEqual({ title: "Edited off the list" });
+      expect(zoho.find("Print_Products", ids.r1)).toMatchObject({ LAX_Sync_State: "Applied" });
+      // The check after it is incremental again.
+      const after = await wire([]).service.runIncremental();
+      if (!after.ran) throw new Error("check did not run");
+      expect(after.runId.startsWith("incremental:live:")).toBe(true);
     });
 
     it("applies a record once when passes and notices run at the same time", async () => {
@@ -663,6 +739,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
             ),
         },
         listings: createDrizzlePrintRunLaxFactsReader(db),
+        register: new DrizzleArtworkRegisterRepository(db),
         shop: fakeShop,
         holds: new DrizzleZohoCatalogueHoldStore(db),
         report: new DrizzleZohoCatalogueMigrationStore(db),
@@ -681,6 +758,57 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       });
       const again = await copyBack.apply();
       expect(again.lines).toMatchObject({ copied: 0, in_step: 4 });
+    });
+
+    it("does not copy back a value the live sync would hold, though no hold was stored (R2)", async () => {
+      if (!workerUrl) throw new Error("DATABASE_URL_WORKER is required");
+      const r1 = zoho.find("Print_Products", ids.r1) as Record<string, unknown>;
+      const listingId = fakeShop.created[0];
+      const before = (
+        await owner.query("select print_price_pence from shop_artwork where id = $1", [listingId])
+      ).rows[0];
+      // £10 in Zoho against a £400 floor, edited after the sync was turned off: never assessed.
+      await owner.query("update shop_artwork set print_price_floor_pence = 40000 where id = $1", [
+        listingId,
+      ]);
+      const basePrice = r1.Base_Price;
+      r1.Base_Price = 10;
+      const db = createDb(workerUrl);
+      const holds = new DrizzleZohoCatalogueHoldStore(db);
+      expect(await holds.openFor("Print_Products", ids.r1)).toEqual([]);
+      const copyBack = new CatalogueCopyBackService({
+        zoho: {
+          printRuns: async () =>
+            (await new CrmCatalogueMigrationZoho(zoho).printRuns()).filter((r) =>
+              mineRuns.has(r.id),
+            ),
+        },
+        listings: createDrizzlePrintRunLaxFactsReader(db),
+        register: new DrizzleArtworkRegisterRepository(db),
+        shop: fakeShop,
+        holds,
+        report: new DrizzleZohoCatalogueMigrationStore(db),
+        lock: new DrizzleZohoCutoverLock(zohoListingLockPool(db)),
+        guard: async () => null,
+        log: { info: vi.fn(), warn: vi.fn() },
+      });
+      const calls = fakeShop.calls.length;
+      try {
+        const applied = await copyBack.apply();
+        expect(applied.lines).toMatchObject({ copied: 0, held_not_copied: 1 });
+        expect(fakeShop.calls.slice(calls).filter((c) => c.zohoRecordId === ids.r1)).toHaveLength(
+          0,
+        );
+        const after = (
+          await owner.query("select print_price_pence from shop_artwork where id = $1", [listingId])
+        ).rows[0];
+        expect(after).toEqual(before);
+      } finally {
+        r1.Base_Price = basePrice;
+        await owner.query("update shop_artwork set print_price_floor_pence = null where id = $1", [
+          listingId,
+        ]);
+      }
     });
 
     it("backfills the registry from issued codes, reports legacy codes, and adds nothing the second time", async () => {

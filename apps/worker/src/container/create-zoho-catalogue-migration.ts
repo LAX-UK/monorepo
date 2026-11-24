@@ -133,6 +133,7 @@ export function createCatalogueCopyBackService(deps: {
   return new CatalogueCopyBackService({
     zoho: new CrmCatalogueMigrationZoho(createZohoCrmGatewayWithCoql(env)),
     listings: createDrizzlePrintRunLaxFactsReader(db),
+    register: new DrizzleArtworkRegisterRepository(db),
     shop: createShopApiPrintCatalogue(
       createInventoryPeerClient({ baseUrl, clientId, clientSecret }),
     ),

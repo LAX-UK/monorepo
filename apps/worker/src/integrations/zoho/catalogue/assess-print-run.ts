@@ -151,6 +151,7 @@ export function assessPrintRun(
     highestNumberAllocated: ctx.sales.highestNumber,
     allocated: ctx.sales.allocated,
     priceFloorPence: ctx.listing?.printPriceFloorPence ?? null,
+    laxPricePence: ctx.listing?.printPricePence ?? null,
     framesInUse: [],
     siblingRuns: siblingRuns(ctx.siblings, run.id),
   };

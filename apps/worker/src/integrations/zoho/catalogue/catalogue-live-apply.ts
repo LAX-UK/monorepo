@@ -18,6 +18,7 @@ import {
 import type {
   IArtworkRegisterRepository,
   IZohoCatalogueHoldStore,
+  IZohoListingLock,
   ZohoCatalogueHoldCloser,
   ZohoCatalogueOutcomeInput,
 } from "@auction/persistence/interfaces";
@@ -64,6 +65,11 @@ export type CatalogueLiveDeps = {
   listings: Pick<PrintRunLaxFactsReader, "listingFor">;
   register: Pick<IArtworkRegisterRepository, "issue" | "issuePrintGroup" | "findByZohoProductId">;
   holds: IZohoCatalogueHoldStore;
+  /**
+   * The `zoho_listing:{registerId}` lock every Zoho Products writer takes (the artwork write-back,
+   * the Status sync): an original's `LAX_Sync_*` write is read, compared and written under it.
+   */
+  productLock: Pick<IZohoListingLock, "withLock">;
   recheck: CatalogueRecheckHook;
   log: Pick<Logger, "info" | "warn">;
   now?: () => Date;
@@ -375,9 +381,33 @@ export class CatalogueLiveApply {
       }
     }
 
-    const shown = await this.deps.zoho.liveProduct(product.id);
-    if (!shown) return this.liveOutcome(assessed, writes);
     const open = reconciled.open as CatalogueHold[];
+    const write = existing
+      ? await this.deps.productLock.withLock([existing.id], () =>
+          this.writeOriginalState(product.id, existing, open),
+        )
+      : await this.writeOriginalState(product.id, existing, open);
+    if (write === undefined) return this.liveOutcome(assessed, writes);
+    if (write) writes.writeBack = write;
+    return this.liveOutcome(
+      writes.stockCodeIssued
+        ? { ...assessed, code: writes.stockCodeIssued, reason: "stock_code_issued" }
+        : assessed,
+      writes,
+    );
+  }
+
+  /**
+   * Shows the original's state in Zoho (`LAX_Sync_State`, `LAX_Sync_Issue`), compared first: the
+   * write made, null when Zoho already showed it, undefined when Zoho no longer has the Product.
+   */
+  private async writeOriginalState(
+    productId: string,
+    existing: ArtworkRegisterEntry | null,
+    open: CatalogueHold[],
+  ): Promise<ZohoWrite | null | undefined> {
+    const shown = await this.deps.zoho.liveProduct(productId);
+    if (!shown) return undefined;
     // Until the stock code is in Zoho (the write-back sends it), Zoho shows Waiting for LAX.
     const codeInZoho = existing !== null && shown.stockCode === existing.stockCode;
     const state =
@@ -390,16 +420,9 @@ export class CatalogueLiveApply {
     if ((shown.laxSyncState ?? null) !== state) write.LAX_Sync_State = state;
     const issue = open.length > 0 ? laxSyncIssue(open) : null;
     if ((shown.laxSyncIssue || null) !== issue) write.LAX_Sync_Issue = issue;
-    if (Object.keys(write).length > 0) {
-      await this.deps.zoho.updateProduct(product.id, write);
-      writes.writeBack = write;
-    }
-    return this.liveOutcome(
-      writes.stockCodeIssued
-        ? { ...assessed, code: writes.stockCodeIssued, reason: "stock_code_issued" }
-        : assessed,
-      writes,
-    );
+    if (Object.keys(write).length === 0) return null;
+    await this.deps.zoho.updateProduct(productId, write);
+    return write;
   }
 
   private liveOutcome(

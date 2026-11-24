@@ -57,6 +57,14 @@ function setup(
     read: vi.fn(async () => zoho),
     update: vi.fn(async () => undefined),
   };
+  const locked: string[][] = [];
+  const lock = {
+    held: locked,
+    async withLock<T>(ids: readonly string[], fn: () => Promise<T>): Promise<T> {
+      locked.push([...ids]);
+      return fn();
+    },
+  };
   const register = {
     findById: vi.fn(async () => world.world.source?.entry ?? null),
     recordStockCodeConflict: vi.fn(async () => ({ status: "recorded" as const })),
@@ -67,11 +75,13 @@ function setup(
     register,
     status: world.sync(mode === "dry_run" ? "dry_run" : "live"),
     sources: world.sources,
+    lock,
     log: world.log as never,
     now: () => NOW,
   });
   return {
     service,
+    lock,
     products,
     register,
     log: world.log,
@@ -270,6 +280,31 @@ describe("ZohoArtworkWritebackService live: the stock code and events", () => {
       zohoModifiedAt: ZOHO_EDITED,
       now: NOW,
     });
+  });
+
+  it("writes the stock code under the Product's zoho_listing lock, reading Zoho inside it", async () => {
+    const { service, products, lock } = setup("live");
+    let readOutsideLock = false;
+    products.read.mockImplementation(async () => {
+      if (lock.held.length === 0) readOutsideLock = true;
+      return { stockCode: null, modifiedAt: ZOHO_EDITED };
+    });
+    expect((await service.deliver(stockCodeEvent)).outcome).toBe("success");
+    expect(lock.held).toEqual([[REGISTER_ID]]);
+    expect(readOutsideLock).toBe(false);
+  });
+
+  it("leaves a code typed in Zoho between the read and the write alone, and retries", async () => {
+    const { service, products } = setup("live");
+    products.read
+      .mockResolvedValueOnce({ stockCode: null, modifiedAt: ZOHO_EDITED })
+      .mockResolvedValueOnce({
+        stockCode: "LAX-ORI-PH-GAC-26-0099",
+        modifiedAt: new Date(ZOHO_EDITED.getTime() + 1_000),
+      });
+    const result = await service.deliver(stockCodeEvent);
+    expect(result.outcome).toBe("retry");
+    expect(products.update).not.toHaveBeenCalled();
   });
 
   it("skips an event whose register entry is gone", async () => {

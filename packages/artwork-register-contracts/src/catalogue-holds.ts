@@ -58,6 +58,7 @@ export const HOLD_REASONS = [
   "run_link_locked",
   "print_spec_locked",
   "base_price_below_floor",
+  "base_price_missing",
   // Print runs: state only LAX can see.
   "original_link_missing",
   "original_not_in_register",
@@ -176,6 +177,11 @@ export type PrintRunLaxState = {
   /** Prints of each holder already reserved or sold (`LAX_Allocated_*`). */
   allocated: Record<PrintAllocationCode, number>;
   priceFloorPence: number | null;
+  /**
+   * The price LAX Shop's listing sells the prints at, or null when it has none (or no listing).
+   * Optional: absent reads as none.
+   */
+  laxPricePence?: number | null;
   framesInUse: readonly FrameUse[];
   /** The other runs of the same original, from Zoho and the register. */
   siblingRuns: readonly SiblingRun[];
@@ -495,6 +501,19 @@ function originalHolds(record: PrintRunRecord, state: PrintRunLaxState): Catalog
 function priceHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueHold[] {
   const floor = state.priceFloorPence;
   const price = record.basePricePence;
+  const laxPrice = state.laxPricePence ?? null;
+  // A blank Base_Price would clear the price of prints LAX already offers (priced, or sold).
+  if (price === null && (laxPrice !== null || state.firstSaleAt !== null)) {
+    return [
+      hold(
+        "Base_Price",
+        "base_price_missing",
+        null,
+        laxPrice,
+        "Base_Price is blank, but LAX already offers these prints at a price. Fill in Base_Price.",
+      ),
+    ];
+  }
   if (floor === null || price === null || price >= floor) return [];
   return [
     hold(
@@ -510,7 +529,8 @@ function priceHolds(record: PrintRunRecord, state: PrintRunLaxState): CatalogueH
 /**
  * Every hold on a `Print_Products` record: the plan on its own (numbered counts or open ratio
  * parts), LAX's limits (not below the numbers allocated, no raise of a numbered size after the
- * first sale, allocations not below what each holder has, price not below the floor), the locks
+ * first sale, allocations not below what each holder has, price not below the floor and not
+ * blanked once the prints are priced or sold), the locks
  * (type after the first sale, original link, role and main run once in LAX, size and paper once
  * `LAX_Run_Ref` is written), and what only LAX can see (original not yet in the register, a
  * removed frame still in use, a duplicate size and paper, a wrong or second main run, unknown
