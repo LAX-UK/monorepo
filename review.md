@@ -215,3 +215,172 @@ Six things must be fixed before merge:
   and constant), and the writer is about 320 lines mixing validation, client lookup, ordering and
   auditing. Splitting `recordSale` into "resolve buyer" and "place order" helpers would make
   finding 6's test easier to write.
+
+## Fixes after review
+
+Fixed on `feat/zoho-catalogue-4a-gallery-sale`. #1688 merged while this was in progress, so
+`origin/main` was merged in (not rebased): 0413 is #1688's `0413_zoho_catalogue_flip` (idx 405),
+and 0414 is this PR's `0414_shop_gallery_sale` (idx 406, `when` 1814011200000). Postgres 16, fresh
+database, least-privilege roles, `--maxWorkers=2`.
+
+### Must fix
+
+1. **Migration collision with #1688.** Renamed to `0414_shop_gallery_sale.sql` / `0414_rollback.sql`,
+   journal idx 406 with a later `when`; the rollback deletes only `created_at = 1814011200000`. The
+   tests became `migration-0414-*`, and the "0413" references in `shop-commerce.ts`,
+   `migrate-roles.ts`, `shop-app-role.contract.test.ts`, `migrate-roles.test.ts`, `checkout-hold.ts`,
+   `order-storefront-channel.ts`, the worker mirror test and `docs/integrations/zoho.md` now say 0414.
+   The `ADD VALUE 'gallery'` label is still unused in the migration.
+   - Test: `migration-0414-shop-gallery-sale.test.ts` checks that the entry before is
+     `0413_zoho_catalogue_flip`, idx 406 = 405 + 1, a later `when`, and that the rollback clears only
+     its own row. `migration-journal.test.ts` passes.
+   - Checked by hand on a fresh database: `db:migrate` gives journal ids 404 → 405 (0413) → 406
+     (0414), and `db:roles` gives `shop_app` SELECT,INSERT,UPDATE on `shop_gallery_sale`, with
+     nothing for worker/api/auth. Running `0414_rollback.sql` twice removes only 0414's row, keeps
+     0413's row and `zoho_catalogue_hold`, and is idempotent. A later `db:migrate` + `db:roles`
+     brings it back.
+2. **A Reserved gallery sale broke the client's basket and order page.** Buyer reads now know an
+   order is a gallery sale: `OrderRecord.soldInGallery` and `OrderSummary.soldInGallery` (optional,
+   sent only when true).
+   - In the Shop, the basket's pending-checkout lookup (`pendingOnlineCheckout`) and "finish
+     paying" skip it.
+   - The order page says "This print is reserved for you at the gallery. Pay the gallery to complete
+     your purchase. Nothing is paid online.", with the status "Reserved for you", and the order is
+     listed in the client's orders.
+   - Tests:
+     - `apps/shop/src/app/basket/page.gallery-reserved.test.tsx`: there is no "Resume payment" with
+       a Reserved gallery order in the list, and a real online checkout beside it is still offered.
+     - `shop-orders.vm.test.ts`: three cases.
+     - `drizzle-gallery-sale.writer.integration.test.ts` (Postgres): the client's own
+       `getOrder` presents `soldInGallery: true`.
+3. **Error summary lost focus.** `shouldFocusError: false` in `useGallerySaleForm`.
+   - Test: `record-gallery-sale-dialog.client.test.tsx`, "keeps focus on the error summary with
+     the reference field shown". It submits twice and asserts that focus is in the summary, never on
+     an INPUT. It fails with the flag set back to true.
+   - Checked in the real component at 1280 and 375: `activeElement` is the summary, and the summary
+     is in view.
+4. **Gallery payments would be booked to Stripe clearing.** I held them in the projection rather
+   than only gating the flag.
+   - `ShopOrderPaidFacts.paidThrough` is `"gallery"` for a gallery order. The worker reads
+     `shop_order.sales_channel`, a new column grant in `WORKER_SHOP_INVOICE_READ_COLUMNS`; the
+     address is still denied.
+   - `shopDocuments`, which every Shop document goes through (order, refunds, release), refuses a
+     gallery sale with `line_awaiting_accountant` and the message "paid in the gallery, not through
+     Stripe: waiting for finance to name the account that takes gallery payments". Nothing of a
+     gallery sale reaches the books, and nothing is booked to clearing, until finance answers.
+   - Runbook gate: the `SHOP_GALLERY_SALES_ENABLED` row in `shop-v1-phase-gates.md`.
+   - Tests:
+     - `shop.test.ts`: held; a checkout order is unchanged.
+     - `shop-refunds.test.ts`: a gallery refund is held.
+     - `gallery-order-mirror.integration.test.ts` reads the paid gallery sale as `worker_app`
+       through `DrizzleShopAccountingFactsReader` and gets `paidThrough: "gallery"` and the refusal.
+     - `migrate-roles.test.ts` checks the column.
+5. **No path to refund a Sold gallery sale.**
+   - `POST /admin/v1/refunds` and `/cancellations` take
+     `galleryRefund: { method, reference }`. It is required for a gallery order and refused for any
+     other, with the same rules as the gallery payment (`checkGalleryPayment`).
+   - The refund is recorded as settled outside LAX at once, through `settleRefundOutsideLax`, which
+     was extracted from "mark settled outside" and is shared with it: refund status, payouts and
+     `shop.refund.completed`. It is never sent to Stripe.
+   - LAX Admin: the Refund dialog and "Cancel after possession…" on a gallery order ask "How did the
+     gallery refund the buyer?" and the reference, using kit components with a summary and inline
+     errors. The order detail now carries `salesChannel`.
+   - The Orders "Sold in" cell and the CSV ("Gallery sale" column) show Refunded or Partly refunded.
+   - Tests:
+     - `gallery-sale-refund.integration.test.ts` (Postgres, `shop_app`, events `enforce`):
+       - A Sold walk-in sale: a refund with no method gives 400, and so does a blank terminal
+         reference.
+       - A partial card-terminal refund is `succeeded`, with `settledOutsideReference` RF-0007, the
+         order `partially_refunded`, and `shop.refund.requested` + `shop.refund.completed`.
+       - A collected sale cancelled with a cash refund: the refund is succeeded ("Cash"), the order
+         `refunded`, and `shop.cancellation.requested` is written. The return then goes in transit
+         and is received back on sale: the edition is `authorised` and `shop.edition.released` is
+         written once.
+     - `refund-dialog-gallery.component.test.tsx` (8) and `order-line-menu-gallery.component.test.tsx`
+       (5).
+     - `gallery-sale.vm.test.ts` (Sold in / standing).
+6. **The race for the last print was not tested.** `gallerySales` is now built by
+   `createGallerySaleCommands`, which the container uses, so the test drives the production wiring:
+   UoW + admin idempotency.
+   - Test: `gallery-sale-race.integration.test.ts`. It starts two paid walk-in sales of a one-print
+     run in parallel: one succeeds and one gets 409; there is one order (paid), one sold edition,
+     none reserved, and exactly one `shop.order.paid`. Replaying the winner's key returns its answer
+     and sells nothing more. It passed 4 times out of 4.
+
+### Should fix
+
+7. **Walk-in Reserved with no client.**
+   - A sale that is not paid in full now needs a client. The rule is shop-domain's
+     `galleryReservationNeedsClient`; the API answers 400, and the form shows an inline error and a
+     summary entry, with the Client field no longer optional once "Not yet" is chosen.
+   - Orders shows how long each Reserved sale has held its print ("Reserved 12 days", in London
+     days via `@auction/datetime`).
+   - Tests:
+     - `gallery-sale.test.ts`.
+     - `gallery-sale.vm.test.ts`.
+     - Dialog test "asks for the client of a sale not paid in full".
+     - Postgres: "a walk-in sale not paid in full is refused", with no order written.
+     - "Reserved N days" cases.
+8. **Price typed freely.** The artwork lookup returns `printPricePence` (Base_Price). Picking the
+   print prefills the amount unless staff already typed one, and the field says "Listing price
+   £450.00." or "Differs from the listing price of £450.00. Check it: the invoice and VAT follow this
+   amount."
+   - Tests:
+     - `lookup-options.vm.test.ts`.
+     - `galleryPriceDescription`.
+     - The dialog prefill test.
+     - Postgres: `searchArtworks` returns 45000.
+9. **Physical print vs allocated print.** No code change. The follow-up to choose a print already in
+   gallery stock is now first in the PR's gallery follow-ups.
+10. **Webhook error type in an admin path.** `markOrderPaidInTransaction` throws a neutral
+    `PaidTransitionRefused`. The Stripe webhook maps it to
+    `ShopPaymentWebhookError("edition_state_invalid", non-retryable)` as before, and the gallery
+    writer maps it to a 409 `ShopApiError` that staff can read.
+    - Test: `gallery-sale-race.integration.test.ts`, "answers a refused paid transition with a 409
+      and rolls the payment back". The order stays `pending_payment` with no `paid_at`.
+11. **DRY.**
+    - `checkGalleryPaymentFields` now runs shop-domain's `checkGalleryPayment` and only words its
+      problem codes. Test: "words each of the domain's problems".
+    - The worker's `GALLERY_ORDER_SUBJECT_PREFIX` is pinned by
+      `gallery-subject-prefix.contract.test.ts` to shop-domain's `GALLERY_SUBJECT_PREFIX`. The worker
+      does not depend on shop-domain.
+12. **Zoho while Reserved.** No code in main or this PR writes `LAX_Stock_Available` yet; it comes
+    with the catalogue sync (#1688 / 3c). The design defines it as "authorised, unsold, unreserved",
+    and the Reserved gallery print is `reserved` in LAX. `docs/integrations/zoho.md` now says the
+    writer must count a Reserved gallery print as not available. Payment and cancel mirror through
+    `shop.order.paid` and `shop.edition.released`. **Not done here:** mirroring the reservation itself
+    when it happens. That belongs with 3c's stock writer.
+
+### Runs after the fixes
+
+| Check | Result |
+| --- | --- |
+| shop-api, full suite with Postgres (before the merge) | 3816/3816 passed |
+| shop-admin, full suite | 2120/2120 passed |
+| apps/shop, full suite | 828/828 passed |
+| shop-domain | 1405/1405 passed |
+| accounting-domain | 484/484 passed |
+| worker `src/integrations` + `src/finance/accounting` | 1524 passed, 1 skipped; the only failure is the known `crm-deal-naming-reader.integration.test.ts` seed failure on main (file untouched) |
+| db: roles, 0412, 0413, 0414 (unit + integration), journal, shop-app and worker-app role contracts (after the merge) | 178/178 passed |
+| `tsc` (turbo typecheck) shop-api, shop-admin, worker, shop and their deps | clean |
+| `turbo build` shop-api, shop-admin, worker, shop | 40/40 tasks |
+| Biome on all changed files; repo lints (ui-guardrails, client-boundary, admin-capability-drift, layers, lib-admin-boundaries, staff-legacy-shell, datetime, staff-route-composition, staff-list-template, z-schema-transform, client-copy, brand-name, legal-names, compositor, test-mocks, deps, e2e-portfolio, e2e-tags) | all pass |
+
+**Screenshots.** I took them on a throwaway local preview page of the real components (not
+committed): the record dialog (empty, with errors, card terminal with errors, Reserved with no
+client), Record full payment with errors, and the gallery Refund dialog (empty, card terminal with
+errors). That is 28 shots in light and dark at 1280 and 375. Every one has 0 px horizontal
+overflow; the dialog is 343 px wide at 375 (440 px and 560 px at 1280), focus is on the summary
+after a failed submit, and both themes are legible.
+
+**Concurrent pushes.** While this was in progress, another run pushed its own fixes for findings 1,
+2 and 3 to the PR branch: the same 0414 journal entry, `shouldFocusError: false`, and a
+`soldInGallery` buyer flag. These were merged in (no rebase, no force push) and de-duplicated: one
+`shouldFocusError`, one `soldInGallery` field in the contract, record, repository and presenter,
+and one basket test (theirs, `page-gallery-reserved.test.tsx`, which passes against this
+implementation). Both focus tests are kept. After the merges: shop-api gallery and presenters
+39/39, shop basket and account 64/64, shop-admin sales 26/26, db 0414 + journal + roles 85/85, and
+typecheck clean.
+
+**Not run:** the Playwright spec, which needs the CI identity stack. No Zoho org and no Books org
+were called.
