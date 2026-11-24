@@ -119,4 +119,4 @@ Evidence:
 - `pnpm exec biome check .` clean. `pnpm turbo run lint typecheck` for web and marketing-ui: 37/37 tasks pass.
 - Every `ci:verify` lint guard, including `lint:e2e-tags`, passes, one by one.
 - `vitest --maxWorkers=2`: web `src/lib/home-sections`, `src/components/sections/home`, `src/app`: 83 files, 494 passed. marketing-ui `lot-media`, `card-link`: 3 files, 20 passed.
-- Not run: Playwright e2e, axe, visual regression, Lighthouse CI, and the full test suite and turbo build (the marketing-ui build step failed in this sandbox before my changes were involved, and I did not chase it).
+- Not run: Playwright e2e, axe, visual regression, Lighthouse CI, and the full test suite and turbo build (the marketing-ui build now passes; a first turbo build failed on a type error in my new test, which I fixed before committing).
