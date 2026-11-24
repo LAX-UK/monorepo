@@ -144,8 +144,9 @@ export function createArtworkConsignorService(deps: ArtworkConsignorServiceDeps)
       deps.staffNames.namesFor(staffIds),
       currentParty ? deps.reads.currentAgreements(currentParty) : Promise.resolve([]),
       // A Bid item's Proposed_Consignor (zoho-catalogue-master 1.2): shown to whoever attaches the
-      // agreement, who confirms or replaces it. Never set from here.
-      kind === "object" && deps.reads.proposedConsignor
+      // agreement, who confirms or replaces it. Never set from here, and ignored once a consignor
+      // is set (`LAX_Consignor` filled).
+      kind === "object" && current === null && deps.reads.proposedConsignor
         ? deps.reads.proposedConsignor(registerId)
         : Promise.resolve(undefined),
     ]);

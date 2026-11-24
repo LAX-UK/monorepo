@@ -387,6 +387,9 @@ describe.skipIf(!hasShopIntegrationDb)("artwork consignor service (Postgres)", (
       consignor: { kind: "client", partyId },
     });
     expect(set.current?.consignor).toMatchObject({ kind: "client", partyId });
+    // Review nit 15: once a consignor is set, Zoho's proposal is ignored and no longer shown.
+    expect((await service().get(registerId))?.proposedConsignor).toBeUndefined();
+    expect(set.proposedConsignor).toBeUndefined();
     const events = await owner().execute<{ payload: unknown }>(
       sql`SELECT payload FROM domain_events WHERE aggregate_id = ${registerId} AND event_type = 'artwork_register.consignor_changed'`,
     );
