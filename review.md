@@ -1,4 +1,39 @@
-Verdict: FIX FIRST
+Verdict: SHIP
+
+# Review of PR #1662: a 44px dialog close, and wide tables a keyboard can scroll (CSW-70, CSW-84)
+
+## Update: re-reviewed at head `a3185cd9`
+
+While this review was being written, the PR gained `cd1fee83`, `a3185cd9` and a merge of `main`. I re-ran everything on `a3185cd9` merged onto `origin/main` at `d2b23256`, with no conflicts.
+
+What changed since `fa36f048`:
+
+- **Blocker 1 is fixed.** The close ring is now `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`. In Chromium at 375px:
+  - Opening the dialog with the mouse focuses Close with `:focus-visible` false and no ring.
+  - Opening it with the keyboard gives `:focus-visible` true and draws the ring.
+  - The ring uses the product `ring` token now, not `primary`.
+- **Should-fix 1 is fixed.** A caller's own `TableCaption` id is now used for `aria-labelledby`, and it's tested.
+- **A bug I missed is also fixed.** The first version used `React.createContext` in `table.tsx`, which LAX Account's server components import, so Account's build failed. The id is now set with `cloneElement`, with no context. Account's `next build` now passes (checked).
+- **Should-fix 3 is done, and it's a new, intended visible change.** `DialogHeader` now has `px-7` (and `sm:pl-0`), so the title stays clear of the 44px close. Measured with a long title ("Remove this passkey from your LAX Account?"):
+  - Desktop: the header's right inset goes from 25px to 53px.
+  - 375px: both insets go from 25px to 53px, because the title is centred there.
+  - This touches every kit `DialogHeader`: Bid's step-up, buyer-agent, onsite and submission-wizard dialogs, Account's passkey and sale-request dialogs, and the kit `ConfirmDialog`, whose body text sits inside the header. The commit message states it, so it's intended. Please add before and after screenshots to the PR body and correct "0 pixels changed", which no longer holds for headers.
+  - **Polish:** only the title row meets the close box, so the inset could go on the first row (the title) rather than the whole header. Then descriptions and `ConfirmDialog` bodies would keep their full width. That's not blocking.
+- **Should-fix 4 is done.** Account's `sale-request-dialog` drops its local close patch and now uses the kit position.
+- **Should-fix 2 is documented in the code.** A comment explains why `aria-label` names both the region and the table.
+
+Re-run on the new head:
+
+- `packages/ui`: `vitest` passes (102 files, 921 tests). `tsc` passes. `build` passes.
+- `apps/account`: `vitest` passes (123 files, 1,087 tests). `tsc` passes. `next build` passes.
+- `apps/web`: `tsc` passes. `vitest` passes for the auth, legal-entity, artwork and submission-wizard dialog users (27 files, 113 tests).
+- `biome` and the guardrail lints pass.
+
+The original review, for head `fa36f048`, follows unchanged for the record.
+
+---
+
+Original verdict at fa36f048: FIX FIRST
 
 # Review of PR #1662: a 44px dialog close, and wide tables a keyboard can scroll (CSW-70, CSW-84)
 
@@ -78,55 +113,3 @@ Yes. Plan group 8, PR 2 says: "`@auction/ui`: dialog close at 44px (CSW-70). The
 - The `biome-ignore` on the legal wrapper's `tabIndex` is justified.
 
 Once the `focus-visible` change is in, this is ready to ship.
-
-## Fixes after review
-
-These were fixed on `feat/ui-dialog-close-table-region` in `cd1fee83` and `a3185cd9`. Both reviews on this branch are covered: the first review's points and the second review's blocker 1 and should-fix 1 to 5. `origin/main` was merged in first (no rebase).
-
-### Must fix
-
-1. **A ringed box on every dialog opened by mouse or touch.** Fixed.
-   - The close's `focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none` is now `focus-visible:` with the product ring token (`focus-visible:ring-ring`), like the shared `Button`.
-   - Pointer users see no box when Radix focuses the close on open. A keyboard Tab to the close still draws the 2px ring, checked in Chromium.
-   - Test: `dialog.test.tsx` checks that the close has no bare `focus:` utility and has `focus-visible:ring-2` and `focus-visible:ring-ring`.
-2. **The title runs under the 44px target.** Fixed.
-   - `DialogHeader` now reserves the corner. On a phone the title is centred, so it's inset on both sides (`px-7`) and stays centred. From `sm` the title is left-aligned, so only the right side is inset (`sm:pl-0`).
-   - At 375px, "Remove this passkey from your LAX Account?" now ends 63px from the dialog's right edge. The close box starts 47px from it, so the title is clear even with the ring.
-   - Test: `dialog.test.tsx` checks the header inset.
-
-### Should fix
-
-- **Caption id overridden by the caller.** Fixed.
-  - A caller's own `TableCaption` `id` now wins and is used for the region's `aria-labelledby`. Otherwise the caption gets the generated id.
-  - Test: `table.test.tsx` covers "keeps the region named when the caption carries its own id".
-- **Found while fixing: the LAX Account build failed.**
-  - The PR passed the caption id through `React.createContext` in `table.tsx`, which has no `"use client"`. `next build` for `apps/account` failed with `e.createContext is not a function` at `/account/portfolio/[product]/[id]`.
-  - The id is now set on the caption with `cloneElement`, with no context, so the kit table renders from server components. `apps/account` `next build` passes.
-- **Account's redundant local close patch.** Fixed.
-  - `sale-request-dialog.client.tsx` no longer passes `closeClassName`, so its close sits in the shared position.
-  - Its header's `pr-8` workaround becomes `pl-0` on the shared inset, so it stays left-aligned and clear of the close.
-- **`aria-label` on two elements** (second review, should-fix 2).
-  - Kept on both, with a comment in `table.tsx` saying why. The region is what a keyboard lands on, and the table keeps its own name for table navigation.
-  - This is the same pairing the captioned case already has, because a caption names the table natively.
-- **A tab stop when nothing overflows.** Left as is: the plan asks for `tabIndex=0`. The `ResizeObserver` follow-up still applies.
-
-### Checks run
-
-- `packages/ui`: `vitest --maxWorkers=2` passes (921 tests). `tsc` and `build` pass.
-- `apps/account`: `vitest --maxWorkers=2` passes (1,087 tests). `next build` passes.
-- `apps/web` `vitest --maxWorkers=2` over the dialog users (`auth`, `legal-entity`, `submission-wizard`, `sections/artwork`, `marketing`): 313 pass, 10 skipped as on `main`.
-- `packages/marketing-ui` legal tests pass.
-- `turbo typecheck` passes for `@auction/ui`, `@auction/account` and `@auction/web`, with dependencies.
-- `biome check`.
-- Guardrails: `lint:ui-guardrails`, `web-guardrails`, `bid-public-kit`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `staff-legacy-shell`, `web-barrel-imports`, `client-boundary`, `test-mocks` and `deps`. All pass.
-
-### Visual check
-
-- What was rendered: the real `Dialog` and `Table` with LAX Account's compiled CSS.
-- Where: light and dark, at 375px (touch) and 1280px.
-- Results:
-  - No ring on open.
-  - The keyboard ring shows on Tab.
-  - The title wraps clear of the close.
-  - The table region is a `SECTION` named by its caption. It takes focus and shows its outline.
-- These screenshots are not committed.
