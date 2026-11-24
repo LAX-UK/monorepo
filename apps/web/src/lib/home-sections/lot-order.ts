@@ -33,7 +33,8 @@ export function soldOrder(lots: readonly Lot[]): Lot[] {
 }
 
 /**
- * The past year's notable results: photographed sold lots, highest hammer price first, with at
+ * The past year's notable results: photographed sold lots (a card with no picture would be a
+ * blank mat, so a lot without one is left out), highest hammer price first, with at
  * most `perDepartment` from one department (as `departmentOf` names it) while other departments
  * still have results. The lots over a department's share follow, so a caller that skips some
  * still has candidates.

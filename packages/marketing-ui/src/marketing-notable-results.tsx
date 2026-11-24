@@ -1,7 +1,13 @@
 import { cn } from "@auction/ui";
 import type { ReactNode } from "react";
 import { MarketingPageShell } from "./marketing-page-shell.js";
-import { MarketingSectionHeader } from "./marketing-section-header.js";
+import {
+  MARKETING_SECTION_PAGE_SUBTITLE_CLASS,
+  MARKETING_SECTION_PAGE_TITLE_CLASS,
+  MARKETING_SECTION_SPACING,
+  MARKETING_SECTION_TITLE_CLASS,
+  MarketingSectionHeader,
+} from "./marketing-section-header.js";
 import { MarketingWorkGrid } from "./marketing-work-card.js";
 
 export type MarketingNotableResultsProps = {
@@ -30,19 +36,19 @@ export function MarketingNotableResults({
 }: MarketingNotableResultsProps) {
   const headingId = `${id}-heading`;
   return (
-    <section aria-labelledby={headingId} className={cn("pt-16 md:pt-24", className)}>
+    <section aria-labelledby={headingId} className={cn(MARKETING_SECTION_SPACING, className)}>
       <MarketingPageShell>
         <MarketingSectionHeader
           heading={
             <h2
               id={headingId}
-              className="font-headline text-2xl font-medium leading-[30px] tracking-[-0.01em] text-on-surface md:text-[40px] md:leading-[48px]"
+              className={cn(MARKETING_SECTION_TITLE_CLASS, MARKETING_SECTION_PAGE_TITLE_CLASS)}
             >
               {heading}
             </h2>
           }
           subtitle={subtitle}
-          subtitleClassName="text-base leading-6 md:text-lg"
+          subtitleClassName={MARKETING_SECTION_PAGE_SUBTITLE_CLASS}
           action={action}
         />
         <div className="mt-5 md:mt-8">

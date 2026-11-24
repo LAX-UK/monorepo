@@ -96,6 +96,8 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     console.error("[getHomeData] data load failed", err);
   }
   try {
+    // "The last 12 months" is the newest 12 ended sales within the results window: a cap on the
+    // reads (one lot read per sale), generous at today's cadence of a sale or two a month.
     endedRows = await fetchHomeSales({ status: "ended", sort: "endDesc", limit: 12 });
   } catch (err) {
     console.error("[getHomeData] ended sales load failed", err);
