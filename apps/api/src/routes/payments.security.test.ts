@@ -263,6 +263,36 @@ describe("payment finance entity authorization", () => {
     );
   });
 
+  it.each(["owner", "admin", "finance"])(
+    "refuses a seller organisation %s member marking an invoice paid",
+    async (membershipRole) => {
+      const { app, entityStaffPayment } = mount("client", { membershipRole });
+
+      const res = await app.request(`/payments/${paymentId}/capture`, {
+        method: "POST",
+        headers: { [X_LEGAL_ENTITY_ID_HEADER]: entityId },
+      });
+
+      expect(res.status).toBe(403);
+      expect(entityStaffPayment.markCapturedByAdmin).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["owner", "admin", "finance"])(
+    "refuses a seller organisation %s member refunding a payment",
+    async (membershipRole) => {
+      const { app, entityStaffPayment } = mount("client", { membershipRole });
+
+      const res = await app.request(`/payments/${paymentId}/refund`, {
+        method: "POST",
+        headers: { [X_LEGAL_ENTITY_ID_HEADER]: entityId },
+      });
+
+      expect(res.status).toBe(403);
+      expect(entityStaffPayment.refundPayment).not.toHaveBeenCalled();
+    },
+  );
+
   it("allows staff (administrator) capture without entity context", async () => {
     const { app, entityStaffPayment } = mount("staff", { staffRoles: ["administrator"] });
 

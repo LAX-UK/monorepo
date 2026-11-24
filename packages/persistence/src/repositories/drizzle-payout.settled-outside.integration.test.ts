@@ -71,6 +71,7 @@ describe.skipIf(!HAS_DB)("payout run leaves sales settled outside LAX alone (int
               amount: "7750.00",
               platformFee: "0.00",
               status: "captured",
+              stripeChargeId: `ch_${lotId}`,
             })
             .returning({ id: payment.id });
           if (!paid) throw new Error("payment not stored");

@@ -151,10 +151,18 @@ function refundLinesAnsweredSql(paymentId: SQL): SQL {
  * A lot payment waiting for a payout run: captured, for more than nothing, on no payout yet, not
  * LAX's own stock (whose proceeds are LAX's and are never paid out), and not a sale staff marked
  * as settled with the seller outside LAX (an ATG sale paid by hand is never paid again by a run).
+ * It must also be backed by money that arrived: a Stripe charge or payment intent, or a "Pay
+ * several" group payment. A payment marked captured by hand with none of these has no money behind
+ * it, so a run never pays the seller for it.
  */
 function awaitingSettlement(): SQL {
   return sql`"payment"."status" = 'captured'
     AND ("payment"."amount")::numeric > 0
+    AND (
+      "payment"."stripe_charge_id" IS NOT NULL
+      OR "payment"."stripe_payment_intent_id" IS NOT NULL
+      OR "payment"."payment_group_id" IS NOT NULL
+    )
     AND NOT EXISTS (
       SELECT 1 FROM payout_line pl
       WHERE pl.payment_id = "payment"."id" AND pl.kind = 'sale'

@@ -233,9 +233,7 @@ export const FINANCE_ACCESS: CapabilityRequirement = "finance.read";
  * `finance.platform.write`; the administrator also holds `finance.entity.write`. The API route
  * additionally lets a seller entity's own finance members act on their own payments.
  */
-export const PAYMENT_WRITE_ACCESS: CapabilityRequirement = {
-  anyOf: ["finance.platform.write", "finance.entity.write"],
-};
+export const PAYMENT_WRITE_ACCESS: CapabilityRequirement = "finance.platform.write";
 
 /**
  * Release or refund a payment held for manual review. Platform-wide finance write only:

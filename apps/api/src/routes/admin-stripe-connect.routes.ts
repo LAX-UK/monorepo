@@ -3,7 +3,7 @@ import { z } from "zod";
 import { assertConnectUrlAllowed } from "../lib/stripe-connect-return-url.js";
 import { respondStripeConnectRouteError } from "../lib/stripe-connect-route-errors.js";
 import { zValidator } from "../lib/z-validator.js";
-import { requireLegalEntityBrowse } from "../middleware/require-capability.js";
+import { requirePayoutProcess } from "../middleware/require-capability.js";
 import type { IAdminStripeConnectApplicationService } from "../services/interfaces/admin-routes.js";
 
 const legalEntityIdParamSchema = z.object({
@@ -23,7 +23,7 @@ export function attachAdminStripeConnectRoutes(
 ) {
   platform.post(
     "/legal-entities/:id/stripe-connect/sync",
-    requireLegalEntityBrowse,
+    requirePayoutProcess,
     zValidator("param", legalEntityIdParamSchema),
     async (c) => {
       const { id } = c.req.valid("param");
@@ -40,7 +40,7 @@ export function attachAdminStripeConnectRoutes(
 
   platform.post(
     "/legal-entities/:id/stripe-connect/onboarding-link",
-    requireLegalEntityBrowse,
+    requirePayoutProcess,
     zValidator("param", legalEntityIdParamSchema),
     zValidator("json", linkBodySchema),
     async (c) => {

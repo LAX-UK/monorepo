@@ -26,7 +26,7 @@ import type { MarketingClientContextVars } from "../middleware/marketing-client-
 import type { MarketingConsentVars } from "../middleware/marketing-consent.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import { requireBuyerRole } from "../middleware/require-buyer-role.js";
-import { requireFinanceEntityWrite } from "../middleware/require-capability.js";
+import { requirePlatformFinanceWrite } from "../middleware/require-capability.js";
 import { requireEntityCapability } from "../middleware/require-entity-capability.js";
 import {
   createOptionalLegalEntityContext,
@@ -258,7 +258,7 @@ export function createPaymentRoutes(
     "/:id/capture",
     requireAuth,
     requireContext,
-    requireFinanceEntityWrite,
+    requirePlatformFinanceWrite,
     requireStaffRefundStepUp,
     zValidator("param", paymentIdParamSchema),
     async (c) => {
@@ -288,7 +288,7 @@ export function createPaymentRoutes(
     "/:id/refund",
     requireAuth,
     requireContext,
-    requireFinanceEntityWrite,
+    requirePlatformFinanceWrite,
     requireStaffRefundStepUp,
     zValidator("param", paymentIdParamSchema),
     async (c) => {
