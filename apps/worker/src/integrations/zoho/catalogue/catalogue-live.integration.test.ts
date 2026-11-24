@@ -45,7 +45,9 @@ const workerUrl = process.env.DATABASE_URL_WORKER;
 
 /** A Zoho-like id, unique per test run (the database is shared by every integration file). */
 const zid = (n: number) => `${Date.now()}${String(n).padStart(4, "0")}`;
-const T = new Date("2026-11-24T09:00:00.000Z");
+// A year before the other catalogue files' fixed clocks: they share this database and read the
+// latest nightly pass, which must stay theirs.
+const T = new Date("2025-11-24T09:00:00.000Z");
 const DAY = 86_400_000;
 
 /**
@@ -445,7 +447,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
 
       // pNew: LAX issues its stock code (issue()); Zoho waits for the write-back.
       const issued = await ownerRegister.findByZohoProductId(ids.pNew);
-      expect(issued?.stockCode).toBe(`LAX-ORI-${artistCode}-NEW-26-0001`);
+      expect(issued?.stockCode).toBe(`LAX-ORI-${artistCode}-NEW-25-0001`);
       expect(byId[ids.pNew]).toMatchObject({ outcome: "create", reason: "stock_code_issued" });
       const { rows: events } = await owner.query(
         `select event_type from domain_events where event_type = 'artwork_register.stock_code_assigned'
@@ -616,7 +618,7 @@ describe.skipIf(!ownerUrl || !workerUrl)(
         "select stock_code from artwork_register where zoho_product_id = $1",
         [ids.pTwin],
       );
-      expect(issued).toEqual([{ stock_code: `LAX-ORI-${artistCode}-NEW-26-0002` }]);
+      expect(issued).toEqual([{ stock_code: `LAX-ORI-${artistCode}-NEW-25-0002` }]);
     });
 
     it("finishes a pass that crashed mid-write on the next one, without a second intake", async () => {

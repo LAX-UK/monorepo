@@ -184,7 +184,7 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
   it("refuses an outcome, mode or module the table does not know", async () => {
     await expect(
       db.execute(
-        sql`insert into zoho_catalogue_sync_outcome (run_id, mode, module, zoho_record_id, outcome) values ('r', 'live', 'Products', '1', 'create')`,
+        sql`insert into zoho_catalogue_sync_outcome (run_id, mode, module, zoho_record_id, outcome) values ('r', 'canary', 'Products', '1', 'create')`,
       ),
     ).rejects.toThrow();
     await expect(

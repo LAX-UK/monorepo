@@ -54,6 +54,7 @@ export const CATALOGUE_HOLD_REASON_LABEL: Record<HoldReason, string> = {
   companion_main_run_mismatch: "Main run is not the original's main run",
   original_has_several_main_runs: "The original already has a main run",
   run_deleted_with_sales: "Deleted in Zoho, but it has sales in LAX",
+  lax_shop_refused: "LAX Shop's rules refused the change",
   stock_code_part_locked: "Artist or collection changed after the stock code was issued",
   stock_code_typed: "Stock code typed in Zoho (LAX issues it)",
   identity_code_conflict: "Stock code changed in Zoho (LAX keeps its own)",
