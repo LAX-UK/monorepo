@@ -181,3 +181,45 @@ All are in `review-shots/fixes/`, taken in Chromium + Playwright at deviceScaleF
 - `art-upload-{before,after}-…png`: two failed uploads, each with its X. The X is unchanged on screen, still 44×44. Only its accessible name changes, from "Dismiss the message about {file}" to "Close the message about {file}", as read from the DOM.
 
 Not verified: the running lax.art app with a real session or upload. Running it needs the identity and Shop services, and the app refuses to start without `LAX_BID_PUBLIC_URL`/`WEB_ORIGIN`. CI's `art-browser-gates` covers the app end to end.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+I rechecked PR head `892ccf89`, merged onto current `origin/main` (`47439b96`). The merge is clean. I did not change the PR branch.
+
+### Blocking items from the review
+
+- **B1: fixed.** `application-status-views.tsx:252` now says "Create account". The new test in `apps/art/src/app/for-artists/apply/page.test.tsx` pins it. In the screenshot `review-shots/fixes/art-apply-after-dark-375.png` the outlined button reads "Create account" and does not wrap.
+- **B2: fixed.** `application-work-step.client.tsx:295` is now `` `Close the message about ${upload.name}` ``. `application-work-step.test.tsx` pins it. The X looks the same in the screenshots (light and dark, 375px and desktop).
+- **N2: fixed.** The hosted sign-up test now matches the `<button …>Create account</button>` markup.
+
+### Consistency sweep: not complete
+
+"Fixes after review" says the re-run sweep found no hits. That sweep only looked for exact strings and quoted literals, so it missed two customer-facing labels for the same action. Both were already on the merge-base, and both are still on `892ccf89`:
+
+- **F1. LAX Shop, guest order account offer (CSW-111).** In `apps/shop/src/components/checkout/guest-account-offer.tsx:25`, the button-styled link reads **"Create your LAX account"**. Two live pages render it: `apps/shop/src/app/checkout/confirmation/page.tsx:228` (the order confirmation page) and `apps/shop/src/app/orders/guest/page.tsx:132` (the guest order page). This is the same action and control type as B1. Change it to `Create account`. The body sentence "Create a LAX account with {email}…" is prose and can stay.
+- **F2. Bid, `/verify-email` (CSW-111).** In `apps/web/src/components/auth/verify-pending-actions.tsx:51`, the link to `/register` reads **"Wrong address? Sign up again"**. `apps/web/src/app/(task)/verify-email/page.tsx:96,123` renders it. "Sign up" is exactly the wording this PR removed elsewhere. A suggested replacement is "Wrong address? Create account again", or "Wrong address? Start again" if a repeat "Create account" reads oddly.
+  - `apps/web/src/components/auth/verify-pending-missing-email.tsx:23` has the same "Sign up again" button-link, but nothing imports `VerifyPendingMissingEmail`, so it is dead code. Fix it at the same time, or delete it.
+
+Nothing else turned up. The email templates have no account-creation or close controls apart from `access-invite`'s "Create account and accept"; `shop-order-receipt` and `verify-email` only use the phrase in prose. Every customer-facing close label is "Close", "Close {context}", or one of the documented exclusions. The five commits on main since the review add no new variants.
+
+### Gates (on `892ccf89` merged with `origin/main` `47439b96`)
+
+| Command | Result |
+|---|---|
+| `pnpm install --frozen-lockfile`; `pnpm turbo run build` for auth, art, shop, web, account and their dependencies | 41/41 tasks OK |
+| `vitest run --maxWorkers=2` in `packages/auth` | 66 files, 678 tests pass |
+| in `apps/art` | 115 files, 874 tests pass |
+| in `apps/shop` | 130 files, 811 tests pass |
+| in `apps/account` | 123 files, 1,087 tests pass |
+| in `apps/auth` | 137 files pass, 27 skipped (need a DB); 1,687 tests pass, 188 skipped |
+| in `apps/web`, on `layout`, `marketing`, `pwa`, `auth` and `lib/marketing` | 163 files; 990 tests pass, 10 skipped |
+| `typecheck` in `packages/auth`, `apps/art`, `apps/shop`, `apps/account`, `apps/auth`, `apps/web` | All exit 0 |
+| `biome check` on the PR's changed files | Clean |
+| `lint:client-copy`, `brand-name`, `client-boundary`, `ui-guardrails`, `test-mocks`, `layers`, `deps` | All pass |
+| GitHub CI on `892ccf89` | 41/41 check runs pass |
+
+### To ship
+
+Fix F1 and F2 (a two-line copy change), and add or adjust a test for each. That makes this SHIP. Everything else stands as recorded above.
