@@ -1,7 +1,7 @@
 "use client";
 
-import { Checkbox } from "@auction/ui/components/checkbox";
 import { Label } from "@auction/ui/components/label";
+import { Checkbox } from "@auction/ui/lax/checkbox";
 import { FieldError } from "@auction/ui/lax/field";
 import type { ReactNode } from "react";
 import { useId } from "react";
@@ -17,7 +17,8 @@ type RHFCheckboxFieldProps<TFieldValues extends FieldValues> = {
 
 /**
  * A ticked agreement. When it fails, the checkbox is marked invalid and names its inline error,
- * so a screen reader reads the error with the checkbox; the form's summary announces it.
+ * so a screen reader reads the error with the checkbox; the form's summary announces it. The box
+ * is the lax `Checkbox` (20px under client density, ink fill), the same as every public checkbox.
  */
 export function RHFCheckboxField<TFieldValues extends FieldValues>({
   control,
@@ -46,7 +47,7 @@ export function RHFCheckboxField<TFieldValues extends FieldValues>({
                 ref={field.ref}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className="mt-0.5 size-6 shrink-0 cursor-pointer rounded-sm border-[1.5px] border-cta-bg data-[state=checked]:bg-cta-bg data-[state=checked]:text-cta-on dark:border-primary dark:data-[state=checked]:bg-primary dark:data-[state=checked]:text-on-primary"
+                className="cursor-pointer"
               />
               <Label
                 htmlFor={checkboxId}
