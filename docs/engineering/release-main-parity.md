@@ -29,6 +29,7 @@ Main is the future source of truth. Release-only work is re-expressed in main’
 | ATG lot images named with a `.jpg` extension | #737 (`0dd8bddb`) | #738 (`43cda8e4`) | Ported | None |
 | Offline banner confirmed by a probe | #776 (`6f5d6b8e`) | #775 (`a7da3f03`), `browser-connectivity.client.ts` | Re-implemented | Lands as part of a wider set of fixes on main. |
 | Private-test ATG drafts hidden from the public sales list and detail | #790 (`44be9ee8`) | #791 (`8f1fd8ab`) | Ported | None |
+| Sales list previews hide an open sealed lot's price from non-staff viewers | #1456 (`d68d5e6b4`) | #1707, `sale-list-read.service.ts` | Re-implemented | Uses main's `maskLotForPublicView` (as lot detail and the dashboard do), not release's `maskSealedLotPriceForViewer`; staff with pricing access still see the real price |
 
 Terraform `variable` blocks for `strict_bid_eligibility_enabled`, `kyc_onboarding_enabled`, `full_buyer_onboarding_enabled`, and `marketing_prompts_enabled` live in the private `.infra-config` repo. In-repo wiring is workflows, env examples, `docker-compose.prod.yml`, and `turbo.json` only.
 
