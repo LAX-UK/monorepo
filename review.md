@@ -49,3 +49,13 @@ I rendered the real `AccountUnavailableState`, `SellingNoAccessState` (sales and
 ## Overlap with open PRs (#1657 to #1669)
 
 - No shared files. #1666 (the lax `RouteErrorState` kit) doesn't touch Account's `error.tsx` or the lax `EmptyState` file, and this PR deliberately leaves `app/error.tsx` alone.
+
+## Fixes after review
+
+Fixed on `fix/account-lax-empty-states` at `e8800b13`, after merging `origin/main` (`1df7caeb0`) in.
+
+1. **"You don't have access to Application" (blocking): fixed.** A forbidden application page no longer uses `AccessDeniedState`. `SellingNoAccessState` shows the page's own title ("Your artist application" and its line, now shared constants with the real page) and the existing "No application yet" lax state, with "Apply on lax.art" when lax.art is configured. `openSellingPage` passes the apply link (`artistApplyHref`, now shared with `buildSellingApplication`). The `application` entry is gone from `SELLING_TOOL_AUDIENCE`, which is now typed without it. Tests: the application state's h1/h2, no "access" in its text, the apply link and its absence without lax.art, `openSellingPage("application")` on forbidden, and axe on the new state.
+2. **Mixed apostrophes: named follow-up.** The straight apostrophe comes from the kit's `accessDeniedTitle()`, which Bid shares, and the component takes no title override. The PR body now lists a kit PR to make it curly.
+3. **No-access state on the old look: named follow-up.** The PR body now lists moving `AccessDeniedState` onto lax `EmptyState` with the `lock` drawing as a kit PR.
+
+Checks: `apps/account` `vitest run --maxWorkers=2` 124 files, 1,102 tests pass; `tsc --noEmit` and `next build` pass; `biome check` clean; `lint:ui-guardrails`, `lint:client-boundary`, `lint:deps`, `lint:layers`, `lint:web-guardrails`, `lint:brand-name`, `lint:client-copy`, `lint:legal-names`, `lint:test-mocks`, `lint:compositor` pass. Screenshots (not committed) of the application and sales states at 1280px and 375px, light and dark: no overflow, Montserrat and Outfit only, teal on the Account button, no navy.
