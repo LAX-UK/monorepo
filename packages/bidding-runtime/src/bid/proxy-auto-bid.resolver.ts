@@ -80,6 +80,11 @@ export class ProxyAutoBidResolver {
 
     // The standing leader answers an equal bid at that amount (the earlier maximum keeps the
     // lead), so a rival's bid is not the end of the matter when the price does not move.
+    // `!settlePrice` is checked first on purpose: with no settle price the winner's ceiling is
+    // below the initial bid, so the initial bidder cannot have been out-ranked and nothing
+    // answers. Otherwise, when the winner is not the initial bidder, settlePrice is at least the
+    // initial bid's amount (the winner's ceiling beats the initial bid's), so the answer never
+    // lands below the bid it answers.
     const leaderMustAnswer = winner.bidderId !== initialBidderId;
     if (!settlePrice) return initialBid;
     if (!leaderMustAnswer && !moneyStringGtCurrent(settlePrice, initialBid.amount)) {

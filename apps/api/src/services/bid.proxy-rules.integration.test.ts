@@ -1,6 +1,10 @@
+import { AbsenteeBidService } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
-import { bid, legalEntity, legalEntityMember, lot } from "@auction/db/schema";
-import { DrizzleRepositoryFactory } from "@auction/persistence/repositories";
+import { absenteeBid, bid, legalEntity, legalEntityMember, lot } from "@auction/db/schema";
+import {
+  DrizzleAbsenteeBidRepository,
+  DrizzleRepositoryFactory,
+} from "@auction/persistence/repositories";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LotStrategyFactory } from "../strategies/strategy.factory.js";
@@ -32,12 +36,17 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
   const repos = new DrizzleRepositoryFactory(db);
+  const broadcasts: unknown[] = [];
   const service = new BidService({
     repos,
     strategyFactory: new LotStrategyFactory(),
     cache: { set: async () => {}, get: async () => null, del: async () => {} },
     notifications: new NotificationService(
-      { notifyBidPlaced: async () => {} },
+      {
+        notifyBidPlaced: async (...args: unknown[]) => {
+          broadcasts.push(args);
+        },
+      },
       {
         notifyLotExtended: async () => {},
         notifyLotEnded: async () => {},
@@ -58,6 +67,8 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
     const entityIds = Object.values(entities)
       .map((id) => `'${id}'::uuid`)
       .join(", ");
+    broadcasts.length = 0;
+    await db.delete(absenteeBid).where(eq(absenteeBid.lotId, lotId));
     await db.delete(bid).where(eq(bid.lotId, lotId));
     await db.delete(lot).where(eq(lot.id, lotId));
     await db
@@ -242,5 +253,117 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
     expect(result.isOk()).toBe(true);
 
     expect(await standing()).toEqual({ leader: users.a, price: "500.00" });
+  });
+
+  it("a leader's reserve lift is broadcast and extends the end time inside the anti-snipe window", async () => {
+    await seed("500.00");
+    await place("a", 110, 400);
+    const nearEnd = new Date(Date.now() + 30_000);
+    await db.update(lot).set({ endTime: nearEnd }).where(eq(lot.id, lotId));
+    broadcasts.length = 0;
+
+    const result = await autoBids.setAutoBid({
+      lotId,
+      placedByUserId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAutoBidAmount: 600,
+      autoBidStepAmount: 10,
+    });
+    expect(result.isOk()).toBe(true);
+
+    expect(await standing()).toEqual({ leader: users.a, price: "500.00" });
+    expect(broadcasts).toHaveLength(1);
+    const [row] = await db.select({ endTime: lot.endTime }).from(lot).where(eq(lot.id, lotId));
+    expect(row?.endTime.getTime()).toBeGreaterThan(nearEnd.getTime());
+  });
+
+  it("a leader's reserve lift keeps the tie time of an unchanged maximum (P1-3)", async () => {
+    await seed("500.00");
+    await place("a", 110, 400);
+    const states = () => repos.root.bid.listBidderCeilingStates(lotId);
+    const before = (await states()).find((s) => s.bidderId === users.a)?.ceilingSetAt;
+    // Staff lower the reserve below the leader's maximum, which the leader then re-confirms unchanged.
+    await db.update(lot).set({ reservePrice: "300.00" }).where(eq(lot.id, lotId));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const result = await autoBids.setAutoBid({
+      lotId,
+      placedByUserId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAutoBidAmount: 400,
+      autoBidStepAmount: 10,
+    });
+    expect(result.isErr() ? result.error.message : "ok").toBe("ok");
+
+    expect(await standing()).toEqual({ leader: users.a, price: "300.00" });
+    expect((await states()).find((s) => s.bidderId === users.a)?.ceilingSetAt).toEqual(before);
+  });
+
+  it("equal absentee maximums: the earlier booking wins whatever the replay order (P2-3)", async () => {
+    await seed(null);
+    const absentee = new DrizzleAbsenteeBidRepository(db);
+    // B booked first, A later, with the same maximum; A's row is stored first, so a replay
+    // ordered by amount alone would reach A first.
+    const bookedFirst = new Date(Date.now() - 3_600_000);
+    await db.insert(absenteeBid).values({
+      lotId,
+      userId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAmount: "300.00",
+      placedAt: new Date(bookedFirst.getTime() + 60_000),
+    });
+    await db.insert(absenteeBid).values({
+      lotId,
+      userId: users.b,
+      buyerLegalEntityId: entities.b,
+      maxAmount: "300.00",
+      placedAt: bookedFirst,
+    });
+    const replay = new AbsenteeBidService(
+      absentee,
+      service,
+      repos.root.lot,
+      {} as never,
+      repos.root.bid,
+      null,
+      {} as never,
+    );
+    await replay.replayScheduledForLot(lotId);
+
+    expect(await standing()).toEqual({ leader: users.b, price: "300.00" });
+  });
+
+  it("two maximums set in one transaction are told apart by when each was written (P1-3)", async () => {
+    await seed(null);
+    const [first, second] = await repos.runInTransaction(async ({ bid: bids }) => {
+      const one = await bids.create({
+        lotId,
+        placedByUserId: users.a,
+        buyerLegalEntityId: entities.a,
+        amount: "110.00",
+        isWinning: false,
+        isAutoBid: true,
+        maxAutoBidAmount: "300.00",
+        autoBidStepAmount: "10.00",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const two = await bids.create({
+        lotId,
+        placedByUserId: users.b,
+        buyerLegalEntityId: entities.b,
+        amount: "120.00",
+        isWinning: false,
+        isAutoBid: true,
+        maxAutoBidAmount: "300.00",
+        autoBidStepAmount: "10.00",
+      });
+      return [one, two];
+    });
+    const rows = await db
+      .select({ id: bid.id, at: bid.maxAutoBidSetAt })
+      .from(bid)
+      .where(eq(bid.lotId, lotId));
+    const at = (id: string | undefined) => rows.find((r) => r.id === id)?.at?.getTime() ?? 0;
+    expect(at(second?.id)).toBeGreaterThan(at(first?.id));
   });
 });

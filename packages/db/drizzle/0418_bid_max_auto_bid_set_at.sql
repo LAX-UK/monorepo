@@ -5,6 +5,6 @@
 -- the running release, which neither reads nor writes it, is unaffected. Existing rows stay
 -- null and keep the old derivation until their maximum is next changed; no backfill is done, so
 -- there is no long-running update on the bid table.
-SET LOCAL lock_timeout = '30s';
+SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
 ALTER TABLE "bid" ADD COLUMN IF NOT EXISTS "max_auto_bid_set_at" timestamp with time zone;

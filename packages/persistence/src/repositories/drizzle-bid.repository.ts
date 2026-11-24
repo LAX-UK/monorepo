@@ -41,7 +41,8 @@ export class DrizzleBidRepository implements IBidRepository {
         isWinning: row.isWinning,
         isAutoBid: row.isAutoBid,
         maxAutoBidAmount: row.maxAutoBidAmount,
-        maxAutoBidSetAt: row.maxAutoBidAmount == null ? null : (row.maxAutoBidSetAt ?? sql`now()`),
+        maxAutoBidSetAt:
+          row.maxAutoBidAmount == null ? null : (row.maxAutoBidSetAt ?? sql`clock_timestamp()`),
         autoBidStepAmount: row.autoBidStepAmount ?? null,
         placedVia: row.placedVia ?? null,
         telephoneBookingId: row.telephoneBookingId ?? null,
@@ -274,7 +275,7 @@ export class DrizzleBidRepository implements IBidRepository {
         maxAutoBidSetAt: sql`CASE
           WHEN ${bid.maxAutoBidAmount} IS NOT DISTINCT FROM ${settings.maxAutoBidAmount}::numeric
             THEN ${bid.maxAutoBidSetAt}
-          ELSE now()
+          ELSE clock_timestamp()
         END`,
       })
       .where(and(eq(bid.lotId, lotId), eq(bid.bidderId, bidderId)))

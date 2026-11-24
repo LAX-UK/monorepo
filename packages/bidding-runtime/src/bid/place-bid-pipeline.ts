@@ -8,6 +8,7 @@ import type {
   ISaleroomSessionLookup,
 } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
+import { numberToMinorUnits, parseMoneyToMinorUnits } from "@auction/validators";
 import { BidError } from "../bid-error.js";
 import { numberToMoneyString } from "../bid-money.js";
 import type { BidPolicyConfig } from "../bid-policy.js";
@@ -131,22 +132,26 @@ export function applyStrategyBidValidation(
   } = input;
 
   const strategy = deps.strategyFactory.create(lotRow.auctionType);
-  const validation = strategy.validateBid(
-    lotRow,
-    {
-      placedByUserId,
-      buyerLegalEntityId,
-      amount,
-      bidderId: placedByUserId,
-    },
-    {
-      currentWinnerId: prevWinnerId,
-      placedVia: bidPlacement?.placedVia ?? null,
-      seenNextBid: input.seenNextBid ?? null,
-    },
-  );
-  if (validation.isErr()) {
-    throw validation.error;
+  // A leader raising their own maximum places no new bid of their own, so the increment and
+  // "already leading" rules do not apply; the lot lock, status and seller checks already ran.
+  if (!input.raiseOwnMaximum) {
+    const validation = strategy.validateBid(
+      lotRow,
+      {
+        placedByUserId,
+        buyerLegalEntityId,
+        amount,
+        bidderId: placedByUserId,
+      },
+      {
+        currentWinnerId: prevWinnerId,
+        placedVia: bidPlacement?.placedVia ?? null,
+        seenNextBid: input.seenNextBid ?? null,
+      },
+    );
+    if (validation.isErr()) {
+      throw validation.error;
+    }
   }
 
   const nextPrice = strategy.getNextPrice(lotRow, amount);
@@ -194,7 +199,30 @@ export async function createInitialBid(
     ...(input.internalPlacementKey != null
       ? { internalPlacementKey: input.internalPlacementKey }
       : {}),
+    ...(hasMax && input.maxAutoBidSetAt != null ? { maxAutoBidSetAt: input.maxAutoBidSetAt } : {}),
   });
+}
+
+/**
+ * Leader raising their own maximum: the bidder must still hold the lead under the lot lock, and
+ * an unchanged maximum keeps the time it was first set, so the earlier-maximum tie-break holds.
+ */
+async function prepareOwnMaximumRaise(
+  input: PlaceBidInTransactionInput,
+  bids: IBidRepository,
+  prevWinnerId: string | null,
+): Promise<PlaceBidInTransactionInput> {
+  if (prevWinnerId !== input.placedByUserId) {
+    throw new BidError("Another bid was placed; please retry", 409, "leader_changed");
+  }
+  if (input.maxAutoBidAmount === undefined) return input;
+  const states = await bids.listBidderCeilingStates(input.lotId);
+  const own = states.find((s) => s.bidderId === input.placedByUserId);
+  const sameMax =
+    own != null &&
+    own.ceilingSetAt != null &&
+    parseMoneyToMinorUnits(own.ceiling) === numberToMinorUnits(input.maxAutoBidAmount);
+  return sameMax && own?.ceilingSetAt ? { ...input, maxAutoBidSetAt: own.ceilingSetAt } : input;
 }
 
 export async function applyProxyResolution(
@@ -316,18 +344,16 @@ export async function persistBidOutcome(
 
 export async function runPlaceBidInTransaction(
   deps: PlaceBidPipelineDeps,
-  input: PlaceBidInTransactionInput,
+  rawInput: PlaceBidInTransactionInput,
   lots: ILotRepository,
   bids: IBidRepository,
   tx: Database,
 ): Promise<PlaceBidTxOutcome & { prevWinnerId: string | null }> {
-  const { lotRow, prevWinnerId, prevWinningBid } = await validateLotForBid(
-    deps,
-    input,
-    lots,
-    bids,
-    tx,
-  );
+  const validated = await validateLotForBid(deps, rawInput, lots, bids, tx);
+  const { lotRow, prevWinnerId, prevWinningBid } = validated;
+  const input = rawInput.raiseOwnMaximum
+    ? await prepareOwnMaximumRaise(rawInput, bids, prevWinnerId)
+    : rawInput;
   await deps.limitGuard?.assertInTransaction(tx, {
     placedByUserId: input.placedByUserId,
     buyerLegalEntityId: input.buyerLegalEntityId,

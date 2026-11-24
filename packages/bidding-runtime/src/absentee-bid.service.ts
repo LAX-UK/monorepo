@@ -230,6 +230,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         lotId,
         amount: bidAmount,
         maxAutoBidAmount: max,
+        // The maximum counts from when it was booked, not from this replay.
+        ...(row.placedAt ? { maxAutoBidSetAt: new Date(row.placedAt) } : {}),
         placement: { placedVia: "absentee" },
         internalPlacementKey: placementKey,
       });

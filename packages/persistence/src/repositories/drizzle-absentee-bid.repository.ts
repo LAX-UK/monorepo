@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { absenteeBid } from "@auction/db/schema";
-import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, or } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
 
 export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
@@ -58,7 +58,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .select()
       .from(absenteeBid)
       .where(and(eq(absenteeBid.lotId, lotId), eq(absenteeBid.status, "scheduled")))
-      .orderBy(desc(absenteeBid.maxAmount));
+      .orderBy(desc(absenteeBid.maxAmount), asc(absenteeBid.placedAt));
   }
 
   async markVoided(id: string, cancellationReason: string): Promise<void> {

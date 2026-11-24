@@ -40,6 +40,17 @@ export type PlaceBidInput = {
   placement?: PlaceBidPlacement;
   /** Durable idempotency for internal replays (e.g. absentee). */
   internalPlacementKey?: string;
+  /**
+   * When the bidder's maximum was set, if earlier than this placement (an absentee bid is dated
+   * from its booking). An earlier maximum wins a tie. Defaults to now.
+   */
+  maxAutoBidSetAt?: Date;
+  /**
+   * The standing leader raising their own maximum so the price lifts to the reserve. It runs the
+   * whole bid pipeline (events, anti-snipe, early close, notifications, broadcast) but skips the
+   * "already leading" and minimum-increment checks, and keeps the tie time of an unchanged maximum.
+   */
+  raiseOwnMaximum?: boolean;
 };
 
 export type BidPlacementError = {
