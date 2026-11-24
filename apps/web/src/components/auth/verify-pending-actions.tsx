@@ -48,7 +48,7 @@ export function VerifyPendingActions({ email, next }: { email: string; next?: st
         Try a different email (return to sign in)
       </Link>
       <Link href="/register" className={AUTH_FOOTER_LINK_ROW}>
-        Wrong address? Sign up again
+        Wrong address? Start again
       </Link>
     </div>
   );

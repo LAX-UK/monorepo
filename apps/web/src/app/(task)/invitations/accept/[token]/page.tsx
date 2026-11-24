@@ -89,7 +89,7 @@ export default async function AcceptStaffInvitationPage({
                     invite: token,
                   })}
                 >
-                  Create a LAX account
+                  Create account
                 </a>
               </Button>
             </div>
