@@ -83,13 +83,17 @@ export class ClerkLotOutcomeService {
   }
 
   /** Finalize all still-active lots on a sale (e.g. when saleroom session closes). */
-  async finalizeActiveLotsPastEnd(saleId: string, now: Date = new Date()): Promise<number> {
+  async finalizeActiveLotsPastEnd(
+    saleId: string,
+    now: Date = new Date(),
+    options: ClerkOutcomeOptions = {},
+  ): Promise<number> {
     const lots = this.repos.root.lot;
     const saleLots = await lots.findBySaleId(saleId);
     let closed = 0;
     for (const a of saleLots) {
       if (a.status !== "active") continue;
-      const outcome = await this.runFinalizeLotTransaction(a, now, true);
+      const outcome = await this.runFinalizeLotTransaction(a, now, true, options);
       if (outcome) {
         closed += 1;
         await this.notifications.notifyBiddersAfterLotClose(a, outcome);
@@ -184,7 +188,7 @@ export class ClerkLotOutcomeService {
               outcome: winnerId ? "sold" : "no_sale",
               winnerId,
               saleId: row.saleId,
-              trigger: ignoreEndTime ? "clerk_hammer" : "timed",
+              trigger: options.recordTrigger ?? (ignoreEndTime ? "clerk_hammer" : "timed"),
               hammerPrice: chosen?.amount ?? null,
             },
           });

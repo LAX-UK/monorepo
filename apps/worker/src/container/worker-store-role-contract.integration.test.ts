@@ -574,6 +574,8 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
   "DrizzleLotRepository.updateMarketingDetails": () => [PROBE_LOT_ID, {}],
   "DrizzleLotRepository.findPreviewLotsBySaleIds": () => [[NIL], 1],
   "DrizzleSaleRepository.updateStatus": () => [NIL, "active"],
+  // `from` must be a real status list: an unrecognised argument never reaches the UPDATE.
+  "DrizzleSaleRepository.transitionStatus": () => [NIL, ["active", "scheduled"], "ended"],
   "DrizzlePaymentRepository.updateStatus": () => [NIL, "captured"],
   "DrizzleSoldAttentionStore.replace": () => [{ id: NIL, now: today, raise: soldAttention() }],
   "DrizzleSoldAttentionStore.listLive": () => [1, { raisedAt: today, id: NIL }],
