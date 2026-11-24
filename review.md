@@ -270,3 +270,109 @@ Test: `marketing-for-you-row.test.tsx` evaluates the class string and pins it to
 ### Checks
 
 `tsc --noEmit` (web, marketing-ui) clean; `biome check` clean on the changed and affected paths; every static-checks guard listed above incl. `lint:e2e-tags` exits 0; marketing-ui 793/793, web home-sections and home components 157/157 (`--maxWorkers=2`).
+
+## Final recheck (head a468c88c)
+
+Independent recheck of `feat/bid-for-you-row` at `a468c88c` ("Bid home: reserve the For you row at its measured height, retake screenshots"). Only finding 3 was open. Everything else was re-run, not re-reviewed: `a468c88c` touches only `marketing-for-you-row.{tsx,test.tsx}` and the screenshots. The branch is 7 commits behind `origin/main`, and `git merge-tree` merges it cleanly.
+
+### Reserved height: verified
+
+I brought up my own production stack:
+- Postgres 16 and Redis.
+- `db:migrate`, `db:seed:local`, `db:roles` and `db:configure-oidc-clients`, with the env from `e2e-pr.yml`.
+- `turbo build` of api, auth-app and web.
+- `start` for api and auth, and `scripts/ci/start-e2e-web.mjs` for web (the standalone production server, so no dev overlay).
+
+I signed in as the seeded complete client through the repo's `setup-client` Playwright project. That buyer got one interest, Contemporary, which is the only seeded department with 4 or more public active or scheduled lots (7).
+
+I used my own script, not the fixer's. Each width runs in a fresh context:
+1. Load `/` and wait for `[data-testid="home-for-you"]`, then `document.fonts.ready`. Read `getBoundingClientRect().height`.
+2. Reload with `/api/me/for-you` held, so the hint `bid:for-you:will-show:<id>=1` keeps the placeholder. Read the placeholder height and the next section's page offset.
+3. Release the request, then read the offset again. The difference is the shift.
+
+| Width | Filled (mine) | Filled (PR) | Placeholder | Shift below on fill |
+|---|---|---|---|---|
+| 320 | 1006.5 | 1006.5 | 1005.8 | +0.7 |
+| 375 | 1055.25 | 1055.25 | 1054.75 | +0.5 |
+| 414 | 1054 | 1054 | 1055 | −1.0 |
+| 500 | 1161.5 | 1161.5 | 1161 | +0.5 |
+| 600 | 1286.5 | 1286.5 | 1286 | +0.5 |
+| 767 | 1495.25 | 1495.25 | 1494.75 | +0.5 |
+| 768 | 1225.31 | 1225.31 | 1224.83 | +0.5 |
+| 900 | 1335.33 | 1335.33 | 1324.5 | +10.8 |
+| 1024 | 1398.64 | 1398.64 | 1418.11 | −19.5 |
+| 1279 | 1611.14 | 1611.14 | 1610.64 | +0.5 |
+| 1280 | 766.5 | 766.5 | 766.5 | 0 |
+| 1300–1400 | = PR | = PR | = filled | 0 |
+| 1440 | 816.5 | 816.5 | 816.5 | 0 |
+| 1920 | 816.5 | 816.5 | 817 | −0.5 |
+
+- Every `FOR_YOU_MEASURED_HEIGHTS` value reproduces to the pixel.
+- At 375, 768 and 1440 the shift is at most 0.5px, so there is no layout shift when the row fills.
+- The fitted lines are worst at 1024 (−19.5px) and 900 (+10.8px). That is acceptable.
+- The old `lg:min-h-[790px]` would have been about 610px short at 1024.
+
+**Pin test.** `marketing-for-you-row.test.tsx` evaluates the class string per range. I changed each range one at a time:
+- md offset 645 → 700px: 2 tests fail.
+- xl range set back to `790px`: 1 test fails.
+- Phone range set to `1000px`: 2 tests fail.
+- Each change was reverted afterwards.
+
+**Caveats (nits, not blocking):**
+- The measurements use Playwright's default hidden scrollbars, where `100vw` equals the content width. With a classic 15px scrollbar (desktop Windows/Linux), the placeholder runs taller than the row. I measured that by launching without `--hide-scrollbars`:
+  - 768: −12px
+  - 1024: −32px
+  - 1279: −12px
+  - 1280 and 1440: −4.7px
+
+  All of these are within the test's 60px band, and the shift is upward (the page below moves up).
+- The heights come from one department, "Contemporary", whose heading wraps to two lines at 375 and below. A shorter or longer department name changes the row by one heading line, about 30px.
+- The test compares the constant with a table in the same file, so a future edit can change both without re-measuring. The doc comment says to re-measure, and that's the only guard.
+
+### Screenshots: opened all 20
+
+I opened every file. For the 8 `*-page.png` I tiled each tall image into strips so I could see it at full width.
+
+The 16 new signed-in shots (`{320,375,768,1440}-{light,dark}-{in-context,page}`):
+- Production build: no Next dev indicator anywhere and no hover state.
+- Placement matches H11/§6: the row sits directly below the live section or hang, and above Recent results.
+- None of them is clipped.
+- 768 is the 3-column layout, with the 4th card alone on a second row.
+
+**Still open:**
+
+1. **The signed-out shots were not retaken.** `signed-out-{375,1440}-{light,dark}-page.png` are unchanged since `2f1aad63`.
+   - All four still show the Next dev indicator ("N" bubble, bottom left).
+   - The 375 shots also show the floating dev avatar bubble.
+   - They are first-viewport only, and 768 and 320 are missing.
+   - Finding 3 asked for these to be retaken from a production build at all four widths, light and dark.
+2. **No "signed-in buyer with no interests" shot.** §7 lists this state, and finding 3 asked for it. The PR's guarantee is that this buyer sees no row and no gap, but no shot shows that.
+3. **At 320 the heading collides with "Change interests"** (`signed-in-320-{light,dark}-{in-context,page}.png`). This is a defect in the new row at a width §8 requires, and the fixer's notes already flag it.
+   - "Contemporary" is one long word. It overflows the `min-w-0` heading box and runs into the link, with no space between them.
+   - Fixing it (stacking or wrapping the action below 375, or `overflow-wrap` on the heading) changes the row's height at 320. That means re-measuring the 320 point and retaking the 320 shots, so it is not a mechanical fix.
+
+**Observation, not this PR:** every card in the row reads "Not sold" above a "Bid" button. The seeded lots are `active` or `scheduled`, but their closing times ("Closes 4 Sep 13:00") have passed, so the cards show the closed wording. Nothing in this PR causes it, but the screenshots aren't clean evidence of an "upcoming or live" row. A reseed with future dates would fix them.
+
+### Checks run on `a468c88c`
+
+- `pnpm install --frozen-lockfile`, then `turbo build` of api, auth-app and web (includes `@auction/web:typecheck`): OK.
+- `tsc --noEmit` for web and for marketing-ui: clean.
+- `pnpm exec biome check .`: 0 errors. The 3 warnings are the known pre-existing ones in staff-ui.
+- Every static-checks guard in `ci.yml` exits 0: `lint:e2e-tags`, `lint:e2e-portfolio`, `ui-guardrails`, `client-boundary`, `admin-capability-drift`, `brand-name`, `client-copy`, `compositor`, `datetime`, `deps`, `legal-names`, `lib-admin-boundaries`, `route-js-budget`, `seller-commission`, `staff-legacy-shell`, `bid-public-kit`, `web-barrel-imports`, `staff-route-composition`, `staff-list-template`, `test-mocks`, `web-guardrails`, `web-hop-links`, `z-schema-transform`, `layers`, plus `lint-queue-registry`, `ci:shop-architecture`, `ci:seo-migration`, `ci:docker-patches` and `ci:identity-exit-criteria`.
+- marketing-ui, full suite, `--maxWorkers=2`: 122 files, 793/793 pass.
+- web affected directories (`lib/home-sections`, `api/me`, `components/sections/home`, `components/dashboard`, `(marketing)/(home)`), `--maxWorkers=2`: 84 files, 439/439 pass.
+- Integration: `packages/persistence` `drizzle-category-interests.repository.integration.test.ts` against the migrated Postgres, `--maxWorkers=2`: 1/1 pass. This is the only integration suite on the row's data path, and the PR changes no API or persistence code.
+- Live end-to-end on the production stack:
+  - The row renders for the buyer with an interest.
+  - The hint is stored per user id.
+  - The placeholder is kept on reload and swapped for the row with no measurable shift at 375, 768 and 1440.
+
+### Remaining items
+
+1. Fix the 320 heading and "Change interests" collision in `MarketingForYouRow`, re-measure 320 (and 375 if the header changes there), and update `FOR_YOU_MEASURED_HEIGHTS` and the 320 screenshots.
+2. Retake the signed-out shots from a production build at 1440, 768, 375 and 320, light and dark, with no dev indicator. Add a signed-in buyer with no interests (no row, no gap) at the same widths.
+3. Optional: reseed or shift lot dates so the row's cards read as live or upcoming in the evidence. Check the md range with a classic scrollbar.
+
+None of these is a trivial mechanical fix, so nothing was pushed to the PR branch.
+
+Verdict: FIX FIRST. The reserved height is now real: measured, reproduced independently to the pixel, and pinned by tests. The code is otherwise ready. What's left is finding 3's screenshot half: the signed-out shots still carry the dev overlay and miss two widths, the signed-in no-row state has no shot, and the 320 shots show the new row's heading running into its link.
