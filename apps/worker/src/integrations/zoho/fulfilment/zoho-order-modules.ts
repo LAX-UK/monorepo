@@ -35,6 +35,8 @@ const API_NAME = /^[A-Za-z][A-Za-z0-9_]{0,99}$/;
 
 /** A column read back for comparing: a lookup as its id, text trimmed, numbers as they are. */
 function columnValue(value: unknown): unknown {
+  // A multi-select (a run's Frames_Offered) is its list of values.
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
   if (typeof value === "object" && value !== null) return (value as { id?: unknown }).id;
   return typeof value === "string" ? value.trim() : value;
 }

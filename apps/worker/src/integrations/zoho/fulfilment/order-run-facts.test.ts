@@ -148,8 +148,12 @@ function setup(input: {
   const zoho = input.zoho ?? seedZoho();
   const runs = new Map((input.runs ?? [mainRun(sold())]).map((run) => [run.artworkId, run]));
   const laxRun = vi.fn(async (id: string) => runs.get(id) ?? null);
+  const queries: string[] = [];
   const gateway = {
-    queryCoql: (q: string) => zoho.queryCoql(q),
+    queryCoql: (q: string) => {
+      queries.push(q);
+      return zoho.queryCoql(q);
+    },
     upsert: (i: Parameters<FakeZohoCrm["upsert"]>[0]) => zoho.upsert(i),
     updateById: (i: Parameters<FakeZohoCrm["updateById"]>[0]) => zoho.updateById(i),
     createRecord: async () => {
@@ -182,7 +186,7 @@ function setup(input: {
     ...(runFacts ? { runFacts } : {}),
     log,
   });
-  return { zoho, runs, mirror, busy, log, laxRun, runSales };
+  return { zoho, runs, mirror, busy, log, laxRun, runSales, queries };
 }
 
 const writesTo = (zoho: FakeZohoCrm, module: string) =>
@@ -604,6 +608,31 @@ describe("run facts from listing events (PR 3c)", () => {
     });
     // Again: in step, so the group mirror's own result stands.
     expect(await fulfilment.deliver(event)).toEqual({ outcome: "skipped", reason: "x" });
+  });
+
+  it("a title, price or image edit (shop.artwork.updated) costs no run reads (review 3)", async () => {
+    const t = setup({ catalogue: "live", zoho: openZoho(), runs: [openRun(0)] });
+    const groups = { deliver: vi.fn(async () => ({ outcome: "skipped" as const, reason: "x" })) };
+    const fulfilment = new ZohoFulfilmentMirror({ groups, orders: t.mirror });
+    expect(
+      await fulfilment.deliver({ eventType: "shop.artwork.updated", aggregateId: MAIN }),
+    ).toEqual({ outcome: "skipped", reason: "x" });
+    expect(groups.deliver).toHaveBeenCalledWith(MAIN);
+    expect(t.laxRun).not.toHaveBeenCalled();
+    expect(t.queries).toEqual([]);
+    expect(t.zoho.find("Edition_Ledgers", "8001")).toMatchObject({ Held_For_Collector: 3 });
+  });
+
+  it("shop.editions.allocated reads the run's record once to find it and once under the lock (review 3)", async () => {
+    const t = setup({ catalogue: "live", zoho: openZoho(), runs: [openRun(0)] });
+    const fulfilment = new ZohoFulfilmentMirror({
+      groups: { deliver: vi.fn(async () => ({ outcome: "skipped" as const, reason: "x" })) },
+      orders: t.mirror,
+    });
+    await fulfilment.deliver({ eventType: "shop.editions.allocated", aggregateId: MAIN });
+    // Find (with the offer), then under the lock: the record, its Print_Sold and the ledger.
+    expect(t.queries).toHaveLength(4);
+    expect(t.queries.filter((q) => q.includes("from Print_Products where id ="))).toHaveLength(1);
   });
 
   it("an open run's numbered limit fields are never written", async () => {

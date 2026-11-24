@@ -95,6 +95,11 @@ function laxOfferOf(printGroupId: string, lax: MigrationLaxRun): RunOffer | null
   return { printGroupId, size: lax.size, paper: lax.paper, frames: lax.frames };
 }
 
+/** The run's offer on its `Print_Products` record (design 1.5), read with the record's id. */
+const OFFER_COLUMNS = ["Print_Size", "Print_Paper", "Frames_Offered"] as const;
+
+const textOf = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
 /** The `Print_Products` checkbox read back with the record, compared as a boolean. */
 const SOLD_COLUMNS = ["Print_Sold"] as const;
 
@@ -135,7 +140,13 @@ export class OrderRunFacts {
     }
     const keyed = this.keyOf(lax, printGroupId);
     if ("problem" in keyed) return { run: null, problem: keyed.problem };
-    const found = await this.deps.records.find("Print_Products", keyed.keyField, keyed.key, []);
+    // One read finds the record and its offer; the facts are read again under the lock.
+    const found = await this.deps.records.find(
+      "Print_Products",
+      keyed.keyField,
+      keyed.key,
+      OFFER_COLUMNS,
+    );
     if (!found) {
       if (this.deps.mode === "live") throw notYetInZoho("print_run");
       this.deps.log.info(
@@ -144,7 +155,6 @@ export class OrderRunFacts {
       );
       return { run: null, problem: null };
     }
-    const record = await this.deps.zoho.printRun(found.id);
     return {
       run: {
         listingArtworkId,
@@ -154,7 +164,13 @@ export class OrderRunFacts {
         key: keyed.key,
         ledgerKey: keyed.ledgerKey,
         recordId: found.id,
-        offer: record ? runOfferOf(printGroupId, record) : null,
+        offer: runOfferOf(printGroupId, {
+          printSize: textOf(found.fields.Print_Size),
+          printPaper: textOf(found.fields.Print_Paper),
+          framesOffered: Array.isArray(found.fields.Frames_Offered)
+            ? (found.fields.Frames_Offered as string[])
+            : [],
+        }),
         laxOffer: laxOfferOf(printGroupId, lax),
       },
     };
