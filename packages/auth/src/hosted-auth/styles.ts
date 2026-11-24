@@ -663,7 +663,7 @@ h1 {
   font-weight: 500;
 }
 
-/* A link never breaks inside itself, so "Privacy notice" or "Sign up" stays whole. */
+/* A link never breaks inside itself, so "Privacy notice" or "Create account" stays whole. */
 .text-link,
 .links a {
   color: var(--color-link);

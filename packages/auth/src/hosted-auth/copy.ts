@@ -39,8 +39,8 @@ export const HOSTED_COPY = {
   accountLinks: {
     noAccount: "Don't have a LAX Account?",
     haveAccount: "Already have a LAX Account?",
-    create: "Create LAX Account",
-    creating: "Creating LAX Account…",
+    create: "Create account",
+    creating: "Creating account…",
   },
   signUpAgreement: {
     lead: "By creating a LAX Account you agree to the",

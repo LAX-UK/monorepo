@@ -513,7 +513,7 @@ describe("sign-up agreement and links", () => {
     }
   });
 
-  it("offers Sign in with the verb as the link, mirroring sign-in's Sign up", () => {
+  it("offers Sign in with the verb as the link, mirroring sign-in's Create account", () => {
     const html = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
     expect(html).toContain(
       'Already have a LAX Account? <a class="text-link" href="/login?client_id=lax-shop-web">Sign in</a>',
@@ -589,5 +589,18 @@ describe("isSafeHostedReturnPath", () => {
     expect(isSafeHostedReturnPath("/login")).toBe(false);
     expect(isSafeHostedReturnPath("//evil.example")).toBe(false);
     expect(isSafeHostedReturnPath("/api/auth/callback")).toBe(false);
+  });
+});
+
+describe("create-account naming (CSW-111)", () => {
+  it("names the action 'Create account' on sign-in and on its own button", () => {
+    const login = buildHostedLoginHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
+    expect(login).toMatch(/Don&#39;t have a LAX Account\? <a [^>]*>Create account<\/a>/);
+    expect(login).not.toContain(">Sign up<");
+    const signUp = buildHostedSignUpHtml(hostedAuthViewFromSearch(shopSearch, shopCapabilities));
+    expect(signUp).toMatch(
+      /<button [^>]*data-loading-label="Creating account…"[^>]*>Create account<\/button>/,
+    );
+    expect(signUp).not.toContain("Create LAX Account");
   });
 });

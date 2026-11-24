@@ -76,7 +76,7 @@ describe("MarketingPromptDialog", () => {
     expect(
       screen.getByRole("dialog", { name: "Discover art worth collecting" }),
     ).toHaveAccessibleDescription(/discover exceptional art/i);
-    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
       "/api/auth/login?next=%2Fsearch%3Fq%3Dmodern&intent=signup",
     );

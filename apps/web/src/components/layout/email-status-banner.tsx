@@ -96,7 +96,7 @@ function BannerShell({
           window.sessionStorage.setItem(dismissKey, "1");
           onDismiss();
         }}
-        aria-label="Dismiss email status message"
+        aria-label="Close"
       >
         <X className="size-4" aria-hidden />
       </Button>

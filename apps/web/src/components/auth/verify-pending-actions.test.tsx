@@ -42,4 +42,11 @@ describe("VerifyPendingActions", () => {
     });
     expect(screen.getByRole("button", { name: /send again/i })).not.toBeDisabled();
   });
+
+  it("names the way back to account creation without 'Sign up' (CSW-111)", () => {
+    render(<VerifyPendingActions email="test@example.com" />);
+    const back = screen.getByRole("link", { name: "Wrong address? Start again" });
+    expect(back).toHaveAttribute("href", "/register");
+    expect(screen.queryByText(/sign up/i)).toBeNull();
+  });
 });
