@@ -351,6 +351,9 @@ Fail-fast means the app will not start in production without it.
 | `ALERT_LINK_SECRET` | new, ≥32; same on worker | Fail-fast in `APP_ENV=production` | yes | new random value |
 | `XERO_TOKEN_DEK_KEY` | new, 32 bytes; same on worker | Fail-fast while `XERO_CLIENT_ID` is set | yes | new key |
 | `JWT_AUDIENCE` | `lax-bid-api`; `ALLOW_LEGACY_LAX_API_AUDIENCE=false` | yes | no | as stated |
+| `API_SSR_CLIENT_IP_TOKEN` | new; **same value as web** (≥24 characters). Without it the API ignores `x-lax-client-ip`, so every server-side and BFF call is counted against the web server's address and per-visitor limits collapse into one bucket | yes for per-visitor limits | yes | new random value |
+| `API_TRUSTED_PROXY_CIDRS` | new; proxies whose forwarded client address the API believes (`apps/api/src/env.ts`) | defaults to `10.0.0.0/8` | no | the platform ingress range, set explicitly |
+| `API_TRUSTED_CLOUDFLARE_PROXY_CIDRS` | new; Cloudflare edge ranges | defaults to Cloudflare's published list | no | Cloudflare's published ranges |
 | `WEB_REVALIDATE_URL` / `WEB_REVALIDATE_SECRET` | new; same secret on api, worker, web | needed for cache purge (`docs/runbooks/public-page-cache.md`) | yes | set |
 | `LIFECYCLE_EXECUTION_OWNER`, `ABSENTEE_REPLAY_OWNER`, `FINANCE_CRON_EXECUTION_OWNER`, `FINANCE_CRON_API_ROLLBACK` | new; must match worker | optional | no | defaults `api`, `api_rollback`, `api_rollback`, `true` (`docs/runbooks/worker-runtime-cutover.md`) |
 | `COOKIE_DOMAIN`, `BETTER_AUTH_SECRET`, `AUTH_DEK_KEY`, `DATABASE_URL_AUTH`, `GOOGLE_*`, `APPLE_*`, `BREVO_WEBHOOK_SECRET`, `SHOPIFY_*`, `WORDPRESS_*` | **removed** (auth left the API; Brevo removed) | — | — | remove after cutover |
@@ -411,6 +414,7 @@ Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=fal
 | `BID_BFF_SESSION_ENCRYPTION_KEY` | new, 32 bytes | Yes | new key |
 | `OIDC_ISSUER_URL`, `OIDC_INTERNAL_BASE_URL` | new | issuer yes | `https://auth.lax.bid` |
 | `REDIS_URL` | new (BFF sessions) | Yes; defaults to localhost | managed Redis |
+| `API_SSR_CLIENT_IP_TOKEN` | new; **same value as api**. Sent with the visitor address on server-side and BFF calls (`apps/web/src/lib/http/visitor-ip.server.ts`); unset, the API counts every visitor against the web server's address | yes for per-visitor limits | same value as api |
 | `NEXT_PUBLIC_LAX_ACCOUNT_ORIGIN` (build) | new | no | depends on D1 |
 | `NEXT_PUBLIC_FORCE_ORG_MODULE` (build) | **removed** from the Dockerfile | — | the org module becomes **visible**; release production hides it (`origin/release:infra/web-build/prod.env`). Decision D3. |
 | `NEXT_PUBLIC_COOKIE_DOMAIN` | kept, only for consent and attribution cookies and to expire the old acting-entity cookie (`apps/web/src/lib/legal-entity/client-acting-context.ts:73-81`) | — | `.lax.bid` |
@@ -427,7 +431,9 @@ Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=fal
   `zoho_artwork_webhook_secret`), so a plan does not show what apply will do. Fix on main (G5).
 - These are **not** passed as TF vars at all and must come from `auction-infra`:
   `IDENTITY_MACHINE_CLIENT_*`, `OIDC_CLIENT_SECRET_*`, `BID_BFF_SESSION_ENCRYPTION_KEY`,
-  `ALERT_LINK_SECRET`, `SHOP_APP_DB_PASSWORD`, `AUTH_TRUSTED_*_CIDRS`.
+  `ALERT_LINK_SECRET`, `SHOP_APP_DB_PASSWORD`, `AUTH_TRUSTED_*_CIDRS`,
+  `API_SSR_CLIENT_IP_TOKEN` (same value on api and web), `API_TRUSTED_PROXY_CIDRS`,
+  `API_TRUSTED_CLOUDFLARE_PROXY_CIDRS`.
 
 ### 4.2 Feature flags at launch
 
