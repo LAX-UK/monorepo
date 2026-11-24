@@ -252,7 +252,16 @@ class OrderPass {
 
     const sku = printSkuOf(line, code);
     if (!sku.ok) return unmirrored(sku.reason);
-    const offerProblem = run ? this.deps.runFacts?.skuProblem(run, sku.value.sku) : null;
+    // A print sold is in its parcel whatever the run's offer says now: the dispatch record never
+    // loses a print LAX still holds on the order.
+    this.parcel.push({ sku: sku.value.sku, edition: editionAssigned(line) });
+    const done = this.skusDone.get(sku.value.sku);
+    if (done !== undefined) return { problem: null, skuId: done, linkPending: done === null };
+
+    const printSku = await this.deps.zoho.find("Print_SKUs", "SKU", sku.value.sku, SKU_COLUMNS);
+    // The offer is checked only when the SKU is first written (1.5); one already in Zoho stays.
+    const offerProblem =
+      run && !printSku ? this.deps.runFacts?.skuProblem(run, sku.value.sku) : null;
     if (offerProblem) {
       // Zoho defines which SKUs may exist (1.5): live, the line fails for staff, as a part that
       // does not map does; the order's other lines are still mirrored.
@@ -262,11 +271,6 @@ class OrderPass {
         "order mirror catalogue step (dry run): this SKU would fail the order for staff",
       );
     }
-    this.parcel.push({ sku: sku.value.sku, edition: editionAssigned(line) });
-    const done = this.skusDone.get(sku.value.sku);
-    if (done !== undefined) return { problem: null, skuId: done, linkPending: done === null };
-
-    const printSku = await this.deps.zoho.find("Print_SKUs", "SKU", sku.value.sku, SKU_COLUMNS);
     const skuId = await this.apply(
       "Print_SKUs",
       printSku,

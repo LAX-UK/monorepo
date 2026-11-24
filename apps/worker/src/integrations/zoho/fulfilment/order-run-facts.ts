@@ -43,6 +43,12 @@ export type OrderRun = {
   recordId: string;
   /** What Zoho says the run may be sold as; null when Zoho does not define it yet. */
   offer: RunOffer | null;
+  /**
+   * What LAX applied and sells the run as (its listing's size, paper and frames); null when LAX
+   * has no code for its size or paper. A Zoho change the catalogue sync holds (design 3.1) is not
+   * in LAX yet, so a sale of what LAX still applies is never refused for it.
+   */
+  laxOffer: RunOffer | null;
 };
 
 /** Why a print's run is not one this step keeps (a proof, a set-apart listing, no register row). */
@@ -81,6 +87,12 @@ function recordBusy(recordId: string): CrmGatewayError {
     status: 503,
     retryable: true,
   });
+}
+
+/** The offer LAX applied to the run's listing, as a SKU check reads it; null without codes. */
+function laxOfferOf(printGroupId: string, lax: MigrationLaxRun): RunOffer | null {
+  if (!lax.size || !lax.paper) return null;
+  return { printGroupId, size: lax.size, paper: lax.paper, frames: lax.frames };
 }
 
 /** The `Print_Products` checkbox read back with the record, compared as a boolean. */
@@ -143,6 +155,7 @@ export class OrderRunFacts {
         ledgerKey: keyed.ledgerKey,
         recordId: found.id,
         offer: record ? runOfferOf(printGroupId, record) : null,
+        laxOffer: laxOfferOf(printGroupId, lax),
       },
     };
   }
@@ -169,15 +182,20 @@ export class OrderRunFacts {
   }
 
   /**
-   * Why a SKU may not be written for the run, or null (design 1.5): every part must be in the
-   * run's Zoho-defined offer. A run whose offer Zoho does not define is refused too: Zoho is the
-   * master for which SKUs may exist.
+   * Why a SKU may not be written for the run the first time, or null (design 1.5). The caller asks
+   * only before the SKU's `Print_SKUs` record exists: a SKU already sold stays, whatever the offer
+   * says now (3.1: existing reservations complete). Every part must be in the run's Zoho offer or
+   * in the offer LAX applied: a change the catalogue sync holds leaves LAX's applied value in
+   * force (3.1), so it never refuses a sale LAX was allowed to make. A run neither side defines an
+   * offer for is refused: Zoho is the master for which SKUs may exist.
    */
   skuProblem(run: OrderRun, sku: string): string | null {
-    if (!run.offer) {
+    if (!run.offer && !run.laxOffer) {
       return `the run's offer is not in Zoho (Print_Size and Print_Paper on ${run.key}), so SKU ${sku} is not written`;
     }
-    const refusal = skuOfferRefusal(sku, run.offer);
+    const laxRefusal = run.laxOffer ? skuOfferRefusal(sku, run.laxOffer) : "not_a_sku";
+    if (laxRefusal === null) return null;
+    const refusal = run.offer ? skuOfferRefusal(sku, run.offer) : laxRefusal;
     return refusal ? `SKU ${sku} is outside the run's Zoho offer (${refusal})` : null;
   }
 

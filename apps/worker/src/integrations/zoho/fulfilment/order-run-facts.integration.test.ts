@@ -630,5 +630,46 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       await wire().fulfilment.deliver(paidEvent(orderId));
       expect(zoho.writes.length).toBe(before);
     });
+
+    it("an offer changed after a sale never refuses that sale; a held size change never refuses LAX's sales (review 1)", async () => {
+      const { fulfilment } = wire();
+      const ed = await edition(shop.main, "lax", 21, { number: 21 });
+      const { orderId } = await sell(shop.main, ed, 21);
+      expect((await deliverUntilDone(fulfilment, paidEvent(orderId))).result.outcome).toBe(
+        "success",
+      );
+      const sku = `${group()}-A3-HAH-UNF-LAX`;
+      expect(zoho.findBy("Print_SKUs", "SKU", sku)).toBeDefined();
+      const record = zohoRun("9100001");
+      try {
+        // Staff remove UNF in Zoho and LAX applies it: the sale already made still stands.
+        Object.assign(record, { Frames_Offered: ["FRB"] });
+        await owner.query("update shop_artwork set frames_offered = '{FRB}' where id = $1", [
+          shop.main,
+        ]);
+        const before = zoho.writes.length;
+        const redelivered = await fulfilment.deliver(paidEvent(orderId));
+        expect(redelivered).toEqual({ outcome: "skipped", reason: "order_already_in_sync" });
+        expect(zoho.writes.length).toBe(before);
+
+        // Staff change the size to A2; the catalogue sync holds it, so LAX still sells A3 FRB.
+        Object.assign(record, { Print_Size: "A2" });
+        await owner.query("update shop_artwork set print_frame = 'FRB' where id = $1", [shop.main]);
+        const next = await edition(shop.main, "artist", 22, { number: 22 });
+        const sale = await sell(shop.main, next, 22);
+        const { result } = await deliverUntilDone(wire().fulfilment, paidEvent(sale.orderId));
+        expect(result.outcome).toBe("success");
+        expect(zoho.findBy("Print_SKUs", "SKU", `${group()}-A3-HAH-FRB-ART`)).toMatchObject({
+          Linked_Print_Product_Group: { id: "9100001" },
+        });
+        expect(zohoRun("9100001")).toMatchObject({ LAX_Highest_Number_Allocated: 22 });
+      } finally {
+        Object.assign(record, { Frames_Offered: ["UNF", "FRB"], Print_Size: "A3" });
+        await owner.query(
+          "update shop_artwork set frames_offered = '{UNF,FRB}', print_frame = null where id = $1",
+          [shop.main],
+        );
+      }
+    });
   },
 );

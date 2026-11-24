@@ -261,6 +261,8 @@ describe("order mirror, catalogue step live (PR 3c)", () => {
     const t = setup({
       catalogue: "live",
       zoho: seedZoho({ main: { Frames_Offered: ["FRB"] } }),
+      // LAX applied the removal too, so neither side offers the frame.
+      runs: [mainRun(sold({ frames: ["FRB"] }))],
     });
     const result = await t.mirror.deliver("order-1");
     expect(result.outcome).toBe("fatal");
@@ -271,13 +273,71 @@ describe("order mirror, catalogue step live (PR 3c)", () => {
     expect(t.zoho.find("Edition_Ledgers", "8001")).toMatchObject({ Assigned_To_Client: 1 });
   });
 
-  it("refuses every SKU of a run whose offer Zoho does not define", async () => {
-    const t = setup({ catalogue: "live", zoho: seedZoho({ main: { Print_Size: null } }) });
+  it("refuses every SKU of a run whose offer neither Zoho nor LAX defines", async () => {
+    const t = setup({
+      catalogue: "live",
+      zoho: seedZoho({ main: { Print_Size: null } }),
+      runs: [mainRun(sold({ size: null }))],
+    });
     const result = await t.mirror.deliver("order-1");
     expect(result.outcome === "fatal" && (result.error as CrmGatewayError).message).toMatch(
       /the run's offer is not in Zoho/,
     );
     expect(writesTo(t.zoho, "Print_SKUs")).toEqual([]);
+  });
+
+  it("a size blanked in Zoho and held by the sync does not refuse what LAX still sells", async () => {
+    const t = setup({ catalogue: "live", zoho: seedZoho({ main: { Print_Size: null } }) });
+    expect((await t.mirror.deliver("order-1")).outcome).toBe("success");
+    expect(t.zoho.findBy("Print_SKUs", "SKU", `${MAIN_REF}-UNF-COL`)).toBeDefined();
+  });
+
+  it("a size change held by the sync (LAX keeps A3) never refuses the run's sales (review 1, J)", async () => {
+    // Staff changed Print_Size to A2 in Zoho; the sync holds it, so LAX still sells the A3 run.
+    const t = setup({ catalogue: "live", zoho: seedZoho({ main: { Print_Size: "A2" } }) });
+    expect((await t.mirror.deliver("order-1")).outcome).toBe("success");
+    expect(t.zoho.findBy("Print_SKUs", "SKU", `${MAIN_REF}-UNF-COL`)).toMatchObject({
+      Linked_Print_Product_Group: { id: "7001" },
+    });
+  });
+
+  it("a frame removed after the sale never wipes the print off its dispatch record (review 1, A)", async () => {
+    const dispatching = orderFacts({
+      prints: [mainLine()],
+      anyPackConfirmed: true,
+      fulfilment: { status: "in_production", carrier: null, trackingNumber: null },
+    });
+    const zoho = seedZoho();
+    const sale = setup({ catalogue: "live", zoho, facts: dispatching });
+    expect((await sale.mirror.deliver("order-1")).outcome).toBe("success");
+    const dispatch = zoho.findBy("Dispatch_Fulfilments", "LAX_Order_Ref", "LAX-S-10482");
+    expect(String(dispatch?.LAX_Prints)).toContain(`${MAIN_REF}-UNF-COL`);
+
+    // Staff remove UNF from the offer in Zoho, and LAX applies it: no new UNF sale is possible.
+    Object.assign(zoho.find("Print_Products", "7001") ?? {}, { Frames_Offered: ["FRB"] });
+    const later = setup({
+      catalogue: "live",
+      zoho,
+      facts: dispatching,
+      runs: [mainRun(sold({ frames: ["FRB"] }))],
+    });
+    const fulfilment = new ZohoFulfilmentMirror({
+      groups: { deliver: vi.fn() },
+      orders: later.mirror,
+    });
+    const before = zoho.writes.length;
+    for (const eventType of [
+      "shop.print.pack_confirmed",
+      "shop.order.paid",
+      "shop.print.swapped",
+    ]) {
+      const result = await fulfilment.deliver({ eventType, payload: { orderId: "order-1" } });
+      expect(result).toEqual({ outcome: "skipped", reason: "order_already_in_sync" });
+    }
+    expect(zoho.writes.length).toBe(before);
+    expect(
+      String(zoho.findBy("Dispatch_Fulfilments", "LAX_Order_Ref", "LAX-S-10482")?.LAX_Prints),
+    ).toContain(`${MAIN_REF}-UNF-COL`);
   });
 
   it("on a refund clears the first sale and the sold box and lowers the ledger", async () => {
@@ -408,6 +468,7 @@ describe("order mirror, catalogue step in a dry run (PR 3c)", () => {
     const t = setup({
       catalogue: "dry_run",
       zoho: seedZoho({ main: { Frames_Offered: ["FRB"] } }),
+      runs: [mainRun(sold({ frames: ["FRB"] }))],
     });
     expect((await t.mirror.deliver("order-1")).outcome).toBe("success");
     // Today's path: the SKU is written and the ledger counted from the order facts.
