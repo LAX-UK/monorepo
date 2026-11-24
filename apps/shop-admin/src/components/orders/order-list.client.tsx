@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  CancelGallerySaleDialog,
+  PayGallerySaleDialog,
+  type ReservedGallerySale,
+} from "@/components/orders/gallery-sale-dialogs.client";
 import { useListNavigation } from "@/components/use-list-navigation.client";
 import {
   type LoadZohoMirrorCells,
@@ -7,6 +12,13 @@ import {
   zohoMirrorColumn,
 } from "@/components/zoho/zoho-mirror-column.client";
 import { createSavedViewsPort } from "@/lib/saved-views-port.client";
+import {
+  GALLERY_PAYMENT_METHOD_LABELS,
+  GALLERY_PAYMENT_OPTIONS,
+  GALLERY_SALE_STATUS_LABELS,
+  ORDER_CHANNEL_LABELS,
+  galleryPaymentSummary,
+} from "@/server/domain/gallery-sale.vm";
 import { presentOrderStatus } from "@/server/domain/order-detail.vm";
 import {
   ADMIN_ORDER_STATUSES,
@@ -32,7 +44,10 @@ import {
   sortOrderRows,
 } from "@/server/domain/order-list.vm";
 import {
+  ADMIN_ORDER_CHANNELS,
   ADMIN_ORDER_SEARCH_MAX_LENGTH,
+  type AdminGalleryPaymentMethod,
+  type AdminOrderChannel,
   type AdminOrderList,
   type AdminOrderStatus,
   type AdminOrderSummary,
@@ -58,7 +73,7 @@ import {
   toast,
   useSavedViews,
 } from "@auction/staff-ui";
-import { Banknote, Copy, Download, Receipt, ShoppingBag } from "@auction/staff-ui/icons";
+import { Banknote, CircleX, Copy, Download, Receipt, ShoppingBag } from "@auction/staff-ui/icons";
 import Link from "next/link";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 
@@ -92,7 +107,18 @@ const CREATED_RANGE_PRESETS: DateRangePreset[] = CREATED_PRESETS.map((preset) =>
 
 function ordersCsv(rows: readonly OrderRow[]): string {
   const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const header = ["Order", "Buyer", "Email", "Status", "Total", "Created"];
+  // The channel, payment method and reference let finance match gallery sales to the terminal.
+  const header = [
+    "Order",
+    "Buyer",
+    "Email",
+    "Status",
+    "Total",
+    "Created",
+    "Channel",
+    "Payment method",
+    "Payment reference",
+  ];
   const lines = rows.map((row) =>
     [
       orderNumber(row.orderId, row.reference),
@@ -101,6 +127,11 @@ function ordersCsv(rows: readonly OrderRow[]): string {
       ORDER_STATUS_LABELS[row.status as AdminOrderStatus] ?? row.status,
       (row.totalPence / 100).toFixed(2),
       row.createdAt,
+      ORDER_CHANNEL_LABELS[row.salesChannel ?? "shop"],
+      row.gallerySale?.paymentMethod
+        ? GALLERY_PAYMENT_METHOD_LABELS[row.gallerySale.paymentMethod]
+        : "",
+      row.gallerySale?.paymentReference ?? "",
     ]
       .map(String)
       .map(quote)
@@ -130,8 +161,11 @@ export function OrderList({
   summary = null,
   now,
   loadZohoMirror,
+  canChangeGallerySales = false,
 }: {
   query: OrderListQuery;
+  /** The staff member may change orders, so may record a gallery sale's payment or cancel it. */
+  canChangeGallerySales?: boolean;
   page: AdminOrderList;
   /** Paid totals and orders placed over the last 30 days; null when they could not be loaded. */
   summary?: AdminOrderSummary | null;
@@ -142,6 +176,10 @@ export function OrderList({
 }) {
   const { pending, navigate, Link: ListLink } = useListNavigation();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [galleryAction, setGalleryAction] = useState<{
+    kind: "pay" | "cancel";
+    sale: ReservedGallerySale;
+  } | null>(null);
   const port = useMemo(() => createSavedViewsPort(ORDERS_LIST_KEY), []);
   const saved = useSavedViews(ORDERS_LIST_KEY, port, { legacyStorageKey: "staff.views.orders" });
   const filtered = hasActiveOrderFilters(query);
@@ -196,6 +234,11 @@ export function OrderList({
         cell: (row) => (
           <span className="flex flex-col items-start gap-1">
             <MappedStatusBadge status={row.status} present={presentOrderStatus} />
+            {row.gallerySale?.status === "reserved" ? (
+              <StatusBadge tone="warning" title="Reserved for the buyer until paid in full">
+                Reserved
+              </StatusBadge>
+            ) : null}
             {row.heldOutOfSweep ? (
               <StatusBadge tone="warning" title={HELD_ORDERS_LABEL}>
                 Held
@@ -213,6 +256,28 @@ export function OrderList({
             <span className="font-normal">{orderBuyerName(row)}</span>
           </PrimaryCell>
         ),
+      },
+      {
+        id: "channel",
+        header: "Sold in",
+        width: "200px",
+        hideBelow: "md",
+        mobile: "meta",
+        cell: (row) =>
+          row.salesChannel === "gallery" ? (
+            <PrimaryCell
+              secondary={
+                row.gallerySale
+                  ? (galleryPaymentSummary(row.gallerySale) ??
+                    GALLERY_SALE_STATUS_LABELS[row.gallerySale.status])
+                  : null
+              }
+            >
+              <span className="font-normal">{ORDER_CHANNEL_LABELS.gallery}</span>
+            </PrimaryCell>
+          ) : (
+            ORDER_CHANNEL_LABELS[row.salesChannel ?? "shop"]
+          ),
       },
       {
         id: "total",
@@ -278,6 +343,24 @@ export function OrderList({
           },
         ]
       : []),
+    ...(query.channel
+      ? [
+          {
+            id: "channel",
+            label: `Sold in: ${ORDER_CHANNEL_LABELS[query.channel]}`,
+            onRemove: () => navigate(orderListHref(query, { channel: null, payment: null })),
+          },
+        ]
+      : []),
+    ...(query.payment
+      ? [
+          {
+            id: "payment",
+            label: `Paid by: ${GALLERY_PAYMENT_METHOD_LABELS[query.payment]}`,
+            onRemove: () => navigate(orderListHref(query, { payment: null })),
+          },
+        ]
+      : []),
     ...(createdLabel
       ? [
           {
@@ -293,7 +376,7 @@ export function OrderList({
     <>
       <ListPage<OrderRow>
         title="Orders"
-        description="Every Shop and lax.art order, newest first. Open one to refund, update fulfilment or send it to production."
+        description="Every Shop, lax.art and gallery order, newest first. Open one to refund, update fulfilment or send it to production."
         {...(summary
           ? {
               metrics: {
@@ -362,14 +445,37 @@ export function OrderList({
                 })),
                 value: query.status ?? "",
               },
+              {
+                kind: "radio",
+                id: "channel",
+                label: "Sold in",
+                anyLabel: "Anywhere",
+                options: ADMIN_ORDER_CHANNELS.map((channel) => ({
+                  value: channel,
+                  label: ORDER_CHANNEL_LABELS[channel],
+                })),
+                value: query.channel ?? "",
+              },
+              {
+                kind: "radio",
+                id: "payment",
+                label: "Gallery payment",
+                anyLabel: "Any payment",
+                options: GALLERY_PAYMENT_OPTIONS.map((option) => ({ ...option })),
+                value: query.payment ?? "",
+              },
             ]}
-            onApply={(values) =>
+            onApply={(values) => {
+              const payment = (values.payment as AdminGalleryPaymentMethod | "") || null;
               navigate(
                 orderListHref(query, {
                   status: (values.status as AdminOrderStatus | "") || null,
+                  // A payment method is a gallery sale's, so it narrows to the gallery.
+                  channel: payment ? "gallery" : (values.channel as AdminOrderChannel | "") || null,
+                  payment,
                 }),
-              )
-            }
+              );
+            }}
           />
         }
         period={
@@ -439,6 +545,22 @@ export function OrderList({
             label: (row) => `Actions for order ${orderNumber(row.orderId, row.reference)}`,
             actions: (row) => [
               { id: "open", label: "Open order", href: rowHref(row) },
+              ...(canChangeGallerySales && row.gallerySale?.status === "reserved"
+                ? [
+                    {
+                      id: "gallery-pay",
+                      label: "Record full payment…",
+                      icon: Banknote,
+                      onSelect: () => setGalleryAction({ kind: "pay", sale: reservedSale(row) }),
+                    },
+                    {
+                      id: "gallery-cancel",
+                      label: "Cancel reserved sale…",
+                      icon: CircleX,
+                      onSelect: () => setGalleryAction({ kind: "cancel", sale: reservedSale(row) }),
+                    },
+                  ]
+                : []),
               {
                 id: "copy",
                 label: "Copy order number",
@@ -471,6 +593,24 @@ export function OrderList({
             : null
         }
       />
+      {galleryAction?.kind === "pay" ? (
+        <PayGallerySaleDialog sale={galleryAction.sale} onClose={() => setGalleryAction(null)} />
+      ) : null}
+      {galleryAction?.kind === "cancel" ? (
+        <CancelGallerySaleDialog sale={galleryAction.sale} onClose={() => setGalleryAction(null)} />
+      ) : null}
     </>
   );
+}
+
+/** A Reserved gallery sale's row, as its payment and cancel dialogs show it. */
+function reservedSale(row: OrderRow): ReservedGallerySale {
+  return {
+    orderId: row.orderId,
+    orderNumber: orderNumber(row.orderId, row.reference),
+    totalPence: row.totalPence,
+    buyerName: orderBuyerName(row),
+    paymentMethod: row.gallerySale?.paymentMethod ?? null,
+    paymentReference: row.gallerySale?.paymentReference ?? null,
+  };
 }

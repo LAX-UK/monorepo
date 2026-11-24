@@ -621,6 +621,24 @@ export {
   type GuestOrderLinkState,
 } from "./guest-checkout.js";
 export {
+  GALLERY_PAYMENT_METHODS,
+  GALLERY_PAYMENT_METHOD_LABELS,
+  GALLERY_PAYMENT_REFERENCE_LABELS,
+  GALLERY_PAYMENT_REFERENCE_MAX_LENGTH,
+  GALLERY_SALE_STATUS_LABELS,
+  GALLERY_SUBJECT_PREFIX,
+  GALLERY_WALK_IN_BUYER_NAME,
+  checkGalleryPayment,
+  galleryOrderSubject,
+  galleryPaymentNeedsReference,
+  gallerySaleStatus,
+  isGalleryOrderSubject,
+  isGalleryPaymentMethod,
+  type GalleryPaymentMethod,
+  type GalleryPaymentProblem,
+  type GallerySaleStatus,
+} from "./gallery-sale.js";
+export {
   GUEST_LEAD_SOURCES,
   GUEST_LEAD_SOURCE_LABEL,
   GUEST_LEAD_STATUSES,

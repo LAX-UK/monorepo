@@ -14,6 +14,7 @@ import {
   SHOP_CRM_READ_TABLES,
   SHOP_DEMO_SEED_TARGET_READ_TABLES,
   SHOP_EMAIL_OUTBOX_TABLES,
+  SHOP_GALLERY_SALE_TABLES,
   SHOP_PRODUCT_PROFILE_TABLES,
   SHOP_SOLD_ATTENTION_UPDATE_COLUMNS,
   SHOP_SSF_RECEIVER_TABLES,
@@ -251,6 +252,19 @@ describe.skipIf(!SHOP_URL)("shop_app role contract", { timeout: 60_000 }, () => 
       }
     },
   );
+
+  it("records, pays and cancels gallery sales, and never deletes one (0413)", async () => {
+    await withShopClient(async (client) => {
+      const rows = await readTablePrivileges(client, SHOP_GALLERY_SALE_TABLES, [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "TRUNCATE",
+      ]);
+      expectTablePrivileges(rows, (row) => ["SELECT", "INSERT", "UPDATE"].includes(row.privilege));
+    });
+  });
 
   it("owns Shop commerce catalogue tables", async () => {
     await withShopClient(async (client) => {

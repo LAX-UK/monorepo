@@ -35,7 +35,18 @@ export const shopSaleStateEnum = pgEnum("shop_sale_state", [
   "sold",
 ]);
 
-export const shopSalesChannelEnum = pgEnum("shop_sales_channel", ["shop", "art"]);
+/**
+ * Where a sale was made: LAX Shop online, lax.art, or in the gallery (a print sold in person and
+ * recorded by staff in LAX Admin, 0413).
+ */
+export const shopSalesChannelEnum = pgEnum("shop_sales_channel", ["shop", "art", "gallery"]);
+
+/** How a buyer paid in the gallery (0413). */
+export const shopGalleryPaymentMethodEnum = pgEnum("shop_gallery_payment_method", [
+  "card_terminal",
+  "bank_transfer",
+  "cash",
+]);
 
 export const shopArtworkObjectTypeEnum = pgEnum("shop_artwork_object_type", [
   "painting",
@@ -350,7 +361,11 @@ export const shopArtwork = pgTable(
     printPaper: text("print_paper"),
     printFrame: text("print_frame"),
     zohoProductId: text("zoho_product_id"),
-    salesChannel: shopSalesChannelEnum("sales_channel").default("shop").notNull(),
+    /** Where the work is offered: LAX Shop or lax.art. Never `gallery` (a check since 0413). */
+    salesChannel: shopSalesChannelEnum("sales_channel")
+      .$type<"shop" | "art">()
+      .default("shop")
+      .notNull(),
     /**
      * For an edition: the original artwork it was made from (sold on lax.art). Lets each page link
      * to the other. Null when the edition has no original in the catalogue.
@@ -440,6 +455,8 @@ export const shopArtwork = pgTable(
       "shop_artwork_hors_commerce_approval_ck",
       sql`(${table.horsCommerceApprovedBySubjectId} IS NULL) = (${table.horsCommerceApprovedAt} IS NULL) AND (${table.horsCommerceApprovedAt} IS NULL OR ${table.proofType} = 'hc')`,
     ),
+    // `gallery` is where an order was made, never where a work is offered (0413).
+    check("shop_artwork_sales_channel_not_gallery", sql`${table.salesChannel}::text <> 'gallery'`),
   ],
 );
 
@@ -1766,6 +1783,57 @@ export const shopThirdPartySale = pgTable(
   ],
 );
 
+/**
+ * A print sold in the gallery and recorded by staff in LAX Admin (0413): the shop order it made
+ * (sales channel `gallery`), how the buyer paid and the reference that matches it to the card
+ * terminal or bank statement. The order carries the edition, invoice, VAT and fulfilment exactly as
+ * an online order; this row holds only what the gallery adds. The print is Reserved until the sale
+ * is paid in full, then Sold (the order is paid). Rows are kept: never deleted.
+ */
+export const shopGallerySale = pgTable(
+  "shop_gallery_sale",
+  {
+    orderId: uuid("order_id")
+      .primaryKey()
+      .references(() => shopOrder.id, { onDelete: "restrict" }),
+    /** How the buyer paid in full; null while the sale is Reserved and not yet paid. */
+    paymentMethod: shopGalleryPaymentMethodEnum("payment_method"),
+    /** The card terminal's receipt or the bank transfer's reference; null for cash. */
+    paymentReference: text("payment_reference"),
+    /** The client the print was sold to; null for a walk-in buyer with no client record. */
+    clientPartyId: uuid("client_party_id").references(() => shopParty.id, {
+      onDelete: "restrict",
+    }),
+    recordedBySubjectId: text("recorded_by_subject_id").notNull(),
+    /** When staff recorded the sale as paid in full (the order's paid_at); null while reserved. */
+    paidInFullAt: timestamp("paid_in_full_at", { mode: "date", withTimezone: true }),
+    paidInFullBySubjectId: text("paid_in_full_by_subject_id"),
+    /** When staff cancelled a reserved sale and the print went back on sale. */
+    cancelledAt: timestamp("cancelled_at", { mode: "date", withTimezone: true }),
+    cancelledBySubjectId: text("cancelled_by_subject_id"),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("shop_gallery_sale_method_created_idx").on(table.paymentMethod, table.createdAt),
+    index("shop_gallery_sale_client_idx")
+      .on(table.clientPartyId)
+      .where(sql`${table.clientPartyId} IS NOT NULL`),
+    check(
+      "shop_gallery_sale_reference_length",
+      sql`${table.paymentReference} IS NULL OR char_length(${table.paymentReference}) BETWEEN 1 AND 120`,
+    ),
+    check(
+      "shop_gallery_sale_paid_has_method",
+      sql`${table.paidInFullAt} IS NULL OR ${table.paymentMethod} IS NOT NULL`,
+    ),
+    check(
+      "shop_gallery_sale_paid_or_cancelled",
+      sql`${table.paidInFullAt} IS NULL OR ${table.cancelledAt} IS NULL`,
+    ),
+  ],
+);
+
 export const shopSaleFee = pgTable(
   "shop_sale_fee",
   {
@@ -1847,7 +1915,11 @@ export const shopOriginalSale = pgTable(
     /** Who staff confirmed the invoice goes to when they issued it (Books' contact and email). */
     invoiceRecipientEmail: text("invoice_recipient_email"),
     invoiceRecipientName: text("invoice_recipient_name"),
-    salesChannel: shopSalesChannelEnum("sales_channel").default("art").notNull(),
+    /** An original is sold on lax.art or the Shop; never `gallery` (a check since 0413). */
+    salesChannel: shopSalesChannelEnum("sales_channel")
+      .$type<"shop" | "art">()
+      .default("art")
+      .notNull(),
     recordedBySubjectId: text("recorded_by_subject_id").notNull(),
     version: integer("version").default(1).notNull(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).defaultNow().notNull(),
@@ -1867,6 +1939,11 @@ export const shopOriginalSale = pgTable(
     check(
       "shop_original_sale_invoice_issuer_chk",
       sql`${table.invoiceIssuer} IN ('stripe', 'books')`,
+    ),
+    // Gallery sales of originals stay as they are (design 2.3); `gallery` is for print orders (0413).
+    check(
+      "shop_original_sale_sales_channel_not_gallery",
+      sql`${table.salesChannel}::text <> 'gallery'`,
     ),
   ],
 );

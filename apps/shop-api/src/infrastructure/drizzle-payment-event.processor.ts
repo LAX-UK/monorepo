@@ -548,7 +548,7 @@ async function finalizePaidVariantStockForOrder(tx: Database, orderId: string): 
   }
 }
 
-async function releaseReservedEditionsForOrder(
+export async function releaseReservedEditionsForOrder(
   tx: Database,
   orderId: string,
   events: ReturnType<typeof createShopDomainEventPublisher>,
@@ -895,151 +895,16 @@ async function applyShopPayment(
       "Shop buyer",
     );
 
-    await tx
-      .update(shopOrder)
-      .set({
-        status: "paid",
-        paidAt: input.paidAt,
-        // The session that paid it, so another event for the same payment is recognised later.
-        stripeCheckoutSessionId: input.sessionId,
-        buyerPartyId,
-        refundPeriodEndsAt: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(shopOrder.id, order.id));
-
-    const lines = await tx.select().from(shopOrderLine).where(eq(shopOrderLine.orderId, order.id));
-    const editionLines = lines.filter(
-      (line): line is typeof line & { editionId: string; sellerPartyId: string } =>
-        line.editionId !== null && line.sellerPartyId !== null,
-    );
-    const initialFulfilmentStatus =
-      editionLines.length > 0 ? "pending_production" : "awaiting_dispatch";
-
-    await tx
-      .insert(shopFulfilment)
-      .values({
-        orderId: order.id,
-        option: order.fulfilment,
-        status: initialFulfilmentStatus,
-      })
-      .onConflictDoNothing({ target: shopFulfilment.orderId });
-
-    await finalizePaidVariantStockForOrder(tx as Database, order.id);
-    for (const line of editionLines) {
-      const updated = await tx
-        .update(shopEdition)
-        .set({
-          listingStatus: "sold",
-          ownerPartyId: buyerPartyId,
-          reservedUntil: null,
-          reservedByOrderId: null,
-        })
-        .where(
-          and(
-            eq(shopEdition.id, line.editionId),
-            eq(shopEdition.listingStatus, "reserved"),
-            eq(shopEdition.reservedByOrderId, order.id),
-          ),
-        )
-        .returning({ id: shopEdition.id });
-      if (updated.length !== 1) {
-        throw new ShopPaymentWebhookError("edition_state_invalid", { retryable: false });
-      }
-    }
-    // A print held for an open run's collector that was in this checkout when the original sold
-    // is sold now, so it stays LAX's and its hold ends.
-    await settleCollectorHoldsForPrints(tx as Database, {
-      editionIds: editionLines.map((line) => line.editionId),
+    await markOrderPaidInTransaction(tx as Database, {
+      order,
+      paidAt: input.paidAt,
+      buyerPartyId,
+      // The session that paid it, so another event for the same payment is recognised later.
+      stripeCheckoutSessionId: input.sessionId,
       actorSubjectId: "system:stripe-webhook",
-      capability: "order.write",
       events,
+      domainEventMode: options.domainEventMode ?? "off",
     });
-
-    await keepEditionSnapshots(tx as Database, editionLines);
-    await queueFramingTasks(tx as Database, lines, input.paidAt);
-
-    /** Placeholder until possession sets cancellation end; far-future avoids misleading near-term due dates. */
-    const payoutDueAt = computePayoutDueAt(
-      new Date(input.paidAt.getTime() + 10 * 365 * 24 * 60 * 60 * 1000),
-    );
-    const sellerPartyIds = [...new Set(editionLines.map((line) => line.sellerPartyId))];
-    const sellerParties =
-      sellerPartyIds.length > 0
-        ? await tx
-            .select({ id: shopParty.id, kind: shopParty.kind })
-            .from(shopParty)
-            .where(inArray(shopParty.id, sellerPartyIds))
-        : [];
-    const sellerKindById = new Map(sellerParties.map((row) => [row.id, row.kind]));
-
-    for (const line of editionLines) {
-      if (sellerKindById.get(line.sellerPartyId) !== "lax") {
-        await tx.insert(shopPayoutLedger).values({
-          orderLineId: line.id,
-          ownerPartyId: line.sellerPartyId,
-          grossPence: line.unitPricePence,
-          deductionsPence: 0,
-          netPence: line.unitPricePence,
-          payoutDueAt,
-          blockedReason: "pending_possession",
-          cancellationPeriodEndsAt: null,
-        });
-      }
-      await events.insertInTransaction(tx, {
-        aggregateType: "shop_order_line",
-        aggregateId: line.id,
-        eventType: "shop.edition.sold",
-        producer: "shop-api",
-        payload: {
-          schemaVersion: 1,
-          orderId: order.id,
-          editionId: line.editionId,
-          buyerPartyId,
-        },
-      });
-    }
-
-    await events.insertInTransaction(tx, {
-      aggregateType: "shop_order",
-      aggregateId: order.id,
-      eventType: "shop.order.paid",
-      producer: "shop-api",
-      payload: {
-        schemaVersion: 1,
-        orderId: order.id,
-        identitySubjectId: order.identitySubjectId,
-        totalPence: order.totalPence,
-        paidAt: input.paidAt.toISOString(),
-        // The works and products only: a frame is not another work, and this count names the deal.
-        lineCount: lines.filter((line) => line.kind === "goods").length,
-        framingLineCount: lines.filter((line) => line.kind === "framing").length,
-      },
-    });
-
-    // For the books: references only, in this transaction, so a paid order is never missed and
-    // one that rolls back is never booked. The database gave the order its invoice number when
-    // paid_at was set above; the projection reads it, and every amount, from the stored rows.
-    await events.insertInTransaction(tx, {
-      aggregateType: "shop_order",
-      aggregateId: order.id,
-      eventType: "shop.accounting.order_paid",
-      producer: "shop-api",
-      payload: {
-        schemaVersion: 1,
-        orderId: order.id,
-        lineIds: lines.map((line) => line.id).sort(),
-        paidAt: input.paidAt.toISOString(),
-      },
-    });
-
-    if (order.guestCustomerId) {
-      await recordGuestOrderPaid(
-        tx as Database,
-        { guestCustomerId: order.guestCustomerId, paidAt: input.paidAt },
-        options.domainEventMode ?? "off",
-      );
-    }
 
     if (options.notifications && options.storefrontUrl) {
       // A guest has no account to open the order from, so the receipt carries a link that does.
@@ -1135,6 +1000,185 @@ async function applyShopPayment(
 
     return "processed";
   });
+}
+
+/**
+ * Marks a locked order paid and does everything a paid order owes, in the caller's transaction:
+ * the fulfilment row, the reserved prints and merchandise sold to the buyer, collector holds
+ * settled, the edition snapshots kept, the framing work queued, the owners' payout lines, and the
+ * events (`shop.edition.sold` per print, `shop.order.paid`, `shop.accounting.order_paid`). The
+ * database gives the order its invoice number as `paid_at` is set.
+ *
+ * The one paid transition: a Stripe checkout and a gallery sale paid in full both come here, so a
+ * gallery sale's edition, invoice, VAT, payouts and Zoho order mirror are an online order's own.
+ * The caller has locked the order row and checked it may be paid.
+ */
+export async function markOrderPaidInTransaction(
+  tx: Database,
+  input: {
+    order: Pick<
+      typeof shopOrder.$inferSelect,
+      "id" | "identitySubjectId" | "totalPence" | "guestCustomerId" | "fulfilment"
+    >;
+    paidAt: Date;
+    buyerPartyId: string;
+    /** The Stripe session that paid it; absent for a payment taken outside Stripe. */
+    stripeCheckoutSessionId?: string;
+    /** Who the collector-hold settlement and audit name. */
+    actorSubjectId: string;
+    events: ReturnType<typeof createShopDomainEventPublisher>;
+    domainEventMode: ShopDomainEventPublisherMode;
+  },
+): Promise<{ lines: (typeof shopOrderLine.$inferSelect)[] }> {
+  const { order, paidAt, buyerPartyId, events } = input;
+  await tx
+    .update(shopOrder)
+    .set({
+      status: "paid",
+      paidAt,
+      ...(input.stripeCheckoutSessionId !== undefined
+        ? { stripeCheckoutSessionId: input.stripeCheckoutSessionId }
+        : {}),
+      buyerPartyId,
+      refundPeriodEndsAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(shopOrder.id, order.id));
+
+  const lines = await tx.select().from(shopOrderLine).where(eq(shopOrderLine.orderId, order.id));
+  const editionLines = lines.filter(
+    (line): line is typeof line & { editionId: string; sellerPartyId: string } =>
+      line.editionId !== null && line.sellerPartyId !== null,
+  );
+  const initialFulfilmentStatus =
+    editionLines.length > 0 ? "pending_production" : "awaiting_dispatch";
+
+  await tx
+    .insert(shopFulfilment)
+    .values({
+      orderId: order.id,
+      option: order.fulfilment,
+      status: initialFulfilmentStatus,
+    })
+    .onConflictDoNothing({ target: shopFulfilment.orderId });
+
+  await finalizePaidVariantStockForOrder(tx, order.id);
+  for (const line of editionLines) {
+    const updated = await tx
+      .update(shopEdition)
+      .set({
+        listingStatus: "sold",
+        ownerPartyId: buyerPartyId,
+        reservedUntil: null,
+        reservedByOrderId: null,
+      })
+      .where(
+        and(
+          eq(shopEdition.id, line.editionId),
+          eq(shopEdition.listingStatus, "reserved"),
+          eq(shopEdition.reservedByOrderId, order.id),
+        ),
+      )
+      .returning({ id: shopEdition.id });
+    if (updated.length !== 1) {
+      throw new ShopPaymentWebhookError("edition_state_invalid", { retryable: false });
+    }
+  }
+  // A print held for an open run's collector that was in this checkout when the original sold
+  // is sold now, so it stays LAX's and its hold ends.
+  await settleCollectorHoldsForPrints(tx, {
+    editionIds: editionLines.map((line) => line.editionId),
+    actorSubjectId: input.actorSubjectId,
+    capability: "order.write",
+    events,
+  });
+
+  await keepEditionSnapshots(tx, editionLines);
+  await queueFramingTasks(tx, lines, paidAt);
+
+  /** Placeholder until possession sets cancellation end; far-future avoids misleading near-term due dates. */
+  const payoutDueAt = computePayoutDueAt(
+    new Date(paidAt.getTime() + 10 * 365 * 24 * 60 * 60 * 1000),
+  );
+  const sellerPartyIds = [...new Set(editionLines.map((line) => line.sellerPartyId))];
+  const sellerParties =
+    sellerPartyIds.length > 0
+      ? await tx
+          .select({ id: shopParty.id, kind: shopParty.kind })
+          .from(shopParty)
+          .where(inArray(shopParty.id, sellerPartyIds))
+      : [];
+  const sellerKindById = new Map(sellerParties.map((row) => [row.id, row.kind]));
+
+  for (const line of editionLines) {
+    if (sellerKindById.get(line.sellerPartyId) !== "lax") {
+      await tx.insert(shopPayoutLedger).values({
+        orderLineId: line.id,
+        ownerPartyId: line.sellerPartyId,
+        grossPence: line.unitPricePence,
+        deductionsPence: 0,
+        netPence: line.unitPricePence,
+        payoutDueAt,
+        blockedReason: "pending_possession",
+        cancellationPeriodEndsAt: null,
+      });
+    }
+    await events.insertInTransaction(tx, {
+      aggregateType: "shop_order_line",
+      aggregateId: line.id,
+      eventType: "shop.edition.sold",
+      producer: "shop-api",
+      payload: {
+        schemaVersion: 1,
+        orderId: order.id,
+        editionId: line.editionId,
+        buyerPartyId,
+      },
+    });
+  }
+
+  await events.insertInTransaction(tx, {
+    aggregateType: "shop_order",
+    aggregateId: order.id,
+    eventType: "shop.order.paid",
+    producer: "shop-api",
+    payload: {
+      schemaVersion: 1,
+      orderId: order.id,
+      identitySubjectId: order.identitySubjectId,
+      totalPence: order.totalPence,
+      paidAt: paidAt.toISOString(),
+      // The works and products only: a frame is not another work, and this count names the deal.
+      lineCount: lines.filter((line) => line.kind === "goods").length,
+      framingLineCount: lines.filter((line) => line.kind === "framing").length,
+    },
+  });
+
+  // For the books: references only, in this transaction, so a paid order is never missed and
+  // one that rolls back is never booked. The database gave the order its invoice number when
+  // paid_at was set above; the projection reads it, and every amount, from the stored rows.
+  await events.insertInTransaction(tx, {
+    aggregateType: "shop_order",
+    aggregateId: order.id,
+    eventType: "shop.accounting.order_paid",
+    producer: "shop-api",
+    payload: {
+      schemaVersion: 1,
+      orderId: order.id,
+      lineIds: lines.map((line) => line.id).sort(),
+      paidAt: paidAt.toISOString(),
+    },
+  });
+
+  if (order.guestCustomerId) {
+    await recordGuestOrderPaid(
+      tx,
+      { guestCustomerId: order.guestCustomerId, paidAt: paidAt },
+      input.domainEventMode,
+    );
+  }
+
+  return { lines };
 }
 
 /**

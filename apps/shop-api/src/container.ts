@@ -80,6 +80,11 @@ import { createHomeFeaturesService } from "./application/home-features/home-feat
 import { createLaxPortfolioHandlers } from "./application/lax-portfolio/lax-portfolio.handler.js";
 import { LeadsService } from "./application/leads/leads.service.js";
 import type { ImportArtworkCommand } from "./application/ports/artwork-import.writer.js";
+import type {
+  CancelGallerySaleCommand,
+  PayGallerySaleCommand,
+  RecordGallerySaleCommand,
+} from "./application/ports/gallery-sale.writer.js";
 import type { CreateOriginalSaleCommand } from "./application/ports/original-sale.writer.js";
 import type {
   GrantSaleAuthorityCommand,
@@ -200,6 +205,7 @@ import { createDrizzleEditionFramingReader } from "./infrastructure/framing/driz
 import { createDrizzleEditionFramingUnitOfWork } from "./infrastructure/framing/drizzle-edition-framing.unit-of-work.js";
 import { createDrizzleFramingListReader } from "./infrastructure/framing/drizzle-framing.store.js";
 import { createDrizzleFramingUnitOfWork } from "./infrastructure/framing/drizzle-framing.unit-of-work.js";
+import { createDrizzleGallerySaleWriter } from "./infrastructure/gallery/drizzle-gallery-sale.writer.js";
 import { grantShopStaffRole } from "./infrastructure/grant-staff-role.js";
 import { createDrizzleGuestErasureStore } from "./infrastructure/guest-checkout/drizzle-guest-erasure.store.js";
 import { createAdjustMerchandiseStockHandler } from "./infrastructure/handlers/admin/adjust-merchandise-stock.handler.js";
@@ -251,6 +257,7 @@ import { resolveShopDocumentStorageConfig } from "./infrastructure/shop-document
 import { createShopFeatureFlagsReader } from "./infrastructure/shop-feature-flags-env.js";
 import { resolveShopMediaStorage } from "./infrastructure/shop-media-storage.js";
 import type { UnappliedMoneyLookup } from "./infrastructure/shop-unapplied-payment.js";
+import { loadShopVatPolicy } from "./infrastructure/shop-vat-policy.js";
 import { assertShopVatPolicyWhenPayoutsEnabled } from "./infrastructure/shop-vat-policy.js";
 import { createStripeShopConnectGateway } from "./infrastructure/stripe-shop-connect.gateway.js";
 import { createStripeShopInvoiceGateway } from "./infrastructure/stripe-shop-invoice.gateway.js";
@@ -523,6 +530,35 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         commandType: "sale_fee.approve",
         run: (tx, command: ApproveSaleFeeCommand) =>
           createDrizzleSaleFeeWriter(tx, eventMode).approveFee(command),
+      },
+    ),
+  };
+  const gallerySaleWriter = (tx: Database) =>
+    createDrizzleGallerySaleWriter(tx, {
+      domainEventMode: eventMode,
+      vatPolicy: loadShopVatPolicy(env),
+    });
+  const gallerySales = {
+    recordSale: idempotentAdminCommand(
+      { uow: shopUow },
+      {
+        commandType: "gallery_sale.record",
+        run: (tx, command: RecordGallerySaleCommand) => gallerySaleWriter(tx).recordSale(command),
+      },
+    ),
+    markPaidInFull: idempotentAdminCommand(
+      { uow: shopUow },
+      {
+        commandType: "gallery_sale.pay",
+        run: (tx, command: PayGallerySaleCommand) => gallerySaleWriter(tx).markPaidInFull(command),
+      },
+    ),
+    cancelReserved: idempotentAdminCommand(
+      { uow: shopUow },
+      {
+        commandType: "gallery_sale.cancel",
+        run: (tx, command: CancelGallerySaleCommand) =>
+          gallerySaleWriter(tx).cancelReserved(command),
       },
     ),
   };
@@ -924,6 +960,7 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
         deliveryQuotes,
         exportPaymentEnabled: env.SHOP_EXPORT_PAYMENT_ENABLED,
         thirdPartySales,
+        gallerySales,
         originalSales: adminOriginalSales,
         linkArtistIdentity,
         unlinkArtistIdentity,

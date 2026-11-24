@@ -461,6 +461,48 @@ describe("mapDomainEventToCrmIntent", () => {
     });
   });
 
+  it("makes no deal or contact for a gallery sale with no client account", () => {
+    const intent = mapDomainEventToCrmIntent(
+      {
+        id: 23,
+        eventType: "shop.order.paid",
+        aggregateId: "o2",
+        schemaVersion: 1,
+        payload: {
+          schemaVersion: 1,
+          orderId: "55555555-5555-4555-8555-555555555555",
+          identitySubjectId: "gallery:3f6c1a52-8b4e-4d2a-9c1f-0e2d3b4a5c6d",
+          totalPence: 45_000,
+          paidAt: "2026-11-24T10:00:00.000Z",
+          lineCount: 1,
+        },
+      },
+      ctx,
+    );
+    expect(intent).toEqual({ kind: "skip", reason: "gallery_sale_without_client_account" });
+  });
+
+  it("makes the deal on the client's account for a gallery sale to a client with one", () => {
+    const intent = mapDomainEventToCrmIntent(
+      {
+        id: 24,
+        eventType: "shop.order.paid",
+        aggregateId: "o3",
+        schemaVersion: 1,
+        payload: {
+          schemaVersion: 1,
+          orderId: "66666666-6666-4666-8666-666666666666",
+          identitySubjectId: "u-client",
+          totalPence: 45_000,
+          paidAt: "2026-11-24T10:00:00.000Z",
+          lineCount: 1,
+        },
+      },
+      ctx,
+    );
+    expect(intent.kind === "deal_upsert" && intent.subjectId).toBe("u-client");
+  });
+
   it("merges a claimed guest lead into the account that verified the email", () => {
     const guestId = "6f1c3c2a-1d2b-4c3e-9f4a-5b6c7d8e9f01";
     const intent = mapDomainEventToCrmIntent(

@@ -10,6 +10,7 @@ export function createShopFeatureFlagsReader(env: ShopApiEnv): ShopFeatureFlagsR
     thirdPartySales: env.SHOP_THIRD_PARTY_ENABLED,
     originalSales: env.SHOP_ORIGINALS_ENABLED,
     merchandise: env.SHOP_MERCHANDISE_ENABLED,
+    gallerySales: env.SHOP_GALLERY_SALES_ENABLED,
   };
   return {
     read: () => snapshot,

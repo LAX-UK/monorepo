@@ -35,6 +35,7 @@ import type {
   ArtworkImportWriter,
   ImportArtworkCommand,
 } from "./application/ports/artwork-import.writer.js";
+import type { GallerySaleWriter } from "./application/ports/gallery-sale.writer.js";
 import type { MerchandiseCatalogueWriter } from "./application/ports/merchandise-catalogue.writer.js";
 import type {
   CreateOriginalSaleCommand,
@@ -199,6 +200,13 @@ export type AdminRoutesDeps = {
   deliveryQuotes: DeliveryQuoteStaffService;
   /** Whether buyers can pay for delivery outside the UK yet; staff are told when they cannot. */
   exportPaymentEnabled: boolean;
+  /** Gallery print sales: a shop order on the `gallery` channel (design 2.3). */
+  gallerySales: {
+    [K in keyof GallerySaleWriter]: (
+      command: Parameters<GallerySaleWriter[K]>[0],
+      ctx: AdminIdempotency,
+    ) => ReturnType<GallerySaleWriter[K]>;
+  };
   thirdPartySales: {
     recordSale(
       command: RecordThirdPartySaleCommand,

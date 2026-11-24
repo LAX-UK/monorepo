@@ -1,5 +1,10 @@
 "use server";
 
+import type {
+  AdminGallerySaleResult,
+  AdminPayGallerySaleBody,
+  AdminRecordGallerySaleBody,
+} from "@auction/shop-contracts";
 import { forwardAdminJsonMutation } from "./forward-admin-mutation";
 
 export async function createStockHold(input: {
@@ -98,6 +103,41 @@ export async function createOriginalSale(input: {
       salePricePence: input.salePricePence,
       ...(input.reservationExpiresAt ? { reservationExpiresAt: input.reservationExpiresAt } : {}),
     },
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+  });
+}
+
+/** Sold by LAX in the gallery: a shop order on the gallery channel (design 2.3). */
+export async function recordGallerySale(
+  input: AdminRecordGallerySaleBody & { idempotencyKey?: string },
+) {
+  const { idempotencyKey, ...body } = input;
+  return forwardAdminJsonMutation<AdminGallerySaleResult>({
+    bffPath: "gallery-sales",
+    method: "POST",
+    jsonBody: body,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  });
+}
+
+/** Records the payment that completes a Reserved gallery sale: the print is then Sold. */
+export async function payGallerySale(
+  input: AdminPayGallerySaleBody & { orderId: string; idempotencyKey?: string },
+) {
+  const { idempotencyKey, orderId, ...body } = input;
+  return forwardAdminJsonMutation<AdminGallerySaleResult>({
+    bffPath: `gallery-sales/${encodeURIComponent(orderId)}/payment`,
+    method: "POST",
+    jsonBody: body,
+    ...(idempotencyKey ? { idempotencyKey } : {}),
+  });
+}
+
+/** Cancels a Reserved gallery sale: the print goes back on sale. */
+export async function cancelGallerySale(input: { orderId: string; idempotencyKey?: string }) {
+  return forwardAdminJsonMutation<AdminGallerySaleResult>({
+    bffPath: `gallery-sales/${encodeURIComponent(input.orderId)}/cancel`,
+    method: "POST",
     ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
   });
 }

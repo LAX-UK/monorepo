@@ -8,6 +8,7 @@ const featureFlags = {
     thirdPartySales: false,
     originalSales: false,
     merchandise: false,
+    gallerySales: false,
   }),
 };
 

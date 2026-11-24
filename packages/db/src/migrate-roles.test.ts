@@ -47,6 +47,7 @@ import {
   SHOP_CONSIGNOR_AGREEMENT_TABLES,
   SHOP_CONSIGNOR_AGREEMENT_UPDATE_COLUMNS,
   SHOP_DEMO_SEED_TARGET_READ_TABLES,
+  SHOP_GALLERY_SALE_TABLES,
   SHOP_SUBJECT_EXPORT_READ_TABLES,
   WORKER_ACCOUNTING_APPEND_ONLY_TABLES,
   WORKER_ACCOUNTING_COPY_TABLES,
@@ -823,6 +824,16 @@ describe("migrate-roles invariants", () => {
       "email_suppression",
       "newsletter_signup_log",
     ]);
+  });
+
+  it("keeps gallery sales to LAX Admin alone: no worker or Bid API access (0413)", () => {
+    expect([...SHOP_GALLERY_SALE_TABLES]).toEqual(["shop_gallery_sale"]);
+    for (const table of SHOP_GALLERY_SALE_TABLES) {
+      expect([...SHOP_COMMERCE_TABLES]).not.toContain(table);
+      expect([...WORKER_DENY_TABLES]).toContain(table);
+      expect([...API_DENY_TABLES]).toContain(table);
+      expect([...WORKER_READ_TABLES]).not.toContain(table);
+    }
   });
 
   it("lets LAX Admin keep the location list and only add moves, which are append-only", () => {
