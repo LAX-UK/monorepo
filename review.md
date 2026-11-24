@@ -384,3 +384,79 @@ typecheck clean.
 
 **Not run:** the Playwright spec, which needs the CI identity stack. No Zoho org and no Books org
 were called.
+
+## Final recheck (head 9524d44a)
+
+Verdict: FIX FIRST
+
+Rechecked PR head `9524d44a` (base `origin/main` `3b8aa2a9`, which the head already contains). The PR
+branch was not changed. Postgres 16 on a fresh database, least-privilege roles, `--maxWorkers=2`. No
+Zoho or Books org was called.
+
+### One blocker: CI's LAX Admin browser gate fails on the PR's own e2e spec
+
+- `browser-gates` (run 45345749811, job 138280041664) fails, on the first try and on the retry, in
+  `apps/shop-admin/e2e/gallery-sales.spec.ts:159`, "reserves a print for a client, then records the
+  full payment from Orders". 118 other tests pass.
+- Cause: the fix for finding 7 added the "Reserved today" / "Reserved N days" line to the Orders
+  "Sold in" cell, so `row.getByText("Reserved")` now matches two elements (`Reserved` and
+  `Reserved today`) and Playwright's strict mode fails it. The product is right; the spec is stale.
+- Fix: `row.getByText("Reserved", { exact: true })` at line 159 (and optionally assert
+  `row.getByText("Reserved today")` too, which covers finding 7 end to end). Then the gate must go
+  green. Every other check on this head passes, including `ci-result`.
+
+### Blocking items from the review, on this head
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| 1. Migration is 0414, after main's 0413 | Fixed | Journal: idx 405 `0413_zoho_catalogue_flip` (`when` 1813924800000), idx 406 `0414_shop_gallery_sale` (`when` 1814011200000, later). Files `0414_shop_gallery_sale.sql` / `0414_rollback.sql`; the rollback deletes only `created_at = 1814011200000`. Head contains `origin/main`. |
+| 2. Reserved gallery order vs the client's own Shop | Fixed | `soldInGallery` is set from `shop_order.sales_channel` in the order record and sent on `OrderSummary`. `pendingOnlineCheckout` (basket) and `isOpenUnpaid` (finish paying) skip it, so no "Resume payment" and the Checkout button stays. The order page reads "This print is reserved for you at the gallery…", status "Reserved for you"; "The time to pay for this order has run out." is only reached for a non-gallery order. Server side, `resumeCheckoutOrder` still refuses an order with no hold (409). Tests: `page-gallery-reserved.test.tsx`, `shop-orders.vm.test.ts`. |
+| 3. Error summary takes focus | Fixed | `shouldFocusError: false` in `useGallerySaleForm`. Checked in the real dialog (below): after a failed submit, `document.activeElement` is the summary ("There is a problem…", top 123 px, in view) in all 8 error shots, for card terminal and for Reserved. |
+| 4. Books / Stripe clearing | Fixed | Gallery orders and refunds are held (`line_awaiting_accountant`); worker gets a column read of `shop_order.sales_channel` only. Probe below. |
+| 5. Refund path | Fixed | `galleryRefund` required for gallery orders and settled outside LAX via the shared `settleRefundOutsideLax`; `gallery-sale-refund.integration.test.ts` passes. |
+| 6. Race for the last print | Fixed | `gallery-sale-race.integration.test.ts` through `createGallerySaleCommands` (UoW + idempotency) passes: one sale, one 409, one sold edition, exactly one `shop.order.paid`. |
+| Sold only when fully paid | Holds | `gallerySaleStatus` is `sold` only with `paidInFullAt`; otherwise `reserved`/`cancelled`. `paidInFullAt` is written only after `markOrderPaidInTransaction` succeeds, in the same transaction. A Reserved sale is required to have a client. |
+| Edition allocation via the existing path | Holds | The writer calls checkout's `lockArtworksForReservation` + `reserveEditionsForCheckoutOrder`; no second allocator. |
+| `shop.order.paid` once | Holds | Emitted only inside `markOrderPaidInTransaction` (shared with the Stripe webhook); a second pay is refused under `FOR UPDATE` ("already paid in full"), and the race test asserts exactly one event. |
+
+### Probes (`db:migrate` + `db:roles` on a fresh database)
+
+- `drizzle.__drizzle_migrations`: 404 → 405 (`1813924800000`) → 406 (`1814011200000`).
+- `shop_gallery_sale`: `shop_app` has `INSERT,SELECT,UPDATE` (no DELETE); `worker_app`, `api_app`,
+  `auth_app` have no SELECT or INSERT.
+- `shop_order.sales_channel`: `worker_app` SELECT on the column. `worker_app` still cannot read the
+  delivery columns (`delivery_line1/2`, `delivery_city`, `delivery_postcode`, `delivery_country`,
+  `delivery_phone`).
+- `shop_sales_channel` = `{shop,art,gallery}`. Checks `shop_artwork_sales_channel_not_gallery`,
+  `shop_original_sale_sales_channel_not_gallery` and the three `shop_gallery_sale` checks are all
+  validated.
+- `0414_rollback.sql` run twice: `DELETE 1` then `DELETE 0`; max journal id back to 405 (0413 kept).
+  `db:migrate` + `db:roles` afterwards restore the table and `shop_app` UPDATE.
+
+### Screenshots
+
+Real `RecordThirdPartySaleDialog` (gallery on) on a throwaway local preview page in LAX Admin (not
+committed, removed afterwards), light and dark at 1280 and 375 px: empty, card terminal with errors,
+and Reserved with no client. 12 shots. 0 px horizontal overflow in every one; the dialog is 343 px
+wide at 375 and 440 px at 1280; focus on the error summary after each failed submit; both themes
+legible. The Reserved case shows the new "Choose the client the print is reserved for" error.
+
+### Commands run on this head
+
+| Check | Result |
+| --- | --- |
+| db: 0412, 0413, 0414 (unit + integration), journal, migrate-roles, shop-app and worker-app role contracts | 178/178 |
+| shop-domain | 1405/1405 |
+| accounting-domain | 484/484 |
+| apps/shop, full suite | 833/833 |
+| shop-admin, full suite | 2121/2121 |
+| shop-api, full suite with Postgres | 3837 passed, 2 skipped across 356 files; one file (`shop-accounting-order-paid.integration.test.ts`) failed in setup with `tuple concurrently updated` because I ran `db:roles` on a second database at the same moment (roles are cluster-wide). Re-run on its own: 2/2 |
+| worker `src/integrations/crm`, `src/integrations/zoho/fulfilment`, `src/finance/accounting` | 664 passed, 1 skipped; the only failure is the known `crm-deal-naming-reader.integration.test.ts` seed failure (file untouched by the PR) |
+| `turbo typecheck` shop-api, shop-admin, worker, shop, db and deps | 41/41 |
+| `turbo build` shop-api, shop-admin, worker, shop, db and deps | 40/40 |
+| Biome on the 101 changed files | clean |
+| Repo lints (ui-guardrails, client-boundary, admin-capability-drift, layers, lib-admin-boundaries, staff-legacy-shell, datetime, staff-route-composition, staff-list-template, z-schema-transform, client-copy, brand-name, legal-names, compositor, test-mocks, deps) | all pass |
+| CI on `9524d44a` | everything green except `browser-gates` (above) |
+
+Once line 159 of the spec is fixed and `browser-gates` is green, this is ready to ship. Nothing else
+blocks.
