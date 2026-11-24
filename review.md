@@ -306,3 +306,20 @@ Not run locally: gitleaks and actionlint (binaries unavailable), and E2E.
 - Nit 4 (placeholder origin names) is still cosmetic and deliberately left as is.
 
 Verdict: SHIP
+
+## Merge with main
+
+`origin/main` was merged into the PR branch (merge commit, no rebase). Three files conflicted. Reviewed behaviour was not changed.
+
+1. `.github/workflows/ci.yml` (CI script unit tests line): the branch added `verify-prod-client-ip-topology.test.mjs`, and main added `verify-terraform-prod-var-parity.test.mjs`. Kept both.
+2. `docker-compose.prod.yml` (web service `API_SSR_CLIENT_IP_TOKEN`): both sides required the variable and differed only in the comment and error text. Kept the branch version, whose message states the 24-character minimum and that the value must match the API's.
+3. `apps/api/src/env.test.ts` (client-ip token tests): both sides added overlapping tests for the production requirement. Kept the branch's two tests (missing token, token under 24 characters). Kept the "not required outside production" test in main's form, which sets `NODE_ENV` and `APP_ENV` to development. The branch's original form only changed `APP_ENV`, and it failed after the merge because main's #1717 check keys on `NODE_ENV`.
+
+Auto-merged without conflict, noted for the record: `apps/api/src/env.ts` now holds the branch's `APP_ENV` production check and main's `NODE_ENV` production check for the same token. A misconfigured production start-up can therefore report the issue twice. Both are kept, and this is harmless.
+
+Verification after the merge:
+- `tsc` (turbo typecheck, affected) passed.
+- biome and all static-check guards passed, including `lint:e2e-tags` and `lint:e2e-portfolio`.
+- The CI script node tests passed.
+- Vitest suites passed for `http-headers`, `auth`, `identity-rp`, `apps/account`, the affected `apps/web` paths and all of `apps/api`. The single failing test was the env test above, now fixed.
+- The API integration tests passed against a local Postgres, with `--maxWorkers=2`.
