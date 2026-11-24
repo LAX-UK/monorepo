@@ -22,11 +22,27 @@ const alertVariants = cva(
   },
 );
 
+type AlertVariant = NonNullable<VariantProps<typeof alertVariants>["variant"]>;
+
+/**
+ * The live-region role each variant takes (CSW-80). Only a failure interrupts as an urgent alert;
+ * every other notice is a polite status, so notices on a page are not read out as alerts on load.
+ * A caller's own `role` still wins.
+ */
+export function alertRoleForVariant(variant: AlertVariant | null | undefined): "alert" | "status" {
+  return variant === "destructive" ? "alert" : "status";
+}
+
 const Alert = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>
 >(({ className, variant, ...props }, ref) => (
-  <div ref={ref} role="alert" className={cn(alertVariants({ variant }), className)} {...props} />
+  <div
+    ref={ref}
+    role={alertRoleForVariant(variant)}
+    className={cn(alertVariants({ variant }), className)}
+    {...props}
+  />
 ));
 Alert.displayName = "Alert";
 

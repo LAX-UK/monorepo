@@ -3,6 +3,7 @@
 import type { UploadItem } from "@/lib/private-sales/enquiry-uploads";
 import { Button } from "@auction/ui/lax/button";
 import { FilePickerButton } from "@auction/ui/lax/file-picker-button";
+import { ProgressBar } from "@auction/ui/lax/progress-bar";
 import { cn } from "@auction/ui/lib/utils";
 import { CircleAlert, FileText, ImageIcon, Upload, X } from "lucide-react";
 import { type DragEvent, useId, useState } from "react";
@@ -47,29 +48,26 @@ function FileChip({ item, onRemove }: { item: UploadItem; onRemove: (id: string)
       ) : (
         <Thumb item={item} />
       )}
-      <span className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         <span className="block truncate font-medium">{item.name}</span>
         {rejected ? (
           <span className="block">{item.reason}</span>
         ) : item.state === "done" ? (
           <span className="block text-lax-muted">{sizeLabel(item.size)}</span>
         ) : (
-          <span className="block text-lax-muted">
+          <div className="text-lax-muted">
             <span className="sr-only">
               Uploading {item.name}, {Math.round(item.progress * 100)}%
             </span>
-            <span
-              aria-hidden
-              className="mt-1 block h-1 w-24 overflow-hidden rounded-full bg-lax-line"
-            >
-              <span
-                className="block h-full rounded-full bg-lax-ink transition-[width] duration-150 ease-out"
-                style={{ width: `${Math.max(6, Math.round(item.progress * 100))}%` }}
-              />
-            </span>
-          </span>
+            {/* The sentence above is the readable value; the bar only shows it, so it has no
+                label and stays hidden from assistive tech. */}
+            <ProgressBar
+              percent={Math.max(6, Math.round(item.progress * 100))}
+              className="mt-1 h-1 w-24 bg-lax-line"
+            />
+          </div>
         )}
-      </span>
+      </div>
       <Button
         type="button"
         variant="ghost"

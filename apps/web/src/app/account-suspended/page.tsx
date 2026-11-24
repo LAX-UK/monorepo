@@ -1,4 +1,5 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { SuspendedNotice } from "@/components/marketing/suspended-notice";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
@@ -21,7 +22,7 @@ export default function AccountSuspendedPage() {
         <div className="flex w-full flex-col gap-8">
           <SuspendedNotice />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Button asChild variant="cta" size="xl" className="font-headline shadow-none">
+            <Button asChild {...TASK_PRIMARY_BUTTON}>
               <Link href="/contact">Contact support</Link>
             </Button>
             <LogoutButton className="min-h-11 rounded-md border border-outline-variant/30 px-4 py-2 text-center font-label text-xs text-on-surface hover:bg-surface-container-high" />
