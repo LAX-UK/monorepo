@@ -84,10 +84,12 @@ type CardLinkCueProps = {
 /**
  * An action that goes where the card goes ("Preview", "View sale"): drawn as the button it would
  * be, but part of the card link and hidden from assistive technology, so there is no second link.
+ * It takes no pointer events: a button look is positioned (`relative`) and would otherwise paint
+ * above the link layer and swallow the click.
  */
 export function CardLinkCue({ className, children }: CardLinkCueProps) {
   return (
-    <span aria-hidden className={className}>
+    <span aria-hidden className={cn(className, "pointer-events-none")}>
       {children}
     </span>
   );

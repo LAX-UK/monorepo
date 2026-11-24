@@ -79,4 +79,9 @@ describe("CardLinkCue", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.queryByText("View sale", { ignore: "[aria-hidden]" })).toBeNull();
   });
+
+  it("takes no pointer events, whatever look it is given, so a positioned look cannot cover the link", () => {
+    render(<CardLinkCue className="relative">View sale</CardLinkCue>);
+    expect(screen.getByText("View sale")).toHaveClass("relative", "pointer-events-none");
+  });
 });

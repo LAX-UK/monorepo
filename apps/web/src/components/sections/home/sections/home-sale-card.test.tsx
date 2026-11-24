@@ -85,6 +85,8 @@ describe("HomeSaleCard", () => {
       expect(cue.closest("a")).toBeNull();
       expect(cue.getAttribute("aria-hidden")).toBe("true");
       expect(cue.className).toContain("bg-lax-ink");
+      // It paints above the link layer (`relative`), so it must not take the click.
+      expect(cue).toHaveClass("pointer-events-none");
       expect(screen.queryByRole("link", { name: /Preview/ })).toBeNull();
     });
 
