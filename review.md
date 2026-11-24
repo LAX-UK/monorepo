@@ -253,3 +253,54 @@ Everything else holds on head `c0e57f3d`:
   - Persistence artwork-register passes serially on a fresh database: 155 passed, 4 skipped.
   - All tests ran with `--maxWorkers=2` or fewer.
 - **Nit, not blocking:** `applyRestrictedMaterialFromZoho` does not advance `zoho_modified_at`. An out-of-order older read between the register's version and the held edit could put back the older material value until the next pass. It cannot revive a clearance, because the clearance is tied to the value and was dropped, so the item stays blocked. No real Zoho org was contacted.
+
+## Merge with main after #1693
+Verdict: SHIP
+
+#1693 merged at 12:38 UTC as `ba9db795`. #1692 (the order mirror, PR 3c) had merged just before it, so `origin/main` brought in both. I merged `origin/main` into the branch with no rebase (merge commit `4d9409c9`) and added one fix commit (`87b9a4b6`). Both are pushed normally. The branch now contains `origin/main`.
+
+**Conflicts and how I resolved them:**
+
+- `packages/db/drizzle/meta/_journal.json`: the journal now ends with:
+  - `0414_shop_gallery_sale` (idx 406, `when` 1814011200000)
+  - `0415_artwork_code_registry_append_only` (idx 407, `when` 1814097600000), from #1693
+  - `0416_zoho_bid_items` (idx 408, `when` 1814184000000)
+
+  The `when` values only go up. 0416 moved from idx 407 to 408 because 0415 now holds 407.
+- `packages/shop-contracts/src/admin-artwork-register.ts`, in both places: kept the PR's `kind` union with `object`, and main's comment wording ("Open in Zoho").
+- `.github/workflows/ci.yml`, worker_app job (new, from #1692): kept the union of both lists, so it has main's `order-run-facts.integration.test.ts` and the PR's `bid-items.integration.test.ts`. That makes 20 files.
+- `apps/worker/src/env.ts` (new, from #1692): kept both sets of start-up checks. The PR's `ZOHO_BID_ITEMS_MODE` checks come first, then main's `ZOHO_ORDER_MIRROR_CATALOGUE_MODE` checks. Each block is closed separately.
+- `docs/integrations/zoho.md` (new, from #1692): kept both sections. "Catalogue master: the order mirror" comes first, then "Catalogue master: Bid items".
+
+**A conflict git did not flag, from #1693.** Migration 0415 makes the code registries append-only for every role, the owner included. The cleanup in `bid-items.integration.test.ts` ran `DELETE FROM artwork_code_registry_maker`, which now fails with 23001. Fix `87b9a4b6`: the test keeps its maker code, which matches what #1693's own tests do. `beforeAll` already picks a maker code that is free in the database, so a re-run takes another. No other test or source file updates or deletes rows in a code registry.
+
+**Evidence on head `87b9a4b6`:**
+
+- **Migrations on a fresh database:** `db:migrate`, the worker role-contract probe seed and `db:roles` all ran cleanly. All 408 migrations are applied, the last being 0416. The 0416 columns and 0415's six triggers are present.
+- **0416 rollback:** `0416_rollback.sql` round-trips on a fresh database. The columns are dropped, the ledger row goes (407), and 0415's triggers stay. Re-migrating, then running `db:roles` twice, restores it (408). On a used database the rollback correctly refuses while Bid items exist.
+- **db tests:** `migration-0414` (unit and integration), `migration-0415` (unit and integration), `migration-0416`, `migration-journal`, `migrate-roles` and `worker-app-role`: 8 files, 156 passed, none skipped.
+- `scripts/ci/verify-migration-pairs.mjs`: exit 0.
+- **Worker zoho, crm and env tests:** 1117 passed, 1 skipped. One file fails: `crm-deal-naming-reader.integration.test.ts`, on `shop_order_line_target_xor`. It is pre-existing: the file is identical to main, the constraint dates from 0185/0342, and the file is not in CI.
+- **CI worker_app list (20 files) as `worker_app`:** 707/707 on each of three fresh databases.
+- `artwork-register-contracts`: 738/738.
+- **shop-api** (`SHOP_V1_INTEGRATION_REQUIRED=true`, none skipped):
+  - Register, clearance, purge and registry tests: 29 files, 493/493.
+  - Every `admin` test: 70 files, 1539/1539.
+- **Typecheck** on the 10 changed packages (47 tasks): pass.
+- **Build** for worker, api and shop-api (35 tasks): pass.
+- **biome:** pass, 3 warnings.
+- **Lints** `datetime`, `deps`, `layers`, `admin-capability-drift`, `z-schema-transform`, `test-mocks`, `client-boundary` and `lib-admin-boundaries`: pass.
+- All tests ran with `--maxWorkers=2` or fewer.
+
+**A flake on main, not caused by this PR.** Two worker_app tests fail on a database that earlier runs have left data in:
+
+- `catalogue-migration` "closes only the consumer's open group deliveries": `closeOpenForEventTypes` returned 3 with `limit: 2`.
+- `catalogue-live` "applies a record once…".
+
+The same thing happens on unmodified `origin/main` with main's own list: 4 of 4 runs on a used database failed, and 3 of 3 on a fresh database passed. Those test files and `drizzle-domain-event-delivery.repository.ts` are identical between main and this branch. The likely cause is that `UPDATE … WHERE id IN (SELECT … LIMIT n FOR UPDATE SKIP LOCKED)` can touch more than `n` rows, depending on the plan. CI uses a fresh database per job, so it should not trip, but it is worth fixing in a separate PR.
+
+One earlier full run, on a database already used by other suites, failed `catalogue-live` at suite setup. It did not happen again in three fresh-database runs, and that test passes alone and next to `bid-items`.
+
+**Docs, not blocking:** the "Not in this PR" paragraph of the Bid items section still lists "the order mirror (3c)", which has now merged. The wording is correct about scope (the mirror does not handle Bid items) but could be reworded.
+
+**Remaining condition:** CI has to go green on `87b9a4b6`. When I checked, GitHub still showed mergeability as computing. No real Zoho org was contacted.
