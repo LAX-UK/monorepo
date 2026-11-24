@@ -41,6 +41,7 @@ import {
   type CatalogueSyncDeps,
   DELETED_RUN_CHECK_LIMIT,
   FLAGS_OUT_OF_ORDER_HOLD_MS,
+  FULL_PASS_ABANDONED_AFTER_MS,
   FULL_PASS_RETRY_BASE_MS,
   FULL_PASS_RETRY_MAX_MS,
   PRINT_PRODUCTS_SCOPE,
@@ -121,17 +122,31 @@ class MemoryStore
     const last = full.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()).at(-1);
     return last ? ((last as Partial<ZohoCatalogueRunEnd>).detail ?? {}) : null;
   }
-  async recentFullPasses(mode: "dry_run" | "live", limit: number) {
+  async recentFullPasses(mode: "dry_run" | "live", limit: number, abandonedBefore: Date) {
     return [...this.runs.values()]
-      .filter((r) => r.kind === "nightly" && r.mode === mode && r.status !== undefined)
+      .filter(
+        (r) =>
+          r.kind === "nightly" &&
+          r.mode === mode &&
+          (r.status !== undefined || r.startedAt < abandonedBefore),
+      )
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
       .slice(0, limit)
-      .map((r) => ({
-        runId: r.runId,
-        status: r.status as ZohoCatalogueRunEnd["status"],
-        startedAt: r.startedAt,
-        detail: r.detail ?? {},
-      }));
+      .map((r) =>
+        r.status === undefined
+          ? {
+              runId: r.runId,
+              status: "failed" as const,
+              startedAt: r.startedAt,
+              detail: { ...(r.detail ?? {}), abandoned: true },
+            }
+          : {
+              runId: r.runId,
+              status: r.status as ZohoCatalogueRunEnd["status"],
+              startedAt: r.startedAt,
+              detail: r.detail ?? {},
+            },
+      );
   }
   async passFigures(runId: string) {
     const byModule = { Products: emptySummary(), Print_Products: emptySummary() };
@@ -850,6 +865,14 @@ describe("fullPassBackoff", () => {
     expect(fullPassBackoff([pass("finished", 1), refused], "")).toBeNull();
   });
 
+  it("counts a full pass abandoned while running (listed as failed) like any other failure", () => {
+    const abandoned = { ...pass("failed", 0), detail: { allowlist: "", abandoned: true } };
+    expect(fullPassBackoff([abandoned, pass("failed", -1)], "")).toMatchObject({
+      failures: 2,
+      lastStatus: "failed",
+    });
+  });
+
   it("does not count failures under another allow-list", () => {
     expect(fullPassBackoff([pass("failed", 0, "a,b")], "")).toBeNull();
     expect(
@@ -952,6 +975,39 @@ describe("ZohoCatalogueSyncService live: a full pass for the allow-list that fai
     if (!after.ran) throw new Error("check did not run");
     expect(after.runId.startsWith("incremental:live:")).toBe(true);
     expect(store.runs.get(after.runId)?.detail).not.toHaveProperty("fullPassPending");
+  });
+
+  it("counts a full pass whose worker died mid-run once it is older than the bound, and backs off", async () => {
+    const { service, store, advance, log } = liveSetup();
+    // A worker started the allow-list's full pass and died: the run stays `running`.
+    await store.startRun({
+      runId: "full:live:crashed",
+      kind: "nightly",
+      mode: "live",
+      startedAt: new Date(NOW.getTime() - FULL_PASS_ABANDONED_AFTER_MS - 60_000),
+      detail: { allowlist: "" },
+    });
+    expect(store.runs.get("full:live:crashed")?.status).toBeUndefined();
+    // Its hour of backoff is over, so this check retries the full pass; that one fails too, and
+    // with the crash counted it is the second failure in a row, which alerts.
+    await expect(service.runIncremental()).rejects.toThrow(/zoho_catalogue_pass_failed/);
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ alert: "zoho_catalogue_full_pass_failing", failuresInARow: 2 }),
+      expect.any(String),
+    );
+    // The full pass recorded its allow-list when it started, so a crash of it counts the same way.
+    const full = [...store.runs.values()].find(
+      (r) => r.runId.startsWith("full:live:") && r.runId !== "full:live:crashed",
+    );
+    expect(full?.detail).toMatchObject({ allowlist: "" });
+    // The next check waits: two failures in a row means two hours after the last.
+    advance(15 * 60_000);
+    const check = await service.runIncremental();
+    if (!check.ran) throw new Error("check did not run");
+    expect(check.runId.startsWith("incremental:live:")).toBe(true);
+    expect(store.runs.get(check.runId)?.detail).toMatchObject({
+      fullPassPending: { failures: 2, lastStatus: "failed" },
+    });
   });
 
   it("keeps the failures gauge after failed nightly passes under an unchanged allow-list", async () => {

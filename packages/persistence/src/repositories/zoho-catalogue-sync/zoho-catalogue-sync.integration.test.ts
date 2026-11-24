@@ -224,6 +224,7 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
       kind: "nightly",
       mode: "live",
       startedAt: at(200),
+      detail: { allowlist: "" },
     });
     await store.startRun({
       runId: "nightly:dry_run:e",
@@ -251,13 +252,24 @@ describe.skipIf(!url)("Zoho catalogue sync store (Postgres)", { timeout: 30_000 
       },
     });
 
-    const passes = await store.recentFullPasses("live", 10);
+    const passes = await store.recentFullPasses("live", 10, at(0));
     expect(passes.map((p) => [p.runId, p.status, p.detail.allowlist])).toEqual([
       ["full:live:c", "stopped_credit_floor", ""],
       ["full:live:b", "failed", ""],
       ["nightly:live:a", "finished", "x"],
     ]);
-    expect((await store.recentFullPasses("live", 1)).map((p) => p.runId)).toEqual(["full:live:c"]);
+    expect((await store.recentFullPasses("live", 1, at(0))).map((p) => p.runId)).toEqual([
+      "full:live:c",
+    ]);
+    // A pass still running that started before the bound never ended: listed as failed, with the
+    // allow-list it recorded at its start.
+    const withAbandoned = await store.recentFullPasses("live", 10, at(201));
+    expect(withAbandoned[0]).toMatchObject({
+      runId: "full:live:d",
+      status: "failed",
+      detail: { allowlist: "", abandoned: true },
+    });
+    expect(withAbandoned).toHaveLength(4);
 
     const latest = await store.latestRun("incremental");
     expect(latest).toMatchObject({

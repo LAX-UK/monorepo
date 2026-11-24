@@ -17,6 +17,7 @@ import {
   lt,
   ne,
   notInArray,
+  or,
   sql,
 } from "drizzle-orm";
 import type {
@@ -195,10 +196,15 @@ export class DrizzleZohoCatalogueSyncStore
   async startRun(run: ZohoCatalogueRunStart): Promise<void> {
     await this.db
       .insert(runTable)
-      .values({ ...run, status: "running" })
+      .values({ ...run, detail: run.detail ?? {}, status: "running" })
       .onConflictDoUpdate({
         target: runTable.runId,
-        set: { status: "running", startedAt: run.startedAt, finishedAt: null },
+        set: {
+          status: "running",
+          startedAt: run.startedAt,
+          finishedAt: null,
+          detail: run.detail ?? {},
+        },
       });
   }
 
@@ -271,6 +277,7 @@ export class DrizzleZohoCatalogueSyncStore
   async recentFullPasses(
     mode: ZohoCatalogueSyncMode,
     limit: number,
+    abandonedBefore: Date,
   ): Promise<ZohoCatalogueEndedPass[]> {
     const rows = await this.db
       .select({
@@ -281,16 +288,29 @@ export class DrizzleZohoCatalogueSyncStore
       })
       .from(runTable)
       .where(
-        and(eq(runTable.kind, "nightly"), eq(runTable.mode, mode), ne(runTable.status, "running")),
+        and(
+          eq(runTable.kind, "nightly"),
+          eq(runTable.mode, mode),
+          or(ne(runTable.status, "running"), lt(runTable.startedAt, abandonedBefore)),
+        ),
       )
       .orderBy(desc(runTable.startedAt))
       .limit(limit);
-    return rows.map((row) => ({
-      runId: row.runId,
-      status: row.status as ZohoCatalogueEndedPass["status"],
-      startedAt: row.startedAt,
-      detail: row.detail ?? {},
-    }));
+    return rows.map((row) =>
+      row.status === "running"
+        ? {
+            runId: row.runId,
+            status: "failed" as const,
+            startedAt: row.startedAt,
+            detail: { ...(row.detail ?? {}), abandoned: true },
+          }
+        : {
+            runId: row.runId,
+            status: row.status as ZohoCatalogueEndedPass["status"],
+            startedAt: row.startedAt,
+            detail: row.detail ?? {},
+          },
+    );
   }
 
   async latestRun(kind: ZohoCatalogueRunKind): Promise<ZohoCatalogueRunSummary | null> {

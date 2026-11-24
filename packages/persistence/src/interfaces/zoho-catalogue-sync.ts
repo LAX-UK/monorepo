@@ -74,6 +74,11 @@ export type ZohoCatalogueRunStart = {
   kind: ZohoCatalogueRunKind;
   mode: ZohoCatalogueSyncMode;
   startedAt: Date;
+  /**
+   * What is known when the pass starts (the live sync's allow-list), so a pass that never ends
+   * (the worker died) can still be counted under its list. `finishRun` replaces it.
+   */
+  detail?: Record<string, unknown>;
 };
 
 export type ZohoCatalogueRunEnd = {
@@ -107,11 +112,17 @@ export interface IZohoCatalogueSyncReport {
    */
   lastFinishedFullPassDetail(mode: ZohoCatalogueSyncMode): Promise<Record<string, unknown> | null>;
   /**
-   * The newest full (nightly) passes that ended in this mode, any status but `running`, newest
-   * first, at most `limit`. The live sync counts the full passes that failed or stopped in a row
-   * under the allow-list in force, and backs off before running another one.
+   * The newest full (nightly) passes that ended in this mode, newest first, at most `limit`. The
+   * live sync counts the full passes that failed or stopped in a row under the allow-list in force,
+   * and backs off before running another one. A pass still `running` that started before
+   * `abandonedBefore` never ended (its worker died, for example on OOM): it is listed as `failed`
+   * with `detail.abandoned: true`. One that started later is still running and is not listed.
    */
-  recentFullPasses(mode: ZohoCatalogueSyncMode, limit: number): Promise<ZohoCatalogueEndedPass[]>;
+  recentFullPasses(
+    mode: ZohoCatalogueSyncMode,
+    limit: number,
+    abandonedBefore: Date,
+  ): Promise<ZohoCatalogueEndedPass[]>;
   /** A pass's outcomes counted per module in SQL (uncapped), and its oldest held record. */
   passFigures(runId: string): Promise<ZohoCataloguePassFigures>;
   /**

@@ -111,6 +111,12 @@ export const FULL_PASS_RETRY_MAX_MS = 8 * 60 * 60_000;
 /** Full live passes failed or stopped in a row before `zoho_catalogue_full_pass_failing`. */
 export const FULL_PASS_FAILURE_ALERT_AFTER = 2;
 
+/**
+ * A full pass still `running` this long after it started never ended (the worker died mid-run,
+ * for example on OOM): it counts as failed, so a crash that repeats backs off and alerts too.
+ */
+export const FULL_PASS_ABANDONED_AFTER_MS = 2 * 60 * 60_000;
+
 /** How many recent full passes are read to count the ones that failed in a row. */
 export const FULL_PASS_HISTORY = 20;
 
@@ -640,7 +646,12 @@ export class ZohoCatalogueSyncService {
 
   /** The full live passes that failed or stopped in a row under the allow-list in force. */
   private async fullPassBackoffNow(): Promise<FullPassBackoff | null> {
-    const passes = await this.deps.report.recentFullPasses("live", FULL_PASS_HISTORY);
+    const abandonedBefore = new Date(this.now().getTime() - FULL_PASS_ABANDONED_AFTER_MS);
+    const passes = await this.deps.report.recentFullPasses(
+      "live",
+      FULL_PASS_HISTORY,
+      abandonedBefore,
+    );
     const pending = fullPassBackoff(passes, allowlistFingerprint(this.deps.allowlist));
     zohoCatalogueFullPassFailuresGauge.set(pending?.failures ?? 0);
     return pending;
@@ -708,7 +719,16 @@ export class ZohoCatalogueSyncService {
     fullPassPending: FullPassBackoff | null = null,
   ): Promise<CatalogueRunResult> {
     const { report, log } = this.deps;
-    await report.startRun({ runId, kind, mode: this.passMode, startedAt });
+    await report.startRun({
+      runId,
+      kind,
+      mode: this.passMode,
+      startedAt,
+      // Kept from the start, so a pass that never ends is still counted under its list.
+      ...(this.deps.mode === "live"
+        ? { detail: { allowlist: allowlistFingerprint(this.deps.allowlist) } }
+        : {}),
+    });
     const pass = newPass();
     let status: Exclude<ZohoCatalogueRunStatus, "running"> = "finished";
     let error: string | null = null;
