@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { LayoutDashboard, Receipt, Users } from "lucide-react";
 import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -171,6 +172,42 @@ describe("StaffShell", () => {
       "false",
     );
     expect(document.cookie).toContain(`${STAFF_NAV_COOKIE}=collapsed`);
+  });
+
+  it("collapses and expands from the keyboard, switching the width at once instead of animating it", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const column = document.querySelector("[data-staff-shell] aside")?.parentElement as HTMLElement;
+    // No width (layout) transition; the width is a class that switches at once (TCM-22).
+    expect(column.className).not.toMatch(/transition/);
+    expect(column).toHaveClass("w-60");
+    // First paint shows the nav as it is: nothing fades in before the person toggles it.
+    expect(column).not.toHaveAttribute("data-staff-nav-motion");
+
+    const toggle = screen.getByRole("button", { name: "Collapse navigation" });
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    const expand = screen.getByRole("button", { name: "Expand navigation" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+    expect(expand).toHaveFocus();
+    expect(column).toHaveClass("w-14");
+    expect(column).toHaveAttribute("data-staff-nav-motion", "");
+    const rail = within(column).getByRole("navigation", { name: "Main" });
+    expect(within(rail).getByRole("link", { name: /Orders/ })).toBeInTheDocument();
+    expect(rail.querySelector("[data-staff-nav-reveal]")).toBeNull();
+
+    await user.keyboard(" ");
+    expect(screen.getByRole("button", { name: "Collapse navigation" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(column).toHaveClass("w-60");
+    expect(document.cookie).toContain(`${STAFF_NAV_COOKIE}=expanded`);
+    // The names that come back are the ones the stylesheet fades in (opacity only).
+    const names = Array.from(column.querySelectorAll("[data-staff-nav-reveal]")).map(
+      (el) => el.textContent,
+    );
+    expect(names).toEqual(expect.arrayContaining(["LAX Admin", "Shop", "Overview", "Orders", "3"]));
   });
 
   it("opens search with ⌘K and Ctrl+K and goes to a page from it", async () => {
