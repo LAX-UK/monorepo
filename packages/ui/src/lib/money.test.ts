@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatGbp, formatPenceAsPounds, parsePounds, parsePoundsToPence } from "./money.js";
+import {
+  MONEY_RANGE_SEPARATOR,
+  formatEstimateRange,
+  formatGbp,
+  formatGbpWhole,
+  formatPenceAsPounds,
+  formatPriceRange,
+  parsePounds,
+  parsePoundsToPence,
+} from "./money.js";
 
 describe("parsePoundsToPence", () => {
   it.each([
@@ -60,5 +69,54 @@ describe("parsePounds", () => {
 
   it.each(["ten", "-5", "1,00", "12.345", "5 000"])("cannot read %j", (text) => {
     expect(parsePounds(text)).toBeNaN();
+  });
+});
+
+describe("formatGbpWhole", () => {
+  it("drops pence that are zero, with thousands separators", () => {
+    expect(formatGbpWhole(34_000)).toBe("£340");
+    expect(formatGbpWhole(125_000)).toBe("£1,250");
+    expect(formatGbpWhole(0)).toBe("£0");
+  });
+
+  it("keeps pence that are not zero, so nothing is rounded away", () => {
+    expect(formatGbpWhole(9_950)).toBe("£99.50");
+  });
+});
+
+describe("formatPriceRange", () => {
+  it("joins both ends with a spaced en dash, in whole pounds", () => {
+    expect(formatPriceRange({ minPence: 50_000, maxPence: 500_000 })).toBe("£500 – £5,000");
+  });
+
+  it("says From or Up to when one end is open", () => {
+    expect(formatPriceRange({ minPence: 50_000 })).toBe("From £500");
+    expect(formatPriceRange({ maxPence: 500_000, minPence: null })).toBe("Up to £5,000");
+  });
+
+  it("treats zero as a set end, and returns null with neither", () => {
+    expect(formatPriceRange({ minPence: 0, maxPence: 100_000 })).toBe("£0 – £1,000");
+    expect(formatPriceRange({})).toBeNull();
+  });
+
+  it("uses the one separator", () => {
+    expect(formatPriceRange({ minPence: 100, maxPence: 200 })).toContain(MONEY_RANGE_SEPARATOR);
+    expect(MONEY_RANGE_SEPARATOR).toBe(" – ");
+  });
+});
+
+describe("formatEstimateRange", () => {
+  it("reads an estimate in whole pounds with a spaced en dash", () => {
+    expect(formatEstimateRange({ lowPence: 400_000, highPence: 600_000 })).toBe("£4,000 – £6,000");
+  });
+
+  it("shows one figure when both ends agree", () => {
+    expect(formatEstimateRange({ lowPence: 400_000, highPence: 400_000 })).toBe("£4,000");
+  });
+
+  it("keeps the estimate's own currency", () => {
+    expect(formatEstimateRange({ lowPence: 400_000, highPence: 600_000, currency: "EUR" })).toBe(
+      "€4,000 – €6,000",
+    );
   });
 });

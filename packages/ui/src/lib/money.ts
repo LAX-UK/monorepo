@@ -49,3 +49,76 @@ export function formatPenceAsPounds(pence: number): string {
 export function formatGbp(pence: number): string {
   return GBP.format(pence / 100);
 }
+
+/** The one separator between two amounts: an en dash with a space either side. */
+export const MONEY_RANGE_SEPARATOR = " – ";
+
+const wholeFormats = new Map<string, Intl.NumberFormat>();
+const pennyFormats = new Map<string, Intl.NumberFormat>();
+
+function currencyFormat(cache: Map<string, Intl.NumberFormat>, currency: string, digits: number) {
+  let format = cache.get(currency);
+  if (!format) {
+    format = new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    cache.set(currency, format);
+  }
+  return format;
+}
+
+/** Whole units unless the amount has a fraction, which it keeps, so nothing is rounded away. */
+function formatWholeMinor(minor: number, currency: string): string {
+  const format =
+    minor % 100 === 0
+      ? currencyFormat(wholeFormats, currency, 0)
+      : currencyFormat(pennyFormats, currency, 2);
+  return format.format(minor / 100);
+}
+
+/**
+ * "£340": an amount in whole pounds, for browsing, filters and estimates, where pence are noise.
+ * An amount that is not a whole number of pounds keeps its pence ("£99.50"), so nothing is ever
+ * rounded away. Takes integer pence.
+ */
+export function formatGbpWhole(pence: number): string {
+  return formatWholeMinor(pence, "GBP");
+}
+
+/**
+ * A price filter or band, from integer pence: "£500 – £5,000", "From £500", "Up to £5,000", or
+ * null when neither end is set. One wording for every product's price chips and presets (CSW-103).
+ */
+export function formatPriceRange(range: {
+  minPence?: number | null | undefined;
+  maxPence?: number | null | undefined;
+}): string | null {
+  const { minPence, maxPence } = range;
+  const hasMin = minPence != null;
+  const hasMax = maxPence != null;
+  if (hasMin && hasMax) {
+    return `${formatGbpWhole(minPence)}${MONEY_RANGE_SEPARATOR}${formatGbpWhole(maxPence)}`;
+  }
+  if (hasMin) return `From ${formatGbpWhole(minPence)}`;
+  if (hasMax) return `Up to ${formatGbpWhole(maxPence)}`;
+  return null;
+}
+
+/**
+ * A lot's estimate, from integer minor units: "£4,000 – £6,000", or one figure when both ends
+ * agree. Whole pounds and the spaced en dash everywhere (cards, lot page, lists) (CSW-104). An
+ * estimate keeps its own currency when the catalogue gives one ("€4,000 – €6,000").
+ */
+export function formatEstimateRange(estimate: {
+  lowPence: number;
+  highPence: number;
+  currency?: string;
+}): string {
+  const currency = estimate.currency ?? "GBP";
+  const low = formatWholeMinor(estimate.lowPence, currency);
+  if (estimate.lowPence === estimate.highPence) return low;
+  return `${low}${MONEY_RANGE_SEPARATOR}${formatWholeMinor(estimate.highPence, currency)}`;
+}
