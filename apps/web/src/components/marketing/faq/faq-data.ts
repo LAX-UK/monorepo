@@ -240,7 +240,7 @@ export const faqGroups: FaqGroup[] = [
   },
   {
     id: "account-support",
-    title: "Account & Support",
+    title: "Account & support",
     items: [
       {
         id: "account-required",

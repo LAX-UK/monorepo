@@ -28,16 +28,16 @@ export const metadata: Metadata = metadataForStatic({
 
 const toc = [
   { id: "interpretation", label: "Interpretation" },
-  { id: "general-conditions", label: "General Conditions" },
-  { id: "buyers", label: "Conditions for Buyers" },
-  { id: "sellers", label: "Conditions for Sellers" },
-  { id: "legal", label: "Common Legal Provisions" },
+  { id: "general-conditions", label: "General conditions" },
+  { id: "buyers", label: "Conditions for buyers" },
+  { id: "sellers", label: "Conditions for sellers" },
+  { id: "legal", label: "Common legal provisions" },
 ] as const;
 
 const generalSections: TermsSection[] = [
   {
     id: "general-conditions",
-    title: "Part A — General Conditions",
+    title: "Part A — General conditions",
     paragraphs: [],
   },
   {
@@ -92,7 +92,7 @@ const generalSections: TermsSection[] = [
 const buyerSections: TermsSection[] = [
   {
     id: "buyers",
-    title: "Part B — Conditions for Buyers",
+    title: "Part B — Conditions for buyers",
     paragraphs: [],
   },
   {
@@ -241,7 +241,7 @@ const buyerSections: TermsSection[] = [
 const legalSections: TermsSection[] = [
   {
     id: "legal",
-    title: "Part D — Common Legal Provisions",
+    title: "Part D — Common legal provisions",
     paragraphs: [],
   },
   {
