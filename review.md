@@ -210,3 +210,31 @@ Verdict: FIX FIRST
 Remaining items:
 - R1: recheck the reserve lift under the lot lock and fall back to the settings-only update, so concurrent or retried leader raises lift once. Add a concurrency integration test.
 - Optional: one test per half of the absentee fix (booking-time stamp, replay order).
+
+## Fixes after final recheck
+
+Fix commit: `91d09f16d` on `fix/bid-proxy-rules` (on top of `64f010b67`, already merged with current `origin/main`, so no new merge was needed). Reverts below were local only and never pushed; packages are consumed through `dist`, so each revert was rebuilt first.
+
+| # | Item | Fix | Evidence |
+|---|---|---|---|
+| R1 | Concurrent or retried leader raises lifted the reserve twice | `prepareOwnMaximumRaise` in `place-bid-pipeline.ts` now takes the locked `lotRow`, recomputes the lift with `settleProxyPrice` and the locked reserve, and requires it to still exceed the locked current price. It then uses that recomputed amount instead of the caller's. Otherwise it throws `lift_not_needed` (409). `AutoBidService` treats that code as "no lift" and runs the settings-only transaction; `leader_changed` still falls through to a normal bid. | New integration test "concurrent identical leader raises lift the reserve once". A barrier holds both requests until both have read the lot, so they decide from the same view. It expects both ok, one £500 row, one broadcast and one extension. With the pipeline file reverted it fails: 2 rows instead of 1. A second test, "a repeated leader raise after the lift only saves the settings", checks the follow-up raise changes only the maximum and sends no broadcast. |
+| Optional, half 1 | Absentee booking-time stamp | none needed (already fixed) | New test "absentee replay stamps the maximum with the booking time". It fails with the `maxAutoBidSetAt` line removed from `absentee-bid.service.ts`. |
+| Optional, half 2 | Absentee replay order | none needed (already fixed) | New test "scheduled absentee bids with equal maximums are listed earliest booking first". It fails with `asc(placedAt)` removed from `listScheduledForLot` (the older whole-flow test fails too). |
+
+Design note: I used the proposed approach. One addition is that the pipeline overrides `amount` with the lock-time lift rather than only comparing it, so a stale caller amount can never be placed. This also covers the related case in the recheck (a request that read the lot before the price passed the reserve): it now gets `lift_not_needed` and no below-price row is added.
+
+### Checks (head 91d09f16d, Postgres 16, after `db:migrate` and `db:roles`)
+
+```
+pnpm exec biome check .                                  # ok (3 pre-existing warnings)
+pnpm turbo run typecheck --filter='...[origin/main]'     # 63/63
+all 29 static-checks guards from ci:verify, incl. lint:e2e-tags, lint:bid-public-kit, lint-queue-registry   # 29/29 pass
+vitest --maxWorkers=2:
+  packages/bidding-runtime  122 passed
+  packages/persistence      1180 passed, 19 skipped
+  packages/db               1169 passed, 438 skipped
+  apps/api (incl. integration)  791 files, 8111 passed, 1 skipped
+  bid.proxy-rules.integration.test.ts  16/16
+```
+
+The first persistence and api runs had 3 failures (`set local role api_app`), because the sandbox had not run `db:roles` with `DATABASE_URL_OWNER` set. After applying the roles those three tests pass, and no code changed in between. `packages/domain` and `apps/worker` were not rerun: nothing they depend on changed in this commit. e2e and the web build were not run.
