@@ -281,3 +281,86 @@ I searched for the same actions under other words, not just the earlier exact st
   - "Create account" sits on one line in the Shop outline button and the invitation button, both 44px tall.
   - "Wrong address? Start again" is one line.
 - These screenshots are not committed.
+
+## Final recheck (head 556dda36)
+Verdict: SHIP
+
+Rechecked PR head `556dda367e6f2b2d8ee52e53c251052b4e617e81`, merged locally onto the current `origin/main` at `1df7caeb`, with no conflicts. The PR branch was not changed. This file has one review line: the review, its fixes, the recheck and the fixes after the recheck. I covered every finding in it.
+
+### Blocking items, on the current head
+
+- **B1**, lax.art apply page (`application-status-views.tsx:252`): fixed. It reads "Create account".
+- **B2**, lax.art upload X (`application-work-step.client.tsx:295`): fixed. It reads `` `Close the message about ${upload.name}` ``.
+- **F1**, Shop guest order offer (`guest-account-offer.tsx:25`): fixed. It reads "Create account". The prose "Create a LAX account with {email}…" stays.
+- **F2**, Bid `/verify-email` (`verify-pending-actions.tsx:51`): fixed. It reads "Wrong address? Start again" and still links to `/register`. The dead `verify-pending-missing-email.tsx` is deleted.
+- **The invitation accept page** (`(task)/invitations/accept/[token]/page.tsx:92`), found in the fixes: fixed. It reads "Create account".
+- **N2**: fixed. The hosted sign-up test pins the `<button>` markup.
+
+### My own sweep by meaning, across every product and email
+
+Excluding tests, e2e, staff and admin, I grepped `apps/*` and `packages/*` for:
+- sign up / signup, create (an / your / a / a LAX) account, open an account, register (your / for an) account, get started, join, new to LAX, make or set up an account;
+- every link to `/register`, `registerHref`, `createAccountHref` and `intent: "signup"`, read with its label;
+- close-type names (Dismiss, Hide, Close…, Exit, Cancel, Not now, No thanks, Maybe later, Got it), `dismissLabel` / `closeLabel`, and sr-only close text.
+
+**Account creation.** Every control that creates an account reads "Create account":
+- Bid: footer, `/register`, task header, `/buy`, marketing prompt, "How to buy" step, both invitation pages;
+- Shop: footer and guest offer;
+- lax.art: footer, mobile auth, `/register`, enquiry card, apply page;
+- Event: RSVP;
+- marketing-ui: account entry;
+- hosted auth: sign-in link and sign-up button;
+- email: `access-invite`, "Create account and accept".
+
+What's left is prose, headings, legal text or a different action. Examples:
+- "Create an account before bidding…" and "Sign in or create a LAX Account to pay";
+- the hosted heading "Create your LAX Account" (N1);
+- the privacy and terms text;
+- "Register to bid", "Register an organisation", "Join {org}".
+
+**Close.** Every customer-facing close is "Close" or "Close {context}" ("Close the welcome to {org}", "Close the message about {file}", "Close search", "Close film"), or a documented exclusion ("Close menu", N6).
+- "Close {organisation}" in `leave-or-close-card.tsx` closes an organisation, which is a different action.
+- "Close exports panel" is staff-only.
+- No customer-facing "Dismiss" label remains, and emails have no close controls.
+
+### Checks on the merge with `origin/main`
+
+- CI is green on `556dda36`: 41 of 41 check runs pass, including `ci-result`, `build`, `test`, `static-checks`, web vitest 1 to 8, `browser-gates`, `art-browser-gates`, `account-browser-gates`, `ui-chromium` and `shop-v1-phase-smoke` (4 parts).
+- `vitest --maxWorkers=2`, all passing:
+
+  | Package | Files | Tests |
+  |---|---|---|
+  | `packages/auth` | 66 | 697 |
+  | `apps/art` | 116 | 878 |
+  | `apps/shop` | 131 | 812 |
+  | `apps/account` | 123 | 1,087 |
+  | `apps/auth` | 137 (27 skipped, need a DB) | 1,687 (188 skipped) |
+  | `apps/web` (`components/auth`, `layout`, `marketing`, `pwa`, `lib/marketing`, `src/app`) | 218 | 1,312 (10 skipped) |
+
+- `typecheck` passes in all six packages.
+- Production builds: `apps/shop` `next build`, `apps/art` `next build` and `apps/web` `next build` all pass.
+- `biome check` on the changed files is clean.
+- Guardrails, all passing: `ui-guardrails`, `client-boundary`, `web-guardrails`, `bid-public-kit`, `web-barrel-imports`, `client-copy`, `brand-name`, `legal-names`, `compositor`, `test-mocks`, `deps`, `staff-legacy-shell`, `layers`, `datetime` and `e2e-tags`.
+
+### Screenshots
+
+12 shots, not committed:
+- the real `ApplicationSignInView` (lax.art CSS), `GuestAccountOffer` (Shop CSS) and `VerifyPendingActions` (Bid web CSS), each with its app's compiled CSS from the builds above;
+- in light and dark, at 375px (touch) and 1280px.
+
+Results:
+- "Create account" sits on one line in lax.art's outlined button (335×44 at 375px) and in Shop's outlined link (309×44 at 375px).
+- "Wrong address? Start again" is one line, 44px tall.
+- Only the words changed.
+
+### Not blocking (follow-ups)
+
+- **N8 reaches further than recorded.** "Register to bid" links to `/register`, the "Create account" page, in three places:
+  - `sales-calendar-grid-card.tsx:25`;
+  - `sales-auction-row.tsx:24`;
+  - `marketing-bid-promo-cta.tsx`, whose default `registerHref` is shown on `/sales` and `/search`.
+
+  It names the user's goal, not the account step, and it's not in this PR's diff, so it stays a separate ticket. That ticket should cover all three.
+- **Shop's guest-offer link is 36px tall at 1280px.** It's 44px at 375px. The class is unchanged from `main`, so this is the same pre-existing pattern as N5.
+- **The PR body is stale.** It doesn't list the lax.art apply page and upload X, the Shop guest offer, `/verify-email` or the invitation page, and its test counts predate the fixes. Updating it before merge would keep the record accurate.
+- N1 and N3 to N7 stand as recorded above.
