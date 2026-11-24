@@ -6,11 +6,7 @@ import { FilterChip } from "./filter-chip.js";
 import { ScrollRow } from "./scroll-row.js";
 
 const CHIP_BASE =
-  "inline-flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center rounded-full border px-4 font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-
-/** Sentence case for chips that read as plain words rather than as labels. */
-const CHIP_BASE_SENTENCE =
-  "inline-flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center rounded-full border px-4 font-label text-sm font-medium normal-case tracking-normal transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex min-h-10 pointer-coarse:min-h-11 shrink-0 items-center justify-center rounded-full border px-4 font-label text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const CHIP_ACTIVE = "border-primary/35 bg-primary-container/45 text-primary shadow-sm";
 const CHIP_IDLE =
@@ -38,8 +34,6 @@ export type FilterRowProps =
       items: readonly FilterRowLinkItem[];
       label: string;
       className?: string;
-      /** `caps` (default) is the label style; `sentence` keeps the words as written. */
-      casing?: "caps" | "sentence";
       /** Optional link renderer (e.g. Next.js Link) */
       renderLink?: (props: {
         href: string;
@@ -71,17 +65,14 @@ export function FilterRow(props: FilterRowProps) {
       <ScrollRow className="-mx-1 flex gap-2 px-1 pb-0.5 sm:flex-wrap sm:overflow-visible">
         {props.mode === "link"
           ? props.items.map((item) => {
-              const classNameChip = cn(
-                props.casing === "sentence" ? CHIP_BASE_SENTENCE : CHIP_BASE,
-                item.active ? CHIP_ACTIVE : CHIP_IDLE,
-              );
+              const classNameChip = cn(CHIP_BASE, item.active ? CHIP_ACTIVE : CHIP_IDLE);
               const content = (
                 <>
                   <span>{item.label}</span>
                   {item.badge !== undefined ? (
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] tracking-normal",
+                        "rounded-full px-2 py-0.5 text-[10px]",
                         item.active
                           ? "bg-primary text-on-primary"
                           : "bg-surface-container-high text-on-surface-variant",
@@ -123,7 +114,7 @@ export function FilterRow(props: FilterRowProps) {
                 {...(item.pressed !== undefined ? { pressed: item.pressed } : {})}
                 {...(item.pending !== undefined ? { pending: item.pending } : {})}
                 {...(item.disabled !== undefined ? { disabled: item.disabled } : {})}
-                className={cn("shrink-0 tracking-[var(--text-label-caps-tracking,0.22em)]")}
+                className="shrink-0"
                 onClick={() => props.onToggle?.(item.id)}
               >
                 {item.label}
