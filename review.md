@@ -148,3 +148,49 @@ Fixed on `feat/card-link-coming-up` (PR #1701): `origin/main` merged first (no c
 | Nit 5 | `coming-up-mix-*` naming | `f27e5495` | Renamed `coming-up-preview-consign-*` (git mv). |
 
 Checks after the fixes: `tsc --noEmit` clean in `marketing-ui` and `apps/web`; `biome check` clean; `marketing-ui` vitest 120 files / 785 passed; `apps/web` home sections 20 files / 105 passed; web and marketing-ui lint, `check-compositor-only`, `check-ui-guardrails`, `check-bid-public-kit`, `check-undeclared-imports` pass. PR body updated.
+
+## Final recheck (head f27e5495)
+
+Rechecked `feat/card-link-coming-up` at `f27e5495` against this review and `docs/design/bid-home-ux.md` on `main` (`87515672`). The branch is 0 commits behind `origin/main`, and `git merge-tree` against `origin/main` is clean, so no merge was needed. To check each fix, I reverted only that fix's source hunk in my local checkout, ran the tests, and then restored the file. Nothing was pushed to the PR branch.
+
+### Per finding
+
+| # | Fix real? | Scenario re-run | Reverse-apply of the fix hunk |
+|---|---|---|---|
+| 1 | Yes | Real Chromium against `next dev` on `/dev/coming-up`, using `page.mouse.click` at the centre of each target and checking `elementFromPoint` there. **Preview cue, cover, meta text and card padding (5px in from the bottom-right corner) all hit the title `<a>` and navigate to `/sales/fixture-sale-N`.** Covered layouts: `preview-consign`@1440 (cards 0 and 2), `1` (feature)@1440 and @375, `nocover`@768, `3`@320 signed in (all 3 cards). **Consign a work** goes to `/sell` and never opens the sale. **Remind me** signed out is its own link to `/api/auth/login?next=…` (not the sale). Signed in it is a `<button>`, and the URL stays on `/dev/coming-up`. The PR's own spec `e2e/coming-up-card-link.spec.ts` passes 10/10. | With `cn(className, "pointer-events-none")` reverted to `className` in `CardLinkCue`: `card-link.test.tsx` fails 1/10 ("takes no pointer events…"), `home-sale-card.test.tsx` fails 1/11. After rebuilding `marketing-ui` dist, the e2e spec fails "a click on the Preview button opens the sale" and "a middle-click on the Preview button…" (`toHaveURL` timeout), and the other 8 pass. |
+| 2 | Yes (the `CardLink` API) | `CardLink` takes `Link` (default `next/link`). `LotViewTransitionLink` forwards the rest of its props, so `data-card-link` and the stretch classes reach the `<a>`. | With `Link` ignored (always `NextLink`): the "renders through it, giving it the href, the stretch classes and data-card-link" test fails. |
+| 3 | **Partly** | I measured the tab order live in Chromium (light and dark): Skip link → See all → card 1 title (card outline solid 2px, link outline none) → card 1 Remind me (own outline solid 2px, card outline none) → card 2 title → and so on. Aria snapshot of the card: link "Winter Evening Sale", link "Remind me", with no "Preview". `focus-link`, `hover` (focus cleared), `hover-reduced-motion` (underline, no lift or zoom), `long-title-320`, `preview-consign-375-dark` and `3-1440` show what their names say. **But `coming-up-3-focus-remind-1440-light.png` still shows no focus ring on card 1's Remind me** (zoomed crop: plain 1px border, the same as cards 2 and 3). The dark twin does show the 2px ring, and so does a live capture in light mode. The light shot was captured without focus on the button. | n/a (screenshots) |
+| 4 | Yes | `Preview is as tall as Remind me` passes in Chromium. The retaken shots show matching 44px buttons. | With `size: "lg"` removed: `home-sale-card.test.tsx` fails "draws Preview as tall as the raised controls beside it (44px)", and the Chromium height test fails with `Expected: 44, Received: 36`. |
+| Nit 1 | Yes | — | Deleting the `supports-[selector(:has(*))]:…:outline-none` line fails "takes the link's own outline away only where the card draws the ring instead". |
+| Nit 2 | Yes | — | Moving `data-card-link` back before the spread fails "keeps data-card-link … whatever else is passed". |
+| Nits 3–5 | Yes | Signed-in and signed-out Remind me are covered by the browser test (above). The hover test is renamed, and `preview-consign` is renamed. | — |
+
+### New problems
+
+1. **CI is red: `static-checks` fails at "E2E tag guard"**, and `ci-result` fails because of it. `pnpm lint:e2e-tags` reports: `coming-up-card-link.spec.ts:29: missing tier tag in "Coming up card link"`. Every new `test.describe` needs one of `@smoke @journey @a11y @roles @visual @optin`. The spec only runs with `PLAYWRIGHT_E2E=1` against a server started with `COVER_FIXTURE_REVIEW=1`, so `@optin` fits. With `"Coming up card link @optin"` applied locally (not pushed), `check-e2e-tags` and `check-e2e-project-routing` both pass. The fixer's evidence never ran this guard. Because the job stops at the first failure, I ran the static-checks steps after it locally: root `biome check .`, z-schema-transform, test-mocks, client-copy, brand-name, compositor, route-js-budget, legal-names, deps, datetime, client-boundary, web-hop-links, web-barrel-imports and `check-layers`. All pass. Every other CI job is green: build, web vitest 1–8, test, browser-gates, art/account browser gates, docker images and the rest.
+2. **(Not blocking, for PR 2.)** The search link component cannot be passed straight to `CardLink`. `<CardLink Link={CatalogLotLink}>` fails `tsc`: `href` is `Url` in `CardLinkComponent` but `string` in `LotCardLinkProps`, and `exactOptionalPropertyTypes` rejects `className?: string | undefined`. A small adapter does compile: one that narrows `href` with `String(href)`, drops an undefined `className` and closes over `lotId`. So `CardLink` itself does not need to change. PR 2 should build that adapter once per lot, for example with `useMemo`, and not inline on every render, or the link would remount each time. Widening `CardLinkComponent` would also work.
+
+### Checks run at f27e5495
+
+```
+(packages/marketing-ui) npx vitest run --maxWorkers=2                                     # 120 files, 785 passed
+(apps/web) npx vitest run src/components/sections/home src/lib/home-sections --maxWorkers=2  # 20 files, 105 passed
+(apps/web) PLAYWRIGHT_E2E=1 playwright test e2e/coming-up-card-link.spec.ts --project=public-chromium --no-deps  # 10 passed (next dev, local chromium)
+own Chromium hit-test + click script (scratch)       # all cue/cover/meta/padding clicks -> sale; Consign -> /sell; Remind me never the sale
+own Chromium tab-order / computed-outline / aria snapshot script (scratch), light and dark
+tsc --noEmit: marketing-ui 0, apps/web 0;  biome check (6 changed files) clean;  pnpm exec biome check . clean
+pnpm --filter @auction/web lint 0;  pnpm --filter @auction/marketing-ui lint 0
+check-bid-public-kit, check-undeclared-imports, check-compositor-only, check-web-guardrails, check-ui-guardrails: ok
+pnpm lint:e2e-tags                                    # FAIL: missing tier tag (as in CI)
+GitHub checks on f27e5495: static-checks failure, ci-result failure; all others success (shop-v1-phase-smoke skipped)
+git merge-tree origin/feat/card-link-coming-up origin/main   # clean; 0 behind
+```
+
+### What is left before shipping
+
+1. Add a tier tag (`@optin`) to the `test.describe` title in `apps/web/e2e/coming-up-card-link.spec.ts`, and get `static-checks` and `ci-result` green.
+2. Retake `coming-up-3-focus-remind-1440-light.png` with focus actually on card 1's Remind me (the 2px ring visible, as in the dark twin).
+
+The code fixes for findings 1, 2 and 4 and the nits are real, and each one is protected by a test that fails without it.
+
+Verdict: FIX FIRST
