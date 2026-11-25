@@ -49,7 +49,7 @@ export type CreatePlatformNotificationServicesInput = {
 export function createPlatformNotificationServices(
   input: CreatePlatformNotificationServicesInput,
 ): ContainerPlatformNotificationServices {
-  const { env, infra, repos } = input;
+  const { env, db, infra, repos } = input;
   const { redis, emailService } = infra;
   const {
     notificationWriteRepo,
