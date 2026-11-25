@@ -215,6 +215,7 @@ export class PaymentService
           ? new LegalEntityBuyerPaymentAuthority(legalEntityRepository)
           : REFUSE_ALL_PAYMENTS),
       paymentEligibility:
+        // Used for `check` only: without a hold store, `captureBlock` throws rather than skip holds.
         paymentEligibility ??
         (legalEntityRepository
           ? new PaymentEligibilityGate(legalEntityRepository, null)

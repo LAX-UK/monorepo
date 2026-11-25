@@ -42,7 +42,7 @@ export type PaymentEligibilityGateOptions = {
    * without one nobody can be verified, so their invoices are held rather than paid unchecked.
    */
   identityRequired?: boolean;
-  /** Where an AML hold or sanctions block is read; without it no compliance hold is checked. */
+  /** Where an AML hold or sanctions block is read; `captureBlock` throws without it (fails closed). */
   amlHolds?: Pick<IAmlHoldStore, "getHold">;
 };
 
@@ -77,6 +77,9 @@ export class PaymentEligibilityGate implements IPaymentEligibilityGate, IPayment
     buyerLegalEntityId: string;
     alsoUserIds?: readonly (string | null | undefined)[];
   }): Promise<PaymentCaptureBlock | null> {
+    // Fail closed: a gate built without the hold store must not decide a capture, or compliance
+    // holds would be skipped silently.
+    if (!this.options.amlHolds) throw new Error("payment_capture_gate_aml_holds_missing");
     const eligibility = await this.check(input);
     if (eligibility.kind !== "payable") return eligibility;
     const subjects = new Set([input.payerUserId, ...(input.alsoUserIds ?? [])]);

@@ -38,6 +38,7 @@ const members = (): PaymentGroupMember[] =>
     lotTitle: "Work",
     lotNumber: null,
     sellerLegalEntityId: "seller_1",
+    buyerId: paymentId === "pay_b" ? "winner_b" : "user_1",
     amount: "100.00",
     status: "authorized",
   }));
@@ -66,6 +67,7 @@ function setup(
     transactionRunner: { runInTransaction: async (fn: (tx: never) => unknown) => fn(TX) } as never,
     groups: {
       findById: vi.fn().mockResolvedValue(record),
+      listMembers: vi.fn().mockResolvedValue(members()),
       lockInTransaction: vi
         .fn()
         .mockResolvedValue({ group: record, members: members(), deliveries }),
@@ -173,6 +175,29 @@ describe("PaymentGroupSettlementService.settle for accounts that cannot pay", ()
     expect(record$).toHaveBeenCalledTimes(1);
   });
 
+  it("captures nothing when the payer is clear but one lot's winner is on an AML hold", async () => {
+    const { service, captureInTransaction, record$, deps } = setup(async () => ({
+      kind: "payable",
+    }));
+    // The gate sees the winners the group passes; only "winner_b" is on hold.
+    (deps.eligibility.captureBlock as ReturnType<typeof vi.fn>).mockImplementation(
+      async (input: { alsoUserIds?: string[] }) =>
+        input.alsoUserIds?.includes("winner_b") ? { kind: "held", reason: "aml_hold" } : null,
+    );
+
+    await expect(service.settle(money)).resolves.toEqual({
+      processed: true,
+      action: "skipped",
+      reason: "account_aml_hold",
+    });
+
+    expect(deps.eligibility.captureBlock).toHaveBeenCalledWith(
+      expect.objectContaining({ payerUserId: "user_1", alsoUserIds: ["user_1", "winner_b"] }),
+    );
+    expect(captureInTransaction).not.toHaveBeenCalled();
+    expect(record$).toHaveBeenCalledTimes(1);
+  });
+
   it("settles every invoice when the account can pay", async () => {
     const { service, captureInTransaction, record$, deps } = setup(async () => ({
       kind: "payable",
@@ -185,6 +210,7 @@ describe("PaymentGroupSettlementService.settle for accounts that cannot pay", ()
     expect(deps.eligibility.captureBlock).toHaveBeenCalledWith({
       payerUserId: "user_1",
       buyerLegalEntityId: "org_1",
+      alsoUserIds: ["user_1", "winner_b"],
     });
     expect(captureInTransaction).toHaveBeenCalledTimes(2);
     expect(record$).not.toHaveBeenCalled();

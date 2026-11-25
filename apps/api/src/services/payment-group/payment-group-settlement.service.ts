@@ -228,9 +228,13 @@ export class PaymentGroupSettlementService {
     const group = await this.deps.groups.findById(groupId);
     if (!group) return null;
     if (!group.createdByUserId) return "payer_unknown";
+    // Each lot's winner may be someone other than the payer; a hold on any of them blocks capture,
+    // the same people checkout checks.
+    const members = await this.deps.groups.listMembers(groupId);
     const block = await this.deps.eligibility.captureBlock({
       payerUserId: group.createdByUserId,
       buyerLegalEntityId: group.buyerLegalEntityId,
+      alsoUserIds: members.map((m) => m.buyerId),
     });
     return block?.reason ?? null;
   }

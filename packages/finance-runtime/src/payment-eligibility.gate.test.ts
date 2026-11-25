@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { createPaymentEligibilityGate, paymentsAreLive } from "./payment-eligibility.gate.js";
+import {
+  PaymentEligibilityGate,
+  createPaymentEligibilityGate,
+  paymentsAreLive,
+} from "./payment-eligibility.gate.js";
 
 const personal = {
   findById: vi.fn(async () => ({ id: "le-1", kind: "individual", status: "approved" }) as never),
@@ -104,6 +108,14 @@ describe("PaymentEligibilityGate.captureBlock", () => {
     await expect(
       gateWith({ "winner-1": "blocked" }).captureBlock({ ...input, alsoUserIds: ["winner-1"] }),
     ).resolves.toEqual({ kind: "held", reason: "aml_hold" });
+  });
+
+  it("fails closed when the gate has no hold store", async () => {
+    const gate = new PaymentEligibilityGate(personal, null);
+    await expect(gate.captureBlock(input)).rejects.toThrow(
+      "payment_capture_gate_aml_holds_missing",
+    );
+    await expect(gate.check(input)).resolves.toEqual({ kind: "payable" });
   });
 
   it("keeps the account rule first, and never shows an AML hold through check()", async () => {
