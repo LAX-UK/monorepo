@@ -8,6 +8,8 @@ export type CreateBidRow = {
   isWinning: boolean;
   isAutoBid: boolean;
   maxAutoBidAmount: string | null;
+  /** When the maximum was set; defaults to now. A counter-bid carries its bidder's original time. */
+  maxAutoBidSetAt?: Date | null;
   autoBidStepAmount?: string | null;
   placedVia?: string | null;
   telephoneBookingId?: string | null;
@@ -19,10 +21,10 @@ export interface IBidRepository {
   create(row: CreateBidRow): Promise<Bid>;
   findByInternalPlacementKey(key: string): Promise<Bid | null>;
   findHighestForLot(lotId: string): Promise<Bid | null>;
-  /** Highest amount first; earliest bid wins ties (settlement). */
+  /** Highest amount first; the standing leader, then the earliest bid, wins ties (settlement). */
   listForLotSettlement(lotId: string, limit: number): Promise<Bid[]>;
   /** Bids for lot close that meet reserve and pass anti-shilling in one query
-   * (NOT EXISTS shared-member pattern). `sort: "english"` → amount DESC, created_at ASC;
+   * (NOT EXISTS shared-member pattern). `sort: "english"` → amount DESC, leader first, created_at ASC;
    * `sort: "dutch"` → created_at ASC only. */
   findEligibleBidsForLotClose(
     lotId: string,
@@ -63,14 +65,15 @@ export interface IBidRepository {
       buyerLegalEntityId: string;
       ceiling: string;
       autoBidStepAmount: string | null;
-      maxCreatedAt: Date | null;
+      ceilingSetAt: Date | null;
     }>
   >;
   /** True when the bidder has at least one bid on the lot with a proxy ceiling set. */
   bidderHasProxyMaxOnLot(lotId: string, bidderId: string): Promise<boolean>;
   /** Clears proxy auto-bid fields for all bids by this bidder on the lot. */
   clearProxyAutoBidForBidderOnLot(lotId: string, bidderId: string): Promise<number>;
-  /** Updates proxy ceiling/step on all proxy rows for bidder without placing a new bid. */
+  /** Updates proxy ceiling/step on all proxy rows for bidder without placing a new bid. A changed
+   * maximum restarts its tie-break time; an unchanged one keeps it. */
   updateProxySettingsForBidderOnLot(
     lotId: string,
     bidderId: string,

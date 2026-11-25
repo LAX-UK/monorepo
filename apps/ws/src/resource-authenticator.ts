@@ -2,6 +2,8 @@ import { verifyIdentityToken } from "@auction/identity-contracts/verify";
 
 export type WsResourcePrincipal = {
   subject: string;
+  /** Token expiry, epoch milliseconds. */
+  expiresAtMs?: number;
   sid?: string;
   role?: string;
   staffRole?: string;
@@ -24,6 +26,9 @@ async function verifyBidReadToken(
   if (!scopes.includes("bid.read")) return null;
   return {
     subject: verified.subject,
+    ...(typeof verified.payload.exp === "number"
+      ? { expiresAtMs: verified.payload.exp * 1000 }
+      : {}),
     ...(typeof verified.payload.sid === "string" ? { sid: verified.payload.sid } : {}),
     ...(typeof verified.payload.role === "string" ? { role: verified.payload.role } : {}),
     ...(typeof verified.payload.staff_role === "string"

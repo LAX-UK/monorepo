@@ -1,6 +1,7 @@
 import { type StaffRoles, normalizeStaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import { AdminTwoFactorResetService } from "../../services/admin/admin-two-factor-reset.service.js";
 import { createTestStaffGuards } from "../../testing/staff-mutation-guards.js";
 import type { AdminHono } from "./_shared.js";
 import { attachAdminTwoFactorResetRoutes } from "./two-factor-reset.routes.js";
@@ -109,5 +110,55 @@ describe("POST /admin/users/:userId/two-factor/reset", () => {
 
     expect(res.status).toBe(403);
     expect((await res.json()) as { code?: string }).not.toMatchObject({ code: "step_up_required" });
+  });
+});
+
+/** The real service behind the real route and guards: only the data it reads is stood in for. */
+describe("POST /admin/users/:userId/two-factor/reset on a LAX-Admin-only account", () => {
+  function realService(staffRole: string) {
+    const identity = { resetTwoFactor: vi.fn().mockResolvedValue(undefined) };
+    const audit = { publish: vi.fn().mockResolvedValue(undefined) };
+    const service = new AdminTwoFactorResetService({
+      identity,
+      // Bid reads the account as a client: it holds only a LAX Admin role.
+      users: { getById: vi.fn().mockResolvedValue({ id: TARGET_ID, role: "client" }) } as never,
+      laxAdminRoles: { holdsAnyCurrent: vi.fn().mockResolvedValue(true) },
+      audit,
+    });
+    const platform: AdminHono = new Hono();
+    platform.use("*", async (c, next) => {
+      c.set("userId", ACTOR_ID);
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", normalizeStaffRoles([staffRole]));
+      c.set("identitySessionId", "session-1");
+      await next();
+    });
+    attachAdminTwoFactorResetRoutes(platform, service, createTestStaffGuards({ recent: true }));
+    const app = new Hono();
+    app.route("/admin", platform);
+    const post = () =>
+      app.request(`http://test/admin/users/${TARGET_ID}/two-factor/reset`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason: REASON }),
+      });
+    return { post, identity, audit };
+  }
+
+  it("refuses client services with 403 and touches neither the audit log nor Identity", async () => {
+    const { post, identity, audit } = realService("client_services");
+
+    const res = await post();
+
+    expect(res.status).toBe(403);
+    expect(identity.resetTwoFactor).not.toHaveBeenCalled();
+    expect(audit.publish).not.toHaveBeenCalled();
+  });
+
+  it("lets an administrator reset it", async () => {
+    const { post, identity } = realService("administrator");
+
+    expect((await post()).status).toBe(200);
+    expect(identity.resetTwoFactor).toHaveBeenCalledWith(TARGET_ID);
   });
 });

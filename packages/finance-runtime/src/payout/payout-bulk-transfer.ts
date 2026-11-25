@@ -48,7 +48,7 @@ export function outcomeFromTransfer(
       ...(tr.stripeErrorCode !== undefined ? { stripeErrorCode: tr.stripeErrorCode } : {}),
     };
   }
-  if (tr.reason === "payout_already_processed") {
+  if (tr.reason === "payout_already_processed" || tr.reason === "dispute_awaiting_allocation") {
     return { legalEntityId, payoutId, resume, outcome: "transfer_skipped", reason: tr.reason };
   }
   return {

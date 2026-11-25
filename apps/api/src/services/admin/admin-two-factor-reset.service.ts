@@ -1,16 +1,14 @@
-import type { IAdminUserDetailReader } from "@auction/persistence/interfaces";
+import type { IAdminUserDetailReader, ILaxAdminRoleReader } from "@auction/persistence/interfaces";
 import {
-  ADMINISTRATOR_STAFF_ROLE,
-  NO_STAFF_ROLES,
   type StaffRoles,
   USER_MODERATION_ACCESS,
   type UserRole,
-  hasStaffRole,
   userHasAccessTo,
 } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import type { IAuthAuditPublisher } from "../interfaces/auth-audit-publisher.js";
 import type { IIdentityTwoFactorPolicyClient } from "../interfaces/identity-issuer-client.js";
+import { refuseUnlessAdminForStaffTarget } from "./staff-target.js";
 
 const TWO_FACTOR_RESET_EVENT = "auth.two_factor_reset_by_staff";
 
@@ -24,8 +22,9 @@ export type TwoFactorResetError = { status: 403 | 404 | 502; message: string };
 
 /**
  * Support's way back in for someone who lost both their authenticator app and their backup
- * codes. It is deliberately narrow: the person must already exist, staff accounts can only be
- * reset by a platform admin (a support agent must not be able to weaken an admin's sign-in),
+ * codes. It is deliberately narrow: the person must already exist, staff accounts (anyone
+ * holding a Bid staff role or a LAX Admin role) can only be reset by a platform admin (a
+ * support agent must not be able to weaken an admin's sign-in),
  * and every reset names a reason and is recorded before Identity is asked to act, so there is
  * never a reset without an audit entry. Identity removes the enrolment, signs the person out
  * everywhere and emails them.
@@ -35,6 +34,7 @@ export class AdminTwoFactorResetService {
     private readonly deps: {
       identity: Pick<IIdentityTwoFactorPolicyClient, "resetTwoFactor">;
       users: Pick<IAdminUserDetailReader, "getById">;
+      laxAdminRoles: Pick<ILaxAdminRoleReader, "holdsAnyCurrent">;
       audit: IAuthAuditPublisher;
     },
   ) {}
@@ -50,12 +50,13 @@ export class AdminTwoFactorResetService {
     }
     const target = await this.deps.users.getById(targetUserId);
     if (!target) return err({ status: 404, message: "User not found" });
-    if (
-      target.role === "staff" &&
-      !hasStaffRole(actor.staffRoles ?? NO_STAFF_ROLES, ADMINISTRATOR_STAFF_ROLE)
-    ) {
-      return err({ status: 403, message: "Only a platform admin can reset a staff account" });
-    }
+    const refusedTarget = await refuseUnlessAdminForStaffTarget(
+      actor,
+      target,
+      this.deps.laxAdminRoles,
+      "Only a platform admin can reset a staff account",
+    );
+    if (refusedTarget) return err(refusedTarget);
     await this.deps.audit.publish({
       eventType: TWO_FACTOR_RESET_EVENT,
       aggregateType: "user",

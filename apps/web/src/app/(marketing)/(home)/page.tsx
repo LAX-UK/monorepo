@@ -2,6 +2,7 @@ import { getHomeData } from "@/components/sections/home/get-home-data";
 import { HomeCover } from "@/components/sections/home/home-cover";
 import { HomeHangSection } from "@/components/sections/home/home-hang/home-hang-section";
 import { HomeLiveNowSection } from "@/components/sections/home/home-hang/home-live-now-section";
+import { HomeForYou } from "@/components/sections/home/sections/home-for-you";
 import { HomeSectionsView } from "@/components/sections/home/sections/home-sections-view";
 import { HOME_PAGE_FRAME, HomeSkeleton } from "@/components/sections/home/skeletons/home-skeleton";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/brand";
@@ -88,6 +89,7 @@ async function MarketingHomeContent({ alerts }: { alerts: string | undefined }) 
       ) : (
         <HomeHangSection hang={hang} />
       )}
+      <HomeForYou watchedLotIds={watchedLotIds} />
       <HomeSectionsView
         homeState={homeState}
         sections={sections}
