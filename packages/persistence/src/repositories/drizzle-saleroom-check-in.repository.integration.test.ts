@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import {
   bidIdentityDirectory,
+  bidUserProfile,
+  domainEvent,
   legalEntity,
   sale,
   saleRegistration,
@@ -32,7 +34,12 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     pending: `checkin-pending-${randomUUID()}`,
     rejected: `checkin-rejected-${randomUUID()}`,
     withdrawn: `checkin-withdrawn-${randomUUID()}`,
+    newRolledBack: `checkin-new-rolledback-${randomUUID()}`,
+    pendingRolledBack: `checkin-pending-rolledback-${randomUUID()}`,
   };
+  /** Approved the registration that the desk later checks in again. */
+  const manager = `checkin-manager-${randomUUID()}`;
+  const approvedOn = new Date(now.getTime() - 7 * 24 * hour);
 
   const registration = (userId: string) =>
     db
@@ -53,7 +60,7 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     });
 
   beforeAll(async () => {
-    for (const id of [staff, ...Object.values(bidders)]) {
+    for (const id of [staff, manager, ...Object.values(bidders)]) {
       await db.insert(user).values({
         id,
         name: id,
@@ -93,6 +100,14 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
         status: "approved",
         bidLimit: "1000.00",
         paddleNumber: 301,
+        decidedAt: approvedOn,
+        decidedByUserId: manager,
+      },
+      {
+        saleId,
+        userId: bidders.pendingRolledBack,
+        buyerLegalEntityId: entityId,
+        status: "pending",
       },
       {
         saleId,
@@ -124,7 +139,8 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     await db.delete(saleRegistration).where(eq(saleRegistration.saleId, saleId));
     await db.delete(sale).where(eq(sale.id, saleId));
     await db.delete(legalEntity).where(eq(legalEntity.id, entityId));
-    const everyone = [staff, ...Object.values(bidders)];
+    const everyone = [staff, manager, ...Object.values(bidders)];
+    await db.delete(domainEvent).where(eq(domainEvent.producer, `integration-${saleId}`));
     await db.delete(bidIdentityDirectory).where(inArray(bidIdentityDirectory.subjectId, everyone));
     await db.delete(user).where(inArray(user.id, everyone));
   });
@@ -170,6 +186,14 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     expect(omitted).toMatchObject({ previousStatus: "approved", bidLimit: "1000.00" });
   });
 
+  it("keeps who approved a registration, and when, when it is checked in again", async () => {
+    await checkIn(bidders.approved);
+    const row = await registration(bidders.approved);
+    expect(row?.decidedByUserId).toBe(manager);
+    expect(row?.decidedAt?.getTime()).toBe(approvedOn.getTime());
+    expect(row?.checkedInAt).not.toBeNull();
+  });
+
   it("approves a pending registration and keeps the limit it was requested with", async () => {
     const result = await checkIn(bidders.pending);
     expect(result).toMatchObject({ previousStatus: "pending", bidLimit: "750.00" });
@@ -185,5 +209,97 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     const results = await Promise.allSettled([checkIn(racer), checkIn(racer)]);
     expect(results.every((r) => r.status === "rejected")).toBe(true);
     expect((await registration(racer))?.status).toBe("rejected");
+  });
+
+  describe("what is recorded in the check-in transaction", () => {
+    const recordEvent = (
+      tx: Parameters<NonNullable<Parameters<typeof repo.checkInWithPaddle>[1]>>[0],
+    ) =>
+      tx.insert(domainEvent).values({
+        aggregateType: "sale_registration",
+        aggregateId: saleId,
+        eventType: "sale_registration.decided",
+        payload: { saleId },
+        producer: `integration-${saleId}`,
+        actorUserId: staff,
+      });
+    const eventsRecorded = () =>
+      db
+        .select()
+        .from(domainEvent)
+        .where(eq(domainEvent.producer, `integration-${saleId}`));
+
+    it("commits the event together with the check-in", async () => {
+      const before = (await eventsRecorded()).length;
+      await repo.checkInWithPaddle(
+        {
+          saleId,
+          userId: bidders.pending,
+          buyerLegalEntityId: entityId,
+          decidedByUserId: staff,
+          assignPaddle: true,
+          requestedPaddleNumber: null,
+        },
+        async (tx) => {
+          await recordEvent(tx);
+        },
+      );
+      expect((await eventsRecorded()).length).toBe(before + 1);
+    });
+
+    it("leaves a new registration absent, with no paddle, when recording the event fails", async () => {
+      const before = (await eventsRecorded()).length;
+      await expect(
+        repo.checkInWithPaddle(
+          {
+            saleId,
+            userId: bidders.newRolledBack,
+            buyerLegalEntityId: entityId,
+            decidedByUserId: staff,
+            assignPaddle: true,
+            requestedPaddleNumber: null,
+            bidLimit: "500.00",
+          },
+          async (tx) => {
+            await recordEvent(tx);
+            throw new Error("outbox unavailable");
+          },
+        ),
+      ).rejects.toThrow("outbox unavailable");
+      expect(await registration(bidders.newRolledBack)).toBeUndefined();
+      expect((await eventsRecorded()).length).toBe(before);
+      const profile = await db
+        .select()
+        .from(bidUserProfile)
+        .where(eq(bidUserProfile.userId, bidders.newRolledBack));
+      expect(profile[0]?.preferredPaddleNumber ?? null).toBeNull();
+    });
+
+    it("leaves a pending registration pending, unpaddled and undecided, when recording the event fails", async () => {
+      await expect(
+        repo.checkInWithPaddle(
+          {
+            saleId,
+            userId: bidders.pendingRolledBack,
+            buyerLegalEntityId: entityId,
+            decidedByUserId: staff,
+            assignPaddle: true,
+            requestedPaddleNumber: null,
+          },
+          async () => {
+            throw new Error("outbox unavailable");
+          },
+        ),
+      ).rejects.toThrow("outbox unavailable");
+      expect(await registration(bidders.pendingRolledBack)).toMatchObject({
+        status: "pending",
+        paddleNumber: null,
+        checkedInAt: null,
+        decidedByUserId: null,
+      });
+      // A retry succeeds and then records the decision.
+      const retry = await checkIn(bidders.pendingRolledBack);
+      expect(retry.previousStatus).toBe("pending");
+    });
   });
 });

@@ -20,12 +20,32 @@ function toPayload(row: CreateNotificationRow): NotificationPayload {
   };
 }
 
+/** What every close path needs to tell the selling account that its lot ended. */
+export interface ILotEndedSellerNotice {
+  stage(params: {
+    lot: Lot;
+    /** Present when the lot sold; omitted for an unsold close. */
+    hammerPrice?: string;
+    tx: Database;
+    stageRow: (input: StageNotificationOutboxInput, tx: Database) => Promise<unknown>;
+  }): Promise<void>;
+}
+
+/**
+ * For tests of code that must be given a seller notice but does not exercise it. Production
+ * wiring never uses it: a close path built without the real stager would silently stop telling
+ * sellers their lot ended, so the dependency is required and the choice to skip it is explicit.
+ */
+export const NO_LOT_ENDED_SELLER_NOTICE: ILotEndedSellerNotice = {
+  async stage() {},
+};
+
 /**
  * Stages the "your lot has ended" notice for the selling account's people.
  * Every close path (timed close in the API, timed close in the worker, buy-now) uses
  * this one implementation, so the recipient rule cannot drift between them.
  */
-export class LotEndedSellerNoticeStager {
+export class LotEndedSellerNoticeStager implements ILotEndedSellerNotice {
   constructor(
     private readonly recipients: ILotSellerNoticeRecipientReader,
     private readonly factory: Pick<INotificationFactory, "createEndedSeller">,

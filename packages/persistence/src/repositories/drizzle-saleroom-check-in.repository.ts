@@ -6,13 +6,14 @@ import {
   legalEntityMember,
   saleRegistration,
 } from "@auction/db/schema";
-import { PADDLE_NUMBER_MIN } from "@auction/validators";
-import { and, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { PADDLE_NUMBER_MIN, moneyEq } from "@auction/validators";
+import { and, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { writeBidUserProfile } from "../bid-user-profile-sync.js";
 import type {
   CheckInCandidateRow,
   CheckInWithPaddleInput,
   CheckInWithPaddleResult,
+  CheckInWrittenHook,
   ISaleroomCheckInRepository,
 } from "../interfaces/saleroom-check-in.repository.js";
 import {
@@ -46,7 +47,7 @@ function isCheckInEligible(status: string): status is (typeof CHECK_IN_ELIGIBLE_
 /** Compares limits as money: "1000" and "1000.00" are the same limit; null means none. */
 function sameBidLimit(requested: string | null, existing: string | null): boolean {
   if (requested == null || existing == null) return requested == null && existing == null;
-  return Number(requested) === Number(existing);
+  return moneyEq(requested, existing);
 }
 
 export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInRepository {
@@ -123,7 +124,10 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
     return results;
   }
 
-  async checkInWithPaddle(input: CheckInWithPaddleInput): Promise<CheckInWithPaddleResult> {
+  async checkInWithPaddle(
+    input: CheckInWithPaddleInput,
+    onWritten?: CheckInWrittenHook,
+  ): Promise<CheckInWithPaddleResult> {
     try {
       return await this.db.transaction(async (tx) => {
         const now = new Date();
@@ -196,8 +200,10 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
             set: {
               status: "approved",
               ...(input.laxNotes !== undefined ? { laxNotes: input.laxNotes } : {}),
-              decidedAt: now,
-              decidedByUserId: input.decidedByUserId,
+              // Who approved a registration, and when, belongs to the decision. Only a pending
+              // registration is decided by this check-in; an approved one keeps its decider.
+              decidedAt: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_at else ${saleRegistration.decidedAt} end`,
+              decidedByUserId: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_by_user_id else ${saleRegistration.decidedByUserId} end`,
               paddleNumber,
               checkedInAt: now,
             },
@@ -214,7 +220,7 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
           });
         }
 
-        return {
+        const result: CheckInWithPaddleResult = {
           registrationId: row.id,
           paddleNumber,
           checkedInAt: now,
@@ -224,6 +230,9 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               : null,
           bidLimit: row.bidLimit,
         };
+        // Recorded in this transaction: if it fails, the registration is not approved either.
+        if (onWritten) await onWritten(tx, result);
+        return result;
       });
     } catch (e) {
       if (isPaddleUniqueViolation(e)) throw new PaddleTakenError();

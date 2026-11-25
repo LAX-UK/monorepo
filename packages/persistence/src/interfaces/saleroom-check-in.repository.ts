@@ -1,4 +1,5 @@
 import type { LegalEntityKind, LegalEntityMemberRole } from "@auction/types";
+import type { DomainEventConnection } from "../lib/domain-event.types.js";
 
 export type CheckInCandidateEntity = {
   id: string;
@@ -77,11 +78,25 @@ export class PaddleTakenError extends Error {
   }
 }
 
+/**
+ * Runs inside the check-in transaction, after the registration is written. Whatever it records
+ * (the decision event, the limit audit) commits or rolls back with the check-in, so a retry can
+ * never find an approved registration whose decision was never recorded.
+ */
+export type CheckInWrittenHook = (
+  tx: DomainEventConnection,
+  result: CheckInWithPaddleResult,
+) => Promise<void>;
+
 export interface ISaleroomCheckInRepository {
   searchCandidates(saleId: string, q: string, limit?: number): Promise<CheckInCandidateRow[]>;
   /** Atomically check a bidder in: create an approved registration, or approve a pending one, and
    * assign a paddle in a single transaction. A rejected or withdrawn registration is refused with
    * {@link RegistrationNotCheckInEligibleError}; an existing registration's limit is never changed.
-   * Rolls back entirely on paddle conflict so staff never get a partial state. */
-  checkInWithPaddle(input: CheckInWithPaddleInput): Promise<CheckInWithPaddleResult>;
+   * Rolls back entirely on paddle conflict, or when `onWritten` throws, so staff never get a
+   * partial state. */
+  checkInWithPaddle(
+    input: CheckInWithPaddleInput,
+    onWritten?: CheckInWrittenHook,
+  ): Promise<CheckInWithPaddleResult>;
 }

@@ -141,6 +141,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "buyerLegalEntityId",
     "previousLimit",
     "limit",
+    "source",
   ]),
   /** Staff declined a seller's withdrawal request; the reason is shown to the seller. */
   "lot.withdrawal_declined": new Set(["sellerLegalEntityId", "reason"]),

@@ -128,7 +128,7 @@ export function createAdminRoutes(
   attachAdminConditionReportsRoutes(platform, container);
   attachAdminSaleRegistrationsRoutes(platform, container);
   attachAdminSaleCoverRoutes(platform, container.admin.saleCover);
-  attachAdminSaleroomRoutes(platform, container);
+  attachAdminSaleroomRoutes(platform, container, guards);
 
   // Hono merges a sub-app's handlers into the parent router, so `subApp.use("*", mw)`
   // registered after the sub-app's routes never guards them and instead gates every

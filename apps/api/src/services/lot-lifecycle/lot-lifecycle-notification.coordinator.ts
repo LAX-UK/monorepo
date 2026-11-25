@@ -1,4 +1,4 @@
-import type { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
+import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
@@ -20,10 +20,10 @@ export class LotLifecycleNotificationCoordinator {
     private readonly cache: ICacheProvider | null,
     private readonly notificationDispatcher: NotificationDispatcher | null,
     private readonly notificationFactory: NotificationFactory,
-    private readonly lotNotifications: ILotNotificationSender | null = null,
-    private readonly notificationOutbox: INotificationOutboxService | null = null,
-    private readonly saleRepo: ISaleRepository | null = null,
-    private readonly sellerNotice: LotEndedSellerNoticeStager | null = null,
+    private readonly lotNotifications: ILotNotificationSender | null,
+    private readonly notificationOutbox: INotificationOutboxService | null,
+    private readonly saleRepo: ISaleRepository | null,
+    private readonly sellerNotice: ILotEndedSellerNotice,
   ) {}
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {
@@ -95,7 +95,7 @@ export class LotLifecycleNotificationCoordinator {
 
     // The consignor learns the outcome, sold or unsold, whether or not anyone bid.
     const outbox = this.notificationOutbox;
-    await this.sellerNotice?.stage({
+    await this.sellerNotice.stage({
       lot: params.lot,
       ...(hammerPrice ? { hammerPrice } : {}),
       tx: params.tx,

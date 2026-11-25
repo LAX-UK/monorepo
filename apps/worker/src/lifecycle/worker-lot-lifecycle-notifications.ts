@@ -1,4 +1,4 @@
-import type { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
+import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ILotLifecycleNotifications } from "@auction/lot-lifecycle-app";
@@ -23,7 +23,7 @@ export type WorkerLotLifecycleNotificationsDeps = {
   notificationOutbox: INotificationOutboxRepository;
   saleRepo: ISaleRepository;
   /** The one shared "lot ended" seller notice implementation. */
-  sellerNotice: LotEndedSellerNoticeStager;
+  sellerNotice: ILotEndedSellerNotice;
   factory?: WorkerNotificationFactory;
 };
 

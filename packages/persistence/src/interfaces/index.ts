@@ -335,6 +335,7 @@ export type {
   CheckInCandidateRow,
   CheckInWithPaddleInput,
   CheckInWithPaddleResult,
+  CheckInWrittenHook,
   ISaleroomCheckInRepository,
 } from "./saleroom-check-in.repository.js";
 

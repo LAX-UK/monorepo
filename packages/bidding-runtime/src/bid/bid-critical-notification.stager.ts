@@ -7,7 +7,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
 import { computeLotCheckoutPricing } from "@auction/validators";
-import type { LotEndedSellerNoticeStager } from "../lot-ended-seller-notice.stager.js";
+import type { ILotEndedSellerNotice } from "../lot-ended-seller-notice.stager.js";
 import type { INotificationFactory, INotificationOutboxService } from "../ports.js";
 
 /** Row-level payload mapper (mirrors apps/api's notification-payload.ts helper). */
@@ -28,7 +28,7 @@ export class BidCriticalNotificationStager {
     private readonly notificationOutbox: INotificationOutboxService | null,
     private readonly notificationFactory: INotificationFactory,
     private readonly saleRepo: ISaleRepository | null,
-    private readonly sellerNotice: LotEndedSellerNoticeStager | null,
+    private readonly sellerNotice: ILotEndedSellerNotice,
   ) {}
 
   async stageInTransaction(params: {
@@ -98,7 +98,7 @@ export class BidCriticalNotificationStager {
       );
 
       const outbox = this.notificationOutbox;
-      await this.sellerNotice?.stage({
+      await this.sellerNotice.stage({
         lot: lotForNotify,
         hammerPrice: pricing.hammerMajor,
         tx: params.tx,

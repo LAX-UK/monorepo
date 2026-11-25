@@ -1,4 +1,4 @@
-import { SaleroomOnBlockPolicy } from "@auction/bidding-runtime";
+import { NO_LOT_ENDED_SELLER_NOTICE, SaleroomOnBlockPolicy } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { IAntiShillingGuard } from "@auction/persistence/interfaces";
 import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
@@ -22,11 +22,13 @@ import { NotificationService } from "./notification.service.js";
 const CAT = "c1000001-0000-4000-8000-000000000001";
 
 function createBidService(
-  opts: Omit<BidServiceOptions, "notificationFactory"> &
-    Partial<Pick<BidServiceOptions, "notificationFactory">>,
+  opts: Omit<BidServiceOptions, "notificationFactory" | "lotEndedSellerNotice"> &
+    Partial<Pick<BidServiceOptions, "notificationFactory" | "lotEndedSellerNotice">>,
 ): BidService {
   return new BidService({
     notificationFactory: new NotificationFactory(),
+    // These tests do not close lots through buy-now; the seller notice has its own tests.
+    lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
     ...opts,
   });
 }
