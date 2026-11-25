@@ -94,3 +94,24 @@ Exact fixes required before merge:
 1. F1: count only successful grant calls in `rl:auth-issuer:server-client:*`. Add a per-visitor limit on failed code exchanges, either web-side on login start and callback, or at the issuer through a forwarded visitor address. Add the "one visitor's bogus codes do not block another user's refresh" test.
 2. F2: derive the server-call paths from the identity-contracts constants, including `lax/data-exports*` and the passkey sub-paths. Move the pre-check to a dedicated failed-client-authentication bucket. Add the matching tests.
 3. F3: key `/lax/*` calls on `token` only, with a test.
+
+## Fixes after review
+
+Fixed on `fix/r2-issuer-token-rate-limits` (commit `53285c92`). Each fix has a test that fails without it: I put the PR's original `auth-rate-limit.ts` and `server-client-caller.ts` back, kept the new tests, and 13 of the 26 tests in the two rate-limit files failed (the F1, F2 and F3 cases, in both the in-process and the real-Redis files).
+
+- **F1 (blocker).**
+  - `rl:auth-issuer:server-client:*` now counts only calls that succeed. The member is tracked as the sign-in branch does, and removed when the response is 400 or above, or when the call is refused. Rejected grants therefore never use up the budget that everyone else shares. The per-grant budget and the per-client ceiling for successful calls are unchanged.
+  - Rejected code exchanges are bounded per visitor in the web servers, before the issuer is called. `@auction/identity-rp` gains `visitor-sign-in-limit.ts`, with a Redis sliding-window store and budgets in `VISITOR_SIGN_IN_LIMITS`: 120 sign-in starts and 20 failed code exchanges per visitor address per 10 minutes. Bid web (`startBidAuthorization` and the `lax-bid-web` callback) and LAX Account (login and callback) use it with the visitor address resolved the way the BFF already does. A visitor over budget gets 429 on the login start, and the callback is not exchanged. A counter that cannot be reached never blocks a sign-in, because the issuer's budgets still apply. An address that cannot be resolved is not budgeted, so unknown visitors never share one bucket.
+  - Tests: a unit test and a real-Redis test where more than `serverClientMax` made-up codes come from one client and another person's refresh still gets 200 (the per-client set is empty afterwards). A test where the per-client ceiling still stops a client whose calls succeed. Guard, store and route tests for the per-visitor limits, including a Redis integration test of the store (`visitor-limit-store.redis.integration.test.ts`).
+- **F2.**
+  - Server-call paths are built from the exported `@auction/identity-contracts` path constants (`/lax/account-*` and `/lax/data-exports*`, including the data-export and passkey sub-paths). The two hand-written regexes are gone, and the set is shared by both modules (`isAccountServerPath`).
+  - The pre-check now reads its own bucket, `rl:auth-issuer:server-auth-fail:${ip}`. It is incremented only when a presented client secret is refused. General per-address traffic can no longer block authenticated calls.
+  - Tests: each data-export and passkey path is budgeted per client; every account path constant the contracts export is recognised; a full general bucket leaves an authenticated token call at 200 (unit and real Redis).
+- **F3.** `/lax/*` calls are keyed on `token` only. `/oauth2/*` keeps the `refresh_token`, `code`, `subject_token`, `token` order. Tests: different `code` values with the same `token` share one bucket (unit and real Redis), and the token endpoint still keys on the code.
+- **F4.** The `contracts.ts` comment now describes the success-only per-client ceiling and points to the per-visitor limits. The Redis integration tests ran against a real `redis-server` and did not skip. `redis-server` must be on the CI image's `PATH`, and it was here.
+
+### Checks run (Node 22, real Postgres 16 with all migrations and roles applied, real Redis, `--maxWorkers=2`)
+
+- `tsc --noEmit` clean for `apps/auth`, `apps/account` and `apps/web`; `biome check .` clean.
+- Every static-checks guard from `.github/workflows/ci.yml` passes. This includes the identity boundary and extractability checks, layers, circular deps and the vitest mock hygiene guard. `ci:auth-terraform-env` cannot run in this checkout because there is no Terraform directory, and it is not part of that job.
+- Suites: `apps/auth` 169 files and 1,927 tests passed, none skipped; `packages/auth` 719; `packages/identity-rp` 84; `apps/account` 1,118; the `apps/web` BFF, auth-route and http suites 152. No worker store changed, so the worker role-contract suites were not needed.
