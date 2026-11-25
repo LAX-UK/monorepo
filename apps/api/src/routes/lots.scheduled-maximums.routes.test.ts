@@ -66,6 +66,15 @@ describe("GET /lots/:id/scheduled-maximums", () => {
     expect(listScheduledForLot).not.toHaveBeenCalled();
   });
 
+  it("refuses staff who do not manage auctions", async () => {
+    for (const staffRoles of [["read_only"], ["cataloguer"]] as StaffRoles[]) {
+      const { app, listScheduledForLot } = mount({ role: "staff", staffRoles });
+      const res = await app.request(url, { headers: auth });
+      expect(res.status).toBe(403);
+      expect(listScheduledForLot).not.toHaveBeenCalled();
+    }
+  });
+
   it("lists the waiting maximums for staff who manage auctions, uncached", async () => {
     const { app, listScheduledForLot } = mount({ role: "staff", staffRoles: ["sales_manager"] });
     const res = await app.request(url, { headers: auth });

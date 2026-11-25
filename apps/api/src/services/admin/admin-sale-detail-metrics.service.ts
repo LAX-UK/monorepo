@@ -49,7 +49,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
     private readonly revenueSnapshotReader: ISaleRevenueSnapshotReader,
     private readonly domainEventReader: IAdminDomainEventReader,
     private readonly exportJobRepo: IExportJobRepository,
-    private readonly absenteeBids: Pick<IAbsenteeBidRepository, "summariseScheduledForSale">,
+    private readonly absenteeBids: Pick<IAbsenteeBidRepository, "countScheduledForSale">,
   ) {}
 
   async getMetrics(saleId: string): Promise<AdminSaleDetailMetrics> {
@@ -75,7 +75,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
         includePii: false,
       }),
       this.exportJobRepo.findLatestCompletedForSale(saleId),
-      this.absenteeBids.summariseScheduledForSale(saleId),
+      this.absenteeBids.countScheduledForSale(saleId),
     ]);
 
     const totalHammer = revenueSnapshot
@@ -115,7 +115,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
       bidActivityOnline: bidSplit.online,
       bidActivityRoom: bidSplit.room,
       bidActivityPhone: bidSplit.phone,
-      scheduledMaximums: scheduled.maximums,
+      scheduledMaximums: scheduled,
       lastCatalogueSyncLabel: formatAdminRelativeTimeLabel(latestCatalogueUpdate),
       lastExportLabel: formatAdminRelativeTimeLabel(latestExport?.completedAt ?? null),
       lastStatusChangeLabel: formatAdminRelativeTimeLabel(lastStatusEvent?.occurredAt ?? null),

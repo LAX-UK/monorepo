@@ -1,7 +1,6 @@
 import type { ScheduledMaximumWithLot } from "@/lib/data/dto/dashboard-dtos";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
-import { myBidActions } from "./my-bid-next-action";
 import { groupMyBids, myBidStatus } from "./my-bid-status";
 import { buildMyBidsVm } from "./my-bids.vm";
 import { isScheduledMaximumBid, scheduledMaximumAsBidRow } from "./scheduled-maximum-bid";
@@ -76,12 +75,20 @@ describe("a maximum left before the lot opens", () => {
     );
   });
 
-  it("lands in Active and links to the lot to change the maximum", () => {
+  it("lands in Active", () => {
     const [entry] = groupMyBids([scheduledMaximumAsBidRow(waiting())], "user-1").active;
     expect(entry?.status).toBe("maximum-set");
-    expect(myBidActions("maximum-set", entry?.row.lot ?? null).map((a) => a.label)).toEqual([
-      "Edit maximum",
-    ]);
+  });
+
+  it("offers View lot, where a new maximum replaces this one", () => {
+    const vm = buildMyBidsVm({
+      rows: [scheduledMaximumAsBidRow(waiting())],
+      userId: "user-1",
+      now: NOW,
+    });
+    const [card] = vm.cardsByTab.active;
+    expect(card?.next).toMatchObject({ kind: "view-lot", label: "View lot" });
+    expect(card?.more).toEqual([]);
   });
 
   it("shows the maximum, the lot, the sale and the opening time on its card", () => {

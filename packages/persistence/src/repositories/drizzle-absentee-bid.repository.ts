@@ -96,16 +96,34 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .limit(limit);
   }
 
-  async summariseScheduledForSale(saleId: string) {
+  async countScheduledForSale(saleId: string) {
     const [row] = await this.db
-      .select({
-        maximums: sql<number>`count(*)::int`,
-        bidders: sql<number>`count(distinct ${absenteeBid.userId})::int`,
-      })
+      .select({ maximums: sql<number>`count(*)::int` })
       .from(absenteeBid)
       .innerJoin(lot, eq(lot.id, absenteeBid.lotId))
       .where(and(eq(lot.saleId, saleId), eq(absenteeBid.status, "scheduled")));
-    return { maximums: row?.maximums ?? 0, bidders: row?.bidders ?? 0 };
+    return row?.maximums ?? 0;
+  }
+
+  async replaceScheduledAmount(input: {
+    lotId: string;
+    userId: string;
+    buyerLegalEntityId: string;
+    maxAmount: string;
+  }) {
+    const [row] = await this.db
+      .update(absenteeBid)
+      .set({ maxAmount: input.maxAmount, placedAt: new Date() })
+      .where(
+        and(
+          eq(absenteeBid.lotId, input.lotId),
+          eq(absenteeBid.userId, input.userId),
+          eq(absenteeBid.buyerLegalEntityId, input.buyerLegalEntityId),
+          eq(absenteeBid.status, "scheduled"),
+        ),
+      )
+      .returning({ id: absenteeBid.id });
+    return row ?? null;
   }
 
   async markVoided(id: string, cancellationReason: string): Promise<void> {

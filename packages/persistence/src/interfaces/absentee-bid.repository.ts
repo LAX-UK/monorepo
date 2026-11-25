@@ -23,8 +23,18 @@ export interface IAbsenteeBidRepository {
     limit: number,
     saleId?: string,
   ): Promise<AbsenteeBidRow[]>;
-  /** How many maximums are waiting on a sale's lots, and how many bidders left them. */
-  summariseScheduledForSale(saleId: string): Promise<{ maximums: number; bidders: number }>;
+  /** How many maximums are waiting on a sale's lots. */
+  countScheduledForSale(saleId: string): Promise<number>;
+  /**
+   * Gives the caller's still-scheduled maximum on a lot a new amount; `placedAt` moves to now, as a
+   * fresh booking. `null` when none is waiting.
+   */
+  replaceScheduledAmount(input: {
+    lotId: string;
+    userId: string;
+    buyerLegalEntityId: string;
+    maxAmount: string;
+  }): Promise<{ id: string } | null>;
   markVoided(id: string, cancellationReason: string): Promise<void>;
   markLost(id: string, cancellationReason?: string): Promise<void>;
   claimExecuting(id: string, executingAt: Date): Promise<boolean>;

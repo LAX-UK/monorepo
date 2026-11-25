@@ -5,10 +5,14 @@ import type { BidStanding } from "@/lib/admin/reoffer/bid-standing";
 import type {
   LotBidTableRow,
   LotScheduledMaximumRow,
+  LotScheduledMaximumsState,
 } from "@/lib/data/view-models/lot-bids-tab.vm";
 import {
+  AccessDeniedState,
   type DataColumn,
+  ErrorState,
   PersonCell,
+  Section,
   StaffDate,
   type StaffLinkComponent,
   StaffMoney,
@@ -30,7 +34,7 @@ type Props = {
   /** Bids an offer or the buyer default changed, by bid id. */
   standings?: Readonly<Record<string, BidStanding>>;
   /** Maximums left before the lot opened, which the saleroom bids for the bidder from the opening. */
-  scheduledMaximums?: readonly LotScheduledMaximumRow[];
+  scheduledMaximums?: LotScheduledMaximumsState;
 };
 
 function pence(amount: string | null): number | null {
@@ -191,28 +195,68 @@ export function LotBidsTabBoard({
   rows,
   capped = false,
   standings = {},
-  scheduledMaximums = [],
+  scheduledMaximums = { kind: "ok", rows: [] },
 }: Props) {
   const columns = useMemo(() => buildColumns(standings), [standings]);
   const scheduledColumns = useMemo(buildScheduledColumns, []);
   return (
     <div className="flex flex-col gap-4">
       <BidsSection rows={rows} capped={capped} columns={columns} />
-      {scheduledMaximums.length > 0 ? (
-        <RelatedRecordsSection<LotScheduledMaximumRow>
-          title="Scheduled maximums (before the lot opens)"
-          description="Left by bidders ahead of the sale. Each is bid for the bidder from the opening, up to the maximum."
-          label="Scheduled maximums on this lot"
-          columns={scheduledColumns}
-          data={scheduledMaximums}
-          getRowId={(row) => row.id}
-          rowHref={(row) => `/admin/clients/${row.bidderId}`}
-          defaultSort={{ columnId: "maximum", direction: "desc" }}
-          density="comfortable"
-          empty={{ title: "No scheduled maximums", description: "" }}
-        />
-      ) : null}
+      <ScheduledMaximumsSection state={scheduledMaximums} columns={scheduledColumns} />
     </div>
+  );
+}
+
+const SCHEDULED_TITLE = "Scheduled maximums (before the lot opens)";
+
+/**
+ * The waiting maximums, or why they are not shown: bidder identity is for staff who manage
+ * auctions (as on the bids list), and a failed read says so instead of looking like none.
+ */
+function ScheduledMaximumsSection({
+  state,
+  columns,
+}: {
+  state: LotScheduledMaximumsState;
+  columns: DataColumn<LotScheduledMaximumRow>[];
+}) {
+  if (state.kind === "forbidden") {
+    return (
+      <Section title={SCHEDULED_TITLE}>
+        <AccessDeniedState
+          headingLevel="h3"
+          resource="Scheduled maximums"
+          requiredRoles={["Administrator", "Sales manager"]}
+        />
+      </Section>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <Section title={SCHEDULED_TITLE}>
+        <ErrorState
+          size="compact"
+          headingLevel="h3"
+          title="Scheduled maximums did not load"
+          description="Reload the page to try again."
+        />
+      </Section>
+    );
+  }
+  if (state.rows.length === 0) return null;
+  return (
+    <RelatedRecordsSection<LotScheduledMaximumRow>
+      title={SCHEDULED_TITLE}
+      description="Left by bidders ahead of the sale. Each is bid for the bidder from the opening, up to the maximum."
+      label="Scheduled maximums on this lot"
+      columns={columns}
+      data={state.rows}
+      getRowId={(row) => row.id}
+      rowHref={(row) => `/admin/clients/${row.bidderId}`}
+      defaultSort={{ columnId: "maximum", direction: "desc" }}
+      density="comfortable"
+      empty={{ title: "No scheduled maximums", description: "" }}
+    />
   );
 }
 

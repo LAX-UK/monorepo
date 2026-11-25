@@ -24,6 +24,12 @@ export type LotScheduledMaximumRow = {
   placedAtIso: string;
 };
 
+/** The scheduled maximums section: its rows, or why there are none to show. */
+export type LotScheduledMaximumsState =
+  | { kind: "ok"; rows: LotScheduledMaximumRow[] }
+  | { kind: "forbidden" }
+  | { kind: "error" };
+
 function bidderLabelFor(bidderId: string, labels: Readonly<Record<string, string>>): string {
   return labels[bidderId] ?? `${bidderId.slice(0, 8)}…`;
 }

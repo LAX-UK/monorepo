@@ -8,7 +8,7 @@ import { getServerLotScheduledMaximums } from "@/lib/data/http/lot-scheduled-max
 import { getServerLotBids } from "@/lib/data/http/lots.server";
 import {
   type LotBidTableRow,
-  type LotScheduledMaximumRow,
+  type LotScheduledMaximumsState,
   buildLotBidsTableRows,
   buildScheduledMaximumRows,
 } from "@/lib/data/view-models/lot-bids-tab.vm";
@@ -18,7 +18,7 @@ export type LotBidsPageModel = {
   rows: LotBidTableRow[];
   capped: boolean;
   /** Maximums left before the lot opened, waiting to be bid for the bidder. */
-  scheduledMaximums: LotScheduledMaximumRow[];
+  scheduledMaximums: LotScheduledMaximumsState;
   /** Bids an offer or the buyer default changed, by bid id. */
   standings: Record<string, BidStanding>;
 };
@@ -28,7 +28,7 @@ export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageMo
   await loadAdminLotDetail(lotId);
   const [bids, maximums, reoffers] = await Promise.all([
     getServerLotBids(lotId, 100).catch(() => []),
-    getServerLotScheduledMaximums(lotId).catch(() => []),
+    getServerLotScheduledMaximums(lotId),
     getLotReofferBundle(lotId),
   ]);
   const bidderIds = [
@@ -36,7 +36,7 @@ export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageMo
       ...bids
         .map((bid) => bid.bidderId)
         .filter((bidderId): bidderId is string => Boolean(bidderId)),
-      ...maximums.map((maximum) => maximum.userId),
+      ...(maximums.kind === "ok" ? maximums.rows.map((maximum) => maximum.userId) : []),
     ]),
   ];
   const bidders = await getAdminUsersByIds(bidderIds).catch(() => []);
@@ -50,7 +50,10 @@ export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageMo
     lotId,
     rows: buildLotBidsTableRows(bids, bidderLabels),
     capped: bids.length >= 100,
-    scheduledMaximums: buildScheduledMaximumRows(maximums, bidderLabels),
+    scheduledMaximums:
+      maximums.kind === "ok"
+        ? { kind: "ok", rows: buildScheduledMaximumRows(maximums.rows, bidderLabels) }
+        : maximums,
     standings: bidStandings(
       reoffers,
       bids.map((bid) => ({ id: bid.id, bidderId: bid.bidderId ?? null, amount: bid.amount })),
