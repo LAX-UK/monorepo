@@ -94,6 +94,8 @@ export type AdminPaymentsSummaryStats = {
 
 export interface IPaymentReadRepository {
   findById(id: string): Promise<PaymentRecord | null>;
+  /** As `findById`, on the caller's transaction connection (for a read made under a row lock). */
+  findByIdInTransaction(tx: Database, id: string): Promise<PaymentRecord | null>;
   /** The latest capture Stripe took on this payment after it was closed, if any. */
   findBlockedCapture(paymentId: string): Promise<BlockedCapture | null>;
   /** Whether a buyer default voided this payment: the sale was cancelled, so it is never reinstated. */
@@ -144,6 +146,11 @@ export type BlockedCapture = {
 export interface IPaymentMutationRepository {
   create(row: CreatePaymentRow): Promise<PaymentRecord>;
   updateStatus(id: string, status: PaymentRecord["status"]): Promise<void>;
+  /**
+   * Puts an invoice that is still open (pending or authorized) into manual review. Matches no row,
+   * and returns false, for an invoice that is already captured, cancelled, refunded or in review.
+   */
+  holdOpenForManualReview(id: string): Promise<boolean>;
   updateStripeChargeId(id: string, stripeChargeId: string): Promise<void>;
   updateStripePaymentIntentId(id: string, stripePaymentIntentId: string): Promise<void>;
 }
@@ -184,7 +191,8 @@ export interface IPaymentLifecycleRepository {
   applyCancelledInTransaction(tx: Database, id: string): Promise<boolean>;
   /**
    * Money arrived for an invoice its account cannot pay yet (held): the invoice goes to
-   * manual review with the money recorded on it, never captured. Only while still unpaid.
+   * manual review with the money recorded on it, never captured. Only while still unpaid; an
+   * invoice already in review takes it only when it holds no other money.
    */
   applyHeldMoneyInTransaction(
     tx: Database,

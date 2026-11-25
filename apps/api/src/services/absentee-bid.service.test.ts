@@ -501,4 +501,36 @@ describe("AbsenteeBidService", () => {
     await svc.expireStaleExecutingLeases();
     expect(where).toHaveBeenCalled();
   });
+
+  it("passes its suspension gate to the shared service, refusing a suspended account's maximum", async () => {
+    const insertScheduled = vi.fn();
+    const svc = new AbsenteeBidService(
+      { insertScheduled } as unknown as IAbsenteeBidRepository,
+      {} as IBidPlacer,
+      {
+        findById: vi.fn().mockResolvedValue(mkLot({ status: "scheduled" })),
+      } as unknown as ILotRepository,
+      entitiesIn("approved"),
+      null,
+      okIdentityGate(),
+      fakeBidAuthority("owner"),
+      undefined,
+      null,
+      {
+        assertCanBid: vi
+          .fn()
+          .mockResolvedValue(err(new BidError("Account suspended", 403, "account_suspended"))),
+      },
+    );
+
+    const result = await svc.schedule({
+      userId: "u1",
+      lotId: "lot-1",
+      buyerLegalEntityId: "le-1",
+      maxAmount: 500,
+    });
+
+    expect(result.isErr() && result.error.code).toBe("account_suspended");
+    expect(insertScheduled).not.toHaveBeenCalled();
+  });
 });

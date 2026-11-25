@@ -33,6 +33,7 @@ function baseDeps(overrides: Partial<CheckoutOrchestratorDeps> = {}): CheckoutOr
     payments: {
       findById: vi.fn().mockResolvedValue({ id: "pay-1", stripePaymentIntentId: "pi_1" }),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      holdOpenForManualReview: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository,
     invoices: { findByPaymentIds: vi.fn().mockResolvedValue(new Map()) },
     users: {} as never,
@@ -163,12 +164,12 @@ describe("resolvePendingCheckoutManualReviewReason", () => {
 
 describe("promotePendingToComplianceManualReview", () => {
   it("updates status, publishes event, and returns manual review payload", async () => {
-    const updateStatus = vi.fn().mockResolvedValue(undefined);
+    const holdOpenForManualReview = vi.fn().mockResolvedValue(true);
     const publish = vi.fn().mockResolvedValue(undefined);
     const deps = baseDeps({
       payments: {
         findById: vi.fn().mockResolvedValue({ id: "pay-1", stripePaymentIntentId: "pi_1" }),
-        updateStatus,
+        holdOpenForManualReview,
       } as unknown as IPaymentWriteRepository,
       paymentEvents: { publish } as unknown as IPaymentDomainEventsRepository,
     });
@@ -182,7 +183,7 @@ describe("promotePendingToComplianceManualReview", () => {
       "aml_hold",
     );
 
-    expect(updateStatus).toHaveBeenCalledWith("pay-1", "requires_manual_review");
+    expect(holdOpenForManualReview).toHaveBeenCalledWith("pay-1");
     expect(publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "payment.requires_manual_review",
@@ -198,6 +199,60 @@ describe("promotePendingToComplianceManualReview", () => {
       checkoutRail: null,
       manualReviewReason: "aml_hold",
     });
+  });
+});
+
+describe("promotePendingToComplianceManualReview ordering and guard", () => {
+  const promote = (deps: CheckoutOrchestratorDeps) =>
+    promotePendingToComplianceManualReview(
+      deps,
+      "pay-1",
+      baseLot(),
+      "buyer-1",
+      "100.00",
+      "aml_hold",
+    );
+
+  it("writes the hold before it revokes the checkout", async () => {
+    const order: string[] = [];
+    const deps = baseDeps({
+      payments: {
+        findById: vi.fn().mockResolvedValue({ id: "pay-1", stripePaymentIntentId: "pi_1" }),
+        holdOpenForManualReview: vi.fn(async () => {
+          order.push("hold");
+          return true;
+        }),
+      } as unknown as IPaymentWriteRepository,
+      stripePayments: {
+        isConfigured: () => true,
+        revokeOpenCheckoutForPayment: vi.fn(async () => {
+          order.push("revoke");
+        }),
+      } as never,
+    });
+    await promote(deps);
+    expect(order).toEqual(["hold", "revoke"]);
+  });
+
+  it("announces no hold, and revokes nothing, for an invoice that was already captured", async () => {
+    const publish = vi.fn();
+    const revoke = vi.fn();
+    const deps = baseDeps({
+      payments: {
+        findById: vi.fn().mockResolvedValue({ id: "pay-1", status: "captured" }),
+        holdOpenForManualReview: vi.fn().mockResolvedValue(false),
+        updateStatus: vi.fn(),
+      } as unknown as IPaymentWriteRepository,
+      paymentEvents: { publish } as unknown as IPaymentDomainEventsRepository,
+      stripePayments: {
+        isConfigured: () => true,
+        revokeOpenCheckoutForPayment: revoke,
+      } as never,
+    });
+    await promote(deps);
+    expect(publish).not.toHaveBeenCalled();
+    expect(revoke).not.toHaveBeenCalled();
+    expect(deps.payments.updateStatus).not.toHaveBeenCalled();
   });
 });
 

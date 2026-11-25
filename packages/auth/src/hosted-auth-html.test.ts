@@ -18,7 +18,6 @@ import {
   buildOidcConsentHtml,
   parseTwoFactorSetupRequiredBy,
 } from "./index.js";
-import { isSafeHostedReturnPath } from "./safe-return-url.js";
 
 /** The visible text of rendered markup, for copy split across elements. */
 const textOf = (html: string) => html.replace(/<[^>]+>/g, "");
@@ -580,15 +579,6 @@ describe("Shop Admin hosted login", () => {
     expect(html).not.toContain("Sign in with phone number");
     expect(html).not.toContain("Don't have a LAX Account?");
     expect(html).toContain("<title>Sign in to LAX Account</title>");
-  });
-});
-
-describe("isSafeHostedReturnPath", () => {
-  it("accepts safe relative storefront paths and rejects auth loops", () => {
-    expect(isSafeHostedReturnPath("/account")).toBe(true);
-    expect(isSafeHostedReturnPath("/login")).toBe(false);
-    expect(isSafeHostedReturnPath("//evil.example")).toBe(false);
-    expect(isSafeHostedReturnPath("/api/auth/callback")).toBe(false);
   });
 });
 

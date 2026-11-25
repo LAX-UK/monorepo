@@ -237,7 +237,7 @@ export function createPaymentsServices(
       )
     : null;
 
-  const stripePaymentGateway = new StripePaymentGateway(env, stripeClientFactory);
+  const stripePaymentGateway = new StripePaymentGateway(env, stripeClientFactory, checkoutSessions);
 
   const xeroPaymentRecorder = xeroEnvEnabled
     ? new XeroPaymentRecorder(

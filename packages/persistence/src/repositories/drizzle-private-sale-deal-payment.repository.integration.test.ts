@@ -1,5 +1,12 @@
 import { type Database, createDb } from "@auction/db";
-import { itemSubmission, legalEntity, payout, privateSaleDeal, user } from "@auction/db/schema";
+import {
+  disputeCase,
+  itemSubmission,
+  legalEntity,
+  payout,
+  privateSaleDeal,
+  user,
+} from "@auction/db/schema";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzlePayoutRepository } from "./drizzle-payout.repository.js";
@@ -273,6 +280,86 @@ describe.skipIf(!HAS_DB)("private sale deal payments and payouts (integration)",
       expect(await store.listReleasedWithPaidPayout(10)).toEqual([
         { dealId, payoutId: created.id },
       ]);
+    });
+  });
+  it("holds a released deal while a dispute on its card charge waits for allocation", async () => {
+    await inRollback(async (db, dealId) => {
+      const payments = new DrizzlePrivateSaleDealPaymentRepository(db);
+      const store = new DrizzlePrivateSaleDealPayoutStore(db);
+      const payouts = new DrizzlePayoutRepository(db);
+      await db
+        .update(privateSaleDeal)
+        .set({
+          priceMinor: 4_800_000,
+          costsMinor: 25_000,
+          agreedAt: t,
+          vatTreatment: "margin_scheme",
+          paymentDueAt: t,
+          stage: "released",
+        })
+        .where(eq(privateSaleDeal.id, dealId));
+      const { payment } = await payments.claim(newPayment(dealId));
+      await payments.markPaid(payment.id, {
+        chargeId: "ch_hold",
+        paymentIntentId: "pi_hold",
+        at: t,
+      });
+      expect(await store.findUnsettledReleased(sellerEntityId)).toHaveLength(1);
+
+      // The charge matches no lot payment, so the case has no candidates: it is matched on the
+      // deal's own charge.
+      const [dispute] = await db
+        .insert(disputeCase)
+        .values({
+          stripeDisputeId: "du_psd_hold",
+          stripeChargeId: "ch_hold",
+          stripePaymentIntentId: null,
+          amountPence: 1000,
+          currency: "gbp",
+          status: "needs_response",
+          allocationState: "needs_allocation",
+          stripeCreatedAt: t,
+          lastEventAt: t,
+        })
+        .returning({ id: disputeCase.id });
+      if (!dispute) throw new Error("case not stored");
+      expect(await store.findUnsettledReleased(sellerEntityId)).toEqual([]);
+      expect(await store.listSellerLegalEntityIdsWithUnsettledReleased()).not.toContain(
+        sellerEntityId,
+      );
+
+      // Matched on the payment intent when the case carries no charge match.
+      await db
+        .update(disputeCase)
+        .set({ stripeChargeId: "ch_other", stripePaymentIntentId: "pi_hold" })
+        .where(eq(disputeCase.id, dispute.id));
+      expect(await store.findUnsettledReleased(sellerEntityId)).toEqual([]);
+
+      // A payout already carrying the deal's line is held for the same case.
+      await db.update(disputeCase).set({ status: "won" }).where(eq(disputeCase.id, dispute.id));
+      expect(await store.findUnsettledReleased(sellerEntityId)).toHaveLength(1);
+      const created = await payouts.create({
+        legalEntityId: sellerEntityId,
+        periodStart: new Date(0),
+        periodEnd: new Date(),
+        grossAmount: "48000.00",
+        platformFee: "7450.00",
+        stripeFee: "0.00",
+        netAmount: "40550.00",
+        currency: "GBP",
+      });
+      await store.insertSaleLine({ payoutId: created.id, dealId, amount: "48000.00" });
+      expect(await payouts.hasLineInUnallocatedDispute(created.id)).toBe(false);
+      await db
+        .update(disputeCase)
+        .set({ status: "needs_response" })
+        .where(eq(disputeCase.id, dispute.id));
+      expect(await payouts.hasLineInUnallocatedDispute(created.id)).toBe(true);
+      await db
+        .update(disputeCase)
+        .set({ allocationState: "allocated" })
+        .where(eq(disputeCase.id, dispute.id));
+      expect(await payouts.hasLineInUnallocatedDispute(created.id)).toBe(false);
     });
   });
 });

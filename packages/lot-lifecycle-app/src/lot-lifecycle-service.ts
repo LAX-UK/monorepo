@@ -33,8 +33,12 @@ export class LotLifecycleService {
     return this.clerkOutcomes.noSaleEndActiveLotFromClerk(lotId, options);
   }
 
-  async finalizeActiveLotsPastEnd(saleId: string, now: Date = new Date()): Promise<number> {
-    return this.clerkOutcomes.finalizeActiveLotsPastEnd(saleId, now);
+  async finalizeActiveLotsPastEnd(
+    saleId: string,
+    now: Date = new Date(),
+    options: ClerkOutcomeOptions = {},
+  ): Promise<number> {
+    return this.clerkOutcomes.finalizeActiveLotsPastEnd(saleId, now, options);
   }
 
   async processActivateJob(lotId: string, now: Date = new Date()): Promise<void> {

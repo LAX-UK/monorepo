@@ -863,6 +863,7 @@ describe("PaymentService", () => {
       findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       findById: vi.fn().mockResolvedValue(existingPending),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      holdOpenForManualReview: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const settlementCompliance: ISettlementCompliancePolicy = {
       evaluate: vi.fn().mockResolvedValue({ hold: true, reason: "aml_hold" }),
@@ -917,7 +918,7 @@ describe("PaymentService", () => {
       expect(result.value.checkoutUrl).toBeNull();
     }
     expect(revokeOpenCheckoutForPayment).toHaveBeenCalledWith("pay-pending", "pi_pending");
-    expect(payments.updateStatus).toHaveBeenCalledWith("pay-pending", "requires_manual_review");
+    expect(payments.holdOpenForManualReview).toHaveBeenCalledWith("pay-pending");
     expect(stripeCheckout.createCheckout).not.toHaveBeenCalled();
     expect(publisher.publish).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -939,6 +940,7 @@ describe("PaymentService", () => {
       findRefundedByLotAndBuyerAccount: vi.fn().mockResolvedValue(null),
       findById: vi.fn().mockResolvedValue(existingPending),
       updateStatus: vi.fn().mockResolvedValue(undefined),
+      holdOpenForManualReview: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const stripeCheckout = mockStripeCheckout();
     const service = new PaymentService(
@@ -989,7 +991,7 @@ describe("PaymentService", () => {
       expect(result.value.checkoutUrl).toBeNull();
     }
     expect(stripeCheckout.createCheckout).not.toHaveBeenCalled();
-    expect(payments.updateStatus).toHaveBeenCalledWith("pay-pending", "requires_manual_review");
+    expect(payments.holdOpenForManualReview).toHaveBeenCalledWith("pay-pending");
   });
 
   it("blocks release for capture when settlement compliance holds (AML)", async () => {

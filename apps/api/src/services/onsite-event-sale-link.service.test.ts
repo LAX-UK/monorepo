@@ -46,6 +46,7 @@ function mockSaleRepo(row: Pick<Sale, "id" | "title" | "deliveryMode"> | null): 
     findWithStatuses: vi.fn(),
     update: vi.fn(),
     updateStatus: vi.fn(),
+    transitionStatus: vi.fn(),
     countCreatedAtByDay: vi.fn(),
     avgLotsPerSale: vi.fn().mockResolvedValue(0),
   };

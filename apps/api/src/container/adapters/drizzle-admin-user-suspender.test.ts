@@ -23,6 +23,12 @@ function fakeDb(options: { failOnWriteFor?: string } = {}) {
   const log: string[] = [];
   const committedEvents: EventRow[] = [];
   const tx = {
+    select: () => ({ from: () => ({ where: () => ({}) }) }),
+    update: () => ({
+      set: () => ({
+        where: () => Object.assign(Promise.resolve([]), { returning: async () => [] }),
+      }),
+    }),
     insert: () => ({
       values: async (rows: EventRow[]) => {
         log.push("tx:events");

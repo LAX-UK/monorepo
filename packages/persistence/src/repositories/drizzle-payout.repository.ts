@@ -9,6 +9,7 @@ import {
   saleSellerTerms,
 } from "@auction/db/schema";
 import {
+  DISPUTE_STATUSES_WITHOUT_LOSS,
   TRANSFER_OUTCOME_UNKNOWN_PREFIX,
   dealPayoutAmounts,
   minorUnitsToMoneyString,
@@ -156,6 +157,9 @@ function refundLinesAnsweredSql(paymentId: SQL): SQL {
  * are covered. Belonging to a group is not proof: the link is written when the buyer starts the
  * checkout, before any money moves. A payment marked captured by hand with no charge or intent has
  * no money behind it, so a run never pays the seller for it.
+ * It is also held while a dispute on its charge still waits for staff to allocate it (a combined
+ * or unmatched charge): nobody yet knows whose payout it comes out of, so no candidate invoice is
+ * paid until the case is allocated or ends without a loss.
  */
 function awaitingSettlement(): SQL {
   return sql`"payment"."status" = 'captured'
@@ -177,6 +181,44 @@ function awaitingSettlement(): SQL {
       WHERE de.aggregate_type = 'lot'
         AND de.aggregate_id = "payment"."lot_id"::text
         AND de.event_type = ${SETTLED_OUTSIDE_EVENT}
+    )
+    AND NOT ${paymentInUnallocatedDispute(sql`"payment"."id"`)}`;
+}
+
+const OPEN_LOSS_STATUS_LIST = sql.join(
+  DISPUTE_STATUSES_WITHOUT_LOSS.map((status) => sql`${status}`),
+  sql`, `,
+);
+
+/**
+ * True while a lot payment is a candidate of a dispute case that still waits for staff to allocate
+ * it (the same test as the domain's `isDisputeAwaitingAllocation`).
+ */
+export function paymentInUnallocatedDispute(paymentId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM dispute_case_candidate dcc
+      JOIN dispute_case dc ON dc.id = dcc.case_id
+      WHERE dcc.payment_id = ${paymentId}
+        AND dc.allocation_state = 'needs_allocation'
+        AND dc.status NOT IN (${OPEN_LOSS_STATUS_LIST})
+    )`;
+}
+
+/**
+ * True while a private-sale deal's card payment is the charge of a dispute case that still waits
+ * for staff to allocate it. Such a charge matches no lot payment, so it has no candidate rows and
+ * is matched on the Stripe charge or payment intent instead.
+ */
+export function dealInUnallocatedDispute(dealId: SQL): SQL {
+  return sql`EXISTS (
+      SELECT 1 FROM private_sale_deal_payment dp
+      JOIN dispute_case dc
+        ON dc.stripe_charge_id = dp.stripe_charge_id
+        OR (dc.stripe_payment_intent_id IS NOT NULL
+            AND dc.stripe_payment_intent_id = dp.stripe_payment_intent_id)
+      WHERE dp.deal_id = ${dealId}
+        AND dc.allocation_state = 'needs_allocation'
+        AND dc.status NOT IN (${OPEN_LOSS_STATUS_LIST})
     )`;
 }
 
@@ -585,6 +627,20 @@ export class DrizzlePayoutRepository implements IPayoutRepository, IPayoutProces
     return rows
       .map((r) => r.legalEntityId)
       .filter((id): id is string => typeof id === "string" && id.length > 0);
+  }
+
+  async hasLineInUnallocatedDispute(payoutId: string): Promise<boolean> {
+    const result = await this.db.execute(sql`
+      SELECT 1 AS held FROM payout_line pl
+      WHERE pl.payout_id = ${payoutId}
+        AND pl.kind = 'sale'
+        AND (
+          (pl.payment_id IS NOT NULL AND ${paymentInUnallocatedDispute(sql`pl.payment_id`)})
+          OR (pl.private_sale_deal_id IS NOT NULL
+              AND ${dealInUnallocatedDispute(sql`pl.private_sale_deal_id`)})
+        )
+      LIMIT 1`);
+    return (result as unknown as { rows: unknown[] }).rows.length > 0;
   }
 
   async listScheduledPayoutsAwaitingTransfer(limit = 1000): Promise<Payout[]> {

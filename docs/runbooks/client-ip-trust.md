@@ -28,6 +28,12 @@ Fastify (shop-api) runs with `trustProxy: false`; it never reads forwarding head
   directly can send their own `CF-Connecting-IP` or `X-Forwarded-For` and pick their own bucket.
 - **The platform ingress appends** the address it saw to `X-Forwarded-For` and sets
   `DO-Connecting-IP`; it must not pass a client-supplied `DO-Connecting-IP` through.
+- **The API believes the web server's visitor address only from a trusted peer.** Web sends it
+  with `API_SSR_CLIENT_IP_TOKEN`, and the API accepts it only when web's address as the API sees
+  it is inside `API_TRUSTED_PROXY_CIDRS`. On App Platform, check web's egress range is inside that
+  list; otherwise every BFF call is keyed on web's own address. In `docker-compose.prod.yml` the
+  network has a fixed subnet, the API trusts it, and nginx sets `DO-Connecting-IP` from the TCP
+  peer on every location (so nginx must face visitors directly, not sit behind another proxy).
 - Keep `TRUSTED_CLOUDFLARE_PROXY_CIDRS` current with https://www.cloudflare.com/ips/.
 
 ## Check

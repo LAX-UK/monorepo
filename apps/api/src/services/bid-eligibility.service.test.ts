@@ -6,8 +6,14 @@ import type { IKycService } from "./interfaces/kyc-service.js";
 
 type WhereStep = { kind: "limit"; rows: unknown[] } | { kind: "all"; rows: unknown[] };
 
-function createSequentialDb(steps: WhereStep[]): Database {
-  const queue = [...steps];
+/** The first rule reads the bidder's suspension, so every script starts with that lookup. */
+const NOT_SUSPENDED: WhereStep = { kind: "limit", rows: [{ suspendedAt: null }] };
+
+function createSequentialDb(steps: WhereStep[], opts?: { suspended?: boolean }): Database {
+  const queue: WhereStep[] = [
+    opts?.suspended ? { kind: "limit", rows: [{ suspendedAt: new Date() }] } : NOT_SUSPENDED,
+    ...steps,
+  ];
   const createFromChain = () => {
     const chain = {
       leftJoin: vi.fn(() => chain),
@@ -43,6 +49,22 @@ const lotId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const saleId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 describe("BidEligibilityService.assertCanPlaceBid", () => {
+  it("refuses a suspended bidder before consulting anything else", async () => {
+    const svc = createBidEligibilityForTest(createSequentialDb([], { suspended: true }));
+
+    const result = await svc.assertCanPlaceBid({
+      placedByUserId: userId,
+      buyerLegalEntityId: buyerLeId,
+      lotId,
+      amount: 100,
+    });
+
+    expect(result.isErr() && [result.error.status, result.error.code]).toEqual([
+      403,
+      "account_suspended",
+    ]);
+  });
+
   it.each([
     ["staff account", "administrator"],
     ["saleroom clerk account", "sales_manager"],

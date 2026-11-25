@@ -83,6 +83,13 @@ export interface IPayoutReadRepository {
   findByIdForUpdate(payoutId: string): Promise<Payout | null>;
 
   /**
+   * True while any sale line on the payout is for a payment, or a private-sale deal, whose dispute
+   * still waits for staff to allocate it. Such a payout is not transferred until the case is
+   * allocated or ends without a loss.
+   */
+  hasLineInUnallocatedDispute(payoutId: string): Promise<boolean>;
+
+  /**
    * Hold the payment's row (`FOR UPDATE`) until the surrounding transaction ends. A line for a
    * payment takes it before the payout's row, the order every refund and settlement path locks in,
    * so a path that does not already hold it cannot wait for the payment while holding the payout.

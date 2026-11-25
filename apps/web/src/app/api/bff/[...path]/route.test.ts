@@ -28,7 +28,9 @@ vi.mock("@/lib/bff/token-service.server", () => ({
   },
 }));
 vi.mock("@/lib/http/visitor-ip.server", () => ({
-  visitorIpHeadersFor: (ip: string) => ({ "x-lax-client-ip": ip, "x-lax-client-ip-token": "t" }),
+  // Like the real one: nothing to send when the visitor's address cannot be told.
+  visitorIpHeadersFor: (ip: string): Record<string, string> =>
+    ip === "unknown" ? {} : { "x-lax-client-ip": ip, "x-lax-client-ip-token": "t" },
 }));
 vi.mock("@/lib/http/visitor-ip", () => ({
   resolveVisitorIp: (headers: Headers) => headers.get("x-test-visitor") ?? "unknown",
@@ -37,7 +39,7 @@ vi.mock("@/lib/data/http/bid-api.server", () => ({
   fetchBidApi: mocks.fetchBidApi,
 }));
 
-const { GET, PATCH } = await import("./route");
+const { GET, PATCH, POST } = await import("./route");
 
 function request() {
   return new NextRequest("https://lax.bid/api/bff/users/me?include=bids");
@@ -280,11 +282,47 @@ describe("Bid BFF proxy route", () => {
       );
       expect(addresses).toEqual(["203.0.113.7", "198.51.100.9"]);
     });
+  });
 
-    it("does not forward the visitor address for other paths", async () => {
-      await GET(request(), context);
-      const [, init] = mocks.fetchBidApi.mock.calls[0] ?? [];
-      expect((init.headers as Headers).get("x-lax-client-ip")).toBeNull();
+  describe("the visitor address on every other path", () => {
+    const bidContext = { params: Promise.resolve({ path: ["bids"] }) };
+    const bid = (headers: Record<string, string>) =>
+      new NextRequest("https://lax.bid/api/bff/bids", {
+        method: "POST",
+        headers: { origin: "https://lax.bid", "content-type": "application/json", ...headers },
+        body: JSON.stringify({ lotId: "lot-1", amount: 100 }),
+      });
+    const forwarded = () =>
+      mocks.fetchBidApi.mock.calls.map(([, init]) => {
+        const headers = init.headers as Headers;
+        return [headers.get("x-lax-client-ip"), headers.get("x-lax-client-ip-token")];
+      });
+
+    it("sends each bidder's own address, so two visitors' bids do not share a rate limit", async () => {
+      await POST(bid({ "x-test-visitor": "203.0.113.7" }), bidContext);
+      await POST(bid({ "x-test-visitor": "198.51.100.9" }), bidContext);
+      expect(forwarded()).toEqual([
+        ["203.0.113.7", "t"],
+        ["198.51.100.9", "t"],
+      ]);
+    });
+
+    it("sends the visitor's address on signed-in reads", async () => {
+      await GET(
+        new NextRequest("https://lax.bid/api/bff/users/me", {
+          headers: { "x-test-visitor": "203.0.113.7" },
+        }),
+        context,
+      );
+      expect(forwarded()).toEqual([["203.0.113.7", "t"]]);
+    });
+
+    it("never passes on a client-ip header or token the browser sent itself", async () => {
+      await POST(
+        bid({ "x-lax-client-ip": "192.0.2.1", "x-lax-client-ip-token": "forged" }),
+        bidContext,
+      );
+      expect(forwarded()).toEqual([[null, null]]);
     });
   });
 });
