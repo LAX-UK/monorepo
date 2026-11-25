@@ -39,17 +39,20 @@ function setup(
     unsuspendMany: vi.fn().mockResolvedValue(undefined),
   };
   const invalidate = vi.fn().mockResolvedValue(undefined);
+  const holdingAnyCurrent = vi.fn(
+    async (ids: readonly string[]) => new Set(ids.filter((id) => laxAdminHolders.includes(id))),
+  );
   const service = new AdminUserService(
     reader,
     roles,
     suspender as unknown as IAdminUserSuspender,
     { getRecentSessions: vi.fn() } as unknown as IAdminUserActivityReader,
     { listForUser: vi.fn() } as unknown as IAdminUserBidsReader,
-    { holdsAnyCurrent: vi.fn(async (id: string) => laxAdminHolders.includes(id)) },
+    { holdingAnyCurrent },
     undefined,
     { invalidate },
   );
-  return { service, roles, suspender, invalidate };
+  return { service, roles, suspender, invalidate, holdingAnyCurrent };
 }
 
 async function failure(promise: Promise<unknown>): Promise<AuthzError> {
@@ -398,5 +401,17 @@ describe("AdminUserService moderation of a LAX Admin-only account", () => {
 
     expect(suspender.suspendMany).toHaveBeenCalledTimes(2);
     expect(suspender.unsuspendMany).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the LAX Admin roles of a bulk batch in one query", async () => {
+    const { service, holdingAnyCurrent } = setup([
+      row("client-1", "client"),
+      row("client-2", "client"),
+      row("client-3", "client"),
+    ]);
+
+    await service.suspendMany(SUPPORT, ["client-1", "client-2", "client-3"], REASON, true);
+
+    expect(holdingAnyCurrent).toHaveBeenCalledOnce();
   });
 });

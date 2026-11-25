@@ -1,9 +1,9 @@
 import type { Database } from "@auction/db";
-import type { IUserInvitationRepository } from "@auction/persistence/interfaces";
-import {
-  DrizzleAccountOnboardingRepository,
-  DrizzleLaxAdminRolesRepository,
-} from "@auction/persistence/repositories";
+import type {
+  ILaxAdminRoleReader,
+  IUserInvitationRepository,
+} from "@auction/persistence/interfaces";
+import { DrizzleAccountOnboardingRepository } from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { CachedAccountOnboardingChecker } from "../infrastructure/cached-account-onboarding.checker.js";
 import { type OrgModuleGate, createOrgModuleGate } from "../lib/org-module-gate.js";
@@ -60,6 +60,7 @@ export type ContainerUserProfileServices = {
 export type CreateUserProfileServicesInput = {
   env: Env;
   db: Database;
+  laxAdminRoles: Pick<ILaxAdminRoleReader, "holdingAnyCurrent">;
   identityIssuer: IIdentityIssuerClient &
     IIdentitySubjectClient &
     IIdentityProfileClient &
@@ -206,7 +207,7 @@ export function createUserProfileServices(
     adminSuspender,
     adminActivityReader,
     adminUserBidsReader,
-    new DrizzleLaxAdminRolesRepository(db),
+    input.laxAdminRoles,
     adminUserKycReader,
     cachedUserSuspensionChecker,
     identityIssuer,

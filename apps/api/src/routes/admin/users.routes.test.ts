@@ -152,7 +152,7 @@ describe("admin users routes — suspending a LAX Admin-only account", () => {
       suspender as never,
       {} as never,
       {} as never,
-      { holdsAnyCurrent: vi.fn().mockResolvedValue(true) },
+      { holdingAnyCurrent: vi.fn(async (ids: readonly string[]) => new Set(ids)) },
     );
     const container = {
       env: { LOG_LEVEL: "silent", NODE_ENV: "test" } as never,

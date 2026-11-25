@@ -78,7 +78,7 @@ export class AdminUserService {
     private readonly suspender: IAdminUserSuspender,
     private readonly activity: IAdminUserActivityReader,
     private readonly bids: IAdminUserBidsReader,
-    private readonly laxAdminRoles: Pick<ILaxAdminRoleReader, "holdsAnyCurrent">,
+    private readonly laxAdminRoles: Pick<ILaxAdminRoleReader, "holdingAnyCurrent">,
     private readonly kyc?: IAdminUserKycReader,
     private readonly suspensionCacheInvalidator?: IUserSuspensionCacheInvalidator,
     private readonly identitySecurity?: IIdentitySecurityClient,
@@ -277,11 +277,13 @@ export class AdminUserService {
   private async assertModeratable(actor: AdminActor, ids: string[]): Promise<void> {
     const targets = await this.reader.getByIds(ids);
     if (targets.length !== ids.length) throw new AuthzError("User not found", 404);
+    const holders = await this.laxAdminRoles.holdingAnyCurrent(ids, new Date());
+    const holdsLaxAdminRole = { holdsAnyCurrent: async (id: string) => holders.has(id) };
     for (const target of targets) {
       const refusal = await refuseUnlessAdminForStaffTarget(
         actor,
         target,
-        this.laxAdminRoles,
+        holdsLaxAdminRole,
         "Only a platform admin can suspend or restore a staff account",
       );
       if (refusal) {
