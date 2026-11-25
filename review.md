@@ -207,3 +207,52 @@ All fixes are in `bbd9938e2` on `fix/auth-token-scope-and-ws-expiry` (after merg
 - Every static guard in `ci:verify`, including `lint:e2e-tags` and `lint:legal-names`: pass.
 - `apps/api`: 795 files / 8164 tests pass (integration suites included, DB-backed, none skipped).
 - `apps/ws`: 7 files / 46 tests. `apps/auth`: 167 files / 1903 tests. `apps/web` socket, realtime, hooks and saleroom: 56 files / 258 tests. All pass.
+
+## Final recheck
+
+Rechecked head `bbd9938e` on `fix/auth-token-scope-and-ws-expiry`. Scope: Findings 1 and 2 and the
+nits the fixer says it fixed (clock skew, clock sync, unused event). Nothing else was re-reviewed.
+
+### Finding 1: `optionalAuth` method scope — fixed
+- `optional-auth.ts` now calls `hasBidScope(user.scopes ?? [], requiredBidScope(c.req.method))`, the same
+  policy as `requireAuth`. GET routes still need `bid.read`. A write now needs `bid.write`, so a
+  read-only token on `POST /contact-enquiries` is served anonymously. The doc comment matches.
+- `optional-auth.test.ts` adds a POST route. `bid.read`-only, no-scope and portfolio-only tokens get
+  `userId: null`, and `bid.read bid.write` gets the person. The signed-in fixture in
+  `marketing-enquiries.routes.test.ts` now carries `bid.write`.
+- Revert check: with `optional-auth.ts` at `bbd9938e^`, 1 test fails (the `bid.read`-only POST case),
+  34 pass across the two files.
+
+### Finding 2: P2-4 server wiring untested — fixed
+- `apps/ws/src/handshake.ts` (`authenticateHandshake`, `onSocketConnection`) is the old `index.ts` logic,
+  moved as it was: the same refusals in the same order, `authExpiresAt` from the verified `exp`, and the
+  privilege-token subject/sid match. `index.ts` now only calls the two functions, and still calls
+  `onSocketConnection` on `connection`.
+- Revert checks:
+  - `armAuthExpiry(socket)` removed from `onSocketConnection`: 2 failures in `handshake.test.ts` (the
+    bearer socket is not closed at expiry, and the ticket socket is not closed at its privilege token's `exp`).
+  - `socket.data.authExpiresAt = principal.expiresAtMs` removed from the handshake: 1 failure in
+    `handshake.test.ts`.
+  - `resource-authenticator.ts` restored to `origin/main`: 1 failure in `resource-authenticator.test.ts`.
+- Non-blocking: the `resource-authenticator` test checks that `expiresAtMs` is a whole second within
+  the token's 5-minute lifetime, not that it equals `exp * 1000` exactly. That is enough to catch the
+  regression.
+
+### Nits the fixer handled
+- **Clock skew:** fixed. When the server closes within 5 s of connecting, the reconnect delay goes
+  250 → 500 → 1000 ms and doubles up to a 30 s cap. It resets after a longer-lived connection. Reverting
+  `socket-connection.ts` gives 1 failure in `socket-connection.test.ts`.
+- **Clock sync:** fixed. After an `io server disconnect`, the next `connect` calls `notifyReconnected()`.
+  Transport-close reconnects do not, because the Manager's `reconnect` event already handles those.
+  Reverting `socket-health-adapter.ts` gives 1 failure in `socket-health-adapter.test.ts`.
+- **Unused event:** documented in `auth-expiry.ts` as the bearer-client contract. Doc-only, nothing to test.
+- The reconnect gap and the `typ: at+jwt` check are left as stated follow-ups. Not rechecked.
+
+### Regression run (`--maxWorkers=2`, on the PR head)
+- `apps/ws`: full suite, 7 files / 46 tests pass.
+- `apps/api`: `src/middleware` + `marketing-enquiries` routes, 27 files / 220 tests pass.
+- `apps/web`: socket-connection, socket-rooms, realtime, hooks and saleroom, 56 files / 258 tests pass.
+- `turbo typecheck lint` for api, ws and web: 39/39 pass. `biome check` on the touched dirs: clean.
+- Every reverted file was restored afterwards. The PR branch was not modified.
+
+Verdict: SHIP
