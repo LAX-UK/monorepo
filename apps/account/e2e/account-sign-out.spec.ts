@@ -45,23 +45,27 @@ test.describe("Account sign-out @journey", () => {
       await expect(page).toHaveURL((url) => url.pathname === "/account");
     });
 
-    await test.step("Sign out in the avatar menu ends the sign-in", async () => {
-      await page.getByRole("button", { name: /^Account menu for / }).click();
-      await page.getByRole("button", { name: "Sign out" }).click();
-      // Signing out ends at the sign-in service's end-session page, then back to Account.
-      await page.waitForURL((url) => url.port === "3040" && url.pathname !== "/account", {
-        timeout: 45_000,
-      });
-    });
-
-    await test.step("the next Account page asks to sign in again", async () => {
+    await test.step("Sign out in the avatar menu ends the sign-in and Account asks to sign in again", async () => {
+      // Signing out ends at the sign-in service's end-session address, then back to Account's
+      // landing page, which (with no sign-in left) starts a new sign-in.
       const authorize = page.waitForRequest(
         (req) => new URL(req.url()).pathname.endsWith("/oauth2/authorize"),
         { timeout: 45_000 },
       );
-      await page.goto("/account");
+      await page.getByRole("button", { name: /^Account menu for / }).click();
+      await page
+        .locator('form[action="/api/auth/logout"]')
+        .getByRole("button", { name: "Sign out" })
+        .click();
       const url = new URL((await authorize).url());
       expect(url.searchParams.get("client_id")).toBe("lax-account-web");
+    });
+
+    await test.step("a page that needs sign-in no longer opens", async () => {
+      await page.goto("/account/security", { waitUntil: "domcontentloaded" });
+      await expect(page).not.toHaveURL(
+        (u) => u.port === "3040" && u.pathname.startsWith("/account"),
+      );
     });
   });
 });
