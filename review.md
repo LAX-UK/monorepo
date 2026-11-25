@@ -155,3 +155,17 @@ I ran `admin-staff-security-policy`, `staff-two-step-required` and `org-roles-se
 - From the last recheck: the R-PS1 test title still mentions "sees no mark-paid or refund action". The A-18 audit check is not tied to this run.
 
 Verdict: SHIP
+
+## Merge with main 2
+
+Merged `origin/main` into `e2e/p0-payments-staff` after #1724 merged (normal merge commit, no rebase). Pushed as `ee8db280`.
+
+**Conflict.** Only `docs/design/bid-auth-e2e-test-plan.md` conflicted, in the new-spec table. Resolved by taking main's longer `bid-live-two-bidders.spec.ts` row and this branch's three rows for the staff and org-role specs (with their `written` markers). The workflow, `package.json`, `playwright.config.ts` and README merged without conflict and keep both PRs' entries.
+
+**Checks after the merge.**
+- `lint:e2e-tags` (with project routing) and `lint:e2e-portfolio`: ok.
+- `biome check .`: no errors (3 warnings).
+- `tsc` for `@auction/web` (via `turbo typecheck`): clean.
+- Seeded local stack (Postgres, Redis, API, auth, web, ws): `staff-two-step-required` and `admin-staff-security-policy` pass under `staff-policy-chromium`; `org-roles-seller-money-guard` passes.
+
+The non-blocking items above are unchanged. Verdict: SHIP
