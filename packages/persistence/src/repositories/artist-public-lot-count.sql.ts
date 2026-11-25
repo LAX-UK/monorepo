@@ -5,6 +5,7 @@ import {
   PUBLIC_SALE_STATUSES,
 } from "@auction/validators";
 import { type SQL, sql } from "drizzle-orm";
+import { lotResultPendingSql } from "../lib/lot-result-pending.sql.js";
 import { saleIsAtgOwnedSql, saleIsLiveOnAtgSql } from "./atg-public-catalog.sql.js";
 
 const publicBrowseLotStatusesSql = sql.join(
@@ -118,6 +119,32 @@ export function artistRepresentativeWorkImageSubquery() {
       and cardinality(lot.images) > 0
       and coalesce(lot.images[1], '') <> ''
     order by (lot.status in ('active', 'scheduled')) desc, lot.created_at desc
+    limit 1
+  )`;
+}
+
+/**
+ * First image of the work the home page shows for an artist: the lot on sale that closes next,
+ * else the most recent sold lot. `null` when there is neither, so the card falls back to the
+ * portrait; an unsold or result-pending (re-offered) lot is never the artist's work here. Lots
+ * without an image are skipped.
+ */
+export function artistFeaturedWorkImageSubquery() {
+  const onSale = sql`lot.status in ('active', 'scheduled')`;
+  return sql<string | null>`(
+    select lot.images[1]
+    from lot
+    where ${artistPublicCatalogLotPredicatesSql()}
+      and cardinality(lot.images) > 0
+      and coalesce(lot.images[1], '') <> ''
+      and (
+        ${onSale}
+        or (lot.status = 'ended' and lot.winner_id is not null and not ${lotResultPendingSql()})
+      )
+    order by (${onSale}) desc,
+      (case when ${onSale} then lot.end_time end) asc,
+      lot.end_time desc,
+      lot.created_at desc
     limit 1
   )`;
 }

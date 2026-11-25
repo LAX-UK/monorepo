@@ -133,6 +133,7 @@ async function realIssuer() {
       db: {},
       sessionStampStore: {},
       readTwoFactorRequirement: vi.fn(async () => ({ required: false, sources: [] })),
+      twoFactorAuthorizeGate: vi.fn(async () => ({ kind: "pass" as const })),
       redis: {},
       auth,
       webOrigins: ["https://web.test"],

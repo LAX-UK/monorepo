@@ -132,8 +132,18 @@ export async function promotePendingToComplianceManualReview(
   checkoutRail: null;
   manualReviewReason: ManualReviewReason;
 }> {
+  // The hold is written first, and only over an invoice that is still open. Money that lands while
+  // the checkout is being closed then meets the hold (the webhook keeps it for finance) instead of
+  // being captured and then overwritten by a late status write.
+  const held = await deps.payments.holdOpenForManualReview(paymentId);
+  const alreadyInReview =
+    !held && (await deps.payments.findById(paymentId))?.status === "requires_manual_review";
+  if (!held && !alreadyInReview) {
+    // Already captured, cancelled or refunded: nothing to hold, and no hold is announced.
+    recordMoneyPathEvent("settlement_compliance_hold_skipped_not_open");
+    return { checkoutUrl: null, checkoutRail: null, manualReviewReason: reason };
+  }
   await revokeOpenStripeCheckoutForPayment(deps, paymentId);
-  await deps.payments.updateStatus(paymentId, "requires_manual_review");
   if (deps.paymentEvents) {
     await deps.paymentEvents.publish({
       aggregateType: "payment",

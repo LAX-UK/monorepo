@@ -28,7 +28,7 @@ export type SellDepartmentGroup = {
 };
 
 /**
- * The id, name and category slug of one of the twelve departments, read from the department
+ * The id, name and category slug of one of the fourteen departments, read from the department
  * list in the domain so the sell page never keeps its own copy of them.
  */
 function departmentIdentity(slug: string): Pick<SellDepartment, "id" | "label" | "slug"> {
@@ -136,16 +136,14 @@ export const SELL_DEPARTMENT_GROUPS: readonly SellDepartmentGroup[] = [
     label: "Jewellery, handbags & luxury",
     departments: [
       {
-        id: "jewellery",
-        label: "Jewellery",
+        ...departmentIdentity("jewellery"),
         examples: ["Signed pieces", "Gem-set", "Vintage"],
         intake: "wizard",
         hidden: true,
         note: "Specialist review before you send it",
       },
       {
-        id: "handbags-accessories",
-        label: "Handbags & accessories",
+        ...departmentIdentity("handbags-accessories"),
         examples: ["Designer handbags", "Luxury accessories"],
         intake: "wizard",
         hidden: true,

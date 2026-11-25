@@ -54,7 +54,7 @@ describe("POST /api/revalidate", () => {
   });
 
   it("refuses tags outside the public sale and lot set", async () => {
-    expect((await post({ tags: ["catalogue-home"] })).status).toBe(400);
+    expect((await post({ tags: ["catalogue-press"] })).status).toBe(400);
     expect((await post({ tags: ["public-lot:../x"] })).status).toBe(400);
     expect((await post({ tags: [] })).status).toBe(400);
     expect((await post("not json")).status).toBe(400);

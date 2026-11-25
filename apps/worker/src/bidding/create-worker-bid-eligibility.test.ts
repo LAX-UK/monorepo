@@ -29,8 +29,12 @@ describe("createWorkerBidEligibility", () => {
       }),
       assertValidatedOperatorEligible: vi.fn(),
     };
+    // The suspension rule runs first and reads the bidder's profile: none, so not suspended.
+    const noProfile = {
+      select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
+    };
     const eligibility = createWorkerBidEligibility({
-      db: {} as never,
+      db: noProfile as never,
       env: {
         KYC_THRESHOLD_AMOUNT: 1000,
         ABSENTEE_REPLAY_OWNER: "worker",
@@ -52,7 +56,10 @@ describe("createWorkerBidEligibility", () => {
       amount: 1000,
     });
 
-    expect(identityEligibilityGate.assertSelfServiceEligible).toHaveBeenCalledWith("user-1");
+    expect(identityEligibilityGate.assertSelfServiceEligible).toHaveBeenCalledWith("user-1", {
+      amount: 1000,
+      lotId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    });
     expect(result.isErr() && result.error.code).toBe("email_not_verified");
   });
 

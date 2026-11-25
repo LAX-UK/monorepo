@@ -11,6 +11,7 @@ import type { LegalEntityMemberRole, Lot } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
+import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import { type IBiddingLimitGate, PerLotBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
@@ -46,6 +47,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       SaleRegistrationBidGate,
       "assertCanBid"
     > | null = null,
+    /** Refuses a suspended account up front, on staff-entered and member-entered maximums alike. */
+    private readonly suspensionGate: IBidderSuspensionGate | null = null,
   ) {}
 
   private async reconcileStaleExecutingLeases(cutoff: Date): Promise<void> {
@@ -62,6 +65,18 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         await this.absenteeBidRepo.markLost(row.id, "executing_lease_expired");
       }
     }
+  }
+
+  /** A suspended account's maximum is void, not outbid; every other refusal stays a loss. */
+  private async settleRefused(
+    id: string,
+    error: { code?: string | undefined; message: string },
+  ): Promise<void> {
+    if (error.code === "account_suspended") {
+      await this.absenteeBidRepo.markVoided(id, "account_suspended");
+      return;
+    }
+    await this.absenteeBidRepo.markLost(id, error.code ?? error.message);
   }
 
   async schedule(input: {
@@ -83,6 +98,16 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         ...(isBiddingClosedStatus(lotRow.status) ? { code: "lot_closed" } : {}),
       });
     }
+    if (this.suspensionGate) {
+      const suspension = await this.suspensionGate.assertCanBid(input.userId);
+      if (suspension.isErr()) {
+        return err({
+          message: suspension.error.message,
+          status: suspension.error.status,
+          ...(suspension.error.code ? { code: suspension.error.code } : {}),
+        });
+      }
+    }
     if (!this.identityEligibilityGate) {
       return err({
         message: "Identity eligibility gate is not configured",
@@ -92,6 +117,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     }
     const identityResult = await this.identityEligibilityGate.assertSelfServiceEligible(
       input.userId,
+      { amount: input.maxAmount, lotId: input.lotId },
     );
     if (identityResult.isErr()) {
       return err({
@@ -241,10 +267,10 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         if (existing) {
           await this.absenteeBidRepo.markExecuted(row.id, existing.id);
         } else {
-          await this.absenteeBidRepo.markLost(row.id, res.error.code ?? res.error.message);
+          await this.settleRefused(row.id, res.error);
         }
       } else {
-        await this.absenteeBidRepo.markLost(row.id, res.error.code ?? res.error.message);
+        await this.settleRefused(row.id, res.error);
       }
     }
   }

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import { applyApplicationRoleGrants } from "@auction/db/migrate-roles";
 import {
@@ -28,7 +28,8 @@ const ownerUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const workerUrl = process.env.DATABASE_URL_WORKER;
 
 /** A Zoho-like id, unique per test run (the database is shared by every integration file). */
-const zid = (n: number) => `${Date.now()}${String(n).padStart(4, "0")}`;
+const zid = (n: number) =>
+  `${Date.now()}${String(randomInt(0, 1_000_000)).padStart(6, "0")}${String(n).padStart(4, "0")}`;
 
 /**
  * The catalogue migration and its revert against real Postgres, connected as `worker_app` as the
@@ -40,7 +41,8 @@ describe.skipIf(!ownerUrl || !workerUrl)(
   "Zoho catalogue migration and revert (Postgres, worker_app)",
   () => {
     const tag = randomUUID().slice(0, 8);
-    const artistCode = `Q${String.fromCharCode(65 + (Number.parseInt(tag.slice(0, 2), 16) % 26))}${String.fromCharCode(65 + (Number.parseInt(tag.slice(2, 4), 16) % 26))}`;
+    // Chosen in beforeAll: free in this shared database's registry, so the series is ours alone.
+    let artistCode = "";
     const G = (n: number) => `LAX-PRT-${artistCode}-MIG-26-000${n}`;
     const ids = {
       artistZoho: zid(1),
@@ -73,6 +75,19 @@ describe.skipIf(!ownerUrl || !workerUrl)(
       if (!ownerUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
       owner = new pg.Pool({ connectionString: ownerUrl });
       await applyApplicationRoleGrants(ownerUrl);
+      const taken = new Set(
+        (
+          await owner.query<{ code: string }>("select code from artwork_code_registry_artist")
+        ).rows.map((r) => r.code),
+      );
+      for (let i = 0; !artistCode; i += 1) {
+        const n = (Number.parseInt(tag.slice(0, 4), 16) + i * 7) % 676;
+        const candidate = `Q${String.fromCharCode(65 + Math.floor(n / 26))}${String.fromCharCode(65 + (n % 26))}`;
+        const used = await owner.query("select 1 from artwork_register where artist_code = $1", [
+          candidate,
+        ]);
+        if (!taken.has(candidate) && used.rowCount === 0) artistCode = candidate;
+      }
       const register = new DrizzleArtworkRegisterRepository(createDb(ownerUrl));
       const artist = {
         zohoArtistId: ids.artistZoho,

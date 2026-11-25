@@ -150,7 +150,8 @@ describe("SaleroomCatalogLotsLive staff gating", () => {
       />,
     );
 
-    expect(screen.getByRole("link", { name: /bid/i })).toBeInTheDocument();
+    // "Bid" goes where the card goes, so it is a cue in the card's link, not a second link.
+    expect(screen.getByTestId("lot-card-action")).toHaveTextContent("Bid");
   });
 });
 
@@ -257,7 +258,7 @@ describe("SaleroomCatalogLotsLive before and after the live read", () => {
     );
     expect(screen.queryByTestId("lot-card-line-pending")).not.toBeInTheDocument();
     expect(screen.getByTestId("saleroom-lot-catalog-overlay")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /bid/i })).toBeInTheDocument();
+    expect(screen.getByTestId("lot-card-action")).toHaveTextContent("Bid");
     expect(screen.getByTestId("lot-card-line").textContent).toContain("£500");
   });
 });
@@ -294,8 +295,10 @@ describe("SaleroomCatalogLotsLive card button label", () => {
       { signedIn: false, register: { href: "/sign-up", label: "Register to bid" } },
       hybridSaleForLifecycle,
     );
-    const button = screen.getByRole("link", { name: "Bid" });
-    expect(button).toHaveAttribute("href", lot.href);
+    // The card's one link to the lot is its title; "Bid" is a cue inside it, not a second link.
+    expect(screen.getByTestId("lot-card-action")).toHaveTextContent("Bid");
+    expect(screen.queryByRole("link", { name: "Bid" })).not.toBeInTheDocument();
+    expect(document.querySelectorAll(`a[href="${lot.href}"]`)).toHaveLength(1);
   });
 
   it("says Register to bid before the sale opens for a viewer who must register", () => {

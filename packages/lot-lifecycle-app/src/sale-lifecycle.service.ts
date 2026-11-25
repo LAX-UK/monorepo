@@ -1,5 +1,5 @@
 import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
-import type { Lot } from "@auction/types";
+import { type Lot, isClosedLotStatus } from "@auction/types";
 
 /** Keeps umbrella `sale` rows aligned with child lots (no per-lot Bull jobs on the sale).
  */
@@ -25,7 +25,7 @@ export class SaleLifecycleService {
       const childLots = bySale.get(s.id) ?? [];
       if (childLots.length === 0) continue;
 
-      const allTerminal = childLots.every((l) => l.status === "ended" || l.status === "cancelled");
+      const allTerminal = childLots.every((l) => isClosedLotStatus(l.status));
       if (allTerminal && s.status !== "ended") {
         await this.sales.updateStatus(s.id, "ended");
         continue;

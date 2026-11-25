@@ -12,6 +12,11 @@ export interface ISaleRepository {
   findWithStatuses(statuses: SaleStatus[]): Promise<Sale[]>;
   update(id: string, patch: Partial<CreateSaleInput>): Promise<Sale>;
   updateStatus(id: string, status: SaleStatus): Promise<void>;
+  /**
+   * Moves the sale to `to` only if it is currently in one of `from`; the row lock it takes is held
+   * until the surrounding transaction ends. Returns false (and changes nothing) otherwise.
+   */
+  transitionStatus(id: string, from: readonly SaleStatus[], to: SaleStatus): Promise<boolean>;
   /** UTC day counts for admin KPI trends (created_at >= rangeStart, non-deleted sales). */
   countCreatedAtByDay(rangeStart: Date): Promise<Map<string, number>>;
   /** Average non-deleted lots per non-deleted sale. */

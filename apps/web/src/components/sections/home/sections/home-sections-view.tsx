@@ -9,6 +9,7 @@ import { HomeArtistsSection } from "./home-artists";
 import { HomeComingUpSection } from "./home-coming-up";
 import { HomeDepartmentsSection } from "./home-departments";
 import { HomeLotGrid, type HomeLotWatch } from "./home-lot-grid";
+import { HomeNotableResultsSection } from "./home-notable-results";
 import { HomePressSection } from "./home-press";
 import { HomeResultsBandSection } from "./home-results-band";
 import { HomeSellingBand } from "./home-selling-band";
@@ -41,6 +42,7 @@ const RENDERERS: { [K in HomeSectionId]: Render<K> } = {
   comingUp: (comingUp, _state, watch) => (
     <HomeComingUpSection comingUp={comingUp} signedIn={watch.isAuthenticated} />
   ),
+  notableResults: (rail, _state, watch) => <HomeNotableResultsSection rail={rail} watch={watch} />,
   recentResults: (band, _state, watch) => <HomeResultsBandSection band={band} watch={watch} />,
   departments: (departments) => <HomeDepartmentsSection departments={departments} />,
   artists: (artists) => <HomeArtistsSection artists={artists} />,
@@ -74,7 +76,8 @@ export function HomeSectionsView({
   const visible = visibleHomeSections(homeState, sections);
   if (visible.length === 0) return null;
   return (
-    <div className="pb-16 md:pb-24">
+    // data-home-state lets the speed gate (scripts/ci/home-lighthouse) see which state a page is in.
+    <div className="pb-16 md:pb-24" data-home-state={homeState.state}>
       {visible.map((id) => {
         const render = RENDERERS[id] as Render<HomeSectionId>;
         return (

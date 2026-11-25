@@ -39,8 +39,7 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
       return NextResponse.json({ error: "csrf_rejected" }, { status: 403 });
     }
   }
-  // The server clock is public: no session, so no token exchange to skew the round trip, and the
-  // visitor's own address goes to the API so the rate limit is per visitor, not per web server.
+  // The server clock is public: no session, so no token exchange to skew the round trip.
   const isServerTime = path.length === 1 && path[0] === "time";
   const sessionId = isServerTime ? null : readBidSessionId(request);
 
@@ -48,9 +47,9 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   target.search = request.nextUrl.search;
   const body =
     method === "GET" || method === "HEAD" ? undefined : Buffer.from(await request.arrayBuffer());
-  const forwardedAddress = isServerTime
-    ? visitorIpHeadersFor(resolveVisitorIp(request.headers))
-    : {};
+  // Every call reaches the API from this server, so without the visitor's own address (sent with
+  // the shared token the API checks) all visitors would share one rate-limit bucket per path.
+  const forwardedAddress = visitorIpHeadersFor(resolveVisitorIp(request.headers));
   const send = (asSessionId: string | null) =>
     // The body is buffered above, so the one retry on a replaceable token sends the same bytes.
     fetchBidApiAsSession({

@@ -65,4 +65,6 @@ export type LotLifecycleExecutionPorts = {
  */
 export type ClerkOutcomeOptions = {
   inOutcomeTransaction?: (tx: Database) => Promise<void>;
+  /** Trigger written to the lot.ended journal record; defaults to clerk_hammer/timed. */
+  recordTrigger?: "onsite_sale_end";
 };

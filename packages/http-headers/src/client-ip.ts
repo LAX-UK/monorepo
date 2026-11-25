@@ -21,6 +21,23 @@ export const SERVER_CLIENT_IP_TOKEN_HEADER = "x-lax-client-ip-token";
 export const UNKNOWN_CLIENT_IP = "unknown";
 
 /**
+ * The shared token as the API reads it from its environment: trimmed, with one pair of surrounding
+ * quotes removed (a `.env` habit). The web server and the API both go through this, so a secret
+ * that is stored slightly differently on each side still matches byte for byte.
+ */
+export function normalizeServerClientIpToken(raw: string | null | undefined): string | undefined {
+  let token = raw?.trim() ?? "";
+  if (token.length >= 2) {
+    const first = token[0];
+    const last = token[token.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      token = token.slice(1, -1).trim();
+    }
+  }
+  return token === "" ? undefined : token;
+}
+
+/**
  * Proxies we operate that append to `x-forwarded-for` (App Platform ingress = 1). The right-most
  * `count - 1` entries are skipped as ours even when their addresses are outside the trusted CIDRs.
  */
@@ -255,6 +272,7 @@ export function serverClientIpHeaders(
   clientIp: string,
   token: string | undefined,
 ): Record<string, string> {
-  if (!token || normalizedIp(clientIp) === null) return {};
-  return { [SERVER_CLIENT_IP_HEADER]: clientIp, [SERVER_CLIENT_IP_TOKEN_HEADER]: token };
+  const sharedToken = normalizeServerClientIpToken(token);
+  if (!sharedToken || normalizedIp(clientIp) === null) return {};
+  return { [SERVER_CLIENT_IP_HEADER]: clientIp, [SERVER_CLIENT_IP_TOKEN_HEADER]: sharedToken };
 }

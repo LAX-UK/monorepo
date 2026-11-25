@@ -27,7 +27,7 @@ export function buildHomeArtists(
         }),
         caption: artistCardCaption(row),
         portraitUrl: row.portraitUrl ?? row.heroImageUrl ?? null,
-        workImageUrl: row.workImageUrl,
+        workImageUrl: row.featuredWorkImageUrl,
       }),
     );
   return shown.length >= HOME_SECTION_LIMITS.artists.min ? shown : null;

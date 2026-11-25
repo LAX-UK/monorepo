@@ -177,6 +177,10 @@
       "types": "./dist/legal/london-art-exchange/index.d.ts",
       "default": "./dist/legal/london-art-exchange/index.js"
     },
+    "./lot-media/lot-preview-strip": {
+      "types": "./dist/lot-media/lot-preview-strip.d.ts",
+      "default": "./dist/lot-media/lot-preview-strip.js"
+    },
     "./lot-media/lot-card-media-frame": {
       "types": "./dist/lot-media/lot-card-media-frame.d.ts",
       "default": "./dist/lot-media/lot-card-media-frame.js"
@@ -212,6 +216,10 @@
     "./marketing-bottom-tab-bar": {
       "types": "./dist/marketing-bottom-tab-bar.d.ts",
       "default": "./dist/marketing-bottom-tab-bar.js"
+    },
+    "./card-link": {
+      "types": "./dist/card-link.d.ts",
+      "default": "./dist/card-link.js"
     },
     "./marketing-card-media": {
       "types": "./dist/marketing-card-media.d.ts",
@@ -304,6 +312,10 @@
     "./marketing-not-found": {
       "types": "./dist/marketing-not-found.d.ts",
       "default": "./dist/marketing-not-found.js"
+    },
+    "./marketing-notable-results": {
+      "types": "./dist/marketing-notable-results.d.ts",
+      "default": "./dist/marketing-notable-results.js"
     },
     "./marketing-page-shell": {
       "types": "./dist/marketing-page-shell.d.ts",

@@ -21,7 +21,7 @@ export function catalogueOrder(lots: readonly Lot[], featuredLotIds: readonly st
   return [...featured, ...photographedFirst(rest)];
 }
 
-function hammer(lot: Lot): number {
+export function hammer(lot: Lot): number {
   const price = Number.parseFloat(lot.currentPrice);
   return Number.isFinite(price) ? price : 0;
 }
@@ -30,4 +30,30 @@ function hammer(lot: Lot): number {
 export function soldOrder(lots: readonly Lot[]): Lot[] {
   const sold = lots.filter((lot) => lot.status === "ended" && lotWasSold(lot));
   return photographedFirst([...sold].sort((a, b) => hammer(b) - hammer(a)));
+}
+
+/**
+ * The past year's notable results: photographed sold lots (a card with no picture would be a
+ * blank mat, so a lot without one is left out), highest hammer price first, with at
+ * most `perDepartment` from one department (as `departmentOf` names it) while other departments
+ * still have results. The lots over a department's share follow, so a caller that skips some
+ * still has candidates.
+ */
+export function notableOrder(
+  lots: readonly Lot[],
+  perDepartment: number,
+  departmentOf: (lot: Lot) => string,
+): Lot[] {
+  // `soldOrder` is already dearest first, and the filter keeps that order.
+  const ranked = soldOrder(lots).filter((lot) => lot.images.length > 0);
+  const taken = new Map<string, number>();
+  const within: Lot[] = [];
+  const over: Lot[] = [];
+  for (const lot of ranked) {
+    const department = departmentOf(lot);
+    const count = taken.get(department) ?? 0;
+    taken.set(department, count + 1);
+    (count < perDepartment ? within : over).push(lot);
+  }
+  return [...within, ...over];
 }

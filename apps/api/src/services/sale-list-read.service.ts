@@ -14,6 +14,7 @@ import {
   viewerCanSeeNonPublicCatalog,
 } from "@auction/validators";
 import { withInvoicedSalePrices } from "../lib/invoiced-sale-prices.js";
+import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
 import { withPublicLotResults } from "../lib/public-lot-result.js";
@@ -122,7 +123,11 @@ export class SaleListReadService implements ISaleListReadService {
       return {
         sale,
         lotCount: lotCounts.get(sale.id) ?? visibleLots.length,
-        previewLots: visibleLots.map(mapLotToSummary),
+        // Same mask as lot detail and the dashboard: an open sealed lot shows its starting price
+        // to everyone without staff pricing access; staff keep the real price.
+        previewLots: visibleLots.map((lot) =>
+          mapLotToSummary(maskLotForPublicView(lot, viewer?.role, viewer?.staffRoles)),
+        ),
         resultsSummary: summaries.get(sale.id) ?? null,
       };
     });

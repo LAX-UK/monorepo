@@ -1,6 +1,12 @@
 import { MarketingViewAllLink } from "@/components/marketing/marketing-view-all-link";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
-import { MarketingSectionHeader } from "@auction/marketing-ui/marketing-section-header";
+import {
+  MARKETING_SECTION_PAGE_SUBTITLE_CLASS,
+  MARKETING_SECTION_PAGE_TITLE_CLASS,
+  MARKETING_SECTION_SPACING,
+  MARKETING_SECTION_TITLE_CLASS,
+  MarketingSectionHeader,
+} from "@auction/marketing-ui/marketing-section-header";
 import { cn } from "@auction/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -11,12 +17,12 @@ import type { ReactNode } from "react";
 export type MarketingSectionSize = "page" | "compact";
 
 const HEADING_CLASS: Record<MarketingSectionSize, string> = {
-  page: "text-2xl leading-[30px] md:text-[40px] md:leading-[48px]",
+  page: MARKETING_SECTION_PAGE_TITLE_CLASS,
   compact: "text-2xl leading-[30px] md:text-[32px] md:leading-10",
 };
 
 const SUBTITLE_CLASS: Record<MarketingSectionSize, string> = {
-  page: "text-base leading-6 md:text-lg",
+  page: MARKETING_SECTION_PAGE_SUBTITLE_CLASS,
   compact: "text-base leading-6",
 };
 
@@ -54,17 +60,11 @@ export function MarketingSection({
 }: Props) {
   const headingId = `${id}-heading`;
   return (
-    <section aria-labelledby={headingId} className={cn("pt-16 md:pt-24", className)}>
+    <section aria-labelledby={headingId} className={cn(MARKETING_SECTION_SPACING, className)}>
       <div className={MARKETING_PAGE_SHELL}>
         <MarketingSectionHeader
           heading={
-            <h2
-              id={headingId}
-              className={cn(
-                "font-headline font-medium tracking-[-0.01em] text-on-surface",
-                HEADING_CLASS[size],
-              )}
-            >
+            <h2 id={headingId} className={cn(MARKETING_SECTION_TITLE_CLASS, HEADING_CLASS[size])}>
               {heading}
             </h2>
           }

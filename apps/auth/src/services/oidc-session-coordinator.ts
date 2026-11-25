@@ -155,6 +155,50 @@ export async function createAuthorizationServerErrorResponse(
 }
 
 /**
+ * Replaces the target of a Better Auth authorization response that carried a code (a redirect,
+ * or the `{ url }` / `{ redirectURI }` JSON a browser fetch gets) with `location`, keeping its
+ * status and headers so a session cookie set by the same response still reaches the browser.
+ * The code itself is dropped with the old target.
+ */
+export async function replaceAuthorizationResponseTarget(
+  response: Response,
+  location: string,
+  responseUrl?: string,
+): Promise<Response> {
+  if (response.headers.get("location")) {
+    const headers = new Headers(response.headers);
+    headers.set("location", location);
+    headers.delete("content-length");
+    return new Response(null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+  if ((response.headers.get("content-type") ?? "").includes("application/json")) {
+    const body = (await response
+      .clone()
+      .json()
+      .catch(() => null)) as Record<string, unknown> | null;
+    const redirectKey =
+      typeof body?.redirectURI === "string"
+        ? "redirectURI"
+        : typeof body?.url === "string"
+          ? "url"
+          : null;
+    if (body && redirectKey) {
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      return Response.json(
+        { ...body, [redirectKey]: location },
+        { status: response.status, statusText: response.statusText, headers },
+      );
+    }
+  }
+  return createAuthorizationServerErrorResponse(response, responseUrl);
+}
+
+/**
  * Bridges Better Auth's authorization response to its supported
  * `getAdditionalUserInfoClaim` callback without retaining raw authorization codes.
  */

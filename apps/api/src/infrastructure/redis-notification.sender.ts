@@ -1,3 +1,4 @@
+import { realtimeBidRecord } from "@auction/bidding-runtime";
 import { deriveNoSaleReason, deriveReserveStatus, nextBidAmount } from "@auction/domain";
 import type { Bid, Lot, LotEndedTrigger } from "@auction/types";
 import {
@@ -29,7 +30,7 @@ export class RedisNotificationSender implements IBidNotificationSender, ILotNoti
       channel,
       encodeBidPlacedPublicRedisMessage({
         lotId: lot.id,
-        bid,
+        bid: realtimeBidRecord(bid),
         currentPrice: lot.currentPrice,
         emittedAt: Date.now(),
         ...(meta?.outbidUserId ? { outbidUserId: meta.outbidUserId } : {}),

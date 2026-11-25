@@ -154,8 +154,14 @@ jobs:
       - name: Build identity-contracts for CI script imports
         run: pnpm --filter @auction/identity-contracts build
 
+      - name: Terraform prod plan/apply var parity
+        run: node scripts/ci/verify-terraform-prod-var-parity.mjs
+
+      - name: Build domain for the home Lighthouse state-plan tests
+        run: pnpm --filter @auction/domain... build
+
       - name: CI script unit tests
-        run: node --test scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs
+        run: node --test scripts/ci/verify-terraform-prod-var-parity.test.mjs scripts/ci/verify-staging-migrate-contract.test.mjs scripts/ci/verify-auth-terraform-env.test.mjs scripts/ci/assert-app-platform-spec.test.mjs scripts/ci/pipeline-stats.test.mjs scripts/ci/deploy-component-paths.test.mjs scripts/ci/resolve-affected-deploy-components.test.mjs scripts/ci/build-expected-releases.test.mjs scripts/ci/patch-app-platform-image-tags.test.mjs scripts/ci/report-deploy-failure.test.mjs scripts/ci/resolve-live-app-image-tags.test.mjs scripts/ci/digitalocean-app-rollback-api.test.mjs scripts/ci/staging-deploy-smoke.test.mjs scripts/ci/verify-identity-boundary.test.mjs scripts/ci/verify-terraform-plan-safe.test.mjs scripts/ci/oidc-authorize-response.test.mjs scripts/ci/provision-identity-acceptance-users.test.mjs scripts/ci/staff-totp-at-rest-bootstrap.test.mjs scripts/ci/http-diagnostics.test.mjs scripts/ci/e2e-session-state.test.mjs scripts/ci/e2e-sign-out.test.mjs scripts/ci/require-node-version.test.mjs scripts/ci/verify-reusable-workflow-permissions.test.mjs scripts/ci/verify-build-memory.test.mjs scripts/ci/verify-prod-client-ip-topology.test.mjs scripts/ci/home-lighthouse/*.test.mjs
 
       - name: Reusable workflow permission contracts
         run: node scripts/ci/verify-reusable-workflow-permissions.mjs
@@ -900,7 +906,7 @@ jobs:
         run: pnpm turbo run build --filter=@auction/worker^...
 
       - name: Worker repositories as worker_app
-        run: pnpm --filter @auction/worker exec vitest run --maxWorkers=2 src/container/worker-role-contract.integration.test.ts src/container/worker-store-role-contract.integration.test.ts src/container/worker-inline-db-role-contract.integration.test.ts src/repositories/drizzle-collect-by.reader.role.integration.test.ts src/repositories/drizzle-qr-code-scan-purge.repository.integration.test.ts src/jobs/purge-email-snapshots.integration.test.ts src/anonymisation/email-outbox-erasure.integration.test.ts src/anonymisation/notification-erasure.integration.test.ts src/anonymisation/bid-anonymisation-role-contract.integration.test.ts src/anonymisation/enquiry-erasure-role.integration.test.ts src/jobs/queued-email-retry.integration.test.ts src/reoffer/reoffer-clock.integration.test.ts src/integrations/zoho/fulfilment/drizzle-print-group-facts.reader.integration.test.ts src/integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.integration.test.ts src/integrations/zoho/catalogue/catalogue-sync.integration.test.ts src/integrations/zoho/catalogue/migration/catalogue-migration.integration.test.ts src/integrations/zoho/catalogue/catalogue-live.integration.test.ts src/integrations/zoho/catalogue/bid-items.integration.test.ts src/integrations/zoho/fulfilment/order-run-facts.integration.test.ts src/integrations/crm/crm-shop-order-sync.integration.test.ts
+        run: pnpm --filter @auction/worker exec vitest run --maxWorkers=2 src/container/worker-role-contract.integration.test.ts src/container/worker-store-role-contract.integration.test.ts src/container/worker-inline-db-role-contract.integration.test.ts src/repositories/drizzle-collect-by.reader.role.integration.test.ts src/repositories/drizzle-qr-code-scan-purge.repository.integration.test.ts src/jobs/purge-email-snapshots.integration.test.ts src/anonymisation/email-outbox-erasure.integration.test.ts src/anonymisation/notification-erasure.integration.test.ts src/anonymisation/bid-anonymisation-role-contract.integration.test.ts src/anonymisation/enquiry-erasure-role.integration.test.ts src/jobs/queued-email-retry.integration.test.ts src/reoffer/reoffer-clock.integration.test.ts src/integrations/zoho/fulfilment/drizzle-print-group-facts.reader.integration.test.ts src/integrations/zoho/fulfilment/drizzle-order-fulfilment-facts.reader.integration.test.ts src/integrations/zoho/catalogue/catalogue-sync.integration.test.ts src/integrations/zoho/catalogue/migration/catalogue-migration.integration.test.ts src/integrations/zoho/catalogue/catalogue-live.integration.test.ts src/integrations/zoho/catalogue/bid-items.integration.test.ts src/integrations/zoho/fulfilment/order-run-facts.integration.test.ts src/integrations/crm/crm-shop-order-sync.integration.test.ts src/integrations/crm/crm-deal-naming-reader.integration.test.ts
 
   auth-role-contract:
     needs: build-packages
@@ -1326,6 +1332,178 @@ jobs:
         if: steps.identity_paths.outputs.identity == 'true'
         run: pnpm ci:identity-acceptance-preflight
 
+  home-lighthouse-paths:
+    runs-on: ubuntu-latest
+    outputs:
+      home: ${{ steps.filter.outputs.home }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d
+        id: filter
+        with:
+          filters: |
+            home:
+              - "apps/web/**"
+              - "apps/api/**"
+              - "packages/marketing-ui/**"
+              - "packages/ui/**"
+              - "packages/branding/**"
+              - "packages/domain/**"
+              - "packages/validators/**"
+              - "packages/types/**"
+              - "packages/db/**"
+              - "scripts/ci/home-lighthouse/**"
+              - "scripts/ci/start-e2e-web.mjs"
+              - "pnpm-lock.yaml"
+              - ".github/workflows/ci.yml"
+
+  # Speed budget for the Bid homepage (docs/design/bid-home-ux.md, H14): LCP 2.0s, CLS 0.05 and
+  # TBT 200ms on a mobile and a desktop profile, in each of the five home states. One build and
+  # one server; scripts/ci/home-lighthouse moves the seeded sales into each state in turn.
+  home-lighthouse:
+    needs: [home-lighthouse-paths, build-packages]
+    if: needs.home-lighthouse-paths.outputs.home == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auction_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      CI: "true"
+      NODE_OPTIONS: --max-old-space-size=6144
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/auction_ci
+      REDIS_URL: redis://127.0.0.1:6379
+      BETTER_AUTH_SECRET: ci-auth-secret-at-least-sixteen-characters
+      AUTH_DEK_KEY: "0707070707070707070707070707070707070707070707070707070707070707"
+      CHECK_IN_TOKEN_SECRET: ci-api-token-secret-at-least-sixteen-characters
+      IDENTITY_MACHINE_CLIENT_ID: api-service
+      IDENTITY_MACHINE_CLIENT_SECRET: ci-identity-machine-secret-at-least-32
+      API_PUBLIC_URL: http://localhost:3001
+      OIDC_ISSUER_URL: http://localhost:3003
+      OIDC_INTERNAL_BASE_URL: http://localhost:3003
+      OIDC_CLIENT_SECRET_LAX_BID_WEB: ci-bid-web-client-secret-at-least-32
+      BID_BFF_SESSION_ENCRYPTION_KEY: "0808080808080808080808080808080808080808080808080808080808080808"
+      AUTH_APP_DB_PASSWORD: postgres
+      API_APP_DB_PASSWORD: postgres
+      SHOP_APP_DB_PASSWORD: postgres
+      WORKER_APP_DB_PASSWORD: postgres
+      WEB_ORIGIN: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_PUBLIC_AUTH_URL: http://localhost:3003
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      LAX_BID_PUBLIC_URL: http://localhost:3000
+      ALLOW_HTTP_COOKIES: "true"
+      REQUIRE_EMAIL_VERIFICATION: "false"
+      APP_ENV: development
+      STRICT_BID_ELIGIBILITY_ENABLED: "false"
+      KYC_ONBOARDING_ENABLED: "false"
+      FULL_BUYER_ONBOARDING_ENABLED: "false"
+      MARKETING_PROMPTS_ENABLED: "false"
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      # A CI-only value, not a secret: the web app's purge route reads it, and the gate calls the
+      # route after each state change so the page shows the new state at once.
+      WEB_REVALIDATE_SECRET: ci-home-lighthouse-revalidate-secret
+      # Freezes the planned states. With "worker" the API starts neither the lot-lifecycle consumer
+      # nor its in-process sweep (apps/api/src/index.ts), and this job starts no worker, so nothing
+      # re-derives sale status from the seeded lots while a state is measured.
+      LIFECYCLE_EXECUTION_OWNER: worker
+      # The fixture pictures' throwaway certificate (fixture-server.mjs), trusted by the web app's
+      # image route and by run.mjs only.
+      FIXTURE_CERT_DIR: /tmp/home-lighthouse-fixtures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Restore shared turbo build cache
+        uses: ./.github/actions/restore-turbo-build-cache
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/web exec playwright install chromium --with-deps
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @auction/db... build
+          pnpm --filter @auction/db db:migrate
+          pnpm --filter @auction/db db:seed:local
+          DATABASE_URL_OWNER="$DATABASE_URL" pnpm --filter @auction/db db:roles
+          DATABASE_URL_AUTH="$DATABASE_URL" \
+            OIDC_CLIENT_IDS=lax-bid-web \
+            OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
+            pnpm --filter @auction/db db:configure-oidc-clients
+      - name: Point seeded pictures at the local fixtures
+        run: node scripts/ci/home-lighthouse/use-fixture-images.mjs
+      - name: Serve the fixture pictures on test.lax.bid, locally
+        run: |
+          mkdir -p "$FIXTURE_CERT_DIR" /tmp/lighthouse-logs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=test.lax.bid" \
+            -addext "subjectAltName=DNS:test.lax.bid" \
+            -keyout "$FIXTURE_CERT_DIR/key.pem" -out "$FIXTURE_CERT_DIR/cert.pem"
+          echo "127.0.0.1 test.lax.bid" | sudo tee -a /etc/hosts
+          node scripts/ci/home-lighthouse/fixture-server.mjs "$FIXTURE_CERT_DIR/key.pem" "$FIXTURE_CERT_DIR/cert.pem" \
+            > /tmp/lighthouse-logs/fixtures.log 2>&1 &
+          npx --yes wait-on@8.0.5 tcp:127.0.0.1:8443 --timeout 30000
+          curl --fail --silent --show-error --cacert "$FIXTURE_CERT_DIR/cert.pem" -o /dev/null \
+            https://test.lax.bid:8443/demo/home-lighthouse/fixture-a.jpg
+      - name: Build Bid
+        run: >-
+          pnpm turbo run build --concurrency=2
+          --filter=@auction/api
+          --filter=@auction/auth-app
+          --filter=@auction/web
+      - name: Start stack
+        run: |
+          PORT=3001 pnpm --filter @auction/api start > /tmp/lighthouse-logs/api.log 2>&1 &
+          PORT=3003 pnpm --filter @auction/auth-app start > /tmp/lighthouse-logs/auth.log 2>&1 &
+          PORT=3000 NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" node scripts/ci/start-e2e-web.mjs > /tmp/lighthouse-logs/web.log 2>&1 &
+          npx --yes wait-on@8.0.5 http://localhost:3000 http://localhost:3001/health/live http://localhost:3003/health/live --timeout 120000
+      - name: Lighthouse on the home page in each state
+        run: |
+          CHROME_PATH="$(pnpm --filter @auction/web exec node -e "console.log(require('@playwright/test').chromium.executablePath())" | tail -n 1)" \
+            NODE_EXTRA_CA_CERTS="$FIXTURE_CERT_DIR/cert.pem" \
+            node scripts/ci/home-lighthouse/run.mjs
+      - name: Lighthouse summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f .lighthouseci/home/summary.md ]; then
+            cat .lighthouseci/home/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-lighthouse-reports
+          path: |
+            .lighthouseci/home
+            /tmp/lighthouse-logs
+          if-no-files-found: warn
+          retention-days: 7
+
   ci-result:
     name: ci-result
     runs-on: ubuntu-latest
@@ -1345,6 +1523,8 @@ jobs:
       - build
       - docker-images
       - identity-acceptance-preflight
+      - home-lighthouse-paths
+      - home-lighthouse
     if: always()
     steps:
       - name: Fail if any CI job failed or was cancelled

@@ -1,10 +1,11 @@
 import { buildAlerts } from "@/lib/home-sections/alerts";
 import { buildHomeArtists } from "@/lib/home-sections/artists";
 import { buildComingUp } from "@/lib/home-sections/coming-up";
-import { buildDepartments } from "@/lib/home-sections/departments";
+import { buildDepartments, departmentKeyOf } from "@/lib/home-sections/departments";
 import type { ArtistNames } from "@/lib/home-sections/lot-card";
 import { catalogueOrder, soldOrder } from "@/lib/home-sections/lot-order";
 import { type LotRailKind, buildLotRail } from "@/lib/home-sections/lot-rail";
+import { buildNotableResults } from "@/lib/home-sections/notable-results";
 import { buildPress } from "@/lib/home-sections/press";
 import { buildResultsBand } from "@/lib/home-sections/results-band";
 import { buildSelling } from "@/lib/home-sections/selling";
@@ -28,7 +29,11 @@ export type HomeSectionsSource = {
   /** Lots read for each sale the page draws from. */
   lotsBySale: ReadonlyMap<string, readonly Lot[]>;
   /** The lots the lot-bearing sections were given, after each lot was placed once. */
-  placed: { rail: readonly Lot[]; results: readonly Lot[] };
+  placed: { rail: readonly Lot[]; notable: readonly Lot[]; results: readonly Lot[] };
+  /** Ids of every lot the page placed (the cover and each allocated slot), so no card repeats one. */
+  claimedLotIds?: ReadonlySet<string>;
+  /** Lots read for the coming-up sales, for their preview strips (never read per card). */
+  comingUpLots?: ReadonlyMap<string, readonly Lot[]>;
   artistNames: ArtistNames;
   categories: readonly Category[];
   artists: readonly PublicArtistDirectoryRow[];
@@ -75,6 +80,15 @@ const resultsBand: Builder<"recentResults"> = (source) => {
     treatments: source.treatments ?? {},
   });
 };
+
+const notableResults: Builder<"notableResults"> = (source) =>
+  buildNotableResults({
+    lots: source.placed.notable,
+    saleOf: (lot) => (lot.saleId ? (rowOf(source, lot.saleId)?.sale ?? null) : null),
+    artistNames: source.artistNames,
+    now: source.now,
+    treatments: source.treatments ?? {},
+  });
 
 /**
  * The lots the page already read for a sale: the full read when it made one, else the preview
@@ -136,15 +150,36 @@ const selling: Builder<"selling"> = (source) =>
     now: source.now,
   });
 
+const comingUp: Builder<"comingUp"> = (source) =>
+  buildComingUp(source.rows, source.state.comingUpSaleIds, source.now, {
+    lotsBySale: new Map([...source.lotsBySale, ...(source.comingUpLots ?? [])]),
+    claimed: source.claimedLotIds ?? new Set(),
+    departmentOf: departmentKeyOf(source.categories),
+  });
+
+/** The lots the Coming up strips show: the Departments tiles must not repeat their pictures. */
+function stripLotIds(source: HomeSectionsSource): ReadonlySet<string> {
+  const rows = source.state.sections.includes("comingUp") ? (comingUp(source)?.rows ?? []) : [];
+  return new Set(rows.flatMap((row) => row.strip?.lots.map((lot) => lot.id) ?? []));
+}
+
+const departments: Builder<"departments"> = (source) => {
+  const stripIds = stripLotIds(source);
+  return buildDepartments(
+    source.categories,
+    [...source.lotsBySale.values()].flat().filter((lot) => !stripIds.has(lot.id)),
+  );
+};
+
 /** One builder per section: a section is added here, not in an if-chain. */
 const BUILDERS: { [K in HomeSectionId]: Builder<K> } = {
   inThisSale: railBuilder("inThisSale"),
   highlightsFromNextSale: railBuilder("highlightsFromNextSale"),
   topLotsOfSale: railBuilder("topLotsOfSale"),
-  comingUp: (source) => buildComingUp(source.rows, source.state.comingUpSaleIds, source.now),
+  comingUp,
+  notableResults,
   recentResults: resultsBand,
-  departments: (source) =>
-    buildDepartments(source.categories, [...source.lotsBySale.values()].flat()),
+  departments,
   artists: (source) => buildHomeArtists(source.artists),
   selling,
   alerts: (source) => {
