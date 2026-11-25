@@ -29,6 +29,8 @@ function appFor(options: {
   const app = new Hono<{ Variables: { userId?: string } }>();
   app.use("/lots/:id", createOptionalAuth(authenticator));
   app.get("/lots/:id", (c) => c.json({ userId: c.get("userId") ?? null }));
+  app.use("/enquiries", createOptionalAuth(authenticator));
+  app.post("/enquiries", (c) => c.json({ userId: c.get("userId") ?? null }));
   return { app, diagnoseRejection };
 }
 
@@ -59,6 +61,22 @@ describe("createOptionalAuth", () => {
       expect(diagnoseRejection).not.toHaveBeenCalled();
     },
   );
+
+  it.each([[["bid.read"]], [[]], [["lax.portfolio.read"]]])(
+    "serves a write without bid.write anonymously (%j)",
+    async (scopes) => {
+      const { app } = appFor({ user: { ...USER, scopes } });
+      const res = await app.request("/enquiries", { method: "POST", ...withBearer });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ userId: null });
+    },
+  );
+
+  it("acts as the person on a write with bid.write", async () => {
+    const { app } = appFor({ user: { ...USER, scopes: ["bid.read", "bid.write"] } });
+    const res = await app.request("/enquiries", { method: "POST", ...withBearer });
+    await expect(res.json()).resolves.toEqual({ userId: "user-1" });
+  });
 
   it.each(["token_key_unknown", "token_expired"] as const)(
     "answers 401 %s when the credential is one a fresh token replaces",

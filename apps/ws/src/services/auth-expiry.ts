@@ -1,6 +1,10 @@
 import type { Socket } from "socket.io";
 
-/** Event sent just before the server closes a socket whose credentials ran out. */
+/**
+ * Event sent just before the server closes a socket whose credentials ran out. It is the contract
+ * for bearer (`ws-mobile`) clients, which should fetch a fresh token and reconnect. The web client
+ * does not listen: it reconnects on the `io server disconnect` reason.
+ */
 export const AUTH_EXPIRED_EVENT = "auth_expired";
 
 /** Bound for a socket whose credentials carry no readable expiry: the access-token lifetime. */
