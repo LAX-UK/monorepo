@@ -124,7 +124,11 @@ function invitationRepo(
 /** The member routes over the real member services, acting as `role` (or as support staff). */
 function mount(
   role: LegalEntityMemberRole,
-  opts: { impersonation?: boolean; lastPasswordAuthAt?: Date | null } = {},
+  opts: {
+    impersonation?: boolean;
+    lastPasswordAuthAt?: Date | null;
+    hasCredential?: boolean;
+  } = {},
 ) {
   const { repo, byId } = inMemoryLegalEntityMembers(team());
   const sink = mockDomainEventSink();
@@ -190,7 +194,7 @@ function mount(
     },
     identityIssuer: {
       stepUpStatus: vi.fn().mockResolvedValue({
-        hasCredential: true,
+        hasCredential: opts.hasCredential ?? true,
         lastPasswordAuthAt:
           opts.lastPasswordAuthAt === undefined ? new Date() : opts.lastPasswordAuthAt,
       }),
@@ -441,6 +445,21 @@ describe("PUT /legal-entities/two-factor-policy", () => {
       expect(res.status).toBe(403);
       expect((await body(res)).code).toBe("recent_auth_required");
     }
+  });
+
+  it("tells an owner with no password to set one, rather than lock them out silently", async () => {
+    const res = await mount("owner", { hasCredential: false }).send("PUT", "/two-factor-policy", {
+      required: false,
+    });
+    expect(res.status).toBe(403);
+    expect((await body(res)).code).toBe("credential_required");
+  });
+
+  it("turns the requirement on for an owner with no password", async () => {
+    const res = await mount("owner", { hasCredential: false }).send("PUT", "/two-factor-policy", {
+      required: true,
+    });
+    expect(res.status).toBe(200);
   });
 
   it("turns the requirement off after a recent sign-in", async () => {
