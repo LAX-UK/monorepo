@@ -168,3 +168,77 @@ Checks, on a freshly seeded local stack (Account stack and Bid stack, as the wor
 - Account specs (`account-two-step`, `account-deletion`, `account-sign-out`): pass twice in a row (fixme skipped).
 - Web specs (`bid-sign-in-out`, `bid-place-and-outbid`, `sale-registration-approval`, plus `bid-live-two-bidders`): pass twice in a row. No lot 9998 left behind.
 - `lint:e2e-tags`, `lint:e2e-portfolio`, `biome check` and `tsc` (account and web, via turbo): pass.
+
+## Merge with main
+
+Merged `origin/main` (`3bfb8bef`, after #1724 and #1725) into `e2e/p0-batch-2` with a normal
+merge commit, `5edc061d`. No rebase.
+
+- One conflict: `docs/design/bid-auth-e2e-test-plan.md`.
+  - I-11 and I-12 keep this branch's Coverage cells (`account-two-step.spec.ts`).
+  - I-13 keeps main's cell (`staff-two-step-required.spec.ts`, written).
+  - "New specs to write" keeps main's three **written** rows (`staff-two-step-required`,
+    `admin-staff-security-policy`, `org-roles-seller-money-guard`) and this branch's
+    `account-two-step` row. The planned `two-step-backup-codes.spec.ts` row is dropped, as this
+    branch already did (fix 4), because `account-two-step.spec.ts` replaces it.
+- Main's specs, the `staff-policy-chromium` project, `test:e2e:staff-policy`, the
+  `--grep-invert @staff-policy` change and the workflow step all merged cleanly and are kept. No
+  #1733 spec matches the staff-policy project.
+- After the merge:
+  - `pnpm lint:e2e-tags` (tags and project routing) and `pnpm lint:e2e-portfolio` pass.
+  - `tsc` passes for web and its dependencies through turbo.
+  - `tsc` on `apps/account/e2e`, which the app's tsconfig leaves out, shows no errors in #1733
+    files. The two errors it does show are in `signed-in-devices.spec.ts`, which #1733 does not
+    touch.
+  - `biome check` on the changed files passes.
+
+## Final recheck
+
+Scope: only the seven findings above and the "Fixes after review" table, at `72cf8db2`.
+
+| # | Fix as claimed | Recheck |
+| --- | --- | --- |
+| 1 | Forged sign-out uses `page.request` | Confirmed. The `request` fixture is gone. The POST sends `origin: https://evil.example` with the page's cookies and `maxRedirects: 0`, expects 403, and checks that `/account` still opens. |
+| 2 | Fixme reproduces the bug; issue opened | Confirmed. `enrolAuthenticator(page, person, { forgetBrowser = true })` only clears cookies when that is true, and the fixme'd test passes `false`. Issue #1735 is open, symptom only, and is cited in the `test.fixme` message and comment. |
+| 3 | Registration: doc option | Confirmed. The doc comment and the step name say the request goes to the BFF and the "Register to bid" form stays manual. |
+| 4 | Plan updated | Confirmed. Section 6.3 and R-AA1 name `account-two-step.spec.ts`. The automation map has rows for all six specs (`@journey`). Coverage for I-04, I-07, I-11, I-12, X-02, X-05, X-11, B-01, B-03 and B-04 is updated, with the manual halves kept as Owner. All of this survives the merge. |
+| 5 | `test-lot.ts` reports cleanup errors | Confirmed. It captures the error, logs it next to the journey's own failure, and rethrows it. `bid-live-two-bidders` still has its own copy, which was optional. |
+| 6 | Phrase selector | Confirmed. `account-deletion.spec.ts` uses `getByText` and `getByLabel` on `/^Type .* to confirm$/`, with no CSS class. |
+| 7 | Wrong code avoids windows −1, 0 and +1 | Confirmed. It picks `000000` or `000001`, whichever is not valid in those windows. Its last fallback, `000002`, is not checked, but that only matters if both of the first two are valid, so the risk is negligible. |
+
+**The fixes commit also added a file it should not have.** `a0f4c29a` committed
+`apps/web/blob-report/report-384af9a.zip`, a blob report from a local Playwright run. It holds
+the seeded test accounts' addresses and the shared local seed password, both already public in
+the repo's workflows. Nothing else in it is sensitive, but it does not belong in the tree.
+Removed in `67518a74`, and `blob-report/` is now in `.gitignore`.
+
+Runs on freshly seeded local stacks, set up as the workflows do: Bid stack as
+`e2e-stabilization.yml` (flags off) and Account stack as `account-e2e-pr.yml`. Each run used
+`--retries=0`.
+
+| Spec | Run 1 | Run 2 |
+| --- | --- | --- |
+| `apps/account/e2e/account-two-step.spec.ts` | pass (fixme skipped) | pass (fixme skipped) |
+| `apps/account/e2e/account-deletion.spec.ts` | pass | pass |
+| `apps/account/e2e/account-sign-out.spec.ts` | pass | pass |
+| `apps/web/e2e/bid-sign-in-out.spec.ts` | pass | pass |
+| `apps/web/e2e/bid-place-and-outbid.spec.ts` | pass | pass |
+| `apps/web/e2e/sale-registration-approval.spec.ts` | pass | pass |
+
+**One flake was found and fixed before those runs.** On the first attempt, `bid-sign-in-out`
+failed on run 2 after the other two Bid specs:
+
+- `page.goto("/")` inside `toPass` stalled. It has no navigation timeout, so `toPass` hit its
+  20 s limit without ever retrying, even though the page underneath showed the person signed in.
+- Run alone 5 times, the spec passed every time.
+- Fixed in `72cf8db2`: each try now has an 8 s timeout and `toPass` allows 30 s. The table above
+  is from the two runs in a row after that fix.
+
+After both runs nothing was left behind: no `e2e-*@example.test` people and no lot 9998 or 9999.
+
+Local note: the repo pins Playwright 1.55.1, and this machine only had a newer Chromium headless
+shell, so the old build path was linked to it. Nothing in the repo changed for this.
+
+Nothing remains from the listed findings.
+
+Verdict: SHIP
