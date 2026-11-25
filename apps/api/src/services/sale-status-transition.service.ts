@@ -116,6 +116,9 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
               if (isClosedLotStatus(l.status)) continue;
               const row = await lotRepo.findByIdForUpdate(l.id);
               if (!row || isClosedLotStatus(row.status)) continue;
+              // A draft lot never went on the block (e.g. its jobs failed to schedule); it has
+              // nothing to settle and is left as it is, as in the non-transactional path.
+              if (row.status === "draft") continue;
               if (row.status !== "scheduled") throw new SaleEndLotStillOpen();
               await lotRepo.updateStatus(row.id, "ended");
               await this.lotLifecycleRecording?.recordEnded(tx, {
