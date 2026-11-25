@@ -206,7 +206,7 @@ describe("admin users routes — suspending a LAX Admin-only account", () => {
 
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({
-      message: "Only a platform admin can suspend or restore a staff account",
+      error: "Only a platform admin can suspend or restore a staff account",
     });
     expect(suspender.suspendMany).not.toHaveBeenCalled();
   });
