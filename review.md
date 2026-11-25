@@ -132,3 +132,28 @@ Exact fixes required before merge:
 2. C2: publish `sale_registration.decided` inside the check-in transaction, using `events.withTx(tx)`. Add the "sink throws, nothing committed" integration test.
 3. C3: keep `decidedAt` and `decidedByUserId` on re-check-in of an approved registration, with the test assertion.
 4. C4: make the seller-notice stager a required dependency on every close path, and add a composition-root test.
+
+## Fixes after review
+
+Fixed on `fix/r2-seller-notice-and-checkin` (commit `e77e6eb6`). Real Postgres 16 (all migrations and role grants applied) and Redis, `--maxWorkers=2`.
+
+- **C1 (blocker): option (a).**
+  - `POST /admin/sales/:saleId/registrations/check-in` now needs a recent sign-in whenever the body carries a `bidLimit`. The guard (`stepUpWhenSettingBidLimit`) sits after the capability checks and before validation, so nothing is written on a stale session. A check-in with no limit still works on any session, so the desk is not asked to sign in again for ordinary check-ins.
+  - The route is in the dangerous-action registry as `registration.check-in-bid-limit` (`amount_change`, enforced by the route), so the drift test proves the guard is mounted.
+  - When a check-in creates a registration with a staff-set limit it also publishes `sale_registration.bid_limit_changed` (`previousLimit: null`, `source: "saleroom_check_in"`). `source` is added to that event's PII allowlist. Limit audits now read from one event type.
+  - Tests: a stale session with a limit gets 403 `step_up_required` and the service is never called; a recent session is accepted; no limit on a stale session still works. Service tests cover the new limit event and show it is not published when the limit was not set by the check-in.
+- **C2 (blocker).**
+  - `checkInWithPaddle(input, onWritten?)` now runs `onWritten(tx, result)` inside the repository transaction. The service publishes `sale_registration.decided` (and the limit event) through `events.withTx(tx)`, so the event commits or rolls back with the check-in. A failed write leaves the registration as it was, and a retry records the decision.
+  - Tests (real Postgres): an event written in the hook commits with the check-in; a hook that throws leaves a new registration absent, with no paddle and no profile paddle written, and the event not stored; a hook that throws leaves a pending registration pending, unpaddled and undecided, and the retry then succeeds as a pending-to-approved check-in. A service test shows the sink is bound to the transaction and that a failing write fails the check-in.
+- **C3.** On conflict, `decided_at` and `decided_by_user_id` are set only when the row was `pending` (a `CASE` on the existing status), so a re-check-in of an approved registration keeps who approved it and when. Test: the existing "checks an approved registration in again" scenario now asserts both are unchanged and that `checked_in_at` is still set.
+- **C4.**
+  - The seller notice is required on every close path: `LotLifecycleNotificationCoordinator`, `BidCriticalNotificationStager` and `BidServiceOptions.lotEndedSellerNotice` no longer accept `null` or an omitted value, and the `?.` calls are gone. They depend on the new `ILotEndedSellerNotice` port. Tests that do not exercise the notice pass the explicit `NO_LOT_ENDED_SELLER_NOTICE` no-op, which a source scan test (`lot-ended-seller-notice.wiring.test.ts`) proves is never used outside tests.
+  - Composition-root tests: the API's `createLotLifecycle` (`create-lot-lifecycle.seller-notice.integration.test.ts`) and the worker's `createWorkerLifecycleExecutor` (`create-worker-lifecycle-executor.integration.test.ts`, run as the `worker_app` role) each close a real lot through `processEndJob` and assert that `lot_ended_seller` rows exist for the owner and admin. Swapping the real stager for a no-op in either root made its test fail. The compile-time requirement is what stops a forgotten argument; these tests stop a root from wiring a no-op.
+- **C5 (nits).** `sameBidLimit` now uses the shared `moneyEq` helper. The recipient-rule naming and the "declined" status text are left as they were; they are not blockers.
+
+### Checks run
+
+- Failing without the fixes: with the check-in repository, service, route and registry put back to the PR's versions and the new tests kept, 4 of 11 repository integration tests and 6 of 31 service and route tests failed (C1 stale-session 403, C2 hook and transaction behaviour, C3 decider kept).
+- `tsc --noEmit` clean for `packages/persistence`, `packages/bidding-runtime`, `packages/types`, `apps/api` and `apps/worker`; `biome check .` clean.
+- Every static-checks guard from `.github/workflows/ci.yml` passes (`ci:auth-terraform-env` cannot run here: no Terraform directory, and it is not in that job).
+- Suites: `apps/api` 799 files and 8,186 tests; `apps/worker` 337 files and 3,353 tests, including the worker role-contract suites run as `worker_app` with `WORKER_ROLE_CONTRACT_REQUIRED=true`; `packages/persistence` 192 files and 1,209 tests; `packages/bidding-runtime` 132; `packages/types` 341. All passed.
