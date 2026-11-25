@@ -35,4 +35,14 @@ describe("MarketingSectionHeader", () => {
       ?.parentElement as HTMLElement;
     expect(row).not.toContainElement(screen.getByText("From the gallery"));
   });
+
+  it("leaves the row and heading classes unchanged unless stackActionOnNarrow is set", () => {
+    render(
+      <MarketingSectionHeader heading={<h2>Default</h2>} action={<a href="/a">View all</a>} />,
+    );
+
+    const box = screen.getByRole("heading", { name: "Default" }).parentElement as HTMLElement;
+    expect(box.className).toBe("min-w-0 max-w-[45rem]");
+    expect(box.parentElement?.className).toBe("flex items-baseline-last justify-between gap-4");
+  });
 });
