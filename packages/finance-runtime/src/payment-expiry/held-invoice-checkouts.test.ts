@@ -19,7 +19,7 @@ const group = (id: string, payer: string | null, memberPayers: string[]): Group 
 });
 
 function build(
-  eligibility: Record<string, "held" | "payable" | "refused" | "throws">,
+  eligibility: Record<string, "held" | "payable" | "refused" | "aml" | "throws">,
   groups: Group[] = [],
   closed: { kind: string; error?: string; alreadyClosed?: true } = { kind: "no_money" },
   invoices: { id: string; payerUserId: string; buyerLegalEntityId: string }[] = [
@@ -42,14 +42,16 @@ function build(
     },
     provider: { closeAndRead },
     eligibility: {
-      check: vi.fn(async ({ payerUserId }: { payerUserId: string }) => {
+      captureBlock: vi.fn(async ({ payerUserId }: { payerUserId: string }) => {
         const kind = eligibility[payerUserId] ?? "payable";
         if (kind === "throws") throw new Error("payment_buyer_account_not_found");
         return kind === "held"
           ? { kind: "held" as const, reason: "identity_verification_required" as const }
-          : kind === "refused"
-            ? { kind: "refused" as const, reason: "organisation_closed" as const }
-            : { kind: "payable" as const };
+          : kind === "aml"
+            ? { kind: "held" as const, reason: "aml_hold" as const }
+            : kind === "refused"
+              ? { kind: "refused" as const, reason: "organisation_closed" as const }
+              : null;
       }),
     },
     listUnpaidWithCheckout: vi.fn(async () => invoices),
@@ -89,6 +91,13 @@ describe("HeldInvoiceCheckouts", () => {
     closeAndRead.mockResolvedValueOnce({ kind: "no_money", alreadyClosed: true });
     expect(await svc.sweep()).toMatchObject({ closed: 0, alreadyClosed: 1, notClosed: 0 });
     expect(closeAndRead).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes the open checkout of an invoice whose payer was put on an AML hold after it opened", async () => {
+    const { svc, closeAndRead } = build({ unverified: "aml", verified: "payable" });
+    expect(await svc.sweep()).toMatchObject({ checked: 2, closed: 1 });
+    expect(closeAndRead).toHaveBeenCalledTimes(1);
+    expect(closeAndRead).toHaveBeenCalledWith(expect.objectContaining({ paymentId: "pay-held" }));
   });
 
   it("closes a Pay several checkout when any member invoice is held, and leaves payable groups", async () => {

@@ -74,3 +74,54 @@ describe("createPaymentEligibilityGate", () => {
     expect(identity.findBidActorEligibility).toHaveBeenCalledWith("user-1");
   });
 });
+
+describe("PaymentEligibilityGate.captureBlock", () => {
+  const live = { NODE_ENV: "test", APP_ENV: "test" };
+  const gateWith = (holds: Record<string, "none" | "hold" | "blocked">) =>
+    createPaymentEligibilityGate({
+      accounts: personal,
+      identity: null,
+      env: live,
+      amlHolds: {
+        getHold: vi.fn(async (userId: string) =>
+          holds[userId] ? { status: holds[userId], reason: null } : null,
+        ),
+      },
+    });
+
+  it("lets money through for a payer with no hold", async () => {
+    await expect(gateWith({ "user-1": "none" }).captureBlock(input)).resolves.toBeNull();
+  });
+
+  it.each(["hold", "blocked"] as const)("blocks money for a payer on an AML %s", async (status) => {
+    await expect(gateWith({ "user-1": status }).captureBlock(input)).resolves.toEqual({
+      kind: "held",
+      reason: "aml_hold",
+    });
+  });
+
+  it("blocks money when the lot's winner, not the payer, is on hold", async () => {
+    await expect(
+      gateWith({ "winner-1": "blocked" }).captureBlock({ ...input, alsoUserIds: ["winner-1"] }),
+    ).resolves.toEqual({ kind: "held", reason: "aml_hold" });
+  });
+
+  it("keeps the account rule first, and never shows an AML hold through check()", async () => {
+    const gate = gateWith({ "user-1": "hold" });
+    await expect(gate.check(input)).resolves.toEqual({ kind: "payable" });
+    const closed = createPaymentEligibilityGate({
+      accounts: {
+        findById: vi.fn(
+          async () => ({ id: "le", kind: "organisation", status: "rejected" }) as never,
+        ),
+      },
+      identity: null,
+      env: live,
+      amlHolds: { getHold: async () => ({ status: "hold", reason: null }) },
+    });
+    await expect(closed.captureBlock(input)).resolves.toEqual({
+      kind: "refused",
+      reason: "organisation_closed",
+    });
+  });
+});

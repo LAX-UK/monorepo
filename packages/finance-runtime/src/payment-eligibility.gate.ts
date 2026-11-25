@@ -4,6 +4,7 @@ import {
   paymentEligibility,
 } from "@auction/domain";
 import type {
+  IAmlHoldStore,
   IBidActorEligibilityReader,
   ILegalEntityRepository,
 } from "@auction/persistence/interfaces";
@@ -13,6 +14,27 @@ export interface IPaymentEligibilityGate {
   check(input: { payerUserId: string; buyerLegalEntityId: string }): Promise<PaymentEligibility>;
 }
 
+/**
+ * Why money for this payer must not be captured now. It is the account rule plus the compliance
+ * holds, which stay out of {@link PaymentEligibility}: a buyer is never told they are on an AML hold.
+ */
+export type PaymentCaptureBlock =
+  | Exclude<PaymentEligibility, { kind: "payable" }>
+  | { kind: "held"; reason: "aml_hold" };
+
+/**
+ * The check made when money arrives (and when open checkouts are swept), so a hold placed after a
+ * checkout opened still stops the capture. Null means the money may be captured.
+ */
+export interface IPaymentCaptureGate {
+  captureBlock(input: {
+    payerUserId: string;
+    buyerLegalEntityId: string;
+    /** Others the payment settles for (the lot's winner); a hold on any of them blocks it. */
+    alsoUserIds?: readonly (string | null | undefined)[];
+  }): Promise<PaymentCaptureBlock | null>;
+}
+
 export type PaymentEligibilityGateOptions = {
   /**
    * Personal payers must be verified even when no identity provider is configured (wherever
@@ -20,13 +42,15 @@ export type PaymentEligibilityGateOptions = {
    * without one nobody can be verified, so their invoices are held rather than paid unchecked.
    */
   identityRequired?: boolean;
+  /** Where an AML hold or sanctions block is read; without it no compliance hold is checked. */
+  amlHolds?: Pick<IAmlHoldStore, "getHold">;
 };
 
 /**
  * Reads the facts for {@link paymentEligibility}. A read that fails throws, so the payment fails
  * rather than going ahead unchecked. The API and the worker use this one gate.
  */
-export class PaymentEligibilityGate implements IPaymentEligibilityGate {
+export class PaymentEligibilityGate implements IPaymentEligibilityGate, IPaymentCaptureGate {
   constructor(
     private readonly accounts: Pick<ILegalEntityRepository, "findById">,
     /** The payer's identity check; null where no identity provider is configured to verify it. */
@@ -46,6 +70,25 @@ export class PaymentEligibilityGate implements IPaymentEligibilityGate {
       payerKycStatus:
         account.kind === "individual" ? await this.payerKycStatus(input.payerUserId) : null,
     });
+  }
+
+  async captureBlock(input: {
+    payerUserId: string;
+    buyerLegalEntityId: string;
+    alsoUserIds?: readonly (string | null | undefined)[];
+  }): Promise<PaymentCaptureBlock | null> {
+    const eligibility = await this.check(input);
+    if (eligibility.kind !== "payable") return eligibility;
+    const subjects = new Set([input.payerUserId, ...(input.alsoUserIds ?? [])]);
+    for (const userId of subjects) {
+      if (userId && (await this.hasAmlHold(userId))) return { kind: "held", reason: "aml_hold" };
+    }
+    return null;
+  }
+
+  private async hasAmlHold(userId: string): Promise<boolean> {
+    const hold = await this.options.amlHolds?.getHold(userId);
+    return Boolean(hold && hold.status !== "none");
   }
 
   private async payerKycStatus(payerUserId: string): Promise<SelfServiceActorKycStatus | null> {
@@ -82,8 +125,10 @@ export function createPaymentEligibilityGate(input: {
   accounts: Pick<ILegalEntityRepository, "findById">;
   identity: Pick<IBidActorEligibilityReader, "findBidActorEligibility"> | null;
   env: PaymentsLiveEnv;
+  amlHolds: Pick<IAmlHoldStore, "getHold">;
 }): PaymentEligibilityGate {
   return new PaymentEligibilityGate(input.accounts, input.identity, {
     identityRequired: paymentsAreLive(input.env),
+    amlHolds: input.amlHolds,
   });
 }

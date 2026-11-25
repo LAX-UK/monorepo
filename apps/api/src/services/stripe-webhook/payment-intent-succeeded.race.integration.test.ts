@@ -1,7 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { domainEvent, legalEntity, lot, payment, processedStripeEvents } from "@auction/db/schema";
 import {
+  bidIdentityDirectory,
+  bidUserProfile,
+  domainEvent,
+  legalEntity,
+  lot,
+  payment,
+  processedStripeEvents,
+} from "@auction/db/schema";
+import { createPaymentEligibilityGate } from "@auction/finance-runtime";
+import {
+  DrizzleAmlHoldStore,
+  DrizzleLegalEntityMembershipReader,
+  DrizzleLegalEntityReader,
+  DrizzleLegalEntityRepository,
   DrizzlePaymentRefundRepository,
   DrizzlePaymentRepository,
   DrizzleUnappliedMoneyReader,
@@ -66,6 +79,26 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
     recorder,
   );
 
+  const gate = createPaymentEligibilityGate({
+    accounts: new DrizzleLegalEntityRepository(
+      new DrizzleLegalEntityReader(db),
+      new DrizzleLegalEntityMembershipReader(db),
+    ),
+    identity: null,
+    env: { NODE_ENV: "test", APP_ENV: "test" },
+    amlHolds: new DrizzleAmlHoldStore(db),
+  });
+  const handlerWithGate = () =>
+    new PaymentIntentSucceededHandler({
+      transactionRunner: runner,
+      payments,
+      paymentRefunds: refundRecords,
+      paymentCapture: capture,
+      domainEventSink: events,
+      unappliedMoney: recorder,
+      paymentEligibility: gate,
+    } as unknown as StripePaymentWebhookDeps);
+
   const handlerWith = (paymentsRepo: DrizzlePaymentRepository) =>
     new PaymentIntentSucceededHandler({
       transactionRunner: runner,
@@ -105,6 +138,12 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
     await seedIdentityUserFixtures(db, [
       { id: buyerId, name: "Buyer", email: `${buyerId}@integration.test` },
     ]);
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: buyerId,
+      email: `${buyerId}@integration.test`,
+      name: "Buyer",
+      identityCreatedAt: now,
+    });
     await db.insert(legalEntity).values([
       {
         id: buyerEntityId,
@@ -176,6 +215,8 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
       .delete(processedStripeEvents)
       .where(like(processedStripeEvents.eventId, `evt_race_${run}_%`));
     await db.delete(legalEntity).where(inArray(legalEntity.id, [buyerEntityId, sellerId]));
+    await db.delete(bidUserProfile).where(eq(bidUserProfile.userId, buyerId));
+    await db.delete(bidIdentityDirectory).where(eq(bidIdentityDirectory.subjectId, buyerId));
     await deleteIdentityUserFixtures(db, [buyerId]);
   });
 
@@ -210,6 +251,31 @@ describe.skipIf(!HAS_DB)("payment_intent.succeeded races and held invoices (inte
     const tasks = await openTasks(loser.pi);
     expect(tasks).toHaveLength(1);
     expect(tasks[0]?.reason).toBe("invoice_already_paid");
+  });
+
+  it("an AML hold set after the checkout opened keeps the money out of capture", async () => {
+    const holds = new DrizzleAmlHoldStore(db);
+    await holds.setHold(buyerId, "hold", "screening_review");
+    try {
+      const { pi, ch } = money();
+      await payments.updateStripePaymentIntentId(paymentId, pi);
+
+      const result = await handlerWithGate().handle(eventOf(), succeeded(pi, ch));
+
+      expect(result.action).toBe("payment_intent_succeeded_held");
+      const row = await payments.findById(paymentId);
+      expect(row?.status).toBe("requires_manual_review");
+      expect(row?.stripeChargeId).toBe(ch);
+    } finally {
+      await holds.clearHold(buyerId);
+    }
+  });
+
+  it("the same money is captured once the account has no hold", async () => {
+    const { pi, ch } = money();
+    const result = await handlerWithGate().handle(eventOf(), succeeded(pi, ch));
+    expect(result.action).toBe("payment_intent_succeeded");
+    expect((await payments.findById(paymentId))?.status).toBe("captured");
   });
 
   it("a replay of the money already recorded creates no task", async () => {
