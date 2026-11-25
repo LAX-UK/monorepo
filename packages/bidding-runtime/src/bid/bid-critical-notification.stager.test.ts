@@ -2,6 +2,7 @@ import type { Database } from "@auction/db";
 import type { IBidRepository } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
+import { LotEndedSellerNoticeStager } from "../lot-ended-seller-notice.stager.js";
 import { NotificationFactory } from "../notification-factory.js";
 import type { INotificationOutboxService } from "../ports.js";
 import { BidCriticalNotificationStager } from "./bid-critical-notification.stager.js";
@@ -10,13 +11,14 @@ const LOT_ID = "9b7d0a52-1f43-4b7a-8a55-0c2f6e1d3a90";
 const PREV_WINNER = "4a1f0c2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b";
 const NEW_BIDDER = "6c2d1e3f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
 
+const SELLER_ENTITY = "5e7a1c3d-2b4f-4a6e-9c8d-7f6e5d4c3b2a";
 const SELLER = "0d1e2f3a-4b5c-4d6e-8f7a-8b9c0d1e2f3a";
 const lotRow = {
   id: LOT_ID,
   title: "Blue Vase",
   currentPrice: "900.00",
   saleId: null,
-  sellerId: SELLER,
+  sellerLegalEntityId: SELLER_ENTITY,
 } as Lot;
 const created = {
   id: "8e4f3a5b-9c0d-4e1f-8a2b-3c4d5e6f7a8b",
@@ -30,6 +32,10 @@ function run(endedEarly: boolean) {
     { stageDispatch },
     new NotificationFactory(),
     null,
+    new LotEndedSellerNoticeStager(
+      { listSellerNoticeUserIds: async (entityId) => (entityId === SELLER_ENTITY ? [SELLER] : []) },
+      new NotificationFactory(),
+    ),
   );
   return {
     stageDispatch,

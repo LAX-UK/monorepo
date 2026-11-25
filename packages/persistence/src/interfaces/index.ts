@@ -335,10 +335,15 @@ export type {
   CheckInCandidateRow,
   CheckInWithPaddleInput,
   CheckInWithPaddleResult,
+  CheckInWrittenHook,
   ISaleroomCheckInRepository,
 } from "./saleroom-check-in.repository.js";
 
-export { PaddleTakenError } from "./saleroom-check-in.repository.js";
+export {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "./saleroom-check-in.repository.js";
 
 export type {
   IOnsiteEventClientReader,
@@ -1710,3 +1715,5 @@ export type {
   IReofferSweepReader,
   ReofferSweepRef,
 } from "./reoffer-sweep.js";
+
+export type { ILotSellerNoticeRecipientReader } from "./lot-seller-notice-recipient.reader.js";

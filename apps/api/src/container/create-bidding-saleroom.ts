@@ -1,12 +1,14 @@
 import {
   BidPlacementLimitGuard,
   BidderSuspensionGate,
+  LotEndedSellerNoticeStager,
   SaleRegistrationBidGate,
   SaleroomOnBlockPolicy,
   createBidPlacer,
 } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import {
+  DrizzleLotSellerNoticeRecipientReader,
   DrizzleSaleRegistrationBidReader,
   DrizzleSaleroomSessionRepository,
   DrizzleUserSuspensionChecker,
@@ -178,6 +180,10 @@ function composeRegistrationAndBidding(
     notificationFactory,
     limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
     saleRepo,
+    lotEndedSellerNotice: new LotEndedSellerNoticeStager(
+      new DrizzleLotSellerNoticeRecipientReader(db),
+      notificationFactory,
+    ),
   });
   const absenteeBidService = new AbsenteeBidService(
     repos.absenteeBidRepository,

@@ -1,4 +1,4 @@
-import { AbsenteeBidService } from "@auction/bidding-runtime";
+import { AbsenteeBidService, NO_LOT_ENDED_SELLER_NOTICE } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import { absenteeBid, bid, legalEntity, legalEntityMember, lot } from "@auction/db/schema";
 import {
@@ -56,6 +56,7 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
     ),
     notificationFactory: new NotificationFactory(),
     lotJobs: null,
+    lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
   });
   const autoBids = new AutoBidService({
     repos,

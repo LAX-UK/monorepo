@@ -11,19 +11,42 @@ import {
   adminTelephonePlaceBidBodySchema,
   staffBidIdempotencyHeaderSchema,
 } from "@auction/validators";
+import { createMiddleware } from "hono/factory";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
 import { requireSaleroomOperate, requireSalesAccess } from "../../middleware/require-capability.js";
+import { markStepUpGuard } from "../../middleware/require-recent-staff-auth.js";
 import { saleReadinessForViewer } from "../../services/admin/admin-sale-readiness.service.js";
 import { clerkBidErrorBody } from "../../services/admin/clerk-bid-error-body.js";
 import type { AdminOperationsSaleroomRoutesContainer } from "../../services/interfaces/admin-routes/admin-route-container-slices.js";
-import type { AdminHono } from "./_shared.js";
+import type { AdminHono, AdminStaffMutationGuards } from "./_shared.js";
+
+/**
+ * A check-in that sets a bid limit needs a recent sign-in, like the bid-limit screen does. A
+ * check-in without a limit does not, so the desk keeps checking guests in on a long session.
+ */
+function stepUpWhenSettingBidLimit(requireStepUp: AdminStaffMutationGuards["requireStepUp"]) {
+  return markStepUpGuard(
+    createMiddleware(async (c, next) => {
+      let setsLimit = false;
+      try {
+        const body = (await c.req.raw.clone().json()) as { bidLimit?: unknown } | null;
+        setsLimit = body?.bidLimit !== undefined && body.bidLimit !== null;
+      } catch {
+        // Not JSON: validation answers it, and nothing is written.
+      }
+      if (!setsLimit) return next();
+      return requireStepUp(c, next);
+    }),
+  );
+}
 
 export function attachAdminSaleroomRoutes(
   platform: AdminHono,
   container: AdminOperationsSaleroomRoutesContainer,
+  guards: Pick<AdminStaffMutationGuards, "requireStepUp">,
 ): void {
   platform.get(
     "/sales/readiness",
@@ -69,6 +92,7 @@ export function attachAdminSaleroomRoutes(
     "/sales/:saleId/registrations/check-in",
     requireSaleroomOperate,
     requireSalesAccess,
+    stepUpWhenSettingBidLimit(guards.requireStepUp),
     zValidator("param", z.object({ saleId: z.string().uuid() })),
     zValidator("json", adminSaleroomCheckInBodySchema),
     async (c) => {

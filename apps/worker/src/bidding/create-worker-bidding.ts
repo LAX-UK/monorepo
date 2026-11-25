@@ -5,6 +5,7 @@ import {
   DEFAULT_BID_POLICY,
   type IBidPlacer,
   type INotificationOutboxService,
+  LotEndedSellerNoticeStager,
   LotStrategyFactory,
   NotificationFactory,
   PublicPageCacheNotificationSender,
@@ -20,6 +21,7 @@ import {
   DrizzleLegalEntityReader,
   DrizzleLegalEntityRepository,
   DrizzleLotLifecycleSnapshotRepository,
+  DrizzleLotSellerNoticeRecipientReader,
   DrizzleNotificationOutboxRepository,
   DrizzleSaleModeLookup,
   DrizzleSaleRepository,
@@ -127,6 +129,10 @@ export function createWorkerBiddingComposition(
     notificationFactory,
     saleRepo: new DrizzleSaleRepository(db),
     limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
+    lotEndedSellerNotice: new LotEndedSellerNoticeStager(
+      new DrizzleLotSellerNoticeRecipientReader(db),
+      notificationFactory,
+    ),
   });
 
   const absenteeReplay = new AbsenteeBidService(

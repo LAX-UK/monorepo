@@ -95,6 +95,11 @@ export {
   isKycBidEnforcementEnabled,
 } from "./kyc/evaluate-kyc-threshold.js";
 export { NotificationFactory } from "./notification-factory.js";
+export {
+  LotEndedSellerNoticeStager,
+  NO_LOT_ENDED_SELLER_NOTICE,
+  type ILotEndedSellerNotice,
+} from "./lot-ended-seller-notice.stager.js";
 export { LotStrategyFactory } from "./strategies/lot-strategy.factory.js";
 export {
   PublicPageCacheNotificationSender,

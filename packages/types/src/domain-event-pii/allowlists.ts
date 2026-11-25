@@ -132,6 +132,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "decision",
     "bidLimit",
     "reason",
+    "source",
   ]),
   /** A staff change to the bidding limit on one sale registration; null means no limit. */
   "sale_registration.bid_limit_changed": new Set([
@@ -140,6 +141,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "buyerLegalEntityId",
     "previousLimit",
     "limit",
+    "source",
   ]),
   /** Staff declined a seller's withdrawal request; the reason is shown to the seller. */
   "lot.withdrawal_declined": new Set(["sellerLegalEntityId", "reason"]),
