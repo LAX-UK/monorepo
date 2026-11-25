@@ -15,7 +15,17 @@ function readSessionToken(res: Response): string | null {
     token = m[1].trim();
   }
   if (!token) return null;
-  return token;
+  return unsignedSessionToken(token);
+}
+
+/**
+ * The cookie carries `<token>.<signature>`; the session row stores only the token. A token never
+ * contains a dot (Better Auth generates it from letters and digits), so everything from the first
+ * dot on is the signature. Stamping with the signed value would match no row at all.
+ */
+function unsignedSessionToken(cookieValue: string): string | null {
+  const [token] = cookieValue.split(".", 1);
+  return token ? token : null;
 }
 
 /** Reads `Set-Cookie` from a Better Auth sign-in response and stamps `last_password_auth_at`. */
