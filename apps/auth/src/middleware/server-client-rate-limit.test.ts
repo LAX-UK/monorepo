@@ -9,7 +9,9 @@ const SECRET = "bff-secret";
 
 function buildApp() {
   const authenticate = vi.fn(async (clientId: string, secret: string) =>
-    clientId === "lax-web" && secret === SECRET ? "lax-web" : null,
+    (clientId === "lax-web" || clientId === "lax-account-web") && secret === SECRET
+      ? clientId
+      : null,
   );
   const app = new Hono();
   app.use(
@@ -22,12 +24,18 @@ function buildApp() {
   return { app, authenticate };
 }
 
-function post(app: Hono, path: string, fields: Record<string, string>, secret = SECRET) {
+function post(
+  app: Hono,
+  path: string,
+  fields: Record<string, string>,
+  secret = SECRET,
+  clientId = "lax-web",
+) {
   return app.request(path, {
     method: "POST",
     headers: {
       "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${Buffer.from(`lax-web:${secret}`).toString("base64")}`,
+      authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`,
     },
     body: new URLSearchParams(fields),
   });
@@ -90,6 +98,50 @@ describe("token endpoint budgets (N-P0-1)", () => {
     const response = await post(app, "/api/auth/oauth2/token", { grant_type: "refresh_token" });
     expect(response.status).toBe(429);
     expect(authenticate).not.toHaveBeenCalled();
+  });
+
+  it("does not refuse other clients on the address because one client sent a wrong secret (R3-P2-1)", async () => {
+    const { app } = buildApp();
+    const statuses: number[] = [];
+    for (let n = 0; n <= RL.authGeneralMax + 5; n += 1) {
+      statuses.push(
+        (
+          await post(
+            app,
+            "/api/auth/oauth2/token",
+            { grant_type: "authorization_code", code: `rotated-${n}` },
+            "old-secret",
+            "lax-account-web",
+          )
+        ).status,
+      );
+    }
+    expect(statuses.at(-1)).toBe(429);
+    const bid = await post(app, "/api/auth/oauth2/token", {
+      grant_type: "authorization_code",
+      code: "a-visitor",
+    });
+    expect(bid.status).toBe(200);
+  });
+
+  it("still bounds guessing across many made-up client ids from one address", async () => {
+    const { app } = buildApp();
+    const statuses: number[] = [];
+    const ceiling = RL.authGeneralMax * RL.serverAuthFailureAddressFactor;
+    for (let n = 0; n <= ceiling + 5; n += 1) {
+      statuses.push(
+        (
+          await post(
+            app,
+            "/api/auth/oauth2/token",
+            { grant_type: "authorization_code", code: `c-${n}` },
+            "guess",
+            `made-up-${n}`,
+          )
+        ).status,
+      );
+    }
+    expect(statuses.at(-1)).toBe(429);
   });
 
   it("counts a request with no client credentials per address without a lookup", async () => {

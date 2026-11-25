@@ -38,7 +38,7 @@ describe.skipIf(!REDIS_URL)(
       const key = `rl:bid-bff:signin-start:${ip}`;
 
       expect(getBffRedis().status).toBe("wait");
-      expect(await bidVisitorSignIn.allowStart(headers)).toBe(true);
+      expect(await bidVisitorSignIn.admitStart(headers)).toEqual({ allowed: true });
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       expect(await getBffRedis().zcard(key)).toBe(1);

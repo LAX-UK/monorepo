@@ -27,11 +27,15 @@ async function signedInSubject(
 export async function GET(request: Request): Promise<Response> {
   const container = getLaxAccountContainer();
   // One visitor cannot start sign-ins without end; the issuer's budget is shared by everyone.
-  if (!(await container.visitorSignIn.allowStart(request.headers))) {
-    return new NextResponse("Too many sign-in attempts. Try again in a few minutes.", {
-      status: 429,
-      headers: { "retry-after": "60", "cache-control": "no-store" },
-    });
+  const decision = await container.visitorSignIn.admitStart(request.headers);
+  if (!decision.allowed) {
+    // The landing page renders the notice, in the same design as any other sign-in error.
+    const refused = NextResponse.redirect(
+      new URL("/?error=rate_limited", container.config.publicOrigin),
+    );
+    refused.headers.set("retry-after", String(decision.retryAfterSec));
+    refused.headers.set("cache-control", "no-store");
+    return refused;
   }
   const url = new URL(request.url);
   const cookieStore = await cookies();

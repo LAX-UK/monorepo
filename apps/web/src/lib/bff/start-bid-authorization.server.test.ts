@@ -1,6 +1,13 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
+const admitStart = vi.fn(
+  async (_headers: unknown, _kind?: string) => ({ allowed: true }) as unknown,
+);
+vi.mock("@/lib/bff/visitor-sign-in-limit.server", () => ({ bidVisitorSignIn: { admitStart } }));
+vi.mock("@/lib/bff/public-origin-url.server", () => ({
+  resolvePublicOriginUrl: (path: string) => `https://lax.bid${path}`,
+}));
 vi.mock("@/lib/bff/redis.server", () => ({
   getBffRedis: () => ({}),
 }));
@@ -13,6 +20,7 @@ vi.mock("@/lib/bff/session-store.server", () => ({
 vi.mock("@/lib/bff/session-cookie.server", () => ({
   readBidSessionId: vi.fn(),
   setBidSessionCookie: vi.fn(),
+  clearBidSessionCookie: vi.fn(),
 }));
 vi.mock("@/lib/bff/oidc.server", () => ({
   buildAuthorizationUrl: vi.fn(() => "https://auth.example/authorize"),
@@ -38,5 +46,20 @@ describe("startBidAuthorization", () => {
     const response = await startBidAuthorization({ request });
     expect(response.status).toBe(204);
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("lets a silent probe that is over budget fall back to the page, as a guest, with a quiet period", async () => {
+    admitStart.mockResolvedValueOnce({ allowed: false, retryAfterSec: 30 });
+    const request = new NextRequest("https://lax.bid/api/auth/sso-probe");
+    const response = await startBidAuthorization({
+      request,
+      nextPath: "/sales",
+      entryIntent: "silent",
+      prompt: "none",
+    });
+    expect(admitStart).toHaveBeenLastCalledWith(expect.anything(), "silent");
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("https://lax.bid/sales");
+    expect(response.headers.get("set-cookie")).toContain("quiet");
   });
 });

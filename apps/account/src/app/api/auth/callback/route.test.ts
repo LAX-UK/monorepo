@@ -8,7 +8,7 @@ const cookieSet = vi.fn();
 const cookieDelete = vi.fn();
 const completeAccountLogin = vi.fn();
 const mayExchange = vi.fn(async (_headers: Pick<Headers, "get">) => true);
-const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">) => {});
+const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">, _cause?: unknown) => {});
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({

@@ -104,7 +104,7 @@ export async function GET(request: Request): Promise<Response> {
   } catch (error) {
     clearLoginCookies();
     if (!(error instanceof PendingLoginEndedError)) {
-      await container.visitorSignIn.recordFailedExchange(request.headers);
+      await container.visitorSignIn.recordFailedExchange(request.headers, error);
     }
     // Signed out while this sign-in was in flight: the browser stays signed out, and the landing
     // page is shown without an error. A callback that was merely already taken (a retry after a

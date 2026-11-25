@@ -36,7 +36,7 @@ vi.mock("@/lib/bff/session-store.server", () => ({
   },
 }));
 const mayExchange = vi.fn(async (_headers: Pick<Headers, "get">) => true);
-const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">) => {});
+const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">, _cause?: unknown) => {});
 vi.mock("@/lib/bff/visitor-sign-in-limit.server", () => ({
   bidVisitorSignIn: { mayExchange, recordFailedExchange },
 }));
@@ -323,6 +323,10 @@ describe("Bid BFF OIDC callback", () => {
     await GET(request("state=expected-state&code=made-up"));
 
     expect(recordFailedExchange).toHaveBeenCalledTimes(1);
+    expect(recordFailedExchange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ message: "invalid_grant" }),
+    );
   });
 
   it("does not count a successful exchange against the visitor", async () => {

@@ -1,7 +1,8 @@
 import { createServerClientIpResolver } from "@auction/http-headers/client-ip";
 import {
   type VisitorLimitStore,
-  allowVisitorSignInStart,
+  type VisitorStartDecision,
+  admitVisitorSignInStart,
   mayExchangeCode,
   recordFailedCodeExchange,
 } from "@auction/identity-rp";
@@ -18,11 +19,11 @@ const resolveVisitorIp = createServerClientIpResolver({
  */
 export function createVisitorSignInGuard(store: VisitorLimitStore) {
   return {
-    async allowStart(headers: Pick<Headers, "get">): Promise<boolean> {
+    async admitStart(headers: Pick<Headers, "get">): Promise<VisitorStartDecision> {
       try {
-        return await allowVisitorSignInStart(store, LIMIT_PREFIX, resolveVisitorIp(headers));
+        return await admitVisitorSignInStart(store, LIMIT_PREFIX, resolveVisitorIp(headers));
       } catch {
-        return true;
+        return { allowed: true };
       }
     },
     async mayExchange(headers: Pick<Headers, "get">): Promise<boolean> {
@@ -32,9 +33,9 @@ export function createVisitorSignInGuard(store: VisitorLimitStore) {
         return true;
       }
     },
-    async recordFailedExchange(headers: Pick<Headers, "get">): Promise<void> {
+    async recordFailedExchange(headers: Pick<Headers, "get">, cause: unknown): Promise<void> {
       try {
-        await recordFailedCodeExchange(store, LIMIT_PREFIX, resolveVisitorIp(headers));
+        await recordFailedCodeExchange(store, LIMIT_PREFIX, resolveVisitorIp(headers), cause);
       } catch {
         // The failure still shows in the issuer's own budgets.
       }

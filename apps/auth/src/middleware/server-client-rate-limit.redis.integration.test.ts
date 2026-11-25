@@ -31,9 +31,38 @@ let redis: Redis | undefined;
 let dir: string | undefined;
 let available = false;
 
+/**
+ * CI provides a Redis service (`REDIS_URL`), and there the limits must be proven against it: a
+ * suite that skipped silently would pass without checking anything. Elsewhere the test starts a
+ * `redis-server` of its own on a free port, and skips when the machine has none. The shared
+ * service is only used in CI, because every test starts by emptying the database.
+ */
+const ciRedisUrl = process.env.CI ? process.env.REDIS_URL : undefined;
+
+async function connectWhenReady(client: Redis): Promise<boolean> {
+  for (let i = 0; i < 40; i += 1) {
+    try {
+      await client.connect();
+      await client.ping();
+      return true;
+    } catch {
+      await sleep(100);
+    }
+  }
+  return false;
+}
+
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "server-client-rl-"));
   try {
+    if (ciRedisUrl) {
+      const client = new Redis(ciRedisUrl, { lazyConnect: true, maxRetriesPerRequest: 1 });
+      client.on("error", () => undefined);
+      available = await connectWhenReady(client);
+      if (available) redis = client;
+      else client.disconnect();
+      return;
+    }
     const port = await freePort();
     server = spawn(
       "redis-server",
@@ -51,17 +80,9 @@ beforeAll(async () => {
       retryStrategy: () => null,
     });
     client.on("error", () => undefined);
-    for (let i = 0; i < 40 && !available && server; i += 1) {
-      try {
-        await client.connect();
-        await client.ping();
-        available = true;
-        redis = client;
-      } catch {
-        await sleep(100);
-      }
-    }
-    if (!available) client.disconnect();
+    available = server ? await connectWhenReady(client) : false;
+    if (available) redis = client;
+    else client.disconnect();
   } catch {
     available = false;
   }
@@ -80,7 +101,9 @@ function buildApp(store: Redis) {
     // Every request comes from one address, as when a web server calls the issuer for its visitors.
     createAuthIssuerRateLimitMiddleware(store, () => "10.0.0.5", {
       authenticateServerClient: async (clientId, secret) =>
-        clientId === "lax-web" && secret === SECRET ? "lax-web" : null,
+        (clientId === "lax-web" || clientId === "lax-account-web") && secret === SECRET
+          ? clientId
+          : null,
     }),
   );
   app.post("/api/auth/*", async (c) => {
@@ -92,19 +115,28 @@ function buildApp(store: Redis) {
   return app;
 }
 
-function call(app: Hono, path: string, fields: Record<string, string>, secret = SECRET) {
+function call(
+  app: Hono,
+  path: string,
+  fields: Record<string, string>,
+  secret = SECRET,
+  clientId = "lax-web",
+) {
   return app.request(path, {
     method: "POST",
     headers: {
       "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${Buffer.from(`lax-web:${secret}`).toString("base64")}`,
+      authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`,
     },
     body: new URLSearchParams(fields),
   });
 }
 
 const live = (fn: (store: Redis) => Promise<void>) => async (ctx: { skip: () => void }) => {
-  if (!available || !redis) return ctx.skip();
+  if (!available || !redis) {
+    if (ciRedisUrl) throw new Error("CI's Redis service is not reachable at REDIS_URL");
+    return ctx.skip();
+  }
   await redis.flushall();
   await fn(redis);
 };
@@ -178,6 +210,35 @@ describe("server-to-server issuer limits against a real Redis", () => {
         );
       }
       expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(10);
+    }),
+  );
+
+  it(
+    "does not refuse a client with a correct secret because another client on the address sent a wrong one (R3-P2-1)",
+    live(async (store) => {
+      const app = buildApp(store);
+      for (let n = 0; n <= RL.authGeneralMax + 5; n += 1) {
+        await call(
+          app,
+          "/api/auth/oauth2/token",
+          { grant_type: "authorization_code", code: `rotated-${n}` },
+          "old-secret",
+          "lax-account-web",
+        );
+      }
+      const wrong = await call(
+        app,
+        "/api/auth/oauth2/token",
+        { grant_type: "authorization_code", code: "again" },
+        "old-secret",
+        "lax-account-web",
+      );
+      expect(wrong.status).toBe(429);
+      const bid = await call(app, "/api/auth/oauth2/token", {
+        grant_type: "authorization_code",
+        code: "a-visitor",
+      });
+      expect(bid.status).toBe(200);
     }),
   );
 
