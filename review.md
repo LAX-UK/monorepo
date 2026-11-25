@@ -436,3 +436,130 @@ Not part of this change, seen in the shots:
 - `tsc --noEmit` (web, marketing-ui): clean. `biome check .`: 0 errors (3 pre-existing warnings).
 - All guards exit 0: ui-guardrails, client-boundary, admin-capability-drift, deps, layers, web-guardrails, web-hop-links, lib-admin-boundaries, staff-legacy-shell, bid-public-kit, web-barrel-imports, datetime, staff-route-composition, staff-list-template, z-schema-transform, e2e-portfolio, e2e-tags, test-mocks, client-copy, brand-name, seller-commission, compositor, legal-names.
 - marketing-ui full suite, `--maxWorkers=2`: 123 files, 802/802. web `lib/home-sections` and `components/sections/home`: 32 files, 187/187.
+
+## Final recheck 3 (head e7eb46a2)
+
+Independent recheck of `feat/bid-for-you-row` after "Fixes after recheck 2". The PR head was `ea58e98f`. It merges `origin/main` cleanly (`git merge-tree`, 6 commits behind), so nothing was merged. I pushed one small fix on top as `e7eb46a2` (see 2 and 3 below).
+
+### Stack
+
+I brought up my own production stack:
+- Postgres 16 and Redis.
+- `db:migrate`, `db:seed:local`, `db:roles` and `db:configure-oidc-clients`, with the env from `e2e-pr.yml`.
+- `db:seed:demo-topup` and `db:seed:demo-full`.
+- `turbo build` of api, auth-app and web.
+- `start` for api and auth, and `scripts/ci/start-e2e-web.mjs` for web (the standalone server, so no dev overlay).
+
+Accounts:
+- `user1@lax.bid` signed in through the repo's `setup-client` project, with one interest row, Watches & Clocks.
+- `collector@lax.bid` signed in the same way; it has no interests.
+
+I used my own measuring script, not the fixer's.
+
+### 1. 320 heading and "Change interests": fixed
+
+I checked bounding boxes at 320, 340, 360, 374, 375, 414, 500, 600, 767, 768, 900, 1024, 1279, 1280, 1300, 1350, 1400, 1440 and 1920:
+- The heading box and the link never overlap.
+- `documentElement.scrollWidth − clientWidth` is 0 at every width, so there is no horizontal overflow.
+- The `h2` never overflows its box. The largest difference is 0.5px at md, which is sub-pixel rounding.
+- From 320 to 374 the link sits under the heading. From 375 up it is back beside the heading.
+
+The two alignment classes conflict, and the stacked layout still resolves correctly:
+- `tailwind-merge` 2.6 does not recognise `items-baseline-last`, so `cn` keeps both it and `items-start`.
+- In the built CSS `.items-start` comes after `.items-baseline-last`, so `flex-start` wins below 375 and the link is left-aligned. The 320 shots show this.
+
+### 2. `stackActionOnNarrow` changes nothing for other callers: fixed in `e7eb46a2`
+
+At `ea58e98f` the heading box carried `[overflow-wrap:anywhere]` for every `MarketingSectionHeader`, not only behind the new prop. That changed how long words break for every other caller:
+- web `MarketingSection` and the saleroom and press headers
+- notable results
+- product doors
+- `ShopSection` and `ArtSection`
+
+The class now applies only when `stackActionOnNarrow` is set. A new test pins the default row and heading classes exactly. It fails when the old code is restored.
+
+Without the prop, the header renders exactly what `origin/main` renders (`cn(base, false)` returns `base`). With the prop, the For you row's classes are unchanged, so the measurements below still hold. The doc comment now names the opt-in exception.
+
+### 3. Measured heights: reproduce to the pixel; pin test tightened in `e7eb46a2`
+
+Filled row and placeholder heights, and the shift of the next section on fill:
+
+| Width | Filled | Placeholder | Shift on fill |
+|---|---|---|---|
+| 320 | 1061 | 1060.6 | +0.4 |
+| 375 | 1103.75 | 1103.4 | +0.4 |
+| 414 | 1112.5 | 1112 | +0.5 |
+| 600 | 1276.5 | 1260 | +16.5 |
+| 768 | 1247.31 | 1247.3 | 0 |
+| 1024 | 1352.63 | 1400.9 | −48.3 |
+| 1280 | 788.5 | 775 | +13.5 |
+| 1440 | 816.5 | 817 | −0.5 |
+| 1920 | 816.5 | 817 | −0.5 |
+
+Every `FOR_YOU_MEASURED_HEIGHTS` entry reproduces exactly, including 340, 360 and 374, which I added. The worst shifts on fill are 1024 (−48) and 600 (+16.5). That is acceptable.
+
+I changed one range at a time to see whether the pin test catches it:
+- **Caught:** phone `108.5vw+609` → `+680`, md offset → `+840`, the xl cap → `790px`, xl offset → `330`, phone cap → `1080`.
+- **Missed:** phone `77.7vw+812px` → `+850` or `+880`. At 320 that reserved 1112px against 1061 measured, a 51px jump, but it stayed inside the 60px band.
+
+The fix (`e7eb46a2`) adds 320 to the strict list, so 320, 375, 768 and 1440 must now be within 10px. The current fit at 320 is 0.4px. Both missed mutations now fail.
+
+One gap remains: raising the xl offset by about 45px is absorbed by the 817px cap, and the test does not catch it. That is a nit.
+
+### 4. Screenshots: opened all 32
+
+The 16 `*-page.png` files are tall, so I tiled them into strips and read every strip.
+
+**Build:** every shot is from the production build. None has the Next dev indicator or the floating dev avatar.
+
+**Coverage:** signed-in (in-context and page), signed-out (page) and signed-in-no-interests (page), each at 320, 375, 768 and 1440, light and dark. Light and dark pairs have identical pixel heights.
+
+**Signed-in:**
+- The row sits between the Live now hang and Coming up.
+- At 320 "Change interests" stacks under "From Watches & Clocks".
+- From 375 up the link sits on the heading's last baseline.
+- Cards read "1d 18h left", "Opens in 4d 3h" and "Opens Mon 11 Jan 2027". None is clipped.
+
+**No interests:**
+- The shots show Live now followed directly by Coming up.
+- Live on the production server, `collector@lax.bid` gets no `[data-home-section="forYou"]` element, not even the placeholder.
+- The gap from the bottom of the live section to the Coming up heading is 64px at 320 and 375, and 96px at 768 and 1440. Those are the same as for a signed-out visitor at each width, so there is no extra gap.
+- The browser makes exactly one `/api/me/for-you` request.
+
+**Signed-out:** the browser makes no `/api/me/for-you` request, and the page shows no row.
+
+**Nits (not blocking):**
+- In `signed-in-{320,375}-{light,dark}-page.png` lot 7 in the row shows its hover state: a "Quick look" pill and an underlined title. The pointer sat over it during the full-page capture. The in-context shots, which are the placement evidence, are clean.
+- The fixed tab bar shows mid-page in the mobile full-page shots. This is a capture artifact.
+- Outside this PR:
+  - At 768 the signed-out "Hear about new sales first" band squeezes its copy into a one-word column that runs into the consent text. That comes from `home-alerts-band.tsx`, which this PR does not touch.
+  - At 320 two lot-card date lines touch ("2027Opens"). That is the shared lot card.
+
+### Checks on `e7eb46a2`
+
+- **tsc:** `tsc --noEmit` is clean for web and marketing-ui. `turbo run typecheck` passes for shop, art and marketing-ui (20/20).
+- **biome:** `biome check .` reports 0 errors. The 3 warnings are the known pre-existing ones.
+- **Guards:** every static-checks guard in `ci.yml` exits 0:
+  - `lint-queue-registry`, `ui-guardrails`, `client-boundary`, `admin-capability-drift`
+  - `web-guardrails`, `web-hop-links`, `lib-admin-boundaries`, `staff-legacy-shell`, `bid-public-kit`
+  - `web-barrel-imports`, `staff-route-composition`, `staff-list-template`, `datetime`
+  - `e2e-portfolio`, `e2e-tags`, `z-schema-transform`, `test-mocks`, `client-copy`, `brand-name`
+  - `seller-commission`, `compositor`, `route-js-budget`, `legal-names`, `deps`
+  - `check-layers`, `check-shop-api-layers`
+  - `ci:shop-architecture`, `ci:seo-migration`, `ci:docker-patches`, `ci:identity-exit-criteria`
+  - `verify-terraform-prod-var-parity`
+- **marketing-ui**, full suite, `--maxWorkers=2`: 123 files, 803/803 pass.
+- **web** affected directories, `--maxWorkers=2`: 156 files, 852 pass and 10 skipped. The directories:
+  - `lib/home-sections`, `app/api/me`, `components/sections/home`, `components/dashboard`, `(marketing)/(home)`
+  - the callers of the shared header: `components/marketing`, `sections/saleroom`, `sections/press`
+- **art** `components/layout`: 16/16 pass. shop has no tests in that directory.
+
+### Items
+
+None blocking. Two small mechanical issues were found and fixed on the PR branch in `e7eb46a2` (pushed normally):
+1. `[overflow-wrap:anywhere]` leaked to every caller of the shared section header. It is now behind `stackActionOnNarrow`, and a test pins the default classes.
+2. The pin test missed phone-range changes of up to about 70px at 320. 320 is now held to 10px.
+
+Nits, not blocking: the xl offset is shielded by the 817px cap in the pin test, and there is hover on lot 7 in the four mobile full-page signed-in shots.
+
+Verdict: SHIP
