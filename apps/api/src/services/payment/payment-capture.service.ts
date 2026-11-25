@@ -11,6 +11,7 @@ import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { ICheckoutCleanupAfterCapture } from "../interfaces/checkout-cleanup.js";
+import type { IErrorReporter } from "../interfaces/error-handling.js";
 import type { IMarketingEventService } from "../interfaces/marketing-event-service.js";
 import type {
   CaptureInTransactionInput,
@@ -25,6 +26,7 @@ import type { NotificationFactory } from "../notification.factory.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
 import type { IStripePaymentGateway } from "../stripe/stripe-payment-gateway.js";
 import { dispatchPaymentReceived } from "./dispatch-payment-received.js";
+import { runAfterCapture } from "./run-after-capture.js";
 import type { IUnappliedMoneyRecorder } from "./unapplied-money.recorder.js";
 
 const XERO_CAPTURE_VIAS: CapturePaymentInput["via"][] = [
@@ -53,6 +55,8 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
     private readonly unappliedMoney: Pick<IUnappliedMoneyRecorder, "resolveApplied"> | null = null,
     /** Closes the invoice's other open checkouts once it is paid, so it cannot be paid twice. */
     private readonly checkoutCleanup: ICheckoutCleanupAfterCapture | null = null,
+    /** Receives a failed follow-up step, so it never undoes or hides a committed capture. */
+    private readonly errorReporter: IErrorReporter | undefined = undefined,
   ) {}
 
   async capture(input: CapturePaymentInput): Promise<CapturePaymentResult> {
@@ -86,7 +90,9 @@ export class PaymentCaptureService implements IPaymentCaptureService, IPaymentCa
 
     // In the caller's transaction nothing is committed yet: the caller runs this once it commits.
     if (input.tx) return { captured: true, afterCommit: result.afterCommit };
-    await result.afterCommit();
+    // The money is committed: a failing receipt or accounting step is reported, never thrown, so
+    // no caller treats a recorded capture as a failed one.
+    await runAfterCapture(result.afterCommit, { paymentId: input.paymentId }, this.errorReporter);
     return { captured: true };
   }
 
