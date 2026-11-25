@@ -120,3 +120,62 @@ Verdict: FIX FIRST
 - **Fix 3.** The doc comment on `captureBlockForPayment` now lists the real callers.
 - **Not done (optional):** F3 copy, F4 held state in the payouts page, P2-13.
 - **Checks.** After merging `origin/main` (clean): tsc clean for api, finance-runtime and worker; biome clean (3 existing warnings); all CI lint guards pass. With real Postgres 16 and Redis 7, `--maxWorkers=2`, `CI=true` and packages rebuilt: full `apps/api` 806 files, 8,272 tests pass; finance-runtime 275; finance-cron-app 3; worker store role-contract suite passes (worker stores unchanged; its DB-backed cases are skipped here).
+
+## Final recheck
+
+- **Rechecked head:** `e8a8d859` (the fixes on top of a clean merge of `origin/main`). Rechecked 2026-11-25.
+- **Scope:** only the items under "Exact fixes required" and the "Fixes after review" section, plus the Reinstate check asked for. The rest of the PR was not reviewed again.
+- **Environment:** real Postgres 16 (`auction_ci`, migrated, roles applied) and Redis 7, `--maxWorkers=2`, `CI=true`, packages rebuilt.
+
+### Fix 1: stale-expiry late capture
+
+- **Correct.**
+  - `CapturingLatePaymentRecorder` now asks `ILateCaptureGate.blockReason` before any capture.
+  - The API's `LateCaptureGate` reads the payment row and calls `captureBlockForPayment` on the same `paymentEligibility` instance the webhook and the payment service use (`create-payments-services.ts`). So the account state and the AML/sanctions holds on both the payer and the winner are checked.
+  - On a block, the invoice moves to `requires_manual_review` through the webhook's own repository call (`applyHeldMoneyInTransaction`). It uses the webhook's reason mapping and publishes the same `payment.requires_manual_review` event.
+  - If the invoice can no longer take the money, finance gets an unapplied-money task. Nothing is captured either way.
+  - An unreadable row fails closed. A gate that throws stops the capture.
+  - Only the API wires `CapturingLatePaymentRecorder`. The worker uses `FinanceTaskLatePaymentRecorder`, which never captures.
+- **Tests fail on revert.** With the gate check removed from `recordPaid`:
+  - 2 recorder unit tests fail: the hold case, and the case where the invoice can no longer take the money.
+  - The real-Postgres integration test "keeps late money for a held winner in manual review and does not capture it" fails.
+  - The no-hold control tests still pass.
+  - With the fix, all pass. The integration test ran 2 tests, none skipped.
+
+### Fix 2: staff release and capture paths
+
+- **Correct.**
+  - `complianceReleaseHold` now also calls `captureBlockForPayment(deps.paymentEligibility, p)`. `held` gives 403 `payment_release_blocked_aml_hold`, and `refused` gives 409 `payment_release_blocked_account`.
+  - The existing source-of-funds check is kept.
+  - Both callers go through it: `markPaid`, and `releaseManualReviewForCapture`, which serves both Release and the `/admin/payments/:id/capture-and-process` route. So all three staff paths now use the one gate.
+- **Tests fail on revert.** With the gate call removed, "refuses to capture when the lot's winner is on a hold, though the payer is clear" and "refuses to capture for an account that cannot pay (409)" fail. The control test still passes.
+
+### Fix 3: the helper's comment
+
+- Done. The comment now lists the webhook, Reinstate, `LateCaptureGate` and the three staff paths through `complianceReleaseHold`. Those are the real callers.
+
+### Reinstate payment refuses a held payer through the same gate
+
+- **Confirmed.** `reinstateBlockedCapture` calls `captureBlockForPayment(deps.paymentEligibility, payment)` before it reopens the invoice. That is the same helper and the same gate instance the Stripe webhook's normal capture uses.
+  - The gate checks AML holds and sanctions blocks for the payer and the winner, and it fails closed without a hold store.
+  - On a block, Reinstate returns the refusal and does not reopen the invoice or capture.
+- **Tests fail on revert.** With the gate call removed, 3 tests fail: "does not capture money from a payer on an AML hold or sanctions block", "refuses when the payer's account cannot pay yet" and "asks the shared capture gate about the payer and the winner".
+
+### No regressions in the touched suites
+
+| Run | Result |
+|---|---|
+| `packages/finance-runtime` | 37 files, 275 tests pass |
+| `apps/api` `src/services/payment`, `src/services/stripe-webhook`, `src/services/payout`, `src/container`, `src/routes/admin` | 131 files, 1,970 tests pass |
+| `tsc --noEmit` for `apps/api` and `finance-runtime`; `biome check .` | clean (3 warnings that are already on main) |
+
+### CI
+
+All checks on `e8a8d859` pass, including `ci-result` and `browser-gates` (`art-browser-gates` was skipped by its path filter). The branch is one commit behind `origin/main` (an E2E-only commit). It merges cleanly.
+
+### Not required, still open
+
+- F3 (the Reinstate refusal copy says "release"), F4 (the held payout state and its message on the payouts page) and P2-13 (the hold is read outside the reopen transaction) are optional and unchanged.
+- The unlisted P2s stay open, as the PR says.
+
+Verdict: SHIP
