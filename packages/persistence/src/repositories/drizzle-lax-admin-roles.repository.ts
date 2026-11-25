@@ -99,6 +99,15 @@ export class DrizzleLaxAdminRolesRepository
     return row !== undefined;
   }
 
+  async holdingAnyCurrent(subjectIds: readonly string[], now: Date): Promise<ReadonlySet<string>> {
+    if (subjectIds.length === 0) return new Set();
+    const rows = await this.db
+      .selectDistinct({ id: laxStaffRoleDirectory.subjectId })
+      .from(laxStaffRoleDirectory)
+      .where(and(inArray(laxStaffRoleDirectory.subjectId, [...subjectIds]), notEndedAt(now)));
+    return new Set(rows.map((r) => r.id));
+  }
+
   async listAllCurrent(now: Date): Promise<LaxAdminRoleAssignmentRecord[]> {
     const rows = await this.db
       .select()
