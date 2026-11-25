@@ -1,0 +1,72 @@
+# Review: #1725 — staff two-step, policy switch, seller money guard (I-13, R-AA3, A-18, R-PS1)
+
+## Summary
+
+The PR adds three specs and a `staff-policy-chromium` project.
+
+- `staff-two-step-required.spec.ts` (`@journey`) is the strongest. It really proves an unenrolled staff sign-in lands on `/two-factor/setup?required_by=staff`, and it would fail if the policy were skipped.
+- `org-roles-seller-money-guard.spec.ts` (`@roles`) is correctly `fixme`'d. Un-fixme'd on main, capture answers **200 `{"ok":true}`**; with #1720 merged in it passes. Its UI half is vacuous, though.
+- `admin-staff-security-policy.spec.ts` (`@roles`) covers the switch and confirm dialog, but its read-only half cannot fail.
+
+The blocker: **both policy specs change the policy with the run's saved staff session, and that write is a step-up action.** Once that session is older than 15 minutes, which is normal later in the CI runs, both specs fail. All pass with freshly minted sessions.
+
+## Findings
+
+1. **Policy writes use the saved staff session, but `PUT /admin/security/staff-two-factor` needs a sign-in less than 15 minutes old** — `apps/web/e2e/admin-staff-security-policy.spec.ts:26`, `apps/web/e2e/staff-two-step-required.spec.ts:71-81`
+   - *Failure scenario:* the route is in `DANGEROUS_STAFF_ACTIONS` (`security.staff-two-factor-policy`, category `sign_in_protection`). Sessions are minted once by `prepare-e2e-auth-states.mjs` before the suite. In the PR gate, `staff-policy-chromium` runs after all of `staff-chromium`, and in the weekly suite it can come up to about 45 minutes in. To reproduce, I restarted the API with `STAFF_STEP_UP_MAX_AGE_SECONDS=60` and used sessions a few minutes old:
+     - `staff-two-step-required` fails with "policy write answered 403" (`step_up_required`).
+     - A-18 fails at "confirming changes the policy": the step-up prompt opens instead of the "now required/optional" toast.
+
+     With fresh sessions both pass, so results depend on suite order and runtime.
+   - *Fix:* follow the repo's convention for step-up actions (see `admin-deliveries-quote.spec.ts:49-50`, "A fresh sign-in, so the step-up check sees a recent one"). Start from an empty storage state and `staffLogin(page)` (or `loginWithCredentials` with `PLAYWRIGHT_STAFF_*`) in the policy-changing context, inside each test. Keep `flushAuthRateLimits()` before it.
+
+2. **While the policy is on, concurrent staff password sign-ins elsewhere in the weekly run are sent to two-step set-up** — `apps/web/playwright.config.ts:122-131`
+   - *Failure scenario:* the seeded database has no `two_factor` rows, so no staff account is enrolled. `e2e-stabilization.yml` runs with `CI=true`, which means 2 workers. The project-level `workers: 1` only serialises inside `staff-policy-chromium`; it does not stop `staff-chromium` running alongside it. Some `staff-chromium` specs sign in afresh by password (for example `admin-deliveries-quote.spec.ts` and `admin-deliveries-fulfilment.spec.ts`, both `@journey`). If one of those sign-ins overlaps the window in which `staff-two-step-required`, or A-18 starting from "Optional", has turned the policy on, that sign-in lands on `/two-factor/setup` and the unrelated spec fails. The comment on the project ("run one at a time") does not hold across projects. In the PR gate (`--workers=1`) this cannot happen.
+   - *Fix:* run the policy-changing specs where nothing else signs in. One option: `--grep-invert` them from the main stabilization run and add a separate step `playwright test --project=staff-policy-chromium --no-deps --workers=1` after it, with the same for `test:e2e:pr` if you want symmetry. Alternatively, make the specs depend on and run after the other staff projects. Keep the policy-on window as short as it is now.
+
+3. **The read-only test passes before the page has decided access** — `apps/web/e2e/admin-staff-security-policy.spec.ts:96-99`
+   - *Failure scenario:* `gotoAdminPath` returns at `domcontentloaded`. At that moment the URL is still `/admin/settings/security` and the page shows "Loading…", so `toHaveCount(0)` on the switch is satisfied immediately. If a regression let read-only staff see the page, the test would still pass whenever the assertion ran before the content rendered.
+   - *Fix:* assert the denial positively. On the seeded stack, read-only staff end on `/admin/no-access?from=%2Fadmin%2Fsettings%2Fsecurity` with the heading "You don’t have access to Security". Use `await expect(page).toHaveURL(/\/admin\/no-access/)` plus that heading, then the `toHaveCount(0)`.
+
+4. **The seller guard's UI step can never fail: it checks the buyer's own purchases page** — `apps/web/e2e/org-roles-seller-money-guard.spec.ts:76-82`
+   - *Failure scenario:* R-PS1's plan row says the estate owner, acting for the estate, opens **the buyer's unpaid invoice** (the seller-side view) and sees no mark-paid or refund action. The spec opens `/purchases` instead, which is the organisation's own purchases list and never renders staff money actions. It also asserts `toHaveCount(0)` straight after `goto`. So the step passes even if a seller-side "Mark paid" button appeared.
+   - *Fix:* open the seller-side page that shows the inserted payment (the sale/lot invoice view for `lotInvoiceNorthbank` as the approved organisation). Wait for a known element on it (the invoice amount or row), then assert the buttons are absent. If no seller-side invoice page exists, drop the UI step and say in the plan row that the server refusal is the check.
+
+5. **A-18's audit-trail claim is not checked** — `apps/web/e2e/admin-staff-security-policy.spec.ts:12-14`
+   - *Failure scenario:* the header says "the audit trail records who changed it", and plan row A-18 requires an `/admin/audit` entry, but nothing asserts it. A regression that dropped the audit event would pass.
+   - *Fix:* after confirming, check `/admin/audit` (or the audit API) for the policy change with the administrator as actor. Otherwise remove the sentence from the header and mark the audit part as manual in the A-18 row. The row currently lists "policy page, confirm, restore, read-only staff refused", which is accurate.
+
+## Nits
+
+- `org-roles-seller-money-guard.spec.ts:22`: the doc comment on `TestPayment` ("A buyer and their account, taken from any seeded payment…") describes the insert, not the `{ id }` type.
+- `org-roles-seller-money-guard.spec.ts:39-46`: the insert copies from `payment … limit 1` without checking `rowCount === 1`. On a seed with no payments it inserts nothing and the test fails with a confusing 404 instead of saying the fixture is missing.
+- `org-roles-seller-money-guard.spec.ts:105`: `owner.close()` is not in a `finally`, unlike the other specs.
+- `org-roles-seller-money-guard.spec.ts:72`: the `fixme` names R-PS1. Add "fixed by #1720" so it is obvious when to remove it. Verified: with #1720 merged locally it passes un-fixme'd, with both capture and refund at 403 and the status unchanged.
+- `staff-two-step-required.spec.ts:96-97`: `waitForLoadState("networkidle").catch(() => {})` is the kind of wait the repo avoids, and the "good day" heading check is weak. The URL assertion that follows is the real check, so prefer `await expect(admin.page).not.toHaveURL(/\/admin(\/|$|\?)/)` with its auto-wait and drop the networkidle line.
+- A-18's plan row names `staff-auction-mgr@` as the account that cannot open the page, but the spec uses `staff-readonly@`. Either is fine, but the row and the spec should agree.
+
+## Checked and correct
+
+- I-13/R-AA3 is a real regression check. On the seeded stack, `staff-auction-mgr@lax.bid` (seeded, no authenticator) signs in by password, lands on `/two-factor/setup?required_by=staff` and cannot reach `/admin`. If the policy were skipped, `waitForURL(/two-factor\/setup/)` would time out.
+- The policy is restored in `finally` in both specs. After the stale-session failures the policy was unchanged, because the write was refused before anything changed.
+- R-PS1 `fixme` is accurate. On main the seller owner's capture answers 200 `{"ok":true}`, matching the comment about `payment-admin-ops.ts`. Main + #1720 → refused, test passes.
+- Test data: one `payment` row with a random id, deleted in `finally`. It has no Stripe ids, so no Stripe call is possible, and the stack has no Stripe keys. Seeded `@lax.bid` accounts only; the unenrolled-staff credentials can be overridden by env.
+- Routing: `admin-staff-security-policy` is removed from `staff-chromium` and `staff-two-step-required` is added to `public-chromium`'s ignore list. Each spec runs in exactly one project (`check-e2e-project-routing` ok). `staff-policy-chromium` depends on `setup-staff` and `setup-readonly`, both of which `prepare-e2e-auth-states.mjs` mints for the `--no-deps` CI runs.
+- Tiers: A-18 and R-PS1 are `@roles`, so they are in the PR gate (`test:e2e:pr`). I-13/R-AA3 is `@journey`, in the weekly stabilization run. Both jobs exist.
+
+## Commands run
+
+Seeded local stack as in `e2e-stabilization.yml` (api, auth-app, web, ws; `db:seed:local`; `prepare-e2e-auth-states.mjs`; `PLAYWRIGHT_AUTH_PREPARED=1`).
+
+- `playwright test e2e/admin-staff-security-policy.spec.ts e2e/staff-two-step-required.spec.ts e2e/org-roles-seller-money-guard.spec.ts --no-deps --workers=1 --trace off` with fresh sessions → 3 passed, 1 skipped (R-PS1 fixme)
+- The same two policy specs with the API at `STAFF_STEP_UP_MAX_AGE_SECONDS=60` and sessions older than that → both failed (finding 1)
+- Read-only probe → URL still `/admin/settings/security` showing "Loading…" when the assertion runs; final URL `/admin/no-access?from=…`, heading "You don’t have access to Security" (finding 3)
+- R-PS1 un-fixme'd on main (temporary copy, deleted) → capture 200 `{"ok":true}`
+- Local throwaway build of main + #1718 + #1720 (never pushed) → R-PS1 un-fixme'd passed
+- `select … from two_factor` on the seeded DB → no enrolled accounts (finding 2)
+- `pnpm check:e2e-tags` (tags and project routing) → ok
+- `pnpm check:e2e-portfolio` → ok
+- `pnpm typecheck` → ok
+- `biome check` on the four changed TS files → ok
+
+Verdict: FIX FIRST
