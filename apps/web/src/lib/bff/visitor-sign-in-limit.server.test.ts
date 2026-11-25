@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createBidVisitorSignInGuard } from "./visitor-sign-in-limit.server";
 
 vi.mock("server-only", () => ({}));
-vi.mock("./redis.server", () => ({ getBffRedis: () => ({}) }));
+vi.mock("./redis.server", () => ({ ensureBffRedisConnected: async () => ({ multi: () => ({}) }) }));
 
 function memoryStore(): VisitorLimitStore {
   const counts = new Map<string, number>();
