@@ -146,3 +146,27 @@ psql -f packages/db/drizzle/0418_rollback.sql; pnpm --filter @auction/db db:migr
 ```
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Pushed to `fix/lax-payout-dispute-refund-payee` (merged `origin/main` first; the merge was clean).
+
+- **Finding 1 (blocking): the artist sign-in controls were gated on the wrong capability.**
+  - `artworkPermissions` now returns `linkSignIn`, derived from `payout.mark_paid`, the capability the API requires.
+  - The artist page passes it to `ArtistRecordPage` as `canLinkSignIn`, and the "Sign-in" section renders on that instead of `canWrite`. Catalogue editors no longer see a control that always returns 403, and staff holding the payout capability see it.
+  - Tests: the view-model test asserts `linkSignIn` follows `payout.mark_paid` and not `catalogue.write`. A new component test renders the artist page: the section is hidden for `canLinkSignIn: false` and shown for `true`. It fails with the old `canWrite` gate.
+  - **Open product decision, not changed:** the `finance` role still lacks `catalogue.read`, so finance cannot open the artist page. Until finance is granted that read, or the control moves to a screen finance can reach, `shop_admin` is the only role that can link or unlink from LAX Admin. I did not widen role grants unattended.
+- **Finding 2 (test coverage): the generation round trip through Stripe metadata.**
+  - DTO unit test: `shop_refund_generation: "1"` parses to generation 1. A missing, zero, negative, fractional or non-numeric value gives none.
+  - Gateway unit test (Stripe mocked): `refunds.create` receives the generation metadata and the generation's idempotency key.
+  - Integration test (real Postgres): an event for generation 1 that arrives before the new Stripe id is linked is applied, not ignored as stale.
+  - The DTO and gateway tests fail when their source lines are reverted.
+- Nits are not addressed in this push.
+
+Results (fresh database per package, connecting as `shop_app` like CI, `--maxWorkers=2`):
+
+- tsc, biome and every guard from the commands list above: pass.
+- shop-admin: 205 files, 2139 tests passed.
+- db: 263 files passed, 2 skipped (contract suites, unrelated).
+- shop-api: 361 of 362 files passed. The three failures are all in `framing.integration.test.ts`, which depends on seeded framing data that another file changes when files run together. That file, and the rest of `src/infrastructure/framing`, passes (32 tests) on a fresh database. It does not involve this PR.
+- persistence: 185 of 190 files passed in the parallel run. The failures were artwork-register integration files deleting rows from shared tables while other files ran. Those files, and the payout files, pass when run one at a time (artwork-register 158 passed; payout 17 passed). This PR does not touch them.
