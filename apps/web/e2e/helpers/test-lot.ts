@@ -28,6 +28,8 @@ export async function withTestLot<T>(
   const db = new pg.Client({ connectionString });
   await db.connect();
   const id = randomUUID();
+  let failure: unknown;
+  let result: T | undefined;
   try {
     await db.query("create temp table lot_copy as select * from lot where id = $1", [
       ORGANISATION_JOURNEY_IDS.lotForOwner,
@@ -41,11 +43,24 @@ export async function withTestLot<T>(
       [id, options.start, options.increment, options.title],
     );
     await db.query("insert into lot select * from lot_copy");
-    return await run({ id, path: `/lot/e2e-test-lot/${id}`, title: options.title, db });
-  } finally {
-    // Whatever the journey left, the lot and its rows go; a failed cleanup never hides a result.
-    await db.query("delete from bid where lot_id = $1", [id]).catch(() => undefined);
-    await db.query("delete from lot where id = $1", [id]).catch(() => undefined);
-    await db.end().catch(() => undefined);
+    result = await run({ id, path: `/lot/e2e-test-lot/${id}`, title: options.title, db });
+  } catch (error) {
+    failure = error;
   }
+  // A cleanup error must not hide the journey's own failure: report it beside it instead. A lot
+  // left behind would fail the next run on the (sale_id, lot_number) index, so it is never silent.
+  const cleanupError = await db
+    .query("delete from bid where lot_id = $1", [id])
+    .then(() => db.query("delete from lot where id = $1", [id]))
+    .then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+  await db.end();
+  if (failure !== undefined) {
+    if (cleanupError) console.error(`Could not remove the E2E test lot ${id}:`, cleanupError);
+    throw failure;
+  }
+  if (cleanupError) throw cleanupError;
+  return result as T;
 }

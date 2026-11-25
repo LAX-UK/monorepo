@@ -28,17 +28,15 @@ test.describe("Account sign-out @journey", () => {
     await removeThrowawayPerson(person);
   });
 
-  test("Sign out ends the sign-in; a forged sign-out does not (X-02, I-07)", async ({
-    page,
-    request,
-  }) => {
+  test("Sign out ends the sign-in; a forged sign-out does not (X-02, I-07)", async ({ page }) => {
     test.setTimeout(120_000);
     await signInAccount(page, person, "/account");
 
     await test.step("a sign-out request from another origin is refused and changes nothing", async () => {
-      const forged = await request.post("/api/auth/logout", {
+      const forged = await page.request.post("/api/auth/logout", {
         headers: { origin: "https://evil.example" },
         failOnStatusCode: false,
+        maxRedirects: 0,
       });
       expect(forged.status()).toBe(403);
       await page.goto("/account");

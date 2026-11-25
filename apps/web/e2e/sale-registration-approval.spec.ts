@@ -8,7 +8,8 @@ import { ORGANISATION_JOURNEY_NAMES, openAs } from "./helpers/organisation-journ
 /**
  * Plan B-01 and A-07: a buyer agent asks to register for a sale, the request waits as pending, staff
  * approve it from the sale's Registrations page, and the buyer's own registration then reads as
- * approved. (The reject path and bid limits stay manual for now.)
+ * approved. The buyer's request goes straight to the BFF; the "Register to bid" form on the sale
+ * page (the B-01 entry point) stays a manual check, as do the reject path and bid limits.
  *
  * It runs on the seeded hybrid sale, which holds no registration for this buyer, and removes the
  * buyer's rows for it afterwards. The registration notice email stays a manual check (no mailbox).
@@ -72,7 +73,7 @@ test.describe("registering to bid and approval @journey", () => {
       const buyer = agent.page;
       const staff = await staffContext.newPage();
 
-      await test.step("the buyer asks to register and the request is pending", async () => {
+      await test.step("the buyer's request reaches the BFF (not the sale page form) and is pending", async () => {
         const res = await buyer.request.post(`/api/bff/sales/${seededHybridSaleId}/register`, {
           headers: {
             origin,

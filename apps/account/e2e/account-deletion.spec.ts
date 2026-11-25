@@ -45,7 +45,11 @@ test.describe("Account deletion request and cancel @journey", () => {
     });
 
     await test.step("typing the phrase and confirming schedules the deletion", async () => {
-      const phrase = (await page.locator("label span.font-semibold").innerText()).trim();
+      const prompt = await page.getByText(/^Type .* to confirm$/).innerText();
+      const phrase = prompt
+        .replace(/^Type\s+/, "")
+        .replace(/\s+to confirm$/, "")
+        .trim();
       expect(phrase.length).toBeGreaterThan(0);
       await page.getByLabel(/^Type .* to confirm$/).fill(phrase);
       await page.getByRole("button", { name: "Delete my account" }).click();

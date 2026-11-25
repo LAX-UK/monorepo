@@ -23,7 +23,11 @@ const SECURITY = "/account/security";
 type Enrolment = { secret: string; backupCodes: string[] };
 
 /** Turns two-step on from the Account security page through the hosted set-up page. */
-async function enrolAuthenticator(page: Page, person: AccountCredentials): Promise<Enrolment> {
+async function enrolAuthenticator(
+  page: Page,
+  person: AccountCredentials,
+  { forgetBrowser = true } = {},
+): Promise<Enrolment> {
   await page.goto(SECURITY);
   await page.getByRole("link", { name: /turn it on/i }).click();
   await expect(page.getByRole("heading", { name: "Set up two-step verification" })).toBeVisible({
@@ -46,7 +50,7 @@ async function enrolAuthenticator(page: Page, person: AccountCredentials): Promi
   // The finish button hands back to sign-in. The sign-in made before two-step still stands, so
   // the person comes back later as a new visitor: every cookie goes, as when a browser is closed
   // for good. (Signing out right after set-up is its own, fixme'd journey below.)
-  await page.context().clearCookies();
+  if (forgetBrowser) await page.context().clearCookies();
   return { secret, backupCodes };
 }
 
@@ -108,9 +112,10 @@ test.describe("Account two-step verification @journey", () => {
 
     await test.step("the next sign-in asks for a code and refuses a wrong one", async () => {
       await signInToChallenge(page, person);
-      // The wrong code is derived from the real one, so it is never accidentally right.
-      const real = totpCode(secret);
-      const wrong = real === "000000" ? "000001" : "000000";
+      // The wrong code differs from the codes of the windows before, now and after, so it is
+      // never accidentally right whichever window the server accepts.
+      const valid = new Set([-1, 0, 1].map((step) => totpCode(secret, { step })));
+      const wrong = ["000000", "000001"].find((code) => !valid.has(code)) ?? "000002";
       await page.locator("#totp-code").fill(wrong);
       await page.getByRole("button", { name: "Verify", exact: true }).click();
       await expect(page.locator("#error")).toBeVisible();
@@ -167,11 +172,12 @@ test.describe("Account two-step verification @journey", () => {
   }) => {
     // Product bug found by this check: in the browser that has just enrolled, Sign out in LAX
     // Account reaches the sign-in service's "We couldn't verify that request" page and the
-    // sign-in is not ended. Remove this line when it is fixed.
-    test.fixme(true, "X-05: Sign out right after two-step set-up is refused by end-session");
+    // sign-in is not ended. Tracked in #1735. Remove this line when it is fixed.
+    test.fixme(true, "#1735: Sign out right after two-step set-up does not end the sign-in");
     test.setTimeout(90_000);
     await signInAccount(page, person, SECURITY);
-    await enrolAuthenticator(page, person);
+    // Keep the browser's cookies: the bug only shows in the browser that has just enrolled.
+    await enrolAuthenticator(page, person, { forgetBrowser: false });
     await page.goto(SECURITY);
     await signOut(page);
   });
