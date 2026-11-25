@@ -266,6 +266,9 @@ export class DrizzleBidRepository implements IBidRepository {
     bidderId: string,
     settings: { maxAutoBidAmount: string; autoBidStepAmount: string },
   ): Promise<number> {
+    // Drizzle drops an `undefined` interpolation, which would leave a bare `::numeric` in the SQL
+    // (`syntax error at or near "::"`). A bound `null` keeps the statement well formed.
+    const newMax = settings.maxAutoBidAmount ?? null;
     const updated = await this.db
       .update(bid)
       .set({
@@ -273,7 +276,7 @@ export class DrizzleBidRepository implements IBidRepository {
         autoBidStepAmount: settings.autoBidStepAmount,
         isAutoBid: true,
         maxAutoBidSetAt: sql`CASE
-          WHEN ${bid.maxAutoBidAmount} IS NOT DISTINCT FROM ${settings.maxAutoBidAmount}::numeric
+          WHEN ${bid.maxAutoBidAmount} IS NOT DISTINCT FROM ${newMax}::numeric
             THEN ${bid.maxAutoBidSetAt}
           ELSE clock_timestamp()
         END`,
