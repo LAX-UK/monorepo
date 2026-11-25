@@ -173,6 +173,7 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     readTwoFactorRequirement: readRequirement,
     auth,
     deviceSessions: async ({ response }) => response,
+    sessionSnapshots: { snapshotOf: async () => null },
     oidcSessions: {
       runTokenRequest: async (_code, operation) => operation(),
       captureAuthorizationSession,

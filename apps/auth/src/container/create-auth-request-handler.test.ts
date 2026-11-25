@@ -14,8 +14,10 @@ function setup(
     twoFactorEnabled?: boolean;
     response?: () => Response;
     requiredByPolicy?: boolean;
-    getSession?: () => Promise<unknown>;
+    getSession?: (input: { headers: Headers }) => Promise<unknown>;
     readTwoFactorRequirement?: () => Promise<unknown>;
+    sessionSnapshots?: { snapshotOf: (sessionId: string) => Promise<unknown> };
+    deviceSessions?: (input: { response: Response; rotatedFrom?: unknown }) => Promise<Response>;
   } = {},
 ) {
   const log = silentLog();
@@ -61,7 +63,9 @@ function setup(
     durable,
     notices,
     sessionStampStore,
-    deviceSessions: async ({ response }) => response,
+    deviceSessions: (opts.deviceSessions ??
+      (async ({ response }: { response: Response }) => response)) as never,
+    sessionSnapshots: (opts.sessionSnapshots ?? { snapshotOf: async () => null }) as never,
     readTwoFactorRequirement: (opts.readTwoFactorRequirement ??
       (async () => ({
         required: opts.requiredByPolicy ?? false,
@@ -122,6 +126,190 @@ describe("two-factor state changes", () => {
     });
     const headers = revokeOtherSessions.mock.calls[0]?.[0].headers;
     expect(headers?.get("cookie")).toContain("better-auth.session_token=rotated-token");
+  });
+
+  describe("the record the library replaces", () => {
+    const sessionOf = (headers: Headers) =>
+      /session_token=rotated-token/.test(headers.get("cookie") ?? "") ? "session-2" : "session-1";
+    const bySessionCookie = async ({ headers }: { headers: Headers }) => ({
+      user: { id: "subject-1", twoFactorEnabled: true },
+      session: { id: sessionOf(headers) },
+    });
+    const earlier = {
+      id: "session-1",
+      userId: "subject-1",
+      signedInAt: new Date("2026-10-01T00:00:00.000Z"),
+      previousSids: ["session-0"],
+    };
+    const disable = () =>
+      new Request("https://auth.test/api/auth/two-factor/disable", {
+        method: "POST",
+        headers: { cookie: "better-auth.session_token=old-token" },
+      });
+
+    it("is read before the library deletes it, and handed to the take-over", async () => {
+      const order: string[] = [];
+      const snapshotOf = vi.fn(async () => {
+        order.push("snapshot");
+        return earlier;
+      });
+      const deviceSessions = vi.fn(async ({ response }: { response: Response }) => {
+        order.push("takeover");
+        return response;
+      });
+      const { auth, handler } = setup(undefined, {
+        getSession: bySessionCookie,
+        response: rotatedSessionResponse,
+        sessionSnapshots: { snapshotOf },
+        deviceSessions,
+      });
+      auth.handler.mockImplementationOnce(async () => {
+        order.push("library");
+        return rotatedSessionResponse();
+      });
+
+      await handler(disable());
+
+      expect(snapshotOf).toHaveBeenCalledWith("session-1");
+      expect(deviceSessions).toHaveBeenCalledWith(
+        expect.objectContaining({ rotatedFrom: earlier }),
+      );
+      expect(order).toEqual(["snapshot", "library", "takeover"]);
+    });
+
+    it("keeps this browser's products by the new record's id, after the take-over", async () => {
+      const order: string[] = [];
+      const { handler, logout, operations } = setup(undefined, {
+        getSession: bySessionCookie,
+        response: rotatedSessionResponse,
+        deviceSessions: async ({ response }) => {
+          order.push("takeover");
+          return response;
+        },
+      });
+      logout.revokeSubjectExceptIdentitySession.mockImplementation(async () => {
+        order.push("revoke");
+        return 1;
+      });
+
+      await handler(disable());
+
+      expect(order).toEqual(["takeover", "revoke"]);
+      expect(logout.revokeSubjectExceptIdentitySession).toHaveBeenCalledWith(
+        "subject-1",
+        "session-2",
+      );
+      expect(operations.removeOtherSessions).not.toHaveBeenCalled();
+    });
+
+    it("retries ending the other browsers with the new record's id", async () => {
+      const { handler, revokeOtherSessions, operations, advance, durable } = setup(undefined, {
+        getSession: bySessionCookie,
+        response: rotatedSessionResponse,
+      });
+      revokeOtherSessions.mockRejectedValue(new Error("db down"));
+
+      await handler(disable());
+      advance(DURABLE_RETRY_DELAYS_MS[0]);
+      await durable.drain();
+
+      expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-2");
+    });
+
+    it("fails closed when the new record cannot be read: every other browser is ended, and it is logged", async () => {
+      const { handler, logout, operations, log, publish } = setup(undefined, {
+        getSession: async ({ headers }: { headers: Headers }) =>
+          sessionOf(headers) === "session-1"
+            ? { user: { id: "subject-1", twoFactorEnabled: true }, session: { id: "session-1" } }
+            : null,
+        response: rotatedSessionResponse,
+      });
+
+      await handler(disable());
+
+      // The deleted id is kept, so nothing is left standing but the jobs still run.
+      expect(logout.revokeSubjectExceptIdentitySession).toHaveBeenCalledWith(
+        "subject-1",
+        "session-1",
+      );
+      expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-1");
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "user.credential_changed" }),
+      );
+      expect(log.error).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "subject-1" }),
+        "auth_rotated_session_unreadable",
+      );
+    });
+
+    it("reads the new record again once before giving up", async () => {
+      let reads = 0;
+      const { handler, logout } = setup(undefined, {
+        getSession: async ({ headers }: { headers: Headers }) => {
+          if (sessionOf(headers) === "session-1") {
+            return {
+              user: { id: "subject-1", twoFactorEnabled: true },
+              session: { id: "session-1" },
+            };
+          }
+          reads += 1;
+          if (reads === 1) throw new Error("db blip");
+          return { user: { id: "subject-1" }, session: { id: "session-2" } };
+        },
+        response: rotatedSessionResponse,
+      });
+
+      await handler(disable());
+
+      expect(logout.revokeSubjectExceptIdentitySession).toHaveBeenCalledWith(
+        "subject-1",
+        "session-2",
+      );
+    });
+
+    it.each(["/api/auth/two-factor/verify-totp", "/api/auth/two-factor/verify-otp"])(
+      "replaces the record when %s first turns two-step on",
+      async (path) => {
+        const snapshotOf = vi.fn(async () => earlier);
+        const { handler } = setup(undefined, { sessionSnapshots: { snapshotOf } });
+        await handler(new Request(`https://auth.test${path}`, { method: "POST" }));
+        expect(snapshotOf).toHaveBeenCalledWith("session-1");
+      },
+    );
+
+    it("changes nothing when the record cannot be read first", async () => {
+      const { auth, handler, log } = setup(undefined, {
+        getSession: bySessionCookie,
+        sessionSnapshots: {
+          snapshotOf: async () => {
+            throw new Error("db down");
+          },
+        },
+      });
+
+      const response = await handler(disable());
+
+      expect(response.status).toBe(503);
+      expect(auth.handler).not.toHaveBeenCalled();
+      expect(log.error).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "/api/auth/two-factor/disable" }),
+        "auth_session_snapshot_failed",
+      );
+    });
+
+    it("is not read for a request that does not replace the record", async () => {
+      const snapshotOf = vi.fn(async () => earlier);
+      const { handler } = setup(undefined, {
+        twoFactorEnabled: true,
+        sessionSnapshots: { snapshotOf },
+      });
+
+      await handler(
+        new Request("https://auth.test/api/auth/two-factor/verify-totp", { method: "POST" }),
+      );
+
+      expect(snapshotOf).not.toHaveBeenCalled();
+    });
   });
 
   it("leaves sessions alone for step-up TOTP when 2FA is already enabled", async () => {
@@ -207,6 +395,7 @@ describe("auth request lifecycle ordering", () => {
       notices: { notify: vi.fn(async () => undefined) },
       sessionStampStore: {} as never,
       deviceSessions: async ({ response }) => response,
+      sessionSnapshots: { snapshotOf: async () => null },
       readTwoFactorRequirement: vi.fn(async () => ({ required: false, sources: [] })),
       auth: auth as never,
       oidcSessions: {
@@ -266,6 +455,7 @@ describe("auth request lifecycle ordering", () => {
       notices: { notify: vi.fn(async () => undefined) },
       sessionStampStore: {} as never,
       deviceSessions: async ({ response }) => response,
+      sessionSnapshots: { snapshotOf: async () => null },
       readTwoFactorRequirement: vi.fn(async () => ({ required: false, sources: [] })),
       auth: auth as never,
       oidcSessions: {
@@ -515,6 +705,7 @@ describe("when a lookup fails before 2FA changes", () => {
       notices: { notify: vi.fn(async () => undefined) },
       sessionStampStore: {} as never,
       deviceSessions: async ({ response }) => response,
+      sessionSnapshots: { snapshotOf: async () => null },
       readTwoFactorRequirement: vi.fn(),
       auth: {
         handler: vi.fn(async () =>

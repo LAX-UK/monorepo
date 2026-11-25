@@ -9,6 +9,8 @@ export type SessionSnapshot = {
   signedInAt: Date;
   /** Earlier ids this record already stands for. */
   previousSids: readonly string[];
+  /** When each earlier id was taken over, so the oldest are the ones dropped past the cap. */
+  previousCreatedAt?: Readonly<Record<string, Date>>;
 };
 
 export type NewSession = { id: string; userId: string; createdAt: Date };
@@ -45,8 +47,15 @@ export type TakeoverWrite = TakeoverPlan & {
   now: Date;
 };
 
+/** Reads a sign-in record as it stands, before something changes it. */
+export interface SessionSnapshotReader {
+  /** The record and the earlier ids it stands for, or null when it is gone or not found. */
+  snapshotOf(sessionId: string): Promise<SessionSnapshot | null>;
+}
+
 export interface SessionTakeoverStore {
   findSession(sessionId: string): Promise<NewSession | null>;
+  snapshot(sessionId: string): Promise<SessionSnapshot | null>;
   /**
    * Records still signed in, other than `excludeId`, that the new sign-in may replace: the
    * previous record the request's own session cookie named (whoever's it is), and records of
@@ -103,22 +112,35 @@ export class SessionTakeoverService {
     private readonly onCapFailed?: (error: unknown, userId: string) => void,
   ) {}
 
+  /**
+   * `rotatedFrom` is a record the sign-in library deleted while making the new one (turning
+   * two-step verification on or off swaps the record for a new one in the same request). It no
+   * longer exists to be found, so the caller read it beforehand; it is replaced like any other
+   * record of the same person, so the products that signed in through it keep resolving to the
+   * new record.
+   */
   async takeOver(input: {
     newSessionId: string;
     previousSessionId: string | null;
     deviceHash: string | null;
     country: string | null;
+    rotatedFrom?: SessionSnapshot | null;
   }): Promise<void> {
     const fresh = await this.store.findSession(input.newSessionId);
     if (!fresh) return;
     const now = this.now();
-    const prior = await this.store.findLive({
+    const found = await this.store.findLive({
       userId: fresh.userId,
       previousSessionId: input.previousSessionId,
       deviceHash: input.deviceHash,
       excludeId: fresh.id,
       now,
     });
+    const { rotatedFrom } = input;
+    const prior =
+      rotatedFrom && rotatedFrom.id !== fresh.id && !found.some((s) => s.id === rotatedFrom.id)
+        ? [...found, rotatedFrom]
+        : found;
     const plan = planTakeover(fresh, prior);
     // Durable before the other person's records are deleted: once they are gone nothing else
     // remembers which products to sign out.

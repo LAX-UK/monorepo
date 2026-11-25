@@ -67,6 +67,8 @@ async function signOut(page: Page): Promise<void> {
     .getByRole("button", { name: "Sign out" })
     .click();
   await authorize;
+  // The sign-in really ended: the sign-in service asks for credentials instead of signing back in.
+  await expect(page.locator("#email")).toBeVisible({ timeout: 45_000 });
 }
 
 /** Signs in with the password only and stops where the sign-in service asks for the code. */
@@ -170,10 +172,6 @@ test.describe("Account two-step verification @journey", () => {
   test("signing out straight after turning two-step on ends the sign-in (X-05)", async ({
     page,
   }) => {
-    // Product bug found by this check: in the browser that has just enrolled, Sign out in LAX
-    // Account reaches the sign-in service's "We couldn't verify that request" page and the
-    // sign-in is not ended. Tracked in #1735. Remove this line when it is fixed.
-    test.fixme(true, "#1735: Sign out right after two-step set-up does not end the sign-in");
     test.setTimeout(90_000);
     await signInAccount(page, person, SECURITY);
     // Keep the browser's cookies: the bug only shows in the browser that has just enrolled.

@@ -13,7 +13,10 @@ import { createAuthRequestHandler } from "./container/create-auth-request-handle
 import { createAuthSchedules } from "./container/create-auth-schedules.js";
 import { createBrowserSignIns } from "./container/create-browser-sign-ins.js";
 import { createDataRequests } from "./container/create-data-requests.js";
-import { createDeviceSessions } from "./container/create-device-sessions.js";
+import {
+  createDeviceSessions,
+  createSessionSnapshots,
+} from "./container/create-device-sessions.js";
 import { createIdentityAddressService } from "./container/create-identity-address-service.js";
 import { createIdentityDeletionPurgeService } from "./container/create-identity-deletion-purge-service.js";
 import { createIdentityLifecycleService } from "./container/create-identity-lifecycle-service.js";
@@ -241,6 +244,7 @@ const authHandler = createAuthRequestHandler({
     secrets: { deviceMarker: env.DEVICE_MARKER_SECRET, issuer: env.BETTER_AUTH_SECRET },
     log,
   }),
+  sessionSnapshots: createSessionSnapshots(db),
   oidcSessions: services.oidc.sessions,
   issuedCodeGate: createIssuedAuthorizationCodeGate({
     gate: twoFactorAuthorizeGate,
