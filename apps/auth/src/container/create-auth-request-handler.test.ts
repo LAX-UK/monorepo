@@ -216,8 +216,8 @@ describe("two-factor state changes", () => {
       expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-2");
     });
 
-    it("ends nobody when the new record cannot be found, so this browser is never ended with them", async () => {
-      const { handler, logout, revokeOtherSessions } = setup(undefined, {
+    it("fails closed when the new record cannot be read: every other browser is ended, and it is logged", async () => {
+      const { handler, logout, operations, log, publish } = setup(undefined, {
         getSession: async ({ headers }: { headers: Headers }) =>
           sessionOf(headers) === "session-1"
             ? { user: { id: "subject-1", twoFactorEnabled: true }, session: { id: "session-1" } }
@@ -227,9 +227,55 @@ describe("two-factor state changes", () => {
 
       await handler(disable());
 
-      expect(logout.revokeSubjectExceptIdentitySession).not.toHaveBeenCalled();
-      expect(revokeOtherSessions).not.toHaveBeenCalled();
+      // The deleted id is kept, so nothing is left standing but the jobs still run.
+      expect(logout.revokeSubjectExceptIdentitySession).toHaveBeenCalledWith(
+        "subject-1",
+        "session-1",
+      );
+      expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-1");
+      expect(publish).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "user.credential_changed" }),
+      );
+      expect(log.error).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: "subject-1" }),
+        "auth_rotated_session_unreadable",
+      );
     });
+
+    it("reads the new record again once before giving up", async () => {
+      let reads = 0;
+      const { handler, logout } = setup(undefined, {
+        getSession: async ({ headers }: { headers: Headers }) => {
+          if (sessionOf(headers) === "session-1") {
+            return {
+              user: { id: "subject-1", twoFactorEnabled: true },
+              session: { id: "session-1" },
+            };
+          }
+          reads += 1;
+          if (reads === 1) throw new Error("db blip");
+          return { user: { id: "subject-1" }, session: { id: "session-2" } };
+        },
+        response: rotatedSessionResponse,
+      });
+
+      await handler(disable());
+
+      expect(logout.revokeSubjectExceptIdentitySession).toHaveBeenCalledWith(
+        "subject-1",
+        "session-2",
+      );
+    });
+
+    it.each(["/api/auth/two-factor/verify-totp", "/api/auth/two-factor/verify-otp"])(
+      "replaces the record when %s first turns two-step on",
+      async (path) => {
+        const snapshotOf = vi.fn(async () => earlier);
+        const { handler } = setup(undefined, { sessionSnapshots: { snapshotOf } });
+        await handler(new Request(`https://auth.test${path}`, { method: "POST" }));
+        expect(snapshotOf).toHaveBeenCalledWith("session-1");
+      },
+    );
 
     it("changes nothing when the record cannot be read first", async () => {
       const { auth, handler, log } = setup(undefined, {

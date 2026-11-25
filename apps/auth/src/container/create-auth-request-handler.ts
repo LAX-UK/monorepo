@@ -94,6 +94,7 @@ export function createAuthRequestHandler(options: {
     const twoFactorSensitive =
       path.endsWith("/two-factor/disable") ||
       path.endsWith("/two-factor/verify-totp") ||
+      path.endsWith("/two-factor/verify-otp") ||
       path.endsWith("/two-factor/generate-backup-codes");
     // Both lookups run before Better Auth changes anything, so failing closed here costs
     // the user a retry and nothing else: without the session we cannot revoke the old
@@ -200,8 +201,15 @@ export function createAuthRequestHandler(options: {
     // After every sign-in method has stamped the new record, and before the authorisation code is
     // bound to it, so the code is bound to the record that stays.
     response = await options.deviceSessions({ request, response, path, rotatedFrom });
-    if (response.ok && priorSubjectId && rotates) {
-      await endOtherBrowsers({ options, request, response, path, userId: priorSubjectId });
+    if (response.ok && priorSubjectId && priorSessionId && rotates) {
+      await endOtherBrowsers({
+        options,
+        request,
+        response,
+        path,
+        userId: priorSubjectId,
+        replacedSessionId: priorSessionId,
+      });
     }
     if (response.status < 400 && isSocialSignInPath(path)) {
       await settleSecurityEffect(options.log, { path, effect: "stamp_social_auth" }, () =>
@@ -310,7 +318,10 @@ function changesTwoFactorState(
   priorSession: { user?: { twoFactorEnabled?: boolean | null | undefined } | null } | null,
 ): boolean {
   if (path.endsWith("/two-factor/disable")) return true;
-  return path.endsWith("/two-factor/verify-totp") && priorSession?.user?.twoFactorEnabled !== true;
+  // Each verification that turns two-step on swaps the record while it is not on yet.
+  const enrols =
+    path.endsWith("/two-factor/verify-totp") || path.endsWith("/two-factor/verify-otp");
+  return enrols && priorSession?.user?.twoFactorEnabled !== true;
 }
 
 /**
@@ -319,27 +330,43 @@ function changesTwoFactorState(
  * under, because the new record that now stands for them is the one kept.
  */
 async function endOtherBrowsers(input: {
-  options: { auth: ReturnType<typeof createAuth>; durable: Pick<DurableSecurityEffects, "settle"> };
+  options: {
+    auth: ReturnType<typeof createAuth>;
+    durable: Pick<DurableSecurityEffects, "settle">;
+    log: AuthRequestLogger;
+  };
   request: Request;
   response: Response;
   path: string;
   userId: string;
+  /** The id the browser had before the change: what is kept if the new record cannot be read. */
+  replacedSessionId: string;
 }): Promise<void> {
-  const { options, request, response, path, userId } = input;
-  const current = await options.auth.api
-    .getSession({
-      headers: headersWithResponseSessionCookie(request, response),
-      query: { ...IDENTIFY_ONLY, disableCookieCache: true },
-    })
-    .catch(() => null);
-  const keepSessionId = current?.session?.id;
-  // Without the new record there is nothing to keep, and ending every other browser would end this one too.
-  if (!keepSessionId) return;
+  const { options, request, response, path, userId, replacedSessionId } = input;
+  const readNewRecord = () =>
+    options.auth.api
+      .getSession({
+        headers: headersWithResponseSessionCookie(request, response),
+        query: { ...IDENTIFY_ONLY, disableCookieCache: true },
+      })
+      .then((current) => current?.session?.id ?? null);
+  let newSessionId: string | null = null;
+  for (let attempt = 0; attempt < 2 && !newSessionId; attempt += 1) {
+    newSessionId = await readNewRecord().catch(() => null);
+  }
+  if (!newSessionId) {
+    options.log.error({ path, userId }, "auth_rotated_session_unreadable");
+  }
+  // Never skipped: a person who turns two-step on because of a suspicious sign-in must have every
+  // other browser ended. When the new record cannot be read the deleted id is kept, which ends
+  // this browser's sign-in too: safe, and the person signs in again.
+  const keepSessionId = newSessionId ?? replacedSessionId;
   const settle = (job: SecurityEffectJob, attempt?: () => Promise<void>) =>
     options.durable.settle(path, job, attempt);
   await Promise.all([
-    settle({ kind: "end_other_identity_sessions", userId, keepSessionId }, () =>
-      revokeOtherIdentitySessions(options.auth, request, response),
+    settle(
+      { kind: "end_other_identity_sessions", userId, keepSessionId },
+      newSessionId ? () => revokeOtherIdentitySessions(options.auth, request, response) : undefined,
     ),
     settle({ kind: "publish_credential_changed", userId }),
     settle({ kind: "revoke_tokens_except_session", userId, keepSessionId }),

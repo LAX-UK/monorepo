@@ -413,11 +413,40 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
       // A step-up first, so the record already stands for an earlier name.
       await browser.signIn("/api/auth/sign-in/email", ANN);
       const [beforeToggle] = await liveRecordsOf(ANN);
+      // The same person on a phone, with a product of its own.
+      const phone = new Browser();
+      await phone.signIn("/api/auth/sign-in/email", ANN);
+      const phoneRecord = (await liveRecordsOf(ANN)).find(
+        (record) => record.id !== beforeToggle?.id,
+      );
+      const phoneNow = new Date();
+      await database.insert(oidcRpSession).values({
+        clientId: CLIENT,
+        subjectId: ANN,
+        sid: phoneRecord?.id ?? "",
+        identitySessionId: phoneRecord?.id ?? "",
+        createdAt: phoneNow,
+        updatedAt: phoneNow,
+        lastSeenAt: phoneNow,
+      });
 
       await browser.signIn("/api/auth/two-factor/disable", ANN);
 
-      const [after] = await liveRecordsOf(ANN);
+      const after = (await liveRecordsOf(ANN)).find((record) => record.id !== phoneRecord?.id);
       expect(after?.id).not.toBe(beforeToggle?.id);
+      // The phone's product is ended and told by back-channel logout; this browser's is not.
+      const [phoneRp] = await database
+        .select()
+        .from(oidcRpSession)
+        .where(
+          and(eq(oidcRpSession.clientId, CLIENT), eq(oidcRpSession.sid, phoneRecord?.id ?? "")),
+        );
+      expect(phoneRp?.revokedAt).not.toBeNull();
+      const queued = await database
+        .select()
+        .from(oidcBackchannelLogoutDelivery)
+        .where(eq(oidcBackchannelLogoutDelivery.clientId, CLIENT));
+      expect(queued.map((delivery) => delivery.sid)).toEqual([phoneRecord?.id]);
       // The record that was deleted, and the one before it, both still name the new record.
       const names = await database
         .select()
@@ -451,7 +480,9 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
         .select()
         .from(oidcBackchannelLogoutDelivery)
         .where(eq(oidcBackchannelLogoutDelivery.clientId, CLIENT));
-      expect(deliveries.map((delivery) => delivery.sid)).toEqual([original?.id]);
+      expect(deliveries.map((delivery) => delivery.sid).sort()).toEqual(
+        [original?.id, phoneRecord?.id].sort(),
+      );
     });
 
     it("keeps working through several step-ups in a row", async () => {

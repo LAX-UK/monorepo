@@ -115,14 +115,6 @@ describe("SessionTakeoverService", () => {
     );
   });
 
-  it("reads a record as it stands, for a change that is about to replace it", async () => {
-    const { store, service } = setup([]);
-    const record = snapshot({ id: "a", previousSids: ["a0"] });
-    vi.mocked(store.snapshot).mockResolvedValueOnce(record);
-    await expect(service.snapshotOf("a")).resolves.toBe(record);
-    expect(store.snapshot).toHaveBeenCalledWith("a");
-  });
-
   it("different person: ends their record and every earlier name of it", async () => {
     const { ended, run, service } = setup([
       snapshot({ id: "x", userId: "ben", previousSids: ["x0", "x-1"] }),

@@ -67,6 +67,8 @@ async function signOut(page: Page): Promise<void> {
     .getByRole("button", { name: "Sign out" })
     .click();
   await authorize;
+  // The sign-in really ended: the sign-in service asks for credentials instead of signing back in.
+  await expect(page.locator("#email")).toBeVisible({ timeout: 45_000 });
 }
 
 /** Signs in with the password only and stops where the sign-in service asks for the code. */

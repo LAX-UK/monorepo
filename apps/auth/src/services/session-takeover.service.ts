@@ -9,6 +9,8 @@ export type SessionSnapshot = {
   signedInAt: Date;
   /** Earlier ids this record already stands for. */
   previousSids: readonly string[];
+  /** When each earlier id was taken over, so the oldest are the ones dropped past the cap. */
+  previousCreatedAt?: Readonly<Record<string, Date>>;
 };
 
 export type NewSession = { id: string; userId: string; createdAt: Date };
@@ -101,7 +103,7 @@ export interface SessionCapEnforcer {
  *   unless it is the same person's.
  * - Either way, the person is then held to their cap of browsers (see SessionCap).
  */
-export class SessionTakeoverService implements SessionSnapshotReader {
+export class SessionTakeoverService {
   constructor(
     private readonly store: SessionTakeoverStore,
     private readonly ended: EndedSessionNotifier,
@@ -109,10 +111,6 @@ export class SessionTakeoverService implements SessionSnapshotReader {
     private readonly now: () => Date = () => new Date(),
     private readonly onCapFailed?: (error: unknown, userId: string) => void,
   ) {}
-
-  snapshotOf(sessionId: string): Promise<SessionSnapshot | null> {
-    return this.store.snapshot(sessionId);
-  }
 
   /**
    * `rotatedFrom` is a record the sign-in library deleted while making the new one (turning

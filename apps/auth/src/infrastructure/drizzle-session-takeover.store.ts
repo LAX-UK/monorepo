@@ -92,7 +92,11 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
   ): Promise<SessionSnapshot[]> {
     if (rows.length === 0) return [];
     const lineage = await this.db
-      .select({ previousSid: sessionLineage.previousSid, sessionId: sessionLineage.sessionId })
+      .select({
+        previousSid: sessionLineage.previousSid,
+        sessionId: sessionLineage.sessionId,
+        createdAt: sessionLineage.createdAt,
+      })
       .from(sessionLineage)
       .where(
         inArray(
@@ -100,14 +104,18 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
           rows.map((row) => row.id),
         ),
       );
-    return rows.map((row) => ({
-      id: row.id,
-      userId: row.userId,
-      signedInAt: row.signedInAt ?? row.createdAt,
-      previousSids: lineage
-        .filter((entry) => entry.sessionId === row.id)
-        .map((entry) => entry.previousSid),
-    }));
+    return rows.map((row) => {
+      const own = lineage.filter((entry) => entry.sessionId === row.id);
+      return {
+        id: row.id,
+        userId: row.userId,
+        signedInAt: row.signedInAt ?? row.createdAt,
+        previousSids: own.map((entry) => entry.previousSid),
+        previousCreatedAt: Object.fromEntries(
+          own.map((entry) => [entry.previousSid, entry.createdAt]),
+        ),
+      };
+    });
   }
 
   async replace(write: TakeoverWrite): Promise<void> {
@@ -133,6 +141,11 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
         // A record the sign-in library already deleted took its own earlier names with it (they
         // go with the row), so they are written again from what the caller read beforehand.
         const names = write.sameSubject.flatMap((old) => [old.id, ...old.previousSids]);
+        // An earlier name keeps the age it had, so the cap drops the oldest and never a recent one.
+        const nameCreatedAt = (name: string) =>
+          write.sameSubject.find((old) => old.previousCreatedAt?.[name])?.previousCreatedAt?.[
+            name
+          ] ?? write.now;
         await tx
           .insert(sessionLineage)
           .values(
@@ -140,7 +153,7 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
               previousSid,
               sessionId: write.newSessionId,
               userId: write.userId,
-              createdAt: write.now,
+              createdAt: nameCreatedAt(previousSid),
             })),
           )
           .onConflictDoUpdate({
