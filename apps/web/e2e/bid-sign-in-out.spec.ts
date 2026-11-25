@@ -38,7 +38,11 @@ test.describe("Bid sign-in and sign-out @journey", () => {
 
     await test.step("signing in lands signed in, and the session is known to the BFF", async () => {
       await clientLogin(page);
-      await page.goto("/");
+      // Sign-in can still be handing on to the person's landing page; a navigation that lands
+      // in the middle of that is aborted, so it is retried until the hand-on is over.
+      await expect(async () => {
+        await page.goto("/", { waitUntil: "domcontentloaded" });
+      }).toPass({ timeout: 20_000 });
       await expect(accountMenu(page)).toBeVisible({ timeout: 15_000 });
       expect(await meStatus(page)).toBe(200);
     });
@@ -84,8 +88,10 @@ test.describe("Bid sign-in and sign-out @journey", () => {
     });
 
     await test.step("a page that needs sign-in now sends the person to sign in", async () => {
-      await page.goto("/bids");
-      await page.waitForURL(/\/login|\/oauth2\/authorize|\/api\/auth\/login/, { timeout: 30_000 });
+      const res = await page.request.get("/bids", { maxRedirects: 0, failOnStatusCode: false });
+      expect(res.status()).toBeGreaterThanOrEqual(300);
+      expect(res.status()).toBeLessThan(400);
+      expect(res.headers().location ?? "").toMatch(/login|authorize/);
     });
   });
 });

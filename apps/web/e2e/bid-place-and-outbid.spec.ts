@@ -49,7 +49,7 @@ test.describe("placing a bid and being outbid @journey", () => {
   }) => {
     test.setTimeout(180_000);
     await withTestLot(
-      { title: "E2E place and outbid lot", start: START, increment: INCREMENT },
+      { title: "E2E bidding duel lot", start: START, increment: INCREMENT },
       async (lot) => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
         const rival = await openBidder(browser, roleAuthState.buyer, baseURL);
@@ -90,7 +90,9 @@ test.describe("placing a bid and being outbid @journey", () => {
 
           await test.step("the first bidder sees they were outbid and can bid again", async () => {
             await page.goto(lot.path, { waitUntil: "domcontentloaded" });
-            await expect(page.getByText(/outbid/i).first()).toBeVisible({ timeout: 30_000 });
+            await expect(page.getByText(/^outbid$|you.ve been outbid/i).first()).toBeVisible({
+              timeout: 30_000,
+            });
             const again = page.getByRole("button", { name: /^bid £/i }).first();
             await expect(again).toBeEnabled();
             await again.click();

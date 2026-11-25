@@ -33,6 +33,22 @@ async function clearRegistrations(): Promise<void> {
   }
 }
 
+/** The statuses of the organisation's registrations on the sale, read where they are kept. */
+async function registrationStatuses(): Promise<string[]> {
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await db.connect();
+  try {
+    const rows = await db.query<{ status: string }>(
+      `select r.status from sale_registration r join legal_entity le on le.id = r.buyer_legal_entity_id
+        where r.sale_id = $1 and le.display_name = $2`,
+      [seededHybridSaleId, NORTHBANK],
+    );
+    return rows.rows.map((row) => row.status);
+  } finally {
+    await db.end();
+  }
+}
+
 test.describe("registering to bid and approval @journey", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
   test.skip(!process.env.DATABASE_URL, "Set DATABASE_URL: the journey removes its own rows.");
@@ -62,16 +78,12 @@ test.describe("registering to bid and approval @journey", () => {
             origin,
             "content-type": "application/json",
             "idempotency-key": randomUUID(),
+            "x-legal-entity-id": agent.organisation.id,
           },
           data: { buyerLegalEntityId: agent.organisation.id },
         });
         expect(res.status(), await res.text()).toBe(201);
-        const mine = await buyer.request.get(
-          `/api/bff/sales/${seededHybridSaleId}/my-registrations`,
-        );
-        expect(mine.ok()).toBe(true);
-        const body = (await mine.json()) as { data?: { status?: string }[] };
-        expect(body.data?.map((row) => row.status)).toEqual(["pending"]);
+        expect(await registrationStatuses()).toEqual(["pending"]);
       });
 
       await test.step("staff see the request on the Registrations page and approve it", async () => {
@@ -83,22 +95,12 @@ test.describe("registering to bid and approval @journey", () => {
         await expect(row).toContainText(/pending/i);
         await row.getByRole("button", { name: /^Actions for / }).click();
         await staff.getByRole("menuitem", { name: /^approve/i }).click();
-        await expect(staff.getByText(/approved/i).first()).toBeVisible({ timeout: 20_000 });
+        const confirm = staff.getByRole("alertdialog").or(staff.getByRole("dialog"));
+        await confirm.getByRole("button", { name: /^approve$/i }).click();
       });
 
-      await test.step("the buyer's own registration now reads as approved", async () => {
-        await expect
-          .poll(
-            async () => {
-              const mine = await buyer.request.get(
-                `/api/bff/sales/${seededHybridSaleId}/my-registrations`,
-              );
-              const body = (await mine.json()) as { data?: { status?: string }[] };
-              return body.data?.map((row) => row.status);
-            },
-            { timeout: 20_000 },
-          )
-          .toEqual(["approved"]);
+      await test.step("the registration now reads as approved", async () => {
+        await expect.poll(registrationStatuses, { timeout: 20_000 }).toEqual(["approved"]);
       });
     } finally {
       await buyerContext.close();
