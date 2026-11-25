@@ -179,6 +179,13 @@ type PaymentTemplateVars = {
     currency: string;
     reason?: string | null;
     supportContactEmail: string;
+    /**
+     * Set when the dispute matches no single invoice, so nobody has been told which seller it
+     * touches and staff must allocate it. `dueBy` is the card network's respond-by date.
+     */
+    needsAllocation?: boolean;
+    dueBy?: string | null;
+    reviewUrl?: string | null;
   };
   "dispute-closed-notice": {
     recipientFirstName?: string | null;

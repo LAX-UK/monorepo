@@ -33,6 +33,12 @@ export type LaxAdminRoleRequest = {
 export interface ILaxAdminRoleReader {
   /** The person's assignments not ended at `now`: in force, or starting later. */
   listCurrent(subjectId: string, now: Date): Promise<LaxAdminRoleAssignmentRecord[]>;
+  /**
+   * Whether the person has any assignment not ended at `now`, whatever its role name: a role LAX
+   * Admin added after this release counts too, so a check that asks "is this person staff?" fails
+   * closed instead of reading such a person as a client.
+   */
+  holdsAnyCurrent(subjectId: string, now: Date): Promise<boolean>;
   /** Everyone's assignments not ended at `now`, for the access review. */
   listAllCurrent(now: Date): Promise<LaxAdminRoleAssignmentRecord[]>;
   /** People other than `subjectId` holding the LAX Admin Administrator role at `now`. */

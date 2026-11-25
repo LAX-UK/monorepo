@@ -701,6 +701,8 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["accounting"],
     piiClassification: "none",
   },
+  /** A dispute no single invoice carries yet: finance is emailed once, when the case is opened. */
+  "dispute_case.needs_allocation": { consumers: ["notification_fanout"] },
   "payment.dispute_closed": { consumers: ["notification_fanout"] },
   "payment.dispute_opened": { consumers: ["notification_fanout"] },
   "payment.refunded": {
