@@ -120,3 +120,20 @@ Fixed on `fix/r2-issuer-token-rate-limits` (commit `53285c92`). Each fix has a t
 
 - `visitor-limit-store.redis.integration.test.ts` spawned its own `redis-server`, which the CI `test` job does not have, so it failed with "redis-server did not start". It now connects to the Redis CI provides through `REDIS_URL`, as the other Redis integration tests do, and is skipped when `REDIS_URL` is unset. It is still a real-Redis test; counters use a per-run tenant id so reruns never collide.
 - Run locally against a real Redis (`REDIS_URL=redis://127.0.0.1:6379`): the test passes (2 tests), and the full `apps/account` suite passes (126 files, 1,118 tests, `--maxWorkers=2`).
+
+## CI fix 2
+
+Failure: browser-gates, `/login -> /api/auth/login did not redirect to authorize (500)`.
+
+Cause found: the Bid per-visitor sign-in guard (new in this PR) called the shared BFF Redis client
+without connecting it. That client is created with `lazyConnect` and no offline queue, so the
+first limiter commands were refused. The guard failed open, so sign-ins were never counted, and
+the refused pipeline commands surfaced as unhandled rejections in the login route. Reproduced
+locally against a real Redis.
+
+Fix: the guard now connects the client before counting. The limit itself is unchanged.
+Test: `visitor-sign-in-limit.redis.integration.test.ts` fails without the fix (nothing counted)
+and passes with it.
+
+Status: the full local web build and browser gate run was still in progress when this note was
+written; the 500 is not yet confirmed as fully explained by this cause. Check the next CI run.
