@@ -1,0 +1,150 @@
+# Review: PR #1733, P0 E2E batch 2
+
+- PR: #1733, `e2e/p0-batch-2` at `420b2d89` (base `main` at `049241f9`)
+- Checked against: `docs/design/bid-auth-e2e-test-plan.md` (sections 3, 4 I/X/B, 4R, 6.3)
+- Reviewed: 2026-11-25. One independent pass. Nothing was pushed to the PR branch.
+
+## How it was run
+
+Both stacks were seeded on a local Postgres 16 and Redis 7, as the CI workflows do:
+
+- **Account stack**, as `account-e2e-pr.yml` on the PR branch: `db:seed:local`, `demo-full`,
+  `check-accounts`, the Shop catalogue and acceptance portal, then auth, api, shop-api and account.
+- **Bid stack**, as `e2e-stabilization.yml`: `db:seed:local`, then api, auth, web and ws (the
+  realtime server, which `bid-place-and-outbid` needs). Sessions came from
+  `prepare-e2e-auth-states.mjs`.
+
+Each run used `--retries=0`, so the CI setting of 2 retries could not hide a flaky pass.
+
+| Spec | Run 1 | Run 2 |
+| --- | --- | --- |
+| `apps/account/e2e/account-two-step.spec.ts` (2 tests + 1 fixme) | pass (fixme skipped) | pass (fixme skipped) |
+| `apps/account/e2e/account-deletion.spec.ts` | pass | pass |
+| `apps/account/e2e/account-sign-out.spec.ts` | pass | pass |
+| `apps/web/e2e/bid-sign-in-out.spec.ts` | pass | pass |
+| `apps/web/e2e/bid-place-and-outbid.spec.ts` | pass | pass |
+| `apps/web/e2e/sale-registration-approval.spec.ts` | pass | pass |
+
+`pnpm lint:e2e-tags`, `pnpm lint:e2e-portfolio` and `biome check` on both `e2e` folders also pass.
+After both runs nothing was left behind: no throwaway `e2e-*@example.test` people, no lot
+number 9998, and no registrations on the hybrid sale.
+
+## Checks
+
+| Check | Result |
+| --- | --- |
+| Tier tags | All six use `@journey`, which matches the plan's tag for new journeys. The Bid ones are picked up by `test:e2e:stabilization` (weekly). The Account ones run in the Account PR gate. |
+| Fixtures | Bid specs use the existing `roleAuthState`, `openAs`, `ORGANISATION_JOURNEY_*`, `seededHybridSaleId` and `helpers/test`. Account specs use `signInAccount`, `signedOutState` and `flushAuthRateLimits`. The new helpers (`throwaway-person`, `totp`, `test-lot`) follow patterns that already exist in the repo (see fix 5). |
+| Sleeps | None. Waits are on conditions (`expect`, `toPass`, `expect.poll`, `waitForURL`, `waitForRequest`). The one `setTimeout` is a 250 ms step inside a bounded database poll (`untilFound`), not a fixed wait. |
+| Deterministic data | Yes. Each run gets a new random-email person or a new random-id lot, and the next 30-second window's TOTP code. Seeded rows are cleared before and after the registration spec. |
+| Signs out what it signs in | Yes. Saved-session contexts are never signed out, as `apps/web/e2e/README.md` requires. |
+| Bug text | The fixme describes the symptom only. It gives no exploit detail. |
+
+## Plan id coverage
+
+| Spec | Claims | What it really drives end to end | Verdict |
+| --- | --- | --- | --- |
+| account-two-step | X-05, I-11, I-12, R-AA1 | Hosted set-up from Account with a real TOTP; wrong code refused; backup code signs in once and is refused the second time; an authenticator code completes the challenge. | Real for set-up, the challenge and backup-code reuse. **Partial for X-05**: regenerating codes, an old code refused after regenerating, and turning two-step off are not covered. **Partial for R-AA1**: the backup-code half of step-up (X-06) is not covered. |
+| account-deletion | X-11 | Typed confirmation, scheduled-deletion notice on `/account` and `/account/security`, "Cancel deletion". | Real, but the step "offers a data download first" asserts no download. The step-up part of X-11 is not reached (the sign-in is fresh), and the email stays manual. |
+| account-sign-out | X-02 (sign-out half), I-07 | Avatar-menu sign-out ends the session and a new authorize starts. | The menu sign-out is real. **The "forged sign-out changes nothing" step proves nothing** (fix 1). |
+| bid-sign-in-out | I-04, I-07 | Hosted sign-in, `/api/auth/me` returns 200, the cookie is host-only and httpOnly, GET logout and cross-origin POST change nothing, menu sign-out, then `/bids` redirects to sign-in. | Real. These request checks use `page.request`, which carries the session, so they are meaningful. I-07's "back to `/`" and "other tabs update" are not asserted. |
+| bid-place-and-outbid | B-03, B-04 | User bids through the lot page UI and confirm dialog; the database shows them leading; the bid is in `/bids`; the rival outbids through the BFF; after a reload the user sees "outbid" and bids again through the UI. | Real for the bidder's half. The rival bid goes through `/api/bff/bids`, which is set-up, not the thing under test, so that is acceptable. As the PR says, the live update without reload, the in-app notice and the email stay manual. |
+| sale-registration-approval | B-01, A-07 | The buyer agent's registration goes straight to `POST /api/bff/sales/:id/register`. Staff approve on the admin Registrations page UI. Status is read from the database. | **Skips the buyer UI.** B-01 says "from the sale page", and that UI exists (`SaleroomRegisterToBid` in the saleroom hero). The limit (A-07) and the reject path stay manual. The PR says so for the limit and reject, but not for the UI. |
+
+## Findings
+
+### Must fix
+
+1. **The forged sign-out check in `account-sign-out.spec.ts` is vacuous**
+   (`apps/account/e2e/account-sign-out.spec.ts`, step "a sign-out request from another origin is
+   refused"). It uses the `request` fixture, which has its own empty cookie jar and does not share
+   the page's sign-in. I confirmed this on the stack:
+   - the page context held `lax-account-session` and the auth cookies;
+   - the `request` fixture held no cookies;
+   - its forged POST got 403, but even a same-origin POST without cookies changed nothing.
+
+   So "changes nothing" would pass even if the origin check were removed. With `page.request` (the
+   page's cookies) the forged POST also gets 403 and `/account` still opens. The assertion is
+   correct, so only the client needs to change. The Bid twin (`bid-sign-in-out`) already does this.
+
+2. **The fixme'd test does not reproduce the bug it names**
+   (`account-two-step.spec.ts`, "signing out straight after turning two-step on ends the
+   sign-in"). `enrolAuthenticator` always ends with `page.context().clearCookies()`, so the fixme'd
+   test is already signed out before it reaches Sign out:
+   - With the fixme removed, it times out on the hosted "Sign in to LAX Account" page.
+   - It never reaches end-session.
+   - When I removed the cookie clear as well, the bug does reproduce: Sign out lands on the sign-in
+     service's "We couldn't verify that request" page and the sign-in is not ended.
+
+   So the bug is real, but removing the fixme after a fix would still fail, for a different
+   reason. There is also no issue for it (I searched the repo's issues and found none).
+
+### Should fix
+
+3. **Registration should go through the sale page** (`sale-registration-approval.spec.ts`). Drive
+   the buyer's request through the saleroom "Register to bid" form, which is the B-01 entry point,
+   instead of a direct BFF POST. At minimum, rename the step and add a line to the doc comment
+   that the buyer UI stays manual.
+
+4. **The plan and the specs disagree** (`docs/design/bid-auth-e2e-test-plan.md`).
+   - Section 6.3 names `apps/account/e2e/two-step-backup-codes.spec.ts` for X-05 and R-AA1, but
+     the PR adds `account-two-step.spec.ts`.
+   - The Coverage cells still say "Gap" for I-11, X-05, X-11, B-01, B-03 and B-04.
+   - The automation map has no rows for the new specs.
+
+   Until the plan is updated, a tester following it will run these rows by hand.
+
+### Nits
+
+5. **`test-lot.ts` hides cleanup failures**: `apps/web/e2e/helpers/test-lot.ts` is a copy of the
+   private `withTestLot` in `bid-live-two-bidders.spec.ts`. The copy drops that one's cleanup
+   reporting and swallows errors with `.catch(() => undefined)`.
+   - If a lot is ever left behind, the next run fails on the `(sale_id, lot_number)` unique index
+     (lot number 9998), with no clue why.
+   - Log cleanup errors as the original does.
+   - Ideally make `bid-live-two-bidders` use the shared helper (lot number 9999), so there is one
+     copy.
+6. **Fragile phrase selector**: `account-deletion.spec.ts` reads the phrase through the CSS class
+   selector `label span.font-semibold`. Prefer a role, label or test id.
+7. **Wrong-code edge case**: in `account-two-step.spec.ts` the wrong code (`000000` or `000001`)
+   is checked only against the current window. If the server accepts the windows either side, the
+   chance it is valid there is about 1 in 300,000. That is negligible, but checking steps −1, 0
+   and +1 removes it.
+
+## Exact fixes
+
+1. In `apps/account/e2e/account-sign-out.spec.ts`:
+   - Drop `request` from the test's fixtures.
+   - Send the forged POST with the page's cookies:
+     `const forged = await page.request.post("/api/auth/logout", { headers: { origin: "https://evil.example" }, failOnStatusCode: false, maxRedirects: 0 });`
+   - Keep `expect(forged.status()).toBe(403)` and the `/account` check after it.
+2. In `apps/account/e2e/account-two-step.spec.ts`:
+   - Give `enrolAuthenticator` an option, for example
+     `enrolAuthenticator(page, person, { forgetBrowser = true } = {})`, and only call
+     `clearCookies()` when it is true.
+   - Call it with `{ forgetBrowser: false }` in the fixme'd test.
+   - Open an issue for "Sign out from LAX Account right after turning on two-step ends on 'We
+     couldn't verify that request' and the sign-in is not ended". Keep the symptom-only wording.
+   - Put the issue number in the `test.fixme` message and the comment.
+3. In `apps/web/e2e/sale-registration-approval.spec.ts`, do one of:
+   - submit the buyer's registration through the saleroom "Register to bid" form on
+     `/sales/<slug>/${seededHybridSaleId}` (as `orgBuyerAgent` acting for Northbank) and keep the
+     database status assertions; or
+   - say in the doc comment and the PR table that the buyer's UI step stays manual.
+4. In `docs/design/bid-auth-e2e-test-plan.md`:
+   - Section 6.3: replace `two-step-backup-codes.spec.ts` with `account-two-step.spec.ts`, or
+     rename the spec to match the plan.
+   - Add automation-map rows: `account-two-step` (I-11, I-12, X-05 partial, R-AA1 partial),
+     `account-deletion` (X-11 partial), `account-sign-out` (X-02), `bid-sign-in-out` (I-04, I-07),
+     `bid-place-and-outbid` (B-03, B-04, non-live halves) and `sale-registration-approval` (B-01
+     partial), each `@journey`.
+   - Update those rows' Coverage cells, and keep "Owner" for the halves that stay manual (live
+     update, emails, limits and reject, regenerating or turning off backup codes, step-up).
+5. In `apps/web/e2e/helpers/test-lot.ts`, replace the two `.catch(() => undefined)` cleanups with
+   the error capture-and-log pattern from `bid-live-two-bidders.spec.ts`. Optionally switch that
+   spec to the shared helper.
+
+Fixes 1 and 2 are the blockers. Each is a few lines, and both specs already pass twice, so
+re-running the two Account specs twice after the change is enough.
+
+Verdict: FIX FIRST
