@@ -369,7 +369,7 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
     expect(result.current.lifecycle?.liveLotStatus).toBe("active");
   });
 
-  it("the lot-opened event reads the lot again, which moves an upcoming lot to active", async () => {
+  async function renderUpcoming() {
     const endTime = new Date(NOW + HOUR);
     mockFetchLotBidSnapshot.mockResolvedValue({
       currentPrice: "100.00",
@@ -378,8 +378,31 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
       winnerId: null,
     });
     mockFetchLotBidHistory.mockResolvedValue([]);
-    const { result } = renderLive();
-    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("scheduled"));
+    const rendered = renderLive();
+    await waitFor(() => expect(rendered.result.current.lifecycle?.liveLotStatus).toBe("scheduled"));
+    mockFetchLotBidSnapshot.mockClear();
+    return { ...rendered, endTime };
+  }
+
+  it("the lot-opened event opens an upcoming lot with its close, and asks the server for nothing", async () => {
+    const { result, endTime } = await renderUpcoming();
+    act(() => {
+      realtime.callbacks?.onLotOpened?.({
+        lotId: "lot-1",
+        endTime: endTime.toISOString(),
+        serverNow: new Date(NOW).toISOString(),
+        openedAt: new Date(NOW).toISOString(),
+      });
+    });
+    expect(result.current.lifecycle?.liveLotStatus).toBe("active");
+    expect(result.current.bids.snapshot.status).toBe("active");
+    expect(result.current.lifecycle?.liveEndTimeMs).toBe(endTime.getTime());
+    expect(result.current.lifecycle?.extensionCount).toBe(0);
+    expect(mockFetchLotBidSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("a lot-opened event from a publisher that names no close reads the lot once", async () => {
+    const { result, endTime } = await renderUpcoming();
     mockFetchLotBidSnapshot.mockResolvedValue({
       currentPrice: "100.00",
       endTime,
@@ -390,5 +413,40 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
       realtime.callbacks?.onLotOpened?.({ lotId: "lot-1" });
     });
     await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("active"));
+    expect(mockFetchLotBidSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("a lot-opened event never moves a lot that has already ended back to active", async () => {
+    const { result, endTime } = await renderUpcoming();
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime: new Date(NOW - 1),
+      status: "ended",
+      winnerId: null,
+    });
+    await act(async () => {
+      await result.current.bids.refreshFromServer();
+    });
+    expect(result.current.lifecycle?.liveLotStatus).toBe("ended");
+    act(() => {
+      realtime.callbacks?.onLotOpened?.({ lotId: "lot-1", endTime: endTime.toISOString() });
+    });
+    expect(result.current.lifecycle?.liveLotStatus).toBe("ended");
+  });
+
+  it("refreshFromServer is the same function after the lifecycle moves", async () => {
+    const { result } = await renderUpcoming();
+    const before = result.current.bids.refreshFromServer;
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime: new Date(NOW + HOUR),
+      status: "active",
+      winnerId: null,
+    });
+    await act(async () => {
+      await result.current.bids.refreshFromServer();
+    });
+    expect(result.current.lifecycle?.liveLotStatus).toBe("active");
+    expect(result.current.bids.refreshFromServer).toBe(before);
   });
 });

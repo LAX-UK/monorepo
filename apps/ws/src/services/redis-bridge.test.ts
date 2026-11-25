@@ -168,7 +168,12 @@ describe("bridgeRedisToSockets", () => {
 
     expect(io.to).toHaveBeenCalledWith("lot:lot-1");
     const calls = io.to.mock.results.flatMap((r) => r.value.emit.mock.calls);
-    expect(calls).toContainEqual(["lot.opened", { lotId: "lot-1", serverNow: expect.any(String) }]);
+    expect(calls).toContainEqual([
+      "lot.opened",
+      { lotId: "lot-1", serverNow: expect.any(String), openedAt: "2026-06-01T12:00:00.000Z" },
+    ]);
+    // Nothing listens for it under the generic name.
+    expect(calls.map(([event]) => event)).toEqual(["lot.opened"]);
   });
 
   it("sends lot.closed with the result but never the winner", () => {

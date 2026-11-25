@@ -55,20 +55,7 @@ export class TimedLotTransitionRunner {
     const lots = this.repos.root.lot;
     const toActivate = await lots.findScheduledToActivate(now);
     for (const a of toActivate) {
-      await this.repos.runInTransaction(async ({ lot }, tx) => {
-        const row = await lot.findByIdForUpdate(a.id);
-        if (!row || row.status !== "scheduled" || row.startTime > now) return;
-        await lot.updateStatus(a.id, "active");
-        if (a.auctionType === "dutch") {
-          await lot.setDutchLastDecrementAt(a.id, now);
-        }
-        if (this.lotLifecycleRecording) {
-          await this.lotLifecycleRecording.recordActivated(tx, row, now);
-        }
-      });
-      await this.notifications.notifyLotOpened(a);
-      await this.notifications.notifyWatchlistStarting(a);
-      await this.onLotActivated?.(a.id);
+      await this.activate(a, now);
     }
 
     await this.runDutchDecrements(now);
@@ -83,23 +70,32 @@ export class TimedLotTransitionRunner {
 
   /** Idempotent activation for delayed jobs. */
   async processActivateJob(lotId: string, now: Date = new Date()): Promise<void> {
-    const lots = this.repos.root.lot;
-    const a = await lots.findById(lotId);
+    const a = await this.repos.root.lot.findById(lotId);
     if (!a || a.status !== "scheduled" || a.startTime > now) return;
-    await this.repos.runInTransaction(async ({ lot }, tx) => {
-      const row = await lot.findByIdForUpdate(lotId);
-      if (!row || row.status !== "scheduled" || row.startTime > now) return;
-      await lot.updateStatus(lotId, "active");
+    await this.activate(a, now);
+  }
+
+  /**
+   * Makes a scheduled lot active under its row lock, and tells the world only if this call did it:
+   * a tick and an activate job racing for the same lot notify once, from whichever won.
+   */
+  private async activate(a: Lot, now: Date): Promise<void> {
+    const activated = await this.repos.runInTransaction(async ({ lot }, tx) => {
+      const row = await lot.findByIdForUpdate(a.id);
+      if (!row || row.status !== "scheduled" || row.startTime > now) return false;
+      await lot.updateStatus(a.id, "active");
       if (a.auctionType === "dutch") {
         await lot.setDutchLastDecrementAt(a.id, now);
       }
       if (this.lotLifecycleRecording) {
         await this.lotLifecycleRecording.recordActivated(tx, row, now);
       }
+      return true;
     });
+    if (!activated) return;
     await this.notifications.notifyLotOpened(a);
     await this.notifications.notifyWatchlistStarting(a);
-    await this.onLotActivated?.(lotId);
+    await this.onLotActivated?.(a.id);
   }
 
   /** Idempotent end for delayed jobs. */

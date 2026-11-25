@@ -24,13 +24,11 @@ export class LotLifecycleNotificationCoordinator {
     private readonly notificationOutbox: INotificationOutboxService | null,
     private readonly saleRepo: ISaleRepository | null,
     private readonly sellerNotice: ILotEndedSellerNotice,
-    private readonly lotOpened: ILotOpenedNotifier | null = null,
+    private readonly lotOpened: ILotOpenedNotifier,
   ) {}
 
   async notifyLotOpened(a: Lot): Promise<void> {
-    const lotOpened = this.lotOpened;
-    if (!lotOpened) return;
-    await this.runBestEffort("notifyLotOpened", () => lotOpened.notifyLotOpened(a));
+    await this.runBestEffort("notifyLotOpened", () => this.lotOpened.notifyLotOpened(a));
   }
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {

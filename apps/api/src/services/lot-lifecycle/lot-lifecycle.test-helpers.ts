@@ -65,7 +65,7 @@ function createCoordinator(deps: LotLifecycleTestDeps, notificationFactory: Noti
       deps.sellerNoticeRecipients ?? DEFAULT_SELLER_NOTICE_RECIPIENTS,
       notificationFactory,
     ),
-    deps.lotOpened ?? null,
+    deps.lotOpened ?? { notifyLotOpened: async () => undefined },
   );
 }
 

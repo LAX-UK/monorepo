@@ -39,7 +39,11 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
     try {
       await this.deps.redis.publish(
         `lot:${a.id}:events`,
-        encodeLotOpenedRedisMessage({ lotId: a.id, openedAt: new Date().toISOString() }),
+        encodeLotOpenedRedisMessage({
+          lotId: a.id,
+          openedAt: new Date().toISOString(),
+          endTime: a.endTime.toISOString(),
+        }),
       );
     } catch (err) {
       // Open pages catch up on their next read; the lot is already active.

@@ -33,6 +33,7 @@ const lot = {
   currentPrice: "500.00",
   saleId: null,
   sellerLegalEntityId: SELLER_ENTITY,
+  endTime: new Date("2026-11-25T18:00:00.000Z"),
 } as Lot;
 
 const bidRepo = { listForLotSettlement: vi.fn(async () => []) };
@@ -90,7 +91,11 @@ describe("WorkerLotLifecycleNotifications lot opened", () => {
     expect(publish).toHaveBeenCalledOnce();
     const [channel, message] = publish.mock.calls[0] as [string, string];
     expect(channel).toBe(`lot:${LOT_ID}:events`);
-    expect(JSON.parse(message)).toMatchObject({ type: "lot_opened", lotId: LOT_ID });
+    expect(JSON.parse(message)).toMatchObject({
+      type: "lot_opened",
+      lotId: LOT_ID,
+      endTime: "2026-11-25T18:00:00.000Z",
+    });
   });
 
   it("a failed publish does not undo the opening", async () => {

@@ -33,7 +33,8 @@ export function LiveConnectivityNoticeProvider({ children }: { children: ReactNo
   }, []);
 
   const clearNotice = useCallback((id: string) => {
-    setNotices((prev) => prev.filter((n) => n.id !== id));
+    // The same array when nothing is removed, so clearing a notice that is not there re-renders no one.
+    setNotices((prev) => (prev.some((n) => n.id === id) ? prev.filter((n) => n.id !== id) : prev));
   }, []);
 
   const value = useMemo<ContextValue>(
@@ -65,19 +66,30 @@ export function useLiveConnectivityNotices(): readonly LiveConnectivityNotice[] 
 /** Minimal reporter API for data providers (ISP). */
 export function useLiveConnectivityNoticeReporter(): ReporterValue {
   const ctx = useContext(LiveConnectivityNoticeContext);
-  if (!ctx) {
+  const reportNotice = ctx?.reportNotice;
+  const clearNotice = ctx?.clearNotice;
+  const reporter = useMemo(
+    () => (reportNotice && clearNotice ? { reportNotice, clearNotice } : null),
+    [reportNotice, clearNotice],
+  );
+  if (!reporter) {
     throw new Error(
       "useLiveConnectivityNoticeReporter must be used within LiveConnectivityNoticeProvider",
     );
   }
-  return { reportNotice: ctx.reportNotice, clearNotice: ctx.clearNotice };
+  return reporter;
 }
 
 /** Optional reporter for providers that may render outside the notice tree in tests. */
 export function useLiveConnectivityNoticeReporterOptional(): ReporterValue | null {
   const ctx = useContext(LiveConnectivityNoticeContext);
-  if (!ctx) return null;
-  return { reportNotice: ctx.reportNotice, clearNotice: ctx.clearNotice };
+  const reportNotice = ctx?.reportNotice;
+  const clearNotice = ctx?.clearNotice;
+  // One object for as long as the callbacks stand, so effects that depend on it do not restart.
+  return useMemo(
+    () => (reportNotice && clearNotice ? { reportNotice, clearNotice } : null),
+    [reportNotice, clearNotice],
+  );
 }
 
 /** Optional accessor when provider may be absent (e.g. unit tests). */

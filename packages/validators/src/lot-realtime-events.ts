@@ -76,6 +76,8 @@ export const lotRealtimeLotOpenedSchema = z.object({
   lotId: z.string(),
   /** The publisher's clock when the lot was made active. */
   openedAt: z.string().optional(),
+  /** The lot's close, so an open page can start its countdown without reading the lot. */
+  endTime: z.string().optional(),
 });
 
 export const lotRealtimeProxyCancelledSchema = z.object({
@@ -208,12 +210,17 @@ export function encodeLotExtendedRedisMessage(input: {
   );
 }
 
-export function encodeLotOpenedRedisMessage(input: { lotId: string; openedAt?: string }): string {
+export function encodeLotOpenedRedisMessage(input: {
+  lotId: string;
+  openedAt?: string;
+  endTime?: string;
+}): string {
   return JSON.stringify(
     lotRealtimeLotOpenedSchema.parse({
       type: "lot_opened",
       lotId: input.lotId,
       ...(input.openedAt ? { openedAt: input.openedAt } : {}),
+      ...(input.endTime ? { endTime: input.endTime } : {}),
     }),
   );
 }

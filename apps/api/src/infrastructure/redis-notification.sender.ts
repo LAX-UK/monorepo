@@ -61,7 +61,11 @@ export class RedisNotificationSender
   async notifyLotOpened(lot: Lot): Promise<void> {
     await this.redis.publish(
       `lot:${lot.id}:events`,
-      encodeLotOpenedRedisMessage({ lotId: lot.id, openedAt: new Date().toISOString() }),
+      encodeLotOpenedRedisMessage({
+        lotId: lot.id,
+        openedAt: new Date().toISOString(),
+        endTime: lot.endTime.toISOString(),
+      }),
     );
   }
 

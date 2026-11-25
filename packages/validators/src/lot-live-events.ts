@@ -22,7 +22,11 @@ export type LotExtendedLiveEvent = {
 /** The lot opened for bidding. */
 export type LotOpenedLiveEvent = {
   lotId: string;
+  /** The lot's close, when the publisher knew it. */
+  endTime?: string;
   serverNow: string;
+  /** When the lot was made active, so a read from before it cannot undo it. */
+  openedAt?: string;
 };
 
 /** How a lot ended, in what the room could see: no winner, no account. */
@@ -86,7 +90,12 @@ export function lotLiveDeliveries(message: LotRealtimeRedisMessage, now: Date): 
         {
           audience: "lot",
           event: LOT_LIVE_EVENTS.opened,
-          payload: { lotId: message.lotId, serverNow },
+          payload: {
+            lotId: message.lotId,
+            serverNow,
+            ...(message.endTime ? { endTime: message.endTime } : {}),
+            ...(message.openedAt ? { openedAt: message.openedAt } : {}),
+          },
         },
       ];
     case "lot_ended":
