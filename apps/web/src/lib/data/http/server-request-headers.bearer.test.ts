@@ -19,13 +19,17 @@ vi.mock("@/lib/bff/token-service.server", () => ({
   },
 }));
 vi.mock("@/lib/bff/config.server", () => ({ BID_API_AUDIENCE: "bid-api" }));
-vi.mock("@/lib/data/http/session.server", () => ({ getServerSessionUser: async () => null }));
+let sessionUser: { role: string; staffRoles: string[] } | null = null;
+const getActingLegalEntityHeader = vi.fn(async () => ({ "x-legal-entity-id": "acc-1" }));
+vi.mock("@/lib/data/http/session.server", () => ({
+  getServerSessionUser: async () => sessionUser,
+}));
 vi.mock("@/lib/legal-entity/acting-context.server", () => ({
-  getActingLegalEntityHeader: async () => ({}),
+  getActingLegalEntityHeader: (...args: unknown[]) => getActingLegalEntityHeader(...(args as [])),
   viewSessionCookieForRequest: async () => null,
 }));
 
-const { withBidApiBearer } = await import("./server-request-headers");
+const { withActingLegalEntity, withBidApiBearer } = await import("./server-request-headers");
 
 beforeEach(() => {
   sessionId = "session-1";
@@ -81,5 +85,24 @@ describe("withBidApiBearer", () => {
     );
     await vi.advanceTimersByTimeAsync(4_001);
     await expect(outcome).resolves.toBe("token_timeout");
+  });
+});
+
+describe("withActingLegalEntity", () => {
+  it("looks up no accounts for a signed-out request", async () => {
+    sessionUser = null;
+    getActingLegalEntityHeader.mockClear();
+    const headers = new Headers();
+    await withActingLegalEntity()(headers);
+    expect(getActingLegalEntityHeader).not.toHaveBeenCalled();
+    expect(headers.has("x-legal-entity-id")).toBe(false);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("sends the acting account header for a signed-in request", async () => {
+    sessionUser = { role: "client", staffRoles: [] };
+    const headers = new Headers();
+    await withActingLegalEntity()(headers);
+    expect(headers.get("x-legal-entity-id")).toBe("acc-1");
   });
 });

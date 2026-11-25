@@ -126,7 +126,9 @@ export function withOrigin(deriveOrigin: () => Promise<string> = deriveSsrOrigin
 export function withActingLegalEntity(): HeaderDecorator {
   return async (headers) => {
     const user = await getServerSessionUser();
-    const acting = await getActingLegalEntityHeader(user?.role ?? null, user?.staffRoles);
+    // Nobody is signed in, so there are no accounts to look up (and nothing to fail or log).
+    if (!user) return;
+    const acting = await getActingLegalEntityHeader(user.role ?? null, user.staffRoles);
     for (const [k, v] of Object.entries(acting)) {
       if (!headers.has(k)) headers.set(k, v);
     }
