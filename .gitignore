@@ -48,3 +48,6 @@ dump.rdb
 
 # Lighthouse CI reports
 .lighthouseci/
+
+# Playwright blob reports from local runs
+blob-report/
