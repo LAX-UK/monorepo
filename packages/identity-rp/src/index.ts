@@ -68,10 +68,14 @@ export {
 } from "./silent-sign-in/strategy.js";
 export {
   VISITOR_SIGN_IN_LIMITS,
-  allowVisitorSignInStart,
+  admitVisitorSignInStart,
+  retryAfterSeconds,
   createRedisVisitorLimitStore,
   mayExchangeCode,
   recordFailedCodeExchange,
   type VisitorLimitRedis,
+  type SignInStartKind,
+  type VisitorAdmission,
   type VisitorLimitStore,
+  type VisitorStartDecision,
 } from "./visitor-sign-in-limit.js";

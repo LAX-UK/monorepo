@@ -1,10 +1,8 @@
-import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
 import {
   clearBidSilentSuppressed,
-  markBidSilentGuestResult,
   markBidSilentNotice,
-  markBidSilentQuiet,
 } from "@/lib/auth/silent-sign-in/cookies.server";
+import { redirectSilentGuest } from "@/lib/auth/silent-sign-in/silent-guest-redirect.server";
 import { exchangeAuthorizationCode, validateCallbackState } from "@/lib/bff/oidc.server";
 import { setOnboardingInviteCookie } from "@/lib/bff/onboarding-invite-cookie.server";
 import { resolvePublicOriginUrl } from "@/lib/bff/public-origin-url.server";
@@ -49,16 +47,6 @@ async function buildLoginFailureResponse(
     }
   }
   clearBidSessionCookie(response);
-  return response;
-}
-
-function redirectSilentGuest(nextPath: string): NextResponse {
-  const safePath = isSafeNextPath(nextPath) ? nextPath : "/home";
-  const response = NextResponse.redirect(resolvePublicOriginUrl(safePath), 302);
-  clearBidSessionCookie(response);
-  markBidSilentQuiet(response);
-  markBidSilentGuestResult(response);
-  response.headers.set("cache-control", "no-store");
   return response;
 }
 

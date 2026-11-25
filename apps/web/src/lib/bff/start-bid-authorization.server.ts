@@ -1,5 +1,6 @@
 import "server-only";
 
+import { redirectSilentGuest } from "@/lib/auth/silent-sign-in/silent-guest-redirect.server";
 import {
   type StoredAuthEntryIntent,
   authorizeParamsForEntry,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/bff/auth-entry-intent.server";
 import { isBackgroundNextAuthRequest } from "@/lib/bff/is-background-next-request";
 import { buildAuthorizationUrl, createLoginProof } from "@/lib/bff/oidc.server";
+import { resolvePublicOriginUrl } from "@/lib/bff/public-origin-url.server";
 import { getBffRedis } from "@/lib/bff/redis.server";
 import { readBidSessionId, setBidSessionCookie } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionStore } from "@/lib/bff/session-store.server";
@@ -28,19 +30,32 @@ export async function startBidAuthorization(
   if (isBackgroundNextAuthRequest(input.request)) {
     return new NextResponse(null, { status: 204, headers: { "cache-control": "no-store" } });
   }
-  // One visitor cannot start sign-ins without end: the issuer's budget is shared by everyone.
-  if (!(await bidVisitorSignIn.allowStart(input.request.headers))) {
-    return new NextResponse(null, {
-      status: 429,
-      headers: { "retry-after": "60", "cache-control": "no-store" },
-    });
-  }
   const entry = input.nextPath
     ? {
         ...resolveHostedAuthEntry(input.request.nextUrl.searchParams),
         nextPath: input.nextPath,
       }
     : resolveHostedAuthEntry(input.request.nextUrl.searchParams);
+  // One visitor cannot start sign-ins without end: the issuer's budget is shared by everyone.
+  const silent = input.prompt === "none";
+  const decision = await bidVisitorSignIn.admitStart(
+    input.request.headers,
+    silent ? "silent" : "interactive",
+  );
+  if (!decision.allowed) {
+    // A silent attempt is never worth a failed page view: the visitor browses as a guest. Pressing
+    // "Sign in" gets a sign-in page that says to wait, not the browser's error page.
+    if (silent) return redirectSilentGuest(entry.nextPath);
+    const refused = NextResponse.redirect(
+      resolvePublicOriginUrl(
+        `/login?${new URLSearchParams({ error: "rate_limited", next: entry.nextPath })}`,
+      ),
+      302,
+    );
+    refused.headers.set("retry-after", String(decision.retryAfterSec));
+    refused.headers.set("cache-control", "no-store");
+    return refused;
+  }
   const authorizeParams = input.prompt ? { prompt: input.prompt } : authorizeParamsForEntry(entry);
   const proof = createLoginProof();
   const storedIntent = input.entryIntent ?? pendingIntentForStorage(entry);

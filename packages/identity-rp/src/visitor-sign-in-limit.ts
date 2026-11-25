@@ -21,13 +21,26 @@ export type VisitorLimitStore = {
   record(key: string, windowSec: number): Promise<number>;
   /** Returns how many events the window holds without recording one. */
   count(key: string, windowSec: number): Promise<number>;
+  /**
+   * Records one event only while the window holds fewer than `max`. A refused event is not kept,
+   * so a visitor over budget recovers as the window moves on instead of staying blocked while
+   * they keep trying. `retryAfterSec` is when the oldest kept event leaves the window.
+   */
+  admit(key: string, windowSec: number, max: number): Promise<VisitorAdmission>;
 };
+
+export type VisitorAdmission = { admitted: true } | { admitted: false; retryAfterSec: number };
+
+/** What a sign-in start is told: go on, or wait (and for how long). */
+export type VisitorStartDecision = { allowed: true } | { allowed: false; retryAfterSec: number };
 
 type RedisPipeline = {
   zadd(key: string, score: number, member: string): RedisPipeline;
   zremrangebyscore(key: string, min: number, max: number): RedisPipeline;
   expire(key: string, seconds: number): RedisPipeline;
   zcard(key: string): RedisPipeline;
+  zrem(key: string, member: string): RedisPipeline;
+  zrange(key: string, start: number, stop: number, withScores: "WITHSCORES"): RedisPipeline;
   exec(): Promise<Array<[Error | null, unknown]> | null>;
 };
 
@@ -60,7 +73,28 @@ export function createRedisVisitorLimitStore(redis: VisitorLimitRedis): VisitorL
         .exec();
       return cardOf(results, 1);
     },
+    async admit(key, windowSec, max) {
+      const now = Date.now();
+      const member = `${now}:${randomUUID()}`;
+      const results = await pipeline()
+        .zadd(key, now, member)
+        .zremrangebyscore(key, 0, now - windowSec * 1000)
+        .expire(key, windowSec)
+        .zcard(key)
+        .exec();
+      if (cardOf(results, 3) <= max) return { admitted: true };
+      const [, oldest] = (
+        await pipeline().zrem(key, member).zrange(key, 0, 0, "WITHSCORES").exec()
+      )?.[1] ?? [null, []];
+      const oldestAt = Number((oldest as string[] | undefined)?.[1] ?? now);
+      return { admitted: false, retryAfterSec: retryAfterSeconds(oldestAt, windowSec, now) };
+    },
   };
+}
+
+/** Whole seconds until an event recorded at `at` leaves the window; never less than one. */
+export function retryAfterSeconds(at: number, windowSec: number, now = Date.now()): number {
+  return Math.max(1, Math.ceil((at + windowSec * 1000 - now) / 1000));
 }
 
 /** A visitor whose address could not be resolved shares no budget: the provider's still apply. */
@@ -68,24 +102,35 @@ function limited(visitorIp: string): boolean {
   return visitorIp.length > 0 && visitorIp !== "unknown";
 }
 
-const startKey = (visitorIp: string, prefix: string) => `rl:${prefix}:signin-start:${visitorIp}`;
+/**
+ * Which sign-in start is counted. A silent probe runs on a visitor's page views, without them
+ * pressing anything, so it has a budget of its own: it never spends the one for pressing "Sign in".
+ */
+export type SignInStartKind = "interactive" | "silent";
+
+const startKey = (visitorIp: string, prefix: string, kind: SignInStartKind) =>
+  `rl:${prefix}:${kind === "silent" ? "signin-probe" : "signin-start"}:${visitorIp}`;
 const failedKey = (visitorIp: string, prefix: string) => `rl:${prefix}:signin-failed:${visitorIp}`;
 
 /**
- * Counts a sign-in start for this visitor. Returns false when the visitor is over budget.
- * `prefix` names the app so two apps sharing a Redis never share a counter.
+ * Counts a sign-in start for this visitor. Over budget, the start is refused and not counted, with
+ * how long to wait. `prefix` names the app so two apps sharing a Redis never share a counter.
  */
-export async function allowVisitorSignInStart(
+export async function admitVisitorSignInStart(
   store: VisitorLimitStore,
   prefix: string,
   visitorIp: string,
-): Promise<boolean> {
-  if (!limited(visitorIp)) return true;
-  const used = await store.record(
-    startKey(visitorIp, prefix),
+  kind: SignInStartKind = "interactive",
+): Promise<VisitorStartDecision> {
+  if (!limited(visitorIp)) return { allowed: true };
+  const admission = await store.admit(
+    startKey(visitorIp, prefix, kind),
     VISITOR_SIGN_IN_LIMITS.startWindowSec,
+    VISITOR_SIGN_IN_LIMITS.startMax,
   );
-  return used <= VISITOR_SIGN_IN_LIMITS.startMax;
+  return admission.admitted
+    ? { allowed: true }
+    : { allowed: false, retryAfterSec: admission.retryAfterSec };
 }
 
 /** True while this visitor may still try a code exchange (read only: nothing is counted). */

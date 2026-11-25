@@ -35,4 +35,13 @@ describe("HostedLoginErrorPanel", () => {
       );
     },
   );
+
+  it("tells a visitor who started too many sign-ins to wait, with a way back", () => {
+    render(<HostedLoginErrorPanel errorCode="rate_limited" next="/sales" />);
+    expect(screen.getByRole("heading", { name: /too many sign-in attempts/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /try again/i })).toHaveAttribute(
+      "href",
+      "/api/auth/login?next=%2Fsales",
+    );
+  });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   VISITOR_SIGN_IN_LIMITS,
   type VisitorLimitStore,
-  allowVisitorSignInStart,
+  admitVisitorSignInStart,
   mayExchangeCode,
   recordFailedCodeExchange,
 } from "./visitor-sign-in-limit.js";
@@ -18,6 +18,12 @@ function memoryStore(): VisitorLimitStore {
     async count(key) {
       return counts.get(key) ?? 0;
     },
+    async admit(key, _windowSec, max) {
+      const used = counts.get(key) ?? 0;
+      if (used >= max) return { admitted: false, retryAfterSec: 42 };
+      counts.set(key, used + 1);
+      return { admitted: true };
+    },
   };
 }
 
@@ -25,10 +31,26 @@ describe("visitor sign-in limits", () => {
   it("refuses a visitor that starts too many sign-ins, and only that visitor", async () => {
     const store = memoryStore();
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax; n += 1) {
-      expect(await allowVisitorSignInStart(store, "bid", "203.0.113.7")).toBe(true);
+      expect(await admitVisitorSignInStart(store, "bid", "203.0.113.7")).toEqual({
+        allowed: true,
+      });
     }
-    expect(await allowVisitorSignInStart(store, "bid", "203.0.113.7")).toBe(false);
-    expect(await allowVisitorSignInStart(store, "bid", "203.0.113.8")).toBe(true);
+    expect(await admitVisitorSignInStart(store, "bid", "203.0.113.7")).toEqual({
+      allowed: false,
+      retryAfterSec: 42,
+    });
+    expect(await admitVisitorSignInStart(store, "bid", "203.0.113.8")).toEqual({ allowed: true });
+  });
+
+  it("budgets silent probes apart from the starts a visitor presses", async () => {
+    const store = memoryStore();
+    for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax; n += 1) {
+      await admitVisitorSignInStart(store, "bid", "203.0.113.7", "silent");
+    }
+    expect((await admitVisitorSignInStart(store, "bid", "203.0.113.7", "silent")).allowed).toBe(
+      false,
+    );
+    expect(await admitVisitorSignInStart(store, "bid", "203.0.113.7")).toEqual({ allowed: true });
   });
 
   it("stops exchanging codes for a visitor whose exchanges keep failing", async () => {
@@ -44,7 +66,7 @@ describe("visitor sign-in limits", () => {
   it("does not budget a visitor whose address is unknown", async () => {
     const store = memoryStore();
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax + 5; n += 1) {
-      expect(await allowVisitorSignInStart(store, "bid", "unknown")).toBe(true);
+      expect(await admitVisitorSignInStart(store, "bid", "unknown")).toEqual({ allowed: true });
     }
   });
 });

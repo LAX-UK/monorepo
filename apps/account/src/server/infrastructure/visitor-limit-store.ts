@@ -1,4 +1,8 @@
-import { type VisitorLimitStore, createRedisVisitorLimitStore } from "@auction/identity-rp";
+import {
+  type VisitorLimitStore,
+  createRedisVisitorLimitStore,
+  retryAfterSeconds,
+} from "@auction/identity-rp";
 import Redis from "ioredis";
 
 /** Keeps the counters in this process; for tests, where there is no Redis. */
@@ -18,6 +22,17 @@ export function createMemoryVisitorLimitStore(): VisitorLimitStore {
     },
     async count(key, windowSec) {
       return live(key, windowSec).length;
+    },
+    async admit(key, windowSec, max) {
+      const kept = live(key, windowSec);
+      if (kept.length >= max) {
+        return {
+          admitted: false,
+          retryAfterSec: retryAfterSeconds(kept[0] ?? Date.now(), windowSec),
+        };
+      }
+      kept.push(Date.now());
+      return { admitted: true };
     },
   };
 }

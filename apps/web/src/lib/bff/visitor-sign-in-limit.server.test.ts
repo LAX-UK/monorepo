@@ -16,6 +16,12 @@ function memoryStore(): VisitorLimitStore {
     async count(key) {
       return counts.get(key) ?? 0;
     },
+    async admit(key, _windowSec, max) {
+      const used = counts.get(key) ?? 0;
+      if (used >= max) return { admitted: false, retryAfterSec: 30 };
+      counts.set(key, used + 1);
+      return { admitted: true };
+    },
   };
 }
 
@@ -28,10 +34,13 @@ describe("Bid per-visitor sign-in guard", () => {
     const store = memoryStore();
     const shared = createBidVisitorSignInGuard(() => store);
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax; n += 1) {
-      expect(await shared.allowStart(visitor("203.0.113.9"))).toBe(true);
+      expect(await shared.admitStart(visitor("203.0.113.9"))).toEqual({ allowed: true });
     }
-    expect(await shared.allowStart(visitor("203.0.113.9"))).toBe(false);
-    expect(await shared.allowStart(visitor("203.0.113.10"))).toBe(true);
+    expect(await shared.admitStart(visitor("203.0.113.9"))).toEqual({
+      allowed: false,
+      retryAfterSec: 30,
+    });
+    expect(await shared.admitStart(visitor("203.0.113.10"))).toEqual({ allowed: true });
   });
 
   it("stops code exchanges for a visitor once enough of theirs failed", async () => {
@@ -52,9 +61,12 @@ describe("Bid per-visitor sign-in guard", () => {
       async count() {
         throw new Error("redis down");
       },
+      async admit() {
+        throw new Error("redis down");
+      },
     };
     const guard = createBidVisitorSignInGuard(() => broken);
-    expect(await guard.allowStart(visitor("203.0.113.9"))).toBe(true);
+    expect(await guard.admitStart(visitor("203.0.113.9"))).toEqual({ allowed: true });
     expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(true);
     await expect(guard.recordFailedExchange(visitor("203.0.113.9"))).resolves.toBeUndefined();
   });

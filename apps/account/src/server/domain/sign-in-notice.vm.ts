@@ -31,6 +31,13 @@ const NOTICES: Readonly<Record<string, SignInNoticeVm>> = {
     canRetry: true,
     offerContact: false,
   },
+  rate_limited: {
+    tone: "info",
+    title: "Too many sign-in attempts",
+    message: "Please wait a few minutes, then sign in again.",
+    canRetry: true,
+    offerContact: false,
+  },
   account_suspended: {
     tone: "error",
     title: "This account is suspended",

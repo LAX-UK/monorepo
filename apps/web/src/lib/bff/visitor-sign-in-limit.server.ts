@@ -2,8 +2,10 @@ import "server-only";
 
 import { resolveVisitorIp } from "@/lib/http/visitor-ip";
 import {
+  type SignInStartKind,
   type VisitorLimitStore,
-  allowVisitorSignInStart,
+  type VisitorStartDecision,
+  admitVisitorSignInStart,
   createRedisVisitorLimitStore,
   mayExchangeCode,
   recordFailedCodeExchange,
@@ -21,15 +23,19 @@ export function createBidVisitorSignInGuard(
   store: () => Promise<VisitorLimitStore> | VisitorLimitStore,
 ) {
   return {
-    async allowStart(headers: Pick<Headers, "get">): Promise<boolean> {
+    async admitStart(
+      headers: Pick<Headers, "get">,
+      kind: SignInStartKind = "interactive",
+    ): Promise<VisitorStartDecision> {
       try {
-        return await allowVisitorSignInStart(
+        return await admitVisitorSignInStart(
           await store(),
           LIMIT_PREFIX,
           resolveVisitorIp(headers),
+          kind,
         );
       } catch {
-        return true;
+        return { allowed: true };
       }
     },
     async mayExchange(headers: Pick<Headers, "get">): Promise<boolean> {
