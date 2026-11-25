@@ -274,6 +274,121 @@ describe("StripePaymentGateway", () => {
     );
   });
 
+  describe("revoke closes the sessions recorded for the invoice", () => {
+    const sessionWith = (status: string, id: string) => ({ id, status });
+
+    const setup = (
+      sessions: { stripeSessionId: string; closedAt: Date | null }[],
+      stripeStatus: Record<string, string>,
+    ) => {
+      const markClosed = vi.fn().mockResolvedValue(undefined);
+      const listSessions = vi
+        .fn()
+        .mockResolvedValue(
+          sessions.map((s) => ({ ...s, rail: "card", parametersFingerprint: null })),
+        );
+      const expire = vi.fn(async (id: string) => sessionWith("expired", id));
+      const gateway = new StripePaymentGateway(
+        { STRIPE_SECRET_KEY: "sk_test" },
+        noopStripeFactory(),
+        {
+          listSessions,
+          markClosed,
+        },
+      );
+      const search = vi.fn().mockResolvedValue({ data: [] });
+      injectStripeClient(gateway, {
+        paymentIntents: { cancel: vi.fn(), retrieve: vi.fn(), search },
+        checkout: {
+          sessions: {
+            retrieve: vi.fn(async (id: string) => sessionWith(stripeStatus[id] ?? "open", id)),
+            list: vi.fn().mockResolvedValue({ data: [] }),
+            expire,
+          },
+        },
+      } as unknown as Stripe);
+      return { gateway, expire, markClosed, listSessions };
+    };
+
+    it("expires an open card session that has no payment intent yet", async () => {
+      const { gateway, expire, markClosed, listSessions } = setup(
+        [{ stripeSessionId: "cs_card", closedAt: null }],
+        {},
+      );
+
+      await gateway.revokeOpenCheckoutForPayment("pay_1", null);
+
+      expect(listSessions).toHaveBeenCalledWith("pay_1");
+      expect(expire).toHaveBeenCalledWith("cs_card");
+      expect(markClosed).toHaveBeenCalledWith("cs_card");
+    });
+
+    it("leaves a session already known closed, and one the buyer completed, as they are", async () => {
+      const { gateway, expire, markClosed } = setup(
+        [
+          { stripeSessionId: "cs_closed", closedAt: new Date() },
+          { stripeSessionId: "cs_paid", closedAt: null },
+        ],
+        { cs_paid: "complete" },
+      );
+
+      await gateway.revokeOpenCheckoutForPayment("pay_1", null);
+
+      expect(expire).not.toHaveBeenCalled();
+      expect(markClosed).not.toHaveBeenCalled();
+    });
+
+    it("tries every session before raising the first failure", async () => {
+      const { gateway, expire, markClosed } = setup(
+        [
+          { stripeSessionId: "cs_a", closedAt: null },
+          { stripeSessionId: "cs_b", closedAt: null },
+        ],
+        {},
+      );
+      expire.mockRejectedValueOnce(new Error("stripe down"));
+
+      await expect(gateway.revokeOpenCheckoutForPayment("pay_1", null)).rejects.toThrow(
+        "stripe down",
+      );
+
+      expect(expire).toHaveBeenCalledTimes(2);
+      expect(markClosed).toHaveBeenCalledWith("cs_b");
+    });
+  });
+
+  it("still cancels the recorded intent when a ledger session fails to expire", async () => {
+    const cancel = vi.fn().mockResolvedValue({ id: "pi_1", status: "canceled" });
+    const gateway = new StripePaymentGateway(
+      { STRIPE_SECRET_KEY: "sk_test" },
+      noopStripeFactory(),
+      {
+        listSessions: vi
+          .fn()
+          .mockResolvedValue([
+            { stripeSessionId: "cs_a", closedAt: null, rail: "card", parametersFingerprint: null },
+          ]),
+        markClosed: vi.fn(),
+      },
+    );
+    injectStripeClient(gateway, {
+      paymentIntents: { cancel, retrieve: vi.fn(), search: vi.fn() },
+      checkout: {
+        sessions: {
+          retrieve: vi.fn().mockResolvedValue({ id: "cs_a", status: "open" }),
+          list: vi.fn().mockResolvedValue({ data: [] }),
+          expire: vi.fn().mockRejectedValue(new Error("stripe down")),
+        },
+      },
+    } as unknown as Stripe);
+
+    await expect(gateway.revokeOpenCheckoutForPayment("pay_1", "pi_1")).rejects.toThrow(
+      "stripe down",
+    );
+
+    expect(cancel).toHaveBeenCalledWith("pi_1", {}, { idempotencyKey: "cancel:pi_1" });
+  });
+
   describe("revoke when the intent cannot be cancelled", () => {
     const unexpectedState = () =>
       new Stripe.errors.StripeInvalidRequestError({

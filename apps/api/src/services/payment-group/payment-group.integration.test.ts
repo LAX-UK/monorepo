@@ -196,6 +196,11 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     events,
     disputes,
     { settlement, chargeEvents, groups, payments, gateway },
+    null,
+    null,
+    null,
+    null,
+    paymentRefunds,
   );
 
   const run = randomUUID().slice(0, 8);
@@ -1264,6 +1269,11 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
       events,
       disputes,
       { settlement, chargeEvents: deliveryChargeEvents, groups, payments, gateway },
+      null,
+      null,
+      null,
+      null,
+      paymentRefunds,
     );
     /** What Stripe holds for the courier refunds made here: id, amount and the request named. */
     let courierRefunds: { id: string; amountPence: number; deliveryRefundId: string | null }[] = [];

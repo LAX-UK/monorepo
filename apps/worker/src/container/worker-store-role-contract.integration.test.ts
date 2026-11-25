@@ -557,6 +557,13 @@ const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
     100,
     "pi_role_contract",
   ],
+  // Needs the money to record: without it the status filter has nothing to compare and the
+  // statement never gets past parsing.
+  "DrizzlePaymentRepository.applyHeldMoneyInTransaction": (tx) => [
+    tx,
+    NIL,
+    { stripePaymentIntentId: "pi_role_contract", stripeChargeId: "ch_role_contract" },
+  ],
   // The seeded paid orders and original sale, so the reader goes on to read the buyer: a guest
   // customer, a user profile, or (for an original) the party's account.
   "DrizzleShopAccountingFactsReader.orderPaid": () => [PROBE_SHOP_GUEST_ORDER_ID],
