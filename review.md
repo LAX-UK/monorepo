@@ -246,3 +246,47 @@ All three remaining items fixed in commit `3e306ed3` on `fix/payments-staff-only
 - `packages/types` vitest: 340 passed.
 - `apps/api` vitest (`src/services/admin src/routes src/integration`, `--maxWorkers=2`): 213 files passed, 3 skipped, 2974 tests passed. A wider `src/middleware src/services` run was killed (out of memory), so it is not counted; this change does not touch API code.
 - Not run: real-Postgres persistence suites (no database server in this run; no persistence code changed) and `ci:auth-terraform-env` (needs external infra file).
+
+## Final recheck 2 (head 3e306ed3)
+
+Rechecked 2026-11-25 at `3e306ed3`. The head merges cleanly with current `origin/main` (`a27c74a7`: #1716 and #1714, neither touches payments, payouts, Connect or staff access). Because there was no conflict, nothing was merged or pushed to `fix/payments-staff-only`. Every check below ran on a **local merge** of the head with `origin/main`. That merge was not pushed.
+
+### Remaining items: all fixed, each proven by a test that fails without the fix
+
+Every revert was local only and was restored with `git checkout -- .`. When `packages/types` was involved, it was rebuilt both after the revert and after the restore, because the web app reads that package through `dist`.
+
+| # | Item | Revert | Failing tests |
+|---|---|---|---|
+| 1 | Connect actions hand `step_up_required` to re-authentication | Remove the `stepUpErrorCode(res)` → `stepUpRequiredFailure()` line from both actions in `admin-stripe-connect.actions.ts` | `new-dangerous-routes.step-up.test.ts`: "stripe connect sync" and "stripe connect onboarding link" |
+| 1 | The component follows the refusal into the "Confirm it's you" dialog | Remove the `stepUp.handle(res, …)` lines from `admin-stripe-connect-actions.tsx` | "opens the sign-in-again dialog instead of a raw failure when sync needs step-up" and "does the same for the onboarding link" |
+| 2 | Labels for the two audit event types | Remove both labels from `domain-event-labels.ts` | "has a written label for every event the platform emits" and "registers and labels the staff Connect audit events" |
+| 2 | Registration in `ALL_LIVE_DOMAIN_EVENT_TYPES` | Remove both entries and their overrides from `registry.ts`, then rebuild types | "registers and labels the staff Connect audit events" (the `packages/types` tests alone still pass, 340/340) |
+| 3 | The web pre-check uses `PAYOUT_PROCESS_ACCESS` | Put the actions back to `LEGAL_ENTITY_BROWSE_ACCESS` | "pre-checks the same capability as the API (payout processing)" |
+| 3 | The buttons are hidden without payout access | Remove `if (!canManage) return null;` | "hides the tools without payout processing access" |
+
+Code read:
+- **Item 1:** the actions now return the shared `ActionResult` shape. They pass the HTTP status through on other refusals and handle a missing URL.
+- **Item 2:** the audit payload is only `legalEntityId`, which is treated as a reference key, so `piiClassification: "none"` is correct. The onboarding URL is still never written to the event.
+- **Item 3:** the stripe tab loader works out `canManageConnect` with `userHasAccessTo(…, PAYOUT_PROCESS_ACCESS)`, the same capability the API enforces. If the session lookup fails, it hides the buttons (fails closed).
+
+The earlier fixes still hold:
+- `drizzle-payout.unsettled-capture.integration.test.ts` passes against real Postgres.
+- The step-up and audit tests for onboarding link and sync pass in the full `apps/api` run.
+
+### Regressions: none found
+
+| Check (local merge with `origin/main`) | Result |
+|---|---|
+| `pnpm exec biome check .` | ok (the same 3 pre-existing warnings) |
+| `pnpm turbo run typecheck` | 88/88 |
+| Static guards from `ci:verify`, incl. `lint:e2e-tags`, `lint:e2e-portfolio`, `lint:admin-capability-drift`, `lint:lib-admin-boundaries`, `lint:staff-route-composition` and `lint-queue-registry` | 31/31 pass |
+| `apps/web` (`src/lib/actions src/lib/admin src/components/admin src/lib/auth/step-up src/app/admin`) | 485 files, 3539 passed |
+| `packages/types` | 340 passed |
+| `apps/api`, whole suite incl. integration (Postgres 16, freshly migrated, `db:roles` applied) | 796 files, 8151 passed, 1 skipped |
+| `packages/persistence` (real Postgres) | 1181 passed, 19 skipped |
+
+Not run: e2e, the web build, and `ci:auth-terraform-env` (it needs the external infra file).
+
+Process note, not a code issue: fix commit `3e306ed3` is authored as `Claude <noreply@anthropic.com>`, not as the repo's configured identity. History was not rewritten.
+
+Verdict: SHIP
