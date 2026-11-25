@@ -107,7 +107,7 @@ const roleProjects = [
   {
     name: "staff-chromium",
     testMatch: [/(^|\/)admin-[^/]*\.spec\.ts$/, /saleroom-clerk\.spec\.ts/],
-    testIgnore: /admin-dashboard-roles\.spec\.ts/,
+    testIgnore: /admin-(dashboard-roles|staff-security-policy)\.spec\.ts/,
     dependencies: ["setup-staff"],
     workers: 1,
     use: { ...chromium, storageState: roleAuthState.staff },
@@ -118,6 +118,16 @@ const roleProjects = [
     dependencies: ["setup-staff", "setup-finance", "setup-readonly", "setup-operations"],
     workers: 1,
     use: chromium,
+  },
+  {
+    // These change the staff sign-in policy, which every staff sign-in in the run shares, so they
+    // run one at a time and put it back before they end.
+    name: "staff-policy-chromium",
+    testMatch: [/admin-staff-security-policy\.spec\.ts/, /staff-two-step-required\.spec\.ts/],
+    dependencies: ["setup-staff", "setup-readonly"],
+    workers: 1,
+    timeout: 120_000,
+    use: { ...chromium, storageState: roleAuthState.staff },
   },
   {
     name: "buyer-chromium",
@@ -151,6 +161,7 @@ const roleProjects = [
     testIgnore: [
       /auth\.setup\.ts/,
       /(^|\/)admin-[^/]*\.spec\.ts$/,
+      /staff-two-step-required\.spec\.ts/,
       /(^|\/)buyer-[^/]*\.spec\.ts$/,
       /org-roles-.*\.spec\.ts/,
       /(^|\/)catalogue-manager-[^/]*\.spec\.ts$/,
