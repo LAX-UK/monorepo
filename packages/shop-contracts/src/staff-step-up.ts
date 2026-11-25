@@ -36,6 +36,8 @@ export const SHOP_ADMIN_STEP_UP_PATHS = [
   "/admin/v1/artwork-register/:registerId/consignor",
   // Adding artist, collection and maker codes to LAX's code registries (Administrator only).
   "/admin/v1/artwork-code-registry",
+  // Linking or unlinking an artist's sign-in: it decides who receives the artist's payouts.
+  "/admin/v1/artists/:artistId/identity-link",
 ] as const;
 
 function segmentsOf(path: string): string[] {

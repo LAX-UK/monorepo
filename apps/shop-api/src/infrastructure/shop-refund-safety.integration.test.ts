@@ -14,6 +14,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
   PaymentRefundGateway,
+  StripeRefundState,
   SubmitRefundCommand,
   SubmitRefundResult,
 } from "../application/ports/payment-refund.gateway.js";
@@ -36,6 +37,7 @@ import { createDrizzleShopUnitOfWork } from "./drizzle-shop-transaction-effects.
 import { createCancelAfterPossessionHandler } from "./handlers/admin/cancel-after-possession.handler.js";
 import { createRequestRefundHandler } from "./handlers/admin/request-refund.handler.js";
 import { createRetryRefundHandler } from "./handlers/admin/retry-refund.handler.js";
+import { completeRefundFromWebhook } from "./handlers/webhooks/complete-refund.handler.js";
 import { createSubmitPendingRefundsRunner } from "./scheduler/submit-pending-refunds.runner.js";
 
 const ITEM_PENCE = 3_000;
@@ -145,6 +147,9 @@ describe.skipIf(!hasShopIntegrationDb)("shop refund safety integration", () => {
       async submitRefund(command) {
         calls.push(command);
         return answers[command.refundId] ?? { ok: true, stripeRefundId: `re_${command.refundId}` };
+      },
+      async retrieveRefund() {
+        return { ok: false, message: "not used" };
       },
     };
     return { gateway, calls };
@@ -335,5 +340,138 @@ describe.skipIf(!hasShopIntegrationDb)("shop refund safety integration", () => {
       .from(shopAdminAudit)
       .where(and(eq(shopAdminAudit.targetId, refundId), eq(shopAdminAudit.action, "retry_refund")));
     expect(audits).toHaveLength(1);
+  });
+
+  describe("a refund Stripe accepted and then failed", () => {
+    /** Sends the refund once, then has Stripe report that refund failed, as its webhook would. */
+    async function refundFailedAtStripe(label: string) {
+      const order = await paidTwoItemOrder(label);
+      const refundId = await cancelItem(order);
+      const first = gatewayAnswering({
+        [refundId]: { ok: true, stripeRefundId: `re_first_${order.suffix}` },
+      });
+      await createSubmitPendingRefundsRunner(db, first.gateway)();
+      const [orderRow] = await db
+        .select({ paymentIntentId: shopOrder.stripePaymentIntentId })
+        .from(shopOrder)
+        .where(eq(shopOrder.id, order.orderId));
+      const paymentIntentId = requireDefined(orderRow?.paymentIntentId, "payment intent");
+      const failedEvent = (eventSuffix: string, generation?: number) => ({
+        eventId: `evt-fail-${eventSuffix}-${order.suffix}`,
+        stripeRefundId: `re_first_${order.suffix}`,
+        paymentIntentId,
+        amountPence: ITEM_PENCE,
+        status: "failed" as const,
+        shopRefundId: refundId,
+        ...(generation ? { shopRefundGeneration: generation } : {}),
+        source: "refund.failed" as const,
+      });
+      await completeRefundFromWebhook(db, failedEvent("1"), "off");
+      expect(await refundRow(refundId)).toMatchObject({
+        status: "failed",
+        stripeRefundId: `re_first_${order.suffix}`,
+      });
+      return { order, refundId, failedEvent };
+    }
+
+    const stripeSays = (state: StripeRefundState): PaymentRefundGateway => ({
+      async submitRefund() {
+        throw new Error("the retry itself never sends");
+      },
+      async retrieveRefund() {
+        return { ok: true, state };
+      },
+    });
+
+    it("sends it again under a new idempotency key instead of leaving it pending forever", async () => {
+      const { order, refundId } = await refundFailedAtStripe("p15-resend");
+      const retry = createRetryRefundHandler({ uow: uow(), gateway: stripeSays("failed") });
+      const key = `retry-${order.suffix}`;
+      const first = await retry({ refundId, actorSubjectId: actor, idempotencyKey: key });
+      expect(await retry({ refundId, actorSubjectId: actor, idempotencyKey: key })).toEqual(first);
+
+      expect(await refundRow(refundId)).toMatchObject({
+        status: "pending",
+        stripeRefundId: null,
+        submitGeneration: 1,
+      });
+
+      const second = gatewayAnswering({
+        [refundId]: { ok: true, stripeRefundId: `re_second_${order.suffix}` },
+      });
+      await createSubmitPendingRefundsRunner(db, second.gateway)();
+      expect(second.calls.filter((call) => call.refundId === refundId)).toEqual([
+        expect.objectContaining({ idempotencyKey: `${refundId}:retry-1`, generation: 1 }),
+      ]);
+      expect(await refundRow(refundId)).toMatchObject({
+        status: "pending",
+        stripeRefundId: `re_second_${order.suffix}`,
+      });
+    });
+
+    it("ignores a late event about the failed attempt once it has been sent again", async () => {
+      const { order, refundId, failedEvent } = await refundFailedAtStripe("p15-stale");
+      await createRetryRefundHandler({ uow: uow(), gateway: stripeSays("failed") })({
+        refundId,
+        actorSubjectId: actor,
+        idempotencyKey: `retry-${order.suffix}`,
+      });
+      expect(await completeRefundFromWebhook(db, failedEvent("late"), "off")).toBe("ignored");
+      expect(await refundRow(refundId)).toMatchObject({ status: "pending", stripeRefundId: null });
+    });
+
+    it("applies an event about the resent refund that arrives before its Stripe id is linked", async () => {
+      const { order, refundId, failedEvent } = await refundFailedAtStripe("p15-early");
+      await createRetryRefundHandler({ uow: uow(), gateway: stripeSays("failed") })({
+        refundId,
+        actorSubjectId: actor,
+        idempotencyKey: `retry-${order.suffix}`,
+      });
+      const early = {
+        ...failedEvent("early", 1),
+        stripeRefundId: `re_second_${order.suffix}`,
+      };
+      expect(await completeRefundFromWebhook(db, early, "off")).not.toBe("ignored");
+      expect(await refundRow(refundId)).toMatchObject({
+        status: "failed",
+        stripeRefundId: `re_second_${order.suffix}`,
+      });
+    });
+
+    it.each<StripeRefundState>(["succeeded", "pending"])(
+      "does not send it again when Stripe says it is %s",
+      async (state) => {
+        const { order, refundId } = await refundFailedAtStripe(`p15-${state}`);
+        const error = await createRetryRefundHandler({ uow: uow(), gateway: stripeSays(state) })({
+          refundId,
+          actorSubjectId: actor,
+          idempotencyKey: `retry-${order.suffix}`,
+        }).catch((caught: unknown) => caught);
+        expect(error).toBeInstanceOf(ShopApiError);
+        expect((error as ShopApiError).code).toBe(SHOP_API_ERROR_CODES.CONFLICT);
+        expect(await refundRow(refundId)).toMatchObject({
+          status: "failed",
+          stripeRefundId: `re_first_${order.suffix}`,
+          submitGeneration: 0,
+        });
+      },
+    );
+
+    it("does not send it again when Stripe cannot be asked", async () => {
+      const { order, refundId } = await refundFailedAtStripe("p15-unreachable");
+      const unreachable: PaymentRefundGateway = {
+        ...stripeSays("failed"),
+        async retrieveRefund() {
+          return { ok: false, message: "network" };
+        },
+      };
+      const error = await createRetryRefundHandler({ uow: uow(), gateway: unreachable })({
+        refundId,
+        actorSubjectId: actor,
+        idempotencyKey: `retry-${order.suffix}`,
+      }).catch((caught: unknown) => caught);
+      expect((error as ShopApiError).code).toBe(SHOP_API_ERROR_CODES.CONFLICT);
+      expect((await refundRow(refundId)).status).toBe("failed");
+    });
   });
 });

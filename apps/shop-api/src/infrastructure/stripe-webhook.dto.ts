@@ -219,6 +219,7 @@ export function parseRefundUpdated(event: Stripe.Event): {
   amountPence: number;
   status: "succeeded" | "failed" | "pending" | "cancelled";
   shopRefundId?: string;
+  shopRefundGeneration?: number;
 } | null {
   if (event.type !== "refund.updated") return null;
   return parseStripeRefundObject(event.id, event.data.object as Stripe.Refund);
@@ -231,6 +232,7 @@ export function parseStripeRefundEvent(event: Stripe.Event): {
   amountPence: number;
   status: "succeeded" | "failed" | "pending" | "cancelled";
   shopRefundId?: string;
+  shopRefundGeneration?: number;
   source: "refund.created" | "refund.updated" | "refund.failed";
 } | null {
   if (
@@ -258,6 +260,7 @@ function parseStripeRefundObject(
   amountPence: number;
   status: "succeeded" | "failed" | "pending" | "cancelled";
   shopRefundId?: string;
+  shopRefundGeneration?: number;
 } | null {
   const paymentIntentId =
     typeof refund.payment_intent === "string"
@@ -265,6 +268,7 @@ function parseStripeRefundObject(
       : (refund.payment_intent?.id ?? null);
   if (!refund.id || !paymentIntentId) return null;
   const shopRefundId = refund.metadata?.shop_refund_id?.trim() || undefined;
+  const generation = Number(refund.metadata?.shop_refund_generation);
   return {
     eventId,
     stripeRefundId: refund.id,
@@ -272,6 +276,7 @@ function parseStripeRefundObject(
     amountPence: refund.amount ?? 0,
     status: mapRefundStatus(refund.status ?? "pending"),
     ...(shopRefundId ? { shopRefundId } : {}),
+    ...(Number.isInteger(generation) && generation > 0 ? { shopRefundGeneration: generation } : {}),
   };
 }
 

@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import type {
   PaymentRefundGateway,
+  RetrieveRefundResult,
   SubmitRefundCommand,
   SubmitRefundResult,
 } from "../application/ports/payment-refund.gateway.js";
@@ -20,7 +21,11 @@ export function createStripePaymentRefundGateway(input: {
           {
             payment_intent: command.paymentIntentId,
             amount: command.amountPence,
-            metadata: { app: "shop", shop_refund_id: command.refundId },
+            metadata: {
+              app: "shop",
+              shop_refund_id: command.refundId,
+              shop_refund_generation: String(command.generation),
+            },
           },
           { idempotencyKey: command.idempotencyKey },
         );
@@ -31,6 +36,26 @@ export function createStripePaymentRefundGateway(input: {
           err instanceof Stripe.errors.StripeConnectionError ||
           err instanceof Stripe.errors.StripeRateLimitError;
         return { ok: false, retryable, message };
+      }
+    },
+
+    async retrieveRefund(stripeRefundId: string): Promise<RetrieveRefundResult> {
+      if (!stripe) return { ok: false, message: "Stripe is not configured" };
+      try {
+        const refund = await stripe.refunds.retrieve(stripeRefundId);
+        switch (refund.status) {
+          case "succeeded":
+            return { ok: true, state: "succeeded" };
+          case "failed":
+            return { ok: true, state: "failed" };
+          case "canceled":
+            return { ok: true, state: "cancelled" };
+          default:
+            // pending, requires_action, or a status Stripe adds later: not settled, so not retryable.
+            return { ok: true, state: "pending" };
+        }
+      } catch (err) {
+        return { ok: false, message: err instanceof Error ? err.message : "Stripe lookup failed" };
       }
     },
   };
