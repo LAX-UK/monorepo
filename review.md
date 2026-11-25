@@ -42,3 +42,9 @@ Seeded local stack built like `e2e-stabilization.yml`: Postgres 16 and Redis 7, 
 Local note: the repo's pinned Playwright expects browser build 1193 and the container has 1243, so the run used `PLAYWRIGHT_BROWSERS_PATH` pointing at links to the installed Chromium. The repo was not changed for this.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+- Finding 1 (vacuous assertions): replaced the three `/login?next=` cases with a `@smoke` describe that uses the saved client session and opens `/auth/post-login?next=…`. Three control-character values (encoded CR/LF, tab, line break in a normal path) must land on `/bids`; a valid `next=/watching` is followed as the positive control. The describe skips cleanly without `PLAYWRIGHT_E2E` or the prepared client state, as `identity-onboarding.spec.ts` does.
+- Nits: the `waitForURL` that matched the starting page is gone; the plan row R-AA4 now says the check sits at the post-login destination; encoded values use one casing.
+- Checked locally on the seeded stack: `auth-routing.spec.ts` 8 passed, twice in a row; `check:e2e-tags`, `tsc --noEmit` and `biome check` clean.
