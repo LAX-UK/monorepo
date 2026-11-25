@@ -129,6 +129,36 @@ describe("registerSocketHandlers joinLot", () => {
     expect(socket.join).not.toHaveBeenCalledWith("display:sale-1");
   });
 
+  it("denies privilege once the socket's credentials have expired, without asking the API", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const handlers = new Map<string, (payload: unknown, ack: (result: unknown) => void) => void>();
+    const socket = {
+      handshake: { auth: {}, headers: {} },
+      data: {
+        ticketUser: { id: "user-1", role: "staff", staffRoles: ["administrator"] },
+        privilegeToken: "api-token",
+        authExpiresAt: Date.now() - 1,
+      },
+      join: vi.fn().mockResolvedValue(undefined),
+      on: vi.fn(
+        (event: string, handler: (payload: unknown, ack: (result: unknown) => void) => void) => {
+          handlers.set(event, handler);
+        },
+      ),
+    } as unknown as Socket;
+    registerSocketHandlers(socket, {
+      io: {} as Server,
+      env: { API_URL: "https://api.lax.bid" } as never,
+      ticketStore: { getdel: vi.fn() },
+    });
+
+    handlers.get("joinSaleroom")?.({ saleId: "sale-1" }, vi.fn());
+    await vi.waitFor(() => expect(socket.join).toHaveBeenCalledWith("sale:sale-1"));
+    expect(socket.join).not.toHaveBeenCalledWith("display:sale-1");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("denies privilege when no retained API credential is available", async () => {
     const handlers = new Map<string, (payload: unknown, ack: (result: unknown) => void) => void>();
     const socket = {

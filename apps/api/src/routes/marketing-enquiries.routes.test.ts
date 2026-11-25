@@ -200,7 +200,7 @@ describe("POST /contact-enquiries", () => {
 });
 
 describe("POST /contact-enquiries as a signed-in sender", () => {
-  const session = { id: "user-1", role: "client", staffRoles: [] };
+  const session = { id: "user-1", role: "client", staffRoles: [], scopes: ["bid.read"] };
 
   it("hands the sender's account to the submission", async () => {
     const { post, submit } = setup(undefined, session);

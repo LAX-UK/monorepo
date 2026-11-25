@@ -7,7 +7,12 @@ import type {
 } from "../services/interfaces/authenticator.js";
 import { createOptionalAuth } from "./optional-auth.js";
 
-const USER: AuthenticatedUser = { id: "user-1", role: "client", staffRoles: [], scopes: [] };
+const USER: AuthenticatedUser = {
+  id: "user-1",
+  role: "client",
+  staffRoles: [],
+  scopes: ["bid.read"],
+};
 
 function appFor(options: {
   user?: AuthenticatedUser | null;
@@ -43,6 +48,17 @@ describe("createOptionalAuth", () => {
     const res = await app.request("/lots/1", withBearer);
     await expect(res.json()).resolves.toEqual({ userId: "user-1" });
   });
+
+  it.each([[[]], [["lax.portfolio.read"]], [["bid.write"]], [["lax.staff.tools.read"]]])(
+    "serves a token without bid.read anonymously (%j)",
+    async (scopes) => {
+      const { app, diagnoseRejection } = appFor({ user: { ...USER, scopes } });
+      const res = await app.request("/lots/1", withBearer);
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ userId: null });
+      expect(diagnoseRejection).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["token_key_unknown", "token_expired"] as const)(
     "answers 401 %s when the credential is one a fresh token replaces",

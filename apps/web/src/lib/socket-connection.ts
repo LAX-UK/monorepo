@@ -8,7 +8,7 @@ import { type Socket, io } from "socket.io-client";
  */
 export function createSocketConnection(): Socket {
   const url = process.env.NEXT_PUBLIC_WS_URL ?? "http://localhost:3002";
-  return keepRooms(
+  const socket = keepRooms(
     io(url, {
       // WebSocket-only: DO App Platform has no sticky sessions across ws replicas.
       transports: ["websocket"],
@@ -19,4 +19,15 @@ export function createSocketConnection(): Socket {
       },
     }),
   );
+  // The server closes a socket when its credentials expire, and Socket.IO does not reconnect
+  // after a server-initiated close. Reconnect at once: the handshake fetches a fresh ticket and
+  // `keepRooms` rejoins the rooms, so live bidding carries on. A signed-out visitor gets an
+  // anonymous connection. The pause keeps a repeated close from becoming a tight loop.
+  socket.on("disconnect", (reason) => {
+    if (reason === "io server disconnect")
+      setTimeout(() => socket.connect(), RECONNECT_AFTER_SERVER_CLOSE_MS);
+  });
+  return socket;
 }
+
+const RECONNECT_AFTER_SERVER_CLOSE_MS = 250;

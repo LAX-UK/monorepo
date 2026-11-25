@@ -8,6 +8,7 @@ import { createWsContainer } from "./container.js";
 import { loadWsEnv } from "./env.js";
 import { consumeSocketTicket, registerSocketHandlers } from "./handlers/register-handlers.js";
 import { verifyBidApiPrivilegeToken, verifyWsResourceToken } from "./resource-authenticator.js";
+import { armAuthExpiry } from "./services/auth-expiry.js";
 import { startHeartbeat } from "./services/heartbeat.js";
 import { bindSocketIdentity, bridgeRedisToSockets } from "./services/redis-bridge.js";
 
@@ -139,6 +140,7 @@ io.use(async (socket, next) => {
       };
       socket.data.authSubject = principal.subject;
       socket.data.authSid = principal.sid;
+      if (principal.expiresAtMs !== undefined) socket.data.authExpiresAt = principal.expiresAtMs;
       const apiToken =
         typeof socket.handshake.auth?.apiToken === "string"
           ? socket.handshake.auth.apiToken
@@ -172,6 +174,7 @@ io.use(async (socket, next) => {
 
 io.on("connection", (socket) => {
   socketConnections.inc();
+  armAuthExpiry(socket);
   registerSocketHandlers(socket, {
     io,
     env,
