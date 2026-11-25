@@ -78,3 +78,9 @@ Checked only findings 1 and 2, the nits and the "Fixes after review" section, at
 Nothing remains from the review. R-BJ3 and R-BJ5 stay `fixme` until #1718 merges, as intended.
 
 Verdict: SHIP
+
+## Fixes after final recheck
+
+- The recheck left nothing open, but #1718 has since merged. `origin/main` is merged into the branch (normal merge) and the R-BJ3 `test.fixme` is removed, so the test runs. Plan row R-BJ3 and the G-A summary line now say it runs since #1718 merged.
+- R-BJ5 keeps its `fixme`: it was not part of this change and still names #1718, so it can be removed in a follow-up.
+- Seeded local stack (as in `e2e-stabilization.yml`, flags off): `bid-live-two-bidders.spec.ts` with `--no-deps --workers=1 --trace off` gave 2 passed, 1 skipped (R-BJ5), twice in a row.
