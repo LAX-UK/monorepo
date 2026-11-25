@@ -112,3 +112,11 @@ All runs used Postgres 16 (`auction_ci`, migrated, roles applied), Redis 7 and `
 Optional, not blocking: the copy fix in F3, the held state and the error message in F4, and moving the Reinstate gate read inside the reopen transaction (audit P2-13).
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+- **Fix 1 (stale-expiry late capture).** `CapturingLatePaymentRecorder` now takes a capture gate (`ILateCaptureGate`, implemented by `LateCaptureGate` in the API). It reads the payment row and asks `captureBlockForPayment`. On a block the invoice moves to `requires_manual_review` with the webhook's reason (`held` gives its reason; `refused` gives `finance_release_required`), a `payment.requires_manual_review` event is published, and nothing is captured. If the invoice can no longer take the money, finance gets an unapplied-money task; still no capture. An unreadable invoice fails closed. Tests: unit (hold gives no capture and manual review; no-hold control; invoice-moved case), `LateCaptureGate` unit tests, and a real-Postgres integration test (held gives `requires_manual_review` and no capture; clear gives capture).
+- **Fix 2 (staff paths).** `complianceReleaseHold` now also calls `captureBlockForPayment(deps.paymentEligibility, p)`: `held` gives 403 `payment_release_blocked_aml_hold`, `refused` gives 409 `payment_release_blocked_account`. The source-of-funds check is kept. This covers Release, Mark paid and Capture and process. New tests: winner held with a clear payer (refused, nothing captured), refused account, and a no-block control. The first two fail on revert.
+- **Fix 3.** The doc comment on `captureBlockForPayment` now lists the real callers.
+- **Not done (optional):** F3 copy, F4 held state in the payouts page, P2-13.
+- **Checks.** After merging `origin/main` (clean): tsc clean for api, finance-runtime and worker; biome clean (3 existing warnings); all CI lint guards pass. With real Postgres 16 and Redis 7, `--maxWorkers=2`, `CI=true` and packages rebuilt: full `apps/api` 806 files, 8,272 tests pass; finance-runtime 275; finance-cron-app 3; worker store role-contract suite passes (worker stores unchanged; its DB-backed cases are skipped here).
