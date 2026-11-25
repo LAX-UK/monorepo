@@ -290,3 +290,15 @@ Not run: e2e, the web build, and `ci:auth-terraform-env` (it needs the external 
 Process note, not a code issue: fix commit `3e306ed3` is authored as `Claude <noreply@anthropic.com>`, not as the repo's configured identity. History was not rewritten.
 
 Verdict: SHIP
+
+## Merge with main
+
+`origin/main` was merged into `fix/payments-staff-only` with a normal merge commit (no rebase).
+
+**Conflict.** One file, `packages/persistence/src/repositories/drizzle-payout.repository.ts`: both sides extended the doc comment of `awaitingSettlement()`. The SQL merged without a conflict. Both paragraphs are kept: this branch's rule that a payment must be backed by a Stripe charge or payment intent, and main's hold on payments of a dispute that still waits for staff to allocate it.
+
+**Semantic fix.** Main's new `drizzle-payout.dispute-hold.integration.test.ts` seeded captured payments with no Stripe charge or intent, which this branch's money-backed rule rightly excludes, so the test failed after the merge. The fixtures now carry a unique charge id; the production code is unchanged.
+
+**Verified locally** (Postgres 16, `--maxWorkers=2`): tsc for types, persistence, api, worker and web; `biome check .`; the repo `lint:*` guards; persistence payout, payment, private-sale-deal and buyer-default suites; api payout, payment, stripe, stripe-webhook, disputes and payment-group suites plus `payments.security`; web admin and actions suites; worker projectors and container suites; types suites. All pass.
+
+Not run: e2e and the web build.
