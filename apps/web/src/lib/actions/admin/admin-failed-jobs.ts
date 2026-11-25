@@ -2,6 +2,8 @@
 
 import { type FailedJobOutcome, summariseBatch } from "@/lib/admin/failed-jobs/failed-job-outcome";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
+import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { failedJobBatchResultSchema } from "@/lib/data/http/admin-failed-jobs.schema";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { readDataEnvelope, readJsonBody } from "@/lib/data/http/envelope";
@@ -42,6 +44,7 @@ async function decide(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(parsed.data),
     });
+    if (await isStaffStepUpResponse(res)) return stepUpRequiredFailure();
     if (!res.ok) return actionFailure(fallback, undefined, res.status);
     const result = readDataEnvelope(
       await readJsonBody(res),

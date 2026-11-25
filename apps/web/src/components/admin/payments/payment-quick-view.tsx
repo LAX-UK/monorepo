@@ -3,6 +3,7 @@
 import { adminPaymentXeroSyncResultAction } from "@/lib/actions/admin";
 import type { PaymentsStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { xeroSyncStatusLabel } from "@/lib/admin/xero-sync-status-presenter";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   CellLink,
@@ -52,169 +53,177 @@ export function PaymentQuickView({
 }) {
   const router = useRouter();
   const [syncing, startSync] = useTransition();
+  const stepUp = useAdminStepUp();
   return (
-    <DetailPanel
-      {...panelProps}
-      title={row?.lotTitle ?? "Payment"}
-      {...(row?.lotContext ? { description: row.lotContext } : {})}
-      summary={
-        row
-          ? [
-              { label: "Amount", value: row.amount, numeric: true },
-              { label: "Platform fee", value: row.platformFee, numeric: true },
-              {
-                label: "Buyer",
-                value: canOpenClient ? (
-                  <CellLink href={`/admin/clients/${encodeURIComponent(row.buyerId)}`} Link={Link}>
-                    {row.buyer}
-                  </CellLink>
-                ) : (
-                  row.buyer
-                ),
-              },
-              ...(canOpenClient
-                ? [
-                    {
-                      label: "Seller",
-                      value: (
-                        <CellLink
-                          href={`/admin/clients/${encodeURIComponent(row.sellerId)}`}
-                          Link={Link}
-                        >
-                          Seller profile
-                        </CellLink>
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                label: "Created",
-                value: row.createdAt ? <StaffDate value={row.createdAt} withTime /> : null,
-              },
-              {
-                label: "Fulfilment",
-                value: row.fulfilment ? (
-                  <StatusBadge tone={row.fulfilment.tone}>{row.fulfilment.label}</StatusBadge>
-                ) : null,
-              },
-            ]
-          : []
-      }
-      meta={
-        row
-          ? [
-              {
-                label: "Payment ID",
-                value: <CopyableId value={row.id} label="Payment ID" className="max-w-48" />,
-              },
-              { label: "Buyer", value: row.buyer },
-              { label: "Amount", value: row.amount },
-              ...(row.createdAt
-                ? [{ label: "Created", value: <StaffDate value={row.createdAt} /> }]
-                : []),
-            ]
-          : []
-      }
-      status={
-        row ? (
-          <StatusBadge tone={row.statusPresentation.tone}>
-            {row.statusPresentation.label}
-          </StatusBadge>
-        ) : null
-      }
-      overflow={
-        row ? (
-          <OverflowMenu
-            size="icon-sm"
-            label={`More actions for payment ${row.lotTitle}`}
-            Link={Link}
-            actions={[
-              ...(canOpenLot
-                ? [{ id: "lot", label: "Open lot", href: `/admin/lots/${row.lotId}` }]
-                : []),
-              ...(canOpenClient
-                ? [
-                    {
-                      id: "buyer",
-                      label: "Open buyer",
-                      href: `/admin/clients/${encodeURIComponent(row.buyerId)}`,
-                    },
-                  ]
-                : []),
-              ...moneyActions,
-            ]}
-          />
-        ) : null
-      }
-      footer={
-        row && canWritePayments && (row.canRefund || row.canCapture) ? (
-          <>
-            {row.canRefund ? (
-              <StaffButton variant="danger-secondary" onClick={() => onRefund(row)}>
-                Refund {row.amount}
-              </StaffButton>
-            ) : null}
-            {row.canCapture ? (
-              <StaffButton variant="primary" onClick={() => onCapture(row)}>
-                Capture {row.amount}
-              </StaffButton>
-            ) : null}
-          </>
-        ) : null
-      }
-    >
-      {row ? (
-        <>
-          <PanelSection
-            title="Xero"
-            action={
-              <StaffButton
-                size="sm"
-                variant="ghost"
-                icon={<RefreshCw aria-hidden />}
-                loading={syncing}
-                onClick={() =>
-                  startSync(async () => {
-                    const result = await adminPaymentXeroSyncResultAction(row.id);
-                    if (!result.ok) {
-                      notify.error(result.error);
-                      return;
-                    }
-                    notify.success("Synced from Xero");
-                    router.refresh();
-                  })
-                }
-              >
-                Sync
-              </StaffButton>
-            }
-          >
-            {row.xero.lastError ? (
-              <Notice tone="danger" title="The last sync failed" className="mb-2">
-                {row.xero.lastError}
-              </Notice>
-            ) : null}
-            <KeyValueList
-              items={[
+    <>
+      <DetailPanel
+        {...panelProps}
+        title={row?.lotTitle ?? "Payment"}
+        {...(row?.lotContext ? { description: row.lotContext } : {})}
+        summary={
+          row
+            ? [
+                { label: "Amount", value: row.amount, numeric: true },
+                { label: "Platform fee", value: row.platformFee, numeric: true },
                 {
-                  label: "Invoice",
-                  value: row.xero.invoiceUrl ? (
-                    <CellLink href={row.xero.invoiceUrl} external>
-                      {row.xero.invoiceNumber ?? "Open invoice"}
+                  label: "Buyer",
+                  value: canOpenClient ? (
+                    <CellLink
+                      href={`/admin/clients/${encodeURIComponent(row.buyerId)}`}
+                      Link={Link}
+                    >
+                      {row.buyer}
                     </CellLink>
                   ) : (
-                    (row.xero.invoiceNumber ?? "Not linked yet")
+                    row.buyer
                   ),
                 },
+                ...(canOpenClient
+                  ? [
+                      {
+                        label: "Seller",
+                        value: (
+                          <CellLink
+                            href={`/admin/clients/${encodeURIComponent(row.sellerId)}`}
+                            Link={Link}
+                          >
+                            Seller profile
+                          </CellLink>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
-                  label: "Sync",
-                  value: row.xero.syncStatus ? xeroSyncStatusLabel(row.xero.syncStatus) : null,
+                  label: "Created",
+                  value: row.createdAt ? <StaffDate value={row.createdAt} withTime /> : null,
                 },
+                {
+                  label: "Fulfilment",
+                  value: row.fulfilment ? (
+                    <StatusBadge tone={row.fulfilment.tone}>{row.fulfilment.label}</StatusBadge>
+                  ) : null,
+                },
+              ]
+            : []
+        }
+        meta={
+          row
+            ? [
+                {
+                  label: "Payment ID",
+                  value: <CopyableId value={row.id} label="Payment ID" className="max-w-48" />,
+                },
+                { label: "Buyer", value: row.buyer },
+                { label: "Amount", value: row.amount },
+                ...(row.createdAt
+                  ? [{ label: "Created", value: <StaffDate value={row.createdAt} /> }]
+                  : []),
+              ]
+            : []
+        }
+        status={
+          row ? (
+            <StatusBadge tone={row.statusPresentation.tone}>
+              {row.statusPresentation.label}
+            </StatusBadge>
+          ) : null
+        }
+        overflow={
+          row ? (
+            <OverflowMenu
+              size="icon-sm"
+              label={`More actions for payment ${row.lotTitle}`}
+              Link={Link}
+              actions={[
+                ...(canOpenLot
+                  ? [{ id: "lot", label: "Open lot", href: `/admin/lots/${row.lotId}` }]
+                  : []),
+                ...(canOpenClient
+                  ? [
+                      {
+                        id: "buyer",
+                        label: "Open buyer",
+                        href: `/admin/clients/${encodeURIComponent(row.buyerId)}`,
+                      },
+                    ]
+                  : []),
+                ...moneyActions,
               ]}
             />
-          </PanelSection>
-        </>
-      ) : null}
-    </DetailPanel>
+          ) : null
+        }
+        footer={
+          row && canWritePayments && (row.canRefund || row.canCapture) ? (
+            <>
+              {row.canRefund ? (
+                <StaffButton variant="danger-secondary" onClick={() => onRefund(row)}>
+                  Refund {row.amount}
+                </StaffButton>
+              ) : null}
+              {row.canCapture ? (
+                <StaffButton variant="primary" onClick={() => onCapture(row)}>
+                  Capture {row.amount}
+                </StaffButton>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        {row ? (
+          <>
+            <PanelSection
+              title="Xero"
+              action={
+                <StaffButton
+                  size="sm"
+                  variant="ghost"
+                  icon={<RefreshCw aria-hidden />}
+                  loading={syncing}
+                  onClick={() =>
+                    startSync(async () => {
+                      const result = await adminPaymentXeroSyncResultAction(row.id);
+                      if (!result.ok) {
+                        if (stepUp.handle(result, "sync this payment with Xero")) return;
+                        notify.error(result.error);
+                        return;
+                      }
+                      notify.success("Synced from Xero");
+                      router.refresh();
+                    })
+                  }
+                >
+                  Sync
+                </StaffButton>
+              }
+            >
+              {row.xero.lastError ? (
+                <Notice tone="danger" title="The last sync failed" className="mb-2">
+                  {row.xero.lastError}
+                </Notice>
+              ) : null}
+              <KeyValueList
+                items={[
+                  {
+                    label: "Invoice",
+                    value: row.xero.invoiceUrl ? (
+                      <CellLink href={row.xero.invoiceUrl} external>
+                        {row.xero.invoiceNumber ?? "Open invoice"}
+                      </CellLink>
+                    ) : (
+                      (row.xero.invoiceNumber ?? "Not linked yet")
+                    ),
+                  },
+                  {
+                    label: "Sync",
+                    value: row.xero.syncStatus ? xeroSyncStatusLabel(row.xero.syncStatus) : null,
+                  },
+                ]}
+              />
+            </PanelSection>
+          </>
+        ) : null}
+      </DetailPanel>
+      {stepUp.dialog}
+    </>
   );
 }
