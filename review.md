@@ -162,3 +162,48 @@ Fixed on `fix/r2-aml-hold-blocks-capture`, each with a test that fails without i
 Checks run against local Postgres 16 (migrated, roles applied): `tsc` for finance-runtime, persistence and api (worker only shows the known unbuilt `@auction/image-processing` errors); `biome check .`; `lint:deps`, `lint:layers`, `lint:test-mocks`, queue registry; finance-runtime suite; persistence payment-group suites; api `payment-group`, `stripe-webhook` and `payment` suites including integration; worker stale-payment-expiry test. All pass.
 
 Not done (recommended items): shared AML-hold predicate, winner in `listUnpaidWithCheckout`, residual-risk notes in the N3 tracking.
+
+## Final recheck
+
+Rechecked head `041e2270` (fix commit on top of `618d6f99`). Scope: only the three items under
+"Fixes required before merge" and the "Fixes after review" section. Run against local Postgres 16
+(migrated with `db:migrate`, roles applied with `db:roles`); Stripe is mocked in these suites.
+
+**1. Group settlement checks each member's winner — correct.** `PaymentGroupMember.buyerId` is
+added to the interface and to `MEMBER_COLUMNS` in the Drizzle repository (`payment.buyer_id` is not
+null, so the type is accurate). `accountBlock` loads `listMembers(groupId)` and passes
+`members.map((m) => m.buyerId)` as `alsoUserIds`, matching checkout's `complianceHold`.
+- Without the `alsoUserIds` line: the new unit test, the updated "settles every invoice" test and
+  the new Postgres test (`keeps a group unpaid when the payer is clear but a lot's winner is put on
+  an AML hold`) fail (3 failures). Restored: pass.
+- Without `buyerId` in the Drizzle member query (persistence rebuilt): persistence `tsc` fails, the
+  persistence integration assertion on `listMembers` fails, and the api Postgres group test fails.
+  Restored and rebuilt: pass.
+
+**2. Group tests — present and meaningful.** The unit test asserts `account_aml_hold`, no capture,
+one refusal record, and that `captureBlock` received the winners. The Postgres test uses the real
+`PaymentEligibilityGate` with `DrizzleAmlHoldStore`, puts only a non-payer winner on hold, and
+asserts the group stays `processing` and both invoices stay `authorized`. Its `finally` block clears
+the hold and restores the fixture.
+
+**3. Hold store can no longer be skipped — correct.** `captureBlock` throws
+`payment_capture_gate_aml_holds_missing` before any check when the gate has no hold store, so it
+fails closed. `check()` is unchanged. Every production `captureBlock` caller (API container, worker
+sweep) builds its gate with `createPaymentEligibilityGate`, which requires `amlHolds`. The
+`payment.service.ts` fallback and the routes test gate are typed and used for `check` only.
+- Without the throw: `fails closed when the gate has no hold store` fails. Restored: pass.
+
+**Regression (fixed head, `--maxWorkers=2`):**
+- `finance-runtime`: whole suite, 268 passed (4 skipped: the Redis-only Zoho limits test, unrelated).
+- `persistence`: `drizzle-payment-group` suites, 26 passed (Postgres).
+- `apps/api`: `payment-group`, `stripe-webhook`, `payment`, `payment.service`,
+  `payments.organisation-checkout` routes, 48 files, 523 passed, including the payment-group and
+  single-invoice race integration tests against Postgres.
+- `apps/worker`: `create-worker-stale-payment-expiry`, 3 passed.
+- `turbo build` (tsc) for api, worker and their dependencies succeeds on the fixed head.
+
+The recommended, non-blocking items (shared AML-hold predicate, winner in `listUnpaidWithCheckout`,
+residual-risk notes in the N3 tracking) are still open, as the author states. They do not block
+merge.
+
+Verdict: SHIP
