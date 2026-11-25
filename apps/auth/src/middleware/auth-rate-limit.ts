@@ -9,6 +9,11 @@ import { createMiddleware } from "hono/factory";
 import type { ClientIpResolver } from "../infrastructure/client-ip.js";
 import { normaliseRequestPath } from "../lib/normalise-request-path.js";
 import type { SlidingWindowStore } from "./resilient-sliding-window-store.js";
+import {
+  type ServerClientAuthenticator,
+  identifyServerCaller,
+  isServerCall,
+} from "./server-client-caller.js";
 
 /** Sliding-window thresholds mirroring apps/api to protect the auth issuer from distributed attacks. */
 const RL = AUTH_RATE_LIMIT_POLICY;
@@ -242,6 +247,12 @@ export function createAuthIssuerRateLimitMiddleware(
   clientIp: ClientIpResolver,
   options?: {
     resolveSubjectId?: (headers: Headers) => Promise<string | null>;
+    /**
+     * Proves a confidential client's secret. With it, server-to-server calls that authenticate
+     * are budgeted per client and grant instead of per address, because every visitor reaches
+     * the issuer through the same few web servers. Without it, every call is counted per address.
+     */
+    authenticateServerClient?: ServerClientAuthenticator;
   },
 ) {
   return createMiddleware(async (c, next) => {
@@ -398,7 +409,7 @@ export function createAuthIssuerRateLimitMiddleware(
       return;
     }
 
-    const { key, windowSec, max } = isAccountRoute
+    const addressBucket = isAccountRoute
       ? {
           key: `rl:auth-issuer:account-routes:${ip}`,
           windowSec: RL.accountRouteWindowSec,
@@ -415,6 +426,39 @@ export function createAuthIssuerRateLimitMiddleware(
             windowSec: RL.authGeneralWindowSec,
             max: RL.authGeneralMax,
           };
+
+    if (options?.authenticateServerClient && isServerCall(c.req.method, path)) {
+      // A caller whose address is already over budget has been failing client authentication
+      // (authenticated calls never count against it), so it is refused before the secret lookup.
+      const blockedFor = await failureBucketRetryAfterSec(redis, addressBucket);
+      if (blockedFor !== null) return rateLimited(c, blockedFor);
+      const caller = await identifyServerCaller(c, options.authenticateServerClient);
+      if (caller) {
+        const buckets: Array<{ key: string; max: number }> = [
+          { key: `rl:auth-issuer:server-client:${caller.clientId}`, max: RL.serverClientMax },
+        ];
+        if (caller.grantKey) {
+          buckets.unshift({
+            key: `rl:auth-issuer:server-grant:${caller.clientId}:${caller.grantKey}`,
+            max: RL.serverClientGrantMax,
+          });
+        }
+        for (const bucket of buckets) {
+          const limited = await enforceSlidingLimit(
+            c,
+            redis,
+            bucket.key,
+            RL.serverClientWindowSec,
+            bucket.max,
+          );
+          if (limited) return limited;
+        }
+        await next();
+        return;
+      }
+    }
+
+    const { key, windowSec, max } = addressBucket;
     const n = await slidingIncrement(redis, key, windowSec);
     if (n > max) {
       const retryAfterSec = await slidingWindowRetryAfterSec(redis, key, windowSec, n, max);
