@@ -22,6 +22,7 @@ import type {
   IPrivateSaleDealPayoutStore,
   NewPrivateSaleDealPayment,
 } from "../interfaces/private-sale-deal-payment.repository.js";
+import { dealInUnallocatedDispute } from "./drizzle-payout.repository.js";
 
 type PaymentRow = typeof privateSaleDealPayment.$inferSelect;
 
@@ -372,6 +373,9 @@ export class DrizzlePrivateSaleDealPayoutStore implements IPrivateSaleDealPayout
         SELECT 1 FROM payout_line pl
         WHERE pl.private_sale_deal_id = ${privateSaleDeal.id} AND pl.kind = 'sale'
       )`,
+      // A deal whose card payment is disputed with the case still waiting for allocation is not
+      // paid out until the case is allocated or ends without a loss.
+      sql`NOT ${dealInUnallocatedDispute(sql`${privateSaleDeal.id}`)}`,
     );
   }
 }

@@ -85,12 +85,22 @@ export type LotWithdrawalDeclinedPayload = {
   reason: string;
 };
 
+/** A dispute no single invoice carries yet. It names no seller and holds no card or buyer data. */
+export type DisputeNeedsAllocationPayload = {
+  amountCents: number;
+  currency: string;
+  reason?: string | null;
+  dueBy?: string | null;
+  candidateCount?: number;
+};
+
 export const SUPPORTED_EVENT_TYPES = [
   "payout.transfer_blocked",
   "payment.requires_manual_review",
   "payout.transfer_initiated",
   "payment.dispute_opened",
   "payment.dispute_closed",
+  "dispute_case.needs_allocation",
   "bid.proxy_cancelled",
   "lot.voided",
   "lot.withdrawal_declined",

@@ -48,6 +48,7 @@ function setup(
 ) {
   const roles = {
     listCurrent: vi.fn().mockResolvedValue(current),
+    holdsAnyCurrent: vi.fn().mockResolvedValue(current.length > 0),
     listAllCurrent: vi.fn(),
     countOtherActiveAdministrators: vi.fn().mockResolvedValue(otherAdministrators),
     listActiveAdministratorIds: vi.fn(),

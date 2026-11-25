@@ -1,4 +1,5 @@
 import { buildListHref } from "@/lib/admin/admin-list-params";
+import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 
 /** Preserves originating list URL (path + query) when navigating to detail workspaces. */
 export const ADMIN_LIST_RETURN_TO_PARAM = "returnTo";
@@ -30,7 +31,8 @@ export function parseAdminListReturnTarget(
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value?.trim()) return fallback;
   const trimmed = value.trim();
-  if (!trimmed.startsWith("/") || trimmed.includes("//")) return fallback;
+  // The same same-origin check as every other return path (control characters, encodings).
+  if (!isSafeNextPath(trimmed)) return fallback;
   const pathOnly = trimmed.split("?")[0] ?? trimmed;
   const allowed = allowedPrefixes.some(
     (prefix) => pathOnly === prefix || pathOnly.startsWith(`${prefix}/`),

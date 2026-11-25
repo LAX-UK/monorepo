@@ -13,6 +13,7 @@ export type {
   IDomainEventSink,
   IIdempotencyStore,
   IKycThresholdGate,
+  KycThresholdBid,
   ILotEarlyCloseLifecycleRecorder,
   ILotLifecycleRecorder,
   ILotStrategy,
@@ -47,6 +48,10 @@ export { BidService, type BidServiceOptions } from "./bid.service.js";
 export { createBidPlacer, type CreateBidPlacerDeps } from "./create-bid-placer.js";
 export { AmlBidGate, NoOpAmlBidGate, type IAmlBidGate } from "./bid/aml-bid.gate.js";
 export { BidderRoleGate, type IBidderRoleGate } from "./bid/bidder-role.gate.js";
+export {
+  BidderSuspensionGate,
+  type IBidderSuspensionGate,
+} from "./bid/bidder-suspension.gate.js";
 export { bidAuthorityError } from "./bid/bid-authority-error.js";
 export {
   BidAuthorityService,

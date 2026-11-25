@@ -1,6 +1,7 @@
 import { type StaffRoles, normalizeStaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
+import { AdminStaffEmailChangeService } from "../../services/admin/admin-staff-email-change.service.js";
 import { createTestStaffGuards } from "../../testing/staff-mutation-guards.js";
 import type { AdminHono } from "./_shared.js";
 import { attachAdminStaffEmailChangeRoutes } from "./staff-email-change.routes.js";
@@ -213,5 +214,67 @@ describe("POST /admin/users/:userId/email-change/cancel", () => {
     const res = await postCancel(CANCEL_BODY);
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "No email change is waiting for this person." });
+  });
+});
+
+/** The real service behind the real routes and guards: only the data it reads is stood in for. */
+describe("email change routes on a LAX-Admin-only account", () => {
+  function realService(staffRole: string) {
+    const identity = {
+      startStaffAssistedEmailChange: vi.fn().mockResolvedValue({ pendingEmail: "new@example.com" }),
+      cancelStaffAssistedEmailChange: vi.fn().mockResolvedValue(undefined),
+    };
+    const audit = { publish: vi.fn().mockResolvedValue(undefined) };
+    const kyc = { listSessionsForUser: vi.fn().mockResolvedValue([]) };
+    const service = new AdminStaffEmailChangeService({
+      identity,
+      // Bid reads the account as a client: it holds only a LAX Admin role.
+      users: { getById: vi.fn().mockResolvedValue({ id: TARGET_ID, role: "client" }) } as never,
+      laxAdminRoles: { holdsAnyCurrent: vi.fn().mockResolvedValue(true) },
+      kyc: kyc as never,
+      audit,
+    });
+    const platform: AdminHono = new Hono();
+    platform.use("*", async (c, next) => {
+      c.set("userId", ACTOR_ID);
+      c.set("userRole", "staff");
+      c.set("userStaffRoles", normalizeStaffRoles([staffRole]));
+      c.set("identitySessionId", "session-1");
+      await next();
+    });
+    attachAdminStaffEmailChangeRoutes(platform, service, createTestStaffGuards({ recent: true }));
+    const app = new Hono();
+    app.route("/admin", platform);
+    const send = (path: string, body: unknown) =>
+      app.request(`http://test/admin/users/${TARGET_ID}/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const getKyc = () =>
+      app.request(`http://test/admin/users/${TARGET_ID}/email-change/kyc-record`);
+    return { send, getKyc, identity, audit, kyc };
+  }
+
+  it("refuses client services on change, cancel and the record view, touching nothing", async () => {
+    const { send, getKyc, identity, audit, kyc } = realService("client_services");
+
+    expect((await send("email-change", BODY)).status).toBe(403);
+    expect(
+      (await send("email-change/cancel", { reason: "Caller found the old mailbox again." })).status,
+    ).toBe(403);
+    expect((await getKyc()).status).toBe(403);
+
+    expect(identity.startStaffAssistedEmailChange).not.toHaveBeenCalled();
+    expect(identity.cancelStaffAssistedEmailChange).not.toHaveBeenCalled();
+    expect(kyc.listSessionsForUser).not.toHaveBeenCalled();
+    expect(audit.publish).not.toHaveBeenCalled();
+  });
+
+  it("lets an administrator start the change", async () => {
+    const { send, identity } = realService("administrator");
+
+    expect((await send("email-change", BODY)).status).toBe(200);
+    expect(identity.startStaffAssistedEmailChange).toHaveBeenCalled();
   });
 });

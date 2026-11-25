@@ -118,6 +118,14 @@ export class DrizzleBidRepository implements IBidRepository {
         )`
       : sql``;
 
+    // A suspended account cannot win at close, whatever it led with; the next eligible bid wins
+    // or, if none, the lot is voided as `no_valid_winner`. Lifting the suspension restores it.
+    const suspensionClause = sql`AND NOT EXISTS (
+          SELECT 1 FROM bid_user_profile bup
+          WHERE bup.user_id = b.bidder_id
+            AND bup.suspended_at IS NOT NULL
+        )`;
+
     const orderClause =
       params.sort === "dutch"
         ? sql`ORDER BY b.created_at ASC`
@@ -138,6 +146,7 @@ export class DrizzleBidRepository implements IBidRepository {
       WHERE b.lot_id = ${lotId}::uuid
       ${reserveClause}
       ${antiClause}
+      ${suspensionClause}
       ${orderClause}
       LIMIT 50
     `);

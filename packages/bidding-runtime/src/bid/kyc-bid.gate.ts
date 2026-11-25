@@ -1,9 +1,9 @@
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "../bid-error.js";
-import type { IKycThresholdGate } from "../ports.js";
+import type { IKycThresholdGate, KycThresholdBid } from "../ports.js";
 
 export interface IKycBidGate {
-  assertCanBid(userId: string): Promise<Result<void, BidError>>;
+  assertCanBid(userId: string, bid?: KycThresholdBid): Promise<Result<void, BidError>>;
 }
 
 /** kyc_required errors are duck-typed by `code` to avoid depending on apps/api's KYC error type. */
@@ -20,9 +20,9 @@ function isKycRequiredError(caught: unknown): boolean {
 export class KycBidGate implements IKycBidGate {
   constructor(private readonly kycService: IKycThresholdGate) {}
 
-  async assertCanBid(userId: string): Promise<Result<void, BidError>> {
+  async assertCanBid(userId: string, bid?: KycThresholdBid): Promise<Result<void, BidError>> {
     try {
-      await this.kycService.enforceThreshold(userId);
+      await this.kycService.enforceThreshold(userId, bid);
       return ok(undefined);
     } catch (caught) {
       if (isKycRequiredError(caught)) {

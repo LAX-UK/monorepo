@@ -4,6 +4,7 @@ import {
   BidEligibilityService,
   BidIdentityEligibilityGate,
   BidderRoleGate,
+  BidderSuspensionGate,
   BiddingLimitGate,
   type IBidAuthority,
   type IBidIdentityEligibilityGate,
@@ -28,6 +29,7 @@ import {
   DrizzleOperatorPlacementReader,
   DrizzleOrganisationBiddingLimitRepository,
   DrizzleSaleRegistrationBidReader,
+  DrizzleUserSuspensionChecker,
 } from "@auction/persistence/repositories";
 import type { IAmlHoldStore } from "../services/aml/ports.js";
 import type { IBidEligibility } from "../services/interfaces/bid-eligibility.js";
@@ -70,6 +72,7 @@ export function createBidEligibility(input: CreateBidEligibilityInput): IBidElig
     new OperatorPlacementPolicy(operatorReader),
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderRoleGate(new DrizzleBidBidderRoleReader(db)),
+    new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     input.biddingLimitGate ?? createBiddingLimitGate(db),
   );
 }
@@ -120,6 +123,7 @@ export function createBidEligibilityForTest(
     new OperatorPlacementPolicy(operatorReader),
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderRoleGate(new DrizzleBidBidderRoleReader(db)),
+    new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     new PerLotBiddingLimitGate(),
   );
 }

@@ -228,6 +228,14 @@ describe("DisputeCaseRecorder", () => {
       allocationState: "needs_allocation",
     });
     expect(t.eventTypes()).toEqual(["dispute_case.needs_allocation"]);
+    // Staff are alerted from this event, so it carries the respond-by date and no card or buyer data.
+    const payload = t.publish.mock.calls[0]?.[0].payload;
+    expect(payload).toMatchObject({
+      dueBy: new Date(1_798_950_000 * 1000).toISOString(),
+      amountCents: 20_000,
+      currency: "gbp",
+    });
+    expect(JSON.stringify(payload)).not.toMatch(/last4|4242/);
 
     await t.recorder.record(
       "funds_withdrawn",

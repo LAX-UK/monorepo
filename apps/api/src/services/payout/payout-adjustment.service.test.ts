@@ -82,6 +82,7 @@ function fakeRepo(openPayout: ReturnType<typeof scheduledPayout>): IPayoutReposi
     findByStripeTransferId: vi.fn(),
     // The open payout, read again under its row lock.
     findByIdForUpdate: vi.fn().mockResolvedValue(openPayout),
+    hasLineInUnallocatedDispute: vi.fn().mockResolvedValue(false),
     lockPayment: vi.fn(),
     lockSettlementForEntity: vi.fn(),
     lockPendingPayments: vi.fn(),

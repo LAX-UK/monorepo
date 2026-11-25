@@ -251,6 +251,7 @@ export class DisputeCaseRecorder implements IDisputeWebhookRecorder {
         amountCents: record.amountPence,
         currency: record.currency,
         reason: record.reason,
+        dueBy: record.dueBy ? record.dueBy.toISOString() : null,
         candidateCount: candidateIds.length,
       },
       actorUserId: null,
