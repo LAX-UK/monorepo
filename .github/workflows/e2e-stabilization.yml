@@ -141,6 +141,8 @@ jobs:
           # overwrite the other mode's report-<hash>-<shard>.zip files.
           E2E_BLOB_REPORT_NAME: ${{ matrix.mode }}-${{ matrix.shard }}
       - name: Staff policy specs, on their own
+        # Still runs when the main step failed, so these specs always reach the blob report.
+        if: ${{ !cancelled() }}
         # They switch the staff two-step policy on for a moment, so nothing else may sign in
         # meanwhile: the step above leaves them out and this one runs them alone.
         run: pnpm --filter @auction/web test:e2e:staff-policy --no-deps --shard=${{ matrix.shard }}/2
