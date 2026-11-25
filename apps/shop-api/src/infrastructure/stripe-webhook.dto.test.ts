@@ -298,6 +298,32 @@ describe("stripe webhook DTO", () => {
     });
   });
 
+  it("reads the send generation from the refund metadata, and ignores a missing, zero or invalid one", () => {
+    const refundEvent = (metadata: Record<string, string>) =>
+      ({
+        id: "evt_refund_generation",
+        type: "refund.updated",
+        data: {
+          object: {
+            id: "re_shop_gen",
+            payment_intent: "pi_shop_owned",
+            amount: 1500,
+            status: "failed",
+            metadata: { shop_refund_id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", ...metadata },
+          },
+        },
+      }) as unknown as Stripe.Event;
+    expect(
+      parseStripeRefundEvent(refundEvent({ shop_refund_generation: "1" }))?.shopRefundGeneration,
+    ).toBe(1);
+    for (const value of ["0", "-1", "1.5", "abc", ""]) {
+      expect(
+        parseStripeRefundEvent(refundEvent({ shop_refund_generation: value })),
+      ).not.toHaveProperty("shopRefundGeneration");
+    }
+    expect(parseStripeRefundEvent(refundEvent({}))).not.toHaveProperty("shopRefundGeneration");
+  });
+
   it("returns null for refund.created without payment intent", () => {
     const event = {
       id: "evt_refund_orphan",

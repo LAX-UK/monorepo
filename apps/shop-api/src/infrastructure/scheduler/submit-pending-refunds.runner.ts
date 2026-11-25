@@ -2,7 +2,10 @@ import type { Database } from "@auction/db";
 import { shopOrder, shopRefund } from "@auction/db/schema";
 import { Sentry } from "@auction/observability";
 import { and, eq, isNull } from "drizzle-orm";
-import type { PaymentRefundGateway } from "../../application/ports/payment-refund.gateway.js";
+import {
+  type PaymentRefundGateway,
+  refundSubmitIdempotencyKey,
+} from "../../application/ports/payment-refund.gateway.js";
 import { createDrizzleShopNotificationPublisher } from "../drizzle-shop-notification.publisher.js";
 
 const MAX_SUBMIT_ATTEMPTS = 8;
@@ -94,6 +97,7 @@ export function createSubmitPendingRefundsRunner(
               orderLineId: shopRefund.orderLineId,
               amountPence: shopRefund.amountPence,
               submitAttempts: shopRefund.submitAttempts,
+              submitGeneration: shopRefund.submitGeneration,
             });
           if (locked) {
             return { ...locked, claimToken };
@@ -128,7 +132,8 @@ export function createSubmitPendingRefundsRunner(
           refundId: claim.id,
           paymentIntentId,
           amountPence: claim.amountPence,
-          idempotencyKey: claim.id,
+          idempotencyKey: refundSubmitIdempotencyKey(claim.id, claim.submitGeneration),
+          generation: claim.submitGeneration,
         });
         stripeOutcome = outcome.ok
           ? outcome

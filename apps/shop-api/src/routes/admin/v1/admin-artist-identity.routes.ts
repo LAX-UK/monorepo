@@ -8,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 import type { AdminRoutesDeps } from "../../../admin-route-deps.js";
 import { requireIdempotencyKey } from "../../../plugins/require-idempotency-key.js";
 import {
+  requireRecentAuthentication,
   requireShopAdminSubject,
   requireShopStaffCapability,
 } from "../../../plugins/shop-admin-auth.js";
@@ -34,6 +35,7 @@ export async function registerAdminArtistIdentityRoutes(
         body: LinkBodySchema,
         response: {
           200: LinkResponseSchema,
+          401: ShopApiErrorBodySchema,
           403: ShopApiErrorBodySchema,
           404: ShopApiErrorBodySchema,
           409: ShopApiErrorBodySchema,
@@ -41,7 +43,11 @@ export async function registerAdminArtistIdentityRoutes(
       },
     },
     async (request) => {
-      requireShopStaffCapability(request, "catalogue.write");
+      // The linked sign-in decides who can onboard Connect and so who receives the artist's
+      // payouts. It is a payout decision, not a catalogue edit: it needs the payout capability and
+      // a recent sign-in, like marking a payout paid.
+      requireShopStaffCapability(request, "payout.mark_paid");
+      requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
       const idempotencyKey = requireIdempotencyKey(request);
       const actorSubjectId = requireShopAdminSubject(request);
       const { artistId } = request.params as { artistId: string };
@@ -69,7 +75,11 @@ export async function registerAdminArtistIdentityRoutes(
       },
     },
     async (request) => {
-      requireShopStaffCapability(request, "catalogue.write");
+      // The linked sign-in decides who can onboard Connect and so who receives the artist's
+      // payouts. It is a payout decision, not a catalogue edit: it needs the payout capability and
+      // a recent sign-in, like marking a payout paid.
+      requireShopStaffCapability(request, "payout.mark_paid");
+      requireRecentAuthentication(request, deps.stepUpMaxAuthAgeSeconds);
       const idempotencyKey = requireIdempotencyKey(request);
       const actorSubjectId = requireShopAdminSubject(request);
       const { artistId } = request.params as { artistId: string };

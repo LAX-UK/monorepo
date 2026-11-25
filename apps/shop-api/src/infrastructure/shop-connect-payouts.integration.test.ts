@@ -1,4 +1,10 @@
-import { shopOrderLine, shopPayeeConnectAccount, shopPayoutLedger } from "@auction/db/schema";
+import {
+  shopDispute,
+  shopOrderLine,
+  shopPayeeCompliance,
+  shopPayeeConnectAccount,
+  shopPayoutLedger,
+} from "@auction/db/schema";
 import { SHOP_API_ERROR_CODES } from "@auction/shop-contracts";
 import { eq } from "drizzle-orm";
 import type pg from "pg";
@@ -26,6 +32,7 @@ import {
   CONNECT_TRANSFER_ACTOR,
   createRunConnectPayoutTransfersHandler,
 } from "./handlers/scheduler/run-connect-payout-transfers.handler.js";
+import { createRunPayoutEligibilityHandler } from "./handlers/scheduler/run-payout-eligibility.handler.js";
 
 const PLATFORM = "bid_sandbox";
 
@@ -55,7 +62,11 @@ describe.skipIf(!hasShopIntegrationDb)("shop Connect payouts integration", () =>
     await Promise.allSettled([ownerPool.end(), shopPool.end()]);
   });
 
-  async function insertDuePayout(label: string, payeeSubjectId: string) {
+  async function insertDuePayout(
+    label: string,
+    payeeSubjectId: string,
+    status: "due" | "pending_refund_period" = "due",
+  ) {
     const db = createShopDb(shopPool);
     const suffix = integrationSuffix(label);
     const imported = await importTestArtwork(db, label);
@@ -80,11 +91,15 @@ describe.skipIf(!hasShopIntegrationDb)("shop Connect payouts integration", () =>
         grossPence: 7_500,
         netPence: 6_000,
         payoutDueAt: new Date("2000-01-01T00:00:00Z"),
-        status: "due",
+        status,
         source: "order_line",
       })
       .returning({ id: shopPayoutLedger.id });
-    return { payoutId: requireDefined(payout?.id, "payout"), payeePartyId };
+    return {
+      payoutId: requireDefined(payout?.id, "payout"),
+      payeePartyId,
+      orderId: pending.orderId,
+    };
   }
 
   async function insertConnectAccount(partyId: string, ready: boolean) {
@@ -137,6 +152,86 @@ describe.skipIf(!hasShopIntegrationDb)("shop Connect payouts integration", () =>
     expect(row.status).toBe("paid");
     expect(row.paidReference).toMatch(/^tr_/);
     expect(row.paidBySubjectId).toBe(CONNECT_TRANSFER_ACTOR);
+  });
+
+  /**
+   * The payout line's own block (`blockedReason`) is one value that other steps overwrite: delivery
+   * being recorded clears it, a refund settling replaces it. The rows below have it empty, as it
+   * is once delivery is recorded, with the dispute still open.
+   */
+  describe("an open dispute holds the payout whatever the line's own block says", () => {
+    async function openDispute(orderId: string) {
+      const db = createShopDb(shopPool);
+      await db.insert(shopDispute).values({
+        orderId,
+        stripeDisputeId: `dp_${integrationSuffix("dp")}`,
+        status: "opened",
+        amountPence: 7_500,
+      });
+    }
+
+    it("does not transfer a due payout while the dispute is open, then does once it is closed", async () => {
+      const { payoutId, payeePartyId, orderId } = await insertDuePayout(
+        "dispute-transfer",
+        `connect-dispute-${integrationSuffix("s")}`,
+      );
+      await insertConnectAccount(payeePartyId, true);
+      await openDispute(orderId);
+      const gateway = fakeGateway();
+
+      await transferRunner(gateway)();
+      expect(gateway.createTransfer).not.toHaveBeenCalled();
+      expect((await payoutRow(payoutId)).status).toBe("due");
+
+      await createShopDb(shopPool)
+        .update(shopDispute)
+        .set({ status: "won", closedAt: new Date() })
+        .where(eq(shopDispute.orderId, orderId));
+      await transferRunner(gateway)();
+      expect(gateway.createTransfer).toHaveBeenCalledTimes(1);
+      expect((await payoutRow(payoutId)).status).toBe("paid");
+    });
+
+    it("does not make a payout due while the dispute is open, then does once it is closed", async () => {
+      const { payoutId, payeePartyId, orderId } = await insertDuePayout(
+        "dispute-eligibility",
+        `connect-dispute-${integrationSuffix("s")}`,
+        "pending_refund_period",
+      );
+      const db = createShopDb(shopPool);
+      await db
+        .insert(shopPayeeCompliance)
+        .values({ partyId: payeePartyId, status: "not_required" });
+      await openDispute(orderId);
+      await createRunPayoutEligibilityHandler(db)(new Date());
+      expect((await payoutRow(payoutId)).status).toBe("pending_refund_period");
+
+      await db
+        .update(shopDispute)
+        .set({ status: "won", closedAt: new Date() })
+        .where(eq(shopDispute.orderId, orderId));
+      await createRunPayoutEligibilityHandler(db)(new Date());
+      expect((await payoutRow(payoutId)).status).toBe("due");
+    });
+
+    it("refuses to mark the payout paid by hand while the dispute is open", async () => {
+      const { payoutId, orderId } = await insertDuePayout(
+        "dispute-manual",
+        `connect-dispute-${integrationSuffix("s")}`,
+      );
+      await openDispute(orderId);
+      const db = createShopDb(shopPool);
+      const error = await createMarkPayoutPaidHandler({
+        uow: createDrizzleShopUnitOfWork(db, "off"),
+      })({
+        payoutId,
+        paidReference: "manual-ref",
+        actorSubjectId: "finance-subject",
+        idempotencyKey: `manual-${integrationSuffix("k")}`,
+      }).catch((caught: unknown) => caught);
+      expect((error as { code?: string }).code).toBe(SHOP_API_ERROR_CODES.CONFLICT);
+      expect((await payoutRow(payoutId)).status).toBe("due");
+    });
   });
 
   it("leaves the payout due while the connected account has requirements due", async () => {

@@ -17,5 +17,11 @@ export default async function ArtistDetailPage({
   if (result.status !== "ok") {
     return <AdminFailedPage title="Artist" status={result.status} />;
   }
-  return <ArtistRecordPage detail={result.data.detail} canWrite={result.data.permissions.write} />;
+  return (
+    <ArtistRecordPage
+      detail={result.data.detail}
+      canWrite={result.data.permissions.write}
+      canLinkSignIn={result.data.permissions.linkSignIn}
+    />
+  );
 }
