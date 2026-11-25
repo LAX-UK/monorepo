@@ -4,6 +4,7 @@ import { resolveStrictBidEligibilityRollout } from "@auction/domain";
 import {
   DEFAULT_CLOUDFLARE_PROXY_CIDRS,
   DEFAULT_TRUSTED_PROXY_CIDRS,
+  normalizeServerClientIpToken,
   parseCidrList,
 } from "@auction/http-headers/client-ip";
 import { STAFF_STEP_UP_MAX_AGE_SECONDS, parseAuthDekKey } from "@auction/identity-contracts";
@@ -445,7 +446,10 @@ const envSchema = z
      * Shared with the web servers. When a request carries it in `x-lax-client-ip-token`, the
      * visitor address in `x-lax-client-ip` is used. Unset: that header is ignored.
      */
-    API_SSR_CLIENT_IP_TOKEN: z.preprocess(trimEmptyToUndefined, z.string().min(24).optional()),
+    API_SSR_CLIENT_IP_TOKEN: z.preprocess(
+      (val) => (typeof val === "string" ? normalizeServerClientIpToken(val) : val),
+      z.string().min(24).optional(),
+    ),
     /** Shared secret for worker → API internal cron routes (`X-Cron-Secret` header).
      * Optional until bulk jobs are enabled in deploy.
      */
@@ -806,6 +810,16 @@ const envSchema = z
     }
 
     if (appEnv === "production") {
+      // Without it every request from the web servers (the Bid BFF included) is keyed on the
+      // web server's address, so all visitors share one rate-limit bucket per path.
+      if (!e.API_SSR_CLIENT_IP_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "API_SSR_CLIENT_IP_TOKEN is required in production (at least 24 characters, the same value as on web)",
+          path: ["API_SSR_CLIENT_IP_TOKEN"],
+        });
+      }
       if (!e.TURNSTILE_SECRET_KEY?.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

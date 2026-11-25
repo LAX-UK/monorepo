@@ -14,7 +14,8 @@ import type { AuthzError, LotError } from "../../lib/errors.js";
  * those services while preserving the composite route surface.
  */
 export interface ISaleStatusTransitionService {
-  /** Manually mark an active saleroom (onsite or hybrid) sale as ended. Ends all still-active lots
+  /** Manually mark an active saleroom (onsite or hybrid) sale as ended. Settles every lot
+   * still being bid on exactly as a normal close does, closes lots that never opened as no sale,
    * and cancels their lifecycle jobs. Online sales continue to use timed
    * lifecycle automation and reject this transition.
    */

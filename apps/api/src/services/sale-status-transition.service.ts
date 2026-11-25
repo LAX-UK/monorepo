@@ -4,7 +4,7 @@ import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot, LotStatus, Sale, StaffRoles, UserRole } from "@auction/types";
-import { roleHasCapability } from "@auction/types";
+import { isClosedLotStatus, roleHasCapability } from "@auction/types";
 import { saleModeEndsManually } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, LotError } from "../lib/errors.js";
@@ -12,8 +12,14 @@ import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { ILotJobScheduler } from "./interfaces/job-scheduler.js";
 import type { ILotLifecycleRecorder } from "./interfaces/lot-lifecycle-recorder.js";
 import type { ILotStatusAdminService } from "./interfaces/lot-status-admin.js";
+import type { ISaleLotSettlement } from "./interfaces/sale-lot-settlement.js";
 import type { ISaleStatusTransitionService } from "./interfaces/sale-status-transition.js";
 import { LotStatusAdminService } from "./lot-status-admin.service.js";
+
+const MAX_END_ATTEMPTS = 5;
+
+/** Rolls back the sale-end transaction when a lot went on the block after it was last settled. */
+class SaleEndLotStillOpen extends Error {}
 
 export class SaleStatusTransitionService implements ISaleStatusTransitionService {
   private readonly lotStatusAdmin: ILotStatusAdminService;
@@ -29,6 +35,7 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
     enforceIndividualConnectOnPublish = false,
     private readonly repoFactory: IRepositoryFactory | null = null,
     lotStatusAdmin?: ILotStatusAdminService,
+    private readonly lotSettlement: ISaleLotSettlement | null = null,
   ) {
     this.lotStatusAdmin =
       lotStatusAdmin ??
@@ -79,54 +86,91 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
       return err(new LotError("Only active or scheduled sales can be marked ended"));
     }
 
-    const lots = await this.lotRepo.findBySaleId(saleId);
-    const endingLots = lots.filter((l) => l.status === "scheduled" || l.status === "active");
-    for (const l of endingLots) {
+    const openLots = (await this.lotRepo.findBySaleId(saleId)).filter(
+      (l) => l.status === "scheduled" || l.status === "active",
+    );
+    if (openLots.some((l) => l.status === "active") && !this.lotSettlement) {
+      throw new Error("sale_status_transition_lot_settlement_required");
+    }
+    for (const l of openLots) {
       await this.jobScheduler?.cancelLotJobs(l.id);
     }
+
     if (this.transactionRunner && this.lotLifecycleRecording) {
-      await this.transactionRunner.runInTransaction(async (tx) => {
-        const lotRepo = this.txRepos(tx).lot;
-        const saleRepo = this.txRepos(tx).sale;
-        for (const l of endingLots) {
-          await lotRepo.updateStatus(l.id, "ended");
-          const row = await lotRepo.findById(l.id);
-          if (!row) throw new LotError("Lot not found", 404);
-          await this.lotLifecycleRecording?.recordEnded(tx, {
-            lot: row,
-            payload: {
-              outcome: l.winnerId ? "sold" : "no_sale",
-              winnerId: l.winnerId,
-              saleId: l.saleId,
-              trigger: "onsite_sale_end",
-            },
-            actorUserId: actorUserId ?? null,
+      // Lots being bid on settle through the same path as a normal close (lot lock, winner or no
+      // sale, notices, invoice staging). Lots that never opened are closed as no sale under their
+      // row lock, in the same transaction that ends the sale. A lot that goes on the block in
+      // between is seen as active under that lock: the transaction rolls back and it is settled.
+      for (let attempt = 0; attempt < MAX_END_ATTEMPTS; attempt++) {
+        if (!this.lotSettlement) throw new Error("sale_status_transition_lot_settlement_required");
+        await this.lotSettlement.finalizeActiveLotsPastEnd(saleId, new Date(), {
+          recordTrigger: "onsite_sale_end",
+        });
+        try {
+          await this.transactionRunner.runInTransaction(async (tx) => {
+            const { lot: lotRepo, sale: saleRepo } = this.txRepos(tx);
+            // Takes the sale row lock: a concurrent end waits here, then finds the sale ended.
+            const moved = await saleRepo.transitionStatus(saleId, ["active", "scheduled"], "ended");
+            if (!moved) return;
+            for (const l of await this.lotRepo.findBySaleId(saleId)) {
+              if (isClosedLotStatus(l.status)) continue;
+              const row = await lotRepo.findByIdForUpdate(l.id);
+              if (!row || isClosedLotStatus(row.status)) continue;
+              if (row.status !== "scheduled") throw new SaleEndLotStillOpen();
+              await lotRepo.updateStatus(row.id, "ended");
+              await this.lotLifecycleRecording?.recordEnded(tx, {
+                lot: { ...row, status: "ended" },
+                payload: {
+                  outcome: "no_sale",
+                  winnerId: null,
+                  saleId: row.saleId,
+                  trigger: "onsite_sale_end",
+                },
+                actorUserId: actorUserId ?? null,
+              });
+            }
+            if (this.domainEventSink) {
+              await this.domainEventSink.withTx(tx).publish({
+                aggregateType: "sale",
+                aggregateId: saleId,
+                eventType: "sale.ended",
+                payload: {
+                  from_status: sale.status,
+                  to_status: "ended",
+                  ...(reason ? { reason } : {}),
+                },
+                actorUserId: actorUserId ?? null,
+              });
+            }
           });
+          break;
+        } catch (e) {
+          if (e instanceof SaleEndLotStillOpen && attempt < MAX_END_ATTEMPTS - 1) continue;
+          if (e instanceof SaleEndLotStillOpen) {
+            return err(
+              new LotError("A lot is still being put on the block; try ending again", 409),
+            );
+          }
+          throw e;
         }
-        await saleRepo.updateStatus(saleId, "ended");
-        if (this.domainEventSink) {
-          await this.domainEventSink.withTx(tx).publish({
-            aggregateType: "sale",
-            aggregateId: saleId,
-            eventType: "sale.ended",
-            payload: {
-              from_status: sale.status,
-              to_status: "ended",
-              ...(reason ? { reason } : {}),
-            },
-            actorUserId: actorUserId ?? null,
-          });
-        }
-      });
+      }
     } else {
+      if (openLots.some((l) => l.status === "active")) {
+        await this.lotSettlement?.finalizeActiveLotsPastEnd(saleId, new Date(), {
+          recordTrigger: "onsite_sale_end",
+        });
+      }
+      const endingLots = (await this.lotRepo.findBySaleId(saleId)).filter(
+        (l) => l.status === "scheduled",
+      );
       for (const l of endingLots) {
         await this.lotRepo.updateStatus(l.id, "ended");
         await this.recordLot(async (tx) => {
           await this.lotLifecycleRecording?.recordEnded(tx, {
             lot: { ...l, status: "ended" },
             payload: {
-              outcome: l.winnerId ? "sold" : "no_sale",
-              winnerId: l.winnerId,
+              outcome: "no_sale",
+              winnerId: null,
               saleId: l.saleId,
               trigger: "onsite_sale_end",
             },
@@ -134,8 +178,8 @@ export class SaleStatusTransitionService implements ISaleStatusTransitionService
           });
         });
       }
-      await this.saleRepo.updateStatus(saleId, "ended");
-      if (this.domainEventSink) {
+      const moved = await this.saleRepo.transitionStatus(saleId, ["active", "scheduled"], "ended");
+      if (moved && this.domainEventSink) {
         await this.domainEventSink.publish({
           aggregateType: "sale",
           aggregateId: saleId,

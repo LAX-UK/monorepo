@@ -4,6 +4,8 @@ export type KycThresholdEvaluationInput = {
   userKycStatus: UserKycStatus | null | undefined;
   latestSessionStatus: string | null | undefined;
   exposureTotal: number;
+  /** What a bid in flight would add to the exposure; omit when only the standing position matters. */
+  proposedAmount?: number | undefined;
   thresholdAmount: number;
 };
 
@@ -21,7 +23,8 @@ export function evaluateKycThresholdRequirement(
   const effectiveUserStatus: UserKycStatus =
     status === "pending" && latestSessionStatus === "created" ? "unverified" : status;
   const requiresKyc =
-    input.exposureTotal >= input.thresholdAmount && effectiveUserStatus !== "approved";
+    input.exposureTotal + (input.proposedAmount ?? 0) >= input.thresholdAmount &&
+    effectiveUserStatus !== "approved";
   return { effectiveUserStatus, requiresKyc };
 }
 

@@ -283,9 +283,20 @@ export interface IBidEligibility {
   assertCanPlaceBid(input: BidEligibilityCheckInput): Promise<Result<void, BidError>>;
 }
 
-/** Threshold enforcement for bidding paths (narrow slice of the KYC gate service). */
+/** The bid a KYC threshold check weighs: its amount, or its standing maximum when higher. */
+export type KycThresholdBid = {
+  amount: number;
+  /** Exposure already held on this lot is replaced by the new amount, not added to it. */
+  lotId: string;
+};
+
+/**
+ * Threshold enforcement for bidding paths (narrow slice of the KYC gate service). With a `bid`,
+ * the check weighs existing exposure plus what is about to be committed; without one it weighs
+ * existing exposure only.
+ */
 export interface IKycThresholdGate {
-  enforceThreshold(userId: string): Promise<void>;
+  enforceThreshold(userId: string, bid?: KycThresholdBid): Promise<void>;
 }
 
 export type ValidateBidContext = {

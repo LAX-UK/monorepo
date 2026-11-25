@@ -138,6 +138,10 @@ function createWebhookService(deps: {
     updateStatus: vi.fn().mockResolvedValue(undefined),
     ...(deps.payments ?? {}),
   } as IPaymentWriteRepository;
+  // The locked read goes through the transaction connection; the fixtures serve both reads alike.
+  if (!deps.payments?.findByIdInTransaction) {
+    payments.findByIdInTransaction = (_tx, id) => payments.findById(id);
+  }
   const db = deps.db ?? ({} as Database);
   const transactionRunner = deps.transactionRunner ?? {
     runInTransaction: async (fn: (tx: Database) => Promise<unknown>) => fn(db),
@@ -897,7 +901,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     );
   });
 
-  it("captures payment that was held for manual review when Stripe succeeded", async () => {
+  it("keeps money that arrives for an invoice in manual review with it, never captured", async () => {
     const db = mockDbWithPayment({
       id: "pay_1",
       sellerLegalEntityId: "00000000-0000-4000-8000-000000000001",
@@ -905,6 +909,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
       amount: "100.00",
     });
     const capture = vi.fn().mockResolvedValue({ captured: true });
+    const applyHeldMoneyInTransaction = vi.fn().mockResolvedValue(true);
     const { svc } = createWebhookService({
       db,
       paymentCapture: { capture },
@@ -914,6 +919,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
           amount: "100.00",
           status: "requires_manual_review",
         }),
+        applyHeldMoneyInTransaction,
       },
     });
     const event = { id: "evt_pi_manual", type: "payment_intent.succeeded" } as Stripe.Event;
@@ -926,14 +932,12 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
 
     const result = await svc.handlePaymentIntentSucceeded(event, pi);
 
-    expect(result).toEqual({ processed: true, action: "payment_intent_succeeded" });
-    expect(capture).toHaveBeenCalledWith(
-      expect.objectContaining({
-        paymentId: "pay_1",
-        via: "stripe_checkout_webhook",
-        requireApply: true,
-      }),
-    );
+    expect(result).toMatchObject({ processed: true, action: "payment_intent_succeeded_held" });
+    expect(capture).not.toHaveBeenCalled();
+    expect(applyHeldMoneyInTransaction).toHaveBeenCalledWith(expect.anything(), "pay_1", {
+      stripePaymentIntentId: "pi_1",
+      stripeChargeId: "ch_pi",
+    });
   });
 
   it("blocks capture and emits reconciliation event when payment is cancelled", async () => {

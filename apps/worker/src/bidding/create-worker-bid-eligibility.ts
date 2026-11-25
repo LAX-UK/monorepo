@@ -4,6 +4,7 @@ import {
   BidEligibilityService,
   BidIdentityEligibilityGate,
   BidderRoleGate,
+  BidderSuspensionGate,
   BiddingLimitGate,
   type IBidAuthority,
   type IBidEligibility,
@@ -31,6 +32,7 @@ import {
   DrizzleOperatorPlacementReader,
   DrizzleOrganisationBiddingLimitRepository,
   DrizzleSaleRegistrationBidReader,
+  DrizzleUserSuspensionChecker,
 } from "@auction/persistence/repositories";
 import { WorkerKycThresholdGate } from "../compliance/worker-kyc-threshold-gate.js";
 import type { WorkerEnv } from "../env.js";
@@ -90,6 +92,7 @@ export function createWorkerBidEligibility(
     new OperatorPlacementPolicy(operatorReader),
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderRoleGate(new DrizzleBidBidderRoleReader(db)),
+    new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
     input.biddingLimitGate ?? createWorkerBiddingLimitGate(db),
   );
 }

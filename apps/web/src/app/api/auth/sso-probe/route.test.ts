@@ -36,4 +36,19 @@ describe("sso-probe route", () => {
       }),
     );
   });
+
+  it.each([
+    ["a tab", "/\t/other.invalid/"],
+    ["a newline", "/\n/other.invalid/"],
+    ["CRLF", "/\r\n/other.invalid/"],
+    ["an encoded CRLF", "/%0d%0a/other.invalid/"],
+  ])("falls back to Home for a next path with %s", async (_name, next) => {
+    const url = new URL("https://lax.bid/api/auth/sso-probe");
+    url.searchParams.set("next", next);
+    await GET(new NextRequest(url));
+    expect(redirectIfSilentProbeBlocked).toHaveBeenLastCalledWith(expect.anything(), "/home");
+    expect(startBidAuthorization).toHaveBeenLastCalledWith(
+      expect.objectContaining({ nextPath: "/home" }),
+    );
+  });
 });
