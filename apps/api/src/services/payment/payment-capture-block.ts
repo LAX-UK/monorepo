@@ -3,8 +3,10 @@ import type { IPaymentCaptureGate, PaymentCaptureBlock } from "./payment-eligibi
 
 /**
  * Asks the capture gate whether money for this invoice may be captured now. Every path that
- * captures money (the Stripe webhook, "Reinstate payment") asks through here, so they all apply
- * the same account, AML hold and sanctions checks. Null means the money may be captured.
+ * captures money asks through here, so they all apply the same account, AML hold and sanctions
+ * checks: the Stripe webhook, "Reinstate payment", the stale-payment expiry's late capture
+ * (`LateCaptureGate`), and the staff paths that go through `complianceReleaseHold` (release from
+ * manual review, "Mark paid" and "Capture and process"). Null means the money may be captured.
  */
 export function captureBlockForPayment(
   gate: IPaymentCaptureGate,

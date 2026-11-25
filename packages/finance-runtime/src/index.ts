@@ -246,6 +246,7 @@ export { StripeClientFactory, type IStripeClientFactory } from "./stripe/stripe-
 export {
   CapturingLatePaymentRecorder,
   FinanceTaskLatePaymentRecorder,
+  type ILateCaptureGate,
   type ILatePaymentCapture,
 } from "./payment-expiry/late-payment-recorders.js";
 export {
