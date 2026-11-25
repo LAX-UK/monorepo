@@ -76,3 +76,17 @@ confirm the page leaves "Opening..." without a reload.
 The payload is public-safe: lotId plus opened-at/serverNow, no bidder, no price. Delivery is room-scoped
 (`lot:<id>` from the channel). Publish failures are logged and do not undo the opening (worker try/catch,
 API runBestEffort). Tests are meaningful, apart from the clock assumption in section 2.
+
+## Final recheck
+
+Verdict: SHIP
+
+Head 62b832f73. I ran the touched tests: web 24/24, API runner 7/7, ws 17/17, worker lifecycle 17 (7 skipped), validators 12/12.
+
+- Finding 1 is fixed. `activate()` returns whether this call made the lot active, and the tick and the activate job both go through it. If a run loses the row lock, it sends nothing: no `lot_opened` and no watchlist notice. A new runner test covers this.
+- Finding 2 is fixed. `lot_opened` now carries `endTime`, and the gateway adds `serverNow`. The page applies the event without reading the lot. It only acts on a lot it holds as scheduled, so an open or ended lot is never moved back (tested). Only a publisher that names no close triggers one read. `serverNow` only asks the clock sync to measure again, at most once every 30 s, against `/api/bff/time`; the value comes from the gateway, so a publisher cannot set the clock.
+- Finding 3 is fixed. The gateway returns after sending `lot.opened`, so the event goes out once.
+- Finding 4 is fixed. The reporter is memoised, `clearNotice` keeps the old array when nothing is removed, and `refreshFromServer` is stable behind a ref. I ran the new tests against the old reporter and provider code: 4 fail, including "same object on every render" and "refreshFromServer is the same function". The new `lot-time-effects` test does not catch the bug on its own, because it mocks a stable `refreshFromServer`; the provider and reporter tests do.
+- Finding 5 is fixed. The notifier is a required constructor argument.
+
+Remaining (LOW, follow-up): `notifyLotOpened(a)` publishes `a.endTime` from the lot as read before the row lock. In a tick that works through many lots, that read can be seconds old. If staff move the close in that window, the event carries the old close, and its `openedAt` stamp is newer than the page's last read, so the page shows the old close until the next 15 s resync corrects it. The server still decides the close. Fix: return the locked row from `activate()` and publish from that row.
