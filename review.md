@@ -150,3 +150,15 @@ Recommended, not blocking:
   residual risk in the N3 tracking.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fixed on `fix/r2-aml-hold-blocks-capture`, each with a test that fails without it (verified by removing the change):
+
+1. **Group settlement checks each member's winner.** `PaymentGroupMember` now carries `buyerId` (added to the Drizzle member query). `accountBlock` loads the group's members and passes their winners as `alsoUserIds` to `captureBlock`, matching checkout's `complianceHold`.
+2. **Group tests.** Unit test in `payment-group-settlement.service.test.ts`: payer clear, one winner on hold gives `account_aml_hold`, nothing captured, and the winners are passed to `captureBlock`. Real-Postgres test in `payment-group.integration.test.ts` with the real gate and `DrizzleAmlHoldStore`: the group stays unpaid and no invoice is captured. The persistence integration test also asserts `listMembers` returns the winners.
+3. **Hold store can no longer be skipped.** `captureBlock` throws `payment_capture_gate_aml_holds_missing` when the gate has no hold store (`check()` is unchanged, so the `payment.service.ts` fallback, which only calls `check`, still works; its comment now says so). Test added in `payment-eligibility.gate.test.ts`. The group integration test gates now use the hold store.
+
+Checks run against local Postgres 16 (migrated, roles applied): `tsc` for finance-runtime, persistence and api (worker only shows the known unbuilt `@auction/image-processing` errors); `biome check .`; `lint:deps`, `lint:layers`, `lint:test-mocks`, queue registry; finance-runtime suite; persistence payment-group suites; api `payment-group`, `stripe-webhook` and `payment` suites including integration; worker stale-payment-expiry test. All pass.
+
+Not done (recommended items): shared AML-hold predicate, winner in `listUnpaidWithCheckout`, residual-risk notes in the N3 tracking.
