@@ -17,6 +17,7 @@ import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import {
   DrizzleAbsenteeBidRepository,
   DrizzleAntiShillingRepository,
+  DrizzleBidderPaddleReader,
   DrizzleLegalEntityMembershipReader,
   DrizzleLegalEntityReader,
   DrizzleLegalEntityRepository,
@@ -74,7 +75,7 @@ export function createWorkerBiddingComposition(
   const publicPageLog = pino({ name: "web-public-cache" });
   // An absentee bid or a timed close run here changes the public lot and sale pages too.
   const notifications = new PublicPageCacheNotificationSender(
-    new WorkerRedisBidNotificationSender(redis),
+    new WorkerRedisBidNotificationSender(redis, new DrizzleBidderPaddleReader(db)),
     webPublicCacheInvalidatorFromEnv(env),
     (err, lotId) => publicPageLog.warn({ err, lotId }, "web_public_cache_invalidate_failed"),
   );

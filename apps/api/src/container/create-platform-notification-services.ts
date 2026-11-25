@@ -6,6 +6,7 @@ import {
   resolveLaxAccountOrigin,
 } from "@auction/lax-ecosystem/lax-account-origin";
 import {
+  DrizzleBidderPaddleReader,
   DrizzleInvoiceDetailsRepository,
   DrizzleRecipientZoneReader,
 } from "@auction/persistence/repositories";
@@ -61,7 +62,7 @@ export function createPlatformNotificationServices(
 
   const publicPageLog = createAppLogger(env);
   const notifier = new PublicPageCacheNotificationSender(
-    new RedisNotificationSender(redis),
+    new RedisNotificationSender(redis, new DrizzleBidderPaddleReader(db)),
     webPublicCacheInvalidatorFromEnv(env),
     (err, lotId) => publicPageLog.warn({ err, lotId }, "web_public_cache_invalidate_failed"),
   );

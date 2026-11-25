@@ -1081,6 +1081,11 @@ export type {
 } from "./attention-feed.reader.js";
 
 export type { IPublicLotResultReader } from "./public-lot-result.reader.js";
+export type {
+  BidderAccountRef,
+  BidderPaddleRow,
+  IBidderPaddleReader,
+} from "./bidder-paddle.reader.js";
 
 export type {
   ISaleResultLotsReader,

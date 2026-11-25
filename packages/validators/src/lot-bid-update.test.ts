@@ -36,6 +36,7 @@ const fullBid = {
     isAutoBid: true,
     autoBidStepAmount: "10.00",
     placedVia: "web",
+    paddleEnding: "47",
     extra: { kept: "by passthrough" },
   },
   currentPrice: "120.00",

@@ -10,9 +10,9 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState } from "react";
 
 /**
- * The anonymised bid history as a disclosure: closed it reads "6 bids"; open it lists the last
- * three, newest first, with "You" on the viewer's own, and "See all" for the rest. No bidder or
- * paddle is ever named.
+ * The bid history as a disclosure: closed it reads "6 bids"; open it lists the last three, newest
+ * first, with "You" on the viewer's own and "Paddle ••47" on everyone else's, and "See all" for the
+ * rest. A paddle shows only its last two digits; no bidder is ever named.
  */
 export function LotBidHistory() {
   const { live, view, history, nowMs: pageNowMs } = useLotPageViewContext();
@@ -60,7 +60,16 @@ export function LotBidHistory() {
                     You
                   </span>
                 ) : (
-                  <span className="text-lax-fg">Bidder</span>
+                  <span className="text-lax-fg">
+                    {row.bidder.accessibleName ? (
+                      <>
+                        <span aria-hidden>{row.bidder.text}</span>
+                        <span className="sr-only">{row.bidder.accessibleName}</span>
+                      </>
+                    ) : (
+                      row.bidder.text
+                    )}
+                  </span>
                 )}
                 <span className="col-start-2 text-lax-muted sm:col-start-auto">{row.detail}</span>
               </li>

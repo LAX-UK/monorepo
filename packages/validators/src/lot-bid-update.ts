@@ -19,6 +19,8 @@ export type ParsedBidUpdateFromRealtime = {
   placedByUserId?: string;
   autoBidStepAmount?: string;
   placedVia?: string | null;
+  /** Last two digits of the bidder's sale paddle, when they hold one. */
+  paddleEnding?: string;
   bidCount?: number;
   reserveMet?: boolean;
 };
@@ -68,6 +70,7 @@ function isPublicBidPlaced(value: Record_): boolean {
     optionalBoolean(bid.isAutoBid) &&
     optionalNullableString(bid.autoBidStepAmount) &&
     optionalNullableString(bid.placedVia) &&
+    optionalNullableString(bid.paddleEnding) &&
     isString(value.currentPrice) &&
     optionalNumber(value.emittedAt) &&
     optionalString(value.outbidUserId) &&
@@ -94,6 +97,7 @@ export function parseBidUpdateFromRealtimeRaw(raw: unknown): ParsedBidUpdateFrom
   const emittedAt = raw.emittedAt as number | undefined;
   const autoBidStepAmount = bid.autoBidStepAmount as string | null | undefined;
   const placedVia = bid.placedVia as string | null | undefined;
+  const paddleEnding = bid.paddleEnding as string | null | undefined;
   const bidCount = raw.bidCount as number | undefined;
   const reserveMet = raw.reserveMet as boolean | undefined;
   return {
@@ -108,6 +112,7 @@ export function parseBidUpdateFromRealtimeRaw(raw: unknown): ParsedBidUpdateFrom
     isAutoBid: bid.isAutoBid === true,
     ...(autoBidStepAmount != null ? { autoBidStepAmount } : {}),
     ...(placedVia != null ? { placedVia } : {}),
+    ...(paddleEnding ? { paddleEnding } : {}),
     ...(bidCount != null ? { bidCount } : {}),
     ...(reserveMet !== undefined ? { reserveMet } : {}),
   };

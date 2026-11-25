@@ -255,6 +255,7 @@ export { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js
 export { DrizzleAdminSaleReadinessReader } from "./drizzle-admin-sale-readiness.reader.js";
 export { DrizzleSaleAttentionSignalsReader } from "./drizzle-sale-attention-signals.reader.js";
 export { DrizzlePublicLotResultReader } from "./drizzle-public-lot-result.reader.js";
+export { DrizzleBidderPaddleReader } from "./drizzle-bidder-paddle.reader.js";
 export { DrizzleSaleResultLotsReader } from "./drizzle-sale-result-lots.reader.js";
 export { DrizzleSaleOverviewKpiTrendReader } from "./drizzle-sale-overview-kpi-trend.reader.js";
 export { DrizzleSaleRevenueSnapshotReader } from "./drizzle-sale-revenue-snapshot.reader.js";

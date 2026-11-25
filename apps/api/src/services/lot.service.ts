@@ -1,5 +1,6 @@
 import type { PublicBidHistory } from "@auction/domain";
 import type {
+  IBidderPaddleReader,
   IPublicLotResultReader,
   ISaleChannelReader,
   ITransactionRunner,
@@ -81,6 +82,7 @@ export type LotServiceOptions = {
   repoFactory?: IRepositoryFactory | null;
   saleChannelReader?: ISaleChannelReader | null;
   publicLotResults?: IPublicLotResultReader | null;
+  bidderPaddles?: IBidderPaddleReader | null;
 };
 
 export class LotService implements ILotService {
@@ -112,6 +114,7 @@ export class LotService implements ILotService {
       repoFactory: opts.repoFactory ?? null,
       saleChannelReader: opts.saleChannelReader ?? null,
       publicLotResults: opts.publicLotResults ?? null,
+      bidderPaddles: opts.bidderPaddles ?? null,
     };
     this._lotTransitionOrchestrator = opts.lotTransitionOrchestrator ?? null;
   }

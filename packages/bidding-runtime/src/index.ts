@@ -43,6 +43,7 @@ export {
   publicBidForViewer,
   realtimeBidRecord,
 } from "./bid/public-bid-projection.js";
+export { resolvePaddleEndings, type PaddleEndings } from "./bid/bidder-paddle-endings.js";
 export { amountRefusedError } from "./bid-amount-refusal.js";
 export { BidService, type BidServiceOptions } from "./bid.service.js";
 export { createBidPlacer, type CreateBidPlacerDeps } from "./create-bid-placer.js";
