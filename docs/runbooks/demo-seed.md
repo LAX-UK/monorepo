@@ -42,8 +42,10 @@ password.
 Accounts seeded on test before `SEED_ACCOUNT_PASSWORD` existed still accept the local password,
 which is written in this public repository (it signs in the seeded buyers and `admin@lax.bid`, a
 full Bid administrator). The reset sets every seeded account that exists to the secret's value and
-ends its sign-ins. The list of accounts comes from the seed definitions (the legacy demo seed, the
-demo top-up and demo-full people, the check accounts), so it follows the seeds. It refuses
+ends its sign-ins the way a password reset does: identity sessions, refresh tokens, and the sessions
+in Bid, LAX Account and LAX Admin (a back-channel logout is queued to each app and delivered by the
+identity worker). The list of accounts comes from the seed definitions (the legacy demo
+seed, the demo top-up and demo-full people, the check accounts), so it follows the seeds. It refuses
 production, an unmarked database and a local database, and prints counts only, never the value.
 
 Owner steps, in order:
@@ -51,7 +53,11 @@ Owner steps, in order:
 1. Create a strong value (at least 16 characters, not the local one) in the password manager and
    add it as `SEED_ACCOUNT_PASSWORD` in GitHub › Settings › Environments › `test`.
 2. Run **Worker task (test)** with `reset-seeded-passwords-dry-run` and check the counts (accounts
-   found, passwords to update, sessions to end). Then run it with `reset-seeded-passwords`.
+   found, passwords to update, sessions to end). The last line counts what a password change does
+   not remove and an attacker could have added with the public password: passkeys, two-step
+   setups, linked Google or Apple accounts and staff access markers. Staff markers of the seeded
+   staff are expected; passkeys, two-step setups and linked accounts on seeded accounts are not,
+   so review any that show. Then run it with `reset-seeded-passwords`.
 3. Turn on **Staff two-step required** in Bid admin › Settings › Security.
 4. Save the new password in the browser's password manager, replacing the old one.
 5. `check-accounts` and `demo-full` now work on test with the same value.
