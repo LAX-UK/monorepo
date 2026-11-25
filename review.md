@@ -80,3 +80,36 @@ None are needed (no schema change).
 
 Matches the repo patterns: ports, a durable outbox, and failing closed before the library runs.
 Apart from finding 5, the structure is fine.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked at a1d96ff56. CI on this head was still running at the time of the recheck.
+
+- 1 (P1) Fixed. `endOtherBrowsers` now tries to read the new record twice. If both reads fail, it
+  logs `auth_rotated_session_unreadable` and queues all three jobs keeping the replaced (deleted)
+  id. That ends this browser too, which is the safe outcome. In that case the first attempt runs
+  the durable job itself, not Better Auth with the cookie, which is correct. Unit tests now pin
+  three things: the safe behaviour, the second read, and that the jobs keep the new id when the
+  second read succeeds.
+- 2 Fixed. The integration test adds a phone browser with its own Bid session. It asserts that the
+  phone session is revoked and that a sign-out delivery is queued for it. It also asserts that
+  this browser's product stays live and is later ended by its own sign-out.
+- 3 Fixed. After sign-out, X-05 now requires the sign-in email field to be shown. The cross-product
+  check of Bid is still left to manual verification on test.
+- 4 Fixed. Earlier ids keep their original `createdAt` when they are written back. Only the
+  replaced id itself gets the current time.
+- 5 Fixed. There is now one snapshot reader, and the unused service method is gone.
+- 6 Fixed. `verify-otp` is handled like `verify-totp`, both when deciding whether the record is
+  replaced and for the prior-session lookup.
+- 7 Is now listed in the PR body as a known short race.
+
+The fix does not break anything else I could find.
+
+Remaining items (P3, do not block):
+
+- The second read follows the first immediately, with no wait in between.
+- The integration test mocks `removeOtherSessions`. The ending of the phone's sign-in record
+  itself is therefore covered only by the unit tests; the integration test proves the product
+  revocation.
