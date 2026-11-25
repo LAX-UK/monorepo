@@ -61,3 +61,45 @@ people (staff included) and the check accounts. Every e2e and check login used a
 the list. The local-admin-staff seed and the Shop acceptance and staff-operations seeds create no
 identity users. Identity acceptance users are per-run `+lax-` addresses that get cleaned up. The
 worker probe user has no password. No real person is at risk; lookup is case-insensitive.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked at commit 11c3e211c. The reset is now an identity maintenance command in apps/auth that
+uses the issuer's own pieces.
+
+What I ran on Postgres 16 (fresh database, all migrations, legacy demo seed and check accounts,
+fixtures for identity sessions with device hashes, refresh tokens, relying-party sessions for Bid
+and Account with back-channel logout addresses, one relying-party session whose identity session
+is already gone, and one non-seeded user):
+
+- Guard, before anything is written: a local database is refused, `APP_ENV=production` is refused,
+  a host containing "prod" is refused, and so are a missing secret, the local password and a short
+  value. A snapshot of the database was identical before and after these attempts.
+- Dry run: nothing written. The extra-access line prints (passkeys 0, two-step 0, linked 0,
+  staff markers 12).
+- Real run: 33 seeded accounts found, including a mixed-case email. Every new hash verifies with
+  the secret and fails with the local password. Identity sessions and refresh tokens are gone.
+  Every relying-party session is revoked, including the one with no identity session left. One
+  back-channel logout delivery is queued per relying-party session. Browser markers are retired.
+  `user.credential_changed` is written to the outbox once per account. The non-seeded user's
+  session, token and relying-party sessions are untouched. A second run ends nothing more.
+- Tests: `reset-account-passwords.integration.test.ts` runs, not skipped (2 passed). The apps/auth
+  container tests (235 passed), the guard tests (8 passed) and the apps/auth typecheck are clean.
+- Issuer behaviour: `createPasswordResetSessionRevoker` was moved without any change and is still
+  what the issuer uses for `revokeAllSessions` (`create-auth-issuer.ts:163`).
+- Workflow: the script's imports load with only the identity packages built, which I proved by
+  running it against an unmarked database right after that build. `DATABASE_URL` is the masked
+  owner address, `APP_ENV=test`, and the secret comes from the `test` environment.
+- Staff two-step now Required on test: no conflict. The reset never touches `two_factor` or the
+  policy; it only reports two-step setups.
+
+Earlier findings 1 to 3 are fixed. Remaining notes, none blocking:
+
+- P3: each account is now its own set of steps (update the password, end its sign-ins), not one
+  transaction. A failure partway leaves some accounts reset; running it again finishes the job.
+- P3: every run publishes `user.credential_changed` again for each account, even when nothing
+  changed. This sends no email; it only queues SSF events again.
+- Cosmetic: one comment line in `worker-task-test.yml` (the "Reset seeded passwords" comment) is
+  longer than its neighbours.
