@@ -16,7 +16,12 @@ function build(input: {
   return {
     countBackupCodes,
     service: new AccountSecurityFactsService(
-      { readBaseFacts: async () => input.base, countBackupCodes },
+      {
+        // A request date is optional here; the port always carries one (null when none).
+        readBaseFacts: async () =>
+          input.base ? { deletionRequestedAt: null, ...input.base } : null,
+        countBackupCodes,
+      },
       input.onCountFailure,
     ),
   };
@@ -34,6 +39,7 @@ describe("AccountSecurityFactsService", () => {
     expect(await service.read(SUBJECT)).toEqual({
       twoFactorEnabled: false,
       hasPassword: true,
+      deletionRequestedAt: null,
       backupCodesRemaining: null,
     });
     expect(countBackupCodes).not.toHaveBeenCalled();
@@ -44,6 +50,7 @@ describe("AccountSecurityFactsService", () => {
     expect(await service.read(SUBJECT)).toEqual({
       twoFactorEnabled: true,
       hasPassword: false,
+      deletionRequestedAt: null,
       backupCodesRemaining: 7,
     });
   });
@@ -60,6 +67,7 @@ describe("AccountSecurityFactsService", () => {
     expect(await service.read(SUBJECT)).toEqual({
       twoFactorEnabled: true,
       hasPassword: false,
+      deletionRequestedAt: null,
       backupCodesRemaining: null,
     });
     expect(onCountFailure).toHaveBeenCalledTimes(1);
