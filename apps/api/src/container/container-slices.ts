@@ -725,7 +725,7 @@ export type ContainerLegalEntityRoutesSlice = Pick<
 /** Legal entity member admin (invite, roles, transfer). */
 export type ContainerLegalEntityMemberRoutesSlice = Pick<
   Container,
-  "userSuspensionChecker" | "requireLegalEntityContext" | "identityRoutes"
+  "userSuspensionChecker" | "requireLegalEntityContext" | "identityRoutes" | "identityIssuer"
 >;
 
 /** Buyer-agent authorisations and the "Bidding as" answer for the acting legal entity. */

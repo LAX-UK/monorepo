@@ -49,13 +49,24 @@ export const AUTH_RATE_LIMIT_POLICY = {
   sessionReadWindowSec: 60,
   sessionReadMax: 3_000,
   /**
-   * LAX Account's server-side calls (`/lax/account-*`). They all arrive from the Account
-   * server's address, so the general budget above would let a handful of people lock everyone
-   * out. Each call is client-authenticated and budgeted per person; this per-IP ceiling only
-   * bounds unauthenticated floods.
+   * Calls that fail client authentication, or carry no client credentials, to LAX Account's
+   * server routes (`/lax/account-*`). Authenticated calls are budgeted per client and grant
+   * below, so this per-address ceiling only bounds unauthenticated floods and secret guessing.
    */
   accountRouteWindowSec: 60,
   accountRouteMax: 600,
+  /**
+   * Server-to-server issuer calls (token, introspect, revoke, `/lax/account-*`,
+   * `/lax/data-exports*`) that authenticate as a confidential client. Many visitors reach the
+   * issuer through one web server, so these are never counted per address: one budget per client
+   * and grant (the refresh token, authorization code, subject token or access token the call
+   * carries), and a ceiling per client that bounds a compromised or runaway server. The client
+   * ceiling counts only calls that succeed; rejected grants are bounded per visitor by the web
+   * servers (see `VISITOR_SIGN_IN_LIMITS` in identity-rp) so one visitor cannot spend it.
+   */
+  serverClientWindowSec: 60,
+  serverClientGrantMax: 120,
+  serverClientMax: 6_000,
   signInWindowSec: 15 * 60,
   signInMax: 30,
   /** Asking for a passkey challenge (to create one or to sign in), per client address. */

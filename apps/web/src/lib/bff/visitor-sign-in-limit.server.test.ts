@@ -1,0 +1,61 @@
+import { VISITOR_SIGN_IN_LIMITS, type VisitorLimitStore } from "@auction/identity-rp";
+import { describe, expect, it, vi } from "vitest";
+
+import { createBidVisitorSignInGuard } from "./visitor-sign-in-limit.server";
+
+vi.mock("server-only", () => ({}));
+vi.mock("./redis.server", () => ({ ensureBffRedisConnected: async () => ({ multi: () => ({}) }) }));
+
+function memoryStore(): VisitorLimitStore {
+  const counts = new Map<string, number>();
+  return {
+    async record(key) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      return counts.get(key) ?? 0;
+    },
+    async count(key) {
+      return counts.get(key) ?? 0;
+    },
+  };
+}
+
+const visitor = (ip: string) => ({
+  get: (name: string) => (name.toLowerCase() === "x-forwarded-for" ? ip : null),
+});
+
+describe("Bid per-visitor sign-in guard", () => {
+  it("refuses one visitor's sign-in starts past the limit and no one else's", async () => {
+    const store = memoryStore();
+    const shared = createBidVisitorSignInGuard(() => store);
+    for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax; n += 1) {
+      expect(await shared.allowStart(visitor("203.0.113.9"))).toBe(true);
+    }
+    expect(await shared.allowStart(visitor("203.0.113.9"))).toBe(false);
+    expect(await shared.allowStart(visitor("203.0.113.10"))).toBe(true);
+  });
+
+  it("stops code exchanges for a visitor once enough of theirs failed", async () => {
+    const store = memoryStore();
+    const guard = createBidVisitorSignInGuard(() => store);
+    for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
+      await guard.recordFailedExchange(visitor("203.0.113.9"));
+    }
+    expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(false);
+    expect(await guard.mayExchange(visitor("203.0.113.10"))).toBe(true);
+  });
+
+  it("never blocks a sign-in because its counter cannot be reached", async () => {
+    const broken: VisitorLimitStore = {
+      async record() {
+        throw new Error("redis down");
+      },
+      async count() {
+        throw new Error("redis down");
+      },
+    };
+    const guard = createBidVisitorSignInGuard(() => broken);
+    expect(await guard.allowStart(visitor("203.0.113.9"))).toBe(true);
+    expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(true);
+    await expect(guard.recordFailedExchange(visitor("203.0.113.9"))).resolves.toBeUndefined();
+  });
+});

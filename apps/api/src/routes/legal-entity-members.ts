@@ -14,6 +14,10 @@ import { zValidator } from "../lib/z-validator.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import { requireEntityCapability } from "../middleware/require-entity-capability.js";
 import type { LegalEntityContext } from "../middleware/require-legal-entity-context.js";
+import {
+  PASSWORD_REQUIRED_POLICY,
+  createRequireRecentPasswordAuth,
+} from "../middleware/require-recent-password-auth.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import { TwoFactorPolicyForbiddenError } from "../services/security/two-factor-policy.service.js";
 
@@ -34,6 +38,10 @@ export function createLegalEntityMemberRoutes(
     isSuspended: (id) => container.userSuspensionChecker.isSuspended(id),
   });
   const requireContext = container.requireLegalEntityContext;
+  const requireRecentPasswordAuth = createRequireRecentPasswordAuth(
+    container,
+    PASSWORD_REQUIRED_POLICY,
+  );
   const memberHttp = container.identityRoutes.legalEntityMemberHttp;
   // Names, emails and roles are for the people who run the team; each change is then decided
   // by the member change policy in the service.
@@ -222,6 +230,12 @@ export function createLegalEntityMemberRoutes(
     requireAuth,
     requireContext,
     zValidator("json", twoFactorPolicyBodySchema),
+    // Relaxing the requirement lowers every member's protection, so it needs a recent sign-in,
+    // as turning off the staff requirement does. Turning it on needs nothing extra.
+    async (c, next) => {
+      if (c.req.valid("json").required) return next();
+      return requireRecentPasswordAuth(c, next);
+    },
     async (c) => {
       const ctx = c.get("legalEntityContext") as LegalEntityContext;
       const { required } = c.req.valid("json");

@@ -6,6 +6,7 @@ const KEY = "k".repeat(32);
 const sessionGet = vi.fn();
 const cookieValues = new Map<string, string>();
 const cookieSet = vi.fn();
+const allowStart = vi.fn(async (_headers: Pick<Headers, "get">) => true);
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -28,6 +29,7 @@ vi.mock("@/server/container", () => ({
     },
     sessions: { get: sessionGet },
     startAccountLogin,
+    visitorSignIn: { allowStart },
   }),
 }));
 
@@ -50,6 +52,8 @@ describe("GET /api/auth/login", () => {
     sessionGet.mockReset();
     cookieSet.mockReset();
     cookieValues.clear();
+    allowStart.mockReset();
+    allowStart.mockResolvedValue(true);
   });
 
   it("stores the pending sign-in signed, under a __Host- name, Secure, Path=/ and no Domain", async () => {
@@ -164,5 +168,15 @@ describe("GET /api/auth/login", () => {
       );
       expect(cookieSet).not.toHaveBeenCalled();
     }
+  });
+
+  it("refuses a visitor who has started too many sign-ins, before any cookie is set", async () => {
+    allowStart.mockResolvedValue(false);
+    const response = await GET(
+      new Request("https://account.test/api/auth/login?returnTo=/account"),
+    );
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 });
