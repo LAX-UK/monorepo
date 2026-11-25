@@ -180,3 +180,30 @@ All commands were run on the PR head, in a separate worktree, against a local Po
   `userId`. Deleted afterwards.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+All fixes are in `bbd9938e2` on `fix/auth-token-scope-and-ws-expiry` (after merging `origin/main`, `d65b9b366`).
+
+### Finding 1: `optionalAuth` ignores the method — fixed as proposed
+- `optional-auth.ts` now requires `requiredBidScope(c.req.method)`, the same policy as `requireAuth`. Doc comment updated.
+- Tests: `optional-auth.test.ts` gains a POST route. `bid.read`-only, no scope and portfolio-only tokens are served anonymously; `bid.read bid.write` acts as the person. The signed-in fixture in `marketing-enquiries.routes.test.ts` now carries `bid.write`.
+- Evidence: with `optional-auth.ts` reverted, `optional-auth.test.ts` fails (the `bid.read`-only POST case, 1 failed / 13 passed). With the fix, all pass.
+
+### Finding 2: P2-4 server wiring untested — fixed as proposed
+- The handshake and connection steps moved from `index.ts` into `apps/ws/src/handshake.ts` (`authenticateHandshake`, `onSocketConnection`); `index.ts` just calls them.
+- Tests: `handshake.test.ts` covers a bearer socket recording its token `exp` as `authExpiresAt`, refusal of bad bearer and mismatched privilege tokens, an invalid ticket, a bearer socket disconnected at expiry, a ticket socket closed at its privilege token's `exp`, and an anonymous socket left open. `resource-authenticator.test.ts` asserts `expiresAtMs` is `exp * 1000` for both audiences.
+- Evidence: removing `armAuthExpiry` from `onSocketConnection` gives 2 failures in `handshake.test.ts`. Restoring `resource-authenticator.ts` to `origin/main` gives 1 failure in its test.
+
+### Nits
+- **Clock skew:** fixed. The client backs off exponentially (250 ms doubling, capped at 30 s) when the server closes a socket within 5 s of connecting, and resets after a longer-lived connection. I chose client backoff over closing after `exp`, because that would keep accepting an expired credential. Test in `socket-connection.test.ts` fails without it.
+- **Clock sync:** fixed. `socket-health-adapter.ts` calls `notifyReconnected()` when the socket reconnects after an `io server disconnect`. Test in `socket-health-adapter.test.ts` fails without it.
+- **Unused event:** documented in `auth-expiry.ts` as the contract for bearer (`ws-mobile`) clients; the web client keys off the disconnect reason.
+- **Reconnect gap:** not changed. In-place re-authentication is a protocol change and too large for this PR, and the main live-bidding consumers already resync. Left as a follow-up (in-place re-auth, or resync on reconnect for `useLiveLotBid`, `useUserNotifications` and the clerk leader and bid count).
+- **Deferred `typ: at+jwt` check:** not changed, still a tracked follow-up as the PR states.
+
+### Verification (against local Postgres 16 and Redis 7, `--maxWorkers=2`)
+- `tsc` and lint via turbo for api, ws, auth-app, auth and web: 43/43 pass. `biome check .` pass.
+- Every static guard in `ci:verify`, including `lint:e2e-tags` and `lint:legal-names`: pass.
+- `apps/api`: 795 files / 8164 tests pass (integration suites included, DB-backed, none skipped).
+- `apps/ws`: 7 files / 46 tests. `apps/auth`: 167 files / 1903 tests. `apps/web` socket, realtime, hooks and saleroom: 56 files / 258 tests. All pass.
