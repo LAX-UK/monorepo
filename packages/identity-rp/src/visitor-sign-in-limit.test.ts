@@ -77,6 +77,30 @@ describe("visitor sign-in limits", () => {
     expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(true);
   });
 
+  it("counts login_required, the recent-authentication refusal, like invalid_grant", async () => {
+    const store = memoryStore();
+    const cause = new IdentityRejectedError(400, "stale", "login_required");
+    for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
+      await recordFailedCodeExchange(store, "bid", "203.0.113.7", cause);
+    }
+    expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(false);
+  });
+
+  it("does not charge visitors for the server's own client-authentication failures", async () => {
+    const store = memoryStore();
+    const causes = [
+      new IdentityRejectedError(401, "bad secret", "invalid_client"),
+      new IdentityRejectedError(400, "not allowed", "unauthorized_client"),
+      new IdentityRejectedError(403, "forbidden"),
+    ];
+    for (const cause of causes) {
+      for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
+        await recordFailedCodeExchange(store, "bid", "203.0.113.7", cause);
+      }
+    }
+    expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(true);
+  });
+
   it("does not budget a visitor whose address is unknown", async () => {
     const store = memoryStore();
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.startMax + 5; n += 1) {

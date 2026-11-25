@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isIdentityRejected } from "./errors.js";
+import { IdentityRejectedError } from "./errors.js";
 
 /**
  * Per-visitor budgets for a web server's sign-in routes. Every visitor reaches the identity
@@ -178,6 +178,19 @@ export async function mayExchangeCode(
 }
 
 /**
+ * True only when the visitor's own code or session was refused: `invalid_grant`, or
+ * `login_required` (the recent-authentication rejections). A refusal of the server's own client
+ * credentials (`invalid_client`, `unauthorized_client`) or any 4xx without an OAuth error code is
+ * a server fault and must not be charged to visitors.
+ */
+function isVisitorOwnRejection(cause: unknown): boolean {
+  return (
+    cause instanceof IdentityRejectedError &&
+    (cause.oauthError === "invalid_grant" || cause.oauthError === "login_required")
+  );
+}
+
+/**
  * Counts one code exchange that failed, if the failure is the visitor's: the provider refused the
  * code. A provider that is down, slow or overloaded refuses nobody, so those failures are not
  * counted; people retrying through an outage would otherwise use up the budget and stay refused
@@ -189,6 +202,6 @@ export async function recordFailedCodeExchange(
   visitorIp: string,
   cause: unknown,
 ): Promise<void> {
-  if (!limited(visitorIp) || !isIdentityRejected(cause)) return;
+  if (!limited(visitorIp) || !isVisitorOwnRejection(cause)) return;
   await store.record(failedKey(visitorIp, prefix), VISITOR_SIGN_IN_LIMITS.failedExchangeWindowSec);
 }

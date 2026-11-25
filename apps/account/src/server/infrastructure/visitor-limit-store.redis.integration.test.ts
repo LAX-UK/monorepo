@@ -81,7 +81,7 @@ describe.skipIf(!redisUrl)("per-visitor sign-in limits against a real Redis", ()
         store,
         `t2-${run}`,
         "203.0.113.30",
-        new IdentityRejectedError(400, "invalid_grant"),
+        new IdentityRejectedError(400, "invalid_grant", "invalid_grant"),
       );
     }
     expect(await mayExchangeCode(store, `t2-${run}`, "203.0.113.30")).toBe(false);
