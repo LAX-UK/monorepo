@@ -4,7 +4,7 @@ export type AccountSecurityBaseFacts = {
   twoFactorEnabled: boolean;
   hasPassword: boolean;
   /** When the person asked to delete the account; null when they have not. */
-  deletionRequestedAt?: string | null;
+  deletionRequestedAt: string | null;
 };
 
 export type AccountSecurityFactsPorts = {

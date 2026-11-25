@@ -17,12 +17,18 @@ afterEach(() => vi.restoreAllMocks());
 describe("createIssuerSecurityFactsReader", () => {
   it("posts the access token in the body with the client's Basic credentials", async () => {
     const { fetchImpl, reader: r } = reader(async () =>
-      Response.json({ twoFactorEnabled: true, hasPassword: false, backupCodesRemaining: 2 }),
+      Response.json({
+        twoFactorEnabled: true,
+        hasPassword: false,
+        backupCodesRemaining: 2,
+        deletionRequestedAt: "2026-11-02T10:00:00.000Z",
+      }),
     );
     expect(await r.read("access-token")).toEqual({
       twoFactorEnabled: true,
       hasPassword: false,
       backupCodesRemaining: 2,
+      deletionRequestedAt: "2026-11-02T10:00:00.000Z",
     });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://auth.internal/api/auth/lax/account-security-facts");
@@ -43,6 +49,11 @@ describe("createIssuerSecurityFactsReader", () => {
     ).toBeNull();
     expect(
       await reader(async () => Response.json({ twoFactorEnabled: "yes" })).reader.read("t"),
+    ).toBeNull();
+    expect(
+      await reader(async () =>
+        Response.json({ twoFactorEnabled: true, hasPassword: true, backupCodesRemaining: 2 }),
+      ).reader.read("t"),
     ).toBeNull();
     expect(
       await reader(async () => {
