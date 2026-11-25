@@ -259,6 +259,10 @@ export async function markPaid(
     if (found.status !== "scheduled" && found.status !== "in_transit") {
       throw new PayoutStatusTransitionError("cannot_pay_payout_in_state");
     }
+    // Same hold the transfer step applies: no paying by hand past a dispute awaiting allocation.
+    if (await r.hasLineInUnallocatedDispute(payoutId)) {
+      throw new PayoutStatusTransitionError("payout_held_for_dispute");
+    }
     const updated = await transitionOrThrow(r, found, {
       status: "paid",
       stripeTransferId: input.stripeTransferId,

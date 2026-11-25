@@ -21,6 +21,7 @@ function makeRepo(overrides: Partial<IPayoutRepository> = {}): IPayoutRepository
   const insertLine = overrides.insertLine ?? vi.fn();
   const repo = {
     create: vi.fn(),
+    hasLineInUnallocatedDispute: vi.fn().mockResolvedValue(false),
     insertLine,
     tryInsertSaleLine:
       overrides.tryInsertSaleLine ??
@@ -550,6 +551,18 @@ describe("PayoutService.addAdjustment", () => {
 });
 
 describe("PayoutService.markPaid", () => {
+  it("refuses to mark a payout held for an unallocated dispute as paid", async () => {
+    const repo = makeRepo({
+      findById: vi.fn().mockResolvedValue(payout({ status: "scheduled" })),
+      hasLineInUnallocatedDispute: vi.fn().mockResolvedValue(true),
+    });
+    const svc = serviceFor(repo);
+    await expect(
+      svc.markPaid("admin-1", "po1", { stripeTransferId: "tr_1", reason: "Matched" }),
+    ).rejects.toMatchObject({ code: "payout_held_for_dispute" });
+    expect(repo.updateStatusIfCurrent).not.toHaveBeenCalled();
+  });
+
   it("rejects markPaid when already paid", async () => {
     const repo = makeRepo({
       findById: vi.fn().mockResolvedValue(payout({ status: "paid" })),
