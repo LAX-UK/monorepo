@@ -70,6 +70,7 @@ export {
   VISITOR_SIGN_IN_LIMITS,
   admitVisitorSignInStart,
   retryAfterSeconds,
+  visitorBudgetAddress,
   createRedisVisitorLimitStore,
   mayExchangeCode,
   recordFailedCodeExchange,

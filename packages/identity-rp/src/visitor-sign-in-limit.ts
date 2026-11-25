@@ -109,9 +109,38 @@ function limited(visitorIp: string): boolean {
  */
 export type SignInStartKind = "interactive" | "silent";
 
+/**
+ * The part of an address one visitor can vary at will. A household or device is handed a whole
+ * IPv6 /64, so counting each full address would give an attacker a fresh budget per address; the
+ * /64 is what is counted. An IPv4-mapped IPv6 address counts as the IPv4 address it carries.
+ */
+export function visitorBudgetAddress(visitorIp: string): string {
+  const ip = visitorIp.trim().toLowerCase().split("%")[0] ?? "";
+  if (!ip.includes(":")) return ip;
+  const mapped = /^(?:0{0,4}:){2,5}(?:ffff:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (mapped?.[1]) return mapped[1];
+  const [head = "", tail, ...extra] = ip.split("::");
+  if (extra.length > 0) return ip;
+  const headGroups = head === "" ? [] : head.split(":");
+  const tailGroups = tail === undefined || tail === "" ? [] : tail.split(":");
+  const missing = 8 - headGroups.length - tailGroups.length;
+  if (tail === undefined ? headGroups.length !== 8 : missing < 1) return ip;
+  const groups = [
+    ...headGroups,
+    ...Array<string>(tail === undefined ? 0 : missing).fill("0"),
+    ...tailGroups,
+  ];
+  if (groups.length !== 8 || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return ip;
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.padStart(4, "0"))
+    .join(":")}::/64`;
+}
+
 const startKey = (visitorIp: string, prefix: string, kind: SignInStartKind) =>
-  `rl:${prefix}:${kind === "silent" ? "signin-probe" : "signin-start"}:${visitorIp}`;
-const failedKey = (visitorIp: string, prefix: string) => `rl:${prefix}:signin-failed:${visitorIp}`;
+  `rl:${prefix}:${kind === "silent" ? "signin-probe" : "signin-start"}:${visitorBudgetAddress(visitorIp)}`;
+const failedKey = (visitorIp: string, prefix: string) =>
+  `rl:${prefix}:signin-failed:${visitorBudgetAddress(visitorIp)}`;
 
 /**
  * Counts a sign-in start for this visitor. Over budget, the start is refused and not counted, with
