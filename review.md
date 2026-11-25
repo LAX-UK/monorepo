@@ -53,3 +53,10 @@ Seeded local stack as in `e2e-stabilization.yml` (api, auth-app, web, ws on port
 - `biome check e2e/bid-live-two-bidders.spec.ts` → ok
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+- Finding 1: the R-BJ5 raise is now `FIRST_MAX + 2 * INCREMENT` (1,700) with a maximum of 2,000, and the test requires a 201, so the tie is really created.
+- Finding 2: R-BJ5 is `test.fixme` with "fixed by #1718" and a "remove when it merges" comment; plan row R-BJ5 and the G-A summary line now say "`fixme` until #1718 merges". R-BJ3 stays `fixme` and now names #1718 too. Both were run un-fixme'd on a temporary copy against main and fail at the lead assertion, as expected (copy deleted).
+- Nits: the leak checks use a whole-amount match (not a substring) so ids and timestamps cannot trip them; R-BJ3's plain bid must answer 201; the "outbid message" part of the plan row is marked manual (the response flag turned out to read `false` even on main, so it is not a reliable check); `withTestLot` reports a cleanup error beside the test's own failure instead of replacing it; the header no longer lists B-03 to B-08.
+- Checked locally on the seeded stack: the spec gives 1 passed, 2 skipped (the two `fixme`s), twice in a row; `check:e2e-tags`, `tsc --noEmit` and `biome check` clean; no leftover test lot afterwards.
