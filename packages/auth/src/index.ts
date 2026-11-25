@@ -185,6 +185,12 @@ export {
   stampSocialAuthFromResponse,
   stampPasskeyAuthFromResponse,
 } from "./stamp-last-password-auth.js";
+export {
+  isSessionTokenClearCookie,
+  readRequestSessionToken,
+  readResponseSessionToken,
+  readResponseSetCookies,
+} from "./session-cookie.js";
 export { hasSessionCredential } from "./session-credential.js";
 export {
   buildMagicLinkExpiredCallbackUrl,

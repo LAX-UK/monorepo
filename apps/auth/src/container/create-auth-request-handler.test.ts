@@ -610,6 +610,60 @@ describe("when a security side effect fails after 2FA changed", () => {
   });
 });
 
+describe("the password behind a two-step sign-in", () => {
+  const signedCodeResponse = () =>
+    Response.json(
+      { token: "x" },
+      {
+        headers: {
+          "set-cookie": `better-auth.session_token=${encodeURIComponent("fresh-token.c2ln")}; Path=/; HttpOnly`,
+        },
+      },
+    );
+  const verify = (path: string, cookie?: string) =>
+    new Request(`https://auth.test/api/auth/two-factor/${path}`, {
+      method: "POST",
+      ...(cookie ? { headers: { cookie } } : {}),
+    });
+
+  it.each(["verify-totp", "verify-backup-code"])(
+    "is recorded when %s answers a password sign-in",
+    async (path) => {
+      const { handler, sessionStampStore } = setup(undefined, { response: signedCodeResponse });
+
+      await handler(verify(path, "better-auth.two_factor=2fa-abc.sig"));
+
+      expect(sessionStampStore.stampMfaCompleted).toHaveBeenCalledWith(
+        "fresh-token",
+        expect.any(Date),
+      );
+      expect(sessionStampStore.stampPasswordAuth).toHaveBeenCalledWith(
+        "fresh-token",
+        expect.any(Date),
+      );
+    },
+  );
+
+  it("is not recorded when the code verifies a session that already exists", async () => {
+    const { handler, sessionStampStore } = setup(undefined, { response: signedCodeResponse });
+
+    await handler(verify("verify-totp", "better-auth.session_token=old-token.sig"));
+
+    expect(sessionStampStore.stampMfaCompleted).toHaveBeenCalled();
+    expect(sessionStampStore.stampPasswordAuth).not.toHaveBeenCalled();
+  });
+
+  it("is not recorded when the code is wrong", async () => {
+    const { handler, sessionStampStore } = setup(undefined, {
+      response: () => Response.json({ code: "INVALID_CODE" }, { status: 401 }),
+    });
+
+    await handler(verify("verify-totp", "better-auth.two_factor=2fa-abc.sig"));
+
+    expect(sessionStampStore.stampPasswordAuth).not.toHaveBeenCalled();
+  });
+});
+
 describe("security notices", () => {
   const post = (path: string) =>
     new Request(`https://auth.test/api/auth${path}`, {

@@ -49,6 +49,7 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     }),
   };
   const mfaCompletedSessions = new Set<string>();
+  const passwordAuthSessions = new Set<string>();
   const effectFailures: string[] = [];
   const ports = {
     consentStore: { upsert: vi.fn(async (input) => input) },
@@ -60,7 +61,10 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
       markKeyRetired: vi.fn(async () => undefined),
     },
     sessionStampStore: {
-      stampPasswordAuth: vi.fn(async () => undefined),
+      stampPasswordAuth: vi.fn(async (token: string) => {
+        const row = rows.session?.find((r) => r.token === token);
+        if (row) passwordAuthSessions.add(String(row.id));
+      }),
       stampMfaCompleted: vi.fn(async (token: string) => {
         const row = rows.session?.find((r) => r.token === token);
         if (row) mfaCompletedSessions.add(String(row.id));
@@ -244,6 +248,7 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     jar,
     policy,
     mfaCompletedSessions,
+    passwordAuthSessions,
     effectFailures,
     rows,
     issuedCodeRows,
@@ -511,6 +516,58 @@ describe("two-step policy on every path that issues an authorisation code", () =
       const next = await target(await issuerUnderTest.send(authorizeUrl()));
       expect(next.origin + next.pathname).toBe(REDIRECT_URI);
       expect(next.searchParams.get("code")).toBeTruthy();
+    });
+
+    it.each([
+      ["no Fetch-Metadata header", {}],
+      ["a page navigation", { "sec-fetch-mode": "navigate" }],
+    ])(
+      "asks an enrolled person for the code when the sign-in carries %s, with no code issued",
+      async (_label, headers) => {
+        const issuerUnderTest = await issuer(STAFF_REQUIRED);
+        const enrolled = await enrolWithSecret(issuerUnderTest);
+        issuerUnderTest.jar.clear();
+        issuerUnderTest.mfaCompletedSessions.clear();
+        await issuerUnderTest.send(authorizeUrl());
+
+        const signedIn = await issuerUnderTest.signIn(headers);
+
+        expect(signedIn.headers.get("location")).toBeNull();
+        expect(await signedIn.json()).toMatchObject({ twoFactorRedirect: true });
+        expect(issuerUnderTest.issuedCodeRows()).toHaveLength(0);
+        expect(issuerUnderTest.captureAuthorizationSession).not.toHaveBeenCalled();
+        const verified = await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: await currentTotp(enrolled) }),
+        });
+        expect(verified.status).toBe(200);
+        const next = await target(await issuerUnderTest.send(authorizeUrl()));
+        expect(next.origin + next.pathname).toBe(REDIRECT_URI);
+        expect(next.searchParams.get("code")).toBeTruthy();
+      },
+    );
+
+    it("records the password as well as the code on the session that answers the challenge", async () => {
+      const issuerUnderTest = await issuer(STAFF_REQUIRED);
+      const enrolled = await enrolWithSecret(issuerUnderTest);
+      issuerUnderTest.jar.clear();
+      issuerUnderTest.passwordAuthSessions.clear();
+      const before = (issuerUnderTest.rows.session ?? []).map((row) => String(row.id));
+      await issuerUnderTest.signIn({ "sec-fetch-mode": "cors" });
+      expect(issuerUnderTest.passwordAuthSessions.size).toBe(0);
+
+      await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: await currentTotp(enrolled) }),
+      });
+
+      const created = (issuerUnderTest.rows.session ?? [])
+        .map((row) => String(row.id))
+        .filter((id) => !before.includes(id));
+      expect(created).toHaveLength(1);
+      expect([...issuerUnderTest.passwordAuthSessions]).toEqual(created);
     });
 
     it("keeps this browser signed in and ends the person's other browsers", async () => {
