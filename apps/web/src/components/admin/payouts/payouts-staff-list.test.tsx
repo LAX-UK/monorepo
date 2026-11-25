@@ -243,3 +243,25 @@ describe("PayoutsStaffList queue panel", () => {
     });
   });
 });
+
+describe("PayoutsStaffList hammer column", () => {
+  beforeEach(() => {
+    resetRowLinks();
+    window.history.replaceState(null, "", LIST);
+  });
+
+  it("shows the hammer amount, and a dash with the old-rule label beside the reference when there is none", () => {
+    renderList({
+      rows: [
+        { ...payout(1), hammer: "£82,759.66" },
+        { ...payout(2), hammer: "", oldRule: true },
+      ],
+    });
+    const grid = within(screen.getByRole("grid", { name: "Payouts", hidden: true }));
+    expect(grid.getByText("£82,759.66")).toBeInTheDocument();
+    const oldRuleRow = rowOf("Period 2");
+    expect(within(oldRuleRow).getAllByText("Old rule").length).toBeGreaterThan(0);
+    expect(within(oldRuleRow).getAllByText("\u2014").length).toBeGreaterThan(0);
+    expect(within(rowOf("Period 1")).queryByText("Old rule")).toBeNull();
+  });
+});

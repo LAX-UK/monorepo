@@ -20,7 +20,9 @@ export const impersonationLookupQuerySchema = z.object({
 
 export const adminLegalEntityBrowseQuerySchema = z.object({
   q: z.string().max(200).optional(),
-  createdByUserId: z.string().uuid().optional(),
+  createdByUserId: z.string().min(1).max(191).optional(),
+  /** Entities this person is an active member of, whoever created them. */
+  memberUserId: z.string().min(1).max(191).optional(),
   status: z.enum(legalEntityStatuses).optional(),
   kind: z.enum(legalEntityKinds).optional(),
   stripeDue: z.enum(["0", "1"]).optional(),

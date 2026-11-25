@@ -32,6 +32,7 @@ export function attachAdminLotsCatalogRoutes(
       const trimmed = query.q?.trim();
       if (trimmed) input.q = trimmed;
       if (query.createdByUserId) input.createdByUserId = query.createdByUserId;
+      if (query.memberUserId) input.memberUserId = query.memberUserId;
       if (query.status) input.status = query.status;
       if (query.kind) input.kind = query.kind;
       if (query.stripeDue === "1") input.stripeDue = true;

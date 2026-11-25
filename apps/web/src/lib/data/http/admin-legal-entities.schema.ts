@@ -74,6 +74,7 @@ export const adminLegalEntityListRowSchema = z
       subkind,
       updatedAt,
       stripeDueCount: Number(row.stripeDueCount ?? 0),
+      memberRole: typeof row.memberRole === "string" ? row.memberRole : null,
     };
   });
 

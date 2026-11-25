@@ -64,6 +64,11 @@ jobs:
           test -n "$owner_url"
           test -n "$database_ca_cert"
           echo "::add-mask::$owner_url"
+          # The certificate reaches later steps through the job environment, which the runner prints
+          # in each step header. Mask its body lines so the log shows asterisks instead.
+          while IFS= read -r cert_line; do
+            case "$cert_line" in -----*|"") ;; *) echo "::add-mask::$cert_line" ;; esac
+          done <<< "$database_ca_cert"
           echo "DATABASE_URL=$owner_url" >> "$GITHUB_ENV"
           {
             echo 'DATABASE_CA_CERT<<__DATABASE_CA_CERT__'

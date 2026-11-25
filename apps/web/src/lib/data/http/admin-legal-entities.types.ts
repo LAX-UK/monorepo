@@ -28,6 +28,8 @@ export type AdminLegalEntityListRow = {
   subkind: LegalEntitySubkind;
   updatedAt: string;
   stripeDueCount: number;
+  /** The filtered member's role in the entity (`memberUserId` lists only); otherwise null. */
+  memberRole?: string | null;
 };
 
 export type AdminLegalEntityListResult = {

@@ -16,8 +16,8 @@ import {
   type AdminPaymentRow,
   type AdminUserBidRow,
   getAdminArtistsByOwnerUserId,
-  getAdminLegalEntitiesForUser,
   getAdminLotsWonByUser,
+  getAdminOrganisationsForUser,
   getAdminPaymentsForUser,
   getAdminUserAmlScreenings,
   getAdminUserBids,
@@ -74,7 +74,7 @@ export type AdminClientDetailBundle = {
   amlScreeningBySessionId: Record<string, AdminAmlScreeningRow>;
   attentionItems: UserAttentionItem[];
   summaryMetrics: AdminUserSummaryMetrics;
-  legalEntitiesForActions: { id: string; displayName: string }[];
+  legalEntitiesForActions: { id: string; displayName: string; role: string | null }[];
 };
 
 export const loadAdminClientDetail = cache(
@@ -109,7 +109,7 @@ export const loadAdminClientDetail = cache(
       linkedArtists,
       payments,
       wonLots,
-      legalEntities,
+      organisations,
       kycSessions,
       amlScreenings,
       bidsResult,
@@ -118,7 +118,7 @@ export const loadAdminClientDetail = cache(
       getAdminArtistsByOwnerUserId(user.id).catch(() => []),
       canViewFinance ? getAdminPaymentsForUser(user.id).catch(() => []) : Promise.resolve([]),
       getAdminLotsWonByUser(user.id).catch(() => []),
-      getAdminLegalEntitiesForUser(user.id).catch(() => []),
+      getAdminOrganisationsForUser(user.id).catch(() => []),
       canViewKyc ? getAdminUserKycSessions(user.id).catch(() => []) : Promise.resolve([]),
       canViewAml ? getAdminUserAmlScreenings(user.id).catch(() => []) : Promise.resolve([]),
       canViewBids
@@ -129,6 +129,8 @@ export const loadAdminClientDetail = cache(
         : Promise.resolve({ rows: [], total: 0 }),
       canViewSof ? getAdminUserSourceOfFunds(user.id).catch(() => []) : Promise.resolve([]),
     ]);
+
+    const legalEntities = organisations.map((organisation) => organisation.entity);
 
     const [lifetimeSpend, submissionsCount] = await Promise.all([
       canViewFinance ? Promise.resolve(sumCapturedPayments(payments)) : Promise.resolve(0),
@@ -177,9 +179,10 @@ export const loadAdminClientDetail = cache(
         submissionsCount,
         memberSinceIso: user.createdAt,
       }),
-      legalEntitiesForActions: legalEntities.map((entity) => ({
+      legalEntitiesForActions: organisations.map(({ entity, role }) => ({
         id: entity.id,
         displayName: entity.displayName,
+        role,
       })),
     };
   },

@@ -2,13 +2,19 @@
 
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
+import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
 import { EmptyState, Section, StaffButton } from "@auction/staff-ui";
 import type { LegalEntity } from "@auction/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+/** An organisation the client belongs to, with their role in it. */
+export type UserDetailOrganisation = Pick<LegalEntity, "id" | "displayName"> & {
+  role?: string | null;
+};
+
 type Props = {
-  legalEntities?: Pick<LegalEntity, "id" | "displayName">[];
+  legalEntities?: UserDetailOrganisation[];
 };
 
 const IMPERSONATION_FAILURES: Record<string, string> = {
@@ -54,14 +60,14 @@ export function UserDetailContextRail({ legalEntities = [] }: Props) {
     <>
       <Section
         title="Seller organisations"
-        description="Impersonate one to see LAX as that seller does."
+        description="Organisations this client belongs to. Impersonate one to see LAX as that seller does."
         bodyClassName="p-0"
       >
         {legalEntities.length === 0 ? (
           <EmptyState
             headingLevel="h3"
             title="No seller organisations"
-            description="This client has not created one, so there is nothing to impersonate."
+            description="This client does not belong to one, so there is nothing to impersonate."
           />
         ) : (
           <ul className="divide-y divide-staff-line-subtle">
@@ -76,6 +82,11 @@ export function UserDetailContextRail({ legalEntities = [] }: Props) {
                 >
                   {entity.displayName}
                 </Link>
+                {entity.role ? (
+                  <span className="shrink-0 text-staff-xs text-staff-muted">
+                    {organisationRoleLabel(entity.role)}
+                  </span>
+                ) : null}
                 <StaffButton size="sm" variant="secondary" onClick={() => impersonate(entity)}>
                   Impersonate
                 </StaffButton>

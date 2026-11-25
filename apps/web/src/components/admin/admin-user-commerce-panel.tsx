@@ -380,7 +380,7 @@ export function AdminUserLegalEntitiesPanel({ legalEntities }: { legalEntities: 
     <RelatedRecordsSection
       id="legal-entities"
       title="Legal entities"
-      description="Seller organisations created by this client."
+      description="Seller organisations this client belongs to."
       label="Legal entities"
       columns={entityColumns}
       data={legalEntities}
@@ -389,7 +389,7 @@ export function AdminUserLegalEntitiesPanel({ legalEntities }: { legalEntities: 
       defaultSort={{ columnId: "name", direction: "asc" }}
       empty={{
         title: "No legal entities",
-        description: "Seller organisations this client creates appear here.",
+        description: "Seller organisations this client belongs to appear here.",
       }}
     />
   );

@@ -23,6 +23,18 @@ export type LotBidsPageModel = {
   standings: Record<string, BidStanding>;
 };
 
+/** The lookup takes a bounded number of ids per call; one failed batch must not hide the other names. */
+const LOOKUP_BATCH = 50;
+
+async function lookupBidders(ids: readonly string[]) {
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += LOOKUP_BATCH) batches.push(ids.slice(i, i + LOOKUP_BATCH));
+  const results = await Promise.all(
+    batches.map((batch) => getAdminUsersByIds(batch).catch(() => [])),
+  );
+  return results.flat();
+}
+
 /** Data/composition boundary for `/admin/lots/[id]/bids`. */
 export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageModel> {
   await loadAdminLotDetail(lotId);
@@ -39,7 +51,7 @@ export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageMo
       ...(maximums.kind === "ok" ? maximums.rows.map((maximum) => maximum.userId) : []),
     ]),
   ];
-  const bidders = await getAdminUsersByIds(bidderIds).catch(() => []);
+  const bidders = await lookupBidders(bidderIds);
   const bidderLabels = Object.fromEntries(
     bidders
       .map((user) => [user.id, user.name || user.email] as const)

@@ -8,7 +8,7 @@ export type {
   GetAdminUserListParams,
 } from "@/lib/data/http/admin-users.types";
 export {
-  getAdminLegalEntitiesForUser,
+  getAdminOrganisationsForUser,
   getAdminUserActivity,
   getAdminUserAmlScreenings,
   getAdminUserBids,
