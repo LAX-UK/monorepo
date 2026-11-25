@@ -87,6 +87,8 @@ describe.skipIf(!HAS_DB)("buyer default (integration)", () => {
     amount: "1200.00",
     platformFee: "100.00",
     status,
+    // A captured payment is backed by a charge, as a real one is.
+    ...(status === "captured" ? { stripeChargeId: `ch_${lotId}` } : {}),
     createdAt: new Date(nowMs - raisedDaysAgo * day),
   });
 

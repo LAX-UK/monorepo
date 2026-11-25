@@ -70,6 +70,9 @@ export function buildJwtAndOidcPlugins(options: {
   const webBase = (webOrigin ?? "https://lax.bid").replace(/\/$/, "");
   return [
     jwt({
+      // Same reason as the disabled `/token` path: no scopeless `lax-bid-api` JWT may leave the
+      // issuer in a `set-auth-jwt` response header. Access tokens come from the OIDC token endpoint.
+      disableSettingJwtHeader: true,
       jwks: {
         jwksPath: "/.well-known/jwks.json",
         keyPairConfig: {

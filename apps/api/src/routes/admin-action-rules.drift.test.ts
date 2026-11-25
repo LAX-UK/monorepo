@@ -27,7 +27,7 @@ import {
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
-import { requireFinanceEntityWrite } from "../middleware/require-capability.js";
+import { requirePlatformFinanceWrite } from "../middleware/require-capability.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
 import { InMemoryIdempotencyStore, stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createAdminRoutes } from "./admin.js";
@@ -424,7 +424,7 @@ describe("payment capture and refund gate", () => {
       c.set("userStaffRoles", staffRoles);
       await next();
     });
-    app.post("/payments/:id/refund", requireFinanceEntityWrite, (c) => c.json({ ok: true }));
+    app.post("/payments/:id/refund", requirePlatformFinanceWrite, (c) => c.json({ ok: true }));
     return app;
   }
 

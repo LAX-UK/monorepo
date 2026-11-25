@@ -37,6 +37,12 @@ export const bid = pgTable(
     maxAutoBidAmount: numeric("max_auto_bid_amount", { precision: 18, scale: 2 }),
     /** Buyer-chosen raise size for proxy auto-bid on this lot. */
     autoBidStepAmount: numeric("auto_bid_step_amount", { precision: 18, scale: 2 }),
+    /**
+     * When `max_auto_bid_amount` was last set to its current value on this lot (every row of the
+     * bidder's standing maximum carries the same time). An earlier maximum wins a tie. Null on
+     * rows from before this column, which fall back to their earliest maximum row.
+     */
+    maxAutoBidSetAt: timestamp("max_auto_bid_set_at", { mode: "date", withTimezone: true }),
     /** e.g. web, absentee, telephone, saleroom */
     placedVia: text("placed_via"),
     telephoneBookingId: uuid("telephone_booking_id").references(() => telephoneBidBooking.id, {

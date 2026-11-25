@@ -388,12 +388,14 @@ export function createContainer(env: Env): Container {
   const twoFactorReset = new AdminTwoFactorResetService({
     identity: identityIssuer,
     users: repos.adminUserReader,
+    laxAdminRoles,
     audit: platform.authAuditPublisher,
   });
   const staffEmailChange = new AdminStaffEmailChangeService({
     identity: identityIssuer,
     users: repos.adminUserReader,
     kyc: repos.adminUserKycReader,
+    laxAdminRoles,
     audit: platform.authAuditPublisher,
   });
   const staffAccess = new StaffAccessAdminService({

@@ -285,3 +285,23 @@ describe("a refused provider round trip, through the real issuer", () => {
     expect(await page.text()).toContain("We couldn’t finish that");
   });
 });
+
+describe("the issuer's unscoped JWT endpoint, through the real issuer", () => {
+  it("does not mint a JWT from a live session", async () => {
+    const { app, cookie } = await realIssuer();
+    const response = await app.request(`${BASE}/api/auth/token`, {
+      headers: { cookie, origin: BASE },
+    });
+    const text = await response.text();
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(text).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/);
+  });
+
+  it("does not hand one out in a response header either", async () => {
+    const { app, cookie } = await realIssuer();
+    const response = await app.request(`${BASE}/api/auth/get-session`, {
+      headers: { cookie, origin: BASE },
+    });
+    expect(response.headers.get("set-auth-jwt")).toBeNull();
+  });
+});

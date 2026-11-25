@@ -1,5 +1,5 @@
 import type { Database } from "@auction/db";
-import type { IPaymentEligibilityGate } from "@auction/finance-runtime";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
 import type {
   ILotRepository,
   IPaymentRefundLedger,
@@ -81,7 +81,7 @@ export type CreatePaymentGroupServicesInput = {
   stripePayments: IStripePaymentGateway;
   stripeCustomers: IStripeCustomerGateway;
   unappliedMoney: Pick<IUnappliedMoneyRecorder, "record">;
-  eligibility: IPaymentEligibilityGate;
+  eligibility: IPaymentCaptureGate;
   errorReporter: IErrorReporter;
   /** Stripe's refunds for a charge, watching unfinished ones; a reader of its own when absent. */
   chargeRefunds?: IChargeRefundsReader;

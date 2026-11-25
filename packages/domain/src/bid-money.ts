@@ -49,33 +49,40 @@ export function bidAmountBelowMinimum(
   return numberToMinorUnits(bidAmount) < minMinor;
 }
 
+/**
+ * The price the leading maximum should stand at, by the usual proxy-bidding rules:
+ * - against a rival maximum, one of the leader's own steps above it, never above the leader's
+ *   maximum; an equal maximum is settled at that maximum (the earlier one leads);
+ * - a maximum at or above the reserve lifts the price to the reserve, so a lot is not left below
+ *   a reserve its leading bidder has already authorised;
+ * - with no rival and no reserve to reach there is nothing to settle (`null`).
+ * The caller decides whether the result differs from the price already standing.
+ */
 export function settleProxyPrice(params: {
   winnerCeiling: string;
   runnerUpCeiling: string | null;
   winnerStep: string;
-  currentPrice: string;
+  reservePrice?: string | null;
 }): string | null {
-  const winnerCeilingStr = params.winnerCeiling;
-  const currentMinor = parseMoneyToMinorUnits(params.currentPrice);
-  const winnerCeilingMinor = parseMoneyToMinorUnits(winnerCeilingStr);
+  const { winnerCeiling, runnerUpCeiling, winnerStep } = params;
+  const contested = contestedProxyPrice(winnerCeiling, runnerUpCeiling, winnerStep);
+  const reserve = params.reservePrice?.trim() ? params.reservePrice.trim() : null;
+  if (reserve == null || !moneyGte(winnerCeiling, reserve)) return contested;
+  return contested != null && moneyGte(contested, reserve) ? contested : reserve;
+}
 
-  if (params.runnerUpCeiling == null) {
-    return null;
+function contestedProxyPrice(
+  winnerCeiling: string,
+  runnerUpCeiling: string | null,
+  winnerStep: string,
+): string | null {
+  if (runnerUpCeiling == null) return null;
+  const winnerMinor = parseMoneyToMinorUnits(winnerCeiling);
+  const runnerUpMinor = parseMoneyToMinorUnits(runnerUpCeiling);
+  if (winnerMinor > runnerUpMinor) {
+    return minMoneyStrings(winnerCeiling, addMoneyStrings(runnerUpCeiling, winnerStep));
   }
-
-  const runnerUpStr = params.runnerUpCeiling;
-  const runnerUpMinor = parseMoneyToMinorUnits(runnerUpStr);
-
-  if (winnerCeilingMinor > runnerUpMinor) {
-    const oneStepAboveRunner = addMoneyStrings(runnerUpStr, params.winnerStep);
-    return minMoneyStrings(winnerCeilingStr, oneStepAboveRunner);
-  }
-
-  if (winnerCeilingMinor === runnerUpMinor) {
-    return winnerCeilingMinor > currentMinor ? winnerCeilingStr : null;
-  }
-
-  return null;
+  return winnerMinor === runnerUpMinor ? winnerCeiling : null;
 }
 
 export function moneyStringGtCurrent(money: string, currentPrice: string): boolean {

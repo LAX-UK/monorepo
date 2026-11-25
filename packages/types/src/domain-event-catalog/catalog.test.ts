@@ -14,6 +14,15 @@ describe("DOMAIN_EVENT_REGISTRY", () => {
     expect(keys.sort()).toEqual([...ALL_LIVE_DOMAIN_EVENT_TYPES].sort());
   });
 
+  it("routes an unallocated dispute to the notification fan-out, as its sibling is", () => {
+    expect(DOMAIN_EVENT_REGISTRY["dispute_case.needs_allocation"]?.consumers).toEqual([
+      "notification_fanout",
+    ]);
+    expect(DOMAIN_EVENT_REGISTRY["payment.dispute_opened"]?.consumers).toEqual([
+      "notification_fanout",
+    ]);
+  });
+
   it("parses v1 fixtures for newly frozen bid events", () => {
     const firstBid = {
       bidId: "11111111-1111-4111-8111-111111111111",

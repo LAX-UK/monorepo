@@ -10,6 +10,7 @@ import {
 } from "@auction/types";
 import type { Server, Socket } from "socket.io";
 import type { WsEnv } from "../env.js";
+import { isAuthExpired } from "../services/auth-expiry.js";
 
 export type HandlerContext = {
   io: Server;
@@ -97,6 +98,7 @@ function roomForDisplay(saleId: string): string {
 type AckFn = ((result: unknown) => void) | undefined;
 
 async function resolveSessionUser(socket: Socket, ctx: HandlerContext): Promise<TicketUser | null> {
+  if (isAuthExpired(socket)) return null;
   const cached = socket.data.ticketUser as TicketUser | undefined;
   if (cached) return cached;
   const consumed = await consumeSocketTicket(socket, ctx.ticketStore);

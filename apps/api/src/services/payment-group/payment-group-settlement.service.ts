@@ -4,7 +4,7 @@ import {
   decidePaymentGroupSettlement,
   paymentGroupIsLive,
 } from "@auction/domain";
-import type { IPaymentEligibilityGate } from "@auction/finance-runtime";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
 import type {
   IPaymentGroupRepository,
   IPaymentLifecycleRepository,
@@ -58,7 +58,7 @@ export type PaymentGroupSettlementDeps = {
   /** The finance task for money that arrived but could not settle the group. */
   unappliedMoney: Pick<IUnappliedMoneyRecorder, "record">;
   /** The same gate single-invoice payments use: a held or closed account's money is not captured. */
-  eligibility: IPaymentEligibilityGate;
+  eligibility: IPaymentCaptureGate;
   /** Where a capture's failed follow-up steps are reported; they never fail the webhook. */
   errorReporter?: IErrorReporter;
   /** The clock: a settled group's `settled_at` and its event's `settledAt` are this one instant. */
@@ -221,18 +221,22 @@ export class PaymentGroupSettlementService {
   }
 
   /**
-   * Why the paying account cannot pay now (identity, organisation review, closed), or null. A
+   * Why the paying account cannot pay now (identity, organisation review, closed, compliance hold), or null. A
    * group with no recorded payer is not payable. An unknown group is left to `settle` to report.
    */
   private async accountBlock(groupId: string): Promise<string | null> {
     const group = await this.deps.groups.findById(groupId);
     if (!group) return null;
     if (!group.createdByUserId) return "payer_unknown";
-    const eligibility = await this.deps.eligibility.check({
+    // Each lot's winner may be someone other than the payer; a hold on any of them blocks capture,
+    // the same people checkout checks.
+    const members = await this.deps.groups.listMembers(groupId);
+    const block = await this.deps.eligibility.captureBlock({
       payerUserId: group.createdByUserId,
       buyerLegalEntityId: group.buyerLegalEntityId,
+      alsoUserIds: members.map((m) => m.buyerId),
     });
-    return eligibility.kind === "payable" ? null : eligibility.reason;
+    return block?.reason ?? null;
   }
 
   /**

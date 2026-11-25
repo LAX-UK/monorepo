@@ -8,5 +8,5 @@ type Props = {
 export default async function AdminLegalEntityStripePage({ params }: Props) {
   const { id } = await params;
   const page = await loadAdminLegalEntityStripePage(id);
-  return <LegalEntityStripeTab entity={page.entity} />;
+  return <LegalEntityStripeTab entity={page.entity} canManageConnect={page.canManageConnect} />;
 }

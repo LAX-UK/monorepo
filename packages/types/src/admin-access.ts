@@ -230,12 +230,10 @@ export const FINANCE_ACCESS: CapabilityRequirement = "finance.read";
 
 /**
  * Capture and refund a payment from the admin payments screens. Finance holds
- * `finance.platform.write`; the administrator also holds `finance.entity.write`. The API route
- * additionally lets a seller entity's own finance members act on their own payments.
+ * `finance.platform.write`; the administrator also holds `finance.entity.write`. Bid staff only:
+ * a seller organisation's members never capture or refund, on any path.
  */
-export const PAYMENT_WRITE_ACCESS: CapabilityRequirement = {
-  anyOf: ["finance.platform.write", "finance.entity.write"],
-};
+export const PAYMENT_WRITE_ACCESS: CapabilityRequirement = "finance.platform.write";
 
 /**
  * Release or refund a payment held for manual review. Platform-wide finance write only:
