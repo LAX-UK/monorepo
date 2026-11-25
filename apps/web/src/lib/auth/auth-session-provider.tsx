@@ -12,7 +12,17 @@
 import { AUTH_BROADCAST_CHANNEL, type AuthBroadcastMessage } from "@/lib/auth/auth-broadcast";
 import type { SessionUser } from "@/lib/data/contracts";
 import { fetchCurrentBffSession } from "@/lib/data/http/auth-session.client";
-import { type ReactNode, createContext, useCallback, useEffect, useMemo, useState } from "react";
+import { clearClientActingLegalEntityId } from "@/lib/legal-entity/client-acting-context";
+import { shouldForgetActingAccount } from "@/lib/legal-entity/forget-acting-account";
+import {
+  type ReactNode,
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 /** Better Auth cross-tab session signal key (localStorage storage event). */
 export const BETTER_AUTH_MESSAGE_STORAGE_KEY = "better-auth.message";
@@ -39,15 +49,30 @@ export function AuthSessionProvider({
   /** SSR already resolved the session when a cookie was present; avoid indefinite header skeletons. */
   const [pending, setPending] = useState(false);
 
+  const userIdRef = useRef<string | null>(serverUser?.id ?? null);
+
   const refetch = useCallback(async (options?: { pending?: boolean }) => {
     const showPending = options?.pending ?? true;
     if (showPending) setPending(true);
     try {
-      setUser(await fetchCurrentBffSession());
+      const next = await fetchCurrentBffSession();
+      // Sign-out in another tab, expiry and a back-channel logout all end here: the account
+      // choice does not outlive the person it was made for.
+      if (shouldForgetActingAccount(userIdRef.current, next?.id ?? null)) {
+        clearClientActingLegalEntityId();
+      }
+      userIdRef.current = next?.id ?? null;
+      setUser(next);
     } finally {
       if (showPending) setPending(false);
     }
   }, []);
+
+  useEffect(() => {
+    // The server saw no session at all (it expired, or was signed out elsewhere): drop any
+    // account choice this browser still holds from it.
+    if (!authCookiePresent && serverUser == null) clearClientActingLegalEntityId();
+  }, [authCookiePresent, serverUser]);
 
   useEffect(() => {
     if (!authCookiePresent || serverUser != null) return;
