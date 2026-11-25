@@ -18,6 +18,8 @@ export type CompleteRefundWebhookInput = {
   amountPence: number;
   status: "succeeded" | "failed" | "pending" | "cancelled";
   shopRefundId?: string;
+  /** The send of the refund this event is about; absent means the first. */
+  shopRefundGeneration?: number;
   source: "refund.created" | "refund.updated" | "refund.failed";
 };
 
@@ -90,6 +92,7 @@ export async function completeRefundFromWebhook(
         stripeRefundId: shopRefund.stripeRefundId,
         settledOutsideAt: shopRefund.settledOutsideAt,
         reversedAt: shopRefund.reversedAt,
+        submitGeneration: shopRefund.submitGeneration,
       })
       .from(shopRefund)
       .where(eq(shopRefund.stripeRefundId, input.stripeRefundId))
@@ -103,10 +106,16 @@ export async function completeRefundFromWebhook(
           stripeRefundId: shopRefund.stripeRefundId,
           settledOutsideAt: shopRefund.settledOutsideAt,
           reversedAt: shopRefund.reversedAt,
+          submitGeneration: shopRefund.submitGeneration,
         })
         .from(shopRefund)
         .where(and(eq(shopRefund.id, input.shopRefundId), eq(shopRefund.orderId, order.orderId)))
         .limit(1);
+      // A late event about an earlier send (the one Stripe failed before staff retried) must not
+      // fail or re-link the refund that was sent again since.
+      if (refund && (input.shopRefundGeneration ?? 0) < refund.submitGeneration) {
+        return "ignored";
+      }
     }
 
     if (!refund) {
@@ -129,6 +138,7 @@ export async function completeRefundFromWebhook(
           stripeRefundId: shopRefund.stripeRefundId,
           settledOutsideAt: shopRefund.settledOutsideAt,
           reversedAt: shopRefund.reversedAt,
+          submitGeneration: shopRefund.submitGeneration,
         });
       refund = inserted[0];
       if (!refund) {
@@ -139,6 +149,7 @@ export async function completeRefundFromWebhook(
             stripeRefundId: shopRefund.stripeRefundId,
             settledOutsideAt: shopRefund.settledOutsideAt,
             reversedAt: shopRefund.reversedAt,
+            submitGeneration: shopRefund.submitGeneration,
           })
           .from(shopRefund)
           .where(

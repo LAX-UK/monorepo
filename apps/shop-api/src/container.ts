@@ -264,6 +264,7 @@ import { resolveShopMediaStorage } from "./infrastructure/shop-media-storage.js"
 import type { UnappliedMoneyLookup } from "./infrastructure/shop-unapplied-payment.js";
 import { loadShopVatPolicy } from "./infrastructure/shop-vat-policy.js";
 import { assertShopVatPolicyWhenPayoutsEnabled } from "./infrastructure/shop-vat-policy.js";
+import { createStripePaymentRefundGateway } from "./infrastructure/stripe-payment-refund.gateway.js";
 import { createStripeShopConnectGateway } from "./infrastructure/stripe-shop-connect.gateway.js";
 import { createStripeShopInvoiceGateway } from "./infrastructure/stripe-shop-invoice.gateway.js";
 import { constructStripeWebhookEvent } from "./infrastructure/stripe-webhook-verifier.js";
@@ -490,7 +491,10 @@ export function createShopApiContainer(env: ShopApiEnv): ShopApiContainer {
   const createProductionTask = createCreateProductionTaskHandler({ uow: shopUow });
   const updateFramingTask = createUpdateFramingTaskHandler({ uow: shopUow });
   const requestRefund = createRequestRefundHandler({ uow: shopUow });
-  const retryRefund = createRetryRefundHandler({ uow: shopUow });
+  const retryRefund = createRetryRefundHandler({
+    uow: shopUow,
+    gateway: createStripePaymentRefundGateway({ secretKey: env.STRIPE_SECRET_KEY }),
+  });
   const retryCheckoutCleanup = createRetryCheckoutCleanupHandler({ uow: shopUow });
   const markRefundSettledOutside = createMarkRefundSettledOutsideHandler({ uow: shopUow });
   const advanceReturn = createAdvanceReturnHandler({ uow: shopUow });
