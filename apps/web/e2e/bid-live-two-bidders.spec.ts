@@ -221,10 +221,6 @@ test.describe("live bidding between two bidders @journey", () => {
     browser,
     baseURL,
   }) => {
-    // Product bug found by this check, kept as written (not weakened): on `main` a plain bid that
-    // equals the standing maximum takes the lead from the earlier maximum, so the person who set
-    // the maximum is outbid at their own limit. Fixed by #1718: remove this line when it merges.
-    test.fixme(true, "R-BJ3: a plain bid equal to an earlier maximum still leads; fixed by #1718");
     test.setTimeout(120_000);
     await withBidders(browser, baseURL, async ({ lotId, first, second, firstId, leader }) => {
       const set = await bid(first, lotId, START + INCREMENT, FIRST_MAX);
