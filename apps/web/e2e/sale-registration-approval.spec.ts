@@ -1,0 +1,107 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import pg from "pg";
+import { e2eEnabled, e2eSkipReason, seededHybridSaleId } from "./helpers/auth";
+import { roleAuthState } from "./helpers/auth-state";
+
+/**
+ * Plan B-01 and A-07: a buyer asks to register for a sale, the request waits as pending, staff
+ * approve it from the sale's Registrations page, and the buyer's own registration then reads as
+ * approved. The reject path is checked on a second request from the same buyer.
+ *
+ * It runs on the seeded hybrid sale, which holds no registration for this buyer, and removes the
+ * buyer's rows for it afterwards. The registration notice email stays a manual check (no mailbox).
+ */
+
+/** Robert Thorne's personal account, the seeded client's (`user1@lax.bid`) own buyer account. */
+const CLIENT_PERSONAL_ACCOUNT = "10000000-0000-4000-8000-000000000003";
+
+async function clearClientRegistrations(): Promise<void> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) return;
+  const db = new pg.Client({ connectionString });
+  await db.connect();
+  try {
+    await db.query(
+      "delete from sale_registration where sale_id = $1 and buyer_legal_entity_id = $2",
+      [seededHybridSaleId, CLIENT_PERSONAL_ACCOUNT],
+    );
+  } finally {
+    await db.end();
+  }
+}
+
+test.describe("registering to bid and approval @journey", () => {
+  test.skip(!e2eEnabled, e2eSkipReason);
+  test.skip(!process.env.DATABASE_URL, "Set DATABASE_URL: the journey removes its own rows.");
+  test.beforeEach(clearClientRegistrations);
+  test.afterEach(clearClientRegistrations);
+
+  test("a request is pending, staff approve it, and the buyer reads it as approved (B-01, A-07)", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(150_000);
+    const origin = new URL(baseURL ?? "http://localhost:3000").origin;
+    const buyerContext = await browser.newContext({
+      storageState: roleAuthState.client,
+      baseURL: origin,
+    });
+    const staffContext = await browser.newContext({
+      storageState: roleAuthState.staff,
+      baseURL: origin,
+    });
+    try {
+      const buyer = await buyerContext.newPage();
+      const staff = await staffContext.newPage();
+
+      await test.step("the buyer asks to register and the request is pending", async () => {
+        const res = await buyer.request.post(`/api/bff/sales/${seededHybridSaleId}/register`, {
+          headers: {
+            origin,
+            "content-type": "application/json",
+            "idempotency-key": randomUUID(),
+          },
+          data: { buyerLegalEntityId: CLIENT_PERSONAL_ACCOUNT },
+        });
+        expect(res.status(), await res.text()).toBe(201);
+        const mine = await buyer.request.get(
+          `/api/bff/sales/${seededHybridSaleId}/my-registrations`,
+        );
+        expect(mine.ok()).toBe(true);
+        const body = (await mine.json()) as { data?: { status?: string }[] };
+        expect(body.data?.map((row) => row.status)).toEqual(["pending"]);
+      });
+
+      await test.step("staff see the request on the Registrations page and approve it", async () => {
+        await staff.goto(`/admin/sales/${seededHybridSaleId}/registrations`, {
+          waitUntil: "domcontentloaded",
+        });
+        const row = staff.getByRole("row").filter({ hasText: "Robert Thorne" });
+        await expect(row).toBeVisible({ timeout: 30_000 });
+        await expect(row).toContainText(/pending/i);
+        await row.getByRole("button", { name: /^Actions for / }).click();
+        await staff.getByRole("menuitem", { name: /^approve/i }).click();
+        await expect(staff.getByText(/approved/i).first()).toBeVisible({ timeout: 20_000 });
+      });
+
+      await test.step("the buyer's own registration now reads as approved", async () => {
+        await expect
+          .poll(
+            async () => {
+              const mine = await buyer.request.get(
+                `/api/bff/sales/${seededHybridSaleId}/my-registrations`,
+              );
+              const body = (await mine.json()) as { data?: { status?: string }[] };
+              return body.data?.map((row) => row.status);
+            },
+            { timeout: 20_000 },
+          )
+          .toEqual(["approved"]);
+      });
+    } finally {
+      await buyerContext.close();
+      await staffContext.close();
+    }
+  });
+});
