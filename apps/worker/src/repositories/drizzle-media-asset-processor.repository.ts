@@ -31,7 +31,15 @@ export class DrizzleMediaAssetProcessorRepository implements IMediaAssetProcesso
     limit: number,
     exclude: readonly string[],
   ): Promise<string[]> {
-    const skip = exclude.length > 0 ? sql`and refs.url <> all(${exclude}::text[])` : sql``;
+    // Bind each URL as its own parameter inside ARRAY[...]: interpolating the JS array directly
+    // expands to a row constructor, which Postgres cannot cast to text[].
+    const skip =
+      exclude.length > 0
+        ? sql`and refs.url <> all(array[${sql.join(
+            exclude.map((url) => sql`${url}`),
+            sql`, `,
+          )}]::text[])`
+        : sql``;
     const result = await this.db.execute<{ url: string }>(sql`
       select distinct refs.url as url
       from (select ${lot.images}[1] as url from ${lot} where cardinality(${lot.images}) > 0) refs
