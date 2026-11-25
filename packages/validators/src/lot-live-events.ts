@@ -3,6 +3,7 @@ import type { LotRealtimeRedisMessage } from "./lot-realtime-events.js";
 /** Socket.IO event names the lot page listens for. */
 export const LOT_LIVE_EVENTS = {
   extended: "lot.extended",
+  opened: "lot.opened",
   closed: "lot.closed",
   viewerOutbid: "viewer.outbid",
   heartbeat: "heartbeat",
@@ -16,6 +17,16 @@ export type LotExtendedLiveEvent = {
   serverNow: string;
   /** When the close was changed, so a lot read from before the change cannot undo it. */
   changedAt?: string;
+};
+
+/** The lot opened for bidding. */
+export type LotOpenedLiveEvent = {
+  lotId: string;
+  /** The lot's close, when the publisher knew it. */
+  endTime?: string;
+  serverNow: string;
+  /** When the lot was made active, so a read from before it cannot undo it. */
+  openedAt?: string;
 };
 
 /** How a lot ended, in what the room could see: no winner, no account. */
@@ -50,6 +61,7 @@ export type HeartbeatLiveEvent = {
 /** One event to deliver, and who gets it. */
 export type LotLiveDelivery =
   | { audience: "lot"; event: "lot.extended"; payload: LotExtendedLiveEvent }
+  | { audience: "lot"; event: "lot.opened"; payload: LotOpenedLiveEvent }
   | { audience: "lot"; event: "lot.closed"; payload: LotClosedLiveEvent }
   | { audience: "user"; userId: string; event: "viewer.outbid"; payload: ViewerOutbidLiveEvent };
 
@@ -70,6 +82,19 @@ export function lotLiveDeliveries(message: LotRealtimeRedisMessage, now: Date): 
             extendedUntil: message.newEndTime,
             serverNow,
             ...(message.changedAt ? { changedAt: message.changedAt } : {}),
+          },
+        },
+      ];
+    case "lot_opened":
+      return [
+        {
+          audience: "lot",
+          event: LOT_LIVE_EVENTS.opened,
+          payload: {
+            lotId: message.lotId,
+            serverNow,
+            ...(message.endTime ? { endTime: message.endTime } : {}),
+            ...(message.openedAt ? { openedAt: message.openedAt } : {}),
           },
         },
       ];

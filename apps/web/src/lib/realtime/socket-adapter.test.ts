@@ -27,6 +27,11 @@ function buildFakeSocket() {
       return api;
     },
     emit,
+    trigger(event: string, payload: unknown) {
+      for (const handler of handlers.get(event) ?? []) {
+        handler(payload);
+      }
+    },
     triggerConnect() {
       connected = true;
       for (const handler of handlers.get("connect") ?? []) {
@@ -74,5 +79,17 @@ describe("createSocketLotRealtime", () => {
     expect(onReconnect).toHaveBeenCalledOnce();
 
     unsubscribe();
+  });
+
+  it("hands lot.opened to onLotOpened and stops after unsubscribe", () => {
+    const onLotOpened = vi.fn();
+    const unsubscribe = createSocketLotRealtime().subscribeToLot("lot-a", { onLotOpened });
+
+    fakeRef.current.trigger("lot.opened", { lotId: "lot-a", serverNow: "2026-11-25T16:40:10Z" });
+    expect(onLotOpened).toHaveBeenCalledWith({ lotId: "lot-a", serverNow: "2026-11-25T16:40:10Z" });
+
+    unsubscribe();
+    fakeRef.current.trigger("lot.opened", { lotId: "lot-a" });
+    expect(onLotOpened).toHaveBeenCalledOnce();
   });
 });

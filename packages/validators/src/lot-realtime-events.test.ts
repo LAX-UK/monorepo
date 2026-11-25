@@ -4,6 +4,7 @@ import {
   bidPlacedRedisMessageToBidUpdate,
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,
+  encodeLotOpenedRedisMessage,
   parseLotRealtimeRedisMessage,
   sealedBidPlacedHasNoBidderIdentity,
 } from "./lot-realtime-events.js";
@@ -39,5 +40,29 @@ describe("lot realtime redis contract", () => {
     if (!parsed) throw new Error("expected parsed message");
     expect(sealedBidPlacedHasNoBidderIdentity(parsed)).toBe(true);
     expect(bidPlacedRedisMessageToBidUpdate(parsed)).toBeNull();
+  });
+
+  it("lot_opened round-trips and carries nothing but the lot and when it opened", () => {
+    const raw = encodeLotOpenedRedisMessage({
+      lotId: "lot-1",
+      openedAt: "2026-11-25T16:40:10.000Z",
+    });
+    const expected = { type: "lot_opened", lotId: "lot-1", openedAt: "2026-11-25T16:40:10.000Z" };
+    expect(JSON.parse(raw)).toEqual(expected);
+    expect(parseLotRealtimeRedisMessage(JSON.parse(raw))).toEqual(expected);
+  });
+
+  it("lot_opened drops anything a publisher adds beyond its fields", () => {
+    const parsed = parseLotRealtimeRedisMessage({
+      type: "lot_opened",
+      lotId: "lot-1",
+      currentPrice: "100.00",
+      bidderId: "user-1",
+    });
+    expect(parsed).toEqual({ type: "lot_opened", lotId: "lot-1" });
+  });
+
+  it("lot_opened needs a lot id", () => {
+    expect(parseLotRealtimeRedisMessage({ type: "lot_opened" })).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import { vi } from "vitest";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { ICacheProvider } from "../interfaces/cache.js";
 import type { INotificationOutboxService } from "../interfaces/notification-outbox.js";
-import type { ILotNotificationSender } from "../interfaces/notifications.js";
+import type { ILotNotificationSender, ILotOpenedNotifier } from "../interfaces/notifications.js";
 import type { LotLifecycleRecording } from "../lot-lifecycle-recording.service.js";
 import {
   ClerkLotOutcomeService,
@@ -39,6 +39,7 @@ export type LotLifecycleTestDeps = {
   onLotActivated?: ((lotId: string) => Promise<void>) | null;
   lotLifecycleRecording?: LotLifecycleRecording | null;
   lotNotifications?: ILotNotificationSender | null;
+  lotOpened?: ILotOpenedNotifier | null;
   notificationOutbox?: INotificationOutboxService | null;
   saleroomSessionLookup?: ISaleroomSessionLookup | null;
   saleRepo?: ISaleRepository | null;
@@ -64,6 +65,7 @@ function createCoordinator(deps: LotLifecycleTestDeps, notificationFactory: Noti
       deps.sellerNoticeRecipients ?? DEFAULT_SELLER_NOTICE_RECIPIENTS,
       notificationFactory,
     ),
+    deps.lotOpened ?? { notifyLotOpened: async () => undefined },
   );
 }
 

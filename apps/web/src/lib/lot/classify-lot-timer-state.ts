@@ -42,17 +42,14 @@ export function classifyLotTimerState(i: LotTimerInputs, now: number | null): Lo
     return { kind: "closed" };
   }
 
-  if (startMs != null && startMs > now) {
-    return { kind: "opensSoon", msLeft: startMs - now };
+  // The server opens a lot, not the clock: a lot it reports active is open even when this
+  // device's clock has not reached the start yet, so an open lot never reads as upcoming.
+  if (i.status === "active" && endMs != null && endMs > now) {
+    return { kind: "live", msLeft: endMs - now };
   }
 
-  if (
-    i.status === "active" &&
-    endMs != null &&
-    endMs > now &&
-    (startMs == null || startMs <= now)
-  ) {
-    return { kind: "live", msLeft: endMs - now };
+  if (startMs != null && startMs > now) {
+    return { kind: "opensSoon", msLeft: startMs - now };
   }
 
   return { kind: "unknown" };

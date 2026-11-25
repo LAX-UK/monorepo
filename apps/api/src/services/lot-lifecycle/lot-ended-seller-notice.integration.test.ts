@@ -92,6 +92,7 @@ describe.skipIf(!HAS_DB)("API close paths tell the selling account (integration)
       outbox,
       null,
       sellerNotice,
+      { notifyLotOpened: async () => undefined },
     );
     await db.transaction((tx) =>
       coordinator.stageLotCloseNotificationsInTransaction({

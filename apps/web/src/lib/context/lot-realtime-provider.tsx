@@ -54,6 +54,7 @@ export function LotRealtimeProvider({
     return realtime.subscribeToLot(lotId, {
       onBidUpdate: relay("onBidUpdate"),
       onLotExtended: relay("onLotExtended"),
+      onLotOpened: relay("onLotOpened"),
       onLotEnded: (p: LotEndedEvent) => {
         // Tells the header's outbid prompt (`lib/navigation/ended-lots.ts`) at once. The socket is
         // shared by the tab and `lotEnded` is not scoped to a room, so the close is announced by

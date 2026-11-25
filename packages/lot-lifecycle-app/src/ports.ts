@@ -38,6 +38,8 @@ export interface ILotLifecycleTransitionRecorder {
 }
 
 export interface ILotLifecycleNotifications {
+  /** Tells the lot's open pages that it is now active. Best effort: a failure never undoes the opening. */
+  notifyLotOpened(a: Lot): Promise<void>;
   notifyWatchlistStarting(a: Lot): Promise<void>;
   notifyEndingSoonBuckets(now: Date): Promise<void>;
   notifyBiddersAfterLotClose(a: Lot, outcome: LotCloseOutcome): Promise<void>;

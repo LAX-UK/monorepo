@@ -191,6 +191,9 @@ const channelRouters: ChannelRouter[] = [
         io.to(room).emit("lotExtended", payload);
       } else if (payload.type === "lot_ended") {
         io.to(room).emit("lotEnded", payload);
+      } else if (payload.type === "lot_opened") {
+        // Delivered above as `lot.opened`; no other client listens for it.
+        return;
       } else {
         io.to(room).emit("lotEvent", payload);
       }
