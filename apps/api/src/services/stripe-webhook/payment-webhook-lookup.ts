@@ -14,7 +14,7 @@ import type { IPaymentCaptureService } from "../interfaces/payment-capture.js";
 import type { IPayoutAdjustmentService } from "../interfaces/payout-adjustment.js";
 import type { IUnappliedMoneyRecorder } from "../payment/unapplied-money.recorder.js";
 
-import type { IPaymentEligibilityGate } from "@auction/finance-runtime";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
 
 import type { IChargeRefundsReader } from "../stripe/stripe-charge-refunds.js";
 
@@ -37,7 +37,7 @@ export type StripePaymentWebhookDeps = {
    * Whether the buyer account may pay now. Money for an account that may not (held, or closed)
    * goes to manual review instead of being captured. Null only where it is not wired (tests).
    */
-  paymentEligibility: IPaymentEligibilityGate | null;
+  paymentEligibility: IPaymentCaptureGate | null;
   /**
    * True wherever payments are live: there a missing eligibility gate holds the money for finance
    * (manual review) instead of capturing it unchecked.

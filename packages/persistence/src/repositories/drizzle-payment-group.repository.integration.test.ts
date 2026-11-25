@@ -164,6 +164,8 @@ describe.skipIf(!HAS_DB)("payment groups (integration)", () => {
     if (winner?.kind !== "claimed") throw new Error("expected a winner");
     const members = await groups.listMembers(winner.group.id);
     expect(members).toHaveLength(2);
+    // Each member carries the lot's winner, which the capture gate checks for a compliance hold.
+    expect(members.map((m) => m.buyerId)).toEqual([payerId, payerId]);
     for (const id of [a, b, c]) {
       const group = await groupOf(id);
       expect(group === null || group === winner.group.id).toBe(true);

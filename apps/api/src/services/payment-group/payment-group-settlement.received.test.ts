@@ -54,7 +54,7 @@ function setup(
     claims: { claim: vi.fn().mockResolvedValue(over.claimed ?? true) },
     receipt: { send: vi.fn() },
     unappliedMoney: { record },
-    eligibility: { check: vi.fn() },
+    eligibility: { captureBlock: vi.fn() },
   };
   return {
     service: new PaymentGroupSettlementService(deps),

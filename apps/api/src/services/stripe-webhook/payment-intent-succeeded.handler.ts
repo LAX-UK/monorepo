@@ -209,7 +209,7 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
   }
 
   /**
-   * Why this account may not be paid for now (identity, organisation review, closed), or null.
+   * Why this account may not be paid for now (identity, organisation review, closed, AML hold), or null.
    * Read before the money is applied; a failed read fails the webhook so Stripe retries.
    */
   private async holdReason(row: PaymentRecord): Promise<ManualReviewReason | null> {
@@ -219,13 +219,14 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
       return this.deps.paymentEligibilityRequired === true ? "finance_release_required" : null;
     }
     if (!row.buyerLegalEntityId || !payerUserId) return null;
-    const eligibility = await this.deps.paymentEligibility.check({
+    const block = await this.deps.paymentEligibility.captureBlock({
       payerUserId,
       buyerLegalEntityId: row.buyerLegalEntityId,
+      alsoUserIds: [row.buyerId],
     });
-    if (eligibility.kind === "held") return eligibility.reason;
+    if (block?.kind === "held") return block.reason;
     // A closed account's money is never captured either; finance refunds or applies it.
-    if (eligibility.kind === "refused") return "finance_release_required";
+    if (block?.kind === "refused") return "finance_release_required";
     return null;
   }
 

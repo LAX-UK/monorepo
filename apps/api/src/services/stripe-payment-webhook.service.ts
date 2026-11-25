@@ -44,7 +44,7 @@ import type { IChargeRefundsReader } from "./stripe/stripe-charge-refunds.js";
 
 export type { PaymentWebhookResult } from "./stripe-webhook/payment-webhook-types.js";
 
-import type { IPaymentEligibilityGate } from "@auction/finance-runtime";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
 
 /** Without the refund record no refund can be measured or kept, so the webhook fails and is retried. */
 const UNWIRED_PAYMENT_REFUNDS: IPaymentRefundLedger & IRefundReversalLedger = {
@@ -74,7 +74,7 @@ export class StripePaymentWebhookService {
     private readonly dealPayments: DealPaymentWebhookDeps | null = null,
     unappliedMoney: IUnappliedMoneyRecorder | null = null,
     private readonly unappliedRefunds: UnappliedMoneyRefundHandler | null = null,
-    paymentEligibility: IPaymentEligibilityGate | null = null,
+    paymentEligibility: IPaymentCaptureGate | null = null,
     paymentRefunds: (IPaymentRefundLedger & IRefundReversalLedger) | null = null,
     errorReporter?: IErrorReporter,
     private readonly transferChecks: TransferCheckDeps | null = null,

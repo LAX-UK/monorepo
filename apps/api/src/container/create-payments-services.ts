@@ -347,6 +347,7 @@ export function createPaymentsServices(
       ? new DrizzleBidActorEligibilityReader(db)
       : null,
     env,
+    amlHolds: amlHoldStore,
   });
   // A held invoice keeps no open checkout: closed when the hold is seen, and swept with expiry.
   const staleCanceller = new DrizzleStalePaymentCanceller(db);

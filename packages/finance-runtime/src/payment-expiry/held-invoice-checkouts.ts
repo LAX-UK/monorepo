@@ -1,12 +1,10 @@
-import type { PaymentEligibility } from "@auction/domain";
 import type { OpenGroupCheckout } from "@auction/persistence/interfaces";
+import type { IPaymentCaptureGate } from "../payment-eligibility.gate.js";
 import type { IPaymentProviderCloser, ProviderMoneyState } from "./provider-money-state.js";
 import type { IStalePaymentStore } from "./stale-payment-expiry.js";
 
-/** The account rule both ways of paying use (closed, held or payable). */
-export interface IHeldEligibility {
-  check(input: { payerUserId: string; buyerLegalEntityId: string }): Promise<PaymentEligibility>;
-}
+/** What stops money for an account (closed, held, on a compliance hold), or null when it may pay. */
+export type IHeldEligibility = IPaymentCaptureGate;
 
 /** Closes what a held invoice still has open in Stripe. */
 export interface IHeldInvoiceCheckouts {
@@ -165,8 +163,8 @@ export class HeldInvoiceCheckouts implements IHeldInvoiceCheckouts {
   }
 
   private async isHeld(payerUserId: string, buyerLegalEntityId: string): Promise<boolean> {
-    const eligibility = await this.deps.eligibility.check({ payerUserId, buyerLegalEntityId });
-    return eligibility.kind === "held";
+    const block = await this.deps.eligibility.captureBlock({ payerUserId, buyerLegalEntityId });
+    return block?.kind === "held";
   }
 
   /**

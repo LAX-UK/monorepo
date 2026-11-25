@@ -36,6 +36,7 @@ const MEMBERS: PaymentGroupMember[] = [
     amount: "600.10",
     status: "pending",
     sellerLegalEntityId: "seller-1",
+    buyerId: "user-1",
   },
   {
     paymentId: "pay-3",
@@ -45,6 +46,7 @@ const MEMBERS: PaymentGroupMember[] = [
     amount: "400.00",
     status: "pending",
     sellerLegalEntityId: "seller-1",
+    buyerId: "user-1",
   },
 ];
 
