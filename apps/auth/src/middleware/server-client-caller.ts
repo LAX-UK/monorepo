@@ -1,13 +1,45 @@
 import { createHash } from "node:crypto";
+import * as identityContracts from "@auction/identity-contracts";
 import type { Context } from "hono";
+import { normaliseRequestPath } from "../lib/normalise-request-path.js";
 import { parseClientCredentials } from "../routes/oauth-client-auth.js";
 
-/** Server-to-server issuer calls: the token endpoint, token management and LAX Account's routes. */
-const SERVER_CALL_PATH =
-  /\/(?:oauth2\/(?:token|introspect|revoke)|lax\/account-[a-z-]+(?:\/[a-z-]+)?)$/;
+/** Standard OAuth endpoints a web server calls with its own client credentials. */
+const OAUTH_SERVER_PATH = /\/oauth2\/(?:token|introspect|revoke)$/;
 
-/** The form field that names what a call acts on, in the order that identifies it best. */
-const GRANT_FIELDS = ["refresh_token", "code", "subject_token", "token"] as const;
+/**
+ * LAX Account's server routes, taken from the path constants the Account server itself calls
+ * (`/lax/account-*` and `/lax/data-exports*`, including the nested passkey and export paths), so
+ * the issuer and its callers cannot drift apart.
+ */
+const ACCOUNT_SERVER_PATHS: readonly string[] = Object.entries(identityContracts as object).flatMap(
+  ([name, value]) =>
+    name.endsWith("_PATH") &&
+    typeof value === "string" &&
+    (value.startsWith("/lax/account-") || value.startsWith("/lax/data-exports"))
+      ? [value.toLowerCase()]
+      : [],
+);
+
+/** True for a path that only LAX Account's server calls. */
+export function isAccountServerPath(path: string): boolean {
+  const normalised = normaliseRequestPath(path);
+  return ACCOUNT_SERVER_PATHS.some((known) => normalised.endsWith(known));
+}
+
+/** Server-to-server issuer calls: the token endpoint, token management and LAX Account's routes. */
+export function isServerCall(method: string, path: string): boolean {
+  if (method !== "POST") return false;
+  return OAUTH_SERVER_PATH.test(normaliseRequestPath(path)) || isAccountServerPath(path);
+}
+
+/** The form fields that name the grant of an OAuth call, in the order that identifies it best. */
+const OAUTH_GRANT_FIELDS = ["refresh_token", "code", "subject_token", "token"] as const;
+/**
+ * Account routes name the session by its access token. A `code` field there is something a person
+ * typed (an SMS code), so it must never choose the grant: every guess would get a fresh budget.
+ */
+const ACCOUNT_GRANT_FIELDS = ["token"] as const;
 
 /** Proves the secret and says which registered confidential client presented it. */
 export type ServerClientAuthenticator = (
@@ -22,9 +54,13 @@ export type ServerCaller = {
   grantKey: string | null;
 };
 
-export function isServerCall(method: string, path: string): boolean {
-  return method === "POST" && SERVER_CALL_PATH.test(path);
-}
+/** What the call proved about its caller. */
+export type ServerCallerIdentity =
+  | { kind: "authenticated"; caller: ServerCaller }
+  /** Credentials were presented and the secret lookup refused them. */
+  | { kind: "rejected" }
+  /** No client credentials came with the call. */
+  | { kind: "anonymous" };
 
 async function readForm(request: Request): Promise<URLSearchParams | null> {
   if (!(request.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded")) {
@@ -37,8 +73,9 @@ async function readForm(request: Request): Promise<URLSearchParams | null> {
   }
 }
 
-function grantDigest(params: URLSearchParams): string | null {
-  for (const field of GRANT_FIELDS) {
+function grantDigest(params: URLSearchParams, path: string): string | null {
+  const fields = isAccountServerPath(path) ? ACCOUNT_GRANT_FIELDS : OAUTH_GRANT_FIELDS;
+  for (const field of fields) {
     const value = params.get(field);
     if (value) return createHash("sha256").update(`${field}:${value}`).digest("hex");
   }
@@ -48,17 +85,18 @@ function grantDigest(params: URLSearchParams): string | null {
 /**
  * Identifies a server-to-server call by its authenticated client and the grant it carries, so
  * that rate limits follow who is being served rather than the address of the server asking. A
- * call that carries no client credentials, or whose secret is wrong, is not identified (null)
- * and stays under the per-address limits.
+ * call that carries no client credentials, or whose secret is wrong, is not authenticated and
+ * stays under the per-address limits.
  */
 export async function identifyServerCaller(
   c: Context,
   authenticate: ServerClientAuthenticator,
-): Promise<ServerCaller | null> {
+): Promise<ServerCallerIdentity> {
   const params = await readForm(c.req.raw);
-  if (!params) return null;
+  if (!params) return { kind: "anonymous" };
   const credentials = parseClientCredentials(c.req.header("authorization"), params);
-  if (!credentials) return null;
+  if (!credentials) return { kind: "anonymous" };
   const clientId = await authenticate(credentials.clientId, credentials.clientSecret);
-  return clientId ? { clientId, grantKey: grantDigest(params) } : null;
+  if (!clientId) return { kind: "rejected" };
+  return { kind: "authenticated", caller: { clientId, grantKey: grantDigest(params, c.req.path) } };
 }

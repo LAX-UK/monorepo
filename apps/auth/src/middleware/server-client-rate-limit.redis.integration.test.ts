@@ -83,7 +83,12 @@ function buildApp(store: Redis) {
         clientId === "lax-web" && secret === SECRET ? "lax-web" : null,
     }),
   );
-  app.post("/api/auth/*", (c) => c.json({ ok: true }));
+  app.post("/api/auth/*", async (c) => {
+    const body = new URLSearchParams(await c.req.text());
+    return (body.get("code") ?? "").startsWith("bogus")
+      ? c.json({ error: "invalid_grant" }, 400)
+      : c.json({ ok: true });
+  });
   return app;
 }
 
@@ -173,6 +178,69 @@ describe("server-to-server issuer limits against a real Redis", () => {
         );
       }
       expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(10);
+    }),
+  );
+
+  it(
+    "does not let one visitor's rejected codes lock out another person's refresh (review F1)",
+    live(async (store) => {
+      const app = buildApp(store);
+      for (let n = 0; n < RL.serverClientMax + 20; n += 1) {
+        const response = await call(app, "/api/auth/oauth2/token", {
+          grant_type: "authorization_code",
+          code: `bogus-${n}`,
+        });
+        expect(response.status).toBe(400);
+      }
+      expect(await store.zcard("rl:auth-issuer:server-client:lax-web")).toBe(0);
+      const other = await call(app, "/api/auth/oauth2/token", {
+        grant_type: "refresh_token",
+        refresh_token: "someone-else",
+      });
+      expect(other.status).toBe(200);
+    }),
+    60_000,
+  );
+
+  it(
+    "budgets data-export and passkey calls per client, and keeps a full general bucket from blocking token calls (review F2)",
+    live(async (store) => {
+      const app = buildApp(store);
+      const paths = [
+        "/api/auth/lax/data-exports/current",
+        "/api/auth/lax/account-sign-in-methods/passkeys/rename",
+      ];
+      for (const path of paths) {
+        for (let n = 0; n < RL.authGeneralMax + 5; n += 1) {
+          expect((await call(app, path, { token: `s-${path}-${n}` })).status).toBe(200);
+        }
+      }
+      expect(await store.exists("rl:auth-issuer:10.0.0.5")).toBe(0);
+      for (let n = 0; n < RL.authGeneralMax + 5; n += 1) {
+        await app.request("/api/auth/anything", { method: "POST" });
+      }
+      const refresh = await call(app, "/api/auth/oauth2/token", {
+        grant_type: "refresh_token",
+        refresh_token: "account-user",
+      });
+      expect(refresh.status).toBe(200);
+    }),
+  );
+
+  it(
+    "keys a phone verification on the session, not on the typed code (review F3)",
+    live(async (store) => {
+      const app = buildApp(store);
+      let last = 200;
+      for (let n = 0; n <= RL.serverClientGrantMax; n += 1) {
+        last = (
+          await call(app, "/api/auth/lax/account-phone/verify", {
+            token: "one-session",
+            code: `${100000 + n}`,
+          })
+        ).status;
+      }
+      expect(last).toBe(429);
     }),
   );
 });

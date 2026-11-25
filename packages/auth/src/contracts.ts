@@ -50,11 +50,13 @@ export const AUTH_RATE_LIMIT_POLICY = {
   accountRouteWindowSec: 60,
   accountRouteMax: 600,
   /**
-   * Server-to-server issuer calls (token, introspect, revoke, `/lax/account-*`) that
-   * authenticate as a confidential client. Many visitors reach the issuer through one web
-   * server, so these are never counted per address: one budget per client and grant (the
-   * refresh token, authorization code, subject token or access token the call carries), and a
-   * high ceiling per client that bounds a compromised or runaway server.
+   * Server-to-server issuer calls (token, introspect, revoke, `/lax/account-*`,
+   * `/lax/data-exports*`) that authenticate as a confidential client. Many visitors reach the
+   * issuer through one web server, so these are never counted per address: one budget per client
+   * and grant (the refresh token, authorization code, subject token or access token the call
+   * carries), and a ceiling per client that bounds a compromised or runaway server. The client
+   * ceiling counts only calls that succeed; rejected grants are bounded per visitor by the web
+   * servers (see `VISITOR_SIGN_IN_LIMITS` in identity-rp) so one visitor cannot spend it.
    */
   serverClientWindowSec: 60,
   serverClientGrantMax: 120,
