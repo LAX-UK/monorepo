@@ -1,17 +1,56 @@
 # LAX Bid production cutover: release → main
 
-Status: **plan for owner approval, docs only** (first written 2026-11-24, updated 2026-11-25).
+Status: **plan for owner approval, docs only** (first written 2026-11-24, updated twice on 2026-11-25).
 Nothing in this document is built, deployed or changed by the PR that adds it. No production
 system, secret or database was read to write it; every statement comes from this repository,
 with file paths given. Anything that could only be confirmed from production, the private
 `LAX-UK/auction-infra` repository or GitHub environment settings is listed as an **open
 question** (section 10).
 
-Snapshot used: `origin/main` at `5f544eb26` (25 Nov 2026; the first version used `87515672b`),
+Snapshot used: `origin/main` at `94e175c1` (25 Nov 2026, morning; the first version used `87515672b`),
 `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base `1d1d845d6` (29 Jun 2026).
 Release has 360 commits that are not on main (66 of them non-merge).
 
-## What changed since the last version (2026-11-25)
+## What changed (25 Nov, morning)
+
+Eight more PRs merged to main after the entry below (#1718 to #1721, #1723, #1726, #1727 and
+#1729; main is now at `94e175c1`). The second
+round of audits (branches `review-notes-audit-r2-auth-account` and
+`review-notes-audit-r2-bid-money-staff`, run on `5f544eb2`) confirmed the merged round-1 fixes
+hold and found new items. What changes for the cutover:
+
+- **Round-1 P0 and P1 fixes now merged:** bidding proxy rules (#1718), unallocated-dispute alert
+  and payout hold, and the LAX Admin staff 2FA guard (#1719), the seller-org capture/refund guard
+  and payout onboarding link restriction (#1720). So G2 is done (section 2). Still open
+  round-1 fix: #1722 (three Shop items). Still an owner decision: Shop payouts P1-7 (D5).
+- **New round-2 findings** (section 6.1): 1 P0 and 7 P1 (the auth audit's N-P1-3 and the bid
+  audit's N1 are the same bug). Fixed on main: the account-deletion banner (#1729),
+  an AML hold set after checkout opened (#1727, N3) and the close price after a suspended leader
+  is skipped plus ending a saleroom sale that holds a draft lot (#1726, N1 and N5). Open:
+  the issuer token-endpoint rate limit (N-P0-1, #1728), seller lot-ended notice and saleroom
+  check-in re-approval (N2 and N4, #1730). P2 bundles are open as #1731 and #1732.
+- **Token scope and websocket sessions** (#1721, round-1 P2s) are merged: unscoped issuer JWTs
+  are no longer minted, so the P5 run must include the Bid and Account sign-in roundtrips.
+- **Settings.** No new variable, secret or migration in any PR merged or open since the last
+  entry. But the value of `AUTH_TRUSTED_PROXY_CIDRS` matters more than the entry below said:
+  the start-up check only requires it to be non-empty, so a Cloudflare-only list passes and
+  quietly brings back the global-limit problem. It must be the ingress range (section 4.1).
+  #1728 changes how the issuer's token-endpoint limits are keyed (per authenticated client and
+  grant instead of per caller address); it adds no setting, but it makes the proxy and address
+  settings no longer the only thing between Bid's visitors and one shared 30-a-minute bucket.
+  Until it merges that bucket is a launch blocker.
+- **E2E gate.** Only one P0 regression spec from the plan runs in CI on main today: R-AA4
+  (`apps/web/e2e/auth-routing.spec.ts`, #1723). Two more are open: #1724 (live two-bidder
+  journey, R-BJ1, R-BJ2, R-BJ3, R-BJ5) and #1725 (staff two-step and policy switch, seller money
+  guard: I-13, R-AA3, A-18, R-PS1). Both audits note that CI flushes the rate-limit keys, which
+  hides the issuer limit problem; one cutover-gate journey of N sign-ins without flushing is
+  added to section 6.1.
+- **Open owner questions:** unchanged D1 to D5; Q17 now also asks for the ingress range (not
+  Cloudflare's) for `AUTH_TRUSTED_PROXY_CIDRS`. Added Q20 and Q21 (section 10).
+- No change to scope, the database lineage step, cookies, DNS or the window shape. The window
+  still migrates `0128`→`0417`.
+
+## What changed (earlier on 25 Nov)
 
 Nineteen PRs merged to main after the first version (#1697 to #1717). The ones that change the
 cutover:
@@ -52,10 +91,11 @@ cutover:
   and the parity ledger has no rows for release's last 10 commits.
 - **Two release fixes were missing on main.** The sealed-lot price mask on the sales list
   (release #1456) is now rebuilt on main (#1707). The email alert for unmatched Stripe disputes
-  (release #804) has a fix open (#1719); until it merges, the owner decision D2 still applies.
+  (release #804) is now fixed on main (#1719), so decision D2 is moot.
 - **Three pre-launch audits must be closed first.** Every P0 and P1 finding needs its fix merged
-  and its regression flow passing on test (section 6.1). On 2026-11-25, 10 still had their
-  fix PR open and 1 waited for an owner decision.
+  and its regression flow passing on test (section 6.1). On the morning of 2026-11-25, round 1 had
+  three fix PRs open (#1722 and, from round 2, #1728 and #1730) and one waited for an owner
+  decision (Shop payouts, D5).
 - **The cutover is one maintenance window, not a rolling deploy.** Migration `0153` drops 22
   columns from `user` that release code still reads, so every release component must be stopped
   or isolated before the migrate job runs. That makes the window the riskiest step. Rollback is
@@ -160,7 +200,7 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | Gate | Work | Status |
 | --- | --- | --- |
 | G1 | Mask sealed prices in the sales-list previews, as on release #1456 | **Done**, #1707 (with its parity ledger row) |
-| G2 | Email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or the owner records that the admin queue plus metric replaces it. Either way, add a ledger row | **Fix open**, #1719 (staff alert and payout hold; also audit payments P1-2). Needs merge and a ledger row |
+| G2 | Email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or the owner records that the admin queue plus metric replaces it. Either way, add a ledger row | **Done**, #1719 (staff alert and payout hold; also audit payments P1-2). The ledger row is still to be checked with G3 |
 | G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Open.** `APPROVED_RELEASE_HEAD` still names `44be9ee8`. The ledger has a row for #1456 (via #1707) but not the other nine |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
@@ -262,7 +302,7 @@ Paste the output into the rehearsal record; it contains no secrets.
 touches no existing row, takes no heavy lock and runs in well under a second. It is safe on live
 data and runs last, after `0416`. Its `0417_rollback.sql` removes the row only while nothing uses
 it; in this window rollback is the restore point anyway. None of the other merged PRs (#1697 to
-#1717) adds a migration.
+#1729) adds a migration, and none of the open fix PRs (#1722, #1728, #1730 to #1732) does either.
 
 **Data-changing, on tables that already hold production rows:**
 
@@ -438,7 +478,7 @@ Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY
 | `IDENTITY_MACHINE_CLIENT_ID` / `_SECRET` | new | Fail-fast | same pair as api |
 | `SHOP_ORIGIN`, `LAX_ART_ORIGIN`, `SHOP_ADMIN_ORIGIN` | new; HTTPS, no localhost | Fail-fast | `https://shop.lax.art`, `https://www.thelax.art`, `https://admin.shop.lax.art` (from `packages/identity-contracts/src/clients.ts`) |
 | `API_INTERNAL_BASE_URL` | new; auth sends its email through the API | **Fail-fast** (the localhost default is refused in production) | internal api URL |
-| `AUTH_TRUSTED_PROXY_CIDRS` | new; infrastructure proxies only, never client networks | **Fail-fast** when empty (#1717) | the App Platform ingress range |
+| `AUTH_TRUSTED_PROXY_CIDRS` | new; infrastructure proxies only, never client networks | **Fail-fast** when empty (#1717); the check only needs a non-empty value | the App Platform ingress range. Not Cloudflare's ranges alone: that passes the check but brings back one shared limit for everyone (round-2 audit, P2-20). Prove it with R-AA2 on test |
 | `AUTH_TRUSTED_PROXY_HOPS` | new; proxies we run that append to `X-Forwarded-For` | **Fail-fast** on an invalid value (#1717) | unset (1, the App Platform ingress) |
 | `AUTH_TRUSTED_CLOUDFLARE_PROXY_CIDRS` | new | needed when Cloudflare proxies the origin | Cloudflare's published ranges |
 | `LAX_ACCOUNT_ORIGIN` | new, optional | — | `https://account.lax.bid` if D1 = A |
@@ -641,8 +681,11 @@ is its sign-off. Its exit criteria (its section 1), all on the final candidate S
 
 **Audit findings.** Three read-only audits of `main` at `c334af8f` (24 Nov 2026), on branches
 `review-notes-audit-auth-account`, `review-notes-audit-bid-journey` and
-`review-notes-audit-payments-staff` (file `audit.md`). No `review-notes-audit-r2-*` branches exist
-yet. Status on 2026-11-25 (`R-` is the regression flow in the test plan's section 4R):
+`review-notes-audit-payments-staff` (file `audit.md`). A second round, on
+`review-notes-audit-r2-auth-account` and `review-notes-audit-r2-bid-money-staff`, re-checked
+`main` at `5f544eb2` on 2026-11-25: every merged round-1 fix held, and it added the rows marked
+`N` at the end of the table. Status on the morning of 2026-11-25, main at `94e175c1`
+(`R-` is the regression flow in the test plan's section 4R):
 
 | Finding | Summary | Fix | Status | Flow |
 | --- | --- | --- | --- | --- |
@@ -653,30 +696,60 @@ yet. Status on 2026-11-25 (`R-` is the regression flow in the test plan's sectio
 | AA P1-2 | Silent sign-in with a Silver request skips the 2FA gate | #1711 | Merged | R-AA5 |
 | AA P1-3 | Legacy phone endpoints change the verified number without a recent sign-in | #1710 | Merged (endpoints disabled) | R-AA6 |
 | AA P1-4 | Auth rate limits global when `AUTH_TRUSTED_PROXY_CIDRS` unset | #1717 | Merged (fail-fast) | R-AA7 |
-| AA P1-5 | API client-IP settings missing from this plan | this plan (section 4.1), #1717 | Done | R-AA8 |
+| AA P1-5 | API client-IP settings missing from this plan | this plan (section 4.1), #1717 | Done once this plan merges (#1702); the audit asks for the ingress range, not Cloudflare's, in `AUTH_TRUSTED_PROXY_CIDRS` | R-AA8 |
 | BJ P0-1 | Proxy maximums and bidder ids in websocket frames to every viewer | #1713 | Merged | R-BJ1 |
 | BJ P0-2 | Bid and auto-bid responses return the competitor's proxy row | #1713 | Merged | R-BJ2 |
-| BJ P1-1 | A plain bid equal to an earlier maximum takes the lead | #1718 | **Open PR** | R-BJ3 |
-| BJ P1-2 | A maximum at or above the reserve never lifts the price to the reserve | #1718 | **Open PR** | R-BJ4 |
-| BJ P1-3 | "Earlier maximum wins" uses the wrong time | #1718 | **Open PR** | R-BJ5 |
+| BJ P1-1 | A plain bid equal to an earlier maximum takes the lead | #1718 | Merged | R-BJ3 |
+| BJ P1-2 | A maximum at or above the reserve never lifts the price to the reserve | #1718 | Merged | R-BJ4 |
+| BJ P1-3 | "Earlier maximum wins" uses the wrong time | #1718 | Merged | R-BJ5 |
 | BJ P1-4 | Suspended users keep bidding through maximums and absentee bids | #1716 | Merged | R-BJ6 |
 | BJ P1-5 | KYC threshold ignores the bid amount | #1716 | Merged | R-BJ7 |
 | BJ P1-6 | Ending a saleroom sale closes lots without settling them | #1714 | Merged | R-BJ8 |
 | BJ P1-7 | A racing second payment is not recorded as unapplied money | #1715 | Merged | R-BJ9 |
 | BJ P1-8 | A held invoice can still be paid through an open card Checkout | #1715 | Merged | R-BJ10 |
 | BJ P1-9 | A sale with a voided lot never ends | #1714 | Merged | R-BJ11 |
-| PS P0-1 | Seller organisation members can mark their buyer's invoice paid or refund it | #1720 | **Open PR** | R-PS1 |
-| PS P1-1 | Any staff role can create a payout onboarding link | #1720 | **Open PR** | R-PS2 |
-| PS P1-2 | Unallocated disputes send no alert and the seller is still paid (G2) | #1719 | **Open PR** | R-PS3 |
-| PS P1-3 | Client services can reset 2FA on LAX Admin staff and move their email | #1719 | **Open PR** | R-PS4 |
+| PS P0-1 | Seller organisation members can mark their buyer's invoice paid or refund it | #1720 | Merged | R-PS1 |
+| PS P1-1 | Any staff role can create a payout onboarding link | #1720 | Merged | R-PS2 |
+| PS P1-2 | Unallocated disputes send no alert and the seller is still paid (G2) | #1719 | Merged | R-PS3 |
+| PS P1-3 | Client services can reset 2FA on LAX Admin staff and move their email | #1719 | Merged | R-PS4 |
 | PS P1-4 | (Shop) open dispute stops blocking a payout once delivery is recorded | #1722 | **Open PR** | R-PS5 |
 | PS P1-5 | (Shop) "Retry refund" leaves a Stripe-failed refund pending | #1722 | **Open PR** | R-PS6 |
 | PS P1-6 | (Shop) a catalogue editor can change an artist's payee | #1722 | **Open PR** | R-PS7 |
 | PS P1-7 | (Shop) payouts are the full VAT-inclusive price, no deductions | owner decision D5 | **Open**; transfers stay off | R-PS8 |
+| N-P0-1 | Issuer token endpoint: one 30-a-minute budget shared by all of Bid's sign-ins, refreshes and token exchanges, and another for Account | #1728 | **Open PR**. **Launch blocker** | new row needed (N sign-ins, no flush) |
+| N-P1-1 (r2 auth) | Scheduled-deletion banner and "Keep my account" never show | #1729 | Merged | X-11 |
+| N-P1-2 (r2 auth) | Account's calls to the issuer share one 600-a-minute ceiling | #1728 (by its title; confirm) | **Open PR** | with N-P0-1 |
+| N1 / N-P1-3 (r2) | A suspended leader skipped at close leaves the next bidder invoiced at the suspended price | #1726 | Merged | B row to add |
+| N2 (r2 bid) | Sellers never get the lot-ended notice (`lot-ended-seller`, a P0 email in the plan) | #1730 | **Open PR** | B-09 |
+| N3 (r2 bid) | An AML hold set after checkout opened does not stop the capture | #1727 | Merged | P row to add |
+| N4 (r2 bid) | Saleroom check-in re-approves a rejected registration and overwrites its limit | #1730 | **Open PR** | S row to add |
+| N5 (r2 bid) | A saleroom sale with a draft lot cannot be ended | #1726 | Merged | S row to add |
 
-P2 findings do not block P5. Two have a fix open: auth P2-1 (token scope on optional-auth
-routes) and P2-4 (websocket sessions outlive tokens), both in #1721. When the open PRs merge,
-re-check them for new migrations or settings and update sections 3 and 4.
+P2 findings do not block P5. Auth P2-1 (token scope on optional-auth routes) and P2-4
+(websocket sessions outlive tokens) are fixed (#1721, merged). Round 2 found 11 more P2s in
+auth and Account and 28 in bidding, money and staff; fix bundles are open as #1731 and #1732.
+Two are worth the owner's eye before the window: the emailed confirmation and verification
+links sit unencrypted in `email_outbox.vars` (N-P2-10), and public lot reads still return
+`sellerLegalEntityId`, `winnerId` and similar keys (round-1 BJ P2-6). Neither of the open
+bundles or #1722, #1728, #1730 adds a migration or setting as far as their changed files show;
+re-check each when it merges and update sections 3 and 4.
+
+**Which P0 specs exist in CI.** Of the plan's regression rows, only **R-AA4** (control
+characters in `next`) runs in CI today: `apps/web/e2e/auth-routing.spec.ts`, #1723, merged.
+Open: #1724 (live two-bidder journey: R-BJ1, R-BJ2, R-BJ3, R-BJ5) and #1725 (staff two-step,
+policy switch, seller money guard: I-13, R-AA3, A-18, R-PS1). Everything else in the plan is
+still run by hand on test, or covered only by unit and integration tests (which the round-2
+audit ran and passed). Two additions for the gate:
+
+- **A sign-in load journey with no flush.** The CI browser suites flush the issuer rate-limit
+  keys before and between journeys, which is why N-P0-1 and N-P1-2 were not caught. The gate
+  needs one journey where about 20 distinct visitors sign in to Bid within a minute and all
+  succeed, with `AUTH_TRUSTED_PROXY_CIDRS` set as in production (round-2 audit, I-04 at load;
+  the 16th visitor was refused).
+- **Checks to run by hand on test for the items merged since the plan:** X-11 (delete account,
+  banner, Keep), X-10 (download my data; it could not be run locally, so it is unverified),
+  B-09 (seller lot-ended email) once #1730 merges, and the suspended-leader close price
+  (#1726).
 
 ## 7. Cutover runbook
 
@@ -700,7 +773,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 ### Before the window (days ahead)
 
-- P1. G1–G5 merged to main and green on test (G1, G4, G5 done; G2 #1719 and G3 still to merge).
+- P1. G1–G5 merged to main and green on test (G1, G2, G4, G5 done; G3 still open).
   Every P0 and P1 audit fix merged (section 6.1). `APPROVED_RELEASE_HEAD` equals the frozen
   release SHA. Release is frozen.
 - P2. **[OWNER]** `auction-infra`: add every new variable and secret from section 4 additively
@@ -819,8 +892,8 @@ with no sales. Rollback adds the measured restore time.
 | R6 | A release deploy runs after normalisation and re-runs release `0129` (marks every buyer onboarded) | Low / data damage | Release frozen (P1); no release push between W5 and the promotion; rollback restores the DB before any release deploy |
 | R7 | LAX Account pages dead (D1 = B) | Certain if B / support load | Choose D1 = A, or prepare support macros |
 | R8 | Everyone signed out; staff forced to set up TOTP | Certain / support load | Announce in P6; staff guide ready |
-| R9 | No email for unmatched disputes (G2). (Sealed prices on the sales list, G1, fixed by #1707.) | Certain unless #1719 merges | Merge #1719, or owner decision D2 |
-| R15 | Audit P0/P1 fixes not all merged by the window (10 open PRs, 1 decision on 2026-11-25) | Medium / launch with a known money or bidding bug | P1 and P5 require them all; no waiver for a defect (test plan exit rule 2) |
+| R9 | No email for unmatched disputes (G2). (Sealed prices on the sales list, G1, fixed by #1707.) | Fixed by #1719 (merged); confirm the alert on test | Confirm in P5; D2 is moot |
+| R15 | Audit P0/P1 fixes not all merged by the window (on 25 Nov morning: #1722, #1728, #1730 open, plus #1731/#1732 for P2s, and 1 decision) | Medium / launch with a known money or bidding bug | P1 and P5 require them all; no waiver for a defect (test plan exit rule 2) |
 | R16 | `API_TRUSTED_PROXY_CIDRS` does not cover the address web's calls arrive from on App Platform, so the token is ignored and limits are shared again | Medium / 429s in a busy sale | R-AA2 on test; W9 per-visitor check; Q17 |
 | R10 | Rolling `prod` tag moved before the deploy, so a component restart pulls main images onto the old schema | Medium | P7 builds with `move_rolling_tag=false`; confirm production pins by SHA (Q6) |
 | R11 | Production copy used in the rehearsal leaks personal data or sends real emails or ATG/Stripe calls | Low / serious | Section 6, steps 1–2: isolated, outbound off, destroyed afterwards |
@@ -834,7 +907,7 @@ Work that can start **now, in parallel**:
 
 | Track | Work | Who | Rough effort |
 | --- | --- | --- | --- |
-| A. Code on main | G1, G4, G5 done (#1707, #1704). Left: G2 (#1719, open); G3 ledger rows + `APPROVED_RELEASE_HEAD`; the open audit fixes #1718, #1719, #1720, #1722 | engineering | 1–2 days of review and merge |
+| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704). Left: G3 ledger rows + `APPROVED_RELEASE_HEAD`; the open audit fixes #1722, #1728, #1730 | engineering | 1–2 days of review and merge |
 | B. Production read-only facts | Section 3.2 queries and checks; GitHub `prod` variables; `auction-infra` prod spec contents (Q1–Q4) | **[OWNER]** | half a day |
 | C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component if D1 = A | **[OWNER]** + engineering | 2–4 days (more for account) |
 | D. Decisions | D1 account, D2 dispute alert, D3 org module visible, D4 Brevo, D5 Shop payout deductions (section 10) | **[OWNER]** | one meeting |
@@ -860,7 +933,7 @@ track C.
 | # | Decision | Recommendation | Status on 2026-11-25 |
 | --- | --- | --- | --- |
 | D1 | Ship `apps/account` in the same window (A) or launch without it (B) | A. Since #1710, LAX Account is also the only place to change a verified phone number | Open |
-| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Merge #1719 (alert plus payout hold), which makes this moot | Fix open (#1719) |
+| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Merge #1719 (alert plus payout hold), which makes this moot | Moot: #1719 merged |
 | D3 | Org module visible at launch (main removed the switch that hides it) | Owner's call (Q15) | Open |
 | D4 | Brevo contact sync stops at cutover | Owner's call (Q16) | Open |
 | D5 | Shop payout VAT and commission treatment (audit payments P1-7): payout lines are the full VAT-inclusive price with no deductions | Keep `SHOP_CONNECT_TRANSFERS_ENABLED=false` at launch; record the treatment in `docs/design/books-go-live-and-xero-removal.md` before any transfer is switched on | Open; transfers stay off |
@@ -883,9 +956,11 @@ track C.
 | Q11 | Does a DigitalOcean PITR restore keep the same cluster and connection strings, or does it create a new cluster that the app spec must be repointed to? | Owner / infra |
 | Q12 | Did production set `ATG_TIMEZONE` to anything other than `Europe/London`? If so, `0348`'s default is wrong for open ATG sales. | Owner |
 | Q13 | Can `auction_owner` create extensions (`pg_trgm`) on the production cluster? | Owner |
-| Q14 | Was dropping the unmatched-dispute email (#804 → #800/#821) deliberate? Moot if #1719 merges. | Owner (D2) |
+| Q14 | Was dropping the unmatched-dispute email (#804 → #800/#821) deliberate? Moot now that #1719 is merged. | Owner (D2) |
 | Q15 | Should the org module be visible at launch? Main removed the build-time switch that hides it in production today. | Owner (D3) |
 | Q16 | Brevo contact sync is removed on main. Is that acceptable at launch, or does Zoho Campaigns suppression need to be on first? | Owner (D4) |
 | Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS` hold? Prove it with R-AA2 on test. | Owner / infra |
 | Q18 | Does the App Platform spec health-check account on `/health/live`? If so a misconfigured account looks healthy (audit auth P2-5); point it at `/health/ready` if D1 = A. | Owner / infra |
-| Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on? | Owner (D5) |
+| Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on (audit P1-7: payout lines are the full VAT-inclusive price)? No PR exists and none will until this is answered. | Owner, with the accountant (VAT and commission amounts, invoice treatment) and the lawyer (what the seller terms and Connect agreement allow) (D5) |
+| Q20 | Are the round-2 P2 bundles (#1731, #1732) wanted before the window, or after launch? Which P2s must be in (for example the unencrypted links in `email_outbox.vars`, public lot reads returning internal ids)? | Owner |
+| Q21 | Is `AUTH_TRUSTED_PROXY_CIDRS` the App Platform ingress range on test as well as prod, so the no-flush sign-in journey proves what production will do? | Owner / infra |
