@@ -238,3 +238,38 @@ vitest --maxWorkers=2:
 ```
 
 The first persistence and api runs had 3 failures (`set local role api_app`), because the sandbox had not run `db:roles` with `DATABASE_URL_OWNER` set. After applying the roles those three tests pass, and no code changed in between. `packages/domain` and `apps/worker` were not rerun: nothing they depend on changed in this commit. e2e and the web build were not run.
+
+## Final recheck 2 (head 91d09f16)
+
+Rechecked 2026-11-25 at `91d09f16`. The head merges cleanly with current `origin/main` (`a27c74a7`: #1716, suspended bidders refused on every bid path, and #1714, saleroom sale ending). Because there was no conflict, nothing was merged or pushed to `fix/bid-proxy-rules`. #1716 touches the same bid and absentee files, so every check below ran on a **local merge** of the head with `origin/main`. That merge was not pushed. Postgres 16 was used, after `db:migrate` and `db:roles`.
+
+### R1 (reserve lift rechecked under the lot lock): fixed
+
+- **Under the lock:** `prepareOwnMaximumRaise` now receives the `lotRow` that `validateLotForBid` locked. It recomputes the lift with `settleProxyPrice` and the locked reserve, and requires that lift to be above the locked current price. If not, it throws `lift_not_needed` (409). It then places the recomputed amount, not the caller's amount. This also covers the stale-read case from the last recheck (a request that read the lot before the price passed the reserve).
+- **Fallback:** `AutoBidService` treats `lift_not_needed` as "no lift" and runs the settings-only transaction. `leader_changed` still falls through to a normal bid. Any other error is returned.
+- **Not reachable from a client:** `raiseOwnMaximum` is only set by `AutoBidService`, so the new code cannot reach HTTP callers.
+- **Each half proven by a test that fails without it.** Both reverts were local only, rebuilt through `dist`, and restored with `git checkout -- .`:
+  - With `place-bid-pipeline.ts` put back to `64f010b6`, "concurrent identical leader raises lift the reserve once (R1)" fails: `expected [ …(2) ] to have a length of 1 but got 2`, so two £500 rows are written.
+  - With `auto-bid.service.ts` put back to `64f010b6` and the pipeline fix kept, the same test fails: `expected [ 'ok', 'No reserve lift is needed' ] to deeply equal [ 'ok', 'ok' ]`. Without the fallback, the second request would get an error.
+- **The concurrency test is sound.** It runs against real Postgres through the real `BidService`. A barrier holds both requests until each has read the lot outside the lock, so both decide to lift from the same view. It then checks four things: both requests succeed, exactly one £500 row is written, exactly one broadcast goes out, and the end time is extended by one anti-snipe window or less.
+- **Observation (not blocking):** "a repeated leader raise after the lift only saves the settings (R1)" passes with or without the fix. A sequential retry already sees the lifted price on its outer read, so this test guards against regressions rather than proving the fix. The concurrency test is the proof.
+
+### Regressions: none found
+
+| Check (local merge with `origin/main`) | Result |
+|---|---|
+| `pnpm exec biome check .` | ok (the same 3 pre-existing warnings) |
+| `pnpm turbo run typecheck` | 88/88 |
+| Static guards from `ci:verify`, incl. `lint:e2e-tags`, `lint:e2e-portfolio`, `lint:bid-public-kit`, `lint:staff-list-template`, `lint:legal-names` and `lint-queue-registry` | 31/31 pass |
+| `bid.proxy-rules.integration.test.ts` | 16/16 |
+| `packages/bidding-runtime` | 139 passed (this count includes #1716's new suspension tests) |
+| `packages/persistence` (real Postgres) | 1180 passed, 19 skipped |
+| `apps/api`, whole suite incl. integration | 794 files, 8141 passed, 1 skipped |
+| `apps/worker` | 2622 passed, 572 skipped |
+| `packages/db` | 1164 passed, 438 skipped, and 5 failed in `backfill-collection-reminder-keys.integration.test.ts` |
+
+The 5 `packages/db` failures come from leftover rows in a database that the api and worker suites had just used. On a freshly migrated database that file passes 7/7. No code in this PR touches it.
+
+Not run: e2e, the web build, `packages/domain` (unchanged since the last recheck, which passed), and `ci:auth-terraform-env` (it needs the external infra file).
+
+Verdict: SHIP
