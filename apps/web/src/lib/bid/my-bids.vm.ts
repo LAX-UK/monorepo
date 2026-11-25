@@ -118,10 +118,7 @@ function figuresFor(
           label: status === "absentee" ? "absentee bid" : "your maximum",
           value: yourMaximum(row, lot),
         },
-        {
-          label: "sale day",
-          value: formatMoment(lot.startTime, LONDON_TIME_ZONE, now, { time: false }),
-        },
+        { label: "opens", value: formatMoment(lot.startTime, zone, now) },
       ];
     case "won":
       return [

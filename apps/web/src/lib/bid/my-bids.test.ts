@@ -223,7 +223,7 @@ describe("buildMyBidsVm", () => {
     expect(card?.figures.map((f) => [f.label, f.value])).toEqual([
       ["current bid", "–"],
       ["your maximum", "£18,000.00"],
-      ["sale day", "Yesterday"],
+      ["opens", "Yesterday 10:00"],
     ]);
   });
 

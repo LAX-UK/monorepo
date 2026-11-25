@@ -12,6 +12,25 @@ export type BidWithLot = {
   placedBy?: { userId: string; name: string | null } | null;
 };
 
+/** A maximum left on a lot before it opens, kept until the lot opens and it is bid for the bidder. */
+export type ScheduledMaximum = {
+  id: string;
+  lotId: string;
+  /** The member who left it. */
+  userId: string;
+  /** The account it was left for. */
+  buyerLegalEntityId: string;
+  maxAmount: string;
+  placedAt: Date;
+};
+
+export type ScheduledMaximumWithLot = {
+  maximum: ScheduledMaximum;
+  lot: Lot | null;
+  /** The member who left it, on an organisation's list; absent on a person's own. */
+  placedBy?: { userId: string; name: string | null } | null;
+};
+
 export type WatchlistWithLotRow = {
   watchlistId: string;
   lotId: string;

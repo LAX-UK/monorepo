@@ -1,3 +1,4 @@
+import type { ScheduledMaximum } from "@/lib/data/dto/dashboard-dtos";
 import type { Bid } from "@auction/types";
 import { toRequiredIsoString } from "@auction/validators";
 
@@ -12,6 +13,36 @@ export type LotBidTableRow = {
   bidderLabel: string;
   placedAtIso: string;
 };
+
+/** A maximum left before the lot opened; it is bid for the bidder from the opening. */
+export type LotScheduledMaximumRow = {
+  id: string;
+  /** What the bidder is prepared to pay up to, never a price anyone has bid. */
+  maxAmount: string;
+  bidderId: string;
+  bidderLabel: string;
+  placedAtIso: string;
+};
+
+function bidderLabelFor(bidderId: string, labels: Readonly<Record<string, string>>): string {
+  return labels[bidderId] ?? `${bidderId.slice(0, 8)}…`;
+}
+
+/** Highest maximum first: the one the saleroom will bid for the furthest. */
+export function buildScheduledMaximumRows(
+  maximums: readonly ScheduledMaximum[],
+  bidderLabels: Readonly<Record<string, string>>,
+): LotScheduledMaximumRow[] {
+  return maximums
+    .map((maximum) => ({
+      id: maximum.id,
+      maxAmount: maximum.maxAmount,
+      bidderId: maximum.userId,
+      bidderLabel: bidderLabelFor(maximum.userId, bidderLabels),
+      placedAtIso: toRequiredIsoString(maximum.placedAt),
+    }))
+    .sort((a, b) => Number.parseFloat(b.maxAmount) - Number.parseFloat(a.maxAmount));
+}
 
 export function buildLotBidsTableRows(
   bids: readonly Bid[],

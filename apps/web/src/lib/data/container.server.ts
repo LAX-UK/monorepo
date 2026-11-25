@@ -14,7 +14,12 @@ import {
 import { getServerMyAddresses } from "@/lib/data/http/addresses.server";
 import { getServerAmountsOwed } from "@/lib/data/http/amounts-owed.server";
 import { getServerCategoryReader } from "@/lib/data/http/categories.server";
-import { getServerAccountBids, getServerAccountPurchases } from "@/lib/data/http/dashboard.reader";
+import {
+  getServerAccountBids,
+  getServerAccountPurchases,
+  getServerAccountScheduledMaximums,
+  getServerMyScheduledMaximums,
+} from "@/lib/data/http/dashboard.reader";
 // The buyer-account readers (dashboard, notifications, preferences, session) come straight from
 // their modules, not the `@/lib/buyer-account` barrel, which also exports a client hook: a route
 // handler that imports this container must not reach client components.
@@ -139,11 +144,13 @@ export async function getServerDataContainer(): Promise<ServerDataContainer> {
     buying: createAccountBuyingReader(serverAccountScope, {
       personal: {
         bids: getServerMyBids,
+        scheduledMaximums: getServerMyScheduledMaximums,
         purchases: getServerMyPortfolio,
         amountsOwed: () => getServerAmountsOwed(),
       },
       organisation: {
         bids: getServerAccountBids,
+        scheduledMaximums: getServerAccountScheduledMaximums,
         purchases: getServerAccountPurchases,
         amountsOwed: getServerAmountsOwed,
       },

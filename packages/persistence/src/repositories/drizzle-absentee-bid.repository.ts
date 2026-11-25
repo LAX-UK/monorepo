@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
-import { absenteeBid } from "@auction/db/schema";
-import { and, asc, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { absenteeBid, lot } from "@auction/db/schema";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
 
 export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
@@ -59,6 +59,53 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .from(absenteeBid)
       .where(and(eq(absenteeBid.lotId, lotId), eq(absenteeBid.status, "scheduled")))
       .orderBy(desc(absenteeBid.maxAmount), asc(absenteeBid.placedAt));
+  }
+
+  async listScheduledForBidder(userId: string, limit: number) {
+    return this.db
+      .select()
+      .from(absenteeBid)
+      .where(and(eq(absenteeBid.userId, userId), eq(absenteeBid.status, "scheduled")))
+      .orderBy(desc(absenteeBid.placedAt))
+      .limit(limit);
+  }
+
+  async listScheduledForBuyerAccount(
+    buyerLegalEntityId: string,
+    userId: string | null,
+    limit: number,
+    saleId?: string,
+  ) {
+    return this.db
+      .select()
+      .from(absenteeBid)
+      .where(
+        and(
+          eq(absenteeBid.buyerLegalEntityId, buyerLegalEntityId),
+          eq(absenteeBid.status, "scheduled"),
+          userId ? eq(absenteeBid.userId, userId) : undefined,
+          saleId
+            ? inArray(
+                absenteeBid.lotId,
+                this.db.select({ id: lot.id }).from(lot).where(eq(lot.saleId, saleId)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(absenteeBid.placedAt))
+      .limit(limit);
+  }
+
+  async summariseScheduledForSale(saleId: string) {
+    const [row] = await this.db
+      .select({
+        maximums: sql<number>`count(*)::int`,
+        bidders: sql<number>`count(distinct ${absenteeBid.userId})::int`,
+      })
+      .from(absenteeBid)
+      .innerJoin(lot, eq(lot.id, absenteeBid.lotId))
+      .where(and(eq(lot.saleId, saleId), eq(absenteeBid.status, "scheduled")));
+    return { maximums: row?.maximums ?? 0, bidders: row?.bidders ?? 0 };
   }
 
   async markVoided(id: string, cancellationReason: string): Promise<void> {

@@ -66,6 +66,22 @@ export function lotPremiumLabel(
   return `${terms} (the sale's premium)`;
 }
 
+function maximumsPhrase(count: number): string {
+  return `${count} scheduled ${count === 1 ? "maximum" : "maximums"}`;
+}
+
+/** Bidders include those whose maximum waits for the lot to open; the hint says so. */
+function biddersHint(scheduledMaximums: number): string {
+  return scheduledMaximums > 0
+    ? `Unique on this lot, incl. ${maximumsPhrase(scheduledMaximums)}`
+    : "Unique on this lot";
+}
+
+function bidActivityValue(bids: number, bidders: number, scheduledMaximums: number): string {
+  const base = `${bids} bids · ${bidders} bidders`;
+  return scheduledMaximums > 0 ? `${base} · ${maximumsPhrase(scheduledMaximums)}` : base;
+}
+
 function readinessSeverity(severity: "required" | "warning"): DetailAttentionRow["severity"] {
   return severity === "required" ? "critical" : "high";
 }
@@ -156,7 +172,7 @@ export function buildLotOverviewViewModel(input: {
         id: "bidders",
         label: "Bidders",
         value: String(metrics?.uniqueBidders ?? 0),
-        compareHint: "Unique on this lot",
+        compareHint: biddersHint(metrics?.scheduledMaximums ?? 0),
         trendTone: "info",
       },
       trends,
@@ -271,7 +287,11 @@ export function buildLotOverviewViewModel(input: {
     {
       id: "bids",
       label: "Bid activity",
-      value: `${metrics?.bidCount ?? bidCount ?? 0} bids · ${metrics?.uniqueBidders ?? 0} bidders`,
+      value: bidActivityValue(
+        metrics?.bidCount ?? bidCount ?? 0,
+        metrics?.uniqueBidders ?? 0,
+        metrics?.scheduledMaximums ?? 0,
+      ),
     },
   ];
 

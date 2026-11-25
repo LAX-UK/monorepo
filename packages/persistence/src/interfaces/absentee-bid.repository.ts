@@ -14,6 +14,17 @@ export interface IAbsenteeBidRepository {
   /** Executing rows whose lease expired (for durable-key reconciliation). */
   listStaleExecuting(cutoff: Date): Promise<AbsenteeBidRow[]>;
   listScheduledForLot(lotId: string): Promise<AbsenteeBidRow[]>;
+  /** A person's own scheduled maximums across accounts, newest first. */
+  listScheduledForBidder(userId: string, limit: number): Promise<AbsenteeBidRow[]>;
+  /** An account's scheduled maximums; `userId` narrows to one member's, `saleId` to one sale. */
+  listScheduledForBuyerAccount(
+    buyerLegalEntityId: string,
+    userId: string | null,
+    limit: number,
+    saleId?: string,
+  ): Promise<AbsenteeBidRow[]>;
+  /** How many maximums are waiting on a sale's lots, and how many bidders left them. */
+  summariseScheduledForSale(saleId: string): Promise<{ maximums: number; bidders: number }>;
   markVoided(id: string, cancellationReason: string): Promise<void>;
   markLost(id: string, cancellationReason?: string): Promise<void>;
   claimExecuting(id: string, executingAt: Date): Promise<boolean>;
