@@ -61,3 +61,13 @@ These are reasonable overall, with the notes below.
 Optional: a test that asserts the `index.ts` wiring for the Account confirmation page, and the two origin follow-ups above.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+1. `setOrgTwoFactorPolicyAction` now reads the 403 body's `code`. `recent_auth_required` and `credential_required` come back as `{ ok: false, error: "Recent sign-in required", errorCode }`; any other 403 keeps the permission message. Tests in `two-factor-policy.actions.test.ts` cover both codes, a plain 403 and success.
+2. `TwoStepPolicyPanel` sends the owner through hosted re-authentication (`buildHostedLoginStartHref({ next, intent: "reauth" })`) on `recent_auth_required`, returning to the same page. The hosted re-authentication is a fresh sign-in (`prompt=login`); the password sign-in path stamps `last_password_auth_at`, which is what `stepUpStatus` reads, so a password owner does not loop. Panel tests assert the redirect target.
+3. Owners without a password: chose the message route. On `credential_required` the panel shows "Set a password to make this change." with a link to Account security. A route test with `hasCredential: false` covers both directions (turning off is refused with `credential_required`, turning on is allowed).
+
+Each web test fails with its source change reverted (4 failures).
+
+Checks: tsc (api, web), biome, all `ci:verify` static-check guards, `legal-entity-members.routes.test.ts` (48 tests) and the web action and panel tests, all with `--maxWorkers=2`. No Postgres or Redis path changed. Main was merged into the branch (clean). Not done: the optional `index.ts` wiring test and the origin follow-ups.
