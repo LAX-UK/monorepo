@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import { e2eEnabled, e2eSkipReason, seededHybridSaleId } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
-import { ORGANISATION_JOURNEY_NAMES } from "./helpers/organisation-journeys";
+import { ORGANISATION_JOURNEY_NAMES, openAs } from "./helpers/organisation-journeys";
 
 /**
  * Plan B-01 and A-07: a buyer agent asks to register for a sale, the request waits as pending, staff
  * approve it from the sale's Registrations page, and the buyer's own registration then reads as
- * approved. The reject path is checked on a second request from the same buyer.
+ * approved. (The reject path and bid limits stay manual for now.)
  *
  * It runs on the seeded hybrid sale, which holds no registration for this buyer, and removes the
  * buyer's rows for it afterwards. The registration notice email stays a manual check (no mailbox).
@@ -45,10 +45,9 @@ test.describe("registering to bid and approval @journey", () => {
   }) => {
     test.setTimeout(150_000);
     const origin = new URL(baseURL ?? "http://localhost:3000").origin;
-    const buyerContext = await browser.newContext({
-      storageState: roleAuthState.client,
-      baseURL: origin,
-    });
+    // Registration is for a buyer agent bidding for an organisation; personal accounts bid freely.
+    const agent = await openAs(browser, roleAuthState.orgBuyerAgent, NORTHBANK, baseURL);
+    const buyerContext = agent.context;
     const staffContext = await browser.newContext({
       storageState: roleAuthState.staff,
       baseURL: origin,
