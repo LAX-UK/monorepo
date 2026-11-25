@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
 import { legalEntity, legalEntityMember } from "@auction/db/schema";
+import type { LegalEntityMemberRole } from "@auction/types";
 import { type SQL, and, asc, eq, exists, ilike, isNotNull, isNull, sql } from "drizzle-orm";
 import type { IAdminLegalEntityBrowseReader } from "../interfaces/admin-legal-entity-browse.reader.js";
 import type {
@@ -165,10 +166,8 @@ export class DrizzleAdminLegalEntityBrowseReader implements IAdminLegalEntityBro
           updatedAt: legalEntity.updatedAt,
           stripeDueCount: stripeDueCountExpr,
           memberRole: params.memberUserId?.trim()
-            ? sql<
-                string | null
-              >`(select ${legalEntityMember.role} from ${legalEntityMember} where ${activeMembershipOf(params.memberUserId.trim())} limit 1)`
-            : sql<string | null>`null`,
+            ? sql<LegalEntityMemberRole | null>`(select ${legalEntityMember.role} from ${legalEntityMember} where ${activeMembershipOf(params.memberUserId.trim())} limit 1)`
+            : sql<LegalEntityMemberRole | null>`null`,
         };
 
         const base = this.db.select(cols).from(legalEntity);
