@@ -70,14 +70,6 @@ test.describe("seller organisation money guard @roles", () => {
     browser,
     baseURL,
   }) => {
-    // Product bug found by this check, kept as written (not weakened): on `main` a seller
-    // organisation's owner gets 200 for a capture on a buyer's unpaid payment of theirs, because the
-    // service lets the acting seller entity through (payment-admin-ops.ts). Remove this line when
-    // the fix for audit finding R-PS1 lands (#1720).
-    test.fixme(
-      true,
-      "R-PS1: a seller organisation owner can still capture a buyer's payment; fixed by #1720",
-    );
     test.setTimeout(120_000);
     const owner = await openAs(browser, roleAuthState.buyer, approved, baseURL);
     const { page } = owner;
