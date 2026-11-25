@@ -601,9 +601,9 @@ tag.
 | --- | --- | --- | --- | --- |
 | R-BJ1 | P0-1 proxy maximum in live updates | L5: `user1@` sets a maximum; `bidder@` bids below it. A third, signed-out browser on the lot has dev tools open on the websocket frames → each `bidUpdate` holds the amount, time and bid source only: **no maximum, no person, organisation, clerk or telephone ids**. | Int: the encoded `bid_placed` payload has no maximum or ids. Spec written: `apps/web/e2e/bid-live-two-bidders.spec.ts` `@journey` asserts the same on the frames (needs the realtime server; weekly stack) | Owner |
 | R-BJ2 | P0-2 proxy maximum in the bid response | Same step: in `bidder@`'s dev tools Network tab, the response to their bid shows only their own bid and the new price; the same for setting a maximum. No other bidder's maximum or ids. | Int: response shape when a proxy counter-bids, for the bid and auto-bid endpoints, including a replay | Owner |
-| R-BJ3 | P1-1 equal plain bid beats earlier maximum | L14: `user1@` sets a maximum M; `bidder@` places a plain bid of exactly M → `user1@` leads at M; `bidder@` is told they were outbid. | Int (resolver); `bid-live-two-bidders.spec.ts` (written; `fixme` while the equal-bid defect is open) | Owner |
+| R-BJ3 | P1-1 equal plain bid beats earlier maximum | L14: `user1@` sets a maximum M; `bidder@` places a plain bid of exactly M → `user1@` leads at M; `bidder@` is told they were outbid (manual; the spec checks the lead only). | Int (resolver); `bid-live-two-bidders.spec.ts` (written; `fixme` until #1718 merges) | Owner |
 | R-BJ4 | P1-2 maximum never lifts price to reserve | L3: the only bidder sets a maximum above the reserve → price rises to the reserve and the page says reserve met; at close the lot sells at the reserve. | Int (both cases in the audit) | Owner |
-| R-BJ5 | P1-3 wrong time for "earlier maximum wins" | L14 after R-BJ3: `bidder@` sets maximum N; later `user1@` raises theirs to N → `bidder@` stays leading (their N was set first). | Int (tie-break on when the maximum was set); `bid-live-two-bidders.spec.ts` (written, passes) | Owner |
+| R-BJ5 | P1-3 wrong time for "earlier maximum wins" | L14 after R-BJ3: `bidder@` sets maximum N; later `user1@` raises theirs to N → `bidder@` stays leading (their N was set first). | Int (tie-break on when the maximum was set); `bid-live-two-bidders.spec.ts` (written; `fixme` until #1718 merges) | Owner |
 | R-BJ6 | P1-4 suspended users keep bidding | `collector@` sets a maximum on L1 and an absentee bid on a scheduled lot. `check-admin@` suspends `collector@` (A-12) → the maximum stops answering other bids, the absentee bid is void and never placed. Restore `collector@` afterwards. | Int: suspended account refused on every bid channel; suspension clears maximums and absentee bids | Owner + staff |
 | R-BJ7 | P1-5 KYC threshold ignores the bid amount | B-18. | Int: gate tests existing plus new amount, and counts open maximums | Owner |
 | R-BJ8 | P1-6 ending a saleroom sale skips settlement | Seeded hybrid sale: `staff-auction-mgr@` tries to end the sale while a lot is live with bids → either refused with a reason, or the lot settles normally (sold to the top bidder, won and lost notices, invoice). Never "no sale" with a winning bid. | Int on the sale status change | Owner + staff |
@@ -817,7 +817,7 @@ exists; W-01's `coming-up-card-link` is `@optin` and does not count.
 
 | New spec | Rows | Tier tag |
 | --- | --- | --- |
-| `apps/web/e2e/bid-live-two-bidders.spec.ts` (G-A) **written**: live price update, frame and response leak checks (R-BJ1, R-BJ2), equal bid (R-BJ3), tie-break (R-BJ5); B-03 to B-08 through the UI stay manual | `@journey` |
+| `apps/web/e2e/bid-live-two-bidders.spec.ts` (G-A) **written**: live price update, frame and response leak checks (R-BJ1, R-BJ2), equal bid (R-BJ3, `fixme` until #1718 merges), tie-break (R-BJ5, `fixme` until #1718 merges); B-03 to B-08 through the UI stay manual | `@journey` |
 | `apps/web/e2e/staff-two-step-required.spec.ts` | I-13, R-AA3 | `@journey` |
 | `apps/web/e2e/admin-staff-security-policy.spec.ts` | A-18 | `@roles` |
 | `apps/web/e2e/org-roles-seller-money-guard.spec.ts` | R-PS1 | `@roles` |

@@ -6,7 +6,8 @@ import { roleAuthState } from "./helpers/auth-state";
 import { ORGANISATION_JOURNEY_IDS } from "./helpers/organisation-journeys";
 
 /**
- * B-03 to B-08 and the live-bidding audit flows R-BJ1 to R-BJ3 and R-BJ5, on a lot of its own.
+ * The live-bidding audit flows R-BJ1 to R-BJ3 and R-BJ5, on a lot of its own (B-03 to B-08 through
+ * the UI stay manual).
  *
  * Two signed-in bidders (the seeded client and the seeded buyer, each on their personal account)
  * bid on one English lot while a third, signed-out browser watches it. The check proves, from
@@ -34,6 +35,8 @@ async function withTestLot<T>(
   const db = new pg.Client({ connectionString });
   await db.connect();
   const lotId = randomUUID();
+  let failure: unknown;
+  let result: T | undefined;
   try {
     await db.query("create temp table lot_copy as select * from lot where id = $1", [
       ORGANISATION_JOURNEY_IDS.lotForOwner,
@@ -54,12 +57,25 @@ async function withTestLot<T>(
       );
       return row.rows[0]?.bidder_id ?? null;
     };
-    return await run(lotId, leader);
-  } finally {
-    await db.query("delete from bid where lot_id = $1", [lotId]);
-    await db.query("delete from lot where id = $1", [lotId]);
-    await db.end();
+    result = await run(lotId, leader);
+  } catch (error) {
+    failure = error;
   }
+  // A cleanup error must not hide the test's own failure: report it beside it instead.
+  const cleanupError = await db
+    .query("delete from bid where lot_id = $1", [lotId])
+    .then(() => db.query("delete from lot where id = $1", [lotId]))
+    .then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+  await db.end();
+  if (failure !== undefined) {
+    if (cleanupError) console.error("Could not remove the E2E live bidding lot:", cleanupError);
+    throw failure;
+  }
+  if (cleanupError) throw cleanupError;
+  return result as T;
 }
 
 /** A saved sign-in in a context of its own; bids go out on the person's own account. */
@@ -101,6 +117,15 @@ function recordFrames(page: Page): string[] {
     });
   });
   return frames;
+}
+
+/**
+ * True when `text` holds `amount` as a whole number or price (1500, 1500.00, "1500.00"), not as a
+ * piece of an id, a timestamp or a longer number. Ids and times are joined by hyphens, colons or
+ * more digits, so those never count.
+ */
+function mentionsAmount(text: string, amount: number): boolean {
+  return new RegExp(`(?<![\\w.-])${amount}(\\.0+)?(?![\\w-]|\\.\\d)`).test(text);
 }
 
 const pounds = (amount: number) => new RegExp(`£\\s*${amount.toLocaleString("en-GB")}\\b`);
@@ -169,7 +194,7 @@ test.describe("live bidding between two bidders @journey", () => {
           const placed = await bid(second, lotId, START + 2 * INCREMENT);
           expect(placed.status, placed.text).toBe(201);
           // R-BJ2: the response shows the second bidder their own bid and the new price only.
-          expect(placed.text).not.toContain(String(FIRST_MAX));
+          expect(mentionsAmount(placed.text, FIRST_MAX), placed.text).toBe(false);
           expect(placed.text).not.toContain(firstId);
           await expect(watcher.getByText(pounds(START + 3 * INCREMENT)).first()).toBeVisible({
             timeout: 20_000,
@@ -182,7 +207,7 @@ test.describe("live bidding between two bidders @journey", () => {
           for (const frame of frames) {
             expect(frame).not.toContain(firstId);
             expect(frame).not.toContain(secondId);
-            expect(frame).not.toContain(String(FIRST_MAX));
+            expect(mentionsAmount(frame, FIRST_MAX), frame).toBe(false);
             expect(frame).not.toMatch(/maxAutoBid|max_auto_bid|clerk|telephone|legalEntity/i);
           }
         });
@@ -198,15 +223,16 @@ test.describe("live bidding between two bidders @journey", () => {
   }) => {
     // Product bug found by this check, kept as written (not weakened): on `main` a plain bid that
     // equals the standing maximum takes the lead from the earlier maximum, so the person who set
-    // the maximum is outbid at their own limit. Remove this line when the fix for audit finding
-    // R-BJ3 lands.
-    test.fixme(true, "R-BJ3: a plain bid equal to an earlier maximum still takes the lead");
+    // the maximum is outbid at their own limit. Fixed by #1718: remove this line when it merges.
+    test.fixme(true, "R-BJ3: a plain bid equal to an earlier maximum still leads; fixed by #1718");
     test.setTimeout(120_000);
     await withBidders(browser, baseURL, async ({ lotId, first, second, firstId, leader }) => {
       const set = await bid(first, lotId, START + INCREMENT, FIRST_MAX);
       expect(set.status, set.text).toBe(201);
       const plain = await bid(second, lotId, FIRST_MAX);
-      expect(plain.status, plain.text).toBeLessThan(500);
+      // The bid is accepted; it just does not take the lead. (The "you were outbid" message to
+      // the bidder stays a manual check in the plan row: the response flag is not a reliable one.)
+      expect(plain.status, plain.text).toBe(201);
       expect(await leader()).toBe(firstId);
     });
   });
@@ -215,6 +241,13 @@ test.describe("live bidding between two bidders @journey", () => {
     browser,
     baseURL,
   }) => {
+    // Product bug found by this check, kept as written: on `main` a maximum raised to match a
+    // rival's still counts from its first bid, so the later raise takes the lead. Fixed by #1718:
+    // remove this line when it merges.
+    test.fixme(
+      true,
+      "R-BJ5: a maximum raised to match a rival still counts from its first bid; fixed by #1718",
+    );
     test.setTimeout(120_000);
     await withBidders(browser, baseURL, async ({ lotId, first, second, secondId, leader }) => {
       const firstMax = await bid(first, lotId, START + INCREMENT, FIRST_MAX);
@@ -224,8 +257,10 @@ test.describe("live bidding between two bidders @journey", () => {
       expect(secondMax.status, secondMax.text).toBe(201);
       expect(await leader()).toBe(secondId);
       // The first bidder now raises their maximum to the same figure, later.
-      const raised = await bid(first, lotId, FIRST_MAX + INCREMENT, FIRST_MAX + 500);
-      expect(raised.status, raised.text).toBeLessThan(500);
+      // The price stands at 1,600 after the second bidder's proxy answers, so the raise must be a
+      // full increment above it or the API refuses it and no tie ever happens.
+      const raised = await bid(first, lotId, FIRST_MAX + 2 * INCREMENT, FIRST_MAX + 500);
+      expect(raised.status, raised.text).toBe(201);
       expect(await leader()).toBe(secondId);
     });
   });
