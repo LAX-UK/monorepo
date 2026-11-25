@@ -80,3 +80,34 @@ Verdict: FIX FIRST
 - Finding 5: A-18 now opens `/admin/audit` after confirming and expects the newest row to be "Two-step verification policy changed".
 - Nits: fixed the `TestPayment` comment; the insert checks `rowCount === 1` and says the fixture is missing; `owner.close()` is in a `finally`; the R-PS1 `fixme` names #1720 and stays in place; the `networkidle` wait is replaced by `expect(...).not.toHaveURL(...)`; plan row A-18 now names `staff-readonly@`, matching the spec.
 - Checked locally on the seeded stack: the three specs gave 3 passed, 1 skipped (R-PS1 `fixme`), twice in a row; R-PS1 un-fixme'd on main still fails with capture answering 200 (temporary copy, deleted); `check:e2e-tags`, `tsc --noEmit`, `biome check` and `check:e2e-portfolio` clean; the stabilization grep lists neither policy spec. I did not reproduce the old-session failure with a shortened step-up age; the fix follows the repo's convention for step-up actions.
+
+## Final recheck
+
+Checked only findings 1 to 5, the nits and the "Fixes after review" section, at `caf127b9` (merge base `5f544eb2`). Seeded local stack built as in `e2e-stabilization.yml` (flags off), with sessions from `prepare-e2e-auth-states.mjs` and `PLAYWRIGHT_AUTH_PREPARED=1`.
+
+- **Finding 1 is fixed.** The step-up window is the fixed constant `STAFF_STEP_UP_MAX_AGE_SECONDS = 900` in `@auction/identity-contracts`, not an environment variable, so I aged the saved sessions past 15 minutes (about 05:08 to 05:24 UTC) and ran both versions of the two policy specs with `--retries=0`:
+  - The old version (`3800bbc5`) failed both administrator tests: the saved staff session no longer worked (`/api/auth/me=401`).
+  - The new version passed all 3 tests, twice. Each administrator test signs in through `staffLogin` from an empty saved state.
+  - I also checked that the new specs' sign-out does not end the shared saved staff session: after a fresh `prepare-e2e-auth-states.mjs` and a full run of the policy specs, `staff.json` still answers `/api/auth/me` 200. Sign-out is off in CI anyway (`signOutEnabled` is false when `CI` is set).
+- **Finding 2: the isolation is correct, but the new workflow step skips whenever the main run fails.**
+  - What works:
+    - `playwright test --list` with the stabilization grep and `--grep-invert @staff-policy` lists neither policy spec.
+    - `test:e2e:staff-policy` lists exactly the 3 policy tests, split 2 and 1 across `--shard=1/2` and `--shard=2/2`.
+    - `PWTEST_BLOB_DO_NOT_REMOVE` is honoured by the pinned Playwright's blob reporter (`lib/reporters/blob.js:101`), and the report names are distinct (`<mode>-policy-<shard>`).
+  - The gap: `.github/workflows/e2e-stabilization.yml:143` ("Staff policy specs, on their own") has no `if:`. GitHub Actions skips a step when an earlier one failed, so in any week with a single failure or retry-exhausted flake in the main stabilization step, I-13/R-AA3 (`@journey`, run only here) and the stabilization copy of A-18 do not run at all, and the merged report has no result for them. The upload steps below it already use `if: ${{ !cancelled() }}`.
+- **Finding 3 is fixed.** The read-only test now waits for `/admin/no-access` and the "You don't have access to Security" heading before it checks that the switch is absent. It passed in all runs.
+- **Finding 4 is fixed.** The vacuous `/purchases` money-button check is gone. The spec header and plan row R-PS1 say the server refusal is the check and the seller-side view is checked by hand. The `fixme` names #1720.
+- **Finding 5 is fixed for CI.** A-18 opens `/admin/audit` and expects the newest row to be "Two-step verification policy changed". Each CI job starts from a fresh database, and nothing else in its run writes that event first. If the event were dropped, the restore in `finally` would write none either, so the retry would fail as well.
+  - It is weak on a reused database: every run writes the same label for both the change and the restore (`domain_events` showed eight in a row here), so locally a rerun could match an earlier run's row. It also does not check the actor. This is a nit, not a blocker.
+- Nits from the review: all done (`TestPayment` comment, `rowCount === 1` guard, `owner.close()` in `finally`, `fixme` names #1720, the `networkidle` wait replaced by `not.toHaveURL`, plan row A-18 names `staff-readonly@`).
+  - New nit: the R-PS1 test title still says "the owner sees no mark-paid or refund action and the server refuses both" (`org-roles-seller-money-guard.spec.ts:69`), but the UI half was removed.
+- The three specs (`admin-staff-security-policy`, `staff-two-step-required`, `org-roles-seller-money-guard`) with `--no-deps --workers=1 --trace off`: 3 passed and 1 skipped (the R-PS1 `fixme`), twice in a row.
+- `pnpm lint:e2e-tags` (tags and project routing): ok. `tsc -p apps/web/tsconfig.json --noEmit`: ok.
+
+Remaining before merge:
+
+1. `.github/workflows/e2e-stabilization.yml:143`: add `if: ${{ !cancelled() }}` to the "Staff policy specs, on their own" step, so the policy specs still run, and still reach the blob report, when the main stabilization step has failed.
+
+Optional, not blocking: anchor A-18's audit check to this run (for example, count the "Two-step verification policy changed" rows before and after, or check the newest row's time and actor), and drop "sees no mark-paid or refund action" from the R-PS1 test title.
+
+Verdict: FIX FIRST
