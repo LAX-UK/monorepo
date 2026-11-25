@@ -273,3 +273,16 @@ The 5 `packages/db` failures come from leftover rows in a database that the api 
 Not run: e2e, the web build, `packages/domain` (unchanged since the last recheck, which passed), and `ci:auth-terraform-env` (it needs the external infra file).
 
 Verdict: SHIP
+
+## CI fix
+
+CI job `worker-role-contract` failed with `syntax error at or near "::"` in `DrizzleBidRepository.updateProxySettingsForBidderOnLot`.
+
+**Root cause.** The `maxAutoBidSetAt` expression interpolated `settings.maxAutoBidAmount` into a raw `sql` fragment followed by `::numeric`. Drizzle drops an `undefined` interpolation instead of binding a parameter, so the statement became `... IS NOT DISTINCT FROM ::numeric`. The worker role-contract probe guessed its arguments by name and passed a plain string for `settings`, which made the field undefined.
+
+**Change.**
+- `drizzle-bid.repository.ts`: the value is normalised with `settings.maxAutoBidAmount ?? null` and bound as a real parameter, so the SQL stays well formed.
+- `worker-store-role-contract.integration.test.ts`: the probe now has real `ARGUMENTS` for this method, so it exercises the intended statement.
+- New `apps/api/src/repositories/drizzle-bid.update-proxy-settings.integration.test.ts` (real Postgres): checks that `maxAutoBidSetAt` moves only when the maximum changes, and that a missing maximum no longer produces a syntax error. It fails without the repository change.
+
+**Verified locally** (Postgres 16): tsc for persistence, api and worker; `biome check .`; the repo `lint:*` guards; the worker role-contract suites (577 tests); the API bid repository suites, with `--maxWorkers=2`.
