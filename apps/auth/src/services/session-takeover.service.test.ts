@@ -43,6 +43,7 @@ describe("planTakeover", () => {
 function setup(prior: SessionSnapshot[], newSession: NewSession | null = fresh) {
   const store: SessionTakeoverStore = {
     findSession: vi.fn(async () => newSession),
+    snapshot: vi.fn(async () => null),
     findLive: vi.fn(async () => prior),
     replace: vi.fn(async () => undefined),
   };
@@ -88,6 +89,30 @@ describe("SessionTakeoverService", () => {
       }),
     );
     expect(ended.reserve).not.toHaveBeenCalled();
+  });
+
+  it("a record the sign-in library already deleted is replaced like any other of the same person", async () => {
+    const rotated = snapshot({ id: "gone", previousSids: ["gone0"] });
+    const { store, ended, service } = setup([]);
+    await service.takeOver({ ...input, previousSessionId: null, rotatedFrom: rotated });
+    expect(store.replace).toHaveBeenCalledWith(
+      expect.objectContaining({ sameSubject: [rotated], otherSubject: [] }),
+    );
+    expect(ended.reserve).not.toHaveBeenCalled();
+  });
+
+  it("does not replace the same record twice when it was also found, nor the new record itself", async () => {
+    const found = snapshot({ id: "a" });
+    const { store, service } = setup([found]);
+    await service.takeOver({ ...input, rotatedFrom: snapshot({ id: "a" }) });
+    expect(store.replace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sameSubject: [found] }),
+    );
+
+    await service.takeOver({ ...input, rotatedFrom: snapshot({ id: "new" }) });
+    expect(store.replace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sameSubject: [found] }),
+    );
   });
 
   it("different person: ends their record and every earlier name of it", async () => {

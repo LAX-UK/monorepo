@@ -25,6 +25,11 @@ subject. Back-channel logout is independent of SSF.
 - 401/403: the receiver is applying an authentication control not present in the
   OIDC Back-Channel Logout contract.
 - 429/5xx: restore receiver capacity; delivery retries automatically.
+- No delivery row for a product that is still signed in: look at its `oidc_rp_session` row. A
+  row with `identity_session_id` null whose `sid` is in no `session_lineage.previous_sid` (and is
+  not a live `session.id`) lost its sign-in record when two-step verification was turned on or off
+  before the fix that carries earlier ids across that change. Sign-outs cannot reach it; revoke it
+  with the subject (`revokeSubject`) or let it expire.
 - 2xx but session survives: verify durable JTI reservation and invalidation by
   Identity `sid` or subject, then check that the browser cookie points to the
   invalidated local session.

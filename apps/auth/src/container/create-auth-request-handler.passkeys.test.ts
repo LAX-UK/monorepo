@@ -58,6 +58,7 @@ function setup(options: Options = {}) {
     notices: { notify: vi.fn(async () => undefined) },
     sessionStampStore,
     deviceSessions: async ({ response }) => response,
+    sessionSnapshots: { snapshotOf: async () => null },
     readTwoFactorRequirement: (async () => ({ required: false, sources: [] })) as never,
     auth: auth as never,
     oidcSessions: {

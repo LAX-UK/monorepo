@@ -17,6 +17,10 @@ import {
   readAuthorizationCodeFromResponse,
 } from "../services/oidc-session-coordinator.js";
 import { IDENTIFY_ONLY } from "../services/session-read-query.js";
+import type {
+  SessionSnapshot,
+  SessionSnapshotReader,
+} from "../services/session-takeover.service.js";
 import {
   SECURITY_EFFECT_RETRY_DELAYS_MS,
   type SecurityEffectLogger,
@@ -58,6 +62,11 @@ export function createAuthRequestHandler(options: {
   auth: ReturnType<typeof createAuth>;
   /** Gives the browser its device marker and lets a new sign-in take over the browser's record. */
   deviceSessions: DeviceSessionHook;
+  /**
+   * Reads the browser's record before a change that replaces it (turning two-step verification on
+   * or off), because the sign-in library deletes it in that same request.
+   */
+  sessionSnapshots: SessionSnapshotReader;
   oidcSessions: Pick<OidcSessionCoordinator, "runTokenRequest" | "captureAuthorizationSession">;
   /**
    * The two-step gate, run on every response that carries an authorisation code, whichever
@@ -85,6 +94,7 @@ export function createAuthRequestHandler(options: {
     const twoFactorSensitive =
       path.endsWith("/two-factor/disable") ||
       path.endsWith("/two-factor/verify-totp") ||
+      path.endsWith("/two-factor/verify-otp") ||
       path.endsWith("/two-factor/generate-backup-codes");
     // Both lookups run before Better Auth changes anything, so failing closed here costs
     // the user a retry and nothing else: without the session we cannot revoke the old
@@ -110,6 +120,18 @@ export function createAuthRequestHandler(options: {
           { ...describeError(error), path, userId: priorSession.user.id },
           "auth_two_factor_requirement_lookup_failed",
         );
+        return temporarilyUnavailableResponse();
+      }
+    }
+    // The library swaps the record for a new one in the same request, deleting the old record and
+    // the earlier ids that went with it. They are read now so the new record can stand for them.
+    const rotates = Boolean(priorSession?.session?.id) && changesTwoFactorState(path, priorSession);
+    let rotatedFrom: SessionSnapshot | null = null;
+    if (rotates && priorSession?.session?.id) {
+      try {
+        rotatedFrom = await options.sessionSnapshots.snapshotOf(priorSession.session.id);
+      } catch (error) {
+        options.log.error({ ...describeError(error), path }, "auth_session_snapshot_failed");
         return temporarilyUnavailableResponse();
       }
     }
@@ -157,15 +179,9 @@ export function createAuthRequestHandler(options: {
         }
         effects.push(settle({ kind: "revoke_subject_tokens", userId }));
         await Promise.all(effects);
-      } else if (priorSessionId && changesTwoFactorState(path, priorSession)) {
-        await Promise.all([
-          settle(
-            { kind: "end_other_identity_sessions", userId, keepSessionId: priorSessionId },
-            () => revokeOtherIdentitySessions(options.auth, request, response),
-          ),
-          settle({ kind: "publish_credential_changed", userId }),
-          settle({ kind: "revoke_tokens_except_session", userId, keepSessionId: priorSessionId }),
-        ]);
+      } else if (rotates) {
+        // The other browsers are ended once the new record has taken over (below): the products
+        // this browser signed in to are told apart from them by the new record's id.
         notice(path.endsWith("/two-factor/disable") ? "two_factor_disabled" : "two_factor_enabled");
       } else if (path.endsWith("/two-factor/generate-backup-codes")) {
         notice("backup_codes_regenerated");
@@ -184,7 +200,17 @@ export function createAuthRequestHandler(options: {
     response = await passkeyPolicy.after({ request, response, path, enrolment });
     // After every sign-in method has stamped the new record, and before the authorisation code is
     // bound to it, so the code is bound to the record that stays.
-    response = await options.deviceSessions({ request, response, path });
+    response = await options.deviceSessions({ request, response, path, rotatedFrom });
+    if (response.ok && priorSubjectId && priorSessionId && rotates) {
+      await endOtherBrowsers({
+        options,
+        request,
+        response,
+        path,
+        userId: priorSubjectId,
+        replacedSessionId: priorSessionId,
+      });
+    }
     if (response.status < 400 && isSocialSignInPath(path)) {
       await settleSecurityEffect(options.log, { path, effect: "stamp_social_auth" }, () =>
         stampSocialAuthFromResponse(options.sessionStampStore, response),
@@ -292,7 +318,59 @@ function changesTwoFactorState(
   priorSession: { user?: { twoFactorEnabled?: boolean | null | undefined } | null } | null,
 ): boolean {
   if (path.endsWith("/two-factor/disable")) return true;
-  return path.endsWith("/two-factor/verify-totp") && priorSession?.user?.twoFactorEnabled !== true;
+  // Each verification that turns two-step on swaps the record while it is not on yet.
+  const enrols =
+    path.endsWith("/two-factor/verify-totp") || path.endsWith("/two-factor/verify-otp");
+  return enrols && priorSession?.user?.twoFactorEnabled !== true;
+}
+
+/**
+ * After turning two-step verification on or off: ends the person's other browsers and tells the
+ * relying parties. This browser keeps its sign-in and its products, whichever id they signed in
+ * under, because the new record that now stands for them is the one kept.
+ */
+async function endOtherBrowsers(input: {
+  options: {
+    auth: ReturnType<typeof createAuth>;
+    durable: Pick<DurableSecurityEffects, "settle">;
+    log: AuthRequestLogger;
+  };
+  request: Request;
+  response: Response;
+  path: string;
+  userId: string;
+  /** The id the browser had before the change: what is kept if the new record cannot be read. */
+  replacedSessionId: string;
+}): Promise<void> {
+  const { options, request, response, path, userId, replacedSessionId } = input;
+  const readNewRecord = () =>
+    options.auth.api
+      .getSession({
+        headers: headersWithResponseSessionCookie(request, response),
+        query: { ...IDENTIFY_ONLY, disableCookieCache: true },
+      })
+      .then((current) => current?.session?.id ?? null);
+  let newSessionId: string | null = null;
+  for (let attempt = 0; attempt < 2 && !newSessionId; attempt += 1) {
+    newSessionId = await readNewRecord().catch(() => null);
+  }
+  if (!newSessionId) {
+    options.log.error({ path, userId }, "auth_rotated_session_unreadable");
+  }
+  // Never skipped: a person who turns two-step on because of a suspicious sign-in must have every
+  // other browser ended. When the new record cannot be read the deleted id is kept, which ends
+  // this browser's sign-in too: safe, and the person signs in again.
+  const keepSessionId = newSessionId ?? replacedSessionId;
+  const settle = (job: SecurityEffectJob, attempt?: () => Promise<void>) =>
+    options.durable.settle(path, job, attempt);
+  await Promise.all([
+    settle(
+      { kind: "end_other_identity_sessions", userId, keepSessionId },
+      newSessionId ? () => revokeOtherIdentitySessions(options.auth, request, response) : undefined,
+    ),
+    settle({ kind: "publish_credential_changed", userId }),
+    settle({ kind: "revoke_tokens_except_session", userId, keepSessionId }),
+  ]);
 }
 
 async function revokeOtherIdentitySessions(

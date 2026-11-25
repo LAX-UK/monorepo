@@ -11,8 +11,10 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DrizzleRpLogoutRepository } from "../infrastructure/drizzle-backchannel-logout.adapters.js";
+import { DrizzleBrowserSignOutStore } from "../infrastructure/drizzle-browser-sign-out.store.js";
 import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import { BackchannelLogoutRevocationCoordinator } from "../services/backchannel-logout-revocation.service.js";
+import { BrowserSignOutService } from "../services/browser-sign-out.service.js";
 import { DEVICE_MARKER_COOKIE, DeviceMarkerHasher } from "../services/device-marker.js";
 import { DurableSecurityEffects } from "../services/durable-security-effects.js";
 import { InMemorySecurityEffectOutbox } from "../services/durable-security-effects.test-util.js";
@@ -22,7 +24,7 @@ import {
   RefreshedIdTokenService,
 } from "../services/refreshed-id-token.service.js";
 import { createAuthRequestHandler } from "./create-auth-request-handler.js";
-import { createDeviceSessions } from "./create-device-sessions.js";
+import { createDeviceSessions, createSessionSnapshots } from "./create-device-sessions.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const run = randomUUID().slice(0, 8);
@@ -59,6 +61,14 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
         createdAt: now,
         updatedAt: now,
       });
+      // Turning two-step off swaps the record for a new one: the library deletes the old one, and
+      // its earlier names go with it.
+      if (new URL(request.url).pathname.endsWith("/two-factor/disable")) {
+        const old = /better-auth\.session_token=tok-([^.;]+)/.exec(
+          request.headers.get("cookie") ?? "",
+        )?.[1];
+        if (old) await db?.delete(session).where(eq(session.id, old));
+      }
       return Response.json(
         { ok: true },
         { headers: { "set-cookie": `better-auth.session_token=tok-${id}.sig; Path=/; HttpOnly` } },
@@ -110,6 +120,7 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
           secrets: { deviceMarker: MARKER_SECRET, issuer: "issuer-secret-0123456789" },
           log,
         }),
+        sessionSnapshots: createSessionSnapshots(db),
         oidcSessions: {
           runTokenRequest: async (_code: string | null, action: () => Promise<Response>) =>
             action(),
@@ -390,6 +401,88 @@ describe.skipIf(!DATABASE_URL)("one sign-in record per browser", () => {
         .from(oidcBackchannelLogoutDelivery)
         .where(eq(oidcBackchannelLogoutDelivery.clientId, CLIENT));
       expect(deliveries.map((delivery) => delivery.sid)).toEqual([original?.id]);
+    });
+
+    it("turning two-step off keeps the products this browser signed in to, and a later sign-out reaches them", async () => {
+      await reset();
+      const database = db as NonNullable<typeof db>;
+      const browser = new Browser();
+      await browser.signIn("/api/auth/sign-in/email", ANN);
+      const [original] = await liveRecordsOf(ANN);
+      const { service } = await signInToBid(browser, original?.id ?? "");
+      // A step-up first, so the record already stands for an earlier name.
+      await browser.signIn("/api/auth/sign-in/email", ANN);
+      const [beforeToggle] = await liveRecordsOf(ANN);
+      // The same person on a phone, with a product of its own.
+      const phone = new Browser();
+      await phone.signIn("/api/auth/sign-in/email", ANN);
+      const phoneRecord = (await liveRecordsOf(ANN)).find(
+        (record) => record.id !== beforeToggle?.id,
+      );
+      const phoneNow = new Date();
+      await database.insert(oidcRpSession).values({
+        clientId: CLIENT,
+        subjectId: ANN,
+        sid: phoneRecord?.id ?? "",
+        identitySessionId: phoneRecord?.id ?? "",
+        createdAt: phoneNow,
+        updatedAt: phoneNow,
+        lastSeenAt: phoneNow,
+      });
+
+      await browser.signIn("/api/auth/two-factor/disable", ANN);
+
+      const after = (await liveRecordsOf(ANN)).find((record) => record.id !== phoneRecord?.id);
+      expect(after?.id).not.toBe(beforeToggle?.id);
+      // The phone's product is ended and told by back-channel logout; this browser's is not.
+      const [phoneRp] = await database
+        .select()
+        .from(oidcRpSession)
+        .where(
+          and(eq(oidcRpSession.clientId, CLIENT), eq(oidcRpSession.sid, phoneRecord?.id ?? "")),
+        );
+      expect(phoneRp?.revokedAt).not.toBeNull();
+      const queued = await database
+        .select()
+        .from(oidcBackchannelLogoutDelivery)
+        .where(eq(oidcBackchannelLogoutDelivery.clientId, CLIENT));
+      expect(queued.map((delivery) => delivery.sid)).toEqual([phoneRecord?.id]);
+      // The record that was deleted, and the one before it, both still name the new record.
+      const names = await database
+        .select()
+        .from(sessionLineage)
+        .where(eq(sessionLineage.sessionId, after?.id ?? ""));
+      expect(names.map((name) => name.previousSid).sort()).toEqual(
+        [original?.id, beforeToggle?.id].sort(),
+      );
+      // The product that signed in under the first name is bound to the new record and still live.
+      const [rp] = await database
+        .select()
+        .from(oidcRpSession)
+        .where(and(eq(oidcRpSession.clientId, CLIENT), eq(oidcRpSession.sid, original?.id ?? "")));
+      expect(rp?.identitySessionId).toBe(after?.id);
+      expect(rp?.revokedAt).toBeNull();
+      await expect(
+        service.renew({ previousRefreshToken: "refresh-1", nextRefreshToken: "refresh-2" }),
+      ).resolves.not.toBeNull();
+
+      // The sign-out route accepts the ID token the product holds (it carries the first name) as
+      // the browser's own sign-in, and ends the product by it.
+      const signOut = new BrowserSignOutService(
+        new DrizzleBrowserSignOutStore(database),
+        logoutCoordinator as NonNullable<typeof logoutCoordinator>,
+        async () => undefined,
+      );
+      const current = { subjectId: ANN, sessionId: after?.id ?? "" };
+      await expect(signOut.isSignInOf(current, original?.id ?? "")).resolves.toBe(true);
+      await signOut.end(current, async () => new Response(null, { status: 200 }));
+      const deliveries = await database
+        .select()
+        .from(oidcBackchannelLogoutDelivery)
+        .where(eq(oidcBackchannelLogoutDelivery.clientId, CLIENT));
+      expect(deliveries.map((delivery) => delivery.sid).sort()).toEqual(
+        [original?.id, phoneRecord?.id].sort(),
+      );
     });
 
     it("keeps working through several step-ups in a row", async () => {
