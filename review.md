@@ -117,3 +117,51 @@ All failures go through `HttpAccountDirectory.fetchAccounts` and then `requireAc
 
 Ship once finding 1 has a timeout and finding 3 logs the error. Track the actual cause of the
 503s for existing users separately, starting with the logging above.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked at 3ff8e065d. Every finding from the first review is fixed:
+
+- **Lot viewer read:** `fetchLotPageViewer` now aborts after 5 s with `AbortSignal.timeout`.
+  The rejection reaches `.finally`, the panel resolves as signed out and shows "Sign in to bid",
+  so nothing stays disabled.
+- **Accounts read sends a token or nothing:** it now requires a token (`requireBearer`). With no
+  token, `BearerUnavailableError` becomes `token_unavailable`, and no anonymous request goes out.
+  The wait for the token is capped at 4 s. When the API rejects a token and getting a new one
+  then fails, the error propagates (`sendWithKeyRetry` rethrows it) and also becomes
+  `token_unavailable`.
+- **Request timeout starts at send:** `authedServerFetch` creates `AbortSignal.timeout` inside
+  `send`, so the time spent getting a token no longer uses up the request's 5 s.
+- **One retry, shared:** the single retry runs inside the load that `AccountsCache` shares, so
+  concurrent readers share one retry.
+- **Diagnostics:** `accounts_unavailable` logs the reason, upstream status, API error code (64
+  characters at most), whether a token was sent, token wait time, fetch time and whether a browser
+  account choice was present. `menu_context_unavailable` logs the reason. Neither carries ids,
+  names or bodies. The API logs only the provisioning error's class name.
+
+Behaviour of the other callers:
+
+- Other callers of `withBidApiBearer`, including the contact dispatcher, still send the request
+  without a token when getting one fails. They now log a `[api-token]` warning with the error
+  class name and wait time. The only signature change is `rejected` moving into an options
+  object, and both call sites are updated.
+- A signed-in person whose token refresh fails sees the same result as before: the unavailable
+  state with "Try again", and menu-context answers 503. Before this change the same case went
+  through an API 401 that was reported as `server_error`. It now fails sooner, within 4 s, and is
+  labelled `token_unavailable`.
+
+Remaining finding:
+
+1. **Low: signed-out visitors fill the accounts log.** `withActingLegalEntity` resolves the
+   acting context on every server-side authed fetch, including for people who are signed out.
+   With no session cookie the accounts read now throws `no_session`, and `failed()` logs
+   `accounts_unavailable` with `token_unavailable` once per signed-out request that carries the
+   acting header (http-account-directory.ts `failed`, server-request-headers.ts
+   `withBidApiBearer`). Behaviour is fine, and it saves the anonymous API call that used to get a
+   401. But this traffic will hide the real post-sign-in failures in the logs. Follow-up: return
+   early in `getActingLegalEntityHeader` and `lookupActingContext` when there is no session
+   cookie, or skip the log when the cause is `no_session`.
+
+CI is green.
