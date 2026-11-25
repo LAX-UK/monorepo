@@ -39,10 +39,11 @@ test.describe("Bid sign-in and sign-out @journey", () => {
     await test.step("signing in lands signed in, and the session is known to the BFF", async () => {
       await clientLogin(page);
       // Sign-in can still be handing on to the person's landing page; a navigation that lands
-      // in the middle of that is aborted, so it is retried until the hand-on is over.
+      // in the middle of that is aborted or can stall, so each try is bounded and it is retried
+      // until the hand-on is over.
       await expect(async () => {
-        await page.goto("/", { waitUntil: "domcontentloaded" });
-      }).toPass({ timeout: 20_000 });
+        await page.goto("/", { waitUntil: "domcontentloaded", timeout: 8_000 });
+      }).toPass({ timeout: 30_000 });
       await expect(accountMenu(page)).toBeVisible({ timeout: 15_000 });
       expect(await meStatus(page)).toBe(200);
     });
