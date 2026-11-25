@@ -212,6 +212,29 @@ describe("bridgeRedisToSockets", () => {
   });
 });
 
+describe("proxy_cancelled", () => {
+  it("goes only to the bidder's own room, never the lot room", () => {
+    const { io, sent } = createRoomIo([]);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({
+        type: "proxy_cancelled",
+        lotId: "lot-1",
+        bidderUserId: "user-9",
+        reason: "account_suspended",
+      }),
+    );
+
+    expect(sent.map((e) => e.to)).toEqual(["user:user-9"]);
+    expect(sent[0]?.payload).toMatchObject({ type: "proxy_cancelled", lotId: "lot-1" });
+  });
+});
+
 type Sent = { to: string; except?: readonly string[]; event: string; payload: unknown };
 type FakeSocket = { id: string; data: { userId?: string; canSeeBidders?: boolean } };
 
