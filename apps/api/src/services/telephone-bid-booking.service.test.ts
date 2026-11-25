@@ -134,6 +134,7 @@ function createService(input: {
   };
   identityEligibilityGate?: IBidIdentityEligibilityGate;
   bidAuthority?: IBidAuthority;
+  domainEventSink?: { publish: ReturnType<typeof vi.fn>; withTx: ReturnType<typeof vi.fn> };
 }) {
   return buildTelephoneBidBookingService({
     repo: input.repo ?? mockRepo(),
@@ -144,6 +145,7 @@ function createService(input: {
     legalEntityRepository: input.legalEntity ?? mockLegalEntity(),
     bidAuthority: input.bidAuthority ?? fakeBidAuthority("owner"),
     identityEligibilityGate: input.identityEligibilityGate ?? null,
+    domainEventSink: (input.domainEventSink ?? null) as never,
   });
 }
 
@@ -159,6 +161,43 @@ describe("TelephoneBidBookingService", () => {
 
   beforeEach(() => {
     repo = mockRepo();
+  });
+
+  it("records who approved a limit increase and the old and new maximum", async () => {
+    const pending = {
+      ...baseBooking(),
+      authorizedMax: "1000.00",
+      limitIncreaseRequestedAt: new Date(),
+      limitIncreaseAmount: "2500.00",
+    };
+    repo = mockRepo({
+      findById: vi.fn().mockResolvedValue(pending),
+      update: vi.fn().mockResolvedValue({
+        ...pending,
+        authorizedMax: "2500.00",
+        limitIncreaseRequestedAt: null,
+        limitIncreaseAmount: null,
+      }),
+    });
+    const domainEventSink = { publish: vi.fn().mockResolvedValue(undefined), withTx: vi.fn() };
+    const service = createService({ repo, domainEventSink });
+
+    const result = await service.approveLimitIncrease({
+      bookingId: pending.id,
+      staffUserId: "clerk-1",
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(domainEventSink.publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "telephone_booking.limit_increase_approved",
+        actorUserId: "clerk-1",
+        payload: expect.objectContaining({
+          previousAuthorizedMax: "1000.00",
+          newAuthorizedMax: "2500.00",
+        }),
+      }),
+    );
   });
 
   it("rejects request when sale is online", async () => {

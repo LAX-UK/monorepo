@@ -22,6 +22,8 @@ export async function publishTelephoneBookingEvent(
   eventType: string,
   booking: TelephoneBidBooking,
   extra?: object,
+  /** The staff member whose action this records; omitted for the buyer's own actions. */
+  actorUserId?: string,
 ): Promise<void> {
   if (!deps.domainEventSink) return;
   await deps.domainEventSink.publish({
@@ -34,5 +36,6 @@ export async function publishTelephoneBookingEvent(
       status: booking.status,
       ...extra,
     },
+    ...(actorUserId ? { actorUserId } : {}),
   });
 }

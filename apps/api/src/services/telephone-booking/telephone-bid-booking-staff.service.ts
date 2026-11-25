@@ -103,6 +103,11 @@ export class TelephoneBidBookingStaffService implements ITelephoneBidBookingStaf
       eventsDeps,
       "telephone_booking.limit_increase_approved",
       updated,
+      {
+        previousAuthorizedMax: found.value.authorizedMax,
+        newAuthorizedMax: updated.authorizedMax,
+      },
+      input.staffUserId,
     );
     notifyBestEffort(eventsDeps, "notifyLimitIncreaseApproved", (notifier) =>
       notifier.notifyLimitIncreaseApproved(updated),
