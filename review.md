@@ -70,3 +70,13 @@ Seeded local stack as in `e2e-stabilization.yml` (api, auth-app, web, ws; `db:se
 - `biome check` on the four changed TS files → ok
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+- Finding 1 (stale sessions): both policy specs now sign the administrator in again inside the test (`staffLogin`, with an empty saved state and `flushAuthRateLimits()` first), so the step-up check sees a recent sign-in. The two-step spec uses the sign-out fixture, so that sign-in is ended afterwards.
+- Finding 2 (concurrent sign-ins): both policy describes carry a `@staff-policy` tag. `test:e2e:stabilization` now has `--grep-invert @staff-policy`; a new `test:e2e:staff-policy` script runs them alone on the `staff-policy-chromium` project with one worker, and `e2e-stabilization.yml` runs it as a step of its own after the main run (same shard split, blob reports kept together). The PR gate already runs with one worker, so it is unchanged. The comment on the project in `playwright.config.ts` and the e2e README say why.
+- Finding 3: the read-only check now waits for `/admin/no-access` and the "You don't have access to Security" heading before it asserts the switch is absent.
+- Finding 4: there is no seller-side invoice page in the product (the money actions exist only in Bid admin), so the vacuous `/purchases` check is dropped. The spec now says the server refusal is the check, and plan row R-PS1 says the seller-side view is by hand. The acting-as-owner step stays.
+- Finding 5: A-18 now opens `/admin/audit` after confirming and expects the newest row to be "Two-step verification policy changed".
+- Nits: fixed the `TestPayment` comment; the insert checks `rowCount === 1` and says the fixture is missing; `owner.close()` is in a `finally`; the R-PS1 `fixme` names #1720 and stays in place; the `networkidle` wait is replaced by `expect(...).not.toHaveURL(...)`; plan row A-18 now names `staff-readonly@`, matching the spec.
+- Checked locally on the seeded stack: the three specs gave 3 passed, 1 skipped (R-PS1 `fixme`), twice in a row; R-PS1 un-fixme'd on main still fails with capture answering 200 (temporary copy, deleted); `check:e2e-tags`, `tsc --noEmit`, `biome check` and `check:e2e-portfolio` clean; the stabilization grep lists neither policy spec. I did not reproduce the old-session failure with a shortened step-up age; the fix follows the repo's convention for step-up actions.
