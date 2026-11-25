@@ -1,39 +1,12 @@
 import type { SessionStampStore } from "./ports/session-stamp-store.js";
-
-function readSessionToken(res: Response): string | null {
-  const cookies =
-    typeof res.headers.getSetCookie === "function"
-      ? res.headers.getSetCookie().join(",")
-      : (res.headers.get("set-cookie") ?? "");
-  if (!cookies) return null;
-  const m = /(?:^|,)(?:\s*)(?:__Secure-)?better-auth\.session_token=([^;,]+)/.exec(cookies);
-  if (!m?.[1]) return null;
-  let token: string;
-  try {
-    token = decodeURIComponent(m[1].trim());
-  } catch {
-    token = m[1].trim();
-  }
-  if (!token) return null;
-  return unsignedSessionToken(token);
-}
-
-/**
- * The cookie carries `<token>.<signature>`; the session row stores only the token. A token never
- * contains a dot (Better Auth generates it from letters and digits), so everything from the first
- * dot on is the signature. Stamping with the signed value would match no row at all.
- */
-function unsignedSessionToken(cookieValue: string): string | null {
-  const [token] = cookieValue.split(".", 1);
-  return token ? token : null;
-}
+import { readResponseSessionToken } from "./session-cookie.js";
 
 /** Reads `Set-Cookie` from a Better Auth sign-in response and stamps `last_password_auth_at`. */
 export async function stampLastPasswordAuthFromSignInResponse(
   store: SessionStampStore,
   res: Response,
 ): Promise<void> {
-  const token = readSessionToken(res);
+  const token = readResponseSessionToken(res);
   if (!token) return;
   await store.stampPasswordAuth(token, new Date());
 }
@@ -43,7 +16,7 @@ export async function stampMfaCompletedFromResponse(
   store: SessionStampStore,
   res: Response,
 ): Promise<void> {
-  const token = readSessionToken(res);
+  const token = readResponseSessionToken(res);
   if (!token) return;
   await store.stampMfaCompleted(token, new Date());
 }
@@ -56,7 +29,7 @@ export async function stampSocialAuthFromResponse(
   store: SessionStampStore,
   res: Response,
 ): Promise<void> {
-  const token = readSessionToken(res);
+  const token = readResponseSessionToken(res);
   if (!token) return;
   await store.stampSocialAuth(token, new Date());
 }
@@ -69,7 +42,7 @@ export async function stampPasskeyAuthFromResponse(
   store: SessionStampStore,
   res: Response,
 ): Promise<void> {
-  const token = readSessionToken(res);
+  const token = readResponseSessionToken(res);
   if (!token) return;
   await store.stampPasskeyAuth(token, new Date());
 }
