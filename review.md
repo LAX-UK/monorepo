@@ -48,3 +48,17 @@ Verdict: FIX FIRST
 - Finding 1 (vacuous assertions): replaced the three `/login?next=` cases with a `@smoke` describe that uses the saved client session and opens `/auth/post-login?next=…`. Three control-character values (encoded CR/LF, tab, line break in a normal path) must land on `/bids`; a valid `next=/watching` is followed as the positive control. The describe skips cleanly without `PLAYWRIGHT_E2E` or the prepared client state, as `identity-onboarding.spec.ts` does.
 - Nits: the `waitForURL` that matched the starting page is gone; the plan row R-AA4 now says the check sits at the post-login destination; encoded values use one casing.
 - Checked locally on the seeded stack: `auth-routing.spec.ts` 8 passed, twice in a row; `check:e2e-tags`, `tsc --noEmit` and `biome check` clean.
+
+## Final recheck
+
+Checked only finding 1, the nits and the "Fixes after review" section, at `edc0fd35` (merge base `5f544eb2`). Seeded local stack built as in `e2e-stabilization.yml` (flags off), with sessions from `prepare-e2e-auth-states.mjs` and `PLAYWRIGHT_AUTH_PREPARED=1`.
+
+- **Finding 1 is fixed.** The new `post-login next resolution @smoke` describe uses the saved client session and opens `/auth/post-login?next=…`. The three control-character values must land on `/bids` on the web origin, and `next=%2Fwatching` must land on `/watching`. I probed the route by hand to confirm the cases can fail: `next=/sales/foo` goes to `/sales/foo`, but `next=/sales/%0A/foo` goes to `/bids`. So the destination depends on the control character, and a regression in `safeNextPath` would send the third case elsewhere and fail it.
+- The skip guards (`PLAYWRIGHT_E2E` off, or no client state file) behave as stated. In the PR gate, `run-pr-browser-gates.mjs` prepares the sessions before `test:e2e:pr`, so the describe runs there and is not skipped. It keeps `@smoke` and still routes to `public-chromium` only.
+- Nits: the `waitForURL` that also matched the starting page is gone, the encoded values use upper case throughout, and plan row R-AA4 now says the check is at the post-login destination.
+- `playwright test e2e/auth-routing.spec.ts --no-deps --workers=1 --trace off`: 8 passed, then 8 passed again on the second run.
+- `pnpm lint:e2e-tags` (tags and project routing): ok. `tsc -p apps/web/tsconfig.json --noEmit`: ok.
+
+Nothing remains from the review.
+
+Verdict: SHIP
