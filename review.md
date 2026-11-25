@@ -60,3 +60,21 @@ Verdict: FIX FIRST
 - Finding 2: R-BJ5 is `test.fixme` with "fixed by #1718" and a "remove when it merges" comment; plan row R-BJ5 and the G-A summary line now say "`fixme` until #1718 merges". R-BJ3 stays `fixme` and now names #1718 too. Both were run un-fixme'd on a temporary copy against main and fail at the lead assertion, as expected (copy deleted).
 - Nits: the leak checks use a whole-amount match (not a substring) so ids and timestamps cannot trip them; R-BJ3's plain bid must answer 201; the "outbid message" part of the plan row is marked manual (the response flag turned out to read `false` even on main, so it is not a reliable check); `withTestLot` reports a cleanup error beside the test's own failure instead of replacing it; the header no longer lists B-03 to B-08.
 - Checked locally on the seeded stack: the spec gives 1 passed, 2 skipped (the two `fixme`s), twice in a row; `check:e2e-tags`, `tsc --noEmit` and `biome check` clean; no leftover test lot afterwards.
+
+## Final recheck
+
+Checked only findings 1 and 2, the nits and the "Fixes after review" section, at `1db99871` (merge base `5f544eb2`). Seeded local stack built as in `e2e-stabilization.yml` (flags off, `apps/ws` running), with sessions from `prepare-e2e-auth-states.mjs` and `PLAYWRIGHT_AUTH_PREPARED=1`.
+
+- **Finding 1 is fixed.** The R-BJ5 raise is `FIRST_MAX + 2 * INCREMENT` (1,700) with a maximum of 2,000, and the test now requires 201. On a temporary copy with both `fixme`s removed (deleted afterwards), the raise got 201 and the test failed only at the final `leader()` check (line 264: expected the second bidder `…14`, got `…03`). So the tie really happens.
+- **Finding 2 is fixed.** R-BJ5 is `test.fixme` with "fixed by #1718" and a "remove this line when it merges" comment. On the same copy, R-BJ3's plain bid answered 201 and the test failed only at its lead check (line 236). Both now fail for the product reason and not for a test fault. Plan row R-BJ5 and the G-A summary line both say "`fixme` until #1718 merges", and the R-BJ3 row and its `fixme` name #1718 as well.
+- Nits:
+  - `mentionsAmount` matches whole amounts only. A hyphen or a word character before the amount (a UUID part, epoch digits) rules it out, and so do digits after it, so ids and timestamps can no longer trip the check, while `1500`, `1500.00` and `"1500.00"` still match.
+  - R-BJ3's plain bid must answer 201, and the plan row marks the outbid message as manual.
+  - `withTestLot` keeps the test's own error and logs a cleanup error beside it.
+  - The header no longer claims B-03 to B-08.
+- `playwright test e2e/bid-live-two-bidders.spec.ts --no-deps --workers=1 --trace off`: 1 passed and 2 skipped (the two `fixme`s), twice in a row. No `lot_number = 9999` test lot was left behind after the runs, including after the failing temporary copy.
+- `pnpm lint:e2e-tags` (tags and project routing): ok. `tsc -p apps/web/tsconfig.json --noEmit`: ok.
+
+Nothing remains from the review. R-BJ3 and R-BJ5 stay `fixme` until #1718 merges, as intended.
+
+Verdict: SHIP
