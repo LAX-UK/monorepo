@@ -73,6 +73,10 @@ pnpm --filter @auction/web test:e2e:roles
 # Broader scheduled/manual functional and accessibility gate
 pnpm --filter @auction/web test:e2e:stabilization
 
+# Specs that switch the staff two-step policy (`@staff-policy`): left out of the runs above and
+# run alone, because any other staff password sign-in while the policy is on is sent to set-up
+pnpm --filter @auction/web test:e2e:staff-policy
+
 # Curated admin visual comparison
 pnpm --filter @auction/web test:e2e:visual
 
