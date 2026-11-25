@@ -13,6 +13,8 @@ on:
           - demo-full
           - backfill-bid-invoices
           - check-accounts
+          - reset-seeded-passwords-dry-run
+          - reset-seeded-passwords
           - zoho-sandbox-test
 
 concurrency:
@@ -80,6 +82,16 @@ jobs:
           APP_ENV: test
           SEED_ACCOUNT_PASSWORD: ${{ secrets.SEED_ACCOUNT_PASSWORD }}
         run: pnpm --filter @auction/db db:seed:check-accounts
+      # Sets every account the seeds created before SEED_ACCOUNT_PASSWORD existed to that value and ends
+      # their sign-ins (docs/runbooks/demo-seed.md, "Reset the seeded passwords on test"). Refuses
+      # production and any database without the demo seed mark. The dry run only counts.
+      - name: Reset seeded passwords
+        if: inputs.task == 'reset-seeded-passwords' || inputs.task == 'reset-seeded-passwords-dry-run'
+        env:
+          APP_ENV: test
+          SEED_ACCOUNT_PASSWORD: ${{ secrets.SEED_ACCOUNT_PASSWORD }}
+          RESET_DRY_RUN: ${{ inputs.task == 'reset-seeded-passwords-dry-run' && '--dry-run' || '' }}
+        run: pnpm --filter @auction/db db:reset-seeded-passwords $RESET_DRY_RUN
       - name: Alerts first-run seed
         if: inputs.task == 'alerts-seed'
         run: pnpm --filter @auction/worker exec tsx src/scripts/seed-bid-alerts.ts

@@ -37,6 +37,28 @@ tunnel or port-forward to a remote database. An unmarked database is refused, wh
 The seed functions take the password from their caller; none of them defaults to the local
 password.
 
+### Reset the seeded passwords on test
+
+Accounts seeded on test before `SEED_ACCOUNT_PASSWORD` existed still accept the local password,
+which is written in this public repository (it signs in the seeded buyers and `admin@lax.bid`, a
+full Bid administrator). The reset sets every seeded account that exists to the secret's value and
+ends its sign-ins. The list of accounts comes from the seed definitions (the legacy demo seed, the
+demo top-up and demo-full people, the check accounts), so it follows the seeds. It refuses
+production, an unmarked database and a local database, and prints counts only, never the value.
+
+Owner steps, in order:
+
+1. Create a strong value (at least 16 characters, not the local one) in the password manager and
+   add it as `SEED_ACCOUNT_PASSWORD` in GitHub › Settings › Environments › `test`.
+2. Run **Worker task (test)** with `reset-seeded-passwords-dry-run` and check the counts (accounts
+   found, passwords to update, sessions to end). Then run it with `reset-seeded-passwords`.
+3. Turn on **Staff two-step required** in Bid admin › Settings › Security.
+4. Save the new password in the browser's password manager, replacing the old one.
+5. `check-accounts` and `demo-full` now work on test with the same value.
+
+Run it again after any later seed that creates accounts under a different password; it is
+idempotent.
+
 ## Mark the test database (once)
 
 After migration 0398 is applied on test, an operator connects with the **owner** address of the test
