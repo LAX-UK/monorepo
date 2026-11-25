@@ -52,6 +52,25 @@ describe("WS resource-token conformance", () => {
     ).resolves.toBeNull();
   });
 
+  it("carries the verified token expiry (exp, in milliseconds) to the caller", async () => {
+    const before = Date.now();
+    const principal = await verifyWsResourceToken({
+      token: await token("lax-ws"),
+      issuer,
+      jwksUrl,
+    });
+    const exp = principal?.expiresAtMs ?? 0;
+    expect(exp % 1000).toBe(0);
+    expect(exp).toBeGreaterThan(before + 4 * 60_000);
+    expect(exp).toBeLessThanOrEqual(before + 5 * 60_000 + 1000);
+    const api = await verifyBidApiPrivilegeToken({
+      token: await token("lax-bid-api"),
+      issuer,
+      jwksUrl,
+    });
+    expect(api?.expiresAtMs).toBeGreaterThan(before + 4 * 60_000);
+  });
+
   it("verifies the separate Bid API token used for fresh privilege checks", async () => {
     await expect(
       verifyBidApiPrivilegeToken({

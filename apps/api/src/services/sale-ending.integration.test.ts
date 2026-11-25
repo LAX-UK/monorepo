@@ -143,6 +143,28 @@ describe.skipIf(!HAS_DB)("how a sale reaches ended (integration)", () => {
     expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: null });
   });
 
+  it("ends a sale that holds a draft lot, settling the lots being bid on once and leaving the draft alone", async () => {
+    await db.insert(lot).values([lotRow(biddingLot, "active"), lotRow(scheduledLot, "scheduled")]);
+    await db.insert(lot).values({ ...lotRow(bareLot, "scheduled"), status: "draft" });
+    await db.insert(bid).values({
+      lotId: biddingLot,
+      bidderId: buyerUserId,
+      buyerLegalEntityId: buyerLeId,
+      amount: "150.00",
+      isWinning: true,
+    });
+    const { service, published } = productionService();
+
+    const result = await service.markOnsiteSaleEnded("staff", saleId, undefined, ["administrator"]);
+
+    expect(result.isOk()).toBe(true);
+    expect(await saleStatus()).toBe("ended");
+    expect(await lotById(biddingLot)).toMatchObject({ status: "ended", winnerId: buyerUserId });
+    expect(await lotById(scheduledLot)).toMatchObject({ status: "ended", winnerId: null });
+    expect(await lotById(bareLot)).toMatchObject({ status: "draft" });
+    expect(published.filter((e) => e === "sale.ended")).toHaveLength(1);
+  });
+
   it("reaches ended when one of the lots was voided at close", async () => {
     await db
       .insert(lot)

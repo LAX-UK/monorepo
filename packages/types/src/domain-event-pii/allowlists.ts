@@ -91,7 +91,12 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "reason",
   ]),
   /** A dispute no invoice carries yet; Stripe's dispute reason code is operational, not PII. */
-  "dispute_case.needs_allocation": new Set(["stripeDisputeId", "stripeChargeId", "reason"]),
+  "dispute_case.needs_allocation": new Set([
+    "stripeDisputeId",
+    "stripeChargeId",
+    "reason",
+    "dueBy",
+  ]),
   /** The finance user's reason is staff-written and about the case, not a person. */
   "dispute_case.allocated": new Set(["stripeDisputeId", "note"]),
   /** Payment dispute opened via Stripe webhook. */

@@ -8,11 +8,16 @@ import {
   fanoutSaleRegistrationLimitChanged,
 } from "./notification-fanout/bidding-registration-fanout.js";
 import { fanoutPayoutClawbackRequired } from "./notification-fanout/clawback-fanout.js";
-import { fanoutDisputeClosed, fanoutDisputeOpened } from "./notification-fanout/dispute-fanout.js";
+import {
+  fanoutDisputeClosed,
+  fanoutDisputeNeedsAllocation,
+  fanoutDisputeOpened,
+} from "./notification-fanout/dispute-fanout.js";
 import { fanoutLotVoided } from "./notification-fanout/lot-voided-fanout.js";
 import { fanoutPaymentManualReview } from "./notification-fanout/manual-review-fanout.js";
 import { fanoutMemberRemoved } from "./notification-fanout/membership-fanout.js";
 import {
+  type DisputeNeedsAllocationPayload,
   type LotVoidedPayload,
   type LotWithdrawalDeclinedPayload,
   type ManualReviewPayload,
@@ -128,6 +133,18 @@ export async function processNotificationFanout(options: {
           adminEmailAddress: ctx.adminEmailAddress,
           eventId: row.id,
           payload: row.payload as SellerMoneyPayload,
+        });
+      }
+      if (row.eventType === "dispute_case.needs_allocation") {
+        await fanoutDisputeNeedsAllocation({
+          staffOpsRecipientReader: ctx.staffOpsRecipientReader,
+          emailService,
+          supportContactEmail,
+          adminEmailAddress: ctx.adminEmailAddress,
+          webOrigin: ctx.webOrigin,
+          eventId: row.id,
+          disputeCaseId: row.aggregateId,
+          payload: row.payload as DisputeNeedsAllocationPayload,
         });
       }
       if (row.eventType === "payment.dispute_closed") {

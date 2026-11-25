@@ -243,13 +243,7 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin(
-      "admin-1",
-      "staff",
-      payment.id,
-      lot.sellerLegalEntityId,
-      ["finance"],
-    );
+    const result = await service.markCapturedByAdmin("admin-1", "staff", payment.id, ["finance"]);
 
     expect(result.isOk()).toBe(true);
     expect(paymentCapture.capture).toHaveBeenCalledWith(
@@ -347,9 +341,7 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, undefined, [
-      "administrator",
-    ]);
+    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, ["administrator"]);
 
     expect(result.isOk()).toBe(true);
     expect(stripe.capturePaymentIntent).toHaveBeenCalledWith("pi_test_capture");
@@ -423,9 +415,7 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, undefined, [
-      "administrator",
-    ]);
+    const result = await service.markCapturedByAdmin("admin-1", "staff", pay.id, ["administrator"]);
 
     expect(result.isErr()).toBe(true);
     if (result.isErr()) {
@@ -515,7 +505,6 @@ describe("PaymentService", () => {
       "admin-1",
       "staff",
       pay.id,
-      undefined,
       ["administrator"],
       "Buyer withdrew within the cooling-off period",
     );
@@ -601,9 +590,7 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment("admin-1", "staff", pay.id, undefined, [
-      "administrator",
-    ]);
+    const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isErr()).toBe(true);
     expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
@@ -668,16 +655,14 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment("admin-1", "staff", pay.id, undefined, [
-      "administrator",
-    ]);
+    const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isOk()).toBe(true);
     expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
 
-  it("rejects entity-scoped refunds for a different seller legal entity", async () => {
+  it("refuses a refund from anyone without the platform finance capability", async () => {
     const payments: IPaymentWriteRepository = {
       findById: vi.fn().mockResolvedValue(payment),
       applyRefundedInTransaction: vi.fn(),
@@ -719,15 +704,10 @@ describe("PaymentService", () => {
       new InMemoryPaymentRefunds(),
     );
 
-    const result = await service.refundPayment(
-      "finance-1",
-      "staff",
-      payment.id,
-      "00000000-0000-4000-8000-000000000099",
-      ["finance"],
-    );
+    const result = await service.refundPayment("finance-1", "staff", payment.id, ["read_only"]);
 
     expect(result.isErr()).toBe(true);
+    expect(payments.findById).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
   });
 

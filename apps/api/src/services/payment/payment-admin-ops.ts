@@ -77,26 +77,15 @@ export async function markCapturedByAdmin(
   adminUserId: string | null | undefined,
   userRole: string,
   paymentId: string,
-  actingLegalEntityId?: string | null,
   userStaffRoles?: StaffRoles | undefined,
 ): Promise<Result<void, AuthzError | PaymentProviderError>> {
-  const isPlatformFinanceWrite = roleHasCapability(
-    userRole as UserRole,
-    "finance.platform.write",
-    userStaffRoles,
-  );
-  if (!isPlatformFinanceWrite && !actingLegalEntityId) {
+  // Bid staff only. A seller organisation never marks its own buyer's invoice paid.
+  if (!roleHasCapability(userRole as UserRole, "finance.platform.write", userStaffRoles)) {
     return err(new AuthzError("Forbidden", 403));
   }
   const p = await deps.payments.findById(paymentId);
   if (!p) {
     return err(new AuthzError("Payment not found", 404));
-  }
-  if (
-    !isPlatformFinanceWrite &&
-    (!p.sellerLegalEntityId || p.sellerLegalEntityId !== actingLegalEntityId)
-  ) {
-    return err(new AuthzError("Forbidden", 403));
   }
   if (p.status === "captured") {
     return ok(undefined);
@@ -104,6 +93,15 @@ export async function markCapturedByAdmin(
   if (p.status === "requires_manual_review") {
     return err(new AuthzError("Payment requires platform manual review", 409));
   }
+  // A "Pay several" group owns the money for its invoices: the group checkout settles them, so a
+  // single invoice is never marked paid by hand.
+  if (p.paymentGroupId) {
+    return err(new AuthzError("Payment belongs to a payment group; settle the group", 409));
+  }
+  // Same hold check the manual-review release runs: no manual capture past an AML or
+  // source-of-funds hold.
+  const held = await complianceReleaseHold(deps, p, paymentId);
+  if (held) return err(held);
 
   let resolvedChargeId: string | null = p.stripeChargeId;
 
@@ -157,6 +155,34 @@ export async function markCapturedByAdmin(
   return ok(undefined);
 }
 
+/** The error to return when the buyer's settlement is on an AML or source-of-funds hold. */
+async function complianceReleaseHold(
+  deps: PaymentServiceDeps,
+  p: PaymentRecord,
+  paymentId: string,
+): Promise<AuthzError | null> {
+  if (deps.settlementCompliance) {
+    const amountPence = gbpAmountToPence(p.amount);
+    const compliance = await deps.settlementCompliance.evaluate({
+      buyerUserId: p.paidByUserId ?? (p as PaymentRecord & { buyerId?: string }).buyerId ?? "",
+      amountPence,
+      excludePaymentId: paymentId,
+    });
+    if (compliance.hold) {
+      const code =
+        compliance.reason === "aml_hold"
+          ? "payment_release_blocked_aml_hold"
+          : "payment_release_blocked_source_of_funds";
+      const message =
+        compliance.reason === "aml_hold"
+          ? "Cannot release: buyer is on an AML/sanctions compliance hold. MLRO must clear the screening first."
+          : "Cannot release: source-of-funds review is required or pending. Compliance must approve the SoF case first.";
+      return new AuthzError(message, 403, { code });
+    }
+  }
+  return null;
+}
+
 export async function releaseManualReviewForCapture(
   deps: PaymentServiceDeps,
   adminUserId: string,
@@ -174,25 +200,8 @@ export async function releaseManualReviewForCapture(
   if (p.status !== "requires_manual_review") {
     return err(new AuthzError("Payment is not in manual review", 409));
   }
-  if (deps.settlementCompliance) {
-    const amountPence = gbpAmountToPence(p.amount);
-    const compliance = await deps.settlementCompliance.evaluate({
-      buyerUserId: p.paidByUserId ?? (p as PaymentRecord & { buyerId?: string }).buyerId ?? "",
-      amountPence,
-      excludePaymentId: paymentId,
-    });
-    if (compliance.hold) {
-      const code =
-        compliance.reason === "aml_hold"
-          ? "payment_release_blocked_aml_hold"
-          : "payment_release_blocked_source_of_funds";
-      const message =
-        compliance.reason === "aml_hold"
-          ? "Cannot release: buyer is on an AML/sanctions compliance hold. MLRO must clear the screening first."
-          : "Cannot release: source-of-funds review is required or pending. Compliance must approve the SoF case first.";
-      return err(new AuthzError(message, 403, { code }));
-    }
-  }
+  const held = await complianceReleaseHold(deps, p, paymentId);
+  if (held) return err(held);
   // Money already arrived while the account was held: capture it now, never reopen a checkout
   // (the buyer would be asked to pay a second time).
   if (p.stripeChargeId && p.stripePaymentIntentId && deps.paymentCapture) {

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { createAccountSecurityFactsRoutes } from "./account-security-facts.routes.js";
 
 const ACCOUNT_SUBJECT = "11111111-1111-4111-8111-111111111111";
-const FACTS = { twoFactorEnabled: true, hasPassword: true, backupCodesRemaining: 2 };
+const FACTS = {
+  twoFactorEnabled: true,
+  hasPassword: true,
+  backupCodesRemaining: 2,
+  deletionRequestedAt: "2026-03-01T09:30:00.000Z",
+};
 
 function basic(clientId: string): string {
   return `Basic ${Buffer.from(`${clientId}:client-secret`).toString("base64")}`;
@@ -121,7 +126,20 @@ describe("account security facts route", () => {
     expect((await call()).status).toBe(401);
   });
 
-  it("never passes through fields beyond the three documented facts", async () => {
+  it("returns null for deletionRequestedAt when no deletion is scheduled", async () => {
+    const { call } = setup({ read: async () => ({ ...FACTS, deletionRequestedAt: null }) });
+    expect(await (await call()).json()).toEqual({ ...FACTS, deletionRequestedAt: null });
+  });
+
+  it("answers 503 rather than a body without deletionRequestedAt when the reader omits it", async () => {
+    const { deletionRequestedAt: _omitted, ...withoutDeletion } = FACTS;
+    const { call } = setup({ read: async () => withoutDeletion });
+    const response = await call();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "temporarily_unavailable" });
+  });
+
+  it("never passes through fields beyond the documented facts", async () => {
     const { call } = setup({
       read: async () => ({ ...FACTS, backupCodes: ["AAAAA-BBBBB"], secret: "totp-secret" }),
     });

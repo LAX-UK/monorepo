@@ -1,11 +1,12 @@
-import type { IAdminUserDetailReader, IAdminUserKycReader } from "@auction/persistence/interfaces";
+import type {
+  IAdminUserDetailReader,
+  IAdminUserKycReader,
+  ILaxAdminRoleReader,
+} from "@auction/persistence/interfaces";
 import {
-  ADMINISTRATOR_STAFF_ROLE,
-  NO_STAFF_ROLES,
   STAFF_EMAIL_CHANGE_ACCESS,
   type StaffRoles,
   type UserRole,
-  hasStaffRole,
   userHasAccessTo,
 } from "@auction/types";
 import type {
@@ -17,6 +18,7 @@ import { type Result, err, ok } from "neverthrow";
 import { IdentityIssuerClientError } from "../../infrastructure/http-identity-issuer.client.js";
 import type { IAuthAuditPublisher } from "../interfaces/auth-audit-publisher.js";
 import type { IIdentityStaffEmailChangeClient } from "../interfaces/identity-issuer-client.js";
+import { refuseUnlessAdminForStaffTarget } from "./staff-target.js";
 
 export const STAFF_EMAIL_CHANGE_REQUESTED_EVENT = "auth.email_change_requested_by_staff";
 export const STAFF_EMAIL_CHANGE_CANCEL_REQUESTED_EVENT =
@@ -67,6 +69,7 @@ export class AdminStaffEmailChangeService {
     private readonly deps: {
       identity: IIdentityStaffEmailChangeClient;
       users: Pick<IAdminUserDetailReader, "getById">;
+      laxAdminRoles: Pick<ILaxAdminRoleReader, "holdsAnyCurrent">;
       kyc: Pick<IAdminUserKycReader, "listSessionsForUser">;
       audit: IAuthAuditPublisher;
     },
@@ -81,6 +84,13 @@ export class AdminStaffEmailChangeService {
     if (refused) return err(refused);
     const target = await this.deps.users.getById(targetUserId);
     if (!target) return err({ status: 404, message: "User not found" });
+    const refusedTarget = await refuseUnlessAdminForStaffTarget(
+      actor,
+      target,
+      this.deps.laxAdminRoles,
+      "Only a platform admin can change a staff account",
+    );
+    if (refusedTarget) return err(refusedTarget);
     const record = await this.latestVerifiedRecord(targetUserId);
     if (record) {
       await this.deps.audit.publish({
@@ -103,12 +113,13 @@ export class AdminStaffEmailChangeService {
     if (refused) return err(refused);
     const target = await this.deps.users.getById(targetUserId);
     if (!target) return err({ status: 404, message: "User not found" });
-    if (
-      target.role === "staff" &&
-      !hasStaffRole(actor.staffRoles ?? NO_STAFF_ROLES, ADMINISTRATOR_STAFF_ROLE)
-    ) {
-      return err({ status: 403, message: "Only a platform admin can change a staff account" });
-    }
+    const refusedTarget = await refuseUnlessAdminForStaffTarget(
+      actor,
+      target,
+      this.deps.laxAdminRoles,
+      "Only a platform admin can change a staff account",
+    );
+    if (refusedTarget) return err(refusedTarget);
     if (body.proof.kind === "kyc_match") {
       const record = await this.latestVerifiedRecord(targetUserId);
       if (!record || record.sessionId !== body.proof.kycSessionId) {
@@ -162,12 +173,13 @@ export class AdminStaffEmailChangeService {
     if (refused) return err(refused);
     const target = await this.deps.users.getById(targetUserId);
     if (!target) return err({ status: 404, message: "User not found" });
-    if (
-      target.role === "staff" &&
-      !hasStaffRole(actor.staffRoles ?? NO_STAFF_ROLES, ADMINISTRATOR_STAFF_ROLE)
-    ) {
-      return err({ status: 403, message: "Only a platform admin can change a staff account" });
-    }
+    const refusedTarget = await refuseUnlessAdminForStaffTarget(
+      actor,
+      target,
+      this.deps.laxAdminRoles,
+      "Only a platform admin can change a staff account",
+    );
+    if (refusedTarget) return err(refusedTarget);
     await this.deps.audit.publish({
       eventType: STAFF_EMAIL_CHANGE_CANCEL_REQUESTED_EVENT,
       aggregateType: "user",

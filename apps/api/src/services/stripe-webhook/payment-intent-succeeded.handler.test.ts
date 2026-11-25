@@ -150,7 +150,10 @@ describe("PaymentIntentSucceededHandler for an invoice in manual review", () => 
     status: "requires_manual_review",
     ...extra,
   });
-  const setupReview = (locked: Record<string, unknown>) => {
+  const setupReview = (
+    locked: Record<string, unknown>,
+    paymentEligibility: StripePaymentWebhookDeps["paymentEligibility"] = null,
+  ) => {
     const applyHeldMoneyInTransaction = vi.fn(async () => true);
     const capture = vi.fn();
     const record = vi.fn();
@@ -166,13 +169,14 @@ describe("PaymentIntentSucceededHandler for an invoice in manual review", () => 
       domainEventSink: { withTx: () => ({ publish: vi.fn() }) },
       unappliedMoney: { record },
       paymentCapture: { capture },
-      paymentEligibility: null,
+      paymentEligibility,
     } as unknown as StripePaymentWebhookDeps;
     return {
       handler: new PaymentIntentSucceededHandler(deps),
       applyHeldMoneyInTransaction,
       capture,
       record,
+      deps,
     };
   };
 
@@ -186,6 +190,22 @@ describe("PaymentIntentSucceededHandler for an invoice in manual review", () => 
     expect(result.action).toBe("payment_intent_succeeded_held");
     expect(capture).not.toHaveBeenCalled();
     expect(applyHeldMoneyInTransaction).toHaveBeenCalledOnce();
+  });
+
+  it("keeps money for a pending invoice whose payer was put on an AML hold after checkout opened", async () => {
+    const { handler, applyHeldMoneyInTransaction, capture, deps } = setupReview(
+      review({ status: "pending", buyerId: "buyer-1", buyerLegalEntityId: "le-1" }),
+      { captureBlock: vi.fn(async () => ({ kind: "held" as const, reason: "aml_hold" as const })) },
+    );
+
+    const result = await handler.handle(event, intent);
+
+    expect(result.action).toBe("payment_intent_succeeded_held");
+    expect(capture).not.toHaveBeenCalled();
+    expect(applyHeldMoneyInTransaction).toHaveBeenCalledOnce();
+    expect(deps.paymentEligibility?.captureBlock).toHaveBeenCalledWith(
+      expect.objectContaining({ payerUserId: "buyer-1", alsoUserIds: ["buyer-1"] }),
+    );
   });
 
   it("records another intent's money as unapplied when the invoice holds a different intent", async () => {

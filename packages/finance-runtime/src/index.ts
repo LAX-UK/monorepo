@@ -262,8 +262,10 @@ export {
   type IHeldInvoiceCheckouts,
 } from "./payment-expiry/held-invoice-checkouts.js";
 export {
+  type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
   PaymentEligibilityGate,
+  type PaymentCaptureBlock,
   type PaymentEligibilityGateOptions,
   type PaymentsLiveEnv,
   createPaymentEligibilityGate,

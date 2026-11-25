@@ -204,6 +204,8 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "legal_entity.restricted",
   "legal_entity.restriction_lifted",
   "legal_entity.review_started",
+  "legal_entity.stripe_connect_onboarding_link_created",
+  "legal_entity.stripe_connect_sync_requested",
   "lot.activated",
   "lot.buyer_defaulted",
   "lot.attached_to_sale",
@@ -516,6 +518,8 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
   "legal_entity.two_step_reminder_sent": { piiClassification: "none" },
   "legal_entity.contact_details_changed": { piiClassification: "none" },
   "legal_entity.payout_bank_changed": { piiClassification: "none" },
+  "legal_entity.stripe_connect_onboarding_link_created": { piiClassification: "none" },
+  "legal_entity.stripe_connect_sync_requested": { piiClassification: "none" },
   "kyc.verified": { piiClassification: "contains_pii" },
   "legal_entity.member_invited": { piiClassification: "contains_pii" },
   "lot.activated": {
@@ -701,6 +705,8 @@ const REGISTRY_OVERRIDES: Partial<Record<LiveDomainEventType, RegistryOverride>>
     consumers: ["accounting"],
     piiClassification: "none",
   },
+  /** A dispute no single invoice carries yet: finance is emailed once, when the case is opened. */
+  "dispute_case.needs_allocation": { consumers: ["notification_fanout"] },
   "payment.dispute_closed": { consumers: ["notification_fanout"] },
   "payment.dispute_opened": { consumers: ["notification_fanout"] },
   "payment.refunded": {

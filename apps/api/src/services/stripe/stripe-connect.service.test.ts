@@ -188,6 +188,7 @@ function useInlinePayoutLock(service: StripeConnectService): void {
     payoutRepoForTx: (root: IPayoutRepository) => ({
       ...root,
       findByIdForUpdate: root.findById,
+      hasLineInUnallocatedDispute: async () => false,
     }),
   };
 }

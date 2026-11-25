@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   adminPayments: { capture: vi.fn() },
   adminTelephone: { bookingAction: vi.fn(), updateNotes: vi.fn() },
   adminLotFulfilment: { release: vi.fn() },
+  adminStripeConnect: { sync: vi.fn(), createOnboardingLink: vi.fn() },
   adminLots: { cancel: vi.fn(), softDelete: vi.fn() },
   adminSales: { cancel: vi.fn(), softDelete: vi.fn() },
   fetch: vi.fn(),
@@ -52,6 +53,10 @@ const { adminCancelSaleResultAction } = await import(
   "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations"
 );
 
+const { adminSyncStripeConnectAction, adminCreateStripeConnectOnboardingLinkAction } = await import(
+  "../admin-stripe-connect.actions"
+);
+
 const UUID = "6d1f0a52-8b3c-4e97-a4d6-2c9e7b1f5a08";
 const STEP_UP = {
   ok: false,
@@ -74,6 +79,7 @@ describe("dangerous staff routes pass the step-up code to the page", () => {
       mocks.adminLotFulfilment,
       mocks.adminLots,
       mocks.adminSales,
+      mocks.adminStripeConnect,
     ]) {
       for (const fn of Object.values(group)) fn.mockReset();
     }
@@ -153,6 +159,34 @@ describe("dangerous staff routes pass the step-up code to the page", () => {
   it("sale delete", async () => {
     mocks.adminSales.softDelete.mockResolvedValue(STEP_UP);
     expectStepUp(await adminSoftDeleteSaleResultAction(UUID, "DELETE"));
+  });
+
+  it("stripe connect sync", async () => {
+    mocks.adminStripeConnect.sync.mockResolvedValue(STEP_UP);
+    expectStepUp(await adminSyncStripeConnectAction(UUID));
+  });
+
+  it("stripe connect onboarding link", async () => {
+    mocks.adminStripeConnect.createOnboardingLink.mockResolvedValue(STEP_UP);
+    expectStepUp(await adminCreateStripeConnectOnboardingLinkAction(UUID, "individual"));
+  });
+
+  it.each([
+    [
+      "stripe connect sync",
+      () => mocks.adminStripeConnect.sync,
+      () => adminSyncStripeConnectAction(UUID),
+    ],
+    [
+      "stripe connect onboarding link",
+      () => mocks.adminStripeConnect.createOnboardingLink,
+      () => adminCreateStripeConnectOnboardingLinkAction(UUID, "organisation"),
+    ],
+  ])("%s keeps other refusals without a code", async (_name, mock, run) => {
+    mock().mockResolvedValue(OTHER);
+    const result = await run();
+    expect(result.ok).toBe(false);
+    expect((result as { errorCode?: string }).errorCode).toBeUndefined();
   });
 
   it.each([

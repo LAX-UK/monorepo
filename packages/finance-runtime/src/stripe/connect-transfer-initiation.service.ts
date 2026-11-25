@@ -64,6 +64,7 @@ export type PayoutTransferTransactions = {
 /** What the locked transfer step did, reported once its transaction has committed. */
 type TransferStep =
   | { kind: "already_processed" }
+  | { kind: "held_for_dispute" }
   | { kind: "blocked"; reason: ConnectTransferBlockReason; transferIds: string[] }
   | { kind: "initiated"; transferId: string; adopted: boolean }
   | { kind: "status_cas_miss"; transferId: string; current: Payout | null }
@@ -258,6 +259,10 @@ export class ConnectTransferInitiationService {
       payoutId,
       expected,
       async (repo, locked): Promise<TransferStep> => {
+        // A dispute that still waits for staff to allocate it may belong to any line here, and
+        // nothing is yet taken off this payout for it. The payout stays scheduled, with nothing
+        // sent, and goes out on a later run once the case is allocated or ends without a loss.
+        if (await repo.hasLineInUnallocatedDispute(payoutId)) return { kind: "held_for_dispute" };
         let createAttempted = false;
         // Set when any create attempt in the retry loop may have reached Stripe. A later attempt
         // that Stripe turns away (a rate limit, say) does not undo that: the first may have sent.
@@ -358,6 +363,10 @@ export class ConnectTransferInitiationService {
     switch (step.kind) {
       case "already_processed":
         return { ok: false, reason: "payout_already_processed" };
+      case "held_for_dispute":
+        this.logger.warn({ payoutId }, "payout_transfer_held_for_dispute");
+        this.metrics.record("payout_transfer_held_for_dispute");
+        return { ok: false, reason: "dispute_awaiting_allocation" };
       case "blocked": {
         this.logger.error(
           { payoutId, reason: step.reason, transferIds: step.transferIds },

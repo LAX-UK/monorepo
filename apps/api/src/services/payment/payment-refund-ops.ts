@@ -25,27 +25,16 @@ export async function refundPayment(
   adminUserId: string,
   userRole: string,
   paymentId: string,
-  actingLegalEntityId?: string | null,
   userStaffRoles?: StaffRoles | undefined,
   staffReason?: string,
 ): Promise<Result<void, AuthzError | PaymentProviderError>> {
-  const isPlatformFinanceWrite = roleHasCapability(
-    userRole as UserRole,
-    "finance.platform.write",
-    userStaffRoles,
-  );
-  if (!isPlatformFinanceWrite && !actingLegalEntityId) {
+  // Bid staff only. A seller organisation never refunds its own buyer from the platform account.
+  if (!roleHasCapability(userRole as UserRole, "finance.platform.write", userStaffRoles)) {
     return err(new AuthzError("Forbidden", 403));
   }
   const p = await deps.payments.findById(paymentId);
   if (!p) {
     return err(new AuthzError("Payment not found", 404));
-  }
-  if (
-    !isPlatformFinanceWrite &&
-    (!p.sellerLegalEntityId || p.sellerLegalEntityId !== actingLegalEntityId)
-  ) {
-    return err(new AuthzError("Forbidden", 403));
   }
   if (p.status === "refunded") {
     return ok(undefined);

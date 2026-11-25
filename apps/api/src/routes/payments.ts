@@ -26,7 +26,7 @@ import type { MarketingClientContextVars } from "../middleware/marketing-client-
 import type { MarketingConsentVars } from "../middleware/marketing-consent.js";
 import { createRequireAuth } from "../middleware/require-auth.js";
 import { requireBuyerRole } from "../middleware/require-buyer-role.js";
-import { requireFinanceEntityWrite } from "../middleware/require-capability.js";
+import { requirePlatformFinanceWrite } from "../middleware/require-capability.js";
 import { requireEntityCapability } from "../middleware/require-entity-capability.js";
 import {
   createOptionalLegalEntityContext,
@@ -258,7 +258,7 @@ export function createPaymentRoutes(
     "/:id/capture",
     requireAuth,
     requireContext,
-    requireFinanceEntityWrite,
+    requirePlatformFinanceWrite,
     requireStaffRefundStepUp,
     zValidator("param", paymentIdParamSchema),
     async (c) => {
@@ -266,14 +266,7 @@ export function createPaymentRoutes(
       const role = c.get("userRole") ?? "client";
       const staffRoles = c.get("userStaffRoles");
       const { id } = c.req.valid("param");
-      const ctx = c.get("legalEntityContext") as LegalEntityContext | undefined;
-      const result = await entityStaffPayment.markCapturedByAdmin(
-        userId,
-        role,
-        id,
-        ctx?.legalEntityId,
-        staffRoles,
-      );
+      const result = await entityStaffPayment.markCapturedByAdmin(userId, role, id, staffRoles);
       return result.match(
         () => c.json({ ok: true }),
         (error) => {
@@ -288,7 +281,7 @@ export function createPaymentRoutes(
     "/:id/refund",
     requireAuth,
     requireContext,
-    requireFinanceEntityWrite,
+    requirePlatformFinanceWrite,
     requireStaffRefundStepUp,
     zValidator("param", paymentIdParamSchema),
     async (c) => {
@@ -296,7 +289,6 @@ export function createPaymentRoutes(
       const role = c.get("userRole") ?? "client";
       const staffRoles = c.get("userStaffRoles");
       const { id } = c.req.valid("param");
-      const ctx = c.get("legalEntityContext") as LegalEntityContext | undefined;
       // The body is optional: older callers send none. A reason, when sent, must be valid.
       const rawBody: unknown = await c.req.json().catch(() => ({}));
       const body = paymentRefundBodySchema.safeParse(rawBody ?? {});
@@ -313,7 +305,6 @@ export function createPaymentRoutes(
         userId,
         role,
         id,
-        ctx?.legalEntityId,
         staffRoles,
         ...(body.data.reason ? [body.data.reason] : []),
       );

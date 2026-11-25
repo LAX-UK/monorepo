@@ -1,5 +1,7 @@
 export {
+  type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
+  type PaymentCaptureBlock,
   PaymentEligibilityGate,
   type PaymentEligibilityGateOptions,
   createPaymentEligibilityGate,

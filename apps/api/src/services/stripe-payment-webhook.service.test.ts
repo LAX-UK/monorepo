@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { payment } from "@auction/db/schema";
-import type { IPaymentEligibilityGate } from "@auction/finance-runtime";
+import type { IPaymentCaptureGate } from "@auction/finance-runtime";
 import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
 import type { IPayoutRepository } from "@auction/persistence/interfaces";
 import { eq } from "drizzle-orm";
@@ -88,7 +88,7 @@ function createWebhookService(deps: {
   payments?: Partial<IPaymentWriteRepository>;
   disputes?: IDisputeWebhookRecorder;
   unappliedMoney?: IUnappliedMoneyRecorder;
-  paymentEligibility?: IPaymentEligibilityGate;
+  paymentEligibility?: IPaymentCaptureGate;
   /** As where payments are live: money is not captured without the account check. */
   paymentEligibilityRequired?: boolean;
   paymentRefunds?: InMemoryPaymentRefunds;
@@ -742,17 +742,18 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     [{ kind: "held", reason: "identity_verification_required" }, "identity_verification_required"],
     [{ kind: "held", reason: "organisation_under_review" }, "organisation_under_review"],
     [{ kind: "refused", reason: "organisation_closed" }, "finance_release_required"],
+    [{ kind: "held", reason: "aml_hold" }, "aml_hold"],
   ] as const)(
     "money for an account that cannot pay (%o) goes to manual review, never captured",
     async (eligibility, reason) => {
       const capture = vi.fn();
       const applyHeldMoneyInTransaction = vi.fn().mockResolvedValue(true);
       const publish = vi.fn().mockResolvedValue(undefined);
-      const check = vi.fn().mockResolvedValue(eligibility);
+      const captureBlock = vi.fn().mockResolvedValue(eligibility);
       const { svc } = createWebhookService({
         paymentCapture: { capture },
         publisher: mockDomainEventSink(publish),
-        paymentEligibility: { check },
+        paymentEligibility: { captureBlock },
         payments: {
           applyHeldMoneyInTransaction,
           findById: vi.fn().mockResolvedValue({
@@ -778,7 +779,11 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
         pi,
       );
 
-      expect(check).toHaveBeenCalledWith({ payerUserId: "user_1", buyerLegalEntityId: "le_1" });
+      expect(captureBlock).toHaveBeenCalledWith({
+        payerUserId: "user_1",
+        buyerLegalEntityId: "le_1",
+        alsoUserIds: ["user_1"],
+      });
       expect(capture).not.toHaveBeenCalled();
       expect(applyHeldMoneyInTransaction).toHaveBeenCalledWith(expect.anything(), "pay_1", {
         stripePaymentIntentId: "pi_1",
@@ -846,7 +851,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const capture = vi.fn().mockResolvedValue({ captured: true });
     const { svc } = createWebhookService({
       paymentCapture: { capture },
-      paymentEligibility: { check: vi.fn().mockResolvedValue({ kind: "payable" }) },
+      paymentEligibility: { captureBlock: vi.fn().mockResolvedValue(null) },
       payments: {
         findById: vi.fn().mockResolvedValue({
           id: "pay_1",

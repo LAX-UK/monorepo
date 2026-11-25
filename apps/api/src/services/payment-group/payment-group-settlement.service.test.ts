@@ -1,4 +1,4 @@
-import type { PaymentEligibility } from "@auction/domain";
+import type { PaymentCaptureBlock } from "@auction/finance-runtime";
 import type {
   PaymentGroupDelivery,
   PaymentGroupMember,
@@ -38,6 +38,7 @@ const members = (): PaymentGroupMember[] =>
     lotTitle: "Work",
     lotNumber: null,
     sellerLegalEntityId: "seller_1",
+    buyerId: paymentId === "pay_b" ? "winner_b" : "user_1",
     amount: "100.00",
     status: "authorized",
   }));
@@ -52,7 +53,7 @@ const money = {
 };
 
 function setup(
-  check: () => Promise<PaymentEligibility>,
+  check: () => Promise<PaymentCaptureBlock | { kind: "payable" }>,
   record = group(),
   deliveries: PaymentGroupDelivery[] = [],
 ) {
@@ -66,6 +67,7 @@ function setup(
     transactionRunner: { runInTransaction: async (fn: (tx: never) => unknown) => fn(TX) } as never,
     groups: {
       findById: vi.fn().mockResolvedValue(record),
+      listMembers: vi.fn().mockResolvedValue(members()),
       lockInTransaction: vi
         .fn()
         .mockResolvedValue({ group: record, members: members(), deliveries }),
@@ -77,7 +79,12 @@ function setup(
     claims: { claim: vi.fn().mockResolvedValue(true) },
     receipt: { send: vi.fn().mockResolvedValue(undefined) },
     unappliedMoney: { record: record$ },
-    eligibility: { check: vi.fn(check) },
+    eligibility: {
+      captureBlock: vi.fn(async (_input: unknown) => {
+        const result = await check();
+        return result.kind === "payable" ? null : result;
+      }),
+    },
   };
   return {
     service: new PaymentGroupSettlementService(deps),
@@ -99,6 +106,11 @@ describe("PaymentGroupSettlementService.settle for accounts that cannot pay", ()
       "an organisation under review",
       { kind: "held", reason: "organisation_under_review" },
       "account_organisation_under_review",
+    ],
+    [
+      "a payer put on an AML hold after checkout opened",
+      { kind: "held", reason: "aml_hold" },
+      "account_aml_hold",
     ],
     [
       "a closed organisation",
@@ -163,6 +175,29 @@ describe("PaymentGroupSettlementService.settle for accounts that cannot pay", ()
     expect(record$).toHaveBeenCalledTimes(1);
   });
 
+  it("captures nothing when the payer is clear but one lot's winner is on an AML hold", async () => {
+    const { service, captureInTransaction, record$, deps } = setup(async () => ({
+      kind: "payable",
+    }));
+    // The gate sees the winners the group passes; only "winner_b" is on hold.
+    (deps.eligibility.captureBlock as ReturnType<typeof vi.fn>).mockImplementation(
+      async (input: { alsoUserIds?: string[] }) =>
+        input.alsoUserIds?.includes("winner_b") ? { kind: "held", reason: "aml_hold" } : null,
+    );
+
+    await expect(service.settle(money)).resolves.toEqual({
+      processed: true,
+      action: "skipped",
+      reason: "account_aml_hold",
+    });
+
+    expect(deps.eligibility.captureBlock).toHaveBeenCalledWith(
+      expect.objectContaining({ payerUserId: "user_1", alsoUserIds: ["user_1", "winner_b"] }),
+    );
+    expect(captureInTransaction).not.toHaveBeenCalled();
+    expect(record$).toHaveBeenCalledTimes(1);
+  });
+
   it("settles every invoice when the account can pay", async () => {
     const { service, captureInTransaction, record$, deps } = setup(async () => ({
       kind: "payable",
@@ -172,9 +207,10 @@ describe("PaymentGroupSettlementService.settle for accounts that cannot pay", ()
       action: "payment_intent_succeeded",
     });
 
-    expect(deps.eligibility.check).toHaveBeenCalledWith({
+    expect(deps.eligibility.captureBlock).toHaveBeenCalledWith({
       payerUserId: "user_1",
       buyerLegalEntityId: "org_1",
+      alsoUserIds: ["user_1", "winner_b"],
     });
     expect(captureInTransaction).toHaveBeenCalledTimes(2);
     expect(record$).not.toHaveBeenCalled();

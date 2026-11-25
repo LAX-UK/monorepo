@@ -16,6 +16,17 @@ describe("domainEventLabel", () => {
     expect(missing).toEqual([]);
   });
 
+  it("registers and labels the staff Connect audit events", () => {
+    for (const type of [
+      "legal_entity.stripe_connect_onboarding_link_created",
+      "legal_entity.stripe_connect_sync_requested",
+    ]) {
+      expect(ALL_LIVE_DOMAIN_EVENT_TYPES).toContain(type);
+      expect(hasDomainEventLabel(type)).toBe(true);
+      expect(auditActionOptions().some((option) => option.value === type)).toBe(true);
+    }
+  });
+
   it("falls back to a sentence, never the raw code", () => {
     expect(domainEventLabel("shop.widget.polished_by_hand")).toBe("Widget polished by hand");
     expect(domainEventLabel("mystery")).toBe("Mystery");

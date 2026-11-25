@@ -1,4 +1,3 @@
-import { entityActorCan } from "@auction/domain";
 import {
   ACCOUNTING_QUEUE_WRITE_ACCESS,
   ADMIN_DASHBOARD_ACCESS,
@@ -48,7 +47,6 @@ import {
   MLRO_DECISION_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
-  PAYMENT_WRITE_ACCESS,
   PLATFORM_ADMIN_ACCESS,
   PRIVATE_SALE_DEALS_MANAGE_ACCESS,
   PURCHASE_PROBLEMS_ACCESS,
@@ -78,7 +76,6 @@ import {
   userHasAccessTo,
 } from "@auction/types";
 import { createMiddleware } from "hono/factory";
-import type { LegalEntityContext } from "./require-legal-entity-context.js";
 import type { RoleSource } from "./role-source.js";
 import { honoContextRoleSource } from "./role-source.js";
 
@@ -264,24 +261,8 @@ export const requireVenuesAccessByMethod = createRequireAccessByMethod({
   write: VENUES_ACCESS,
 });
 
-export const requireFinanceEntityWrite = createMiddleware<{
-  Variables: {
-    userId?: string;
-    userRole?: string;
-    userStaffRoles?: StaffRoles | undefined;
-    legalEntityContext?: LegalEntityContext;
-  };
-}>(async (c, next) => {
-  const role = c.get("userRole") as UserRole | undefined;
-  const staff = c.get("userStaffRoles");
-  if (role && userHasAccessTo(role, staff, PAYMENT_WRITE_ACCESS)) {
-    await next();
-    return;
-  }
-  const ctx = c.get("legalEntityContext");
-  if (ctx && entityActorCan(ctx, "entity.finance.write")) {
-    await next();
-    return;
-  }
-  return c.json({ error: "insufficient_entity_finance_role" }, 403);
-});
+/**
+ * Staff-only money writes (mark paid, refund). A seller organisation's own finance role never
+ * reaches these: only Bid staff holding `finance.platform.write`.
+ */
+export const requirePlatformFinanceWrite = createRequireCapability("finance.platform.write");

@@ -34,6 +34,7 @@ describe("readAccountSecurityFacts", () => {
         twoFactorEnabled: true,
         hasPassword: true,
         backupCodesRemaining: 2,
+        deletionRequestedAt: null,
       }),
     ).toEqual({
       hasEmail: true,
@@ -70,7 +71,12 @@ describe("readAccountSecurityFacts", () => {
   it("says off only when the issuer says so, and ignores a stale authenticator sign-in", () => {
     const facts = readAccountSecurityFacts(
       { ...overview, signedInWithAuthenticator: true },
-      { twoFactorEnabled: false, hasPassword: true, backupCodesRemaining: null },
+      {
+        twoFactorEnabled: false,
+        hasPassword: true,
+        backupCodesRemaining: null,
+        deletionRequestedAt: null,
+      },
     );
     expect(facts.twoStep).toBe("off");
     expect(facts.backupCodesRemaining).toBeNull();
@@ -81,6 +87,7 @@ describe("readAccountSecurityFacts", () => {
       twoFactorEnabled: true,
       hasPassword: true,
       backupCodesRemaining: null,
+      deletionRequestedAt: null,
     });
     expect(facts).toMatchObject({ twoStep: "on", backupCodesRemaining: null });
   });
