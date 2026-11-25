@@ -117,3 +117,41 @@ Verdict: FIX FIRST
 - Open item 1: `.github/workflows/e2e-stabilization.yml`, step "Staff policy specs, on their own", now has `if: ${{ !cancelled() }}`, so the policy specs still run and reach the blob report when the main stabilization step has failed.
 - Left as they were (optional, not blocking): anchoring A-18's audit check to the run, and the R-PS1 test title. R-PS1 keeps its `fixme` because #1720 is not merged on `main` yet; remove it when it merges.
 - Checked locally on the seeded stack: `pnpm lint:e2e-tags` ok; `tsc --noEmit` shows no errors in the source, only in generated `.next/types` files left by a build of newer `main` (they name a route this branch does not have); the three specs with `--no-deps --workers=1 --trace off` gave 3 passed, 1 skipped (R-PS1 `fixme`), twice in a row.
+
+## Final recheck 2
+
+I checked only the open item from the final recheck, "Fixes after final recheck" and the merge with main (in `docs/pr-notes/pr-1725-notes.md`), at head `7e95a5d0`. That head includes the merge of `origin/main` at `94e175c1`, which contains #1720, and the branch is not behind main.
+
+**Fix after final recheck (correct).** The step "Staff policy specs, on their own" in `.github/workflows/e2e-stabilization.yml` now has `if: ${{ !cancelled() }}`.
+
+**R-PS1 `test.fixme` (gone)**
+- Commit `7e95a5d0` deletes the `fixme` and its comment. `org-roles-seller-money-guard.spec.ts` has no `fixme` left.
+- `pnpm lint:e2e-tags` (tags and project routing) is ok.
+
+**Spec runs on the seeded local stack.** I set up the stack as `e2e-pr.yml` does:
+- a fresh database, migrated and then seeded with `db:seed:local`;
+- role grants and the OIDC clients configured;
+- api, auth-app and web built and started;
+- sessions from `prepare-e2e-auth-states.mjs`, with `PLAYWRIGHT_AUTH_PREPARED=1`.
+
+I ran `admin-staff-security-policy`, `staff-two-step-required` and `org-roles-seller-money-guard` with `--no-deps --workers=1 --retries=0 --trace off`, twice in a row. Both runs gave **4 passed, 0 skipped**, and R-PS1 now runs and passes.
+
+**The R-PS1 test fails without #1720.** I put #1720's API source files and `packages/types/src/admin-access.ts` back to their versions before #1720, rebuilt and restarted the API, and ran the spec. It failed with `capture answered 200`, where 403 was expected. I then restored the files and the worktree is clean.
+
+**Merge with main (correct)**
+- The conflict in `docs/design/bid-auth-e2e-test-plan.md` is resolved as the notes say.
+- R-AA4 is identical to main.
+- R-AA3, I-13 and A-18 keep this branch's wording.
+
+**CI on `7e95a5d0`.** All checks are green, including `browser-gates`, which runs the `@roles` PR gate where R-PS1 now runs, and `ci-result`. `account-browser-gates` and `art-browser-gates` were skipped by path filter.
+
+**Not blocking**
+- Two rows in `docs/design/bid-auth-e2e-test-plan.md` still say R-PS1 is `fixme`:
+  - line 618, the R-PS1 row: "marked `fixme` until #1720 merges";
+  - line 823, the new-spec table: "(`fixme` until #1720 merges)".
+
+  Both should now say the spec runs.
+- The PR adds `docs/pr-notes/pr-1725-notes.md`, and this directory does not exist on `main`. Drop the file before merging, or the squash will add it to `main`.
+- From the last recheck: the R-PS1 test title still mentions "sees no mark-paid or refund action". The A-18 audit check is not tied to this run.
+
+Verdict: SHIP
