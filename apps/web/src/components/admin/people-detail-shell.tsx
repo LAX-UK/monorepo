@@ -61,6 +61,7 @@ type Props = {
   tabs: PeopleDetailTab[];
   attentionItems?: readonly UserAttentionItem[];
   legalEntitiesForActions?: UserDetailOrganisation[];
+  organisationsDenied?: boolean;
   showContextRail?: boolean;
 };
 
@@ -86,6 +87,7 @@ export function PeopleDetailShell({
   tabs,
   attentionItems = [],
   legalEntitiesForActions = [],
+  organisationsDenied = false,
   showContextRail = true,
 }: Props) {
   const pathname = usePathname() ?? "";
@@ -146,7 +148,10 @@ export function PeopleDetailShell({
 
   const rail =
     !isStaff && showContextRail ? (
-      <UserDetailContextRail legalEntities={legalEntitiesForActions} />
+      <UserDetailContextRail
+        legalEntities={legalEntitiesForActions}
+        organisationsDenied={organisationsDenied}
+      />
     ) : null;
 
   return (

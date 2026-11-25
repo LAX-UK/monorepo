@@ -33,10 +33,10 @@ export type {
   AdminUserPage,
   AdminUserPageParams,
 } from "@/lib/data/http/admin-users.shared";
-import type { LegalEntity } from "@auction/types";
+import type { LegalEntity, LegalEntityMemberRole } from "@auction/types";
 
 /** An organisation a person belongs to, with their role in it. */
-export type AdminUserOrganisation = { entity: LegalEntity; role: string | null };
+export type AdminUserOrganisation = { entity: LegalEntity; role: LegalEntityMemberRole | null };
 
 /** Every legal entity the person is an active member of (created by them or not), with their role. */
 export async function getAdminOrganisationsForUser(

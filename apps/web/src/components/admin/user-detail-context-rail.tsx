@@ -4,29 +4,31 @@ import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { startAdminImpersonationAfterLookup } from "@/lib/legal-entity/acting-context.actions";
 import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
 import { EmptyState, Section, StaffButton } from "@auction/staff-ui";
-import type { LegalEntity } from "@auction/types";
+import type { LegalEntity, LegalEntityMemberRole } from "@auction/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 /** An organisation the client belongs to, with their role in it. */
 export type UserDetailOrganisation = Pick<LegalEntity, "id" | "displayName"> & {
-  role?: string | null;
+  role?: LegalEntityMemberRole | null;
 };
 
 type Props = {
   legalEntities?: UserDetailOrganisation[];
+  /** The viewer cannot browse organisations, so an empty list says nothing about the client. */
+  organisationsDenied?: boolean;
 };
 
 const IMPERSONATION_FAILURES: Record<string, string> = {
-  not_found: "That seller organisation no longer exists.",
-  bad_request: "That seller organisation could not be found.",
+  not_found: "That organisation no longer exists.",
+  bad_request: "That organisation could not be found.",
 };
 
 /**
- * The side column of a client's page: the seller organisations staff can impersonate to see LAX
- * as that seller does.
+ * The side column of a client's page: the organisations the client belongs to, with their role,
+ * and a way for staff to impersonate one to see LAX as that organisation does.
  */
-export function UserDetailContextRail({ legalEntities = [] }: Props) {
+export function UserDetailContextRail({ legalEntities = [], organisationsDenied = false }: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();
 
@@ -34,7 +36,7 @@ export function UserDetailContextRail({ legalEntities = [] }: Props) {
     confirm.ask({
       title: `Impersonate ${entity.displayName}?`,
       description:
-        "You will use LAX as this seller organisation until you stop impersonating. Do it only to help the client.",
+        "You will use LAX as this organisation until you stop impersonating. Do it only to help the client.",
       confirmLabel: "Impersonate",
       stepUpAction: "impersonate a seller",
       run: async () => {
@@ -59,14 +61,20 @@ export function UserDetailContextRail({ legalEntities = [] }: Props) {
   return (
     <>
       <Section
-        title="Seller organisations"
-        description="Organisations this client belongs to. Impersonate one to see LAX as that seller does."
+        title="Organisations"
+        description="Organisations this client belongs to, with their role. Impersonate one to see LAX as that organisation does."
         bodyClassName="p-0"
       >
-        {legalEntities.length === 0 ? (
+        {organisationsDenied ? (
           <EmptyState
             headingLevel="h3"
-            title="No seller organisations"
+            title="Organisations are not shown"
+            description="Your role cannot view organisations, so they are not listed here."
+          />
+        ) : legalEntities.length === 0 ? (
+          <EmptyState
+            headingLevel="h3"
+            title="No organisations"
             description="This client does not belong to one, so there is nothing to impersonate."
           />
         ) : (

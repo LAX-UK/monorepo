@@ -1,4 +1,4 @@
-import type { LegalEntityKind, LegalEntityStatus } from "@auction/types";
+import type { LegalEntityKind, LegalEntityMemberRole, LegalEntityStatus } from "@auction/types";
 
 export type AdminLegalEntityBrowseRow = {
   id: string;
@@ -9,7 +9,7 @@ export type AdminLegalEntityBrowseRow = {
   updatedAt: Date;
   stripeDueCount: number;
   /** The `memberUserId` filter's person's role in the entity; null when not filtering by member. */
-  memberRole: string | null;
+  memberRole: LegalEntityMemberRole | null;
 };
 
 export type AdminLegalEntityBrowseSummary = {

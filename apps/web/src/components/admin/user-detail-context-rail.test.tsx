@@ -8,10 +8,13 @@ vi.mock("@/lib/legal-entity/acting-context.actions", () => ({
   startAdminImpersonationAfterLookup: vi.fn(),
 }));
 
-function renderRail(legalEntities: UserDetailOrganisation[]) {
+function renderRail(legalEntities: UserDetailOrganisation[], organisationsDenied = false) {
   return render(
     <StaffTooltipProvider>
-      <UserDetailContextRail legalEntities={legalEntities} />
+      <UserDetailContextRail
+        legalEntities={legalEntities}
+        organisationsDenied={organisationsDenied}
+      />
     </StaffTooltipProvider>,
   );
 }
@@ -26,11 +29,17 @@ describe("UserDetailContextRail", () => {
     expect(screen.getByRole("link", { name: "Harrington Advisors" })).toBeInTheDocument();
     expect(screen.getByText("Owner")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Impersonate" })).toHaveLength(2);
-    expect(screen.queryByText("No seller organisations")).toBeNull();
+    expect(screen.queryByText("No organisations")).toBeNull();
   });
 
   it("says so when the client belongs to none", () => {
     renderRail([]);
-    expect(screen.getByText("No seller organisations")).toBeInTheDocument();
+    expect(screen.getByText("No organisations")).toBeInTheDocument();
+  });
+
+  it("says the organisations are not shown, instead of none, when the viewer cannot browse them", () => {
+    renderRail([], true);
+    expect(screen.getByText("Organisations are not shown")).toBeInTheDocument();
+    expect(screen.queryByText("No organisations")).toBeNull();
   });
 });

@@ -1,19 +1,15 @@
 import { isIndexableObject } from "@/lib/data/http/object-guards";
-import type { LegalEntityKind, LegalEntityStatus, LegalEntitySubkind } from "@auction/types";
-import { legalEntityKinds, legalEntityStatuses, legalEntitySubkinds } from "@auction/types";
+import type { LegalEntityKind, LegalEntityStatus } from "@auction/types";
+import {
+  legalEntityKinds,
+  legalEntityMemberRoles,
+  legalEntityStatuses,
+  legalEntitySubkinds,
+} from "@auction/types";
 import { z } from "zod";
+import type { AdminLegalEntityListRow } from "./admin-legal-entities.types";
 
-export type AdminLegalEntityListRow = {
-  id: string;
-  displayName: string;
-  status: LegalEntityStatus;
-  kind: LegalEntityKind;
-  subkind: LegalEntitySubkind;
-  updatedAt: string;
-  stripeDueCount: number;
-  /** The filtered member's role (`memberUserId` lists only); otherwise null. */
-  memberRole?: string | null;
-};
+export type { AdminLegalEntityListRow };
 
 export type AdminLegalEntityListSummary = {
   total: number;
@@ -72,7 +68,7 @@ const rowSchema = z
     subkind: subkindSchema,
     updatedAt: z.coerce.string(),
     stripeDueCount: z.coerce.number().int().nonnegative(),
-    memberRole: z.string().nullish(),
+    memberRole: z.enum(legalEntityMemberRoles).nullish(),
   })
   .transform(
     (row): AdminLegalEntityListRow => ({

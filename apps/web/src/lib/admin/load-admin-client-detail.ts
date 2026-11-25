@@ -36,12 +36,14 @@ import {
   CLIENT_KYC_ACCESS,
   EMAIL_DELIVERY_READ_ACCESS,
   FINANCE_ACCESS,
+  LEGAL_ENTITY_BROWSE_ACCESS,
   USER_MODERATION_ACCESS,
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import {
   type ArtistProfile,
   type LegalEntity,
+  type LegalEntityMemberRole,
   type Lot,
   type UserRole,
   userHasAccessTo,
@@ -74,7 +76,13 @@ export type AdminClientDetailBundle = {
   amlScreeningBySessionId: Record<string, AdminAmlScreeningRow>;
   attentionItems: UserAttentionItem[];
   summaryMetrics: AdminUserSummaryMetrics;
-  legalEntitiesForActions: { id: string; displayName: string; role: string | null }[];
+  legalEntitiesForActions: {
+    id: string;
+    displayName: string;
+    role: LegalEntityMemberRole | null;
+  }[];
+  /** False when the viewer cannot browse organisations: the lists are empty, not the client's. */
+  canViewOrganisations: boolean;
 };
 
 export const loadAdminClientDetail = cache(
@@ -87,6 +95,8 @@ export const loadAdminClientDetail = cache(
     const sessionUser = await getServerSessionUser();
     const actorRole = (sessionUser?.role ?? "client") as UserRole;
     const actorStaff = sessionUser?.staffRoles;
+    const canViewOrganisations =
+      sessionUser != null && userHasAccessTo(actorRole, actorStaff, LEGAL_ENTITY_BROWSE_ACCESS);
     const canViewAml =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, AML_REVIEW_ACCESS);
     const canViewSof = canViewAml;
@@ -118,7 +128,9 @@ export const loadAdminClientDetail = cache(
       getAdminArtistsByOwnerUserId(user.id).catch(() => []),
       canViewFinance ? getAdminPaymentsForUser(user.id).catch(() => []) : Promise.resolve([]),
       getAdminLotsWonByUser(user.id).catch(() => []),
-      getAdminOrganisationsForUser(user.id).catch(() => []),
+      canViewOrganisations
+        ? getAdminOrganisationsForUser(user.id).catch(() => [])
+        : Promise.resolve([]),
       canViewKyc ? getAdminUserKycSessions(user.id).catch(() => []) : Promise.resolve([]),
       canViewAml ? getAdminUserAmlScreenings(user.id).catch(() => []) : Promise.resolve([]),
       canViewBids
@@ -131,10 +143,13 @@ export const loadAdminClientDetail = cache(
     ]);
 
     const legalEntities = organisations.map((organisation) => organisation.entity);
+    // Submissions and readiness concern the organisations the person set up to sell through,
+    // not every one they are only a viewer or finance member of.
+    const createdEntities = legalEntities.filter((entity) => entity.createdByUserId === user.id);
 
     const [lifetimeSpend, submissionsCount] = await Promise.all([
       canViewFinance ? Promise.resolve(sumCapturedPayments(payments)) : Promise.resolve(0),
-      sumSubmissionTotalsForSellers(legalEntities.map((entity) => entity.id)),
+      sumSubmissionTotalsForSellers(createdEntities.map((entity) => entity.id)),
     ]);
 
     const amlScreeningBySessionId = Object.fromEntries(
@@ -143,7 +158,7 @@ export const loadAdminClientDetail = cache(
 
     const vmInput: BuildInput = {
       user,
-      legalEntities,
+      legalEntities: createdEntities,
       amlScreenings,
       canViewAml,
       canViewEmailDelivery,
@@ -179,6 +194,7 @@ export const loadAdminClientDetail = cache(
         submissionsCount,
         memberSinceIso: user.createdAt,
       }),
+      canViewOrganisations,
       legalEntitiesForActions: organisations.map(({ entity, role }) => ({
         id: entity.id,
         displayName: entity.displayName,
