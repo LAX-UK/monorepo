@@ -1,6 +1,12 @@
-import { type Browser, type Page, expect, test } from "@playwright/test";
-import { e2eEnabled, e2eSkipReason, flushAuthRateLimits, gotoAdminPath } from "./helpers/auth";
-import { roleAuthState } from "./helpers/auth-state";
+import type { Browser, Page } from "@playwright/test";
+import {
+  e2eEnabled,
+  e2eSkipReason,
+  flushAuthRateLimits,
+  gotoAdminPath,
+  staffLogin,
+} from "./helpers/auth";
+import { expect, test } from "./helpers/auth.fixture";
 
 /**
  * I-13 and R-AA3 (sign-in audit, P0-3): with the staff two-step policy on, a staff member who has
@@ -55,24 +61,27 @@ async function freshContext(browser: Browser, baseURL: string) {
   return { context, page: await context.newPage() };
 }
 
-test.describe("staff two-step required on first sign-in @journey", () => {
+// `@staff-policy`: the policy is on for the duration of the check, and any other password sign-in
+// of an unenrolled staff account in that window would be sent to set-up. So this runs in a step of
+// its own (`test:e2e:staff-policy`), one at a time.
+test.describe("staff two-step required on first sign-in @journey @staff-policy", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
+  // Changing the policy is a step-up action, which needs a sign-in less than 15 minutes old, and
+  // the saved sessions are minted once before the run. So the administrator signs in again here.
+  test.use({ storageState: { cookies: [], origins: [] } });
 
   test("an unenrolled staff member is sent to set-up and cannot reach admin", async ({
     browser,
     baseURL,
+    page: adminPage,
   }) => {
     test.setTimeout(180_000);
     flushAuthRateLimits();
 
     const origin = baseURL ?? "http://localhost:3000";
     const admin = await freshContext(browser, origin);
-    // The administrator's saved session is only used to read and change the policy.
-    const adminContext = await browser.newContext({
-      baseURL: origin,
-      storageState: roleAuthState.staff,
-    });
-    const adminPage = await adminContext.newPage();
+    // The administrator's own sign-in is only used to read and change the policy.
+    await staffLogin(adminPage);
     await gotoAdminPath(adminPage, "/admin");
     const wasRequired = await readPolicy(adminPage);
 
@@ -93,16 +102,14 @@ test.describe("staff two-step required on first sign-in @journey", () => {
 
       await test.step("admin pages do not load before enrolment", async () => {
         await admin.page.goto("/admin", { waitUntil: "domcontentloaded" });
-        await admin.page.waitForLoadState("networkidle").catch(() => {});
+        await expect(admin.page).not.toHaveURL(/\/admin(\/|$|\?)/);
         await expect(admin.page.getByRole("heading", { name: /good day/i })).toHaveCount(0);
-        expect(admin.page.url()).not.toMatch(/\/admin(\/|$|\?)/);
       });
     } finally {
       if ((await readPolicy(adminPage).catch(() => wasRequired)) !== wasRequired) {
         await setPolicy(adminPage, origin, wasRequired);
       }
       await admin.context.close();
-      await adminContext.close();
     }
   });
 });

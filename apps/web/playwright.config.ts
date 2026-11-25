@@ -120,8 +120,10 @@ const roleProjects = [
     use: chromium,
   },
   {
-    // These change the staff sign-in policy, which every staff sign-in in the run shares, so they
-    // run one at a time and put it back before they end.
+    // These change the staff sign-in policy, which every staff sign-in in the run shares: while it
+    // is on, any other password sign-in of an unenrolled staff account is sent to set-up. They are
+    // tagged `@staff-policy`, left out of the shared runs (`--grep-invert @staff-policy`) and run
+    // alone in `test:e2e:staff-policy`, one at a time, putting the policy back before they end.
     name: "staff-policy-chromium",
     testMatch: [/admin-staff-security-policy\.spec\.ts/, /staff-two-step-required\.spec\.ts/],
     dependencies: ["setup-staff", "setup-readonly"],

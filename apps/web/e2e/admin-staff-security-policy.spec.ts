@@ -3,7 +3,9 @@ import {
   dismissStaffPaletteIfOpen,
   e2eEnabled,
   e2eSkipReason,
+  flushAuthRateLimits,
   gotoAdminPath,
+  staffLogin,
 } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
 import { test } from "./helpers/auth.fixture";
@@ -19,14 +21,21 @@ import { test } from "./helpers/auth.fixture";
 
 const SECURITY_PATH = "/admin/settings/security";
 
-test.describe("staff two-step policy switch @roles", () => {
+// `@staff-policy` keeps these out of the shared run: while the policy is on, any other password
+// sign-in of an unenrolled staff account would be sent to set-up. They run in a step of their own
+// (`test:e2e:staff-policy`), one at a time.
+test.describe("staff two-step policy switch @roles @staff-policy", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
 
   test.describe("administrator @roles", () => {
-    test.use({ storageState: roleAuthState.staff });
+    // Changing the policy is a step-up action, which needs a sign-in less than 15 minutes old, and
+    // the saved sessions are minted once before the whole run. So sign in again here.
+    test.use({ storageState: { cookies: [], origins: [] } });
 
     test("shows the policy, confirms before changing it and restores it", async ({ page }) => {
       test.setTimeout(120_000);
+      flushAuthRateLimits();
+      await staffLogin(page);
       await gotoAdminPath(page, SECURITY_PATH);
       await dismissStaffPaletteIfOpen(page);
       await expect(page.getByRole("heading", { name: "Security", exact: true })).toBeVisible();
@@ -67,6 +76,12 @@ test.describe("staff two-step policy switch @roles", () => {
           ).toBeVisible({ timeout: 20_000 });
           await expect(policySwitch).toHaveAttribute("aria-checked", String(!wasRequired));
         });
+
+        await test.step("the audit trail records the change, newest first", async () => {
+          await gotoAdminPath(page, "/admin/audit");
+          const newest = page.getByRole("row").nth(1);
+          await expect(newest).toContainText("Two-step verification policy changed");
+        });
       } finally {
         // Put the policy back whatever happened above, so later sign-ins in the run are unaffected.
         await gotoAdminPath(page, SECURITY_PATH);
@@ -94,6 +109,11 @@ test.describe("staff two-step policy switch @roles", () => {
 
     test("cannot open the policy page", async ({ page }) => {
       await gotoAdminPath(page, SECURITY_PATH);
+      // Wait for the page to decide, so the absence below is a refusal and not a loading state.
+      await expect(page).toHaveURL(/\/admin\/no-access/);
+      await expect(
+        page.getByRole("heading", { name: /you don.t have access to security/i }),
+      ).toBeVisible();
       await expect(
         page.getByRole("switch", { name: /require two-step verification for all staff/i }),
       ).toHaveCount(0);

@@ -519,7 +519,7 @@ client area (`post-auth-destination.ts`).
 | A-15 | Failed jobs and audit | `/admin/failed-jobs` is empty or every entry is explained at the end of the run; `/admin/audit` shows the run's staff actions. | Gap | Owner | P0 (exit criterion 4) |
 | A-16 | Enquiries, inbox, event RSVPs, venues, categories, artists | Each list and detail page loads, and one edit saves. | `admin-catalog-smoke.spec.ts` (PR), `admin-a11y.spec.ts` | Cloud | P2 |
 | A-17 | Xero / accounting connection | `/admin/integrations/xero` (or Books per the books plan) status healthy; the P-02 payment is posted. | Integrations `apps/worker/src/finance/accounting/*` | Owner | P1 |
-| A-18 | **Staff 2FA policy switch** | `check-admin@` → `/admin/settings/security` shows the staff two-step policy at its launch value (on). Turning it off asks to confirm it's you and writes an `/admin/audit` entry; turn it back on. With it on, a staff account with no app enrolled is sent to set-up (I-13, R-AA3). `staff-auction-mgr@` cannot open or change the page. | `apps/web/e2e/admin-staff-security-policy.spec.ts` `@roles` (written; policy page, confirm, restore, read-only staff refused) | Owner | P0 |
+| A-18 | **Staff 2FA policy switch** | `check-admin@` → `/admin/settings/security` shows the staff two-step policy at its launch value (on). Turning it off asks to confirm it's you and writes an `/admin/audit` entry; turn it back on. With it on, a staff account with no app enrolled is sent to set-up (I-13, R-AA3). `staff-readonly@` cannot open or change the page. | `apps/web/e2e/admin-staff-security-policy.spec.ts` `@roles` (written; signs in fresh for the step-up check; policy page, confirm, audit entry, restore, read-only staff refused; runs alone as `@staff-policy`) | Owner | P0 |
 | A-19 | **Read-only staff** | `staff-readonly@`: every admin list and detail page loads; no create, edit, bulk, refund, payout, onboarding-link or role action is shown; opening a create page directly shows the no-permission page. | `admin-dashboard-roles.spec.ts` "admin dashboard read-only" `@roles` | Cloud | P0 |
 | A-20 | **Finance actions** | `accountant@`: manual-review release, refund (P-08), dispute evidence (A-08), settlement run and mark paid (A-13). Each asks to confirm it's you when the sign-in is over 15 minutes old (I-15) and appears in `/admin/audit` with the actor. `staff-auction-mgr@` and `staff-support@` do not see these actions. | `admin-dashboard-roles.spec.ts` "admin dashboard finance" `@roles` (visibility); actions: gap | Cloud (visibility); Owner (actions) | P0 |
 
@@ -615,7 +615,7 @@ tag.
 
 | ID | Finding | Check on test → expected | Automated | Run by |
 | --- | --- | --- | --- | --- |
-| R-PS1 | P0-1 seller organisation can mark paid or refund | `estate-owner@`, acting for the estate, opens L11's unpaid buyer invoice → no mark-paid or refund action. After the next settlement run (A-13) L11 has no payout line while unpaid. | Int: non-staff seller owner gets 403 on capture and refund. Spec written: `apps/web/e2e/org-roles-seller-money-guard.spec.ts` `@roles`; marked `fixme` while the defect it found is open (see the PR that added it) | Owner + finance |
+| R-PS1 | P0-1 seller organisation can mark paid or refund | `estate-owner@`, acting for the estate, opens L11's unpaid buyer invoice → no mark-paid or refund action (by hand; the product has no seller-side invoice page to script, so the spec's check is the server refusal). After the next settlement run (A-13) L11 has no payout line while unpaid. | Int: non-staff seller owner gets 403 on capture and refund. Spec written: `apps/web/e2e/org-roles-seller-money-guard.spec.ts` `@roles`; marked `fixme` until #1720 merges | Owner + finance |
 | R-PS2 | P1-1 any staff role can create a payout onboarding link | `staff-readonly@` and `staff-clerk@` on a seller's legal entity page → no onboarding-link action. `accountant@` → action asks to confirm it's you and is in `/admin/audit` with the actor. | Int on the route guard; extend `admin-dashboard-roles.spec.ts` `@roles` | Owner |
 | R-PS3 | P1-2 unallocated dispute sends no alert | L13 paid together with the dispute card `4000 0000 0000 0259` → staff ops receive a dispute email with the due date and a link; `/admin/disputes` lists it; the next settlement run holds both sellers' lines until it is allocated. Covers cutover G2/D2. | Int: unallocated dispute sends the email and holds settlement | Owner + finance |
 | R-PS4 | P1-3 client services can weaken LAX Admin staff | `staff-support@` opens the seeded LAX Admin staff account used by `apps/shop-admin/e2e/staff-roles.spec.ts` → 2FA reset and sign-in email change are refused with a reason. `check-admin@` sees both actions (do not complete them). | Int on both services and the identity reset | Owner |
@@ -818,9 +818,9 @@ exists; W-01's `coming-up-card-link` is `@optin` and does not count.
 | New spec | Rows | Tier tag |
 | --- | --- | --- |
 | `apps/web/e2e/bid-live-two-bidders.spec.ts` (G-A) | B-03 to B-08, R-BJ1 to R-BJ3, R-BJ5 | `@journey` |
-| `apps/web/e2e/staff-two-step-required.spec.ts` **written** | I-13, R-AA3 | `@journey` |
-| `apps/web/e2e/admin-staff-security-policy.spec.ts` **written** | A-18 | `@roles` |
-| `apps/web/e2e/org-roles-seller-money-guard.spec.ts` **written** (`fixme`, defect open) | R-PS1 | `@roles` |
+| `apps/web/e2e/staff-two-step-required.spec.ts` **written** (signs in fresh; runs alone as `@staff-policy`) | I-13, R-AA3 | `@journey` |
+| `apps/web/e2e/admin-staff-security-policy.spec.ts` **written** (runs alone as `@staff-policy`) | A-18 | `@roles` |
+| `apps/web/e2e/org-roles-seller-money-guard.spec.ts` **written** (`fixme` until #1720 merges) | R-PS1 | `@roles` |
 | `apps/account/e2e/two-step-backup-codes.spec.ts` | X-05, R-AA1 | `@journey` |
 | `apps/account/e2e/account-sign-up.spec.ts` (needs G-E) | X-01 | `@journey` |
 | Stripe checkout to completion (G-D) | P-02, P-03 | `@journey` |
