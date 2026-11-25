@@ -4,14 +4,21 @@ import { AccountRestoreHop } from "@/components/layout/account-switcher/account-
 import { AccountsUnavailable } from "@/components/layout/account-switcher/accounts-unavailable";
 import { ReportRestoreStalled } from "@/components/layout/account-switcher/report-restore-stalled";
 import { ActingEntityCookieReconciler } from "@/components/legal-entity/acting-entity-cookie-reconciler";
-import { LotBidEntry, type LotBidEntryGate } from "@/components/lot-page/bid/lot-bid-entry";
+import {
+  LotBidEntry,
+  type LotBidEntryGate,
+  LotBidEntryPending,
+} from "@/components/lot-page/bid/lot-bid-entry";
 import { ArtworkConditionReportCta } from "@/components/sections/artwork/artwork-condition-report-cta";
 import { ArtworkWatchToggle } from "@/components/sections/artwork/artwork-watch-toggle";
 import { LotMoreFromRail } from "@/components/sections/artwork/redesign/lot-more-from-rail";
 import { LotBidHistoryProvider } from "@/lib/context/lot-bid-history-provider";
 import { LotPortsProvider } from "@/lib/context/lot-ports";
 import type { LotPageViewer } from "@/lib/lot-page/lot-page-viewer";
-import { useLotPageViewerOptional } from "@/lib/lot-page/lot-page-viewer-context";
+import {
+  useLotPageViewerOptional,
+  useLotPageViewerResolved,
+} from "@/lib/lot-page/lot-page-viewer-context";
 import type { ComponentProps, ReactNode } from "react";
 
 /*
@@ -69,6 +76,10 @@ export function LotBidEntryIsland({
   ...props
 }: Omit<ComponentProps<typeof LotBidEntry>, "gate"> & { gate: PublicGate }) {
   const viewer = useViewer();
+  const resolved = useLotPageViewerResolved();
+  // The cached page is drawn signed out, so until we know who is looking a signed-in person
+  // would be told to sign in. The button's place is held, disabled, instead.
+  if (!resolved) return <LotBidEntryPending />;
   return (
     <LotBidEntry
       {...props}

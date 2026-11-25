@@ -55,6 +55,11 @@ export class IdentityLegalEntityHttpApplicationService
     if (memberships.length === 0) {
       try {
         await this.personalLegalEntityResolver.resolveForUser(input.userId);
+      } catch {
+        // Several first reads after sign-in can provision the same account at once and the
+        // losers fail; the winner's account is there to read.
+      }
+      try {
         memberships = await this.legalEntityRepository.listActiveMembershipsForUser(input.userId);
       } catch {
         return identityRouteCodeErr("personal_entity_unavailable", 503);

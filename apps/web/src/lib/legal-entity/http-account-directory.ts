@@ -31,6 +31,12 @@ const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_RETRY_DELAY_MS = 250;
 const DEFAULT_MAX_RETRY_DELAY_MS = 1_000;
 
+/**
+ * Answers worth one more try: the API asking us to slow down (429), and its own account not
+ * being ready yet (503, as on the first reads after a sign-in).
+ */
+const RETRIED_STATUSES: ReadonlySet<number> = new Set([429, 503]);
+
 const membershipsBodySchema = z.object({ data: z.array(legalEntitySummarySchema) });
 
 const viewedAccountBodySchema = z.object({
@@ -72,7 +78,7 @@ function isTimeout(error: unknown): boolean {
 
 /**
  * `GET /legal-entities/me` over HTTP: one short-lived cached answer per session, one retry
- * after a 429 (waiting as the API asks, within a cap), and every failure reported as a typed
+ * after a 429 or 503 (waiting as the API asks, within a cap), and every failure reported as a typed
  * outage instead of an empty list. An empty list would read as "this person has no
  * organisations" and drop them into their personal account.
  */
@@ -134,7 +140,7 @@ export class HttpAccountDirectory implements AccountDirectory {
 
   private async fetchWithOneRetry(path: string): Promise<Attempt> {
     const first = await this.fetchOnce(path);
-    if (!first.ok || first.response.status !== 429) return first;
+    if (!first.ok || !RETRIED_STATUSES.has(first.response.status)) return first;
     const wait = Math.min(retryAfterMs(first.response) ?? this.retryDelayMs, this.maxRetryDelayMs);
     await this.sleep(wait);
     const second = await this.fetchOnce(path);

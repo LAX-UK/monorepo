@@ -66,11 +66,23 @@ describe("HttpAccountDirectory.listMine", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("reports server_error when the person's own account could not be prepared (503)", async () => {
-    const { directory: d } = directory(async () =>
+  it("reports server_error when the person's own account still cannot be prepared (503)", async () => {
+    const fetcher = vi.fn<ApiFetcher>(async () =>
       json(503, { code: "personal_entity_unavailable", data: [] }),
     );
+    const { directory: d } = directory(fetcher);
     await expect(d.listMine()).resolves.toEqual({ ok: false, reason: "server_error" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again once when the person's own account was not ready yet (503)", async () => {
+    const fetcher = vi
+      .fn<ApiFetcher>()
+      .mockResolvedValueOnce(json(503, { code: "personal_entity_unavailable", data: [] }))
+      .mockResolvedValueOnce(json(200, MEMBERSHIPS));
+    const { directory: d, sleep } = directory(fetcher);
+    await expect(d.listMine()).resolves.toMatchObject({ ok: true });
+    expect(sleep).toHaveBeenCalledWith(250);
   });
 
   it("reports server_error for a 200 with no accounts at all", async () => {
