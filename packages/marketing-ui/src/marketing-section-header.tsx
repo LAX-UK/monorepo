@@ -16,14 +16,17 @@ export type MarketingSectionHeaderProps = {
   action?: ReactNode;
   className?: string;
   subtitleClassName?: string;
-  /** Below 375px, put the action under the title instead of beside it (a long one-word title). */
+  /**
+   * Below 375px, put the action under the title instead of beside it, and let a long one-word
+   * title wrap. Off by default; other headers are unchanged.
+   */
   stackActionOnNarrow?: boolean;
 };
 
 /**
  * One section header for every product: the title on the left and its action ("View all") on the
  * right, sitting on the title's last baseline at every width. The action never wraps above or
- * below the title; a subtitle runs under the row.
+ * below the title (unless `stackActionOnNarrow` opts in below 375px); a subtitle runs under the row.
  */
 export function MarketingSectionHeader({
   heading,
@@ -42,7 +45,11 @@ export function MarketingSectionHeader({
             "flex-col items-start gap-2 min-[375px]:flex-row min-[375px]:items-baseline-last min-[375px]:gap-4",
         )}
       >
-        <div className="min-w-0 max-w-[45rem] [overflow-wrap:anywhere]">{heading}</div>
+        <div
+          className={cn("min-w-0 max-w-[45rem]", stackActionOnNarrow && "[overflow-wrap:anywhere]")}
+        >
+          {heading}
+        </div>
         {action ? <div className="shrink-0 whitespace-nowrap">{action}</div> : null}
       </div>
       {subtitle ? (

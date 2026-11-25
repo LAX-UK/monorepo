@@ -33,8 +33,8 @@ describe("FOR_YOU_RESERVED_HEIGHT", () => {
     expect(FOR_YOU_RESERVED_HEIGHT).toContain(" xl:min-h-[");
   });
 
-  it("matches the measured filled row at 375, 768 and 1440 within 10px", () => {
-    for (const width of [375, 768, 1440]) {
+  it("matches the measured filled row at 320, 375, 768 and 1440 within 10px", () => {
+    for (const width of [320, 375, 768, 1440]) {
       const measured = FOR_YOU_MEASURED_HEIGHTS[width] as number;
       expect(Math.abs(reservedAt(width) - measured)).toBeLessThanOrEqual(10);
     }
