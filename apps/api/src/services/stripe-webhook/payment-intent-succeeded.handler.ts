@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { tryClaimProcessedStripeEvent } from "../../lib/stripe-processed-event.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
+import { captureBlockForPayment } from "../payment/payment-capture-block.js";
 import { runAfterCapture } from "../payment/run-after-capture.js";
 import { chargeIdFromPaymentIntent } from "../stripe/stripe-charge-id.js";
 import type { IPaymentIntentWebhookHandler } from "./payment-intent-webhook-handler.js";
@@ -219,17 +220,11 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
    * Read before the money is applied; a failed read fails the webhook so Stripe retries.
    */
   private async holdReason(row: PaymentRecord): Promise<ManualReviewReason | null> {
-    const payerUserId = row.paidByUserId ?? row.buyerId;
     if (!this.deps.paymentEligibility) {
       // Fail closed where payments are live: with no gate nobody can say the account may pay.
       return this.deps.paymentEligibilityRequired === true ? "finance_release_required" : null;
     }
-    if (!row.buyerLegalEntityId || !payerUserId) return null;
-    const block = await this.deps.paymentEligibility.captureBlock({
-      payerUserId,
-      buyerLegalEntityId: row.buyerLegalEntityId,
-      alsoUserIds: [row.buyerId],
-    });
+    const block = await captureBlockForPayment(this.deps.paymentEligibility, row);
     if (block?.kind === "held") return block.reason;
     // A closed account's money is never captured either; finance refunds or applies it.
     if (block?.kind === "refused") return "finance_release_required";

@@ -72,6 +72,7 @@ import {
   listMyPaymentsForBuyerApi,
 } from "./payment/payment-buyer-ops.js";
 import {
+  type IPaymentCaptureGate,
   type IPaymentEligibilityGate,
   PaymentEligibilityGate,
 } from "./payment/payment-eligibility.gate.js";
@@ -119,8 +120,9 @@ const UNWIRED_SELLER_TERMS: ISellerTermsAtRaise = {
 };
 
 /** Without the account to read, nothing can be checked, so nothing is paid. */
-const REFUSE_ALL_ELIGIBILITY: IPaymentEligibilityGate = {
+const REFUSE_ALL_ELIGIBILITY: IPaymentEligibilityGate & IPaymentCaptureGate = {
   check: async () => ({ kind: "refused", reason: "organisation_closed" }),
+  captureBlock: async () => ({ kind: "refused", reason: "organisation_closed" }),
 };
 
 export class PaymentService
@@ -156,7 +158,7 @@ export class PaymentService
     paymentDomainEvents: IPaymentDomainEventsRepository | null = null,
     buyerPaymentAuthority: IBuyerPaymentAuthority | null = null,
     errorReporter: IErrorReporter | null = null,
-    paymentEligibility: IPaymentEligibilityGate | null = null,
+    paymentEligibility: (IPaymentEligibilityGate & IPaymentCaptureGate) | null = null,
     invoiceRecipients: IInvoiceRecipients | null = null,
     heldCheckouts: Pick<IHeldInvoiceCheckouts, "close"> | null = null,
     invoices: (IBidInvoiceReader & IBidInvoiceRaiseRepository) | null = null,
@@ -215,7 +217,7 @@ export class PaymentService
           ? new LegalEntityBuyerPaymentAuthority(legalEntityRepository)
           : REFUSE_ALL_PAYMENTS),
       paymentEligibility:
-        // Used for `check` only: without a hold store, `captureBlock` throws rather than skip holds.
+        // Without a hold store, `captureBlock` throws rather than skip holds.
         paymentEligibility ??
         (legalEntityRepository
           ? new PaymentEligibilityGate(legalEntityRepository, null)
