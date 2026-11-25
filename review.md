@@ -62,3 +62,31 @@ B. P3, a replace leaves no record of the old maximum. The UPDATE overwrites maxA
 C. P4, the roles named on the access-denied state are hard-coded (apps/web/src/components/admin/lot-detail/lot-bids-tab-board.tsx:229). "Administrator" and "Sales manager" are the right roles today, but the list is not derived from the capability matrix. Saleroom clerks hold bids.read, not auction.manage, and cannot see maximums before the opening. That is a product decision to confirm.
 
 No regressions found elsewhere. The sale metrics wiring was renamed to countScheduledForSale consistently.
+
+## Second recheck
+
+Verdict: SHIP
+
+I rechecked PR #1737 at head 50dd4fcb9. Compared with 1571bfb90, the PR's own changes are commits 3496d4ae0 and 50dd4fcb9. The auth files in the range diff came in with the merge of main and are not part of this PR.
+
+### The opening race is closed
+- replaceScheduledAmount runs in one transaction:
+  1. `SELECT lot … WHERE id = $lot AND status = 'scheduled' FOR UPDATE`.
+  2. Close the caller's scheduled row (voided, reason 'replaced', cancelledAt).
+  3. Insert a new scheduled row.
+- Opening is a status update on that same lot row. Postgres serialises the two:
+  - If the replace holds the lock, opening waits until the replace commits, so replay, which runs after activation (create-lot-lifecycle.ts:94), reads only the new row.
+  - If opening wins, the FOR UPDATE re-checks the WHERE under READ COMMITTED, sees `active`, and returns null. The bidder then gets the 409.
+- Replay does not need to take the lot lock itself, because no replace can commit once the lot is active.
+- Skipping a re-read after claimExecuting is correct. Amounts are never edited any more, and claimExecuting only claims a row whose status is 'scheduled' (repository :173). A replaced row therefore cannot be claimed, and the new unit test covers that.
+
+### Other checks
+- Deadlocks: the replace locks the lot first and only then touches absentee_bid. Bid placement in replay holds the lot lock only while the lot is active, when the replace's SELECT returns nothing and takes no further locks. No lock cycle.
+- Unique index: it covers status 'scheduled' only. The old row is voided before the insert in the same transaction, so the insert cannot conflict. Two concurrent replaces are serialised by the lot lock.
+- Exposure and every list read 'scheduled' only, so a voided row drops out of all of them.
+- Audit trail: the old amount stays on its voided row with the reason and the time. The integration test checks this, and that the replace is refused once the lot is active. No domain event is emitted; first scheduling never emitted one either, so the two are consistent.
+- Role labels now come from staffRolesGranting(SALES_ACCESS) and the role registry. Today they give Administrator and Sales manager, which matches the API.
+
+### Remaining (P4, not blocking)
+- The API checks the literal "auction.manage", while the page names roles from SALES_ACCESS, which also includes platform.admin.full. The two give the same roles today. Exporting one shared requirement for both would stop them drifting apart.
+- Follow-up from earlier, still open: a first maximum inserted while the lot is opening, or on a lot that is already live, is never replayed. The first insert does not take the lot lock.
