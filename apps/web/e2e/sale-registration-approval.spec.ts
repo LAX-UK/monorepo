@@ -3,9 +3,10 @@ import { expect, test } from "@playwright/test";
 import pg from "pg";
 import { e2eEnabled, e2eSkipReason, seededHybridSaleId } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
+import { ORGANISATION_JOURNEY_NAMES } from "./helpers/organisation-journeys";
 
 /**
- * Plan B-01 and A-07: a buyer asks to register for a sale, the request waits as pending, staff
+ * Plan B-01 and A-07: a buyer agent asks to register for a sale, the request waits as pending, staff
  * approve it from the sale's Registrations page, and the buyer's own registration then reads as
  * approved. The reject path is checked on a second request from the same buyer.
  *
@@ -13,18 +14,19 @@ import { roleAuthState } from "./helpers/auth-state";
  * buyer's rows for it afterwards. The registration notice email stays a manual check (no mailbox).
  */
 
-/** Robert Thorne's personal account, the seeded client's (`user1@lax.bid`) own buyer account. */
-const CLIENT_PERSONAL_ACCOUNT = "10000000-0000-4000-8000-000000000003";
+const { approved: NORTHBANK } = ORGANISATION_JOURNEY_NAMES;
 
-async function clearClientRegistrations(): Promise<void> {
+/** Removes whatever registrations the seeded buyer agent's organisation holds on the sale. */
+async function clearRegistrations(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) return;
   const db = new pg.Client({ connectionString });
   await db.connect();
   try {
     await db.query(
-      "delete from sale_registration where sale_id = $1 and buyer_legal_entity_id = $2",
-      [seededHybridSaleId, CLIENT_PERSONAL_ACCOUNT],
+      `delete from sale_registration r using legal_entity le
+        where r.sale_id = $1 and r.buyer_legal_entity_id = le.id and le.display_name = $2`,
+      [seededHybridSaleId, NORTHBANK],
     );
   } finally {
     await db.end();
@@ -34,8 +36,8 @@ async function clearClientRegistrations(): Promise<void> {
 test.describe("registering to bid and approval @journey", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
   test.skip(!process.env.DATABASE_URL, "Set DATABASE_URL: the journey removes its own rows.");
-  test.beforeEach(clearClientRegistrations);
-  test.afterEach(clearClientRegistrations);
+  test.beforeEach(clearRegistrations);
+  test.afterEach(clearRegistrations);
 
   test("a request is pending, staff approve it, and the buyer reads it as approved (B-01, A-07)", async ({
     browser,
@@ -52,7 +54,7 @@ test.describe("registering to bid and approval @journey", () => {
       baseURL: origin,
     });
     try {
-      const buyer = await buyerContext.newPage();
+      const buyer = agent.page;
       const staff = await staffContext.newPage();
 
       await test.step("the buyer asks to register and the request is pending", async () => {
@@ -62,7 +64,7 @@ test.describe("registering to bid and approval @journey", () => {
             "content-type": "application/json",
             "idempotency-key": randomUUID(),
           },
-          data: { buyerLegalEntityId: CLIENT_PERSONAL_ACCOUNT },
+          data: { buyerLegalEntityId: agent.organisation.id },
         });
         expect(res.status(), await res.text()).toBe(201);
         const mine = await buyer.request.get(
@@ -77,7 +79,7 @@ test.describe("registering to bid and approval @journey", () => {
         await staff.goto(`/admin/sales/${seededHybridSaleId}/registrations`, {
           waitUntil: "domcontentloaded",
         });
-        const row = staff.getByRole("row").filter({ hasText: "Robert Thorne" });
+        const row = staff.getByRole("row").filter({ hasText: NORTHBANK });
         await expect(row).toBeVisible({ timeout: 30_000 });
         await expect(row).toContainText(/pending/i);
         await row.getByRole("button", { name: /^Actions for / }).click();

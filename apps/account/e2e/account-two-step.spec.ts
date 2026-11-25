@@ -96,12 +96,13 @@ test.describe("Account two-step verification @journey", () => {
     test.setTimeout(90_000);
     await signInAccount(page, person, SECURITY);
 
-    let enrolment: Enrolment;
+    let enrolment: Enrolment | undefined;
     await test.step("two-step set-up shows the backup codes", async () => {
       enrolment = await enrolAuthenticator(page, person);
       expect(enrolment.backupCodes.length).toBeGreaterThan(1);
     });
-    const { secret, backupCodes } = enrolment!;
+    if (!enrolment) throw new Error("set-up did not finish");
+    const { secret, backupCodes } = enrolment;
     const [firstBackup, secondBackup] = backupCodes;
     if (!firstBackup || !secondBackup) throw new Error("expected at least two backup codes");
 
