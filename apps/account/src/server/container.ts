@@ -2,6 +2,7 @@ import type { TokenEndpoint } from "@auction/identity-rp";
 import { type AccountCookiePolicy, accountCookiePolicy } from "../lib/session-cookie";
 import { completeAccountLogin } from "./application/complete-account-login";
 import { startAccountLogin } from "./application/start-account-login";
+import { createVisitorSignInGuard } from "./application/visitor-sign-in-guard";
 import type { LaxAccountConfig } from "./config";
 import { loadLaxAccountConfig } from "./config";
 import { createAccountTokenEndpoint } from "./infrastructure/account-token-endpoint";
@@ -14,6 +15,10 @@ import { createProductAlertPreferencesGateway } from "./infrastructure/product-a
 import { createProductPortfolioGateway } from "./infrastructure/product-portfolio-gateway";
 import { createRedisSessionStore } from "./infrastructure/redis-session-store";
 import { createShopSellingGateway } from "./infrastructure/shop-selling-gateway";
+import {
+  createMemoryVisitorLimitStore,
+  createRedisBackedVisitorLimitStore,
+} from "./infrastructure/visitor-limit-store";
 import type { AccountIdentityGateway } from "./ports/account-identity-gateway";
 import type { AlertPreferencesGateway } from "./ports/alert-preferences-gateway";
 import type { DataExportGateway } from "./ports/data-export-gateway";
@@ -26,6 +31,8 @@ export type LaxAccountContainer = {
   config: LaxAccountConfig;
   cookies: AccountCookiePolicy;
   sessions: SessionStore;
+  /** Per-visitor budgets for the sign-in routes. */
+  visitorSignIn: ReturnType<typeof createVisitorSignInGuard>;
   tokenEndpoint: TokenEndpoint;
   securityFacts: SecurityFactsReader;
   identity: AccountIdentityGateway;
@@ -61,6 +68,11 @@ export function createLaxAccountContainer(config: LaxAccountConfig): LaxAccountC
     config,
     cookies: accountCookiePolicy(config.publicOrigin),
     sessions,
+    visitorSignIn: createVisitorSignInGuard(
+      config.NODE_ENV === "test"
+        ? createMemoryVisitorLimitStore()
+        : createRedisBackedVisitorLimitStore(config.redisUrl),
+    ),
     tokenEndpoint: createAccountTokenEndpoint(config),
     securityFacts: createIssuerSecurityFactsReader(config),
     identity: createIssuerAccountIdentityGateway(config),

@@ -11,6 +11,7 @@ import { buildAuthorizationUrl, createLoginProof } from "@/lib/bff/oidc.server";
 import { getBffRedis } from "@/lib/bff/redis.server";
 import { readBidSessionId, setBidSessionCookie } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionStore } from "@/lib/bff/session-store.server";
+import { bidVisitorSignIn } from "@/lib/bff/visitor-sign-in-limit.server";
 import type { OidcAuthorizePrompt } from "@auction/identity-rp";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -26,6 +27,13 @@ export async function startBidAuthorization(
 ): Promise<NextResponse> {
   if (isBackgroundNextAuthRequest(input.request)) {
     return new NextResponse(null, { status: 204, headers: { "cache-control": "no-store" } });
+  }
+  // One visitor cannot start sign-ins without end: the issuer's budget is shared by everyone.
+  if (!(await bidVisitorSignIn.allowStart(input.request.headers))) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { "retry-after": "60", "cache-control": "no-store" },
+    });
   }
   const entry = input.nextPath
     ? {

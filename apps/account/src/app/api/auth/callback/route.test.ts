@@ -7,6 +7,8 @@ const cookieValues = new Map<string, string>();
 const cookieSet = vi.fn();
 const cookieDelete = vi.fn();
 const completeAccountLogin = vi.fn();
+const mayExchange = vi.fn(async (_headers: Pick<Headers, "get">) => true);
+const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">) => {});
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -25,6 +27,7 @@ vi.mock("@/server/container", () => ({
     cookies: { sessionCookie: "__Host-lax-account-session", loginCookie: NAME, secure: true },
     sessions: {},
     completeAccountLogin,
+    visitorSignIn: { mayExchange, recordFailedExchange },
   }),
 }));
 
@@ -46,6 +49,9 @@ describe("GET /api/auth/callback pending-login cookie", () => {
     cookieSet.mockReset();
     cookieDelete.mockReset();
     completeAccountLogin.mockReset();
+    mayExchange.mockReset();
+    mayExchange.mockResolvedValue(true);
+    recordFailedExchange.mockReset();
     completeAccountLogin.mockResolvedValue({ sessionId: "sess", returnTo: "/account" });
   });
 
@@ -137,5 +143,25 @@ describe("GET /api/auth/callback pending-login cookie", () => {
     cookieValues.set("lax-account-login-pending", pending);
     expect(restarted(await callback())).toBe(true);
     expect(completeAccountLogin).not.toHaveBeenCalled();
+  });
+
+  it("does not call the issuer for a visitor whose code exchanges keep failing", async () => {
+    cookieValues.set(NAME, sealPendingLogin(pending, KEY));
+    mayExchange.mockResolvedValue(false);
+    const response = await callback();
+    expect(completeAccountLogin).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe("https://account.test/?error=auth_failed");
+  });
+
+  it("counts a refused code exchange against the visitor, but not a sign-in that was ended", async () => {
+    cookieValues.set(NAME, sealPendingLogin(pending, KEY));
+    completeAccountLogin.mockRejectedValueOnce(new Error("invalid_grant"));
+    await callback();
+    expect(recordFailedExchange).toHaveBeenCalledTimes(1);
+
+    const { PendingLoginEndedError } = await import("@/server/application/complete-account-login");
+    completeAccountLogin.mockRejectedValueOnce(new PendingLoginEndedError(true));
+    await callback();
+    expect(recordFailedExchange).toHaveBeenCalledTimes(1);
   });
 });

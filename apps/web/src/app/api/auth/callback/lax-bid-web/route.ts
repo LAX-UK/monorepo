@@ -15,6 +15,7 @@ import {
   setBidSessionCookie,
 } from "@/lib/bff/session-cookie.server";
 import { BidBffSessionStore, type PendingBidSession } from "@/lib/bff/session-store.server";
+import { bidVisitorSignIn } from "@/lib/bff/visitor-sign-in-limit.server";
 import { RESTORE_MARKER_COOKIE } from "@/lib/legal-entity/restore-loop";
 import { applySignInRestore } from "@/lib/legal-entity/sign-in-restore.server";
 import { classifyAuthorizationError, classifySilentCallback } from "@auction/identity-rp";
@@ -126,6 +127,18 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // A visitor whose code exchanges keep failing is stopped before the issuer is called, so the
+  // budget the issuer keeps for every other person's sign-in is not spent on them.
+  if (!(await bidVisitorSignIn.mayExchange(request.headers))) {
+    await sessions.invalidate(id);
+    if (pending.entryIntent === "silent") return redirectSilentGuest(pending.nextPath);
+    return buildLoginFailureResponse(
+      sessions,
+      loginErrorPath("oidc_exchange", pendingCtx, Boolean(replacesSessionId)),
+      replacesSessionId,
+    );
+  }
+
   try {
     const replacedSession =
       replacesSessionId && pending.entryIntent === "reauth"
@@ -187,6 +200,7 @@ export async function GET(request: NextRequest) {
     response.headers.set("cache-control", "no-store");
     return response;
   } catch {
+    await bidVisitorSignIn.recordFailedExchange(request.headers);
     await sessions.invalidate(id);
     if (pending.entryIntent === "silent") {
       return redirectSilentGuest(pending.nextPath);
