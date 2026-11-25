@@ -45,6 +45,7 @@ function build(
   gate: "clear" | "aml_hold" | "source_of_funds_required" = "clear",
   checks: OrganisationChecks = {},
   stillToSend: IStillToSendService = { forPayments: async () => new Map() },
+  documentRequestOpen = true,
 ) {
   const lots = fixtures.map(lotFor);
   // The hammer is 1000.00 and the lot carries a 15% buyer's premium.
@@ -105,6 +106,7 @@ function build(
     },
     stillToSend,
     personalAccount: { idFor: async () => PERSONAL },
+    documentRequests: { isOpenFor: async () => documentRequestOpen },
     organisationChecks: {
       eligibility: { check: eligibilityCheck },
       compliance: { assess: assess as never },
@@ -192,6 +194,18 @@ describe("amounts owed for a person", () => {
       state: "in-review",
       blocker: "review",
     });
+  });
+
+  it("asks for documents only once compliance has opened a request", async () => {
+    const { service } = build(
+      [{ lotId: "a" }],
+      "source_of_funds_required",
+      {},
+      { forPayments: async () => new Map() },
+      false,
+    );
+    const view = await service.forPerson(USER);
+    expect(view.entries[0]).toMatchObject({ state: "in-review", blocker: "review" });
   });
 
   it("is in review while the payment itself is held", async () => {

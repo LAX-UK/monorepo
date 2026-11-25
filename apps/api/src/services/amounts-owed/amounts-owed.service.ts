@@ -7,6 +7,7 @@ import {
   amountOwedEntry,
   decisivePaymentByLot,
   purchasePaymentRole,
+  withOpenDocumentRequest,
 } from "@auction/domain";
 import type { Lot } from "@auction/types";
 import type { LotReadPort, SaleLookupPort } from "../../container/container-slices.js";
@@ -44,6 +45,8 @@ export type AmountsOwedDeps = {
   stillToSend: IStillToSendService;
   /** The id of the person's own account, to tell it from an organisation's. */
   personalAccount: { idFor(userId: string): Promise<string> };
+  /** Whether compliance has an open request for documents from the person who pays. */
+  documentRequests: { isOpenFor(userId: string): Promise<boolean> };
   /**
    * What holds an organisation's purchases: the account rule and the compliance checks the Pay
    * page plan applies, so Purchases and the Pay page can only ever agree about a hold.
@@ -139,10 +142,16 @@ export class AmountsOwedService implements IAmountsOwedService {
     const stillToSend = await this.stillToSendOf(priced, paymentByLot, (lot) => roleOf(lot as Lot));
     const build = ({ hold, holder }: Hold) =>
       this.entries(priced, paymentByLot, fulfilments, roleOf, hold, holder);
+    const withRequest = async (entries: AmountOwedEntry[]): Promise<AmountOwedEntry[]> =>
+      entries.some((entry) => entry.blocker === "documents")
+        ? withOpenDocumentRequest(entries, await this.deps.documentRequests.isOpenFor(userId))
+        : entries;
     if (!holdOf) {
       const gate = await this.deps.paymentBuyerService.getBuyerComplianceGateStatus(userId);
       return {
-        entries: build({ hold: gate.status, holder: gate.status === "clear" ? null : "payer" }),
+        entries: await withRequest(
+          build({ hold: gate.status, holder: gate.status === "clear" ? null : "payer" }),
+        ),
         stillToSend,
       };
     }
@@ -162,7 +171,10 @@ export class AmountsOwedService implements IAmountsOwedService {
           ]
         : [];
     });
-    return { entries: build(owed.length > 0 ? await holdOf(owed) : NO_HOLD), stillToSend };
+    return {
+      entries: await withRequest(build(owed.length > 0 ? await holdOf(owed) : NO_HOLD)),
+      stillToSend,
+    };
   }
 
   private entries(
