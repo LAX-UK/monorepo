@@ -45,9 +45,14 @@ export function createBidVisitorSignInGuard(
         return true;
       }
     },
-    async recordFailedExchange(headers: Pick<Headers, "get">): Promise<void> {
+    async recordFailedExchange(headers: Pick<Headers, "get">, cause: unknown): Promise<void> {
       try {
-        await recordFailedCodeExchange(await store(), LIMIT_PREFIX, resolveVisitorIp(headers));
+        await recordFailedCodeExchange(
+          await store(),
+          LIMIT_PREFIX,
+          resolveVisitorIp(headers),
+          cause,
+        );
       } catch {
         // The failure still shows in the issuer's budgets.
       }

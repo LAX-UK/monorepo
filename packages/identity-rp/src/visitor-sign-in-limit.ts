@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isIdentityRejected } from "./errors.js";
 
 /**
  * Per-visitor budgets for a web server's sign-in routes. Every visitor reaches the identity
@@ -147,12 +148,18 @@ export async function mayExchangeCode(
   return failed < VISITOR_SIGN_IN_LIMITS.failedExchangeMax;
 }
 
-/** Counts one code exchange the provider refused. */
+/**
+ * Counts one code exchange that failed, if the failure is the visitor's: the provider refused the
+ * code. A provider that is down, slow or overloaded refuses nobody, so those failures are not
+ * counted; people retrying through an outage would otherwise use up the budget and stay refused
+ * after the provider recovers.
+ */
 export async function recordFailedCodeExchange(
   store: VisitorLimitStore,
   prefix: string,
   visitorIp: string,
+  cause: unknown,
 ): Promise<void> {
-  if (!limited(visitorIp)) return;
+  if (!limited(visitorIp) || !isIdentityRejected(cause)) return;
   await store.record(failedKey(visitorIp, prefix), VISITOR_SIGN_IN_LIMITS.failedExchangeWindowSec);
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  IdentityRejectedError,
   VISITOR_SIGN_IN_LIMITS,
   admitVisitorSignInStart,
   createRedisVisitorLimitStore,
@@ -76,7 +77,12 @@ describe.skipIf(!redisUrl)("per-visitor sign-in limits against a real Redis", ()
     const store = createRedisVisitorLimitStore(redis as Redis);
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
       expect(await mayExchangeCode(store, `t2-${run}`, "203.0.113.30")).toBe(true);
-      await recordFailedCodeExchange(store, `t2-${run}`, "203.0.113.30");
+      await recordFailedCodeExchange(
+        store,
+        `t2-${run}`,
+        "203.0.113.30",
+        new IdentityRejectedError(400, "invalid_grant"),
+      );
     }
     expect(await mayExchangeCode(store, `t2-${run}`, "203.0.113.30")).toBe(false);
     expect(await mayExchangeCode(store, `t2-${run}`, "203.0.113.31")).toBe(true);

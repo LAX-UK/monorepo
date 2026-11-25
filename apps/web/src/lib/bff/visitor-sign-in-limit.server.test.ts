@@ -1,4 +1,9 @@
-import { VISITOR_SIGN_IN_LIMITS, type VisitorLimitStore } from "@auction/identity-rp";
+import {
+  IdentityRejectedError,
+  IdentityUnavailableError,
+  VISITOR_SIGN_IN_LIMITS,
+  type VisitorLimitStore,
+} from "@auction/identity-rp";
 import { describe, expect, it, vi } from "vitest";
 
 import { createBidVisitorSignInGuard } from "./visitor-sign-in-limit.server";
@@ -29,6 +34,8 @@ const visitor = (ip: string) => ({
   get: (name: string) => (name.toLowerCase() === "x-forwarded-for" ? ip : null),
 });
 
+const refused = new IdentityRejectedError(400, "invalid_grant", "invalid_grant");
+
 describe("Bid per-visitor sign-in guard", () => {
   it("refuses one visitor's sign-in starts past the limit and no one else's", async () => {
     const store = memoryStore();
@@ -47,10 +54,19 @@ describe("Bid per-visitor sign-in guard", () => {
     const store = memoryStore();
     const guard = createBidVisitorSignInGuard(() => store);
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
-      await guard.recordFailedExchange(visitor("203.0.113.9"));
+      await guard.recordFailedExchange(visitor("203.0.113.9"), refused);
     }
     expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(false);
     expect(await guard.mayExchange(visitor("203.0.113.10"))).toBe(true);
+  });
+
+  it("does not hold an issuer outage against visitors who retry through it", async () => {
+    const store = memoryStore();
+    const guard = createBidVisitorSignInGuard(() => store);
+    for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax + 5; n += 1) {
+      await guard.recordFailedExchange(visitor("203.0.113.9"), new IdentityUnavailableError("5xx"));
+    }
+    expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(true);
   });
 
   it("never blocks a sign-in because its counter cannot be reached", async () => {
@@ -68,6 +84,8 @@ describe("Bid per-visitor sign-in guard", () => {
     const guard = createBidVisitorSignInGuard(() => broken);
     expect(await guard.admitStart(visitor("203.0.113.9"))).toEqual({ allowed: true });
     expect(await guard.mayExchange(visitor("203.0.113.9"))).toBe(true);
-    await expect(guard.recordFailedExchange(visitor("203.0.113.9"))).resolves.toBeUndefined();
+    await expect(
+      guard.recordFailedExchange(visitor("203.0.113.9"), refused),
+    ).resolves.toBeUndefined();
   });
 });

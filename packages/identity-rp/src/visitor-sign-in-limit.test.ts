@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IdentityRejectedError, IdentityUnavailableError } from "./errors.js";
 import {
   VISITOR_SIGN_IN_LIMITS,
   type VisitorLimitStore,
@@ -26,6 +27,8 @@ function memoryStore(): VisitorLimitStore {
     },
   };
 }
+
+const refused = new IdentityRejectedError(400, "invalid_grant", "invalid_grant");
 
 describe("visitor sign-in limits", () => {
   it("refuses a visitor that starts too many sign-ins, and only that visitor", async () => {
@@ -57,10 +60,20 @@ describe("visitor sign-in limits", () => {
     const store = memoryStore();
     for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
       expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(true);
-      await recordFailedCodeExchange(store, "bid", "203.0.113.7");
+      await recordFailedCodeExchange(store, "bid", "203.0.113.7", refused);
     }
     expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(false);
     expect(await mayExchangeCode(store, "bid", "203.0.113.8")).toBe(true);
+  });
+
+  it("does not count an exchange that failed because the provider was unavailable", async () => {
+    const store = memoryStore();
+    for (const cause of [new IdentityUnavailableError("timeout"), new Error("network down")]) {
+      for (let n = 0; n < VISITOR_SIGN_IN_LIMITS.failedExchangeMax; n += 1) {
+        await recordFailedCodeExchange(store, "bid", "203.0.113.7", cause);
+      }
+    }
+    expect(await mayExchangeCode(store, "bid", "203.0.113.7")).toBe(true);
   });
 
   it("does not budget a visitor whose address is unknown", async () => {

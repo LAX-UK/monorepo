@@ -187,8 +187,8 @@ export async function GET(request: NextRequest) {
     }
     response.headers.set("cache-control", "no-store");
     return response;
-  } catch {
-    await bidVisitorSignIn.recordFailedExchange(request.headers);
+  } catch (error) {
+    await bidVisitorSignIn.recordFailedExchange(request.headers, error);
     await sessions.invalidate(id);
     if (pending.entryIntent === "silent") {
       return redirectSilentGuest(pending.nextPath);
