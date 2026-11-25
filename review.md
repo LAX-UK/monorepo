@@ -71,3 +71,39 @@ Verdict: FIX FIRST
 Each web test fails with its source change reverted (4 failures).
 
 Checks: tsc (api, web), biome, all `ci:verify` static-check guards, `legal-entity-members.routes.test.ts` (48 tests) and the web action and panel tests, all with `--maxWorkers=2`. No Postgres or Redis path changed. Main was merged into the branch (clean). Not done: the optional `index.ts` wiring test and the origin follow-ups.
+
+## Final recheck
+
+Head checked: `36f48009`, on base `94e175c1`. Scope: only the review's required fixes and "Fixes after review". Node 22, `--maxWorkers=2`. Postgres and Redis were running, but neither fix touches them.
+
+### The fixes
+
+1. **`setOrgTwoFactorPolicyAction`.** It reads the 403 body's `code` from a clone of the response, after the request returns and before the generic `failure()` mapping.
+   - `recent_auth_required` and `credential_required` come back as `{ ok: false, error: "Recent sign-in required", errorCode }`. Any other 403 keeps the permission message.
+   - These are the exact codes `require-recent-password-auth.ts` answers with (`credential_required` when there is no password, and `recent_auth_required` when the proof is stale or missing).
+   - Correct.
+2. **`TwoStepPolicyPanel`.**
+   - On `recent_auth_required`, it sends the owner to `buildHostedLoginStartHref({ next: <current path and query>, intent: "reauth" })`. That is the same hosted re-authentication the staff switch uses, and it comes back to the same page.
+   - On `credential_required`, it shows "Set a password to make this change." with a link to Account security (`laxAccountUrl("/account/security")`).
+   - Correct.
+3. **Owners without a password.** The message route was chosen, which the review allowed. The new route test with `hasCredential: false` shows that turning the policy off is refused with `credential_required` and turning it on is allowed.
+
+### Revert check
+
+- With `two-factor-policy.actions.ts` and `two-step-policy-panel.tsx` put back to `64e305d5`, keeping the new tests: **4 of 10 fail.** These are both action error-code cases and both panel cases: the re-authentication redirect and the set-a-password message.
+- With the fix restored, 10 of 10 pass.
+- `apps/api` `legal-entity-members.routes.test.ts` passes: 48 tests.
+- The `hasCredential: false` route test has no source change to revert. It pins behaviour that already existed in the API from `5e763e1a`.
+
+### CI
+
+All checks on head `36f48009` are green. `ci-result` is success. `browser-gates` is success, with every gate step passed. `account-browser-gates`, `test`, `static-checks`, both `api vitest` shards, all 8 `web vitest` shards, the build, `home-lighthouse` and the shop smoke jobs pass. `art-browser-gates` is skipped by path filter. Nothing is red.
+
+### Remaining (not blocking, PR text only)
+
+- The PR body still gives the old N-P2-10 reason ("clearing at send time would break retries"). Correct it as the review asked.
+- The PR body does not yet mention the web fix (`36f48009`).
+- The PR body should say plainly that N-P2-2's member-notice half stays open.
+- The optional `index.ts` wiring test and the two origin follow-ups were not done. The review marked them optional.
+
+Verdict: SHIP
