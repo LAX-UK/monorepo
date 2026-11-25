@@ -111,3 +111,9 @@ Remaining before merge:
 Optional, not blocking: anchor A-18's audit check to this run (for example, count the "Two-step verification policy changed" rows before and after, or check the newest row's time and actor), and drop "sees no mark-paid or refund action" from the R-PS1 test title.
 
 Verdict: FIX FIRST
+
+## Fixes after final recheck
+
+- Open item 1: `.github/workflows/e2e-stabilization.yml`, step "Staff policy specs, on their own", now has `if: ${{ !cancelled() }}`, so the policy specs still run and reach the blob report when the main stabilization step has failed.
+- Left as they were (optional, not blocking): anchoring A-18's audit check to the run, and the R-PS1 test title. R-PS1 keeps its `fixme` because #1720 is not merged on `main` yet; remove it when it merges.
+- Checked locally on the seeded stack: `pnpm lint:e2e-tags` ok; `tsc --noEmit` shows no errors in the source, only in generated `.next/types` files left by a build of newer `main` (they name a route this branch does not have); the three specs with `--no-deps --workers=1 --trace off` gave 3 passed, 1 skipped (R-PS1 `fixme`), twice in a row.
