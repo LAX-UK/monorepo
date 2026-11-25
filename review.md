@@ -148,3 +148,23 @@ Fixes 1 and 2 are the blockers. Each is a few lines, and both specs already pass
 re-running the two Account specs twice after the change is enough.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+Fixed on `e2e/p0-batch-2` (merged `origin/main` first, no conflicts; commit `a0f4c29a`).
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1 | Vacuous forged sign-out | `account-sign-out.spec.ts` now sends the forged POST with `page.request` (page cookies, `maxRedirects: 0`); `request` fixture dropped. Still expects 403 and `/account` still opens. |
+| 2 | Fixme did not reproduce the bug | `enrolAuthenticator` takes `{ forgetBrowser = true }`; the fixme'd test passes `false`. Issue #1735 opened (symptom only) and cited in the `test.fixme` message and comment. With the fixme bypassed locally, the test now reaches Sign out and fails there (the bug), not at the sign-in page. |
+| 3 | Registration via sale page | Took the doc option: doc comment and step name say the buyer's request goes to the BFF and the "Register to bid" form stays manual. |
+| 4 | Plan out of date | Section 6.3 and R-AA1 now name `account-two-step.spec.ts`; automation-map rows added for all six specs (`@journey`); Coverage cells for I-04, I-07, I-11, I-12, X-02, X-05, X-11, B-01, B-03 and B-04 updated, with the manual halves kept as Owner. |
+| 5 | `test-lot.ts` hid cleanup errors | Now uses the capture-and-log pattern from `bid-live-two-bidders.spec.ts`. That spec was not switched to the shared helper. |
+| 6 | Fragile phrase selector | `account-deletion.spec.ts` reads the phrase from the label text, with no CSS class. |
+| 7 | Wrong code edge case | The wrong code now differs from the codes of windows −1, 0 and +1. |
+
+Checks, on a freshly seeded local stack (Account stack and Bid stack, as the workflows), `--retries=0`:
+
+- Account specs (`account-two-step`, `account-deletion`, `account-sign-out`): pass twice in a row (fixme skipped).
+- Web specs (`bid-sign-in-out`, `bid-place-and-outbid`, `sale-registration-approval`, plus `bid-live-two-bidders`): pass twice in a row. No lot 9998 left behind.
+- `lint:e2e-tags`, `lint:e2e-portfolio`, `biome check` and `tsc` (account and web, via turbo): pass.
