@@ -115,3 +115,8 @@ Fixed on `fix/r2-issuer-token-rate-limits` (commit `53285c92`). Each fix has a t
 - `tsc --noEmit` clean for `apps/auth`, `apps/account` and `apps/web`; `biome check .` clean.
 - Every static-checks guard from `.github/workflows/ci.yml` passes. This includes the identity boundary and extractability checks, layers, circular deps and the vitest mock hygiene guard. `ci:auth-terraform-env` cannot run in this checkout because there is no Terraform directory, and it is not part of that job.
 - Suites: `apps/auth` 169 files and 1,927 tests passed, none skipped; `packages/auth` 719; `packages/identity-rp` 84; `apps/account` 1,118; the `apps/web` BFF, auth-route and http suites 152. No worker store changed, so the worker role-contract suites were not needed.
+
+## CI fix
+
+- `visitor-limit-store.redis.integration.test.ts` spawned its own `redis-server`, which the CI `test` job does not have, so it failed with "redis-server did not start". It now connects to the Redis CI provides through `REDIS_URL`, as the other Redis integration tests do, and is skipped when `REDIS_URL` is unset. It is still a real-Redis test; counters use a per-run tenant id so reruns never collide.
+- Run locally against a real Redis (`REDIS_URL=redis://127.0.0.1:6379`): the test passes (2 tests), and the full `apps/account` suite passes (126 files, 1,118 tests, `--maxWorkers=2`).
