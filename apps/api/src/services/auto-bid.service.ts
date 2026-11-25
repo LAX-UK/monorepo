@@ -9,7 +9,13 @@ import {
 } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
 import { BidError } from "../lib/errors.js";
-import { lotMinIncrementMoney, minBidAmountMoney, numberToMoneyString } from "./bid/bid-money.js";
+import {
+  lotMinIncrementMoney,
+  minBidAmountMoney,
+  moneyStringGtCurrent,
+  numberToMoneyString,
+  settleProxyPrice,
+} from "./bid/bid-money.js";
 import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { IBidPlacer, IBidPlacerWithIdempotency } from "./interfaces/place-bid.js";
 import type { NotificationService } from "./notification.service.js";
@@ -117,28 +123,60 @@ export class AutoBidService {
     const minNext = Number.parseFloat(minNextMoney);
 
     if (winnerUserId === input.placedByUserId) {
-      const updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }) => {
-        const lotRow = await lots.findByIdForUpdate(input.lotId);
-        if (!lotRow || lotRow.status !== "active") {
-          throw new BidError("Lot is not accepting bids", 400);
-        }
-        const winningInside = await bids.findWinningBid(input.lotId);
-        const stillWinningUserId = winningInside?.placedByUserId ?? winningInside?.bidderId ?? null;
-        if (stillWinningUserId !== input.placedByUserId) {
-          return null;
-        }
-        await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
-          maxAutoBidAmount: maxStr,
-          autoBidStepAmount: stepStr,
-        });
-        return {
-          maxAutoBidAmount: maxStr,
-          autoBidStepAmount: stepStr,
-          isActive: true,
-        };
+      // A raised maximum that now reaches the reserve lifts the price to it. That is a price
+      // change like any other, so it goes through the bid pipeline (events, anti-snipe, early
+      // close, notifications and the broadcast); only a settings change stays out of it.
+      const reservePrice = settleProxyPrice({
+        winnerCeiling: maxStr,
+        runnerUpCeiling: null,
+        winnerStep: stepStr,
+        reservePrice: lot.reservePrice,
       });
-      if (updated) {
-        return ok(updated);
+      let settingsOnly = true;
+      if (reservePrice && moneyStringGtCurrent(reservePrice, lot.currentPrice)) {
+        const lifted = await this.opts.bidPlacer.placeBid({
+          placedByUserId: input.placedByUserId,
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          lotId: input.lotId,
+          amount: Number.parseFloat(reservePrice),
+          maxAutoBidAmount: input.maxAutoBidAmount,
+          autoBidStepAmount: input.autoBidStepAmount,
+          placement: { placedVia: "web" },
+          raiseOwnMaximum: true,
+        });
+        if (lifted.isOk()) {
+          return ok({ maxAutoBidAmount: maxStr, autoBidStepAmount: stepStr, isActive: true });
+        }
+        if (lifted.error.code === "leader_changed") {
+          // The lead changed hands while we were deciding: fall through to a normal bid below.
+          settingsOnly = false;
+        } else if (lifted.error.code !== "lift_not_needed") {
+          return err(lifted.error);
+        }
+        // "lift_not_needed": a concurrent or retried raise already lifted the price under the
+        // lot lock, so only the settings are left to save.
+      }
+      if (settingsOnly) {
+        const updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }) => {
+          const lotRow = await lots.findByIdForUpdate(input.lotId);
+          if (!lotRow || lotRow.status !== "active") {
+            throw new BidError("Lot is not accepting bids", 400);
+          }
+          const winningInside = await bids.findWinningBid(input.lotId);
+          const stillWinningUserId =
+            winningInside?.placedByUserId ?? winningInside?.bidderId ?? null;
+          if (stillWinningUserId !== input.placedByUserId) {
+            return null;
+          }
+          await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
+            maxAutoBidAmount: maxStr,
+            autoBidStepAmount: stepStr,
+          });
+          return { maxAutoBidAmount: maxStr, autoBidStepAmount: stepStr, isActive: true };
+        });
+        if (updated) {
+          return ok(updated);
+        }
       }
     }
 

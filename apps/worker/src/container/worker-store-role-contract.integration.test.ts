@@ -269,6 +269,11 @@ function guessArgument(parameter: string, connection: WorkerDb): unknown {
  * Keyed `Store.method`; each gets the transaction the call runs on.
  */
 const ARGUMENTS: Record<string, (tx: WorkerDb) => unknown[]> = {
+  "DrizzleBidRepository.updateProxySettingsForBidderOnLot": () => [
+    NIL,
+    NIL,
+    { maxAutoBidAmount: "100.00", autoBidStepAmount: "10.00" },
+  ],
   "BidAlertMatchLedger.record": () => [[alertMatch()]],
   "BidAlertDigestLedger.claim": () => [
     {

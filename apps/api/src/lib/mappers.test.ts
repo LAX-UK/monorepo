@@ -75,6 +75,7 @@ function bidRow(
     isWinning: true,
     isAutoBid: false,
     maxAutoBidAmount: null,
+    maxAutoBidSetAt: null,
     autoBidStepAmount: null,
     placedVia: null,
     telephoneBookingId: null,
