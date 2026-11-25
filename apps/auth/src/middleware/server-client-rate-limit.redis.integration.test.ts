@@ -80,7 +80,9 @@ function buildApp(store: Redis) {
     // Every request comes from one address, as when a web server calls the issuer for its visitors.
     createAuthIssuerRateLimitMiddleware(store, () => "10.0.0.5", {
       authenticateServerClient: async (clientId, secret) =>
-        clientId === "lax-web" && secret === SECRET ? "lax-web" : null,
+        (clientId === "lax-web" || clientId === "lax-account-web") && secret === SECRET
+          ? clientId
+          : null,
     }),
   );
   app.post("/api/auth/*", async (c) => {
@@ -92,12 +94,18 @@ function buildApp(store: Redis) {
   return app;
 }
 
-function call(app: Hono, path: string, fields: Record<string, string>, secret = SECRET) {
+function call(
+  app: Hono,
+  path: string,
+  fields: Record<string, string>,
+  secret = SECRET,
+  clientId = "lax-web",
+) {
   return app.request(path, {
     method: "POST",
     headers: {
       "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${Buffer.from(`lax-web:${secret}`).toString("base64")}`,
+      authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`,
     },
     body: new URLSearchParams(fields),
   });
@@ -178,6 +186,35 @@ describe("server-to-server issuer limits against a real Redis", () => {
         );
       }
       expect(statuses.filter((status) => status === 429).length).toBeGreaterThanOrEqual(10);
+    }),
+  );
+
+  it(
+    "does not refuse a client with a correct secret because another client on the address sent a wrong one (R3-P2-1)",
+    live(async (store) => {
+      const app = buildApp(store);
+      for (let n = 0; n <= RL.authGeneralMax + 5; n += 1) {
+        await call(
+          app,
+          "/api/auth/oauth2/token",
+          { grant_type: "authorization_code", code: `rotated-${n}` },
+          "old-secret",
+          "lax-account-web",
+        );
+      }
+      const wrong = await call(
+        app,
+        "/api/auth/oauth2/token",
+        { grant_type: "authorization_code", code: "again" },
+        "old-secret",
+        "lax-account-web",
+      );
+      expect(wrong.status).toBe(429);
+      const bid = await call(app, "/api/auth/oauth2/token", {
+        grant_type: "authorization_code",
+        code: "a-visitor",
+      });
+      expect(bid.status).toBe(200);
     }),
   );
 

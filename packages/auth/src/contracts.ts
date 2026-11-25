@@ -67,6 +67,12 @@ export const AUTH_RATE_LIMIT_POLICY = {
   serverClientWindowSec: 60,
   serverClientGrantMax: 120,
   serverClientMax: 6_000,
+  /**
+   * Failed client authentication is counted per address and client the call names, at the budget
+   * of the call's path, so one server sending a wrong secret never refuses the others that reach
+   * the issuer from the same address. Per address across clients it is this many times wider.
+   */
+  serverAuthFailureAddressFactor: 10,
   signInWindowSec: 15 * 60,
   signInMax: 30,
   /** Asking for a passkey challenge (to create one or to sign in), per client address. */

@@ -58,9 +58,7 @@ export type ServerCaller = {
 export type ServerCallerIdentity =
   | { kind: "authenticated"; caller: ServerCaller }
   /** Credentials were presented and the secret lookup refused them. */
-  | { kind: "rejected" }
-  /** No client credentials came with the call. */
-  | { kind: "anonymous" };
+  | { kind: "rejected" };
 
 async function readForm(request: Request): Promise<URLSearchParams | null> {
   if (!(request.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded")) {
@@ -82,21 +80,36 @@ function grantDigest(params: URLSearchParams, path: string): string | null {
   return null;
 }
 
+/** The client credentials a server-to-server call presented, before they are checked. */
+export type PresentedServerCall = {
+  /** The client the call says it is. Not yet proven: only the secret proves it. */
+  clientId: string;
+  clientSecret: string;
+  params: URLSearchParams;
+};
+
+/** Reads the credentials a call presents, or null when it carries none. */
+export async function presentServerCall(c: Context): Promise<PresentedServerCall | null> {
+  const params = await readForm(c.req.raw);
+  if (!params) return null;
+  const credentials = parseClientCredentials(c.req.header("authorization"), params);
+  return credentials ? { ...credentials, params } : null;
+}
+
 /**
  * Identifies a server-to-server call by its authenticated client and the grant it carries, so
  * that rate limits follow who is being served rather than the address of the server asking. A
- * call that carries no client credentials, or whose secret is wrong, is not authenticated and
- * stays under the per-address limits.
+ * call whose secret is wrong is not authenticated and stays under the per-address limits.
  */
-export async function identifyServerCaller(
+export async function authenticateServerCall(
   c: Context,
+  presented: PresentedServerCall,
   authenticate: ServerClientAuthenticator,
 ): Promise<ServerCallerIdentity> {
-  const params = await readForm(c.req.raw);
-  if (!params) return { kind: "anonymous" };
-  const credentials = parseClientCredentials(c.req.header("authorization"), params);
-  if (!credentials) return { kind: "anonymous" };
-  const clientId = await authenticate(credentials.clientId, credentials.clientSecret);
+  const clientId = await authenticate(presented.clientId, presented.clientSecret);
   if (!clientId) return { kind: "rejected" };
-  return { kind: "authenticated", caller: { clientId, grantKey: grantDigest(params, c.req.path) } };
+  return {
+    kind: "authenticated",
+    caller: { clientId, grantKey: grantDigest(presented.params, c.req.path) },
+  };
 }
