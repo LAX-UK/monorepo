@@ -175,6 +175,13 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       return err({ message, status, ...(code ? { code } : {}), ...(details ? { details } : {}) });
     }
 
+    // A lot that is already open has no opening to wait for, and replay only runs at opening: a
+    // first maximum is placed now, as a live maximum through the normal bid pipeline (which
+    // applies its own eligibility again), not parked as a scheduled row nobody would bid.
+    if (lotRow.status === "active") {
+      return this.placeOnOpenLot(lotRow, input);
+    }
+
     try {
       const row = await this.absenteeBidRepo.insertScheduled({
         lotId: input.lotId,
@@ -217,6 +224,37 @@ export class AbsenteeBidService implements IAbsenteeBidService {
         code: "absentee_insert_failed",
       });
     }
+  }
+
+  /**
+   * The first maximum on a lot that is open: the lowest bid that leads, carrying the maximum, so
+   * the system bids up to it from here. A maximum that cannot reach the next bid is refused
+   * with the amount it needs, never accepted and left unbid.
+   */
+  private async placeOnOpenLot(
+    lot: Lot,
+    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
+  ): Promise<Result<{ id: string }, AbsenteeBidServiceError>> {
+    const nextBid = Number.parseFloat(lot.currentPrice) + minIncrementAmount(lot);
+    if (nextBid > input.maxAmount + 1e-9) {
+      return err({
+        message: `This lot is open. Your maximum must be at least the next bid, ${nextBid.toFixed(2)}.`,
+        status: 400,
+        code: "maximum_below_next_bid",
+      });
+    }
+    const placed = await this.bidPlacer.placeBid({
+      placedByUserId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+      lotId: input.lotId,
+      amount: nextBid,
+      maxAutoBidAmount: input.maxAmount,
+    });
+    if (placed.isErr()) {
+      const { message, status, code } = placed.error;
+      return err({ message, status, ...(code ? { code } : {}) });
+    }
+    return ok({ id: placed.value.id });
   }
 
   async expireStaleExecutingLeases(): Promise<void> {
