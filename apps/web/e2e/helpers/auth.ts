@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isSafeNextPath } from "@/lib/auth/safe-next-path";
 import AxeBuilder from "@axe-core/playwright";
 import {
   type BrowserContext,
@@ -11,6 +10,7 @@ import {
   type Response,
   expect,
 } from "@playwright/test";
+import { safeRelativeReturnPath } from "../../../../packages/identity-rp/src/safe-return-path.js";
 import { rememberSignIn, signOutContext } from "../../../../scripts/ci/e2e-sign-out.mjs";
 import { roleAuthState } from "./auth-state";
 
@@ -500,10 +500,12 @@ async function resumeIfAlreadySignedIn(page: Page, destination: RegExp): Promise
   return true;
 }
 
+// Imports the return-path check from package source: static-checks runs the e2e portfolio guard (which
+// loads this module) without building packages, so `@auction/identity-rp` dist is not available there.
 function preservedNextFromUrl(url: string): string | null {
   try {
     const next = new URL(url).searchParams.get("next");
-    return next && isSafeNextPath(next) ? next : null;
+    return next && safeRelativeReturnPath(next) === next ? next : null;
   } catch {
     return null;
   }

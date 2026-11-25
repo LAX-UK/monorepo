@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createClientIpPolicy,
   createServerClientIpResolver,
+  normalizeServerClientIpToken,
   parseCidrList,
   parseTrustedProxyHops,
   resolveClientIpFromHeaders,
@@ -237,5 +238,27 @@ describe("server helpers", () => {
     });
     expect(serverClientIpHeaders("203.0.113.9", undefined)).toEqual({});
     expect(serverClientIpHeaders("unknown", "tok")).toEqual({});
+  });
+
+  it("sends the token the way the API reads it, not as stored", () => {
+    const sent = { "x-lax-client-ip": "203.0.113.9", "x-lax-client-ip-token": "tok" };
+    expect(serverClientIpHeaders("203.0.113.9", " tok\n")).toEqual(sent);
+    expect(serverClientIpHeaders("203.0.113.9", '"tok"')).toEqual(sent);
+    expect(serverClientIpHeaders("203.0.113.9", "'tok'")).toEqual(sent);
+    expect(serverClientIpHeaders("203.0.113.9", "  ")).toEqual({});
+  });
+});
+
+describe("normalizeServerClientIpToken", () => {
+  it.each([
+    [" tok\n", "tok"],
+    ['"tok"', "tok"],
+    ["' tok '", "tok"],
+    ['""', undefined],
+    ["", undefined],
+    [undefined, undefined],
+    ["to'k", "to'k"],
+  ])("reads %j as %j", (raw, expected) => {
+    expect(normalizeServerClientIpToken(raw)).toBe(expected);
   });
 });

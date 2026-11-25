@@ -39,4 +39,12 @@ describe("admin-list-return-context", () => {
     });
     expect(parseAdminListReturnTarget(invitations, "/admin/invitations")).toBe(invitations);
   });
+
+  it.each([
+    ["a tab", "/admin/clients\t/x"],
+    ["CRLF", "/admin/clients\r\n?x=1"],
+    ["an encoded newline", "/admin/clients/%0a"],
+  ])("rejects a return target with %s", (_name, raw) => {
+    expect(parseAdminListReturnTarget(raw, "/admin/clients")).toBe("/admin/clients");
+  });
 });

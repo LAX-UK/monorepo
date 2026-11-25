@@ -172,14 +172,22 @@ describe("envSchema trusted proxies", () => {
     expect(parsed.data.API_TRUSTED_CLOUDFLARE_PROXY_CIDRS).toContain("173.245.48.0/20");
   });
 
-  it("requires the shared SSR client-address token in production", () => {
-    const parsed = envSchema.safeParse(productionEnvBase({ API_SSR_CLIENT_IP_TOKEN: undefined }));
-    expect(parsed.success).toBe(false);
-    if (parsed.success) return;
-    expect(parsed.error.issues.map((i) => i.path.join("."))).toContain("API_SSR_CLIENT_IP_TOKEN");
+  it("refuses to start production without the web servers' client-ip token", () => {
+    const result = envSchema.safeParse(productionEnvBase({ API_SSR_CLIENT_IP_TOKEN: undefined }));
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.map((issue) => issue.path.join("."))).toContain(
+      "API_SSR_CLIENT_IP_TOKEN",
+    );
   });
 
-  it("does not require the token outside production", () => {
+  it("refuses a client-ip token shorter than 24 characters", () => {
+    expect(
+      envSchema.safeParse(productionEnvBase({ API_SSR_CLIENT_IP_TOKEN: "short" })).success,
+    ).toBe(false);
+  });
+
+  it("does not require the client-ip token outside production", () => {
     const parsed = envSchema.safeParse(
       productionEnvBase({
         NODE_ENV: "development",
