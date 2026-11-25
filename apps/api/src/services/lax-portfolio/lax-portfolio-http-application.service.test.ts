@@ -54,6 +54,7 @@ function build(bid: BidPortfolioFacts, lots: ReturnType<typeof lotRow>[]) {
     organisationChecks: { eligibility: { check: vi.fn() } as never, compliance: null },
     stillToSend: { forPayments: async () => new Map() },
     personalAccount: { idFor: async () => PERSONAL },
+    documentRequests: { isOpenFor: async () => true },
   });
   const reader: IBidPortfolioReader = { loadForPerson: async () => bid };
   const service = new LaxPortfolioHttpApplicationService({

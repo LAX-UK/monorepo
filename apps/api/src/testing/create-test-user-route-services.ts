@@ -20,6 +20,7 @@ export function createTestUserRouteServicesInput(
     identityTimeZone: { setSubjectTimeZone: vi.fn(), reportSubjectDeviceZone: vi.fn() },
     lotViewerState: { forLot: vi.fn(), forLots: vi.fn() },
     paymentEligibility: { check: vi.fn(async () => ({ kind: "payable" as const })) },
+    sourceOfFundsRepository: { findPendingForUser: vi.fn(async () => null) },
     settlementCompliance: null,
     categoryInterestsEligibilityReader: {
       getProfile: vi.fn(),
