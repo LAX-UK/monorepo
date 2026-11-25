@@ -102,3 +102,15 @@ These are reasonable overall, with the notes below.
 3. **N19 and N22.** Fix the deferred and skipped lists as described above.
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+1. **N25, failed jobs.** `decide()` in `admin-failed-jobs.ts` now returns `stepUpRequiredFailure()` for a 403 `step_up_required`, before the generic failure. `useFailedJobActions` passes that result to `useAdminStepUp`, so retry, discard and restore open the "Confirm it's you" dialog. Tests: an action test for retry, discard and restore plus a non-step-up failure, and a list test that a refused retry opens the dialog instead of the generic failure.
+2. **N25, Xero sync.** `adminPaymentXeroSyncResultAction` returns `stepUpRequiredFailure()` when the API refuses with the step-up code. Its caller is a client component, so `PaymentQuickView` now uses `useAdminStepUp` and opens the dialog. Tests: an action test and a panel test.
+3. **CI `api vitest (1/2)`.** Root cause: the N18 currency check (`072affe9`) sends a payment intent with no or non-GBP currency to unapplied money. 11 tests in `stripe-payment-webhook.service.test.ts` built intents with no `currency`, so they no longer reached capture. The handler is right; the fixtures now set `currency: "gbp"`. The suite passes (43 tests).
+
+Each new test fails with its source change reverted (6 failures across the new and changed test files).
+
+Checks: tsc (web, api, worker), biome, all `ci:verify` guards, web admin, auth and actions suites (1822 tests), and the api webhook and capture suites, all with `--maxWorkers=2`. No store, SQL or worker code changed, so the worker role-contract suites were not affected. The integration files in the webhook folder skip without `DATABASE_URL`, which was not set in this run. Main was merged into the branch (clean).
+
+Not done (recommended, not blocking): the atomic `cancelIfPending` for N16, a distinct unapplied-money reason for a currency mismatch (N18), and the skipped-list corrections for N19 and N22.
