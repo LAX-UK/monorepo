@@ -353,6 +353,27 @@ describe("RecordRow figure notes and narrow facts", () => {
   });
 });
 
+describe("RecordRow hiddenNarrow figures", () => {
+  it("leaves a dash-only figure out of a narrow row, but keeps its wide cell", () => {
+    render(
+      <RecordList aria-label="Bids">
+        <RecordRow
+          title="Lot"
+          figuresNarrow="all"
+          figures={[
+            { id: "current", value: "–", label: "current bid", hiddenNarrow: true },
+            { id: "max", value: "£56,000.00", label: "your maximum" },
+          ]}
+          status={<span>Maximum set</span>}
+        />
+      </RecordList>,
+    );
+    const cells = [...(document.querySelector("[data-record-figures]")?.children ?? [])];
+    expect(cells[0]?.className).toContain("hidden @2xl:flex");
+    expect(cells[1]?.className).toContain("whitespace-nowrap");
+  });
+});
+
 describe("RecordRow figuresNarrow", () => {
   const figures = [
     { id: "hammer", value: "£82,000.00", label: "hammer" },

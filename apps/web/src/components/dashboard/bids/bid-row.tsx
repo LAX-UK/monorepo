@@ -86,6 +86,7 @@ export function BidRow({
         ...(index === all.length - 1 ? { roomyWhenAway: true } : {}),
         ...(ownTime && figure.label === CLOSES_FIGURE_LABEL ? { note: ownTime } : {}),
       }))}
+      figuresNarrow={card.figures.some((figure) => figure.hiddenNarrow) ? "all" : "lead"}
       aligned
       status={
         <StatusBadge tone={badge.tone} shape={badge.shape}>
