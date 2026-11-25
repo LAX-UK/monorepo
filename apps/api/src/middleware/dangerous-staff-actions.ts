@@ -27,7 +27,9 @@ export type DangerousActionCategory =
   | "goods_release"
   | "collection_settings"
   | "collection_storage"
-  | "collection_handover";
+  | "collection_handover"
+  | "accounting_sync"
+  | "job_queue";
 
 export type DangerousStaffAction = {
   id: string;
@@ -160,6 +162,20 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "legal-entity.buyer-agent.revoke",
     "POST",
     "/admin/legal-entities/:id/buyer-agent-authorisations/:authorisationId/revoke",
+  ),
+  // Pushing a payment to the books, and re-running or setting aside jobs that move money
+  a("accounting_sync", "payment.xero-sync", "POST", "/admin/payments/:id/xero-sync"),
+  a("job_queue", "failed-jobs.retry", "POST", "/admin/system/failed-jobs/retry"),
+  a("job_queue", "failed-jobs.discard", "POST", "/admin/system/failed-jobs/discard"),
+  a("job_queue", "failed-jobs.restore", "POST", "/admin/system/failed-jobs/restore"),
+  a("job_queue", "job-queue.job-retry", "POST", "/admin/system/job-queues/:name/jobs/:jobId/retry"),
+  a("job_queue", "job-queue.pause", "POST", "/admin/system/job-queues/:name/pause"),
+  a("job_queue", "job-queue.resume", "POST", "/admin/system/job-queues/:name/resume"),
+  a(
+    "job_queue",
+    "job-queue.dead-letter-replay",
+    "POST",
+    "/admin/system/job-queues/dead-letter/:jobId/replay",
   ),
   // Sign-in protection of staff accounts
   a("sign_in_protection", "user.email-change", "POST", "/admin/users/:userId/email-change"),

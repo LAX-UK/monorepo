@@ -67,6 +67,16 @@ const GROUPS: Record<string, readonly string[]> = {
   "compliance decisions": ["aml.decide", "sof.decide", "sof.document-review"],
   "data requests: erasure and close": ["data-request.enquiry-erasure", "data-request.close"],
   "seller proceeds": ["seller-proceeds.settled-outside", "seller-proceeds.record-signed-agreement"],
+  "accounting sync and job queues": [
+    "payment.xero-sync",
+    "failed-jobs.retry",
+    "failed-jobs.discard",
+    "failed-jobs.restore",
+    "job-queue.job-retry",
+    "job-queue.pause",
+    "job-queue.resume",
+    "job-queue.dead-letter-replay",
+  ],
   "collection hours and closures": [
     "collection.place.update",
     "collection.exception.add",
