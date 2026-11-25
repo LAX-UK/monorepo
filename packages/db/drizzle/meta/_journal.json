@@ -2864,6 +2864,13 @@
       "when": 1814270400000,
       "tag": "0417_handbags_accessories_category",
       "breakpoints": true
+    },
+    {
+      "idx": 410,
+      "version": "7",
+      "when": 1814356800000,
+      "tag": "0418_bid_max_auto_bid_set_at",
+      "breakpoints": true
     }
   ]
 }

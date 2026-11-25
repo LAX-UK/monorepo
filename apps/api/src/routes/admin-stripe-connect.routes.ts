@@ -3,7 +3,7 @@ import { z } from "zod";
 import { assertConnectUrlAllowed } from "../lib/stripe-connect-return-url.js";
 import { respondStripeConnectRouteError } from "../lib/stripe-connect-route-errors.js";
 import { zValidator } from "../lib/z-validator.js";
-import { requireLegalEntityBrowse } from "../middleware/require-capability.js";
+import { requirePayoutProcess } from "../middleware/require-capability.js";
 import type { IAdminStripeConnectApplicationService } from "../services/interfaces/admin-routes.js";
 
 const legalEntityIdParamSchema = z.object({
@@ -23,12 +23,12 @@ export function attachAdminStripeConnectRoutes(
 ) {
   platform.post(
     "/legal-entities/:id/stripe-connect/sync",
-    requireLegalEntityBrowse,
+    requirePayoutProcess,
     zValidator("param", legalEntityIdParamSchema),
     async (c) => {
       const { id } = c.req.valid("param");
       try {
-        const status = await stripeConnect.syncAccountFromStripe(id);
+        const status = await stripeConnect.syncAccountFromStripe(c.get("userId") as string, id);
         return c.json({ data: status });
       } catch (err) {
         const mapped = respondStripeConnectRouteError(c, err);
@@ -40,7 +40,7 @@ export function attachAdminStripeConnectRoutes(
 
   platform.post(
     "/legal-entities/:id/stripe-connect/onboarding-link",
-    requireLegalEntityBrowse,
+    requirePayoutProcess,
     zValidator("param", legalEntityIdParamSchema),
     zValidator("json", linkBodySchema),
     async (c) => {
@@ -53,7 +53,12 @@ export function attachAdminStripeConnectRoutes(
         assertConnectUrlAllowed(body.refreshUrl, stripeConnect.webOrigin, {
           failClosed: failClosedOriginCheck,
         });
-        const link = await stripeConnect.createOnboardingLink(id, body.returnUrl, body.refreshUrl);
+        const link = await stripeConnect.createOnboardingLink(
+          c.get("userId") as string,
+          id,
+          body.returnUrl,
+          body.refreshUrl,
+        );
         return c.json({ data: link });
       } catch (err) {
         const mapped = respondStripeConnectRouteError(c, err);

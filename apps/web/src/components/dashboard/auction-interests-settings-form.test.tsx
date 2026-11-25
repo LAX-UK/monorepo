@@ -1,5 +1,7 @@
+import { saveAuctionInterestPreferences } from "@/app/(client)/settings/interests/actions";
 import { AuctionInterestsSettingsForm } from "@/components/dashboard/auction-interests-settings-form";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/(client)/settings/interests/actions", () => ({
@@ -120,5 +122,27 @@ describe("AuctionInterestsSettingsForm", () => {
     expect(screen.getByText(/temporarily unavailable/i)).toBeInTheDocument();
     expect(screen.getAllByText("Unavailable").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Save interests" })).toBeDisabled();
+  });
+
+  it("forgets the home page's 'For you' hints once interests are saved", async () => {
+    window.localStorage.setItem("bid:for-you:will-show:u1", "1");
+    window.localStorage.setItem("unrelated", "keep");
+    vi.mocked(saveAuctionInterestPreferences).mockResolvedValue({
+      error: null,
+      redirectTo: "/settings",
+      savedCategoryIds: ["category-art"],
+    } as never);
+    render(
+      <AuctionInterestsSettingsForm
+        categoryIdBySlug={Object.fromEntries(
+          BUYER_INTERESTS.map((i) => [i.categorySlug, `id-${i.categorySlug}`]),
+        )}
+        initialCategoryIds={[]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Art" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save interests" }));
+    await waitFor(() => expect(window.localStorage.getItem("bid:for-you:will-show:u1")).toBeNull());
+    expect(window.localStorage.getItem("unrelated")).toBe("keep");
   });
 });

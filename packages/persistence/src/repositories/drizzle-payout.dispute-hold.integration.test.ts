@@ -78,6 +78,8 @@ describe.skipIf(!HAS_DB)("payout run holds payments of unallocated disputes (int
               amount: "7750.00",
               platformFee: "0.00",
               status: "captured",
+              // Only a payment backed by money that arrived awaits a payout run.
+              stripeChargeId: `ch_pay_${randomUUID()}`,
             })
             .returning({ id: payment.id });
           if (!paid) throw new Error("payment not stored");

@@ -81,6 +81,18 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "/admin/payments/unapplied-money/:key/mark-handled",
   ),
   a("payout_release", "dispute.allocation", "POST", "/admin/finance/dispute-cases/:id/allocation"),
+  a(
+    "payout_release",
+    "legal-entity.stripe-connect-onboarding-link",
+    "POST",
+    "/admin/legal-entities/:id/stripe-connect/onboarding-link",
+  ),
+  a(
+    "payout_release",
+    "legal-entity.stripe-connect-sync",
+    "POST",
+    "/admin/legal-entities/:id/stripe-connect/sync",
+  ),
   a("payout_release", "lot.buyer-default", "POST", "/admin/lots/:lotId/buyer-default"),
   // Offering a defaulted lot to the next bidder moves the sale to a new buyer
   a("payout_release", "lot.reoffer-start", "POST", "/admin/lots/:lotId/reoffers"),

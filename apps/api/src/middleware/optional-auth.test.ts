@@ -7,7 +7,12 @@ import type {
 } from "../services/interfaces/authenticator.js";
 import { createOptionalAuth } from "./optional-auth.js";
 
-const USER: AuthenticatedUser = { id: "user-1", role: "client", staffRoles: [], scopes: [] };
+const USER: AuthenticatedUser = {
+  id: "user-1",
+  role: "client",
+  staffRoles: [],
+  scopes: ["bid.read"],
+};
 
 function appFor(options: {
   user?: AuthenticatedUser | null;
@@ -24,6 +29,8 @@ function appFor(options: {
   const app = new Hono<{ Variables: { userId?: string } }>();
   app.use("/lots/:id", createOptionalAuth(authenticator));
   app.get("/lots/:id", (c) => c.json({ userId: c.get("userId") ?? null }));
+  app.use("/enquiries", createOptionalAuth(authenticator));
+  app.post("/enquiries", (c) => c.json({ userId: c.get("userId") ?? null }));
   return { app, diagnoseRejection };
 }
 
@@ -41,6 +48,33 @@ describe("createOptionalAuth", () => {
   it("sets the signed-in user for a valid credential", async () => {
     const { app } = appFor({ user: USER });
     const res = await app.request("/lots/1", withBearer);
+    await expect(res.json()).resolves.toEqual({ userId: "user-1" });
+  });
+
+  it.each([[[]], [["lax.portfolio.read"]], [["bid.write"]], [["lax.staff.tools.read"]]])(
+    "serves a token without bid.read anonymously (%j)",
+    async (scopes) => {
+      const { app, diagnoseRejection } = appFor({ user: { ...USER, scopes } });
+      const res = await app.request("/lots/1", withBearer);
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ userId: null });
+      expect(diagnoseRejection).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([[["bid.read"]], [[]], [["lax.portfolio.read"]]])(
+    "serves a write without bid.write anonymously (%j)",
+    async (scopes) => {
+      const { app } = appFor({ user: { ...USER, scopes } });
+      const res = await app.request("/enquiries", { method: "POST", ...withBearer });
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ userId: null });
+    },
+  );
+
+  it("acts as the person on a write with bid.write", async () => {
+    const { app } = appFor({ user: { ...USER, scopes: ["bid.read", "bid.write"] } });
+    const res = await app.request("/enquiries", { method: "POST", ...withBearer });
     await expect(res.json()).resolves.toEqual({ userId: "user-1" });
   });
 

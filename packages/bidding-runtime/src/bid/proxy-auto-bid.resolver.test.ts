@@ -107,14 +107,14 @@ describe("ProxyAutoBidResolver.resolve", () => {
           buyerLegalEntityId: "le-a",
           ceiling: "500.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: t2,
+          ceilingSetAt: t2,
         },
         {
           bidderId: "bidder-b",
           buyerLegalEntityId: "le-b",
           ceiling: "300.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: t1,
+          ceilingSetAt: t1,
         },
       ]),
       create,
@@ -154,14 +154,14 @@ describe("ProxyAutoBidResolver.resolve", () => {
           buyerLegalEntityId: "le-late",
           ceiling: "400.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: later,
+          ceilingSetAt: later,
         },
         {
           bidderId: "bidder-early",
           buyerLegalEntityId: "le-early",
           ceiling: "400.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: earlier,
+          ceilingSetAt: earlier,
         },
       ]),
       create,
@@ -189,7 +189,7 @@ describe("ProxyAutoBidResolver.resolve", () => {
           buyerLegalEntityId: "le-shill",
           ceiling: "900.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: new Date(),
+          ceilingSetAt: new Date(),
         },
       ]),
       bidderHasProxyMaxOnLot: vi.fn().mockResolvedValue(true),
@@ -218,7 +218,7 @@ describe("ProxyAutoBidResolver.resolve", () => {
           buyerLegalEntityId: "le-1",
           ceiling: "400.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: new Date(),
+          ceilingSetAt: new Date(),
         },
       ]),
       bidderHasProxyMaxOnLot: vi.fn().mockResolvedValue(true),
@@ -258,7 +258,7 @@ describe("ProxyAutoBidResolver.resolve", () => {
           buyerLegalEntityId: "le-1",
           ceiling: "400.00",
           autoBidStepAmount: "10.00",
-          maxCreatedAt: new Date(),
+          ceilingSetAt: new Date(),
         },
       ]),
       bidderHasProxyMaxOnLot: vi.fn().mockResolvedValue(true),
@@ -314,14 +314,14 @@ describe("ProxyAutoBidResolver.resolve", () => {
             buyerLegalEntityId: "le-ineligible",
             ceiling: "900.00",
             autoBidStepAmount: "10.00",
-            maxCreatedAt: new Date("2026-01-01T09:00:00Z"),
+            ceilingSetAt: new Date("2026-01-01T09:00:00Z"),
           },
           {
             bidderId: "eligible",
             buyerLegalEntityId: "le-eligible",
             ceiling: "300.00",
             autoBidStepAmount: "10.00",
-            maxCreatedAt: new Date("2026-01-01T10:00:00Z"),
+            ceilingSetAt: new Date("2026-01-01T10:00:00Z"),
           },
         ]),
         bidderHasProxyMaxOnLot: vi.fn().mockResolvedValue(true),
@@ -363,4 +363,139 @@ describe("ProxyAutoBidResolver.resolve", () => {
       );
     },
   );
+});
+
+describe("ProxyAutoBidResolver.resolve: proxy rules", () => {
+  const early = new Date("2026-01-01T09:00:00Z");
+  const mid = new Date("2026-01-01T10:05:00Z");
+  const late = new Date("2026-01-01T10:10:00Z");
+
+  const state = (bidderId: string, ceiling: string, ceilingSetAt: Date) => ({
+    bidderId,
+    buyerLegalEntityId: `le-${bidderId}`,
+    ceiling,
+    autoBidStepAmount: "10.00",
+    ceilingSetAt,
+  });
+
+  const scenarios: Array<{
+    name: string;
+    reservePrice: string | null;
+    incoming: { bidderId: string; amount: string };
+    states: ReturnType<typeof state>[];
+    /** The bid the resolver places, or null when the incoming bid stands. */
+    expected: { bidderId: string; amount: string } | null;
+  }> = [
+    {
+      name: "an equal plain bid does not take the lead from an earlier maximum",
+      reservePrice: null,
+      incoming: { bidderId: "b", amount: "200.00" },
+      states: [state("a", "200.00", early), state("b", "200.00", mid)],
+      expected: { bidderId: "a", amount: "200.00" },
+    },
+    {
+      name: "an equal maximum set later does not take the lead",
+      reservePrice: null,
+      incoming: { bidderId: "b", amount: "120.00" },
+      states: [state("a", "300.00", early), state("b", "300.00", mid)],
+      expected: { bidderId: "a", amount: "300.00" },
+    },
+    {
+      name: "a maximum raised to match a rival's counts from the raise, so the rival keeps the lead",
+      reservePrice: null,
+      incoming: { bidderId: "a", amount: "160.00" },
+      states: [state("a", "300.00", late), state("b", "300.00", mid)],
+      expected: { bidderId: "b", amount: "300.00" },
+    },
+    {
+      name: "a higher plain bid than the earlier maximum wins at once",
+      reservePrice: null,
+      incoming: { bidderId: "b", amount: "210.00" },
+      states: [state("a", "200.00", early), state("b", "210.00", mid)],
+      expected: null,
+    },
+    {
+      name: "a sole maximum at the reserve lifts the price to the reserve",
+      reservePrice: "500.00",
+      incoming: { bidderId: "a", amount: "110.00" },
+      states: [state("a", "1000.00", early)],
+      expected: { bidderId: "a", amount: "500.00" },
+    },
+    {
+      name: "a leading maximum over a rival below the reserve is lifted to the reserve",
+      reservePrice: "500.00",
+      incoming: { bidderId: "b", amount: "400.00" },
+      states: [state("a", "1000.00", early), state("b", "400.00", mid)],
+      expected: { bidderId: "a", amount: "500.00" },
+    },
+    {
+      name: "a maximum below the reserve is not lifted",
+      reservePrice: "500.00",
+      incoming: { bidderId: "a", amount: "110.00" },
+      states: [state("a", "450.00", early)],
+      expected: null,
+    },
+    {
+      name: "a rival above the reserve is beaten by one step",
+      reservePrice: "500.00",
+      incoming: { bidderId: "b", amount: "600.00" },
+      states: [state("a", "1000.00", early), state("b", "600.00", mid)],
+      expected: { bidderId: "a", amount: "610.00" },
+    },
+  ];
+
+  it.each(scenarios)("$name", async (scenario) => {
+    const create = vi.fn().mockImplementation(async (row) => ({
+      ...mkBid({ id: "proxy-row", isAutoBid: true }),
+      ...row,
+      bidderId: row.placedByUserId,
+    }));
+    const bids = {
+      listBidderCeilingStates: vi.fn().mockResolvedValue(scenario.states),
+      create,
+    } as unknown as IBidRepository;
+    const incoming = mkBid({
+      bidderId: scenario.incoming.bidderId,
+      placedByUserId: scenario.incoming.bidderId,
+      amount: scenario.incoming.amount,
+    });
+
+    const resolver = new ProxyAutoBidResolver(null, {} as INotificationSender, null);
+    const result = await resolver.resolve(
+      bids,
+      "lot-1",
+      { ...mkLot(), reservePrice: scenario.reservePrice },
+      incoming,
+      {} as Database,
+      [],
+    );
+
+    if (scenario.expected === null) {
+      expect(create).not.toHaveBeenCalled();
+      expect(result).toBe(incoming);
+    } else {
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          placedByUserId: scenario.expected.bidderId,
+          amount: scenario.expected.amount,
+          isAutoBid: true,
+        }),
+      );
+    }
+  });
+
+  it("carries the winner's original ceiling time onto its counter-bid", async () => {
+    const create = vi.fn().mockImplementation(async (row) => ({ ...mkBid(), ...row }));
+    const bids = {
+      listBidderCeilingStates: vi
+        .fn()
+        .mockResolvedValue([state("a", "500.00", early), state("b", "300.00", mid)]),
+      create,
+    } as unknown as IBidRepository;
+    const resolver = new ProxyAutoBidResolver(null, {} as INotificationSender, null);
+
+    await resolver.resolve(bids, "lot-1", mkLot(), mkBid({ amount: "120.00" }), {} as Database, []);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ maxAutoBidSetAt: early }));
+  });
 });

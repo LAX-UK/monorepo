@@ -3,6 +3,7 @@
 import { INITIAL_AUCTION_INTERESTS_SETTINGS_ACTION_STATE } from "@/app/(client)/settings/interests/action-state";
 import { saveAuctionInterestPreferences } from "@/app/(client)/settings/interests/actions";
 import { MediaImage } from "@/components/ui/media-image";
+import { forgetWillShowHints } from "@/lib/home-sections/for-you-hint";
 import { BUYER_INTERESTS } from "@/lib/onboarding/buyer-interest-manifest";
 import { notify } from "@/lib/ui/notify";
 import { reconcileBuyerInterestSelection } from "@auction/domain";
@@ -110,6 +111,7 @@ export function AuctionInterestsSettingsForm({ categoryIdBySlug, initialCategory
     const saved = new Set(actionState.savedCategoryIds);
     setSelected(saved);
     setCommitted(new Set(saved));
+    forgetWillShowHints();
     notify.success("Auction interests saved", {
       id: "auction-interests-settings-save-succeeded",
     });

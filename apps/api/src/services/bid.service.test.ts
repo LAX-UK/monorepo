@@ -1572,14 +1572,14 @@ describe("BidService.placeBid", () => {
           buyerLegalEntityId: "buyer-high",
           ceiling: "10000.00",
           autoBidStepAmount: "1.00",
-          maxCreatedAt: new Date("2020-01-01T00:00:00Z"),
+          ceilingSetAt: new Date("2020-01-01T00:00:00Z"),
         },
         {
           bidderId: "buyer-low",
           buyerLegalEntityId: "buyer-low",
           ceiling: "5000.00",
           autoBidStepAmount: "1.00",
-          maxCreatedAt: new Date("2020-01-02T00:00:00Z"),
+          ceilingSetAt: new Date("2020-01-02T00:00:00Z"),
         },
       ]),
     });

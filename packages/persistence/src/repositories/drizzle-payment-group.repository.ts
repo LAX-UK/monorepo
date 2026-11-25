@@ -55,6 +55,7 @@ const MEMBER_COLUMNS = {
   amount: payment.amount,
   status: payment.status,
   sellerLegalEntityId: payment.sellerLegalEntityId,
+  buyerId: payment.buyerId,
 };
 
 const LIVE_STATUSES: PaymentGroupStatus[] = ["open", "processing"];
