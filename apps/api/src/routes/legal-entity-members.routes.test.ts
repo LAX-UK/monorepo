@@ -122,7 +122,10 @@ function invitationRepo(
 }
 
 /** The member routes over the real member services, acting as `role` (or as support staff). */
-function mount(role: LegalEntityMemberRole, opts: { impersonation?: boolean } = {}) {
+function mount(
+  role: LegalEntityMemberRole,
+  opts: { impersonation?: boolean; lastPasswordAuthAt?: Date | null } = {},
+) {
   const { repo, byId } = inMemoryLegalEntityMembers(team());
   const sink = mockDomainEventSink();
   const transactionRunner = {
@@ -179,12 +182,27 @@ function mount(role: LegalEntityMemberRole, opts: { impersonation?: boolean } = 
       c.set("legalEntityContext", context);
       await next();
     },
-    identityRoutes: { legalEntityMemberHttp: memberHttp },
+    identityRoutes: {
+      legalEntityMemberHttp: memberHttp,
+      orgTwoFactorPolicy: {
+        setOrgPolicy: vi.fn().mockResolvedValue({ required: false }),
+      },
+    },
+    identityIssuer: {
+      stepUpStatus: vi.fn().mockResolvedValue({
+        hasCredential: true,
+        lastPasswordAuthAt:
+          opts.lastPasswordAuthAt === undefined ? new Date() : opts.lastPasswordAuthAt,
+      }),
+    },
   } as unknown as ContainerLegalEntityMemberRoutesSlice;
   const authenticator: IAuthenticator = {
-    getSessionUser: vi
-      .fn()
-      .mockResolvedValue({ id: userId, role: "client", scopes: ["bid.read", "bid.write"] }),
+    getSessionUser: vi.fn().mockResolvedValue({
+      id: userId,
+      role: "client",
+      scopes: ["bid.read", "bid.write"],
+      identitySessionId: "session-1",
+    }),
   };
   const app = new Hono();
   app.route("/legal-entities", createLegalEntityMemberRoutes(container, authenticator));
@@ -410,5 +428,33 @@ describe("POST /legal-entities/members/leave", () => {
   it("refuses support staff viewing as the client, who are not members", async () => {
     const res = await mount("admin", { impersonation: true }).send("POST", "/members/leave");
     expect(res.status).toBe(403);
+  });
+});
+
+describe("PUT /legal-entities/two-factor-policy", () => {
+  it("refuses to turn the requirement off without a recent sign-in", async () => {
+    const stale = new Date(Date.now() - 24 * 3_600_000);
+    for (const lastPasswordAuthAt of [stale, null]) {
+      const res = await mount("owner", { lastPasswordAuthAt }).send("PUT", "/two-factor-policy", {
+        required: false,
+      });
+      expect(res.status).toBe(403);
+      expect((await body(res)).code).toBe("recent_auth_required");
+    }
+  });
+
+  it("turns the requirement off after a recent sign-in", async () => {
+    const res = await mount("owner").send("PUT", "/two-factor-policy", { required: false });
+    expect(res.status).toBe(200);
+  });
+
+  it("turns the requirement on without asking for a recent sign-in", async () => {
+    const stale = new Date(Date.now() - 24 * 3_600_000);
+    const res = await mount("owner", { lastPasswordAuthAt: stale }).send(
+      "PUT",
+      "/two-factor-policy",
+      { required: true },
+    );
+    expect(res.status).toBe(200);
   });
 });
