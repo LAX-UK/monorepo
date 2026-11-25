@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
+    "drizzle-orm": "^0.45.2",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
   }

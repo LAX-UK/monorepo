@@ -17,6 +17,19 @@ function failure(status: number): TwoFactorPolicyActionResult {
   return { ok: false, error: "We couldn't save this setting. Try again." };
 }
 
+/** The step-up refusals the organisation policy route can answer with (403 `code`). */
+const ORG_STEP_UP_CODES = ["recent_auth_required", "credential_required"] as const;
+
+async function orgStepUpCode(res: Response): Promise<(typeof ORG_STEP_UP_CODES)[number] | null> {
+  if (res.status !== 403) return null;
+  try {
+    const body = (await res.clone().json()) as { code?: unknown };
+    return ORG_STEP_UP_CODES.find((code) => code === body.code) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function setStaffTwoFactorPolicyAction(
   required: boolean,
 ): Promise<TwoFactorPolicyActionResult> {
@@ -70,6 +83,8 @@ export async function setOrgTwoFactorPolicyAction(
       headers: { "Content-Type": "application/json", [X_LEGAL_ENTITY_ID_HEADER]: legalEntityId },
       body: JSON.stringify({ required }),
     });
+    const stepUp = await orgStepUpCode(res);
+    if (stepUp) return { ok: false, error: "Recent sign-in required", errorCode: stepUp };
     if (!res.ok) return failure(res.status);
     revalidatePath(organisationHref("security"));
     revalidatePath(teamHref());

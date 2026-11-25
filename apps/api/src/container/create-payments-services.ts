@@ -300,6 +300,7 @@ export function createPaymentsServices(
     stripePaymentGateway,
     unappliedMoney,
     checkoutSessionLifecycle,
+    errorReporter,
   );
   const stripeCustomerGateway = new StripeCustomerGateway(
     env,

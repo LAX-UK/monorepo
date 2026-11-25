@@ -4896,7 +4896,8 @@ export async function runLegacyDemoSeed(options: {
       payload: {
         payoutId: PO.clawback,
         legalEntityId: LE.user1,
-        amount: `-${SETTLED.golden.amount}`,
+        netAmount: `-${SETTLED.golden.amount}`,
+        currency: "GBP",
         reason: "refund_after_payout",
       },
       producer: "seed",

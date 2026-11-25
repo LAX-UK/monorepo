@@ -20,6 +20,11 @@ function isRecordedMoney(row: PaymentRecord, paymentIntentId: string, chargeId: 
   return Boolean(chargeId && row.stripeChargeId && row.stripeChargeId === chargeId);
 }
 
+/** Invoices are raised in pounds; an intent in any other currency cannot settle one. */
+function isInvoiceCurrency(currency: string | undefined): boolean {
+  return currency?.toLowerCase() === "gbp";
+}
+
 export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandler {
   constructor(private readonly deps: StripePaymentWebhookDeps) {}
 
@@ -65,8 +70,9 @@ export class PaymentIntentSucceededHandler implements IPaymentIntentWebhookHandl
         }
         const expectedPence = gbpAmountToPence(paymentRow.amount);
 
-        // Money that does not match the frozen invoice total is never captured against it.
-        if (paymentIntent.amount !== expectedPence) {
+        // Money that does not match the frozen invoice total, or is not in the invoice currency,
+        // is never captured against it.
+        if (paymentIntent.amount !== expectedPence || !isInvoiceCurrency(paymentIntent.currency)) {
           recordMoneyPathEvent("payment_intent_amount_mismatch");
           return this.unapplied(tx, paymentRow, paymentIntent, chargeId, "amount_mismatch");
         }

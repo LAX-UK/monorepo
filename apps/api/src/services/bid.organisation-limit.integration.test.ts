@@ -1,4 +1,4 @@
-import { BidPlacementLimitGuard } from "@auction/bidding-runtime";
+import { BidPlacementLimitGuard, NO_LOT_ENDED_SELLER_NOTICE } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import {
   bid,
@@ -34,6 +34,7 @@ describe.skipIf(!HAS_DB)("BidService organisation bidding limit (integration)", 
   const service = new BidService({
     repos: new DrizzleRepositoryFactory(db),
     strategyFactory: new LotStrategyFactory(),
+    lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
     cache: { set: async () => {}, get: async () => null, del: async () => {} },
     notifications: new NotificationService(
       { notifyBidPlaced: async () => {} },

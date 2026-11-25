@@ -71,6 +71,12 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const replacedSessionId = cookieStore.get(sessionCookie)?.value;
+  // A visitor whose code exchanges keep failing is stopped here, before the issuer is called, so
+  // the budget the issuer keeps for every other person's sign-in is not spent on them.
+  if (!(await container.visitorSignIn.mayExchange(request.headers))) {
+    clearLoginCookies();
+    return NextResponse.redirect(signInErrorRedirect(publicOrigin, "auth_failed"));
+  }
   try {
     const result = await container.completeAccountLogin({
       config: container.config,
@@ -97,6 +103,9 @@ export async function GET(request: Request): Promise<Response> {
     return NextResponse.redirect(new URL(safeReturnTo(result.returnTo), publicOrigin));
   } catch (error) {
     clearLoginCookies();
+    if (!(error instanceof PendingLoginEndedError)) {
+      await container.visitorSignIn.recordFailedExchange(request.headers);
+    }
     // Signed out while this sign-in was in flight: the browser stays signed out, and the landing
     // page is shown without an error. A callback that was merely already taken (a retry after a
     // failed exchange) shows the normal sign-in error, unless this browser is signed in already.

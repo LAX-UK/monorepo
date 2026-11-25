@@ -18,6 +18,7 @@ function makeCaptureService(deps: {
     recordRefundCreditNote: ReturnType<typeof vi.fn>;
   } | null;
   checkoutCleanup?: { closeAfterCapture: ReturnType<typeof vi.fn> } | null;
+  errorReporter?: { report: ReturnType<typeof vi.fn> };
 }) {
   return new PaymentCaptureService(
     makeTxRunner(),
@@ -34,6 +35,7 @@ function makeCaptureService(deps: {
     (deps.stripePayments ?? null) as never,
     null,
     (deps.checkoutCleanup ?? null) as never,
+    deps.errorReporter as never,
   );
 }
 
@@ -93,9 +95,31 @@ describe("PaymentCaptureService", () => {
 
       await expect(
         svc.capture({ paymentId: "pay1", via: "stripe_checkout_webhook" }),
-      ).rejects.toThrow("xero down");
+      ).resolves.toEqual({ captured: true });
 
       expect(closeAfterCapture).toHaveBeenCalledOnce();
+    });
+
+    it("reports a failed follow-up step instead of failing a capture that already committed", async () => {
+      const xeroPaymentRecorder = xero();
+      xeroPaymentRecorder.recordStripeCapture.mockRejectedValue(new Error("xero down"));
+      const report = vi.fn();
+      const svc = makeCaptureService({
+        payments: {
+          findById: vi.fn().mockResolvedValue(pending),
+          applyCapturedInTransaction: vi.fn().mockResolvedValue(true),
+        },
+        xeroPaymentRecorder,
+        errorReporter: { report },
+      });
+
+      await expect(svc.capture({ paymentId: "pay1", via: "admin_manual" })).resolves.toEqual({
+        captured: true,
+      });
+
+      expect(report).toHaveBeenCalledWith(
+        expect.objectContaining({ code: "payment_after_capture_failed" }),
+      );
     });
 
     it("in the caller's transaction is handed back, not run, until the caller commits", async () => {

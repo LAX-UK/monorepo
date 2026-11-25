@@ -1,3 +1,4 @@
+import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import {
   ClerkLotOutcomeService,
@@ -9,6 +10,7 @@ import type { ILifecycleDomainEventSink } from "@auction/lot-lifecycle-app";
 import {
   DrizzleAntiShillingRepository,
   DrizzleLotLifecycleSnapshotRepository,
+  DrizzleLotSellerNoticeRecipientReader,
   DrizzleNotificationOutboxRepository,
   DrizzleRepositoryFactory,
   DrizzleSaleRepository,
@@ -21,6 +23,7 @@ import type { WorkerRepositories } from "../container/create-worker-repositories
 import { WorkerLotLifecycleEventRecorder } from "./worker-lifecycle-event-recorder.js";
 import { WorkerLifecycleTransitionRecorder } from "./worker-lifecycle-transition-recorder.js";
 import { WorkerLotLifecycleNotifications } from "./worker-lot-lifecycle-notifications.js";
+import { WorkerNotificationFactory } from "./worker-notification-factory.js";
 
 export type WorkerLifecycleExecutor = {
   lotLifecycleService: LotLifecycleService;
@@ -46,6 +49,10 @@ export function createWorkerLifecycleExecutor(
     redis,
     notificationOutbox: new DrizzleNotificationOutboxRepository(db),
     saleRepo: new DrizzleSaleRepository(db),
+    sellerNotice: new LotEndedSellerNoticeStager(
+      new DrizzleLotSellerNoticeRecipientReader(db),
+      new WorkerNotificationFactory(),
+    ),
   });
   const antiShillingGuard = new DrizzleAntiShillingRepository(db);
   const saleroomSessionLookup = new DrizzleSaleroomSessionLookup(db);

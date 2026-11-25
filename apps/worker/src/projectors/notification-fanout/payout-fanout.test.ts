@@ -102,4 +102,20 @@ describe("seller payout notices", () => {
       payoutsUrl: ADMIN_URL,
     });
   });
+
+  it("refuses a clawback event with no net amount instead of sending a notice with a made-up one", async () => {
+    const h = harness();
+    await expect(
+      fanoutPayoutClawbackRequired({
+        notificationFanoutReader: h.notificationFanoutReader,
+        staffOpsRecipientReader: h.staffOpsRecipientReader,
+        emailService: h.emailService,
+        adminPayoutsUrl: ADMIN_URL,
+        eventId: 4,
+        payoutId: PAYOUT_ID,
+        payload: { legalEntityId: ENTITY_ID } as never,
+      }),
+    ).rejects.toThrow(/invalid payload/);
+    expect(h.sent).toHaveLength(0);
+  });
 });

@@ -2,6 +2,8 @@
 
 import { MemberInitials } from "@/components/legal-entity/members/member-initials";
 import { initials } from "@/components/organisations/initials";
+import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
+import { laxAccountUrl } from "@/lib/lax-account-url";
 import type { TwoStepImpact } from "@/lib/organisation-team/two-step-impact";
 import {
   remindTwoStepAction,
@@ -48,6 +50,7 @@ export function TwoStepPolicyPanel({
   const router = useRouter();
   const [confirming, setConfirming] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
   const [pending, startTransition] = useTransition();
   const [remindOnRequire, setRemindOnRequire] = useState(true);
   const [reminding, startReminding] = useTransition();
@@ -69,8 +72,25 @@ export function TwoStepPolicyPanel({
   const save = (next: boolean) =>
     startTransition(async () => {
       setError(null);
+      setNeedsPassword(false);
       const result = await setOrgTwoFactorPolicyAction(legalEntityId, next);
       if (!result.ok) {
+        if (result.errorCode === "recent_auth_required") {
+          // Relaxing the policy needs a fresh password sign-in: send the owner through hosted
+          // re-authentication and back to this page to repeat the change.
+          window.location.assign(
+            buildHostedLoginStartHref({
+              next: `${window.location.pathname}${window.location.search}`,
+              intent: "reauth",
+            }),
+          );
+          return;
+        }
+        if (result.errorCode === "credential_required") {
+          setNeedsPassword(true);
+          setError("Set a password to make this change.");
+          return;
+        }
         setError(result.error);
         return;
       }
@@ -195,7 +215,13 @@ export function TwoStepPolicyPanel({
                 ) : null}
               </>
             ) : null}
-            {error ? <Notice tone="danger" alert title={error} /> : null}
+            {error ? (
+              <Notice tone="danger" alert title={error}>
+                {needsPassword ? (
+                  <a href={laxAccountUrl("/account/security")}>Open account security</a>
+                ) : null}
+              </Notice>
+            ) : null}
           </div>
         </Dialog>
       ) : null}

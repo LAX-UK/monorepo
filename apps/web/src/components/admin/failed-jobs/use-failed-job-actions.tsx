@@ -10,6 +10,7 @@ import {
   nounForIds,
   outcomeToast,
 } from "@/lib/admin/failed-jobs/failed-job-outcome";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import type { FailedJobDiscardReason, FailedJobSummary } from "@auction/types";
 import { useRouter } from "next/navigation";
@@ -56,6 +57,7 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
   const [askId, setAskId] = useState(0);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, startTransition] = useTransition();
+  const stepUp = useAdminStepUp();
 
   const close = useCallback(() => {
     setAsking(null);
@@ -68,6 +70,8 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
         const result = await actions.restore({ ids });
         if (result.ok && result.data && result.data.failures.length === 0) {
           notify.success(outcomeToast("Restored", result.data, nounForIds(ids)));
+        } else if (!result.ok && stepUp.handle(result, "restore these jobs")) {
+          // The confirm dialog asks the person to sign in again.
         } else {
           notify.error(
             result.ok
@@ -78,7 +82,7 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
         router.refresh();
       });
     },
-    [actions, router],
+    [actions, router, stepUp],
   );
 
   const retry = useCallback((jobs: readonly FailedJobSummary[]) => {
@@ -97,6 +101,10 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
     setFailure(null);
     startTransition(async () => {
       const result = await actions.retry(details);
+      if (!result.ok && stepUp.handle(result, "retry these jobs")) {
+        close();
+        return;
+      }
       if (!result.ok || !result.data) {
         setFailure({
           message: "The retry did not go through",
@@ -127,6 +135,10 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
         reason: details.reason,
         ...(details.note ? { note: details.note } : {}),
       });
+      if (!result.ok && stepUp.handle(result, "discard these jobs")) {
+        close();
+        return;
+      }
       if (!result.ok || !result.data) {
         setFailure({
           message: "The discard did not go through",
@@ -150,6 +162,7 @@ export function useFailedJobActions(actions: FailedJobActions = SERVER_ACTIONS) 
 
   const dialogs = (
     <>
+      {stepUp.dialog}
       <RetryFailedJobsDialog
         key={`retry-${askId}`}
         open={asking?.kind === "retry"}

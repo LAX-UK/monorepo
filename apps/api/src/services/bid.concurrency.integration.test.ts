@@ -1,3 +1,4 @@
+import { NO_LOT_ENDED_SELLER_NOTICE } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import { bid, legalEntity, legalEntityMember, lot } from "@auction/db/schema";
 import { DrizzleRepositoryFactory } from "@auction/persistence/repositories";
@@ -31,6 +32,7 @@ describe.skipIf(!HAS_DB)("BidService.placeBid concurrency (integration)", () => 
   const service = new BidService({
     repos,
     strategyFactory: new LotStrategyFactory(),
+    lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
     cache: { set: async () => {}, get: async () => null, del: async () => {} },
     notifications: new NotificationService(
       { notifyBidPlaced: async () => {} },

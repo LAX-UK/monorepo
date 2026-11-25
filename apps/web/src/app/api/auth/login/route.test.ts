@@ -19,6 +19,8 @@ vi.mock("@/lib/bff/oidc.server", () => ({
 vi.mock("@/lib/bff/redis.server", () => ({
   getBffRedis: () => ({}),
 }));
+const allowStart = vi.fn(async (_headers: Pick<Headers, "get">) => true);
+vi.mock("@/lib/bff/visitor-sign-in-limit.server", () => ({ bidVisitorSignIn: { allowStart } }));
 vi.mock("@/lib/bff/session-cookie.server", () => ({
   readBidSessionId,
   setBidSessionCookie,
@@ -35,6 +37,7 @@ const { GET } = await import("./route");
 describe("GET /api/auth/login", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    allowStart.mockImplementation(async () => true);
     readBidSessionId.mockReturnValue(undefined);
     readSession.mockResolvedValue(null);
   });
@@ -68,5 +71,16 @@ describe("GET /api/auth/login", () => {
     expect(buildAuthorizationUrl).toHaveBeenCalledWith(
       expect.objectContaining({ prompt: "login" }),
     );
+  });
+
+  it("refuses a visitor who has started too many sign-ins, before any issuer call or session", async () => {
+    allowStart.mockImplementation(async () => false);
+
+    const response = await GET(new NextRequest("https://lax.bid/api/auth/login?next=%2Fhome"));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(createPending).not.toHaveBeenCalled();
+    expect(buildAuthorizationUrl).not.toHaveBeenCalled();
   });
 });
