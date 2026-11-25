@@ -5,7 +5,10 @@ import {
   mintDeviceMarker,
   readDeviceMarker,
 } from "../services/device-marker.js";
-import type { SessionTakeoverService } from "../services/session-takeover.service.js";
+import type {
+  SessionSnapshot,
+  SessionTakeoverService,
+} from "../services/session-takeover.service.js";
 import {
   type SecurityEffectLogger,
   describeError,
@@ -22,6 +25,11 @@ export type DeviceSessionHook = (input: {
   request: Request;
   response: Response;
   path: string;
+  /**
+   * The record the request's own cookie named, read before the sign-in library replaced it with
+   * the new one in this same request (so it is gone by the time the new one is taken over).
+   */
+  rotatedFrom?: SessionSnapshot | null;
 }) => Promise<Response>;
 
 /** What the hook needs from the sign-in library: who a request's session cookie signs in. */
@@ -71,7 +79,7 @@ export function createDeviceSessionHook(options: {
   activity: { record(sessionId: string): Promise<void> };
   log: SecurityEffectLogger;
 }): DeviceSessionHook {
-  return async ({ request, response, path }) => {
+  return async ({ request, response, path, rotatedFrom }) => {
     if (response.status >= 400 || isSharedCacheable(response)) return response;
     const carried = readDeviceMarker(request.headers.get("cookie"));
     const newToken = readResponseSessionToken(response);
@@ -104,6 +112,7 @@ export function createDeviceSessionHook(options: {
           previousSessionId: previous?.id ?? null,
           deviceHash: options.hasher.hash(marker),
           country: normaliseCountry(readRequestRegion(request.headers)),
+          ...(rotatedFrom ? { rotatedFrom } : {}),
         });
       });
     }

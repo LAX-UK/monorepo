@@ -9,6 +9,7 @@ import { SessionCap } from "../services/session-cap.service.js";
 import { IDENTIFY_ONLY } from "../services/session-read-query.js";
 import {
   type EndedSessionNotifier,
+  type SessionSnapshotReader,
   SessionTakeoverService,
 } from "../services/session-takeover.service.js";
 import { type SecurityEffectLogger, describeError } from "../services/settle-security-effect.js";
@@ -54,6 +55,12 @@ export function createSessionReaders(api: { getSession: GetSession }) {
     /** May answer from the signed cookie cache (no database read). */
     readCachedSession: (headers: Headers) => read(headers, {}),
   };
+}
+
+/** Reads a sign-in record and its earlier ids, for a change that is about to replace it. */
+export function createSessionSnapshots(db: IdentityDatabase): SessionSnapshotReader {
+  const store = new DrizzleSessionTakeoverStore(db);
+  return { snapshotOf: (sessionId) => store.snapshot(sessionId) };
 }
 
 export function createDeviceSessions(options: {

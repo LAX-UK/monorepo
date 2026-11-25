@@ -5,7 +5,7 @@ import {
   session,
   sessionLineage,
 } from "@auction/identity-db/schema";
-import { and, asc, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type {
   NewSession,
   SessionSnapshot,
@@ -24,6 +24,22 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
       .where(eq(session.id, sessionId))
       .limit(1);
     return row ?? null;
+  }
+
+  async snapshot(sessionId: string): Promise<SessionSnapshot | null> {
+    const [row] = await this.db
+      .select({
+        id: session.id,
+        userId: session.userId,
+        createdAt: session.createdAt,
+        signedInAt: session.signedInAt,
+      })
+      .from(session)
+      .where(eq(session.id, sessionId))
+      .limit(1);
+    if (!row) return null;
+    const [snapshot] = await this.withLineage([row]);
+    return snapshot ?? null;
   }
 
   async findLive(input: {
@@ -67,6 +83,13 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
       })
       .from(session)
       .where(and(ne(session.id, input.excludeId), or(...matches)));
+    return this.withLineage(rows);
+  }
+
+  /** The records as snapshots, each with the earlier ids it stands for. */
+  private async withLineage(
+    rows: { id: string; userId: string; createdAt: Date; signedInAt: Date | null }[],
+  ): Promise<SessionSnapshot[]> {
     if (rows.length === 0) return [];
     const lineage = await this.db
       .select({ previousSid: sessionLineage.previousSid, sessionId: sessionLineage.sessionId })
@@ -107,10 +130,13 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
           .update(sessionLineage)
           .set({ sessionId: write.newSessionId })
           .where(inArray(sessionLineage.sessionId, replacedIds));
+        // A record the sign-in library already deleted took its own earlier names with it (they
+        // go with the row), so they are written again from what the caller read beforehand.
+        const names = write.sameSubject.flatMap((old) => [old.id, ...old.previousSids]);
         await tx
           .insert(sessionLineage)
           .values(
-            replacedIds.map((previousSid) => ({
+            names.map((previousSid) => ({
               previousSid,
               sessionId: write.newSessionId,
               userId: write.userId,
@@ -121,10 +147,21 @@ export class DrizzleSessionTakeoverStore implements SessionTakeoverStore {
             target: sessionLineage.previousSid,
             set: { sessionId: write.newSessionId, userId: write.userId },
           });
+        // Products whose binding was already cleared by that deletion are found by the names
+        // they signed in under.
         await tx
           .update(oidcRpSession)
           .set({ identitySessionId: write.newSessionId })
-          .where(inArray(oidcRpSession.identitySessionId, replacedIds));
+          .where(
+            or(
+              inArray(oidcRpSession.identitySessionId, replacedIds),
+              and(
+                isNull(oidcRpSession.identitySessionId),
+                eq(oidcRpSession.subjectId, write.userId),
+                inArray(oidcRpSession.sid, names),
+              ),
+            ),
+          );
       }
       const gone = [...replacedIds, ...endedIds];
       if (gone.length > 0) await tx.delete(session).where(inArray(session.id, gone));
