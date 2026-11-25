@@ -12,7 +12,9 @@ export type AccountsUnavailableReason =
   /** The API took too long to answer. */
   | "timeout"
   /** The API could not be reached. */
-  | "network";
+  | "network"
+  /** The session's API token could not be had, so the request was not sent. */
+  | "token_unavailable";
 
 /** Every account the signed-in person may use, or why they could not be read. */
 export type AccountsLookup =

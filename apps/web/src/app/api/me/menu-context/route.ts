@@ -1,5 +1,8 @@
 import { getServerDataContainer } from "@/lib/data/container.server";
-import { isAccountsUnavailableError } from "@/lib/legal-entity/accounts-unavailable-error";
+import {
+  AccountsUnavailableError,
+  isAccountsUnavailableError,
+} from "@/lib/legal-entity/accounts-unavailable-error";
 import { loadAccountMenuContext } from "@/lib/navigation/account-menu-context.server";
 import { NextResponse } from "next/server";
 
@@ -17,6 +20,12 @@ export async function GET() {
     return NextResponse.json(await loadAccountMenuContext(user), { headers: PRIVATE });
   } catch (error) {
     if (!isAccountsUnavailableError(error)) throw error;
+    console.warn(
+      JSON.stringify({
+        event: "menu_context_unavailable",
+        reason: error instanceof AccountsUnavailableError ? error.reason : "unknown",
+      }),
+    );
     return NextResponse.json(
       { error: "accounts_unavailable" },
       { status: 503, headers: { ...PRIVATE, "Retry-After": "5" } },
