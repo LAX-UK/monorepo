@@ -157,3 +157,39 @@ Fixed on `fix/r2-seller-notice-and-checkin` (commit `e77e6eb6`). Real Postgres 1
 - `tsc --noEmit` clean for `packages/persistence`, `packages/bidding-runtime`, `packages/types`, `apps/api` and `apps/worker`; `biome check .` clean.
 - Every static-checks guard from `.github/workflows/ci.yml` passes (`ci:auth-terraform-env` cannot run here: no Terraform directory, and it is not in that job).
 - Suites: `apps/api` 799 files and 8,186 tests; `apps/worker` 337 files and 3,353 tests, including the worker role-contract suites run as `worker_app` with `WORKER_ROLE_CONTRACT_REQUIRED=true`; `packages/persistence` 192 files and 1,209 tests; `packages/bidding-runtime` 132; `packages/types` 341. All passed.
+
+## Final recheck
+
+I checked only C1 to C5, "Fixes after review" and the CI fix (in `docs/pr-notes/pr-1730-notes.md`) at head `4b0db6f8`. That head includes the merge of `origin/main` at `94e175c1`, and the branch is not behind main. Everything ran against real Postgres 16 (a fresh database with all migrations and role grants) and Redis, with `--maxWorkers=2`.
+
+**On the head**
+- These all pass:
+  - check-in repository integration: 11;
+  - seller-notice wiring scan: 1;
+  - the API container seller-notice test, check-in route and service tests, the bid proxy-rules, concurrency, eligibility and organisation-limit integration suites, `bid.service.test.ts` and `src/middleware`: 34 files, 295 tests;
+  - the worker composition-root test, run as `worker_app` with `WORKER_ROLE_CONTRACT_REQUIRED=true`: 1.
+- `tsc --noEmit` is clean for api, worker, bidding-runtime, persistence and types. `biome check` is clean on the 43 changed files.
+
+**Each fix, reverted with its tests kept**
+- **C1 (fixed).**
+  - With the `stepUpWhenSettingBidLimit` guard taken off the route, 2 tests fail: "refuses a limit from a stale sign-in with step_up_required, and writes nothing" and the registry drift test.
+  - The guard reads a cloned body and asks for step-up only when `bidLimit` is set. A body that is not JSON falls through to validation, which refuses it, so nothing is written.
+  - The service publishes `sale_registration.bid_limit_changed` with `previousLimit: null` only when the check-in created the registration with a limit.
+  - Limitation: removing only the registry entry leaves every test green. The drift test checks one direction only: each entry needs a guard, but a guard does not need an entry. The route is still protected, because the guard is what enforces it. This is a nit, not a blocker.
+- **C2 (fixed).**
+  - With the repository put back to its pre-fix version, 4 of 11 integration tests fail: the event commits with the check-in; a hook that throws leaves a new registration absent; a hook that throws leaves a pending registration pending; and the C3 test.
+  - With the service put back to its pre-fix version, 5 of 23 service and route tests fail, including "publishes through the sink bound to the check-in transaction" and the limit-event test.
+  - The hook runs inside `db.transaction`, before the result is returned.
+- **C3 (fixed).** I changed only the two `CASE` expressions back to `now` and `input.decidedByUserId`. One test then fails: "keeps who approved a registration, and when, when it is checked in again". Postgres evaluates the conflict `SET` against the existing row, so `status = 'pending'` there is the status before the update, which is correct.
+- **C4 (fixed).** I swapped the real stager for a no-op in `createLotLifecycle` (API) and in `createWorkerLifecycleExecutor` (worker). Each composition-root test then fails. `sellerNotice` and `lotEndedSellerNotice` are required types; the `?.` calls are gone.
+- **C5.** `sameBidLimit` uses `moneyEq`. The other two nits are left as recorded, which is acceptable.
+- **CI fix (correct).** With `bid.proxy-rules.integration.test.ts` as it was after the merge, `tsc` for `apps/api` fails with TS2345: `BidServiceOptions` is missing `lotEndedSellerNotice`. With the fix it is clean. The fix is test-only and passes the explicit `NO_LOT_ENDED_SELLER_NOTICE`, like the other bid integration tests.
+- **Merge with main.** The merge `b953e142` has no conflict resolution: the combined diff is empty.
+
+**CI on `4b0db6f8`.** All checks are green: `static-checks`, `test`, both `api vitest` shards, all 8 `web vitest` shards, `worker-role-contract`, `auth-role-contract`, `build`, `browser-gates`, `account-browser-gates` and `ci-result`. `art-browser-gates` was skipped by path filter.
+
+**Not blocking**
+- The PR adds `docs/pr-notes/pr-1730-notes.md`, and this directory does not exist on `main`. Drop the file before merging, or the squash will add it to `main`.
+- The registry drift test checks only one direction (see C1).
+
+Verdict: SHIP
