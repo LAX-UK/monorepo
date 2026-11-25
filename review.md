@@ -97,3 +97,10 @@ The behavioural tests fail for the right reason. Some route tests fail only beca
 Optional: keep the return path on Account's refusal (F2).
 
 Verdict: FIX FIRST
+
+## Fixes after review
+
+- **F1 (fixed).** `recordFailedCodeExchange` now counts only a refusal of the visitor's own code or session: `invalid_grant` or `login_required`. `invalid_client`, `unauthorized_client` and a 4xx without an OAuth error are server faults and are not counted.
+- **Tests.** New unit tests: `login_required` is counted; `invalid_client`, `unauthorized_client` and a bare 403 are not counted (the latter fails on revert). The outage test already existed. The Account Redis integration test now uses an `invalid_grant` refusal with its OAuth code.
+- **Checks.** After merging `origin/main` (clean): tsc clean for identity-rp, auth package, account and auth app; the web app's only tsc error is a missing built `@auction/api/app` in this environment. Biome clean (3 existing warnings). All CI lint guards pass. Suites with real Redis, `--maxWorkers=2`, `CI=true`: identity-rp 97, packages/auth 719, account infrastructure (incl. Redis store) 121, web bff/auth routes 402 (Redis limiter ran). Account and issuer full suites pass except tests that need services not available here (skipped).
+- F2 (optional return path) and F3 left as is.
