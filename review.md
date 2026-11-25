@@ -104,3 +104,53 @@ Verdict: FIX FIRST
 - **Tests.** New unit tests: `login_required` is counted; `invalid_client`, `unauthorized_client` and a bare 403 are not counted (the latter fails on revert). The outage test already existed. The Account Redis integration test now uses an `invalid_grant` refusal with its OAuth code.
 - **Checks.** After merging `origin/main` (clean): tsc clean for identity-rp, auth package, account and auth app; the web app's only tsc error is a missing built `@auction/api/app` in this environment. Biome clean (3 existing warnings). All CI lint guards pass. Suites with real Redis, `--maxWorkers=2`, `CI=true`: identity-rp 97, packages/auth 719, account infrastructure (incl. Redis store) 121, web bff/auth routes 402 (Redis limiter ran). Account and issuer full suites pass except tests that need services not available here (skipped).
 - F2 (optional return path) and F3 left as is.
+
+## Final recheck
+
+- **Rechecked head:** `e7cce7c3` (the F1 fix on top of a clean merge of `origin/main`). Rechecked 2026-11-25.
+- **Scope:** only the item under "Exact fixes required" and the "Fixes after review" section, plus the three end-to-end checks asked for. The rest of the PR was not reviewed again.
+- **Environment:** real Postgres 16 and Redis 7, `--maxWorkers=2`, `CI=true`.
+
+### Fix 1: count only the visitor's own failures
+
+- **Correct.** `recordFailedCodeExchange` now counts only an `IdentityRejectedError` whose `oauthError` is `invalid_grant` or `login_required` (`visitor-sign-in-limit.ts`, `isVisitorOwnRejection`).
+  - `invalid_client`, `unauthorized_client`, a 4xx without an OAuth error, and outages are not counted.
+  - The token endpoint adapter passes the OAuth error code from the response body into the error, so a real `invalid_grant` is still counted.
+  - The two places that produce `login_required` (`auth-time.ts`) both raise `IdentityRejectedError`, so they are counted as the review asked.
+- **Tests.** The new test "does not charge visitors for the server's own client-authentication failures" (`invalid_client`, `unauthorized_client`, bare 403) **fails when the fix is reverted** and passes with it. The `login_required` test passes either way. That is expected, because it guards against over-narrowing rather than testing the fix. The outage test still passes.
+- **Account Redis integration test** (now using an `invalid_grant` refusal) ran against real Redis: 4 tests, none skipped.
+
+### No regressions in the touched suites
+
+| Run | Result |
+|---|---|
+| `packages/identity-rp` | 11 files, 97 tests pass |
+| `packages/auth` | 66 files, 719 tests pass |
+| `apps/auth` (issuer) | 171 files, 1,938 tests pass |
+| `apps/account` | 127 files, 1,122 tests pass; the Redis store test ran (4 tests) |
+| `apps/web` (`src/lib/bff`, `src/lib/auth`, `src/app/api/auth`, `src/components/auth`) | 69 files, 402 tests pass; the Redis limiter test ran |
+
+### End to end, locally (built apps: issuer, API and Bid web; seeded database; real Redis)
+
+- **Sign-in through Bid web works.**
+  - `scripts/ci/verify-bid-web-bff-roundtrip.mjs` passes.
+  - A browser sign-in goes from `/login?next=/results` to the issuer, then back through the callback to `/auth/post-login?next=/results`.
+  - After that, `/api/auth/me` returns `authenticated: true`.
+- **An over-limit visitor sees a proper page.**
+  - With the interactive budget for the address full, pressing "Sign in" gives a 302 (with `retry-after`) to `/login?error=rate_limited&next=/results`.
+  - That URL renders with status 200 as the standard sign-in error panel: "Too many sign-in attempts. Please wait a few minutes, then try again.", with "Try again" and "Back to sign-in".
+  - It is not a blank 429. The refused start was not added to the count.
+- **Silent SSO does not lock pages** (`SILENT_SSO_ENABLED=true`, normal browser user agent).
+  - **Under budget:** the first page view probes once (`prompt=none`). It ends as a guest with the quiet cookie, and the page opens. Later page views do not probe again. One probe is counted, and nothing is counted on the interactive budget.
+  - **Probe budget full:** the probe is refused before it reaches the issuer. The visitor is sent straight back to the page they asked for, which opens with status 200 and the quiet cookie. Later page views open without probing. The refused probe was not counted, and the interactive budget stayed at 0.
+
+### CI
+
+All checks on `e7cce7c3` pass, including `ci-result`, `browser-gates` and `account-browser-gates` (`art-browser-gates` was skipped by its path filter). The branch is one commit behind `origin/main` (an E2E-only commit). It merges cleanly.
+
+### Not required, still open
+
+- F2 (keep the return path on Account's refusal) and F3 (`retry-after` on a 302) are optional and unchanged.
+- R3-P2-2's issuer-side ceiling and R3-P2-4 stay open for a decision, as the PR says.
+
+Verdict: SHIP
