@@ -3,6 +3,7 @@ import { lotLiveDeliveries } from "./lot-live-events.js";
 import {
   encodeBidPlacedPublicRedisMessage,
   encodeLotExtendedRedisMessage,
+  encodeLotOpenedRedisMessage,
   parseLotRealtimeRedisMessage,
 } from "./lot-realtime-events.js";
 
@@ -129,6 +130,19 @@ describe("lotLiveDeliveries", () => {
           nextBidAmount: "7500.00",
           serverNow: "2026-11-03T20:00:00.000Z",
         },
+      },
+    ]);
+  });
+
+  it("announces that a lot opened, naming nothing but the lot and the server clock", () => {
+    const message = parse(
+      JSON.parse(encodeLotOpenedRedisMessage({ lotId: "lot-1", openedAt: NOW.toISOString() })),
+    );
+    expect(lotLiveDeliveries(message, NOW)).toEqual([
+      {
+        audience: "lot",
+        event: "lot.opened",
+        payload: { lotId: "lot-1", serverNow: "2026-11-03T20:00:00.000Z" },
       },
     ]);
   });

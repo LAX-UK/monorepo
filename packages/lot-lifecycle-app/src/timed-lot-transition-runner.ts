@@ -66,6 +66,7 @@ export class TimedLotTransitionRunner {
           await this.lotLifecycleRecording.recordActivated(tx, row, now);
         }
       });
+      await this.notifications.notifyLotOpened(a);
       await this.notifications.notifyWatchlistStarting(a);
       await this.onLotActivated?.(a.id);
     }
@@ -96,6 +97,7 @@ export class TimedLotTransitionRunner {
         await this.lotLifecycleRecording.recordActivated(tx, row, now);
       }
     });
+    await this.notifications.notifyLotOpened(a);
     await this.notifications.notifyWatchlistStarting(a);
     await this.onLotActivated?.(lotId);
   }

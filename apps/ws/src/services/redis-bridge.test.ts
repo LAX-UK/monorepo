@@ -154,6 +154,23 @@ describe("bridgeRedisToSockets", () => {
     ]);
   });
 
+  it("sends lot.opened to the lot room, naming only the lot", () => {
+    const io = createMockIo();
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({ type: "lot_opened", lotId: "lot-1", openedAt: "2026-06-01T12:00:00.000Z" }),
+    );
+
+    expect(io.to).toHaveBeenCalledWith("lot:lot-1");
+    const calls = io.to.mock.results.flatMap((r) => r.value.emit.mock.calls);
+    expect(calls).toContainEqual(["lot.opened", { lotId: "lot-1", serverNow: expect.any(String) }]);
+  });
+
   it("sends lot.closed with the result but never the winner", () => {
     const io = createMockIo();
     const sub = createMockSub();

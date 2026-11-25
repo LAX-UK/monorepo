@@ -25,11 +25,20 @@ vi.mock("@/lib/bid/fetch-lot-bid-history.client", () => ({
 }));
 
 const realtime = vi.hoisted(() => ({
-  callbacks: null as null | { onLotExtended?: (payload: unknown) => void },
+  callbacks: null as null | {
+    onLotExtended?: (payload: unknown) => void;
+    onLotOpened?: (payload: unknown) => void;
+  },
 }));
 
 vi.mock("@/hooks/use-lot-realtime", () => ({
-  useLotRealtime: (_lotId: string, callbacks: { onLotExtended?: (payload: unknown) => void }) => {
+  useLotRealtime: (
+    _lotId: string,
+    callbacks: {
+      onLotExtended?: (payload: unknown) => void;
+      onLotOpened?: (payload: unknown) => void;
+    },
+  ) => {
     realtime.callbacks = callbacks;
   },
 }));
@@ -332,5 +341,54 @@ describe("LotBidHistoryProvider takes the lot's state only from the live read (C
     });
     expect(result.current.lifecycle?.liveEndTimeMs).toBe(later.getTime());
     expect(result.current.lifecycle?.extensionCount).toBe(0);
+  });
+
+  it("an upcoming lot that a later read finds open moves to active", async () => {
+    const endTime = new Date(NOW + HOUR);
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime,
+      status: "scheduled",
+      winnerId: null,
+      asOf: new Date(NOW - 5_000).toISOString(),
+    });
+    mockFetchLotBidHistory.mockResolvedValue([]);
+    const { result } = renderLive();
+    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("scheduled"));
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime,
+      status: "active",
+      winnerId: null,
+      asOf: new Date(NOW).toISOString(),
+    });
+    await act(async () => {
+      await result.current.bids.refreshFromServer();
+    });
+    expect(result.current.bids.snapshot.status).toBe("active");
+    expect(result.current.lifecycle?.liveLotStatus).toBe("active");
+  });
+
+  it("the lot-opened event reads the lot again, which moves an upcoming lot to active", async () => {
+    const endTime = new Date(NOW + HOUR);
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime,
+      status: "scheduled",
+      winnerId: null,
+    });
+    mockFetchLotBidHistory.mockResolvedValue([]);
+    const { result } = renderLive();
+    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("scheduled"));
+    mockFetchLotBidSnapshot.mockResolvedValue({
+      currentPrice: "100.00",
+      endTime,
+      status: "active",
+      winnerId: null,
+    });
+    act(() => {
+      realtime.callbacks?.onLotOpened?.({ lotId: "lot-1" });
+    });
+    await waitFor(() => expect(result.current.lifecycle?.liveLotStatus).toBe("active"));
   });
 });

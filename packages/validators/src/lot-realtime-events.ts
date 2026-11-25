@@ -67,6 +67,17 @@ export const lotRealtimeLotExtendedSchema = z.object({
   changedAt: z.string().optional(),
 });
 
+/**
+ * The lot opened: its start time came and the lifecycle made it active. It names no bidder and no
+ * price; a page that hears it reads the lot, which carries everything else.
+ */
+export const lotRealtimeLotOpenedSchema = z.object({
+  type: z.literal("lot_opened"),
+  lotId: z.string(),
+  /** The publisher's clock when the lot was made active. */
+  openedAt: z.string().optional(),
+});
+
 export const lotRealtimeProxyCancelledSchema = z.object({
   type: z.literal("proxy_cancelled"),
   lotId: z.string(),
@@ -95,6 +106,7 @@ export const lotRealtimeRedisMessageSchema = z.union([
   lotRealtimeBidPlacedSealedSchema,
   lotRealtimeBidPlacedPublicSchema,
   lotRealtimeLotExtendedSchema,
+  lotRealtimeLotOpenedSchema,
   lotRealtimeProxyCancelledSchema,
   lotRealtimeLotEndedSchema,
 ]);
@@ -192,6 +204,16 @@ export function encodeLotExtendedRedisMessage(input: {
       lotId: input.lotId,
       newEndTime: input.newEndTime,
       ...(input.changedAt ? { changedAt: input.changedAt } : {}),
+    }),
+  );
+}
+
+export function encodeLotOpenedRedisMessage(input: { lotId: string; openedAt?: string }): string {
+  return JSON.stringify(
+    lotRealtimeLotOpenedSchema.parse({
+      type: "lot_opened",
+      lotId: input.lotId,
+      ...(input.openedAt ? { openedAt: input.openedAt } : {}),
     }),
   );
 }

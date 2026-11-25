@@ -71,3 +71,34 @@ describe("WorkerLotLifecycleNotifications lot close", () => {
     });
   });
 });
+
+describe("WorkerLotLifecycleNotifications lot opened", () => {
+  function buildWith(publish: (channel: string, message: string) => Promise<number>) {
+    return new WorkerLotLifecycleNotifications({
+      repoFactory: {} as never,
+      watchlist: {} as never,
+      redis: { publish } as never,
+      notificationOutbox: {} as never,
+      saleRepo: {} as never,
+      sellerNotice: {} as never,
+    });
+  }
+
+  it("publishes lot_opened on the lot's channel", async () => {
+    const publish = vi.fn(async (_channel: string, _message: string) => 1);
+    await buildWith(publish).notifyLotOpened(lot);
+    expect(publish).toHaveBeenCalledOnce();
+    const [channel, message] = publish.mock.calls[0] as [string, string];
+    expect(channel).toBe(`lot:${LOT_ID}:events`);
+    expect(JSON.parse(message)).toMatchObject({ type: "lot_opened", lotId: LOT_ID });
+  });
+
+  it("a failed publish does not undo the opening", async () => {
+    const publish = vi.fn(async (_channel: string, _message: string): Promise<number> => {
+      throw new Error("redis down");
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await expect(buildWith(publish).notifyLotOpened(lot)).resolves.toBeUndefined();
+    error.mockRestore();
+  });
+});

@@ -206,6 +206,30 @@ describe("TimedLotTransitionRunner", () => {
     expect(guard.violatesAntiShilling).not.toHaveBeenCalled();
   });
 
+  it("tells the lot's open pages when a scheduled lot is made active, and still opens it if that fails", async () => {
+    const lot = baseLot({ status: "scheduled", startTime: new Date(Date.now() - 1_000) });
+    const lots: ILotRepository = {
+      findScheduledToActivate: vi.fn().mockResolvedValue([lot]),
+      findActivePastEnd: vi.fn().mockResolvedValue([]),
+      findActiveByEndTimeBetween: vi.fn().mockResolvedValue([]),
+      findByIdForUpdate: vi.fn().mockResolvedValue(lot),
+      updateStatus: vi.fn(),
+      findActiveDutchLots: vi.fn().mockResolvedValue([]),
+    } as unknown as ILotRepository;
+    const lotOpened = { notifyLotOpened: vi.fn().mockRejectedValue(new Error("redis down")) };
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const { timedRunner } = createTimedRunnerStack({
+      repos: createFactory(lots, {}),
+      lotOpened,
+    });
+    await timedRunner.runTransitions(new Date());
+
+    expect(lots.updateStatus).toHaveBeenCalledWith(lot.id, "active");
+    expect(lotOpened.notifyLotOpened).toHaveBeenCalledWith(lot);
+    error.mockRestore();
+  });
+
   it("skips timed close when lot is under a live clerk session", async () => {
     const lot = baseLot({
       endTime: new Date(Date.now() - 60_000),

@@ -9,7 +9,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
-import { computeLotCheckoutPricing } from "@auction/validators";
+import { computeLotCheckoutPricing, encodeLotOpenedRedisMessage } from "@auction/validators";
 import type { Redis } from "ioredis";
 import {
   WorkerNotificationFactory,
@@ -33,6 +33,18 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
 
   constructor(private readonly deps: WorkerLotLifecycleNotificationsDeps) {
     this.factory = deps.factory ?? new WorkerNotificationFactory();
+  }
+
+  async notifyLotOpened(a: Lot): Promise<void> {
+    try {
+      await this.deps.redis.publish(
+        `lot:${a.id}:events`,
+        encodeLotOpenedRedisMessage({ lotId: a.id, openedAt: new Date().toISOString() }),
+      );
+    } catch (err) {
+      // Open pages catch up on their next read; the lot is already active.
+      console.error("[WorkerLotLifecycleNotifications] notifyLotOpened failed", err);
+    }
   }
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {

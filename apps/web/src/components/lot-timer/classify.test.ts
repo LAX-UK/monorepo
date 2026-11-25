@@ -96,6 +96,32 @@ describe("classifyLotTimerState", () => {
     ).toEqual({ kind: "live", msLeft: 3 * 60 * 60 * 1000 });
   });
 
+  it("live when the server says active even though this clock has not reached the start", () => {
+    expect(
+      classifyLotTimerState(
+        {
+          status: "active",
+          startTime: "2025-06-01T12:00:00.500Z",
+          endTime: "2025-06-01T15:00:00.000Z",
+        },
+        T0,
+      ),
+    ).toEqual({ kind: "live", msLeft: 3 * 60 * 60 * 1000 });
+  });
+
+  it("a lot the server still holds as scheduled stays upcoming at its start", () => {
+    expect(
+      classifyLotTimerState(
+        {
+          status: "scheduled",
+          startTime: "2025-06-01T12:00:00.500Z",
+          endTime: "2025-06-01T15:00:00.000Z",
+        },
+        T0,
+      ),
+    ).toEqual({ kind: "opensSoon", msLeft: 500 });
+  });
+
   it("unknown for non-active lots that do not match opensSoon", () => {
     expect(
       classifyLotTimerState(

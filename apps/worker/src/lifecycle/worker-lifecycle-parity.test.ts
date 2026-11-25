@@ -10,6 +10,7 @@ import { createWorkerLifecycleExecutor } from "./create-worker-lifecycle-executo
 import { baseLot, bid, createFactory } from "./worker-lifecycle-parity.test-helpers.js";
 
 const noopNotifications: ILotLifecycleNotifications = {
+  notifyLotOpened: vi.fn(),
   notifyWatchlistStarting: vi.fn(),
   notifyEndingSoonBuckets: vi.fn(),
   notifyBiddersAfterLotClose: vi.fn(),

@@ -8,7 +8,7 @@ import type { Lot } from "@auction/types";
 import { computeLotCheckoutPricing } from "../../lib/lot-checkout-pricing.js";
 import type { ICacheProvider } from "../interfaces/cache.js";
 import type { INotificationOutboxService } from "../interfaces/notification-outbox.js";
-import type { ILotNotificationSender } from "../interfaces/notifications.js";
+import type { ILotNotificationSender, ILotOpenedNotifier } from "../interfaces/notifications.js";
 import { notificationRowToPayload } from "../notification-payload.js";
 import type { NotificationDispatcher } from "../notification.dispatcher.js";
 import type { NotificationFactory } from "../notification.factory.js";
@@ -24,7 +24,14 @@ export class LotLifecycleNotificationCoordinator {
     private readonly notificationOutbox: INotificationOutboxService | null,
     private readonly saleRepo: ISaleRepository | null,
     private readonly sellerNotice: ILotEndedSellerNotice,
+    private readonly lotOpened: ILotOpenedNotifier | null = null,
   ) {}
+
+  async notifyLotOpened(a: Lot): Promise<void> {
+    const lotOpened = this.lotOpened;
+    if (!lotOpened) return;
+    await this.runBestEffort("notifyLotOpened", () => lotOpened.notifyLotOpened(a));
+  }
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {
     if (!this.watchlist || !this.notificationDispatcher) return;

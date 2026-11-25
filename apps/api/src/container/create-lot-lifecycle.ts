@@ -7,6 +7,7 @@ import {
   TimedLotTransitionRunner,
 } from "@auction/lot-lifecycle-app";
 import { DrizzleLotSellerNoticeRecipientReader } from "@auction/persistence/repositories";
+import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import {
   toLifecycleDomainEventSink,
   toLotLifecycleTransitionRecorder,
@@ -70,6 +71,7 @@ export function createLotLifecycle(input: CreateLotLifecycleInput): ContainerLot
       new DrizzleLotSellerNoticeRecipientReader(db),
       notificationFactory,
     ),
+    new RedisNotificationSender(infra.redis),
   );
 
   const lifecycleDomainSink = toLifecycleDomainEventSink(domainEventSink);

@@ -5,6 +5,7 @@ import {
   encodeBidPlacedPublicRedisMessage,
   encodeBidPlacedSealedRedisMessage,
   encodeLotExtendedRedisMessage,
+  encodeLotOpenedRedisMessage,
   encodeProxyCancelledRedisMessage,
 } from "@auction/validators";
 import type { Redis } from "ioredis";
@@ -12,10 +13,13 @@ import type {
   BidPlacedRealtimeMeta,
   IBidNotificationSender,
   ILotNotificationSender,
+  ILotOpenedNotifier,
   LotEndedRealtimeMeta,
 } from "../services/interfaces/notifications.js";
 
-export class RedisNotificationSender implements IBidNotificationSender, ILotNotificationSender {
+export class RedisNotificationSender
+  implements IBidNotificationSender, ILotNotificationSender, ILotOpenedNotifier
+{
   constructor(private readonly redis: Redis) {}
 
   async notifyBidPlaced(lot: Lot, bid: Bid, meta?: BidPlacedRealtimeMeta): Promise<void> {
@@ -51,6 +55,13 @@ export class RedisNotificationSender implements IBidNotificationSender, ILotNoti
         // Called once the change is saved: a lot read that starts after this already has it.
         changedAt: new Date().toISOString(),
       }),
+    );
+  }
+
+  async notifyLotOpened(lot: Lot): Promise<void> {
+    await this.redis.publish(
+      `lot:${lot.id}:events`,
+      encodeLotOpenedRedisMessage({ lotId: lot.id, openedAt: new Date().toISOString() }),
     );
   }
 

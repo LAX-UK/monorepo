@@ -343,6 +343,10 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
         snapshot: { ...prev.snapshot, endTime: new Date(endMs) },
       }));
     },
+    // The event names no state: the read says how the lot stands (open, and its close).
+    onLotOpened: () => {
+      void refreshFromServer({ silent: true });
+    },
     onReconnect: () => {
       void refreshFromServer();
     },
