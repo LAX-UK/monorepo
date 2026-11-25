@@ -52,7 +52,6 @@ export interface IPaymentAdminService {
     adminUserId: string | null | undefined,
     userRole: string,
     paymentId: string,
-    actingLegalEntityId?: string | null,
     userStaffRoles?: StaffRoles | undefined,
   ): Promise<Result<void, AuthzError | PaymentProviderError>>;
 
@@ -67,7 +66,6 @@ export interface IPaymentAdminService {
     adminUserId: string,
     userRole: string,
     paymentId: string,
-    actingLegalEntityId?: string | null,
     userStaffRoles?: StaffRoles | undefined,
     /** The staff member's written reason, kept on the audit event. */
     staffReason?: string,

@@ -120,6 +120,8 @@ const LABELS: Record<string, string> = {
   "legal_entity.two_step_reminder_sent": "Two-step reminder sent",
   "legal_entity.contact_details_changed": "Contact details changed",
   "legal_entity.payout_bank_changed": "Payout bank account changed",
+  "legal_entity.stripe_connect_onboarding_link_created": "Stripe onboarding link created by staff",
+  "legal_entity.stripe_connect_sync_requested": "Stripe account sync requested by staff",
   "legal_entity.member_authorisations_revoked":
     "Buyer agent authorisations ended (member left or changed role)",
   "legal_entity.member_bid_stopped": "Automatic bid stopped (member removed)",

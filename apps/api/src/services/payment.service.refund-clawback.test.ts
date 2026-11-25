@@ -121,9 +121,7 @@ const PAY: Pay = {
 describe("PaymentService.refundPayment admin clawback", () => {
   it("creates a seller payout clawback line after a successful Stripe refund", async () => {
     const t = setup(PAY, created("succeeded"));
-    const result = await t.service.refundPayment("admin-1", "staff", PAY.id, undefined, [
-      "administrator",
-    ]);
+    const result = await t.service.refundPayment("admin-1", "staff", PAY.id, ["administrator"]);
     expect(result.isOk()).toBe(true);
     expect(t.addClawback).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -145,7 +143,6 @@ describe("PaymentService.refundPayment admin clawback", () => {
         "admin-1",
         "staff",
         PAY.id,
-        undefined,
         ["administrator"],
         "Buyer withdrew",
       );
@@ -176,9 +173,7 @@ describe("PaymentService.refundPayment admin clawback", () => {
     "fails and records nothing when Stripe's refund is %s",
     async (status) => {
       const t = setup(PAY, created(status));
-      const result = await t.service.refundPayment("admin-1", "staff", PAY.id, undefined, [
-        "administrator",
-      ]);
+      const result = await t.service.refundPayment("admin-1", "staff", PAY.id, ["administrator"]);
       expect(result.isErr()).toBe(true);
       expect(t.paymentRefunds.entries).toEqual([]);
       expect(t.addClawback).not.toHaveBeenCalled();
@@ -188,14 +183,7 @@ describe("PaymentService.refundPayment admin clawback", () => {
 
   it("a pending staff refund that succeeds later is recorded once, as that staff refund, under the same keys", async () => {
     const t = setup(PAY, created("pending"));
-    await t.service.refundPayment(
-      "admin-1",
-      "staff",
-      PAY.id,
-      undefined,
-      ["administrator"],
-      "Buyer withdrew",
-    );
+    await t.service.refundPayment("admin-1", "staff", PAY.id, ["administrator"], "Buyer withdrew");
     const watched = (t.watch.mock.calls[0] as unknown as [{ staffRefund: unknown }[]])[0][0];
     const context = staffRefundContextOf(watched?.staffRefund);
     expect(context).not.toBeNull();
@@ -223,9 +211,7 @@ describe("PaymentService.refundPayment admin clawback", () => {
 
   it("leaves a refund Stripe reports was already made to the refund webhooks, recording nothing here", async () => {
     const t = setup(PAY, { kind: "already_refunded" });
-    const result = await t.service.refundPayment("admin-1", "staff", PAY.id, undefined, [
-      "administrator",
-    ]);
+    const result = await t.service.refundPayment("admin-1", "staff", PAY.id, ["administrator"]);
     expect(result.isOk()).toBe(true);
     expect(t.paymentRefunds.entries).toEqual([]);
     expect(t.refunded()).toEqual([]);

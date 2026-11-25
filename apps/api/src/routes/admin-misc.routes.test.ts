@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
+import { stubStepUpGuard } from "../testing/staff-mutation-guards.js";
 import { createAdminRoutes } from "./admin.js";
 
 const staffUserId = "staff-user-id";
@@ -26,6 +27,7 @@ function createMiscContainer(partial: {
       users: partial.users,
       catalog: partial.catalog,
       stripeConnect: partial.stripeConnect,
+      stepUp: stubStepUpGuard(true),
     },
   } as unknown as Container;
 }
@@ -145,6 +147,7 @@ describe("admin misc routes (DIP facade)", () => {
         id: staffUserId,
         role: "staff",
         staffRoles: ["administrator"],
+        identitySessionId: "session-1",
         scopes: ["bid.write"],
       }),
     };
@@ -160,6 +163,6 @@ describe("admin misc routes (DIP facade)", () => {
     expect(await res.json()).toEqual({
       data: { ready: true, stripeAccountId: "acct_1" },
     });
-    expect(syncAccountFromStripe).toHaveBeenCalledWith(entityId);
+    expect(syncAccountFromStripe).toHaveBeenCalledWith(staffUserId, entityId);
   });
 });

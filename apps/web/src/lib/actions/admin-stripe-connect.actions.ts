@@ -1,9 +1,12 @@
 "use server";
 
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
+import { stepUpErrorCode } from "@/lib/auth/step-up/step-up-error-code";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { getWriteContainer } from "@/lib/data/write-container.server";
+import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
 import { organisationHref } from "@/lib/navigation/client-routes";
-import { LEGAL_ENTITY_BROWSE_ACCESS } from "@/lib/navigation/staff-nav-access";
+import { PAYOUT_PROCESS_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import { getSiteUrl } from "@/lib/site-url";
 import { normalizeApiErrorMessage } from "@auction/validators";
@@ -11,33 +14,34 @@ import { revalidatePath } from "next/cache";
 
 export async function adminSyncStripeConnectAction(
   legalEntityId: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<ActionResult<void>> {
   return instrumentServerAction("adminSyncStripeConnectAction", async () => {
-    const denied = await denyUnlessAdminCapability(LEGAL_ENTITY_BROWSE_ACCESS);
+    const denied = await denyUnlessAdminCapability(PAYOUT_PROCESS_ACCESS);
     if (denied && !denied.ok) {
-      return { ok: false, error: denied.error };
+      return denied;
     }
     const res = await getWriteContainer().adminStripeConnect.sync(legalEntityId);
     if (!res.ok) {
+      if (stepUpErrorCode(res)) return stepUpRequiredFailure();
       const err =
         res.body && typeof res.body === "object" && "error" in res.body
           ? (res.body as { error?: unknown }).error
           : undefined;
-      return { ok: false, error: normalizeApiErrorMessage(err, "sync_failed") };
+      return actionFailure(normalizeApiErrorMessage(err, "sync_failed"), undefined, res.status);
     }
     revalidatePath(`/admin/legal-entities/${legalEntityId}`);
-    return { ok: true };
+    return actionSuccess();
   });
 }
 
 export async function adminCreateStripeConnectOnboardingLinkAction(
   legalEntityId: string,
   kind: "individual" | "organisation",
-): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+): Promise<ActionResult<{ url: string }>> {
   return instrumentServerAction("adminCreateStripeConnectOnboardingLinkAction", async () => {
-    const denied = await denyUnlessAdminCapability(LEGAL_ENTITY_BROWSE_ACCESS);
+    const denied = await denyUnlessAdminCapability(PAYOUT_PROCESS_ACCESS);
     if (denied && !denied.ok) {
-      return { ok: false, error: denied.error };
+      return denied;
     }
     const site = getSiteUrl();
     const returnPath =
@@ -51,12 +55,17 @@ export async function adminCreateStripeConnectOnboardingLinkAction(
       returnUrl,
     );
     if (!res.ok) {
+      if (stepUpErrorCode(res)) return stepUpRequiredFailure();
       const err =
         res.body && typeof res.body === "object" && "error" in res.body
           ? (res.body as { error?: unknown }).error
           : undefined;
-      return { ok: false, error: normalizeApiErrorMessage(err, "onboarding_link_failed") };
+      return actionFailure(
+        normalizeApiErrorMessage(err, "onboarding_link_failed"),
+        undefined,
+        res.status,
+      );
     }
-    return { ok: true, url: res.data.url };
+    return actionSuccess({ url: res.data.url });
   });
 }

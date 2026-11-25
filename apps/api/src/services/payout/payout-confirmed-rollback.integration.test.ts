@@ -141,6 +141,7 @@ describe.skipIf(!HAS_DB)("a refused confirmed payout run stores nothing (integra
         amount: (totalPence / 100).toFixed(2),
         platformFee: (Math.round(totalPence * 0.05) / 100).toFixed(2),
         status: "captured",
+        stripeChargeId: `ch_${lotId}`,
         invoiceId: invoice.id,
       })
       .returning({ id: payment.id });
