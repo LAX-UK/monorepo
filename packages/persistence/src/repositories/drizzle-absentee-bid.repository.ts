@@ -111,19 +111,41 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
     buyerLegalEntityId: string;
     maxAmount: string;
   }) {
-    const [row] = await this.db
-      .update(absenteeBid)
-      .set({ maxAmount: input.maxAmount, placedAt: new Date() })
-      .where(
-        and(
-          eq(absenteeBid.lotId, input.lotId),
-          eq(absenteeBid.userId, input.userId),
-          eq(absenteeBid.buyerLegalEntityId, input.buyerLegalEntityId),
-          eq(absenteeBid.status, "scheduled"),
-        ),
-      )
-      .returning({ id: absenteeBid.id });
-    return row ?? null;
+    return this.db.transaction(async (tx) => {
+      // Holding the lot row while it still waits keeps the opening from starting between this
+      // check and the change: the opening reads the waiting maximums only after it commits.
+      const [waiting] = await tx
+        .select({ id: lot.id })
+        .from(lot)
+        .where(and(eq(lot.id, input.lotId), eq(lot.status, "scheduled")))
+        .for("update");
+      if (!waiting) return null;
+      // The old maximum is closed, never edited, so what the bidder once asked for stays on record.
+      const closed = await tx
+        .update(absenteeBid)
+        .set({ status: "voided", cancellationReason: "replaced", cancelledAt: new Date() })
+        .where(
+          and(
+            eq(absenteeBid.lotId, input.lotId),
+            eq(absenteeBid.userId, input.userId),
+            eq(absenteeBid.buyerLegalEntityId, input.buyerLegalEntityId),
+            eq(absenteeBid.status, "scheduled"),
+          ),
+        )
+        .returning({ id: absenteeBid.id });
+      if (closed.length === 0) return null;
+      const [row] = await tx
+        .insert(absenteeBid)
+        .values({
+          lotId: input.lotId,
+          userId: input.userId,
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          maxAmount: input.maxAmount,
+          status: "scheduled",
+        })
+        .returning({ id: absenteeBid.id });
+      return row ?? null;
+    });
   }
 
   async markVoided(id: string, cancellationReason: string): Promise<void> {

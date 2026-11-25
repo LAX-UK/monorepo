@@ -97,3 +97,52 @@ describe("absentee durable placement replay", () => {
     expect(absenteeBidRepo.markExecuted).toHaveBeenCalledWith(absenteeId, bidId);
   });
 });
+
+describe("absentee replay of a maximum replaced as the lot opens", () => {
+  it("bids nothing for a row it can no longer claim", async () => {
+    const lotId = "00000000-0000-4000-8000-000000000002";
+    const absenteeBidRepo = {
+      expireStaleExecutingLeases: vi.fn(),
+      listStaleExecuting: vi.fn(async () => []),
+      listScheduledForLot: vi.fn(async () => [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          lotId,
+          userId: "user-1",
+          buyerLegalEntityId: "le-1",
+          maxAmount: "9000.00",
+          status: "scheduled",
+        },
+      ]),
+      markVoided: vi.fn(),
+      markLost: vi.fn(),
+      // The bidder replaced it (closing this row) after replay read it but before it claimed it.
+      claimExecuting: vi.fn(async () => false),
+      markExecuted: vi.fn(),
+    };
+    const lotRepo = {
+      findById: vi.fn(async () => ({
+        id: lotId,
+        status: "active",
+        currentPrice: "10.00",
+        minBidIncrement: "1.00",
+      })),
+    };
+    const bidRepo = { findByInternalPlacementKey: vi.fn(async () => null) };
+    const bidPlacer = { placeBid: vi.fn() };
+    const svc = new AbsenteeBidService(
+      absenteeBidRepo as never,
+      bidPlacer as never,
+      lotRepo as never,
+      {} as never,
+      bidRepo as never,
+      null,
+      {} as never,
+    );
+
+    await svc.replayScheduledForLot(lotId);
+
+    expect(bidPlacer.placeBid).not.toHaveBeenCalled();
+    expect(absenteeBidRepo.markExecuted).not.toHaveBeenCalled();
+  });
+});

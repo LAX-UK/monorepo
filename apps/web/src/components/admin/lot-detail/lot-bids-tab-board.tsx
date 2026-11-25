@@ -1,6 +1,7 @@
 "use client";
 
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
+import { scheduledMaximumRoleLabels } from "@/lib/admin/lots/scheduled-maximum-access";
 import type { BidStanding } from "@/lib/admin/reoffer/bid-standing";
 import type {
   LotBidTableRow,
@@ -226,7 +227,7 @@ function ScheduledMaximumsSection({
         <AccessDeniedState
           headingLevel="h3"
           resource="Scheduled maximums"
-          requiredRoles={["Administrator", "Sales manager"]}
+          requiredRoles={scheduledMaximumRoleLabels()}
         />
       </Section>
     );

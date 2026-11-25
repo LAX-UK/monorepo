@@ -26,8 +26,9 @@ export interface IAbsenteeBidRepository {
   /** How many maximums are waiting on a sale's lots. */
   countScheduledForSale(saleId: string): Promise<number>;
   /**
-   * Gives the caller's still-scheduled maximum on a lot a new amount; `placedAt` moves to now, as a
-   * fresh booking. `null` when none is waiting.
+   * Replaces the caller's still-scheduled maximum on a lot: the old one is closed as `voided`
+   * with reason "replaced" and a new one is booked, in one transaction. Only while the lot has
+   * not opened; `null` when the lot has opened or none is waiting.
    */
   replaceScheduledAmount(input: {
     lotId: string;

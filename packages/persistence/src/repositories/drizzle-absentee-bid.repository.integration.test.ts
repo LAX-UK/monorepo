@@ -143,7 +143,8 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
     expect(await repo.countScheduledForSale(randomUUID())).toBe(0);
   });
 
-  it("replaces the caller's waiting maximum, and only theirs", async () => {
+  it("replaces the caller's waiting maximum, keeping the old one on record, and only theirs", async () => {
+    const [before] = await repo.listScheduledForLot(lots.inSale);
     const replaced = await repo.replaceScheduledAmount({
       lotId: lots.inSale,
       userId: ownerId,
@@ -151,8 +152,18 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
       maxAmount: "1200.00",
     });
     expect(replaced?.id).toBeTruthy();
+    expect(replaced?.id).not.toBe(before?.id);
     const rows = await repo.listScheduledForLot(lots.inSale);
     expect(rows.map((r) => r.maxAmount)).toEqual(["1200.00"]);
+    const [old] = await db
+      .select()
+      .from(absenteeBid)
+      .where(eq(absenteeBid.id, before?.id ?? ""));
+    expect(old).toMatchObject({
+      maxAmount: "900.00",
+      status: "voided",
+      cancellationReason: "replaced",
+    });
 
     expect(
       await repo.replaceScheduledAmount({
@@ -162,6 +173,23 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
         maxAmount: "50.00",
       }),
     ).toBeNull();
+  });
+
+  it("does not replace once the lot has opened", async () => {
+    await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
+    const before = await repo.listScheduledForLot(lots.loose);
+
+    expect(
+      await repo.replaceScheduledAmount({
+        lotId: lots.loose,
+        userId: ownerId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "100.00",
+      }),
+    ).toBeNull();
+
+    const after = await repo.listScheduledForLot(lots.loose);
+    expect(after.map((r) => [r.id, r.maxAmount])).toEqual(before.map((r) => [r.id, r.maxAmount]));
   });
 
   it("leaves a maximum out of every list once it is no longer scheduled", async () => {
