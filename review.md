@@ -171,3 +171,62 @@ Nits:
 - Identity-side rule: still a follow-up, unchanged.
 
 Checks on the final head: `tsc` (all 88 turbo tasks), `biome ci` (3 existing warnings in untouched files), all 24 `lint:*` guards including `lint:e2e-tags`, and the CI static scripts. Suites with `--maxWorkers=2`: types 341, email 263, finance-runtime 261 (4 skipped), persistence 1180 passed, worker 2618 passed, api 8106 passed, plus 381 re-run after the last fake fix. Remaining failures are the same ones that fail on `main`: persistence 2 (consignment agreement versions, staff seller proceeds reader), worker 8 (Books refunds and payout bills), api 1 (`record-signed-agreement.integration.test.ts`).
+
+## Final recheck (head 87d540c1)
+
+An independent recheck of `87d540c1` on `fix/disputes-and-staff-2fa-reset`. The branch merges cleanly with the current `origin/main` (`e5ce9cd5`, 2 commits ahead of the branch, no conflicts), so no merge was made and nothing was pushed to the PR branch. I ran everything against a fresh local Postgres 16 database with all migrations applied.
+
+### Each finding, with its fix reverted locally (none of these reverts was pushed)
+
+| # | Fix removed | Result |
+|---|---|---|
+| 1 | The `hasLineInUnallocatedDispute` check in the transfer step (`connect-transfer-initiation.service.ts`), with `finance-runtime` rebuilt, because the api tests read its `dist` | `payout-dispute-hold.integration.test.ts`: 1 of 2 fails. Restored: 2 of 2 pass. |
+| 2 | The `NOT dealInUnallocatedDispute` in `unsettledReleased()` | `drizzle-private-sale-deal-payment.repository.integration.test.ts`: 1 fails |
+| 2 | The deal clause of the payout-level hold in `hasLineInUnallocatedDispute` | The same private-sale test fails. The lot-only `drizzle-payout.dispute-hold` test does not cover this clause, but the private-sale test does. |
+| 3 | (wording only) | The template and fan-out tests pass. The entity name follows the candidate count. |
+| 4 | `targetIsStaffAccount` without the LAX Admin directory lookup | 6 tests fail across 5 files: service, real-Postgres integration and route tests |
+| 4 | `holdsAnyCurrent` changed to filter by known role, as the old fail-open behaviour did, with `persistence` rebuilt | `staff-target.integration.test.ts`: the unknown-role case fails |
+| 5 | The fan-out dispatch branch for `dispute_case.needs_allocation` | `notification-fanout.dispute-needs-allocation.test.ts`: 2 of 2 fail |
+| 5 | The registry entry | `catalog.test.ts`: 1 fails |
+
+All five findings are fixed. Each fix has a test that fails without it.
+
+### Code read
+
+- The transfer-step check runs on the repository bound to the payout lock's transaction, before any call to Stripe. The resume step, a payout made and sent in the same run, and the staff retry all go through this step.
+- A held bulk transfer is reported as `transfer_skipped`. A staff retry of a failed payout returns `dispute_awaiting_allocation`, and the payout stays `failed`.
+- The SQL uses the same predicate as `isDisputeAwaitingAllocation`: `needs_allocation` and a status not in `DISPUTE_STATUSES_WITHOUT_LOSS`. A null charge id can never match.
+- P1-3: a single helper, `refuseUnlessAdminForStaffTarget`, runs before both the audit publish and the Identity call at all four entry points. `holdsAnyCurrent` fails closed for role names it does not know and for roles that start later.
+
+### Checks on this head
+
+- **Typecheck:** `pnpm turbo run typecheck` passed.
+- **Biome:** `pnpm exec biome ci .` passed.
+- **Lint guards:** all 24 `pnpm lint:*` scripts passed, including `lint:e2e-tags`, `lint:deps`, `lint:layers` and `lint:test-mocks`.
+- **Other static checks:** `lint-queue-registry`, `ci:shop-architecture`, `ci:seo-migration`, `ci:docker-patches`, `ci:identity-boundary`, `ci:identity-extractability`, `ci:identity-exit-criteria` and `ci:orphan-scripts-report` all passed. The `ci.yml` scripts test list passed (170 passed, 0 failed).
+- **`ci:auth-terraform-env`:** it fails locally only because it needs the Terraform config that CI checks out separately. CI runs it only in the terraform workflows, and its unit test is in the list above and passed.
+- **Suites:** run with `--maxWorkers=2`, integration tests included:
+
+  | Package | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | types | 341 | 0 | 0 |
+  | email | 263 | 0 | 0 |
+  | finance-runtime | 261 | 0 | 4 |
+  | persistence | 1180 | 2 | 19 |
+  | worker | 2618 | 8 | 571 |
+  | api | 8109 | 1 | 1 |
+
+- **Failures:** all 11 are the known ones. I ran them again on a clean worktree of the current `origin/main`, and they fail there the same way:
+  - persistence: consignment agreement versions, staff seller proceeds reader;
+  - worker: Books refunds (7) and payout bills (1);
+  - api: `record-signed-agreement.integration.test.ts`.
+
+  There are no regressions.
+
+### Follow-ups (not blocking)
+
+- **No way to release a disputed private-sale deal:** a dispute on a private-sale charge is held correctly, but finance cannot allocate it to the deal. `decideDisputeAllocation` accepts only lot `payment` invoices, so a case with no candidates can only be allocated against an unrelated lot invoice. If such a case ends in a loss, the deal stays held, along with any payout that carries its line and the seller's other lines on that payout. No staff action releases it except an allocation that would be wrong. This errs on the safe side, since money is held rather than paid, but finance needs a way to settle a private-sale dispute against its deal. Until then, the email's "until it is allocated" overstates what staff can do for such a case.
+- **Retry error message:** the failed-payout retry returns the new `dispute_awaiting_allocation` reason. Check that the admin UI shows a clear message for it, not a generic failure.
+- **Identity-side rule:** enforcing the rule inside Identity is still a follow-up, as the PR says.
+
+Verdict: SHIP
