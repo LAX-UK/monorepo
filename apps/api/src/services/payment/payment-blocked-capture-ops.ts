@@ -102,8 +102,11 @@ export async function reinstateBlockedCapture(
       requireApply: true,
     });
   } catch (e) {
-    // Put it back as it was, so a buyer can never pay a second time for a lot already paid.
-    await deps.payments.updateStatus(paymentId, "cancelled");
+    // Put it back as it was, so a buyer can never pay a second time for a lot already paid. Only
+    // an invoice still pending is put back: one that was captured has its money recorded, and
+    // closing it would let "try again" capture it a second time.
+    const current = await deps.payments.findById(paymentId);
+    if (current?.status === "pending") await deps.payments.updateStatus(paymentId, "cancelled");
     recordMoneyPathEvent("blocked_capture_reinstate_failed");
     console.error(
       JSON.stringify({
