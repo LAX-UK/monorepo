@@ -13,7 +13,7 @@ import {
 import { hashPassword, verifyPassword } from "@better-auth/utils/password";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createAccountPasswordResetCommand } from "./create-account-password-reset-command.js";
+import { createAccountPasswordResetCommand } from "../container/create-account-password-reset-command.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const NOW = new Date("2026-11-25T10:00:00.000Z");

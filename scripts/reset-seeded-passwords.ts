@@ -1,5 +1,5 @@
 import process from "node:process";
-import { createAccountPasswordResetCommand } from "../apps/auth/src/infrastructure/create-account-password-reset-command.ts";
+import { createAccountPasswordResetCommand } from "../apps/auth/src/container/create-account-password-reset-command.ts";
 import { guardedSeededPasswordReset } from "../packages/db/src/seed/runners/guarded-seeded-password-reset.ts";
 import { seedTargetEnvFromProcess } from "../packages/db/src/seed/shared/seed-target-guard.ts";
 import { closeIdentityDb, createIdentityDb } from "../packages/identity-db/src/client.ts";
