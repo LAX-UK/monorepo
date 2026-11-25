@@ -140,6 +140,17 @@ jobs:
           # Distinct blob file names per mode and shard so the merged download does not
           # overwrite the other mode's report-<hash>-<shard>.zip files.
           E2E_BLOB_REPORT_NAME: ${{ matrix.mode }}-${{ matrix.shard }}
+      - name: Staff policy specs, on their own
+        # Still runs when the main step failed, so these specs always reach the blob report.
+        if: ${{ !cancelled() }}
+        # They switch the staff two-step policy on for a moment, so nothing else may sign in
+        # meanwhile: the step above leaves them out and this one runs them alone.
+        run: pnpm --filter @auction/web test:e2e:staff-policy --no-deps --shard=${{ matrix.shard }}/2
+        env:
+          PLAYWRIGHT_AUTH_PREPARED: "1"
+          E2E_BLOB_REPORT_NAME: ${{ matrix.mode }}-policy-${{ matrix.shard }}
+          # Keep the blob report of the step above in the same folder.
+          PWTEST_BLOB_DO_NOT_REMOVE: "1"
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

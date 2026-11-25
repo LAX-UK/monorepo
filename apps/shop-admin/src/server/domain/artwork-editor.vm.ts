@@ -80,11 +80,14 @@ export function artworkPermissions(capabilities: readonly string[]): {
   setPrice: boolean;
   correctFacts: boolean;
   approveHorsCommerce: boolean;
+  /** Linking or unlinking an artist's sign-in changes who is paid; the API wants `payout.mark_paid`. */
+  linkSignIn: boolean;
 } {
   return {
     write: capabilities.includes("catalogue.write"),
     setPrice: capabilities.includes("artwork_price.write"),
     correctFacts: capabilities.includes("edition_facts.correct"),
     approveHorsCommerce: capabilities.includes("hors_commerce.approve"),
+    linkSignIn: capabilities.includes("payout.mark_paid"),
   };
 }
