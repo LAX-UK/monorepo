@@ -114,3 +114,36 @@ Each new test fails with its source change reverted (6 failures across the new a
 Checks: tsc (web, api, worker), biome, all `ci:verify` guards, web admin, auth and actions suites (1822 tests), and the api webhook and capture suites, all with `--maxWorkers=2`. No store, SQL or worker code changed, so the worker role-contract suites were not affected. The integration files in the webhook folder skip without `DATABASE_URL`, which was not set in this run. Main was merged into the branch (clean).
 
 Not done (recommended, not blocking): the atomic `cancelIfPending` for N16, a distinct unapplied-money reason for a currency mismatch (N18), and the skipped-list corrections for N19 and N22.
+
+## Final recheck
+
+I checked only the blocking N25 issue, "Required fixes", "Fixes after review" (including the CI fix for `api vitest (1/2)`) and the merge with main, at head `fb8bfa14`. That head includes the merge of `origin/main` at `94e175c1`, and the branch is not behind main. The runs used `--maxWorkers=2`, with real Postgres 16 and Redis where a suite uses them.
+
+**Required fix 1, failed jobs (fixed)**
+- `decide()` now checks `isStaffStepUpResponse(res)` before `!res.ok`. That check reads a clone of the response, so the body stays readable.
+- `useFailedJobActions` routes a refused retry, discard or restore through `useAdminStepUp`, and `stepUp.dialog` is rendered with the dialogs.
+- With `admin-failed-jobs.ts` put back to its pre-fix version, 3 tests fail (retry, discard and restore return `step_up_required`).
+- With `use-failed-job-actions.tsx` put back, 1 test fails: "asks the person to sign in again when the API wants a fresh staff sign-in".
+- Only retry is covered at the UI level. Discard and restore are covered at the action level. This is a nit.
+
+**Required fix 2, Xero sync (fixed)**
+- `adminPaymentXeroSyncResultAction` returns `stepUpRequiredFailure()` when `stepUpErrorCode(r)` is set.
+- `PaymentQuickView` passes that result to `stepUp.handle`.
+- With `admin-payments.ts` put back, 1 test fails. With `payment-quick-view.tsx` put back, 1 test fails.
+- On the head, all 4 files pass: 36 tests.
+
+**CI fix (correct)**
+- With the pre-fix fixtures in `stripe-payment-webhook.service.test.ts`, 11 of 43 tests fail. These are the intents with no currency that the N18 check now sends to unapplied money.
+- With `currency: "gbp"` all 43 pass. The handler was not weakened.
+- I also ran the webhook integration folders against real Postgres, since the notes said they had skipped: `src/services/stripe-webhook`, `src/test/webhook-duplicate-delivery` and `src/routes/webhooks`, 17 files and 219 tests, all passed.
+
+**Merge with main.** The merge `f00d5da2` is clean: the combined diff is empty. `turbo run typecheck --filter=@auction/web` (34 tasks), api `tsc` and `biome check` on the 31 changed TS files are clean.
+
+**CI on `fb8bfa14`.** All checks are green: `static-checks`, `test`, both `api vitest` shards, all 8 `web vitest` shards, `worker-role-contract`, `browser-gates`, `account-browser-gates`, `build` and `ci-result`. `art-browser-gates` was skipped by path filter.
+
+**Still open, as recorded (recommended, not blocking)**
+- `cancelIfPending` for N16.
+- A distinct unapplied-money reason for a currency mismatch (N18).
+- The N19 and N22 list corrections.
+
+Verdict: SHIP
