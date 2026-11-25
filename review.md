@@ -137,3 +137,48 @@ and passes with it.
 
 Status: the full local web build and browser gate run was still in progress when this note was
 written; the 500 is not yet confirmed as fully explained by this cause. Check the next CI run.
+
+## Final recheck
+
+Head checked: `0a2d90a3`, on base `a38933a9`. Scope: only F1 to F4, "Fixes after review", "CI fix" and "CI fix 2". Node 22, local Postgres 16 and Redis 7, `--maxWorkers=2`.
+
+### The fixes and their tests
+
+- **F1 (issuer side).** `rl:auth-issuer:server-client:*` now counts a call with `slidingIncrementTracked`. The member is removed when the call is refused or answered with 400 or above, so a rejected grant never stays in the shared set. The per-grant budget comes first, and the ceiling still applies to calls that succeed. Correct.
+- **F1 (web side).** `@auction/identity-rp` `visitor-sign-in-limit.ts` is used in Bid web (`startBidAuthorization` and the `lax-bid-web` callback) and in LAX Account (login and callback). Each checks the visitor's failed exchanges before calling the issuer and records a failure only when the exchange throws. Account does not count a sign-in that was ended on purpose (`PendingLoginEndedError`). The guard fails open, and an address that cannot be resolved is not budgeted. Correct.
+- **F2.** The server paths come from the `@auction/identity-contracts` `*_PATH` exports (`/lax/account-*` and `/lax/data-exports*`). The pre-check reads only `rl:auth-issuer:server-auth-fail:${ip}`, which is incremented only when a presented secret is refused. Correct.
+- **F3.** `/lax/*` keys on `token` only. `/oauth2/*` keeps the old field order. Correct.
+- **F4.** The `contracts.ts` comment is updated. The Redis integration tests ran here against real Redis and did not skip.
+- **CI fix.** The Account store test now uses `REDIS_URL` and runs against real Redis. It passes (2 tests).
+- **CI fix 2.** `bidVisitorSignIn` now calls `ensureBffRedisConnected()` before counting. That helper already existed and connects the lazy shared client when its status is `wait`. If the connect fails or overlaps another connect, the guard catches the error and fails open, so it cannot turn into a 500.
+
+### Revert checks (real Redis, `--maxWorkers=2`)
+
+| Source reverted (tests kept) | Result without the fix | With the fix |
+|---|---|---|
+| `auth-rate-limit.ts` and `server-client-caller.ts` back to `30bf26c9` | 13 of 26 fail: F1, all F2 paths, the full-general-bucket case, F3, unit and real Redis | 26 of 26 pass |
+| Bid web login and `lax-bid-web` callback routes back to `30bf26c9` | 3 of 19 fail (start limit, no exchange when over budget, failure recorded) | 19 of 19 pass |
+| Account login and callback routes back to `30bf26c9` | 3 of 23 fail (same three cases, plus the ended-sign-in exclusion) | 23 of 23 pass |
+| `visitor-sign-in-limit.server.ts` back to `53285c92` (CI fix 2) | the real-Redis test fails: nothing was counted (`expected 0 to be 1`) | 4 of 4 pass |
+| (none) `packages/identity-rp` `visitor-sign-in-limit.test.ts` | n/a | 3 of 3 pass |
+
+### End to end (local stack: auth, api, Bid web and Account from production builds, seeded Postgres, real Redis, no rate-limit flushing between steps)
+
+- Sign-in through Bid web: `/login` 307, then `/api/auth/login` 302, authorize, `sign-in/email` 200, the `lax-bid-web` callback 302 and `/home`. It worked three times from three visitor addresses. There was no 500 on `/login` and no unhandled rejection in the web or Account logs. A few `SessionLookupTransientError` lines appear only from before the issuer finished starting, and running more sign-ins added none.
+- Sign-in through LAX Account: `/api/auth/login` 307, authorize, `sign-in/email` 200, `/api/auth/callback` 307 and `/account`. It worked twice.
+- The counters are really written: `rl:bid-bff:signin-start:*`, `rl:lax-account:signin-start:*` and the issuer's `server-client` and `server-grant` sets all exist in Redis.
+- One abusive client is still limited:
+  - One visitor address started 125 sign-ins and got 120 × 302, then 5 × 429.
+  - A second visitor address sent 25 callbacks with made-up codes, each with a valid state. The issuer was called for the first 20 only: the failure counter stopped at 20, and no new per-grant buckets appeared after that.
+  - None of the 25 failures entered the shared `server-client:lax-bid-web` set, which held only the successful sign-ins.
+  - Afterwards, a different person signed in through both Bid web and Account without trouble.
+
+### CI
+
+The required checks on head `0a2d90a3` are all green. `ci-result` is success. `browser-gates` is success, which covers the `/login → /api/auth/login` step that failed before CI fix 2. `account-browser-gates`, `test`, `static-checks`, all 8 `web vitest` shards and the build pass. `art-browser-gates` is skipped by path filter. "CI fix 2" said the 500 was not yet confirmed as fully explained. Both the green `browser-gates` run and the local end-to-end run now confirm it.
+
+### Remaining (not blocking)
+
+- `docs/pr-notes/pr-1728-notes.md` and the PR body still describe only the first commit (for example "No change is needed in Bid web or Account"). Update the PR body before merging so it describes the per-visitor limits.
+
+Verdict: SHIP
