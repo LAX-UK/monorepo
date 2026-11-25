@@ -32,3 +32,33 @@ Uses the staff-ui kit (RelatedRecordsSection, StatusBadge, PersonCell, StaffMone
 
 ## SOLID
 DashboardQueryService takes a narrow Pick port. The read methods sit on the absentee repository, and the mapper keeps placed bids and maximums separate. Fine.
+
+## Final recheck
+
+Verdict: FIX FIRST
+
+I rechecked PR #1737 at head 1571bfb90, which carries the fixes listed in the PR body under "Fixes after review".
+
+### Findings 1 to 6
+1. Fixed. My bids now gives a waiting maximum the action "View lot" (SCHEDULED_MAXIMUM_ACTIONS), and a test covers it. A second maximum replaces the waiting one. The replace happens only after every eligibility gate has passed (suspension, identity, account status, authority, registration, limits), and the limit check leaves out the same lot, so a replace is never refused by mistake. The UPDATE is keyed on lot, user, buyer account and status 'scheduled', so it cannot touch another person's or another account's maximum. The integration test proves this. Once the lot is live, a second maximum still gets a 409.
+2. Fixed. The read now returns ok, forbidden or error. The page shows the kit's AccessDeniedState for forbidden and its ErrorState for error, and the loader no longer catches every error to an empty list.
+3. Left as a follow-up, as the PR body says. Accepted.
+4. Fixed. A DB integration test covers member and sale narrowing, the status filter, the count and replace-only-theirs. The cases share state in order, which is acceptable.
+5. Fixed. The unused bidder count is gone. The builder skipped the user_id index with a reason, which is acceptable.
+6. Fixed. A test now checks that Read-only and Cataloguer get 403.
+
+### New issues from the replace
+A. P2, replacing a maximum can race the opening replay. The service checks that the lot is scheduled once, at the start of the request (packages/bidding-runtime/src/absentee-bid.service.ts:197). The UPDATE (packages/persistence/src/repositories/drizzle-absentee-bid.repository.ts:108) does not check the lot's status. Replay reads its list of maximums once, then claims and bids them one by one, using the amount from that list (absentee-bid.service.ts:234 and :253).
+
+Scenario: at the opening, replay has already read the list. The bidder lowers their maximum from £9,000 to £5,000 and gets a success. The saleroom then bids up to £9,000 for them. A raised maximum goes the other way: the bidder is told £12,000 and can lose the lot at £9,001.
+
+Fix:
+- Add `lot.status = 'scheduled'` to the UPDATE, for example `lotId IN (select id from lot where id = $1 and status = 'scheduled')`. A replace after the opening then falls through to the 409.
+- In replay, read the amount and placedAt again after claimExecuting, or have the claim return the row, and bid from that.
+- Add a test that a replace is refused once the lot is active.
+
+B. P3, a replace leaves no record of the old maximum. The UPDATE overwrites maxAmount and placedAt. It writes no audit entry or event, and keeps no copy of the earlier amount. Before this change the row never changed, so the row itself was the record. Now staff cannot answer "I left £9,000". Fix: in one transaction, mark the old row cancelled (cancellationReason 'replaced') and insert a new one. That uses columns the table already has, and every list still reads only 'scheduled'. Otherwise, write an audit or domain event that holds both amounts.
+
+C. P4, the roles named on the access-denied state are hard-coded (apps/web/src/components/admin/lot-detail/lot-bids-tab-board.tsx:229). "Administrator" and "Sales manager" are the right roles today, but the list is not derived from the capability matrix. Saleroom clerks hold bids.read, not auction.manage, and cannot see maximums before the opening. That is a product decision to confirm.
+
+No regressions found elsewhere. The sale metrics wiring was renamed to countScheduledForSale consistently.
