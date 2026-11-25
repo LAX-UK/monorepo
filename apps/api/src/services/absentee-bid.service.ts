@@ -17,6 +17,7 @@ import type {
   IAbsenteeBidService,
 } from "./interfaces/absentee-bid-service.js";
 import type { IBidPlacer, PlaceBidInput } from "./interfaces/place-bid.js";
+import { type ScheduledMaximum, toScheduledMaximum } from "./interfaces/scheduled-maximum.js";
 
 export type { AbsenteeBidServiceError } from "./interfaces/absentee-bid-service.js";
 
@@ -34,7 +35,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
   private readonly inner: RuntimeAbsenteeBidService;
 
   constructor(
-    absenteeBidRepo: IAbsenteeBidRepository,
+    private readonly absenteeBidRepo: IAbsenteeBidRepository,
     bidService: IBidPlacer,
     lotRepo: ILotRepository,
     legalEntityRepository: ILegalEntityRepository,
@@ -63,6 +64,10 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     input: Parameters<IAbsenteeBidService["schedule"]>[0],
   ): Promise<Result<{ id: string }, AbsenteeBidServiceError>> {
     return this.inner.schedule(input);
+  }
+
+  async listScheduledForLot(lotId: string): Promise<ScheduledMaximum[]> {
+    return (await this.absenteeBidRepo.listScheduledForLot(lotId)).map(toScheduledMaximum);
   }
 
   expireStaleExecutingLeases(): Promise<void> {

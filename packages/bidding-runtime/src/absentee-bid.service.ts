@@ -192,6 +192,19 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       return ok({ id: row.id });
     } catch (e) {
       if (isUniqueViolation(e)) {
+        // A second maximum on the same lot from the same account replaces the first, while the
+        // lot has not opened. Once it is live (or opens meanwhile) the saleroom owns the maximum,
+        // so it stays a refusal. The old amount is never edited: replay can only bid a row it
+        // claims, and a replaced one is closed.
+        if (lotRow.status === "scheduled") {
+          const replaced = await this.absenteeBidRepo.replaceScheduledAmount({
+            lotId: input.lotId,
+            userId: input.userId,
+            buyerLegalEntityId: input.buyerLegalEntityId,
+            maxAmount: input.maxAmount.toFixed(2),
+          });
+          if (replaced) return ok({ id: replaced.id });
+        }
         return err({
           message: "An absentee bid is already scheduled for this lot",
           status: 409,

@@ -66,9 +66,12 @@ describe.skipIf(!HAS_DB)("open lot results on signed-in and sale list reads (int
   } as unknown as Sale;
   const saleLookup = { findByIds: async () => [saleRow] };
   const dashboard = new UserDashboardReadService(
-    new DashboardQueryService({
-      root: { bid: new DrizzleBidRepository(db), lot: lotRepo },
-    } as never),
+    new DashboardQueryService(
+      {
+        root: { bid: new DrizzleBidRepository(db), lot: lotRepo },
+      } as never,
+      {} as never,
+    ),
     new WatchlistService(new DrizzleWatchlistRepository(db), lotRepo, {} as never, {} as never),
     undefined,
     saleLookup,

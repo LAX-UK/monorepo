@@ -1,4 +1,8 @@
-import type { IBidRepository, ILotRepository } from "@auction/persistence/interfaces";
+import type {
+  IAbsenteeBidRepository,
+  IBidRepository,
+  ILotRepository,
+} from "@auction/persistence/interfaces";
 
 export type AdminLotDetailMetrics = {
   currentHammer: string | null;
@@ -7,7 +11,10 @@ export type AdminLotDetailMetrics = {
   estimateHigh: string | null;
   reservePrice: string | null;
   bidCount: number;
+  /** Bidders who have bid, plus those holding a maximum that waits for the lot to open. */
   uniqueBidders: number;
+  /** Maximums left on the lot that are waiting for it to open. */
+  scheduledMaximums: number;
   reserveMet: boolean | null;
   /** Public lot page views; null until analytics aggregate ships — see apps/web/src/lib/admin/README-lot-page-views.md */
   pageViewCount: number | null;
@@ -21,16 +28,19 @@ export class AdminLotDetailMetricsService implements IAdminLotDetailMetricsServi
   constructor(
     private readonly lotRepo: ILotRepository,
     private readonly bidRepo: IBidRepository,
+    private readonly absenteeBids: Pick<IAbsenteeBidRepository, "listScheduledForLot">,
   ) {}
 
   async getMetrics(lotId: string): Promise<AdminLotDetailMetrics | null> {
     const lot = await this.lotRepo.findById(lotId);
     if (!lot) return null;
 
-    const [bidCount, bidderIds] = await Promise.all([
+    const [bidCount, bidderIds, scheduled] = await Promise.all([
       this.bidRepo.countForLot(lotId),
       this.bidRepo.listDistinctBidderIds(lotId),
+      this.absenteeBids.listScheduledForLot(lotId),
     ]);
+    const bidders = new Set([...bidderIds, ...scheduled.map((row) => row.userId)]);
 
     const reserve = lot.reservePrice?.trim() || null;
     let reserveMet: boolean | null = null;
@@ -49,7 +59,8 @@ export class AdminLotDetailMetricsService implements IAdminLotDetailMetricsServi
       estimateHigh: estimate?.high ?? null,
       reservePrice: reserve,
       bidCount,
-      uniqueBidders: bidderIds.length,
+      uniqueBidders: bidders.size,
+      scheduledMaximums: scheduled.length,
       reserveMet,
       pageViewCount: null,
     };

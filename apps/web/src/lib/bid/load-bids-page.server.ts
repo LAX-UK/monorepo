@@ -3,6 +3,7 @@ import "server-only";
 import type { BuyerAgentBannerVm } from "@/lib/bid/buyer-agent-banner";
 import { buildBuyerAgentBanner } from "@/lib/bid/buyer-agent-banner";
 import { type MyBidsVm, buildMyBidsVm } from "@/lib/bid/my-bids.vm";
+import { scheduledMaximumAsBidRow } from "@/lib/bid/scheduled-maximum-bid";
 import { getServerDataContainer } from "@/lib/data/container.server";
 import type { SessionUser } from "@/lib/data/contracts";
 import {
@@ -46,9 +47,10 @@ export async function loadBidsPage(user: SessionUser | null): Promise<LoadedBids
   const shared = organisation ? accountBidScope(organisation.actor) === "all" : false;
   const agent = organisation ? roleBidsThroughAuthorisation(organisation.actor.role) : false;
 
-  const [bidsResult, registrationsResult, summaryResult, mineResult, limitsResult] =
+  const [bidsResult, maximumsResult, registrationsResult, summaryResult, mineResult, limitsResult] =
     await Promise.allSettled([
       container.buying.bids(),
+      container.buying.scheduledMaximums(),
       organisation ? getServerAccountRegistrations(organisation.id) : Promise.resolve(undefined),
       organisation && user ? resolveActiveOrganisation(user) : Promise.resolve(null),
       organisation && agent
@@ -59,7 +61,9 @@ export async function loadBidsPage(user: SessionUser | null): Promise<LoadedBids
 
   let vm: MyBidsVm | null = null;
   if (bidsResult.status === "fulfilled") {
-    const rows = bidsResult.value;
+    // A maximum that could not be read leaves the placed bids showing, as every other read here.
+    const maximums = maximumsResult.status === "fulfilled" ? maximumsResult.value : [];
+    const rows = [...bidsResult.value, ...maximums.map(scheduledMaximumAsBidRow)];
     const saleIds = rows.map((row) => row.lot?.saleId);
     const [saleTitleById, saleZoneById] = await Promise.all([
       resolveSaleTitles(saleIds),

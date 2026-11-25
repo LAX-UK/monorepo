@@ -1,5 +1,10 @@
 import { typedPlaceBidRefusal } from "@auction/domain";
-import type { LegalEntityMemberRole } from "@auction/types";
+import {
+  type LegalEntityMemberRole,
+  type StaffRoles,
+  type UserRole,
+  roleHasCapability,
+} from "@auction/types";
 import { resolveActingBuyerLegalEntity } from "../../lib/resolve-acting-buyer-legal-entity.js";
 import type { AbsenteeBidService } from "../absentee-bid.service.js";
 import type { IBiddingAbsenteeBidHttpApplicationService } from "../interfaces/bidding-routes/bidding-absentee-bid-http.js";
@@ -7,6 +12,7 @@ import {
   type BiddingRouteOutcome,
   biddingRouteFromServiceResult,
 } from "../interfaces/bidding-routes/bidding-route-http.js";
+import type { ScheduledMaximum } from "../interfaces/scheduled-maximum.js";
 
 export class BiddingAbsenteeBidHttpApplicationService
   implements IBiddingAbsenteeBidHttpApplicationService
@@ -40,5 +46,16 @@ export class BiddingAbsenteeBidHttpApplicationService
     return typed
       ? { kind: "err", error: { ...outcome.error, code: typed.code, details: typed.details } }
       : outcome;
+  }
+
+  async listScheduledForLot(input: {
+    lotId: string;
+    viewerRole: UserRole;
+    viewerStaffRoles?: StaffRoles | undefined;
+  }): Promise<BiddingRouteOutcome<ScheduledMaximum[]>> {
+    if (!roleHasCapability(input.viewerRole, "auction.manage", input.viewerStaffRoles)) {
+      return { kind: "err", error: { message: "Forbidden", status: 403 } };
+    }
+    return { kind: "ok", data: await this.absenteeBidService.listScheduledForLot(input.lotId) };
   }
 }

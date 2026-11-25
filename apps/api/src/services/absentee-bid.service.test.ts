@@ -323,37 +323,65 @@ describe("AbsenteeBidService", () => {
     expect(insertScheduled).not.toHaveBeenCalled();
   });
 
-  it("returns 409 on duplicate scheduled absentee bid", async () => {
-    const lotRepo: ILotRepository = {
-      findById: vi.fn().mockResolvedValue(mkLot({ status: "scheduled" })),
-    } as unknown as ILotRepository;
-    const db = {
-      insert: vi.fn().mockReturnValue({
-        values: vi.fn().mockReturnValue({
-          returning: vi.fn().mockRejectedValue({ code: "23505" }),
+  describe("a second maximum on the same lot", () => {
+    function scheduleAgain(opts: {
+      lotStatus: "scheduled" | "active";
+      replaced: { id: string } | null;
+    }) {
+      const insertScheduled = vi.fn().mockRejectedValue({ code: "23505" });
+      const replaceScheduledAmount = vi.fn().mockResolvedValue(opts.replaced);
+      const lotRepo = {
+        findById: vi.fn().mockResolvedValue(mkLot({ status: opts.lotStatus })),
+      } as unknown as ILotRepository;
+      const svc = new AbsenteeBidService(
+        { insertScheduled, replaceScheduledAmount } as unknown as IAbsenteeBidRepository,
+        {} as IBidPlacer,
+        lotRepo,
+        entitiesIn("approved"),
+        null,
+        okIdentityGate(),
+        fakeBidAuthority("owner"),
+      );
+      return {
+        replaceScheduledAmount,
+        result: svc.schedule({
+          userId: "u1",
+          lotId: "lot-1",
+          buyerLegalEntityId: "le-1",
+          maxAmount: 750,
         }),
-      }),
-    } as unknown as Database;
-    const svc = new AbsenteeBidService(
-      new DrizzleAbsenteeBidRepository(db),
-      {} as IBidPlacer,
-      lotRepo,
-      entitiesIn("approved"),
-      null,
-      okIdentityGate(),
-      fakeBidAuthority("owner"),
-    );
-    const result = await svc.schedule({
-      userId: "u1",
-      lotId: "lot-1",
-      buyerLegalEntityId: "le-1",
-      maxAmount: 500,
-    });
-    expect(result.isErr()).toBe(true);
-    if (result.isErr()) {
-      expect(result.error.status).toBe(409);
-      expect(result.error.code).toBe("absentee_duplicate");
+      };
     }
+
+    it("replaces the caller's waiting maximum while the lot has not opened", async () => {
+      const { result, replaceScheduledAmount } = scheduleAgain({
+        lotStatus: "scheduled",
+        replaced: { id: "abs-1" },
+      });
+      const outcome = await result;
+      expect(outcome.isOk() && outcome.value).toEqual({ id: "abs-1" });
+      expect(replaceScheduledAmount).toHaveBeenCalledWith({
+        lotId: "lot-1",
+        userId: "u1",
+        buyerLegalEntityId: "le-1",
+        maxAmount: "750.00",
+      });
+    });
+
+    it("stays a 409 once the lot is live, and when nothing is waiting to replace", async () => {
+      for (const opts of [
+        { lotStatus: "active", replaced: { id: "abs-1" } },
+        { lotStatus: "scheduled", replaced: null },
+      ] as const) {
+        const { result, replaceScheduledAmount } = scheduleAgain(opts);
+        const outcome = await result;
+        expect(outcome.isErr() && [outcome.error.status, outcome.error.code]).toEqual([
+          409,
+          "absentee_duplicate",
+        ]);
+        expect(replaceScheduledAmount).toHaveBeenCalledTimes(opts.lotStatus === "active" ? 0 : 1);
+      }
+    });
   });
 
   it("fails closed when the identity eligibility gate is not configured", async () => {

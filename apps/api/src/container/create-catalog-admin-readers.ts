@@ -45,7 +45,7 @@ export function createCatalogAdminReaders(
     repos.qrCodeRepository,
   );
   const qrCodeAnalytics = new QrCodeAnalyticsService(repos.qrCodeAnalyticsReader);
-  const dashboardQueryService = new DashboardQueryService(repoFactory);
+  const dashboardQueryService = new DashboardQueryService(repoFactory, repos.absenteeBidRepository);
 
   return {
     lotLifecycleQueryService,

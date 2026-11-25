@@ -9,7 +9,10 @@ export type AdminLotDetailMetrics = {
   estimateHigh: string | null;
   reservePrice: string | null;
   bidCount: number;
+  /** Bidders who have bid, plus those holding a maximum that waits for the lot to open. */
   uniqueBidders: number;
+  /** Maximums left on the lot that wait for it to open. */
+  scheduledMaximums: number;
   reserveMet: boolean | null;
   pageViewCount: number | null;
 };
@@ -22,6 +25,7 @@ export const EMPTY_ADMIN_LOT_DETAIL_METRICS: AdminLotDetailMetrics = {
   reservePrice: null,
   bidCount: 0,
   uniqueBidders: 0,
+  scheduledMaximums: 0,
   reserveMet: null,
   pageViewCount: null,
 };

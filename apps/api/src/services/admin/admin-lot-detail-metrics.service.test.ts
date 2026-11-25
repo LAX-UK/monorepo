@@ -13,13 +13,18 @@ const lot = (over: Partial<Lot> = {}) =>
     ...over,
   }) as Lot;
 
-function service(row: Lot | null) {
+function service(row: Lot | null, scheduled: { userId: string }[] = []) {
   const lotRepo = { findById: vi.fn(async () => row) };
   const bidRepo = {
     countForLot: vi.fn(async () => 2),
     listDistinctBidderIds: vi.fn(async () => ["a", "b"]),
   };
-  return new AdminLotDetailMetricsService(lotRepo as never, bidRepo as never);
+  const absenteeBids = { listScheduledForLot: vi.fn(async () => scheduled) };
+  return new AdminLotDetailMetricsService(
+    lotRepo as never,
+    bidRepo as never,
+    absenteeBids as never,
+  );
 }
 
 describe("AdminLotDetailMetricsService", () => {
@@ -28,6 +33,11 @@ describe("AdminLotDetailMetricsService", () => {
     expect(metrics).toMatchObject({ currentHammer: "1000.00", bidCount: 2, uniqueBidders: 2 });
     // The lot's own rate is not surfaced here: a rate would bypass the premium resolver.
     expect(metrics).not.toHaveProperty("buyerPremiumLabel");
+  });
+
+  it("counts bidders holding a scheduled maximum once, alongside those who have bid", async () => {
+    const metrics = await service(lot(), [{ userId: "b" }, { userId: "c" }]).getMetrics("lot-1");
+    expect(metrics).toMatchObject({ bidCount: 2, uniqueBidders: 3, scheduledMaximums: 2 });
   });
 
   it("marks the reserve met once a bid reaches it", async () => {

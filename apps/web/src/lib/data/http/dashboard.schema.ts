@@ -1,6 +1,8 @@
 import type {
   ArtistFollowRow,
   BidWithLot,
+  ScheduledMaximum,
+  ScheduledMaximumWithLot,
   WatchlistListParams,
   WatchlistWithLotRow,
 } from "@/lib/data/dto/dashboard-dtos";
@@ -42,6 +44,23 @@ const bidWithLotRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).
     ...(row.placedBy === undefined ? {} : { placedBy: placedBySchema.parse(row.placedBy) }),
   }),
 ) as z.ZodType<BidWithLot>;
+
+const scheduledMaximumSchema = z.object({
+  id: z.string(),
+  lotId: z.string(),
+  userId: z.string(),
+  buyerLegalEntityId: z.string(),
+  maxAmount: z.string(),
+  placedAt: zCoerceDate,
+}) as z.ZodType<ScheduledMaximum>;
+
+const scheduledMaximumRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transform(
+  (row): ScheduledMaximumWithLot => ({
+    maximum: scheduledMaximumSchema.parse(row.maximum),
+    lot: row.lot == null ? null : lotSchema.parse(row.lot),
+    ...(row.placedBy === undefined ? {} : { placedBy: placedBySchema.parse(row.placedBy) }),
+  }),
+) as z.ZodType<ScheduledMaximumWithLot>;
 
 const alertAmountSchema = z.string().nullable().catch(null);
 const artistAlertSchema = z
@@ -93,6 +112,8 @@ const artistFollowRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())
 
 export {
   bidWithLotRowSchema,
+  scheduledMaximumSchema,
+  scheduledMaximumRowSchema,
   portfolioRowSchema,
   watchlistWithLotRowSchema,
   artistFollowRowSchema,

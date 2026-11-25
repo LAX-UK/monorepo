@@ -24,6 +24,8 @@ export function stubUserRouteServices(overrides?: Partial<UserRouteServices>): U
       listBids: vi.fn(),
       listPortfolio: vi.fn(),
       listAccountBids: vi.fn(),
+      listScheduledMaximums: vi.fn(),
+      listAccountScheduledMaximums: vi.fn(),
       listAccountPurchases: vi.fn(),
       listAmountsOwed: vi.fn(),
     },

@@ -15,6 +15,12 @@ export interface IUserDashboardHttpApplicationService {
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined };
   }): Promise<UserHttpJson>;
 
+  /** The person's own maximums left on lots that have not opened yet. */
+  listScheduledMaximums(input: {
+    userId: string;
+    viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined };
+  }): Promise<UserHttpJson>;
+
   listPortfolio(input: {
     userId: string;
     viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined };
@@ -26,6 +32,17 @@ export interface IUserDashboardHttpApplicationService {
    * names the member who placed it; `saleId` narrows to one sale (the per-sale view).
    */
   listAccountBids(input: {
+    userId: string;
+    account: BuyingAccountActor;
+    saleId?: string;
+    viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined };
+  }): Promise<UserHttpJson>;
+
+  /**
+   * Maximums left on lots that have not opened yet for the acting account, as far as the
+   * member's role follows its bids (`accountBidScope`). Each row names the member who left it.
+   */
+  listAccountScheduledMaximums(input: {
     userId: string;
     account: BuyingAccountActor;
     saleId?: string;

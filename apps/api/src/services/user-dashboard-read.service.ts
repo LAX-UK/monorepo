@@ -13,6 +13,7 @@ import {
   checkoutPricingFromInvoice,
 } from "../lib/stored-checkout-pricing.js";
 import type { DashboardQueryService } from "./dashboard-query.service.js";
+import type { ScheduledMaximum } from "./interfaces/scheduled-maximum.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type {
@@ -24,6 +25,7 @@ import type {
 /** A lot as the reader may see it: as stored for staff, the public view for everyone else. */
 export type DashboardLot = Lot | PublicLotView;
 export type UserBidWithLot = { bid: Bid; lot: DashboardLot | null };
+export type UserScheduledMaximumWithLot = { maximum: ScheduledMaximum; lot: DashboardLot | null };
 export type UserWatchlistRow = Omit<WatchlistWithLot, "lot"> & { lot: DashboardLot | null };
 
 /** The reader's role, which decides whether lots carry staff-only figures such as the reserve. */
@@ -76,6 +78,32 @@ export class UserDashboardReadService {
       { userId: bidderId, accountId: buyerLegalEntityId, access },
       [buyerLegalEntityId],
     );
+  }
+
+  /** The maximums a person left on lots that have not opened yet. */
+  async listScheduledMaximumsForUser(
+    userId: string,
+    access?: DashboardViewerAccess,
+  ): Promise<UserScheduledMaximumWithLot[]> {
+    const rows = await this.dashboardQuery.listScheduledMaximumsWithLotsForBidder(userId);
+    return this.attachEnrichedLots(rows, { userId, accountId: null, access });
+  }
+
+  /** Maximums left for a buyer account, by everyone or (with `userId`) by one member. */
+  async listScheduledMaximumsForBuyerAccount(
+    buyerLegalEntityId: string,
+    userId: string | null,
+    saleId?: string,
+    access?: DashboardViewerAccess,
+  ): Promise<UserScheduledMaximumWithLot[]> {
+    const rows = await this.dashboardQuery.listScheduledMaximumsWithLotsForBuyerAccount(
+      buyerLegalEntityId,
+      userId,
+      saleId,
+    );
+    return this.attachEnrichedLots(rows, { userId, accountId: buyerLegalEntityId, access }, [
+      buyerLegalEntityId,
+    ]);
   }
 
   async listWatchlistForUser(

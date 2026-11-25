@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
-import { absenteeBid } from "@auction/db/schema";
-import { and, asc, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { absenteeBid, lot } from "@auction/db/schema";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { IAbsenteeBidRepository } from "../interfaces/absentee-bid.repository.js";
 
 export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
@@ -59,6 +59,93 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .from(absenteeBid)
       .where(and(eq(absenteeBid.lotId, lotId), eq(absenteeBid.status, "scheduled")))
       .orderBy(desc(absenteeBid.maxAmount), asc(absenteeBid.placedAt));
+  }
+
+  async listScheduledForBidder(userId: string, limit: number) {
+    return this.db
+      .select()
+      .from(absenteeBid)
+      .where(and(eq(absenteeBid.userId, userId), eq(absenteeBid.status, "scheduled")))
+      .orderBy(desc(absenteeBid.placedAt))
+      .limit(limit);
+  }
+
+  async listScheduledForBuyerAccount(
+    buyerLegalEntityId: string,
+    userId: string | null,
+    limit: number,
+    saleId?: string,
+  ) {
+    return this.db
+      .select()
+      .from(absenteeBid)
+      .where(
+        and(
+          eq(absenteeBid.buyerLegalEntityId, buyerLegalEntityId),
+          eq(absenteeBid.status, "scheduled"),
+          userId ? eq(absenteeBid.userId, userId) : undefined,
+          saleId
+            ? inArray(
+                absenteeBid.lotId,
+                this.db.select({ id: lot.id }).from(lot).where(eq(lot.saleId, saleId)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(absenteeBid.placedAt))
+      .limit(limit);
+  }
+
+  async countScheduledForSale(saleId: string) {
+    const [row] = await this.db
+      .select({ maximums: sql<number>`count(*)::int` })
+      .from(absenteeBid)
+      .innerJoin(lot, eq(lot.id, absenteeBid.lotId))
+      .where(and(eq(lot.saleId, saleId), eq(absenteeBid.status, "scheduled")));
+    return row?.maximums ?? 0;
+  }
+
+  async replaceScheduledAmount(input: {
+    lotId: string;
+    userId: string;
+    buyerLegalEntityId: string;
+    maxAmount: string;
+  }) {
+    return this.db.transaction(async (tx) => {
+      // Holding the lot row while it still waits keeps the opening from starting between this
+      // check and the change: the opening reads the waiting maximums only after it commits.
+      const [waiting] = await tx
+        .select({ id: lot.id })
+        .from(lot)
+        .where(and(eq(lot.id, input.lotId), eq(lot.status, "scheduled")))
+        .for("update");
+      if (!waiting) return null;
+      // The old maximum is closed, never edited, so what the bidder once asked for stays on record.
+      const closed = await tx
+        .update(absenteeBid)
+        .set({ status: "voided", cancellationReason: "replaced", cancelledAt: new Date() })
+        .where(
+          and(
+            eq(absenteeBid.lotId, input.lotId),
+            eq(absenteeBid.userId, input.userId),
+            eq(absenteeBid.buyerLegalEntityId, input.buyerLegalEntityId),
+            eq(absenteeBid.status, "scheduled"),
+          ),
+        )
+        .returning({ id: absenteeBid.id });
+      if (closed.length === 0) return null;
+      const [row] = await tx
+        .insert(absenteeBid)
+        .values({
+          lotId: input.lotId,
+          userId: input.userId,
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          maxAmount: input.maxAmount,
+          status: "scheduled",
+        })
+        .returning({ id: absenteeBid.id });
+      return row ?? null;
+    });
   }
 
   async markVoided(id: string, cancellationReason: string): Promise<void> {

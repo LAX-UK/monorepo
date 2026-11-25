@@ -1,0 +1,212 @@
+import { randomUUID } from "node:crypto";
+import { createDb } from "@auction/db";
+import { absenteeBid, legalEntity, lot, sale, user } from "@auction/db/schema";
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DrizzleAbsenteeBidRepository } from "./drizzle-absentee-bid.repository.js";
+
+const HAS_DB = Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integration)", () => {
+  // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
+  const db = createDb(process.env.DATABASE_URL!);
+  const repo = new DrizzleAbsenteeBidRepository(db);
+  const tag = randomUUID();
+  const ownerId = `max-owner-${tag}`;
+  const agentId = `max-agent-${tag}`;
+  const orgId = randomUUID();
+  const otherOrgId = randomUUID();
+  const sellerId = randomUUID();
+  const saleId = randomUUID();
+  const lots = { inSale: randomUUID(), loose: randomUUID(), other: randomUUID() };
+  const now = new Date();
+  const hour = 3_600_000;
+
+  const newLot = (id: string, fields: Partial<typeof lot.$inferInsert> = {}) => ({
+    id,
+    title: `Maximum ${id.slice(0, 4)}`,
+    images: [],
+    auctionType: "english" as const,
+    startingPrice: "100.00",
+    currentPrice: "100.00",
+    minBidIncrement: "10.00",
+    startTime: new Date(now.getTime() + 24 * hour),
+    endTime: new Date(now.getTime() + 48 * hour),
+    status: "scheduled" as const,
+    sellerLegalEntityId: sellerId,
+    createdAt: now,
+    updatedAt: now,
+    ...fields,
+  });
+
+  beforeAll(async () => {
+    for (const id of [ownerId, agentId]) {
+      await db.insert(user).values({
+        id,
+        name: id,
+        email: `${id}@integration.test`,
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    for (const [id, kind, subkind] of [
+      [orgId, "organisation", "gallery"],
+      [otherOrgId, "organisation", "gallery"],
+      [sellerId, "individual", "private_collector"],
+    ] as const) {
+      await db.insert(legalEntity).values({
+        id,
+        displayName: `Maximum ${id.slice(0, 4)}`,
+        kind,
+        subkind,
+        createdByUserId: ownerId,
+        status: "approved",
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    await db.insert(sale).values({
+      id: saleId,
+      title: `Maximums ${tag.slice(0, 4)}`,
+      status: "scheduled",
+      startTime: new Date(now.getTime() + 24 * hour),
+      endTime: new Date(now.getTime() + 48 * hour),
+      createdByLegalEntityId: sellerId,
+    });
+    await db
+      .insert(lot)
+      .values([
+        newLot(lots.inSale, { saleId }),
+        newLot(lots.loose),
+        newLot(lots.other, { saleId }),
+      ]);
+    // The owner leaves maximums for the organisation on two lots; the agent leaves one on a lot
+    // of the same sale; the owner also leaves one for another organisation.
+    await repo.insertScheduled({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "900.00",
+    });
+    await repo.insertScheduled({
+      lotId: lots.loose,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "500.00",
+    });
+    await repo.insertScheduled({
+      lotId: lots.other,
+      userId: agentId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "300.00",
+    });
+    await repo.insertScheduled({
+      lotId: lots.loose,
+      userId: ownerId,
+      buyerLegalEntityId: otherOrgId,
+      maxAmount: "700.00",
+    });
+  });
+
+  afterAll(async () => {
+    const lotIds = Object.values(lots);
+    await db.delete(absenteeBid).where(inArray(absenteeBid.lotId, lotIds));
+    await db.delete(lot).where(inArray(lot.id, lotIds));
+    await db.delete(sale).where(eq(sale.id, saleId));
+    for (const id of [orgId, otherOrgId, sellerId]) {
+      await db.delete(legalEntity).where(eq(legalEntity.id, id));
+    }
+    await db.delete(user).where(inArray(user.id, [ownerId, agentId]));
+  });
+
+  it("lists a person's own waiting maximums across their accounts, newest first", async () => {
+    const rows = await repo.listScheduledForBidder(ownerId, 10);
+    expect(rows.map((r) => r.maxAmount).sort()).toEqual(["500.00", "700.00", "900.00"]);
+    expect(rows.every((r) => r.userId === ownerId)).toBe(true);
+    expect(await repo.listScheduledForBidder(ownerId, 1)).toHaveLength(1);
+  });
+
+  it("lists an account's maximums, narrowed to one member or one sale", async () => {
+    const everyone = await repo.listScheduledForBuyerAccount(orgId, null, 10);
+    expect(everyone.map((r) => r.maxAmount).sort()).toEqual(["300.00", "500.00", "900.00"]);
+
+    const own = await repo.listScheduledForBuyerAccount(orgId, agentId, 10);
+    expect(own.map((r) => r.maxAmount)).toEqual(["300.00"]);
+
+    const inSale = await repo.listScheduledForBuyerAccount(orgId, null, 10, saleId);
+    expect(inSale.map((r) => r.maxAmount).sort()).toEqual(["300.00", "900.00"]);
+  });
+
+  it("counts the maximums waiting on a sale's lots", async () => {
+    expect(await repo.countScheduledForSale(saleId)).toBe(2);
+    expect(await repo.countScheduledForSale(randomUUID())).toBe(0);
+  });
+
+  it("replaces the caller's waiting maximum, keeping the old one on record, and only theirs", async () => {
+    const [before] = await repo.listScheduledForLot(lots.inSale);
+    const replaced = await repo.replaceScheduledAmount({
+      lotId: lots.inSale,
+      userId: ownerId,
+      buyerLegalEntityId: orgId,
+      maxAmount: "1200.00",
+    });
+    expect(replaced?.id).toBeTruthy();
+    expect(replaced?.id).not.toBe(before?.id);
+    const rows = await repo.listScheduledForLot(lots.inSale);
+    expect(rows.map((r) => r.maxAmount)).toEqual(["1200.00"]);
+    const [old] = await db
+      .select()
+      .from(absenteeBid)
+      .where(eq(absenteeBid.id, before?.id ?? ""));
+    expect(old).toMatchObject({
+      maxAmount: "900.00",
+      status: "voided",
+      cancellationReason: "replaced",
+    });
+
+    expect(
+      await repo.replaceScheduledAmount({
+        lotId: lots.inSale,
+        userId: agentId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "50.00",
+      }),
+    ).toBeNull();
+  });
+
+  it("does not replace once the lot has opened", async () => {
+    await db.update(lot).set({ status: "active" }).where(eq(lot.id, lots.loose));
+    const before = await repo.listScheduledForLot(lots.loose);
+
+    expect(
+      await repo.replaceScheduledAmount({
+        lotId: lots.loose,
+        userId: ownerId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "100.00",
+      }),
+    ).toBeNull();
+
+    const after = await repo.listScheduledForLot(lots.loose);
+    expect(after.map((r) => [r.id, r.maxAmount])).toEqual(before.map((r) => [r.id, r.maxAmount]));
+  });
+
+  it("leaves a maximum out of every list once it is no longer scheduled", async () => {
+    const [row] = await repo.listScheduledForLot(lots.other);
+    if (!row) throw new Error("expected a waiting maximum");
+    await repo.markVoided(row.id, "account_suspended");
+
+    expect(await repo.listScheduledForBuyerAccount(orgId, agentId, 10)).toEqual([]);
+    expect(await repo.listScheduledForBidder(agentId, 10)).toEqual([]);
+    expect(await repo.countScheduledForSale(saleId)).toBe(1);
+    expect(
+      await repo.replaceScheduledAmount({
+        lotId: lots.other,
+        userId: agentId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "400.00",
+      }),
+    ).toBeNull();
+  });
+});

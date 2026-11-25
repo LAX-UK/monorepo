@@ -15,6 +15,8 @@ export type AdminSaleDetailMetrics = {
   bidActivityOnline: number | null;
   bidActivityRoom: number | null;
   bidActivityPhone: number | null;
+  /** Maximums left on the sale's lots that wait for them to open. */
+  scheduledMaximums: number;
   lastCatalogueSyncLabel: string | null;
   lastExportLabel: string | null;
   lastStatusChangeLabel: string | null;
@@ -33,6 +35,7 @@ export const EMPTY_ADMIN_SALE_DETAIL_METRICS: AdminSaleDetailMetrics = {
   bidActivityOnline: null,
   bidActivityRoom: null,
   bidActivityPhone: null,
+  scheduledMaximums: 0,
   lastCatalogueSyncLabel: null,
   lastExportLabel: null,
   lastStatusChangeLabel: null,

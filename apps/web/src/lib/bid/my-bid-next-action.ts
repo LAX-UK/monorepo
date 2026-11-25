@@ -10,6 +10,7 @@ export type MyBidActionKind =
   | "set-maximum"
   | "raise-maximum"
   | "edit-maximum"
+  | "view-lot"
   | "view-purchase";
 
 export type MyBidAction = {
@@ -41,6 +42,7 @@ const EMPHASIS: Record<MyBidActionKind, MyBidAction["emphasis"]> = {
   "set-maximum": "secondary",
   "raise-maximum": "secondary",
   "edit-maximum": "secondary",
+  "view-lot": "secondary",
   "view-purchase": "secondary",
 };
 
@@ -62,6 +64,8 @@ function actionFor(kind: MyBidActionKind, lot: Lot): MyBidAction {
       return { kind, label: "Raise maximum", href, emphasis: EMPHASIS[kind] };
     case "edit-maximum":
       return { kind, label: "Edit maximum", href, emphasis: EMPHASIS[kind] };
+    case "view-lot":
+      return { kind, label: "View lot", href, emphasis: EMPHASIS[kind] };
     case "view-purchase":
       return {
         kind,
@@ -72,8 +76,16 @@ function actionFor(kind: MyBidActionKind, lot: Lot): MyBidAction {
   }
 }
 
+/** A maximum left before the lot opened is changed by leaving a new one on the lot page. */
+export const SCHEDULED_MAXIMUM_ACTIONS: readonly MyBidActionKind[] = ["view-lot"];
+
 /** The actions a lot shows, in reading order; empty when nothing is left to do. */
-export function myBidActions(status: MyBidStatus, lot: Lot | null): MyBidAction[] {
+export function myBidActions(
+  status: MyBidStatus,
+  lot: Lot | null,
+  /** Overrides the status's actions, for a row that stands for something other than a bid. */
+  kinds: readonly MyBidActionKind[] = ACTIONS_BY_STATUS[status],
+): MyBidAction[] {
   if (!lot) return [];
-  return ACTIONS_BY_STATUS[status].map((kind) => actionFor(kind, lot));
+  return kinds.map((kind) => actionFor(kind, lot));
 }
