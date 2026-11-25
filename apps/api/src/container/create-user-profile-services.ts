@@ -1,6 +1,9 @@
 import type { Database } from "@auction/db";
 import type { IUserInvitationRepository } from "@auction/persistence/interfaces";
-import { DrizzleAccountOnboardingRepository } from "@auction/persistence/repositories";
+import {
+  DrizzleAccountOnboardingRepository,
+  DrizzleLaxAdminRolesRepository,
+} from "@auction/persistence/repositories";
 import type { Env } from "../env.js";
 import { CachedAccountOnboardingChecker } from "../infrastructure/cached-account-onboarding.checker.js";
 import { type OrgModuleGate, createOrgModuleGate } from "../lib/org-module-gate.js";
@@ -203,6 +206,7 @@ export function createUserProfileServices(
     adminSuspender,
     adminActivityReader,
     adminUserBidsReader,
+    new DrizzleLaxAdminRolesRepository(db),
     adminUserKycReader,
     cachedUserSuspensionChecker,
     identityIssuer,
