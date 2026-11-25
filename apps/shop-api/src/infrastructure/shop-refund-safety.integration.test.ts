@@ -420,6 +420,24 @@ describe.skipIf(!hasShopIntegrationDb)("shop refund safety integration", () => {
       expect(await refundRow(refundId)).toMatchObject({ status: "pending", stripeRefundId: null });
     });
 
+    it("applies an event about the resent refund that arrives before its Stripe id is linked", async () => {
+      const { order, refundId, failedEvent } = await refundFailedAtStripe("p15-early");
+      await createRetryRefundHandler({ uow: uow(), gateway: stripeSays("failed") })({
+        refundId,
+        actorSubjectId: actor,
+        idempotencyKey: `retry-${order.suffix}`,
+      });
+      const early = {
+        ...failedEvent("early", 1),
+        stripeRefundId: `re_second_${order.suffix}`,
+      };
+      expect(await completeRefundFromWebhook(db, early, "off")).not.toBe("ignored");
+      expect(await refundRow(refundId)).toMatchObject({
+        status: "failed",
+        stripeRefundId: `re_second_${order.suffix}`,
+      });
+    });
+
     it.each<StripeRefundState>(["succeeded", "pending"])(
       "does not send it again when Stripe says it is %s",
       async (state) => {
