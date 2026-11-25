@@ -30,6 +30,7 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
   const hour = 3_600_000;
   const bidders = {
     fresh: `checkin-fresh-${randomUUID()}`,
+    racingFresh: `checkin-racing-fresh-${randomUUID()}`,
     approved: `checkin-approved-${randomUUID()}`,
     pending: `checkin-pending-${randomUUID()}`,
     rejected: `checkin-rejected-${randomUUID()}`,
@@ -209,6 +210,16 @@ describe.skipIf(!HAS_DB)("DrizzleSaleroomCheckInRepository.checkInWithPaddle (in
     const results = await Promise.allSettled([checkIn(racer), checkIn(racer)]);
     expect(results.every((r) => r.status === "rejected")).toBe(true);
     expect((await registration(racer))?.status).toBe("rejected");
+  });
+
+  it("tells two racing first check-ins apart, so only one is the creator", async () => {
+    const racer = bidders.racingFresh;
+    const results = await Promise.all([
+      checkIn(racer, { bidLimit: "500.00" }),
+      checkIn(racer, { bidLimit: "500.00" }),
+    ]);
+    const previous = results.map((r) => r.previousStatus).sort();
+    expect(previous).toEqual(["approved", null]);
   });
 
   describe("what is recorded in the check-in transaction", () => {

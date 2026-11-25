@@ -131,6 +131,12 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
     try {
       return await this.db.transaction(async (tx) => {
         const now = new Date();
+        // Row locks cannot serialise two first check-ins (there is no row to lock yet), so take a
+        // lock on the registration's key: the second one then reads the first's committed row, and
+        // the audit trail records one creator and one repeat.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`sale_check_in:${input.saleId}:${input.userId}:${input.buyerLegalEntityId}`}))`,
+        );
         const [existing] = await tx
           .select({
             status: saleRegistration.status,
