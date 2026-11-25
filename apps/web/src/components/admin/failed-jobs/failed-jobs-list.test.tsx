@@ -313,6 +313,23 @@ describe("FailedJobsList: retry", () => {
     );
   });
 
+  it("asks the person to sign in again when the API wants a fresh staff sign-in", async () => {
+    retry.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      status: 403,
+      errorCode: "step_up_required",
+    });
+    renderList();
+    fireEvent.click(openRowMenu("Ad platform event").getByRole("menuitem", { name: "Retry" }));
+    const dialog = screen.getByRole("dialog", { name: "Retry 1 job?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Retry 1 job" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Confirm it\u2019s you" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("The retry did not go through")).not.toBeInTheDocument();
+  });
+
   it("keeps a lot schedule retry disabled in the menu", () => {
     renderList();
     expect(openRowMenu("Lot schedule").getByRole("menuitem", { name: /^Retry/ })).toHaveAttribute(

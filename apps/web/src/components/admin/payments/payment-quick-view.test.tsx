@@ -1,11 +1,16 @@
 import type { PaymentsStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { queuePanel } from "@/test/queue-panel";
 import { StaffTooltipProvider } from "@auction/staff-ui";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PaymentQuickView } from "./payment-quick-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const xeroSync = vi.fn();
+vi.mock("@/lib/actions/admin", () => ({
+  adminPaymentXeroSyncResultAction: (id: string) => xeroSync(id),
+}));
+vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
 
 const row: PaymentsStaffRow = {
   id: "pay_1",
@@ -77,5 +82,21 @@ describe("PaymentQuickView record header", () => {
     renderPanel({ canOpenLot: true, canOpenClient: true });
     expect(screen.getByText("pay_1")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Copy payment ID" })).toHaveLength(1);
+  });
+});
+
+describe("PaymentQuickView Xero sync", () => {
+  it("asks the person to sign in again when their staff sign-in is stale", async () => {
+    xeroSync.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      status: 403,
+      errorCode: "step_up_required",
+    });
+    renderPanel({ canOpenLot: true, canOpenClient: true });
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Confirm it\u2019s you" }),
+    ).toBeInTheDocument();
   });
 });

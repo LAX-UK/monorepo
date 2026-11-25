@@ -1,4 +1,5 @@
 import type { IEmailService } from "@auction/email";
+import { z } from "zod";
 import type { INotificationFanoutReader } from "../../interfaces/notification-fanout.reader.js";
 import type { IStaffOpsRecipientReader } from "../../interfaces/staff-ops-recipient.reader.js";
 import {
@@ -6,6 +7,12 @@ import {
   listStaffAlertTargets,
   sellerPayoutsUrlFor,
 } from "./notification-fanout-helpers.js";
+
+const clawbackPayloadSchema = z.object({
+  legalEntityId: z.string().min(1),
+  netAmount: z.string().min(1),
+  currency: z.string().min(1),
+});
 
 export async function fanoutPayoutClawbackRequired(options: {
   notificationFanoutReader: INotificationFanoutReader;
@@ -17,8 +24,13 @@ export async function fanoutPayoutClawbackRequired(options: {
   payoutId: string;
   payload: SellerMoneyPayload;
 }) {
-  const legalEntityId = options.payload.legalEntityId;
-  if (!legalEntityId) return;
+  // A notice that names no amount or currency is worse than none: refuse it, so the projector's
+  // failure recorder alerts instead of staff and sellers reading "undefined 0.00".
+  const parsed = clawbackPayloadSchema.safeParse(options.payload);
+  if (!parsed.success) {
+    throw new Error(`payout.clawback_required event ${options.eventId} has an invalid payload`);
+  }
+  const { legalEntityId, netAmount, currency } = parsed.data;
   const name = await options.notificationFanoutReader.getEntityDisplayName(legalEntityId);
   const recipients = await options.notificationFanoutReader.listEntityRecipients(legalEntityId);
   for (const recipient of recipients) {
@@ -31,8 +43,8 @@ export async function fanoutPayoutClawbackRequired(options: {
         recipientFirstName: recipient.firstName,
         entityName: name,
         payoutId: options.payoutId,
-        netAmount: options.payload.netAmount ?? "0.00",
-        currency: options.payload.currency,
+        netAmount: netAmount,
+        currency,
         payoutsUrl: sellerPayoutsUrlFor(options.adminPayoutsUrl),
       },
       category: "transactional",
@@ -54,8 +66,8 @@ export async function fanoutPayoutClawbackRequired(options: {
         recipientFirstName: target.firstName,
         entityName: name,
         payoutId: options.payoutId,
-        netAmount: options.payload.netAmount ?? "0.00",
-        currency: options.payload.currency,
+        netAmount: netAmount,
+        currency,
         payoutsUrl: options.adminPayoutsUrl,
       },
       category: "transactional",

@@ -126,11 +126,26 @@ describe("reinstateBlockedCapture", () => {
 
   it("puts the payment back as cancelled when recording the capture fails", async () => {
     const { deps, payments, paymentCapture } = setup();
+    payments.findById
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValue(payment({ status: "pending" }));
     paymentCapture.capture.mockRejectedValue(new Error("not applied"));
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const result = await reinstateBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE);
     expect(result._unsafeUnwrapErr().status).toBe(500);
     expect(payments.updateStatus).toHaveBeenCalledWith("pay-1", "cancelled");
+    log.mockRestore();
+  });
+
+  it("leaves a payment that was captured alone when the capture call still fails", async () => {
+    const { deps, payments, paymentCapture } = setup();
+    payments.findById
+      .mockResolvedValueOnce(payment())
+      .mockResolvedValue(payment({ status: "captured" }));
+    paymentCapture.capture.mockRejectedValue(new Error("late failure"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await reinstateBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE);
+    expect(payments.updateStatus).not.toHaveBeenCalled();
     log.mockRestore();
   });
 });
