@@ -170,3 +170,48 @@ Results (fresh database per package, connecting as `shop_app` like CI, `--maxWor
 - db: 263 files passed, 2 skipped (contract suites, unrelated).
 - shop-api: 361 of 362 files passed. The three failures are all in `framing.integration.test.ts`, which depends on seeded framing data that another file changes when files run together. That file, and the rest of `src/infrastructure/framing`, passes (32 tests) on a fresh database. It does not involve this PR.
 - persistence: 185 of 190 files passed in the parallel run. The failures were artwork-register integration files deleting rows from shared tables while other files ran. Those files, and the payout files, pass when run one at a time (artwork-register 158 passed; payout 17 passed). This PR does not touch them.
+
+## Merge with main
+
+Merged `origin/main` (`94e175c1`, 7 commits ahead) into `fix/lax-payout-dispute-refund-payee` as a normal merge commit, `0ba5b758`. No rebase and no force push.
+
+- **Conflict: migration number 0418.** Main added `0418_bid_max_auto_bid_set_at` (#1718) with the same journal `idx` (410), the same `when` (`1814356800000`) and the same `0418_rollback.sql` as this PR's migration.
+  - Main's 0418 files and journal entry are kept unchanged.
+  - This PR's migration is now `0419_shop_refund_submit_generation.sql`, journal `idx` 411, `when` `1814443200000` (strictly after main's 0418).
+  - Its rollback is now `0419_rollback.sql` and deletes the ledger row for `1814443200000`. Before, it pointed at the timestamp main's 0418 now uses, so it would have removed the wrong ledger row.
+  - The structure test is renamed to `migration-0419-shop-refund-submit-generation.test.ts` and points at the new tag and rollback. The schema comment in `shop-commerce.ts` now says 0419.
+  - No other file conflicted.
+- **Round trip on real Postgres:** `db:migrate` applies 0418 and then 0419. Running `0419_rollback.sql` drops the column and its ledger row, and leaves main's 0418 column and ledger row in place. Running `db:migrate` again brings back `submit_generation` (`DEFAULT 0 NOT NULL`) and `shop_refund_submit_generation_nonnegative`. `verify-migration-pairs.mjs` passes.
+- **Checks on the merge commit.** Each package ran on a fresh database, migrated with `db:migrate` and `db:roles`, connecting as `shop_app` like CI, with `--maxWorkers=2`:
+  - tsc (shop-api, db, shop-admin, shop-contracts, persistence and their dependencies): pass.
+  - `biome check .`: pass. There are 3 warnings and no errors.
+  - Every `lint:*` and `ci:*` guard in the commands list above, plus `lint:legal-names`, `lint:staff-list-template` and `lint-queue-registry`: pass.
+  - shop-api: 362 files and 3930 tests passed, none failed. It ran in 2 shards, each on its own database. The `framing.integration.test.ts` failures noted after the review did not happen here.
+  - db: 264 files passed and 2 skipped (contract suites); 1523 tests passed.
+  - shop-contracts: 18 files and 131 tests passed.
+  - shop-admin: 205 files and 2139 tests passed.
+  - persistence: 191 files passed and 1 skipped; 1188 tests passed. The shared-table failures seen in the earlier parallel run did not happen on a fresh database.
+- **Stale text:** the PR description still says "migration 0418" in two places. It should say 0419. The description was not edited in this run.
+
+## Final recheck
+
+This covers only findings 1 and 2 and the "Fixes after review" section, checked on the merge commit `0ba5b758`. To show each test needs its fix, the fixed source was changed back and the test rerun, then the source was restored. The tree was clean afterwards.
+
+- **Finding 1 (the sign-in controls were gated on `catalogue.write`): fixed.**
+  - `artworkPermissions` derives `linkSignIn` from `payout.mark_paid`. `loadArtistPage` returns it through `ArtworkPermissions`, the artist page passes it as `canLinkSignIn`, and the Sign-in section renders on it. That matches the API's capability on both link and unlink.
+  - Gating the section on `canWrite` again makes both component tests fail: the section shows for catalogue editors and is hidden from staff with the payout capability.
+  - Deriving `linkSignIn` from `catalogue.write` again makes both view-model tests fail.
+  - The one-line prop wiring in `artists/[artistId]/page.tsx` has no test of its own. tsc requires the prop, so the remaining risk is passing the wrong boolean into it. That is minor.
+  - **Open product decision, not a code defect:** `finance` still lacks `catalogue.read` on current main (`packages/shop-domain/src/staff-capabilities.ts`), so finance users cannot open the artist page. Until finance gets that read, or the control moves to a screen finance can reach, only `shop_admin` can link or unlink from LAX Admin. This fails closed: no one is shown a control the API refuses.
+- **Finding 2 (the generation round trip through Stripe metadata was untested): fixed.**
+  - DTO: removing the `shopRefundGeneration` spread in `stripe-webhook.dto.ts` fails the new DTO test.
+  - Gateway: removing the `shop_refund_generation` metadata line in `stripe-payment-refund.gateway.ts` fails the new gateway test. Stripe is mocked and no live calls are made.
+  - Integration: making the stale-event check in `complete-refund.handler.ts` ignore the event's generation, which is the same effect as the generation being lost in transit, fails "applies an event about the resent refund that arrives before its Stripe id is linked" (real Postgres). The other 14 refund-safety tests still pass.
+- The nits were not addressed in the fix push and are unchanged. None of them blocks.
+
+Remaining items, none blocking:
+
+1. Update the PR description: migration 0418 is now 0419 (two places).
+2. Product decision: whether finance should reach the artist page (grant `catalogue.read`, or move the control). Until then, only `shop_admin` relinks.
+
+Verdict: SHIP
