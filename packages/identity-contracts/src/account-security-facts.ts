@@ -16,8 +16,12 @@ export const accountSecurityFactsSchema = z.object({
    * could not read the codes; callers must treat null as "unknown", not as zero.
    */
   backupCodesRemaining: z.number().int().nonnegative().nullable(),
-  /** When the person asked to delete the account; null when they have not. Read by the shell banner. */
-  deletionRequestedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  /**
+   * When the person asked to delete the account; null when they have not. Required (not
+   * optional) so a producer that leaves it out fails the contract instead of silently hiding
+   * the shell's deletion banner.
+   */
+  deletionRequestedAt: z.string().datetime({ offset: true }).nullable(),
 });
 
 export type AccountSecurityFactsResponse = z.infer<typeof accountSecurityFactsSchema>;

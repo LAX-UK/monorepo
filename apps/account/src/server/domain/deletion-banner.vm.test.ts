@@ -10,7 +10,6 @@ describe("buildDeletionBannerVm", () => {
 
   it("shows nothing when no deletion is scheduled or the issuer could not answer", () => {
     expect(buildDeletionBannerVm({ deletionRequestedAt: null })).toBeNull();
-    expect(buildDeletionBannerVm({})).toBeNull();
     expect(buildDeletionBannerVm(null)).toBeNull();
   });
 });

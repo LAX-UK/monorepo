@@ -159,6 +159,7 @@ describe("TimedLotTransitionRunner", () => {
       findByIdForUpdate: vi.fn().mockResolvedValue(lotRow),
       updateStatus: vi.fn(),
       setWinner: vi.fn(),
+      updateCurrentPrice: vi.fn(),
       findActiveDutchLots: vi.fn().mockResolvedValue([]),
       setDutchLastDecrementAt: vi.fn(),
       updateDutchCurrentPrice: vi.fn(),
@@ -180,6 +181,7 @@ describe("TimedLotTransitionRunner", () => {
     const bids: IBidRepository = {
       listForLotSettlement: vi.fn().mockResolvedValue(settlementBids),
       findEligibleBidsForLotClose: findEligible,
+      markWinningBid: vi.fn(),
       listDistinctBidderIds: vi.fn().mockResolvedValue(settlementBids.map((b) => b.bidderId)),
       listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
     } as unknown as IBidRepository;

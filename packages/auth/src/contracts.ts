@@ -28,6 +28,12 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
   "/passkey/list-user-passkeys",
   "/passkey/update-passkey",
   "/passkey/delete-passkey",
+  /**
+   * The JWT plugin's `/token` mints a `lax-bid-api` JWT for any live session, with no scope and
+   * no `sid`. Every access token comes from the OIDC token endpoint, which scopes it and binds it
+   * to the session, so this one only adds an unscoped credential.
+   */
+  "/token",
 ] as const;
 export const JWKS_PATH = "/.well-known/jwks.json";
 export const OIDC_DISCOVERY_PATH = "/.well-known/openid-configuration";

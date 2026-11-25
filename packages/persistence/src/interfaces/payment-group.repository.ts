@@ -32,6 +32,8 @@ export type PaymentGroupMember = {
   amount: string;
   status: PaymentRecord["status"];
   sellerLegalEntityId: string;
+  /** The lot's winner, who may be someone other than the payer. */
+  buyerId: string;
 };
 
 /** A courier quote charged in a group, with the pounds charged for it, as a decimal string. */

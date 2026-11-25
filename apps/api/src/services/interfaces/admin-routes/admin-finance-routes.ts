@@ -70,8 +70,16 @@ export interface IAdminPaymentsApplicationService {
 
 export interface IAdminStripeConnectApplicationService {
   readonly webOrigin: string | undefined;
-  syncAccountFromStripe: IStripeConnectService["syncAccountFromStripe"];
-  createOnboardingLink: IStripeConnectService["createOnboardingLink"];
+  /** Records who asked, then syncs. The staff member is the first argument. */
+  syncAccountFromStripe(
+    actorUserId: string,
+    ...args: Parameters<IStripeConnectService["syncAccountFromStripe"]>
+  ): ReturnType<IStripeConnectService["syncAccountFromStripe"]>;
+  /** Records who asked (never the URL), then mints the link. The staff member is the first argument. */
+  createOnboardingLink(
+    actorUserId: string,
+    ...args: Parameters<IStripeConnectService["createOnboardingLink"]>
+  ): ReturnType<IStripeConnectService["createOnboardingLink"]>;
 }
 
 export type XeroConnectionHealth = "healthy" | "degraded" | "disconnected";

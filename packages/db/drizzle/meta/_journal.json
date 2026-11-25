@@ -2869,7 +2869,14 @@
       "idx": 410,
       "version": "7",
       "when": 1814356800000,
-      "tag": "0418_shop_refund_submit_generation",
+      "tag": "0418_bid_max_auto_bid_set_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 411,
+      "version": "7",
+      "when": 1814443200000,
+      "tag": "0419_shop_refund_submit_generation",
       "breakpoints": true
     }
   ]

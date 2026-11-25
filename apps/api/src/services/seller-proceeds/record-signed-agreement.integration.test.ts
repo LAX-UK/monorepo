@@ -127,6 +127,7 @@ describe.skipIf(!HAS_DB)("recording a signed agreement (integration)", () => {
             amount: "7750.00",
             platformFee: "0.00",
             status: "captured",
+            stripeChargeId: `ch_${lotId}`,
             invoiceId: invoice.id,
           })
           .returning({ id: payment.id });

@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const read = (name: string) => readFileSync(join(__dirname, "../drizzle", name), "utf8");
-const TAG = "0418_shop_refund_submit_generation";
+const TAG = "0419_shop_refund_submit_generation";
 const migration = read(`${TAG}.sql`);
-const rollback = read("0418_rollback.sql");
+const rollback = read("0419_rollback.sql");
 const journal = JSON.parse(read("meta/_journal.json")) as {
   entries: { idx: number; tag: string; when: number }[];
 };
 
-describe("migration 0418 shop refund submit generation", () => {
+describe("migration 0419 shop refund submit generation", () => {
   it("is journalled after the entry before it, and the rollback clears its ledger row", () => {
     const at = journal.entries.findIndex((e) => e.tag === TAG);
     const entry = journal.entries[at];

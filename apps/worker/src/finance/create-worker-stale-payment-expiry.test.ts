@@ -55,6 +55,7 @@ describe("workerPaymentIdentityReader", () => {
       },
       identity: workerPaymentIdentityReader(db, prodWorker),
       env: prodWorker,
+      amlHolds: { getHold: async () => null },
     });
     await expect(
       gate.check({ payerUserId: "verified", buyerLegalEntityId: "le-1" }),

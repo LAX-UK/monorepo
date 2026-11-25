@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { bid, lot } from "@auction/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
+import type { InferSelectModel, SQL } from "drizzle-orm";
 import { and, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { CreateBidRow, IBidRepository } from "../interfaces/index.js";
 import { mapBidRow } from "../lib/entity-row-mappers.js";
@@ -11,6 +11,19 @@ function rowsFromExecute(result: unknown): Record<string, unknown>[] {
     return (result as { rows?: Record<string, unknown>[] }).rows ?? [];
   }
   return [];
+}
+
+/**
+ * Settlement tie-break between bids of the same amount on a proxy-bidding lot: the standing
+ * leader first. A proxy answers an equal bid at that amount and keeps the lead because its
+ * maximum is the earlier one, but its answer is the later row. Sealed and Dutch lots keep
+ * "earliest bid wins".
+ */
+function leadsEarlierOnTie(isWinning: SQL, lotId: SQL): SQL {
+  return sql`(${isWinning} AND EXISTS (
+    SELECT 1 FROM lot tie_lot
+    WHERE tie_lot.id = ${lotId} AND tie_lot.auction_type IN ('english', 'buy_it_now')
+  ))`;
 }
 
 export class DrizzleBidRepository implements IBidRepository {
@@ -28,6 +41,8 @@ export class DrizzleBidRepository implements IBidRepository {
         isWinning: row.isWinning,
         isAutoBid: row.isAutoBid,
         maxAutoBidAmount: row.maxAutoBidAmount,
+        maxAutoBidSetAt:
+          row.maxAutoBidAmount == null ? null : (row.maxAutoBidSetAt ?? sql`clock_timestamp()`),
         autoBidStepAmount: row.autoBidStepAmount ?? null,
         placedVia: row.placedVia ?? null,
         telephoneBookingId: row.telephoneBookingId ?? null,
@@ -79,7 +94,11 @@ export class DrizzleBidRepository implements IBidRepository {
       .select()
       .from(bid)
       .where(eq(bid.lotId, lotId))
-      .orderBy(desc(bid.amount), asc(bid.createdAt))
+      .orderBy(
+        desc(bid.amount),
+        sql`${leadsEarlierOnTie(sql`${bid.isWinning}`, sql`${bid.lotId}`)} DESC`,
+        asc(bid.createdAt),
+      )
       .limit(limit);
     return rows.map(mapBidRow);
   }
@@ -129,7 +148,7 @@ export class DrizzleBidRepository implements IBidRepository {
     const orderClause =
       params.sort === "dutch"
         ? sql`ORDER BY b.created_at ASC`
-        : sql`ORDER BY b.amount::numeric DESC, b.created_at ASC`;
+        : sql`ORDER BY b.amount::numeric DESC, ${leadsEarlierOnTie(sql`b.is_winning`, sql`b.lot_id`)} DESC, b.created_at ASC`;
 
     const res = await this.db.execute(sql`
       SELECT
@@ -205,7 +224,7 @@ export class DrizzleBidRepository implements IBidRepository {
       buyerLegalEntityId: string;
       ceiling: string;
       autoBidStepAmount: string | null;
-      maxCreatedAt: Date | null;
+      ceilingSetAt: Date | null;
     }>
   > {
     const res = await this.db.execute(sql`
@@ -214,21 +233,20 @@ export class DrizzleBidRepository implements IBidRepository {
         buyer_legal_entity_id AS "buyerLegalEntityId",
         (greatest(amount::numeric, coalesce(max_auto_bid_amount::numeric, amount::numeric)))::text AS ceiling,
         auto_bid_step_amount::text AS "autoBidStepAmount",
-        COALESCE(
-          (
-            SELECT MIN(b2.created_at)
-            FROM bid b2
-            WHERE b2.lot_id = ${lotId}::uuid
-              AND b2.bidder_id = bid.bidder_id
-              AND b2.max_auto_bid_amount IS NOT NULL
-          ),
-          (
-            SELECT MIN(b3.created_at)
-            FROM bid b3
-            WHERE b3.lot_id = ${lotId}::uuid
-              AND b3.bidder_id = bid.bidder_id
-          )
-        ) AS "maxCreatedAt"
+        CASE
+          WHEN max_auto_bid_amount IS NOT NULL AND max_auto_bid_amount >= amount THEN
+            COALESCE(
+              max_auto_bid_set_at,
+              (
+                SELECT MIN(b2.created_at)
+                FROM bid b2
+                WHERE b2.lot_id = ${lotId}::uuid
+                  AND b2.bidder_id = bid.bidder_id
+                  AND b2.max_auto_bid_amount IS NOT NULL
+              )
+            )
+          ELSE created_at
+        END AS "ceilingSetAt"
       FROM bid
       WHERE lot_id = ${lotId}::uuid
       ORDER BY bidder_id,
@@ -243,12 +261,12 @@ export class DrizzleBidRepository implements IBidRepository {
         row.autoBidStepAmount == null || row.autoBidStepAmount === ""
           ? null
           : String(row.autoBidStepAmount),
-      maxCreatedAt:
-        row.maxCreatedAt == null
+      ceilingSetAt:
+        row.ceilingSetAt == null
           ? null
-          : row.maxCreatedAt instanceof Date
-            ? row.maxCreatedAt
-            : new Date(String(row.maxCreatedAt)),
+          : row.ceilingSetAt instanceof Date
+            ? row.ceilingSetAt
+            : new Date(String(row.ceilingSetAt)),
     }));
   }
 
@@ -257,12 +275,20 @@ export class DrizzleBidRepository implements IBidRepository {
     bidderId: string,
     settings: { maxAutoBidAmount: string; autoBidStepAmount: string },
   ): Promise<number> {
+    // Drizzle drops an `undefined` interpolation, which would leave a bare `::numeric` in the SQL
+    // (`syntax error at or near "::"`). A bound `null` keeps the statement well formed.
+    const newMax = settings.maxAutoBidAmount ?? null;
     const updated = await this.db
       .update(bid)
       .set({
         maxAutoBidAmount: settings.maxAutoBidAmount,
         autoBidStepAmount: settings.autoBidStepAmount,
         isAutoBid: true,
+        maxAutoBidSetAt: sql`CASE
+          WHEN ${bid.maxAutoBidAmount} IS NOT DISTINCT FROM ${newMax}::numeric
+            THEN ${bid.maxAutoBidSetAt}
+          ELSE clock_timestamp()
+        END`,
       })
       .where(and(eq(bid.lotId, lotId), eq(bid.bidderId, bidderId)))
       .returning({ id: bid.id });
@@ -306,7 +332,12 @@ export class DrizzleBidRepository implements IBidRepository {
   async clearProxyAutoBidForBidderOnLot(lotId: string, bidderId: string): Promise<number> {
     const updated = await this.db
       .update(bid)
-      .set({ maxAutoBidAmount: null, isAutoBid: false, autoBidStepAmount: null })
+      .set({
+        maxAutoBidAmount: null,
+        maxAutoBidSetAt: null,
+        isAutoBid: false,
+        autoBidStepAmount: null,
+      })
       .where(
         and(
           eq(bid.lotId, lotId),

@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
 import {
+  bidIdentityDirectory,
   bidInvoice,
   bidInvoiceLine,
+  bidUserProfile,
   deliveryQuote,
   disputeAllocation,
   disputeCase,
@@ -23,6 +25,7 @@ import {
 import { UNAPPLIED_MONEY_EVENT } from "@auction/domain";
 import { PaymentEligibilityGate } from "@auction/finance-runtime";
 import {
+  DrizzleAmlHoldStore,
   DrizzleBidInvoiceRepository,
   DrizzleDisputeCaseRepository,
   DrizzleDisputePaymentReader,
@@ -137,7 +140,9 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     claims,
     receipt,
     unappliedMoney: new UnappliedMoneyRecorder(new DrizzleUnappliedMoneyReader(db), events),
-    eligibility: new PaymentEligibilityGate(createDrizzleLegalEntityRepository(db), null),
+    eligibility: new PaymentEligibilityGate(createDrizzleLegalEntityRepository(db), null, {
+      amlHolds: new DrizzleAmlHoldStore(db),
+    }),
   });
   const checkout = new PaymentGroupCheckoutService({
     groups,
@@ -205,6 +210,7 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
 
   const run = randomUUID().slice(0, 8);
   const payerId = `ps-payer-${run}`;
+  const winnerId = `ps-winner-${run}`;
   const orgId = randomUUID();
   const sellerId = randomUUID();
   const lotIds = Array.from({ length: 3 }, () => randomUUID());
@@ -271,6 +277,7 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     const now = new Date();
     await seedIdentityUserFixtures(db, [
       { id: payerId, name: "Payer", email: `${payerId}@integration.test` },
+      { id: winnerId, name: "Winner", email: `${winnerId}@integration.test` },
     ]);
     await db.insert(legalEntity).values([
       {
@@ -411,7 +418,7 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
       .delete(processedStripeEvents)
       .where(like(processedStripeEvents.eventId, `evt_ps_${run}_%`));
     await db.delete(legalEntity).where(inArray(legalEntity.id, [orgId, sellerId]));
-    await deleteIdentityUserFixtures(db, [payerId]);
+    await deleteIdentityUserFixtures(db, [payerId, winnerId]);
   });
 
   it("lets only one of two concurrent claims over overlapping invoices hold them", async () => {
@@ -473,6 +480,41 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     expect(receipt.send).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a group unpaid when the payer is clear but a lot's winner is put on an AML hold", async () => {
+    const groupId = await startOk([ids.a, ids.b]);
+    const pi = succeeded(groupId);
+    await webhooks.handlePaymentIntentProcessing(eventOf("payment_intent.processing", pi), pi);
+    await db.update(payment).set({ buyerId: winnerId }).where(eq(payment.id, ids.b));
+    await db.insert(bidIdentityDirectory).values({
+      subjectId: winnerId,
+      email: `${winnerId}@integration.test`,
+      name: "Winner",
+      identityCreatedAt: new Date(),
+    });
+    const holds = new DrizzleAmlHoldStore(db);
+    await holds.setHold(winnerId, "hold", "screening_review");
+    try {
+      const result = await webhooks.handlePaymentIntentSucceeded(
+        eventOf("payment_intent.succeeded", pi),
+        pi,
+      );
+      expect(result).toMatchObject({
+        processed: true,
+        action: "skipped",
+        reason: "account_aml_hold",
+      });
+      for (const id of [ids.a, ids.b]) {
+        expect((await statusOf(id)).status).toBe("authorized");
+      }
+      expect((await groups.findById(groupId))?.status).toBe("processing");
+    } finally {
+      await holds.clearHold(winnerId);
+      await db.delete(bidUserProfile).where(eq(bidUserProfile.userId, winnerId));
+      await db.delete(bidIdentityDirectory).where(eq(bidIdentityDirectory.subjectId, winnerId));
+      await db.update(payment).set({ buyerId: payerId }).where(eq(payment.id, ids.b));
+    }
+  });
+
   it("keeps a group unpaid and opens one finance task when the organisation moves to review before the money lands", async () => {
     const groupId = await startOk([ids.a, ids.b]);
     const pi = succeeded(groupId);
@@ -523,7 +565,9 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
         claims,
         receipt,
         unappliedMoney: new UnappliedMoneyRecorder(new DrizzleUnappliedMoneyReader(db), events),
-        eligibility: new PaymentEligibilityGate(createDrizzleLegalEntityRepository(db), null),
+        eligibility: new PaymentEligibilityGate(createDrizzleLegalEntityRepository(db), null, {
+          amlHolds: new DrizzleAmlHoldStore(db),
+        }),
       });
     const settledEvents = (groupId: string) =>
       db

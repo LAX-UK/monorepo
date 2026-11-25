@@ -11,6 +11,7 @@ import {
   paymentsAreLive,
 } from "@auction/finance-runtime";
 import {
+  DrizzleAmlHoldStore,
   DrizzleBidActorEligibilityReader,
   DrizzleLegalEntityMembershipReader,
   DrizzleLegalEntityReader,
@@ -78,6 +79,7 @@ export function createWorkerStalePaymentExpiry(input: {
       ),
       identity: workerPaymentIdentityReader(db, env),
       env,
+      amlHolds: new DrizzleAmlHoldStore(db),
     }),
     listUnpaidWithCheckout: (limit) => canceller.listUnpaidWithCheckout(limit),
     listOpenGroupsWithCheckout: (limit) => canceller.listOpenGroupsWithCheckout(limit),

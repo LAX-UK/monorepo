@@ -1629,7 +1629,7 @@ export const shopRefund = pgTable(
     submitAttempts: integer("submit_attempts").default(0).notNull(),
     /**
      * How many times this refund has been re-sent after Stripe failed it. Part of the Stripe
-     * idempotency key and metadata, so each attempt is its own Stripe request. Migration 0418.
+     * idempotency key and metadata, so each attempt is its own Stripe request. Migration 0419.
      */
     submitGeneration: integer("submit_generation").default(0).notNull(),
     lastError: text("last_error"),
