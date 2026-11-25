@@ -176,7 +176,7 @@ export function createContainer(env: Env): Container {
     repos,
     identitySubjects: identityIssuer,
   });
-  const lotLifecycle = createLotLifecycle({ infra, repos, platform });
+  const lotLifecycle = createLotLifecycle({ db, infra, repos, platform });
   const complianceMedia = createComplianceMedia({ env, db, infra, repos, platform });
   const catalog = createCatalogServices({
     env,

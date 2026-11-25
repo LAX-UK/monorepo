@@ -132,6 +132,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
     "decision",
     "bidLimit",
     "reason",
+    "source",
   ]),
   /** A staff change to the bidding limit on one sale registration; null means no limit. */
   "sale_registration.bid_limit_changed": new Set([

@@ -1,3 +1,4 @@
+import type { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ISaleRepository } from "@auction/persistence/interfaces";
@@ -22,6 +23,7 @@ export class LotLifecycleNotificationCoordinator {
     private readonly lotNotifications: ILotNotificationSender | null = null,
     private readonly notificationOutbox: INotificationOutboxService | null = null,
     private readonly saleRepo: ISaleRepository | null = null,
+    private readonly sellerNotice: LotEndedSellerNoticeStager | null = null,
   ) {}
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {
@@ -92,20 +94,13 @@ export class LotLifecycleNotificationCoordinator {
     }
 
     // The consignor learns the outcome, sold or unsold, whether or not anyone bid.
-    if (params.lot.sellerId) {
-      await this.notificationOutbox.stageDispatch(
-        {
-          userId: params.lot.sellerId,
-          payload: notificationRowToPayload(
-            this.notificationFactory.createEndedSeller(params.lot, params.lot.sellerId, {
-              ...(hammerPrice ? { hammerPrice } : {}),
-            }),
-          ),
-          idempotencyKey: `lot_ended_seller:${params.lot.id}:${params.lot.sellerId}`,
-        },
-        params.tx,
-      );
-    }
+    const outbox = this.notificationOutbox;
+    await this.sellerNotice?.stage({
+      lot: params.lot,
+      ...(hammerPrice ? { hammerPrice } : {}),
+      tx: params.tx,
+      stageRow: (input, tx) => outbox.stageDispatch(input, tx),
+    });
 
     const bidders = await params.bid.listDistinctBidderAccounts(params.lot.id);
     for (const { userId: uid, legalEntityId } of bidders) {

@@ -2,9 +2,14 @@ import type {
   CheckInCandidateRow,
   ISaleroomCheckInRepository,
 } from "@auction/persistence/interfaces";
-import { PaddleTakenError } from "@auction/persistence/interfaces";
+import {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
 import { Counter } from "prom-client";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type {
   ISaleroomCheckInService,
   SaleroomCheckInServiceError,
@@ -36,6 +41,7 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
     private readonly repo: ISaleroomCheckInRepository,
     private readonly eligibility: SaleroomCheckInEligibilityValidator,
     private readonly paddleService: PaddleService,
+    private readonly events: IDomainEventSink,
   ) {}
 
   private serviceErr(
@@ -95,7 +101,42 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
         saleroomCheckInTotal.inc({ outcome: "paddle_taken" });
         return this.serviceErr(e.message, 409, e.code);
       }
+      if (e instanceof RegistrationNotCheckInEligibleError) {
+        saleroomCheckInTotal.inc({ outcome: "registration_not_eligible" });
+        return this.serviceErr(
+          "This registration was not approved for the sale, so it cannot be checked in",
+          409,
+          e.code,
+        );
+      }
+      if (e instanceof CheckInBidLimitLockedError) {
+        saleroomCheckInTotal.inc({ outcome: "bid_limit_locked" });
+        return this.serviceErr(e.message, 409, e.code);
+      }
       throw e;
+    }
+
+    // A check-in that approves a registration is a staff decision: record it with the actor, the
+    // same event the registrations screen publishes, so the audit trail and the person's notice
+    // do not depend on which screen staff used.
+    if (result.previousStatus !== "approved") {
+      await this.events.publish({
+        aggregateType: "sale_registration",
+        aggregateId: result.registrationId,
+        eventType: "sale_registration.decided",
+        payload: {
+          saleId: input.saleId,
+          userId: input.userId,
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          decision: "approved",
+          bidLimit: result.bidLimit,
+          source: "saleroom_check_in",
+        },
+        actorUserId: input.decidedByUserId,
+        actingLegalEntityId: null,
+        schemaVersion: 1,
+        producer: "apps/api",
+      });
     }
 
     await this.paddleService.invalidateRosterCache(input.saleId);
@@ -118,7 +159,7 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
       registrationId: result.registrationId,
       paddleNumber: result.paddleNumber,
       checkedInAt: result.checkedInAt,
-      ...(bidLimitStr !== undefined ? { bidLimit: bidLimitStr } : {}),
+      ...(result.bidLimit != null ? { bidLimit: result.bidLimit } : {}),
     });
   }
 }

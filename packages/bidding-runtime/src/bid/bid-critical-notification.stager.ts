@@ -7,6 +7,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
 import { computeLotCheckoutPricing } from "@auction/validators";
+import type { LotEndedSellerNoticeStager } from "../lot-ended-seller-notice.stager.js";
 import type { INotificationFactory, INotificationOutboxService } from "../ports.js";
 
 /** Row-level payload mapper (mirrors apps/api's notification-payload.ts helper). */
@@ -27,6 +28,7 @@ export class BidCriticalNotificationStager {
     private readonly notificationOutbox: INotificationOutboxService | null,
     private readonly notificationFactory: INotificationFactory,
     private readonly saleRepo: ISaleRepository | null,
+    private readonly sellerNotice: LotEndedSellerNoticeStager | null,
   ) {}
 
   async stageInTransaction(params: {
@@ -95,20 +97,13 @@ export class BidCriticalNotificationStager {
         params.tx,
       );
 
-      if (lotForNotify.sellerId) {
-        await this.notificationOutbox.stageDispatch(
-          {
-            userId: lotForNotify.sellerId,
-            payload: notificationRowToPayload(
-              this.notificationFactory.createEndedSeller(lotForNotify, lotForNotify.sellerId, {
-                hammerPrice: pricing.hammerMajor,
-              }),
-            ),
-            idempotencyKey: `lot_ended_seller:${params.lotId}:${lotForNotify.sellerId}`,
-          },
-          params.tx,
-        );
-      }
+      const outbox = this.notificationOutbox;
+      await this.sellerNotice?.stage({
+        lot: lotForNotify,
+        hammerPrice: pricing.hammerMajor,
+        tx: params.tx,
+        stageRow: (input, tx) => outbox.stageDispatch(input, tx),
+      });
 
       const bidders = await params.bids.listDistinctBidderAccounts(params.lotId);
       for (const { userId: uid, legalEntityId } of bidders) {
