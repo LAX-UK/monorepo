@@ -75,6 +75,7 @@ export async function getAdminLegalEntityList(params: {
   kind?: LegalEntityKind;
   stripeDue?: boolean;
   createdByUserId?: string;
+  memberUserId?: string;
   limit?: number;
   offset?: number;
 }): Promise<AdminLegalEntityListResult> {
@@ -86,6 +87,7 @@ export async function getAdminLegalEntityList(params: {
     ...(params.kind ? { kind: params.kind } : {}),
     ...(params.stripeDue ? { stripeDue: true } : {}),
     ...(params.createdByUserId ? { createdByUserId: params.createdByUserId } : {}),
+    ...(params.memberUserId ? { memberUserId: params.memberUserId } : {}),
   });
   return { rows: page.rows, total: page.total };
 }

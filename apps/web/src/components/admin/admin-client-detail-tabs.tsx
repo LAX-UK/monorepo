@@ -45,7 +45,9 @@ function overviewTab(bundle: AdminClientDetailBundle): PeopleDetailTab {
           linkedArtists={bundle.linkedArtists}
           canCreate={bundle.canWriteArtists}
         />
-        <AdminUserLegalEntitiesPanel legalEntities={bundle.legalEntities} />
+        {bundle.canViewOrganisations ? (
+          <AdminUserLegalEntitiesPanel legalEntities={bundle.legalEntities} />
+        ) : null}
       </>
     ),
   };

@@ -1,6 +1,7 @@
 import type {
   LegalEntity,
   LegalEntityKind,
+  LegalEntityMemberRole,
   LegalEntityStatus,
   LegalEntitySubkind,
 } from "@auction/types";
@@ -28,6 +29,8 @@ export type AdminLegalEntityListRow = {
   subkind: LegalEntitySubkind;
   updatedAt: string;
   stripeDueCount: number;
+  /** The filtered member's role in the entity (`memberUserId` lists only); otherwise null. */
+  memberRole?: LegalEntityMemberRole | null;
 };
 
 export type AdminLegalEntityListResult = {

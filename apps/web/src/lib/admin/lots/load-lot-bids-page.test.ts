@@ -97,6 +97,27 @@ describe("loadAdminLotBidsPage", () => {
     }
   });
 
+  it("looks bidders up in batches of 50 so a long bid history still shows names", async () => {
+    const bids = Array.from({ length: 60 }, (_, i) => ({
+      id: `bid_${i}`,
+      bidderId: `user-seed-${i}`,
+      amount: String(100 + i),
+      placedAt: "2026-01-01T00:00:00Z",
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+    }));
+    getBids.mockResolvedValue(bids);
+    getUsers.mockImplementation(async (ids: string[]) =>
+      ids.map((id) => ({ id, name: `Name ${id}`, email: `${id}@example.com` })),
+    );
+
+    const result = await loadAdminLotBidsPage("lot_1");
+
+    expect(getUsers).toHaveBeenCalledTimes(2);
+    expect(getUsers.mock.calls[0]?.[0]).toHaveLength(50);
+    expect(getUsers.mock.calls[1]?.[0]).toHaveLength(10);
+    expect(result.rows.every((row) => row.bidderLabel.startsWith("Name "))).toBe(true);
+  });
+
   it("returns empty rows when bids fail", async () => {
     getBids.mockRejectedValue(new Error("network"));
 

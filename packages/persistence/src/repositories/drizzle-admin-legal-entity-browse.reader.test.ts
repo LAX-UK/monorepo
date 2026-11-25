@@ -16,6 +16,7 @@ function mockDb(options: {
     subkind: string;
     updatedAt: Date;
     stripeDueCount: number;
+    memberRole?: string | null;
   }[];
 }) {
   const countTotal = options.countTotal ?? options.rows?.length ?? 0;
@@ -101,6 +102,7 @@ describe("DrizzleAdminLegalEntityBrowseReader.searchLegalEntitiesBrowse", () => 
         subkind: "gallery",
         updatedAt,
         stripeDueCount: 0,
+        memberRole: null,
       },
     ]);
   });
@@ -129,6 +131,34 @@ describe("DrizzleAdminLegalEntityBrowseReader.searchLegalEntitiesBrowse", () => 
     });
 
     expect(listWhere).not.toHaveBeenCalled();
+  });
+
+  it("filters by membership when memberUserId is given, and reports the member's role", async () => {
+    const { db, listWhere } = mockDb({
+      countTotal: 1,
+      rows: [
+        {
+          id: "le-2",
+          displayName: "Harrington Estate",
+          status: "approved",
+          kind: "organisation",
+          subkind: "other",
+          updatedAt: new Date(),
+          stripeDueCount: 0,
+          memberRole: "owner",
+        },
+      ],
+    });
+
+    const reader = new DrizzleAdminLegalEntityBrowseReader(db as never);
+    const result = await reader.searchLegalEntitiesBrowse({
+      memberUserId: "user-seed-estate-owner",
+      limit: 50,
+      offset: 0,
+    });
+
+    expect(listWhere).toHaveBeenCalledTimes(1);
+    expect(result.rows[0]).toMatchObject({ id: "le-2", memberRole: "owner" });
   });
 
   it("filters by createdByUserId when provided", async () => {

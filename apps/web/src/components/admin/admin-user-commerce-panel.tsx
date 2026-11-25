@@ -374,22 +374,22 @@ const entityColumns: DataColumn<LegalEntity>[] = [
   },
 ];
 
-/** The seller organisations this client created, with their account status and payout setup. */
+/** The organisations this client belongs to, with their account status and payout setup. */
 export function AdminUserLegalEntitiesPanel({ legalEntities }: { legalEntities: LegalEntity[] }) {
   return (
     <RelatedRecordsSection
       id="legal-entities"
-      title="Legal entities"
-      description="Seller organisations created by this client."
-      label="Legal entities"
+      title="Organisations"
+      description="Organisations this client belongs to."
+      label="Organisations"
       columns={entityColumns}
       data={legalEntities}
       getRowId={(entity) => entity.id}
       rowHref={(entity) => `/admin/legal-entities/${encodeURIComponent(entity.id)}`}
       defaultSort={{ columnId: "name", direction: "asc" }}
       empty={{
-        title: "No legal entities",
-        description: "Seller organisations this client creates appear here.",
+        title: "No organisations",
+        description: "Organisations this client belongs to appear here.",
       }}
     />
   );

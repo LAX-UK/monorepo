@@ -57,7 +57,11 @@ function buildColumns(
       defaultSortDirection: "desc",
       sortValue: (row) => pence(row.amount),
       mobile: "title",
-      cell: (row) => <StaffMoney minor={pence(row.amount)} />,
+      cell: (row) => (
+        <span className={row.isWinning ? "font-semibold" : undefined}>
+          <StaffMoney minor={pence(row.amount)} />
+        </span>
+      ),
     },
     {
       id: "state",
