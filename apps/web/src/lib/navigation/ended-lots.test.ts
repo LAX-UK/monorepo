@@ -1,7 +1,13 @@
 import { NO_ATTENTION } from "@/lib/navigation/client-attention";
 import type { ClientAttention } from "@/lib/navigation/client-attention";
-import { markLotEnded, resetEndedLots, withoutEndedLots } from "@/lib/navigation/ended-lots";
+import {
+  markLotEnded,
+  resetEndedLots,
+  useAttentionWithoutEndedLots,
+  withoutEndedLots,
+} from "@/lib/navigation/ended-lots";
 import { announceLotEnded } from "@/lib/realtime/lot-ended-signal";
+import { announceLotLead } from "@/lib/realtime/lot-lead-signal";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useEndedLotIds } from "./ended-lots";
@@ -81,5 +87,16 @@ describe("the ended-lots store", () => {
     const first = result.current;
     act(() => markLotEnded("lot-3"));
     expect(result.current).toBe(first);
+  });
+});
+
+describe("the lead signal", () => {
+  it("drops a lot the bidder leads from the outbid prompts, and restores it when they are outbid", () => {
+    const { result } = renderHook(() => useAttentionWithoutEndedLots(attention));
+    expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-7", "lot-9"]);
+    act(() => announceLotLead({ lotId: "lot-7", leading: true }));
+    expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-9"]);
+    act(() => announceLotLead({ lotId: "lot-7", leading: false }));
+    expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-7", "lot-9"]);
   });
 });

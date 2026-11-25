@@ -46,6 +46,23 @@ export type SaleroomLotProgress = {
   totalLots: number;
 };
 
+/**
+ * The refs a cached page carries hold placeholder statuses (the bid state is read live). Lay the
+ * live catalogue read, then the realtime hammer/no-sale patches, over them so every surface counts
+ * completed lots from the same current status.
+ */
+export function withLiveLotStatuses(
+  lots: readonly SaleroomLotRef[],
+  liveCards: ReadonlyMap<string, { status: string }> | null,
+  endedLotPatches: Readonly<Record<string, { status: string }>> | null,
+): SaleroomLotRef[] {
+  return lots.map((lot) => {
+    const status =
+      endedLotPatches?.[lot.id]?.status ?? liveCards?.get(lot.id)?.status ?? lot.status;
+    return status ? { ...lot, status } : lot;
+  });
+}
+
 export function countSaleroomLotProgress(lots: readonly SaleroomLotRef[]): SaleroomLotProgress {
   return {
     totalLots: lots.length,
