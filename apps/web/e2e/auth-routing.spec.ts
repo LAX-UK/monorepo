@@ -41,6 +41,23 @@ test.describe("marketing auth routing @smoke", () => {
     expect(page.url()).toMatch(/auth\/post-login|login/);
   });
 
+  // R-AA4: a `next` that hides a line break or a tab must not survive into the sign-in redirect,
+  // raw or encoded, so a crafted link cannot send someone to another site after sign-in.
+  for (const [label, next] of [
+    ["an encoded line break", "/%0d%0a//evil.example"],
+    ["an encoded tab inside a host-like path", "/%09/evil.example"],
+    ["an encoded line break inside a normal path", "/sales/%0Afoo"],
+  ] as const) {
+    test(`next with ${label} is dropped before hosted auth starts`, async ({ page }) => {
+      test.skip(!enabled, skipReason);
+      await page.goto(`/login?next=${next}`);
+      await page.waitForURL(/\/(login|oauth2\/authorize|api\/auth\/login)/, { timeout: 30_000 });
+      const landed = decodeURIComponent(page.url());
+      expect(landed).not.toContain("evil.example");
+      expect(landed).not.toMatch(/[\r\n\t]/);
+    });
+  }
+
   test("session_expired login entry still starts hosted auth", async ({ page }) => {
     test.skip(!enabled, skipReason);
     await page.goto("/login?session_expired=1");
