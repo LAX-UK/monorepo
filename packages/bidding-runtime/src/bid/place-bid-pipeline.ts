@@ -239,7 +239,16 @@ async function prepareOwnMaximumRaise(
     own != null &&
     own.ceilingSetAt != null &&
     parseMoneyToMinorUnits(own.ceiling) === numberToMinorUnits(input.maxAutoBidAmount);
-  return sameMax && own?.ceilingSetAt ? { ...input, maxAutoBidSetAt: own.ceilingSetAt } : input;
+  if (sameMax && own?.ceilingSetAt) return { ...input, maxAutoBidSetAt: own.ceilingSetAt };
+  // A different maximum replaces the old one on every row of this bidder, so a higher maximum
+  // they have since lowered cannot keep bidding for them from an earlier row.
+  if (input.autoBidStepAmount !== undefined) {
+    await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
+      maxAutoBidAmount: numberToMoneyString(input.maxAutoBidAmount),
+      autoBidStepAmount: numberToMoneyString(input.autoBidStepAmount),
+    });
+  }
+  return input;
 }
 
 export async function applyProxyResolution(

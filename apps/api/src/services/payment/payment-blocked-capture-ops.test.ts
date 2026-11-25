@@ -30,7 +30,12 @@ function payment(over: Partial<PaymentRecord> = {}): PaymentRecord {
 }
 
 function setup(
-  over: { payment?: PaymentRecord | null; blocked?: BlockedCapture | null; voided?: boolean } = {},
+  over: {
+    payment?: PaymentRecord | null;
+    blocked?: BlockedCapture | null;
+    voided?: boolean;
+    captureBlock?: unknown;
+  } = {},
 ) {
   const publish = vi.fn().mockResolvedValue(undefined);
   const payments = {
@@ -47,15 +52,25 @@ function setup(
     createRefund: vi.fn().mockResolvedValue({ kind: "created", refundId: "re_1" }),
   };
   const paymentRefunds = new InMemoryPaymentRefunds();
+  const paymentEligibility = { captureBlock: vi.fn().mockResolvedValue(over.captureBlock ?? null) };
   const deps = {
     payments,
+    paymentEligibility,
     paymentRefunds,
     paymentCapture,
     stripePayments,
     transactionRunner: { runInTransaction: vi.fn((fn: (tx: unknown) => unknown) => fn({})) },
     domainEventSink: { withTx: () => ({ publish }) },
   } as never;
-  return { deps, payments, paymentCapture, stripePayments, publish, paymentRefunds };
+  return {
+    deps,
+    payments,
+    paymentCapture,
+    stripePayments,
+    publish,
+    paymentRefunds,
+    paymentEligibility,
+  };
 }
 
 describe("reinstateBlockedCapture", () => {
@@ -80,6 +95,45 @@ describe("reinstateBlockedCapture", () => {
       stripePaymentIntentId: "pi_1",
       actorUserId: "admin-1",
       requireApply: true,
+    });
+  });
+
+  it("does not capture money from a payer on an AML hold or sanctions block", async () => {
+    const { deps, payments, paymentCapture } = setup({
+      captureBlock: { kind: "held", reason: "aml_hold" },
+      payment: payment({ buyerLegalEntityId: "le-1", buyerId: "buyer-1" } as never),
+    });
+    const result = await reinstateBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE);
+    const error = result._unsafeUnwrapErr();
+    expect(error.status).toBe(403);
+    expect(error.message).toContain("compliance hold");
+    expect(payments.applyReopenedFromCancelledInTransaction).not.toHaveBeenCalled();
+    expect(paymentCapture.capture).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the payer's account cannot pay yet", async () => {
+    const { deps, paymentCapture } = setup({
+      captureBlock: { kind: "refused", reason: "organisation_closed" },
+      payment: payment({ buyerLegalEntityId: "le-1", buyerId: "buyer-1" } as never),
+    });
+    const result = await reinstateBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE);
+    expect(result._unsafeUnwrapErr().status).toBe(409);
+    expect(paymentCapture.capture).not.toHaveBeenCalled();
+  });
+
+  it("asks the shared capture gate about the payer and the winner", async () => {
+    const { deps, paymentEligibility } = setup({
+      payment: payment({
+        buyerLegalEntityId: "le-1",
+        buyerId: "buyer-1",
+        paidByUserId: "payer-1",
+      } as never),
+    });
+    await reinstateBlockedCapture(deps, "admin-1", "staff", "pay-1", FINANCE);
+    expect(paymentEligibility.captureBlock).toHaveBeenCalledWith({
+      payerUserId: "payer-1",
+      buyerLegalEntityId: "le-1",
+      alsoUserIds: ["buyer-1"],
     });
   });
 

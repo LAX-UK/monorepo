@@ -15,11 +15,14 @@ import {
   DrizzleTransactionRunner,
 } from "@auction/persistence/repositories";
 import { eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import {
   deleteIdentityUserFixtures,
   seedIdentityUserFixtures,
 } from "../../testing/identity-user-fixtures.js";
+import { PayoutStatusTransitionError } from "../interfaces/payout.js";
+import { PayoutService } from "../payout.service.js";
 
 const HAS_DB = Boolean(process.env.DATABASE_URL);
 
@@ -156,6 +159,29 @@ describe.skipIf(!HAS_DB)("scheduled payouts wait for unallocated disputes (integ
 
     expect(result).toEqual({ ok: false, reason: "dispute_awaiting_allocation" });
     expect(stripeAsked).toBe(0);
+    const [after] = await db.select().from(payout).where(eq(payout.id, payoutId));
+    expect(after).toMatchObject({ status: "scheduled", stripeTransferId: null });
+  });
+
+  it("does not let finance mark a held payout paid by hand while the case awaits allocation", async () => {
+    const service = new PayoutService(
+      repo,
+      runner,
+      mockDomainEventSink(vi.fn().mockResolvedValue(undefined)),
+      undefined,
+      (tx) => new DrizzlePayoutRepository(tx),
+      () => ({ listProcessorUserIds: async () => [] }),
+    );
+
+    await expect(
+      service.markPaid(userId, payoutId, {
+        stripeTransferId: "tr_by_hand",
+        reason: "Matched to the Stripe dashboard",
+      }),
+    ).rejects.toMatchObject({ code: "payout_held_for_dispute" });
+    await expect(
+      service.markPaid(userId, payoutId, { stripeTransferId: "tr_by_hand", reason: "x" }),
+    ).rejects.toBeInstanceOf(PayoutStatusTransitionError);
     const [after] = await db.select().from(payout).where(eq(payout.id, payoutId));
     expect(after).toMatchObject({ status: "scheduled", stripeTransferId: null });
   });

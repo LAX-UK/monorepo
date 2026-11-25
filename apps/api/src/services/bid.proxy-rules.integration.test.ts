@@ -301,6 +301,31 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
     expect((await states()).find((s) => s.bidderId === users.a)?.ceilingSetAt).toEqual(before);
   });
 
+  it("a maximum the leader lowers is respected when the price is lifted to the reserve (R3-P1-2)", async () => {
+    await seed("1200.00");
+    await place("a", 110, 1000);
+    // Staff lower the reserve; the leader then lowers their own maximum to one that reaches it.
+    await db.update(lot).set({ reservePrice: "500.00" }).where(eq(lot.id, lotId));
+
+    const result = await autoBids.setAutoBid({
+      lotId,
+      placedByUserId: users.a,
+      buyerLegalEntityId: entities.a,
+      maxAutoBidAmount: 800,
+      autoBidStepAmount: 10,
+    });
+    expect(result.isErr() ? result.error.message : "ok").toBe("ok");
+    expect(await standing()).toEqual({ leader: users.a, price: "500.00" });
+
+    const states = await repos.root.bid.listBidderCeilingStates(lotId);
+    expect(states.find((s) => s.bidderId === users.a)?.ceiling).toBe("800.00");
+
+    // A rival bidding past the new maximum must take the lead: the old, higher maximum is gone.
+    await place("b", 900);
+    expect((await standing()).leader).toBe(users.b);
+    expect(Number((await standing()).price)).toBeLessThanOrEqual(900);
+  });
+
   it("concurrent identical leader raises lift the reserve once (R1)", async () => {
     await seed("500.00");
     await place("a", 110, 400);

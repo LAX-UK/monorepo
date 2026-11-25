@@ -153,18 +153,23 @@ export class ClerkLotOutcomeService {
 
       let winnerId: string | null = null;
       let voided = false;
-      // The lot as settled: its price is the hammer, which differs from the stored price when the
-      // leading bid was skipped (e.g. a suspended bidder) and the next bid took the lot.
+      // The lot as settled: its winner and price are the hammer's. The price differs from the stored
+      // one when the leading bid was skipped (e.g. a suspended bidder) and the next bid took the lot.
       let settledLot: Lot = row;
 
       if (chosen?.placedByUserId && chosen.buyerLegalEntityId) {
         await lot.setWinner(row.id, chosen.placedByUserId, chosen.buyerLegalEntityId);
         winnerId = chosen.placedByUserId;
+        settledLot = {
+          ...row,
+          winnerId: chosen.placedByUserId,
+          buyerLegalEntityId: chosen.buyerLegalEntityId,
+        };
         if (
           !(moneyGte(row.currentPrice, chosen.amount) && moneyGte(chosen.amount, row.currentPrice))
         ) {
           await lot.updateCurrentPrice(row.id, chosen.amount);
-          settledLot = { ...row, currentPrice: chosen.amount };
+          settledLot = { ...settledLot, currentPrice: chosen.amount };
         }
         if (!chosen.isWinning) {
           await bid.markWinningBid(row.id, chosen.id);

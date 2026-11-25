@@ -2,6 +2,7 @@ import type { IStalePaymentMaintenance } from "@auction/finance-cron-app";
 import {
   CapturingLatePaymentRecorder,
   type IHeldInvoiceCheckouts,
+  type ILateCaptureGate,
   type IUnappliedMoneyRecorder,
   StalePaymentStore,
   StripeCheckoutCloser,
@@ -28,6 +29,8 @@ export function createStalePaymentExpiry(input: {
   transactionRunner: ITransactionRunner;
   stripeClientFactory: IStripeClientFactory;
   paymentCapture: IPaymentCaptureService;
+  /** The shared capture gate: late money for a blocked invoice goes to manual review. */
+  lateCaptureGate: ILateCaptureGate;
   unappliedMoney: Pick<IUnappliedMoneyRecorder, "record">;
   events: IDomainEventSink;
   /** Closes held invoices' checkouts; run with every expiry pass (idempotent). */
@@ -47,6 +50,7 @@ export function createStalePaymentExpiry(input: {
       input.paymentCapture,
       input.unappliedMoney,
       input.transactionRunner,
+      input.lateCaptureGate,
     ),
     events: {
       publishCancelled: async (event: {

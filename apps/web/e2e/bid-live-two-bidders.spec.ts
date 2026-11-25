@@ -237,13 +237,6 @@ test.describe("live bidding between two bidders @journey", () => {
     browser,
     baseURL,
   }) => {
-    // Product bug found by this check, kept as written: on `main` a maximum raised to match a
-    // rival's still counts from its first bid, so the later raise takes the lead. Fixed by #1718:
-    // remove this line when it merges.
-    test.fixme(
-      true,
-      "R-BJ5: a maximum raised to match a rival still counts from its first bid; fixed by #1718",
-    );
     test.setTimeout(120_000);
     await withBidders(browser, baseURL, async ({ lotId, first, second, secondId, leader }) => {
       const firstMax = await bid(first, lotId, START + INCREMENT, FIRST_MAX);
