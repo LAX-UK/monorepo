@@ -114,9 +114,9 @@ to the test environment and checked there. What changes for the cutover:
 - Q17: the App Platform ingress range for the proxy settings, on test and production.
 - P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`: carried by `auction-infra#74`
   (`terraform/ephemeral/prod/cutover_settings.tf`); verified in its plan diff.
-- Sentry project `lax-prod-account` must be created by the owner (organisation members cannot
-  create projects in `lax-bid`). Until it exists, LAX Account errors in production are not
-  reported.
+- Sentry: the project `lax-prod-account` exists (created 26 Nov in `lax-bid`, team
+  `lax-engineering`). The owner still adds the GitHub `prod` secret `SENTRY_DSN_ACCOUNT` (P2c);
+  until then, LAX Account errors in production are not reported.
 - Owner decisions D5 to D9 (section 10.1).
 - Added on 26 Nov afternoon: #1754 then `auction-infra#74` (plan only), #1756 deletion
   products, #1757 Shop/lax.art clients registered disabled, #1758 Download my data products,
@@ -968,9 +968,11 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   behind `account_enabled`) and the `account.lax.bid` record (D1 = A); auth and account health
   checks on `/health/ready`. Plan-time checks refuse a missing `CHECK_IN_TOKEN_SECRET` or
   `XERO_TOKEN_DEK_KEY`. `SILENT_SSO_ENABLED` and `WEB_ORIGINS` as on test.
-- P2c. **[OWNER]** Create the Sentry project `lax-prod-account` in the `lax-bid` organisation
-  (members cannot create projects). Until it exists, LAX Account errors in production go
-  unreported and W11 cannot watch Account.
+- P2c. **[OWNER]** Add the GitHub `prod` secret `SENTRY_DSN_ACCOUNT`, copied from the Client Keys
+  page of the Sentry project `lax-prod-account` (created 26 Nov in `lax-bid`, team
+  `lax-engineering`). `auction-infra#74` sets account's trace and profile sample rates to 0.05,
+  as for web. Until the secret is set, LAX Account errors in production go unreported and W11
+  cannot watch Account. **Check:** after W7, a test error from account appears in the project.
 - P2b. Code gates on main before W7 and W8: #1756 (account deletion asks only the configured
   products; Bid only), #1758 (Download my data collects only from the products the environment
   runs) and #1757 (Shop and lax.art OIDC clients registered disabled, no secret). Done: #1755
@@ -1109,7 +1111,7 @@ with no sales. Rollback adds the measured restore time.
 | R12 | Web on one instance cannot carry peak load | Low-medium | Measure in the rehearsal; keep the window outside sale days |
 | R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
-| R19 | No Sentry project for LAX Account in production, so its errors are unreported | Certain until created / blind spot after launch | P2c: owner creates `lax-prod-account` before the window |
+| R19 | `SENTRY_DSN_ACCOUNT` not set in GitHub `prod`, so LAX Account errors are unreported | Certain until set / blind spot after launch | Project `lax-prod-account` exists; P2c: owner adds the secret from its Client Keys page before the window |
 | R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
