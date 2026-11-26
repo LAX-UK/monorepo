@@ -10,6 +10,8 @@ export type ScheduledMaximum = {
   buyerLegalEntityId: string;
   maxAmount: string;
   placedAt: Date;
+  /** The member's name, set only on a staff read. */
+  bidderName?: string | null;
 };
 
 export function toScheduledMaximum(row: AbsenteeBidRow): ScheduledMaximum {

@@ -5,6 +5,7 @@ import {
   type UserRole,
   roleHasCapability,
 } from "@auction/types";
+import { type BidderIdentityReader, bidderDisplayNames } from "../../lib/bidder-display-names.js";
 import { resolveActingBuyerLegalEntity } from "../../lib/resolve-acting-buyer-legal-entity.js";
 import type { AbsenteeBidService } from "../absentee-bid.service.js";
 import type { ScheduledMaximumResult } from "../interfaces/absentee-bid-service.js";
@@ -18,7 +19,10 @@ import type { ScheduledMaximum } from "../interfaces/scheduled-maximum.js";
 export class BiddingAbsenteeBidHttpApplicationService
   implements IBiddingAbsenteeBidHttpApplicationService
 {
-  constructor(private readonly absenteeBidService: AbsenteeBidService) {}
+  constructor(
+    private readonly absenteeBidService: AbsenteeBidService,
+    private readonly bidderIdentities: BidderIdentityReader | null = null,
+  ) {}
 
   async scheduleAbsentee(input: {
     userId: string;
@@ -59,6 +63,17 @@ export class BiddingAbsenteeBidHttpApplicationService
     if (!roleHasCapability(input.viewerRole, "auction.manage", input.viewerStaffRoles)) {
       return { kind: "err", error: { message: "Forbidden", status: 403 } };
     }
-    return { kind: "ok", data: await this.absenteeBidService.listScheduledForLot(input.lotId) };
+    const maximums = await this.absenteeBidService.listScheduledForLot(input.lotId);
+    const names = await bidderDisplayNames(
+      this.bidderIdentities,
+      maximums.map((maximum) => maximum.userId),
+    );
+    return {
+      kind: "ok",
+      data: maximums.map((maximum) => ({
+        ...maximum,
+        bidderName: names.get(maximum.userId) ?? null,
+      })),
+    };
   }
 }

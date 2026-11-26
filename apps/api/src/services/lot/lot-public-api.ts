@@ -8,6 +8,7 @@ import type { ListLotsFilter } from "@auction/persistence/interfaces";
 import type { Lot, PublicLotView, StaffRoles, UserRole } from "@auction/types";
 import { roleHasCapability } from "@auction/types";
 import { resolvePublicLotListFilter, viewerCanSeeNonPublicCatalog } from "@auction/validators";
+import { bidderDisplayNames } from "../../lib/bidder-display-names.js";
 import { maskLotForPublicView } from "../../lib/lot-public-view.js";
 import { presentLotsImages } from "../../lib/media-presenters.js";
 import { withPublicLotResults } from "../../lib/public-lot-result.js";
@@ -94,14 +95,21 @@ export async function listBidsForPublicApi(
   const bids = await deps.bids.listForLot(lotId, limit);
   const canSeeBidderIds = roleHasCapability(viewerRole, "auction.manage", vStaff);
   const paddles = await resolvePaddleEndings(deps.bidderPaddles, paddleSaleId(lot), bids);
+  const names = canSeeBidderIds
+    ? await bidderDisplayNames(
+        deps.bidderIdentities,
+        bids.map((bid) => bid.placedByUserId),
+      )
+    : null;
   const data: LotBidPublicApiRow[] = bids.map((bid) => {
     const paddleEnding = paddles.forBid(bid);
-    if (canSeeBidderIds) {
+    if (names) {
       return {
         ...bid,
         bidderRef: bidderRefForBid(bid),
         paddleEnding,
         placedByUserId: bid.placedByUserId ?? null,
+        bidderName: (bid.placedByUserId && names.get(bid.placedByUserId)) || null,
       };
     }
     // Everyone else reads the one public projection of a bid; only their own carries their maximum.

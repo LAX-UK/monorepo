@@ -806,6 +806,7 @@ export function createContainer(env: Env): Container {
       displayPairingService: biddingSaleroom.displayPairingService,
       displaySnapshotReader: biddingSaleroom.displaySnapshotReader,
       bidRefusals,
+      bidderIdentities: repos.adminUserReader,
     }),
     identityRoutes: createIdentityRouteServices({
       accountSecurity: {

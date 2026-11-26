@@ -57,8 +57,29 @@ describe("createBidSubmitter", () => {
       lotId: "lot-1",
       maxAmount: 9000,
       buyerLegalEntityId: "entity-1",
+      idempotencyKey: "key-1",
     });
     expect(placeBid).not.toHaveBeenCalled();
+  });
+
+  it("tells the dialog when a maximum on a lot that had just opened was outbid at once", async () => {
+    const placeBid = vi.fn();
+    const schedule = vi.fn(async () => ({
+      ok: true as const,
+      position: "outbid" as const,
+      currentPrice: "9500.00",
+    }));
+    const submitter = createBidSubmitter({
+      bidWriter: { placeBid },
+      absenteeBidWriter: { schedule },
+    });
+    const outcome = await submitter.submit({
+      ...submission,
+      mode: "maximum",
+      maximum: "9000.00",
+      scheduled: true,
+    });
+    expect(outcome).toEqual({ ok: true, bid: null, outbid: { currentPrice: "9500.00" } });
   });
 
   it("types a refusal the dialog knows, with its facts", async () => {

@@ -85,7 +85,7 @@ function buildColumns(
       cell: (row) => (
         <PersonCell
           name={row.bidderLabel}
-          {...(row.bidderId ? { href: `/admin/clients/${row.bidderId}`, Link: NextLink } : {})}
+          {...(row.clientHref ? { href: row.clientHref, Link: NextLink } : {})}
         />
       ),
     },
@@ -121,15 +121,8 @@ function buildColumns(
       label: (row) => `Actions for the bid from ${row.bidderLabel}`,
       Link: NextLink,
       actions: (row) =>
-        row.bidderId
-          ? [
-              {
-                id: "bidder",
-                label: "Open bidder",
-                icon: UserRound,
-                href: `/admin/clients/${row.bidderId}`,
-              },
-            ]
+        row.clientHref
+          ? [{ id: "bidder", label: "Open bidder", icon: UserRound, href: row.clientHref }]
           : [],
     }),
   ];
@@ -162,8 +155,7 @@ function buildScheduledColumns(): DataColumn<LotScheduledMaximumRow>[] {
       cell: (row) => (
         <PersonCell
           name={row.bidderLabel}
-          href={`/admin/clients/${row.bidderId}`}
-          Link={NextLink}
+          {...(row.clientHref ? { href: row.clientHref, Link: NextLink } : {})}
         />
       ),
     },
@@ -180,14 +172,10 @@ function buildScheduledColumns(): DataColumn<LotScheduledMaximumRow>[] {
     rowActionsColumn<LotScheduledMaximumRow>({
       label: (row) => `Actions for the maximum from ${row.bidderLabel}`,
       Link: NextLink,
-      actions: (row) => [
-        {
-          id: "bidder",
-          label: "Open bidder",
-          icon: UserRound,
-          href: `/admin/clients/${row.bidderId}`,
-        },
-      ],
+      actions: (row) =>
+        row.clientHref
+          ? [{ id: "bidder", label: "Open bidder", icon: UserRound, href: row.clientHref }]
+          : [],
     }),
   ];
 }
@@ -257,7 +245,7 @@ function ScheduledMaximumsSection({
       columns={columns}
       data={state.rows}
       getRowId={(row) => row.id}
-      rowHref={(row) => `/admin/clients/${row.bidderId}`}
+      rowHref={(row) => row.clientHref}
       defaultSort={{ columnId: "maximum", direction: "desc" }}
       density="comfortable"
       empty={{ title: "No scheduled maximums", description: "" }}
@@ -281,7 +269,7 @@ function BidsSection({
       columns={columns}
       data={rows}
       getRowId={(row) => row.id}
-      rowHref={(row) => (row.bidderId ? `/admin/clients/${row.bidderId}` : null)}
+      rowHref={(row) => row.clientHref}
       defaultSort={{ columnId: "placed", direction: "desc" }}
       density="comfortable"
       empty={{

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { absenteeBid, legalEntity, lot, sale, user } from "@auction/db/schema";
+import { absenteeBid, bid as bidTable, legalEntity, lot, sale, user } from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DrizzleAbsenteeBidRepository } from "./drizzle-absentee-bid.repository.js";
@@ -18,7 +18,12 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
   const otherOrgId = randomUUID();
   const sellerId = randomUUID();
   const saleId = randomUUID();
-  const lots = { inSale: randomUUID(), loose: randomUUID(), other: randomUUID() };
+  const lots = {
+    inSale: randomUUID(),
+    loose: randomUUID(),
+    other: randomUUID(),
+    settled: randomUUID(),
+  };
   const now = new Date();
   const hour = 3_600_000;
 
@@ -80,6 +85,7 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
         newLot(lots.inSale, { saleId }),
         newLot(lots.loose),
         newLot(lots.other, { saleId }),
+        newLot(lots.settled),
       ]);
     // The owner leaves maximums for the organisation on two lots; the agent leaves one on a lot
     // of the same sale; the owner also leaves one for another organisation.
@@ -190,6 +196,66 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
 
     const after = await repo.listScheduledForLot(lots.loose);
     expect(after.map((r) => [r.id, r.maxAmount])).toEqual(before.map((r) => [r.id, r.maxAmount]));
+  });
+
+  describe("settling a maximum", () => {
+    const statusOf = async (id: string) =>
+      (await db.select().from(absenteeBid).where(eq(absenteeBid.id, id)))[0]?.status;
+    const book = async () => {
+      const row = await repo.insertScheduled({
+        lotId: lots.settled,
+        userId: agentId,
+        buyerLegalEntityId: orgId,
+        maxAmount: "250.00",
+      });
+      if (!row) throw new Error("expected the maximum to be booked");
+      return row.id;
+    };
+
+    it("loses a waiting maximum and one being bid", async () => {
+      const waiting = await book();
+      await repo.markLost(waiting, "outbid");
+      expect(await statusOf(waiting)).toBe("lost");
+
+      const bidding = await book();
+      expect(await repo.claimExecuting(bidding, new Date())).toBe(true);
+      await repo.markLost(bidding, "executing_lease_expired");
+      expect(await statusOf(bidding)).toBe("lost");
+    });
+
+    it("keeps a claimed maximum executed when a replay that has not claimed it settles it lost", async () => {
+      const id = await book();
+      expect(await repo.claimExecuting(id, new Date())).toBe(true);
+      const [placed] = await db
+        .insert(bidTable)
+        .values({
+          lotId: lots.settled,
+          bidderId: agentId,
+          buyerLegalEntityId: orgId,
+          amount: "250.00",
+        })
+        .returning({ id: bidTable.id });
+      if (!placed) throw new Error("expected the bid to be placed");
+
+      await repo.markLost(id, undefined, ["scheduled"]);
+      await repo.markExecuted(id, placed.id);
+
+      const [row] = await db.select().from(absenteeBid).where(eq(absenteeBid.id, id));
+      expect(row?.status).toBe("executed");
+      expect(row?.executedBidId).toBe(placed.id);
+    });
+
+    it("keeps a maximum that is already settled as it was", async () => {
+      const voided = await book();
+      await repo.markVoided(voided, "account_suspended");
+      await repo.markLost(voided, "outbid");
+      expect(await statusOf(voided)).toBe("voided");
+
+      const lost = await book();
+      await repo.markLost(lost, "outbid");
+      await repo.markVoided(lost, "account_suspended");
+      expect(await statusOf(lost)).toBe("lost");
+    });
   });
 
   it("leaves a maximum out of every list once it is no longer scheduled", async () => {

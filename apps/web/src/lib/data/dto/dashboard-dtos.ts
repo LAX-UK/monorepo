@@ -22,6 +22,8 @@ export type ScheduledMaximum = {
   buyerLegalEntityId: string;
   maxAmount: string;
   placedAt: Date;
+  /** The member's name; only a staff read of a lot's maximums carries it. */
+  bidderName?: string | null;
 };
 
 export type ScheduledMaximumWithLot = {

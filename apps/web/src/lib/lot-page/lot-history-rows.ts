@@ -53,13 +53,13 @@ export function relativeBidTime(placedAtIso: string, nowMs: number): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-const ONLINE_BIDDER: LotHistoryRow["bidder"] = {
+const UNPADDLED_BIDDER: LotHistoryRow["bidder"] = {
   text: UNPADDLED_BIDDER_LABEL,
   accessibleName: null,
 };
 
 function bidderOf(paddleEnding: string | null): LotHistoryRow["bidder"] {
-  if (!paddleEnding) return ONLINE_BIDDER;
+  if (!paddleEnding) return UNPADDLED_BIDDER;
   return {
     text: maskedPaddleLabel(paddleEnding),
     accessibleName: maskedPaddleAccessibleName(paddleEnding),

@@ -1,3 +1,4 @@
+import type { BidderIdentityReader } from "../lib/bidder-display-names.js";
 import type { AbsenteeBidService } from "../services/absentee-bid.service.js";
 import type { AutoBidService } from "../services/auto-bid.service.js";
 import type { IBidRefusalObserver } from "../services/bidding/bid-limit-refusal.notifier.js";
@@ -33,6 +34,8 @@ export type CreateBiddingRouteServicesInput = {
   displaySnapshotReader: IDisplaySnapshotReader;
   /** Tells bidders (and owners and admins) when a bid is refused at a bidding limit. */
   bidRefusals?: IBidRefusalObserver | null;
+  /** Names the bidders on a staff read of a lot's waiting maximums. */
+  bidderIdentities?: BidderIdentityReader | null;
 };
 
 export function createBiddingRouteServices(
@@ -47,7 +50,10 @@ export function createBiddingRouteServices(
       input.autoBidService,
       input.bidRefusals ?? null,
     ),
-    absenteeBidHttp: new BiddingAbsenteeBidHttpApplicationService(input.absenteeBidService),
+    absenteeBidHttp: new BiddingAbsenteeBidHttpApplicationService(
+      input.absenteeBidService,
+      input.bidderIdentities ?? null,
+    ),
     saleRegistrationHttp: new BiddingSaleRegistrationHttpApplicationService(
       input.saleRegistrationBuyer,
     ),
