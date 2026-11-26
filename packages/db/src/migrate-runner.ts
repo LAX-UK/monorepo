@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type MigrationMeta, readMigrationFiles } from "drizzle-orm/migrator";
 import type pg from "pg";
 import { LATE_REGISTERED_FOLDER_MILLIS } from "./late-registered-migrations.js";
+import { createMigrationTimer } from "./migration-timing.js";
 import { adoptionFor, resolveReleaseLineageAdoptions } from "./release-lineage-adoption.js";
 import { readArchivedReleaseRows } from "./release-lineage-archive.js";
 
@@ -35,6 +37,14 @@ export async function runMigrationsPerTransaction(pool: pg.Pool): Promise<void> 
 /** Main's journal migrations in order, with the SQL hash the ledger records. */
 export function readJournalMigrations(): MigrationMeta[] {
   return readMigrationFiles({ migrationsFolder: path.join(__dirname, "../drizzle") });
+}
+
+/** Journal tag (migration file name) by `when` stamp, so timing lines name the migration. */
+function readJournalTags(): Map<number, string> {
+  const journal = JSON.parse(
+    readFileSync(path.join(__dirname, "../drizzle/meta/_journal.json"), "utf8"),
+  ) as { entries: { when: number; tag: string }[] };
+  return new Map(journal.entries.map((entry) => [entry.when, entry.tag]));
 }
 
 export async function readLastAppliedFolderMillis(pool: pg.Pool): Promise<number | null> {
@@ -155,6 +165,8 @@ export async function runMigrationsPerTransactionThrough(
     }
   }
 
+  const timer = createMigrationTimer();
+  const tags = readJournalTags();
   for (const migration of migrations) {
     if (throughFolderMillis !== undefined && migration.folderMillis > throughFolderMillis) {
       break;
@@ -167,7 +179,9 @@ export async function runMigrationsPerTransactionThrough(
       continue;
     }
     const adoption = adoptionFor(migration, adoptions);
-    await recordMigration(pool, migration, adoption === null);
+    await timer.measure(tags.get(migration.folderMillis) ?? String(migration.folderMillis), () =>
+      recordMigration(pool, migration, adoption === null),
+    );
     if (adoption) {
       console.log(
         `Adopted ${adoption.mainTag} without executing: production ran it as release ${adoption.releaseTag}.`,
@@ -175,4 +189,5 @@ export async function runMigrationsPerTransactionThrough(
     }
     lastApplied = Math.max(lastApplied ?? 0, migration.folderMillis);
   }
+  timer.summarise();
 }
