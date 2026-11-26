@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({
-  adminListSavedViewsAction: vi.fn(),
   adminCreateSavedViewAction: vi.fn(),
   adminRenameSavedViewAction: vi.fn(),
   adminReorderSavedViewsAction: vi.fn(),
@@ -13,19 +12,44 @@ import { createSavedViewsPort } from "./saved-views-port";
 
 const row = { id: "a", label: "Drafts", query: "status=draft" };
 
+const fetchMock = vi.fn<typeof fetch>();
+
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const answer = (body: unknown, status = 200) =>
+  fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
 
 describe("the Bid admin saved views port", () => {
   const port = createSavedViewsPort("bid-admin.lots");
 
-  it("loads and creates for its own list", async () => {
-    actions.adminListSavedViewsAction.mockResolvedValue({ ok: true, data: [row] });
-    actions.adminCreateSavedViewAction.mockResolvedValue({ ok: true, data: row });
+  it("loads its own list with a plain GET, never a server action", async () => {
+    answer({ ok: true, data: [row] });
 
     expect(await port.load()).toEqual([row]);
-    expect(actions.adminListSavedViewsAction).toHaveBeenCalledWith({ listKey: "bid-admin.lots" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/admin/saved-views?listKey=bid-admin.lots", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    for (const action of Object.values(actions)) expect(action).not.toHaveBeenCalled();
+  });
+
+  it("loads an empty list when the person has no views", async () => {
+    answer({ ok: true, data: [] });
+
+    expect(await port.load()).toEqual([]);
+  });
+
+  it("creates for its own list", async () => {
+    actions.adminCreateSavedViewAction.mockResolvedValue({ ok: true, data: row });
+
     expect(await port.create({ label: "Drafts", query: "status=draft" })).toEqual(row);
     expect(actions.adminCreateSavedViewAction).toHaveBeenCalledWith({
       listKey: "bid-admin.lots",
@@ -79,18 +103,20 @@ describe("the Bid admin saved views port", () => {
     await expect(port.remove("a")).rejects.toMatchObject({ code: "stale" });
   });
 
-  it("gives a plain failure for anything else, and when the action cannot be reached", async () => {
-    actions.adminListSavedViewsAction.mockResolvedValueOnce({
-      ok: false,
-      error: "internal detail",
-      status: 500,
-    });
+  it("gives a plain failure for anything else, and when the server cannot be reached", async () => {
+    answer({ ok: false, error: "internal detail", status: 500 }, 500);
     await expect(port.load()).rejects.toMatchObject({
       code: "failed",
       message: "Something went wrong. Try again.",
     });
 
-    actions.adminListSavedViewsAction.mockRejectedValueOnce(new Error("network"));
+    fetchMock.mockRejectedValueOnce(new TypeError("network"));
     await expect(port.load()).rejects.toMatchObject({ code: "failed" });
+
+    fetchMock.mockResolvedValueOnce(new Response("<html>gateway</html>", { status: 502 }));
+    await expect(port.load()).rejects.toMatchObject({ code: "failed" });
+
+    actions.adminRenameSavedViewAction.mockRejectedValueOnce(new Error("network"));
+    await expect(port.rename("a", "x")).rejects.toMatchObject({ code: "failed" });
   });
 });

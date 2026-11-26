@@ -94,6 +94,27 @@ test.describe("admin user directories @journey", () => {
     await page.waitForURL(/\/admin\/staff\/(?!access)[^/?]+/);
   });
 
+  test("opening a list with saved views runs no server action", async ({ page }) => {
+    // A server action still in flight when a row is clicked can leave the next page stuck, so
+    // lists read their saved views with a plain GET.
+    const actions: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.headers()["next-action"]) {
+        actions.push(new URL(request.url()).pathname);
+      }
+    });
+    for (const path of ["/admin/clients", "/admin/lots", "/admin/payments", "/admin/submissions"]) {
+      const views = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/admin/saved-views" &&
+          response.request().method() === "GET",
+      );
+      await page.goto(path);
+      expect((await views).status(), `saved views for ${path}`).toBe(200);
+    }
+    expect(actions).toEqual([]);
+  });
+
   test("client page payments section loads", async ({ page }) => {
     await page.goto("/admin/clients");
     await page.locator("table tbody tr").first().locator("td").nth(2).click();
