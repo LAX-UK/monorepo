@@ -30,8 +30,9 @@ export type LotScheduledMaximumsState =
   | { kind: "forbidden" }
   | { kind: "error" };
 
+/** The bidder's name or email; "Unknown bidder" (never a raw id) when the account could not be read. */
 function bidderLabelFor(bidderId: string, labels: Readonly<Record<string, string>>): string {
-  return labels[bidderId] ?? `${bidderId.slice(0, 8)}…`;
+  return labels[bidderId] ?? "Unknown bidder";
 }
 
 /** Highest maximum first: the one the saleroom will bid for the furthest. */
@@ -50,11 +51,20 @@ export function buildScheduledMaximumRows(
     .sort((a, b) => Number.parseFloat(b.maxAmount) - Number.parseFloat(a.maxAmount));
 }
 
+/** Newest first; bids placed at the same moment: higher amount first, then id, so the order never shifts. */
+export function compareBidRowsNewestFirst(a: LotBidTableRow, b: LotBidTableRow): number {
+  const byTime = Date.parse(b.placedAtIso) - Date.parse(a.placedAtIso);
+  if (byTime !== 0) return byTime;
+  const byAmount = Number.parseFloat(b.amount) - Number.parseFloat(a.amount);
+  if (byAmount !== 0) return byAmount;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export function buildLotBidsTableRows(
   bids: readonly Bid[],
   bidderLabels: Readonly<Record<string, string>>,
 ): LotBidTableRow[] {
-  return bids.map((bid) => ({
+  const rows = bids.map((bid) => ({
     id: bid.id,
     amount: bid.amount,
     isWinning: bid.isWinning,
@@ -62,9 +72,8 @@ export function buildLotBidsTableRows(
     maxAutoBidAmount: bid.maxAutoBidAmount,
     autoBidStepAmount: bid.autoBidStepAmount ?? null,
     bidderId: bid.bidderId ?? null,
-    bidderLabel: bid.bidderId
-      ? (bidderLabels[bid.bidderId] ?? `${bid.bidderId.slice(0, 8)}…`)
-      : "—",
+    bidderLabel: bid.bidderId ? bidderLabelFor(bid.bidderId, bidderLabels) : "—",
     placedAtIso: toRequiredIsoString(bid.createdAt),
   }));
+  return rows.sort(compareBidRowsNewestFirst);
 }

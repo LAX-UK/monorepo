@@ -1,17 +1,15 @@
 import { isIndexableObject } from "@/lib/data/http/object-guards";
-import type { LegalEntityKind, LegalEntityStatus, LegalEntitySubkind } from "@auction/types";
-import { legalEntityKinds, legalEntityStatuses, legalEntitySubkinds } from "@auction/types";
+import type { LegalEntityKind, LegalEntityStatus } from "@auction/types";
+import {
+  legalEntityKinds,
+  legalEntityMemberRoles,
+  legalEntityStatuses,
+  legalEntitySubkinds,
+} from "@auction/types";
 import { z } from "zod";
+import type { AdminLegalEntityListRow } from "./admin-legal-entities.types";
 
-export type AdminLegalEntityListRow = {
-  id: string;
-  displayName: string;
-  status: LegalEntityStatus;
-  kind: LegalEntityKind;
-  subkind: LegalEntitySubkind;
-  updatedAt: string;
-  stripeDueCount: number;
-};
+export type { AdminLegalEntityListRow };
 
 export type AdminLegalEntityListSummary = {
   total: number;
@@ -28,6 +26,7 @@ export type AdminLegalEntitiesPageParams = {
   kind?: LegalEntityKind;
   stripeDue?: boolean;
   createdByUserId?: string;
+  memberUserId?: string;
 };
 
 export type AdminLegalEntitiesPage = {
@@ -69,6 +68,7 @@ const rowSchema = z
     subkind: subkindSchema,
     updatedAt: z.coerce.string(),
     stripeDueCount: z.coerce.number().int().nonnegative(),
+    memberRole: z.enum(legalEntityMemberRoles).nullish(),
   })
   .transform(
     (row): AdminLegalEntityListRow => ({
@@ -79,6 +79,7 @@ const rowSchema = z
       subkind: row.subkind,
       updatedAt: row.updatedAt,
       stripeDueCount: row.stripeDueCount,
+      memberRole: row.memberRole ?? null,
     }),
   );
 
@@ -119,6 +120,7 @@ export function buildAdminLegalEntitiesSearchParams(
   if (params.kind) qs.set("kind", params.kind);
   if (params.stripeDue) qs.set("stripeDue", "1");
   if (params.createdByUserId) qs.set("createdByUserId", params.createdByUserId);
+  if (params.memberUserId) qs.set("memberUserId", params.memberUserId);
   return qs;
 }
 

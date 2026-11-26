@@ -32,6 +32,23 @@ describe("stampMfaCompletedFromResponse", () => {
     expect(stampMfaCompleted.mock.calls[0]?.[1]).toBeInstanceOf(Date);
   });
 
+  it("stamps the stored token, not the signed cookie value that carries a signature", async () => {
+    const stampMfaCompleted = vi.fn(async () => undefined);
+    const store = {
+      stampMfaCompleted,
+      stampPasswordAuth: vi.fn(),
+      stampSocialAuth: vi.fn(),
+      stampPasskeyAuth: vi.fn(),
+    } satisfies SessionStampStore;
+
+    await stampMfaCompletedFromResponse(
+      store,
+      responseWithSessionCookie("rotatedSessionToken123.c2lnbmF0dXJlK3dpdGgvc3ltYm9scw%3D"),
+    );
+
+    expect(stampMfaCompleted.mock.calls[0]?.[0]).toBe("rotatedSessionToken123");
+  });
+
   it("no-ops when the response has no session cookie", async () => {
     const stampMfaCompleted = vi.fn(async () => undefined);
     const store = {

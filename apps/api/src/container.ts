@@ -208,9 +208,11 @@ export function createContainer(env: Env): Container {
     catalog,
     adminMetricsService: payments.adminMetricsService,
   });
+  const laxAdminRoles = new DrizzleLaxAdminRolesRepository(db);
   const userMisc = createUserMiscServices({
     env,
     db,
+    laxAdminRoles,
     identityIssuer,
     ensurePersonalLegalEntityService,
     infra,
@@ -293,7 +295,6 @@ export function createContainer(env: Env): Container {
     webhookEventsProducer: infra.webhookEventsProducer,
     zohoBooksNoticeAlerts: createZohoBooksNoticeAlerts(createAppLogger(env)),
   });
-  const laxAdminRoles = new DrizzleLaxAdminRolesRepository(db);
   const staffNoticeRecipients = new DrizzleStaffNoticeRecipientReader(db);
   const staffAdministrators = new StaffAdministratorDirectory(staffNoticeRecipients, laxAdminRoles);
   const watchlistReminders = new DrizzleWatchlistReminderRepository(db);

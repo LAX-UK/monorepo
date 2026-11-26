@@ -1,5 +1,6 @@
+import { BearerUnavailableError } from "@/lib/data/http/bearer-unavailable-error";
 import { ORGANISATION_ACCOUNT, PERSONAL_ACCOUNT } from "@/test/fake-account-directory";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AccountsCache } from "./accounts-cache";
 import { type ApiFetcher, HttpAccountDirectory } from "./http-account-directory";
 
@@ -66,11 +67,23 @@ describe("HttpAccountDirectory.listMine", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("reports server_error when the person's own account could not be prepared (503)", async () => {
-    const { directory: d } = directory(async () =>
+  it("reports server_error when the person's own account still cannot be prepared (503)", async () => {
+    const fetcher = vi.fn<ApiFetcher>(async () =>
       json(503, { code: "personal_entity_unavailable", data: [] }),
     );
+    const { directory: d } = directory(fetcher);
     await expect(d.listMine()).resolves.toEqual({ ok: false, reason: "server_error" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again once when the person's own account was not ready yet (503)", async () => {
+    const fetcher = vi
+      .fn<ApiFetcher>()
+      .mockResolvedValueOnce(json(503, { code: "personal_entity_unavailable", data: [] }))
+      .mockResolvedValueOnce(json(200, MEMBERSHIPS));
+    const { directory: d, sleep } = directory(fetcher);
+    await expect(d.listMine()).resolves.toMatchObject({ ok: true });
+    expect(sleep).toHaveBeenCalledWith(250);
   });
 
   it("reports server_error for a 200 with no accounts at all", async () => {
@@ -86,10 +99,11 @@ describe("HttpAccountDirectory.listMine", () => {
   });
 
   it("gives up on a slow API after the timeout", async () => {
-    const fetcher: ApiFetcher = (_path, init) =>
-      new Promise((_resolve, reject) => {
-        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-      });
+    const asked: number[] = [];
+    const fetcher: ApiFetcher = (_path, init) => {
+      asked.push(init.timeoutMs);
+      return Promise.reject(new DOMException("The operation timed out.", "TimeoutError"));
+    };
     const d = new HttpAccountDirectory({
       fetcher,
       cache: new AccountsCache({ ttlMs: 1, maxEntries: 1 }),
@@ -97,6 +111,8 @@ describe("HttpAccountDirectory.listMine", () => {
       timeoutMs: 5,
     });
     await expect(d.listMine()).resolves.toEqual({ ok: false, reason: "timeout" });
+    // The fetcher owns the clock, so it starts only once the session's token is in hand.
+    expect(asked).toEqual([5]);
   });
 
   it("reports network when the API cannot be reached", async () => {
@@ -167,5 +183,50 @@ describe("HttpAccountDirectory.findViewedAccount", () => {
     await expect(member.directory.findViewedAccount(ORGANISATION_ACCOUNT.id)).resolves.toBeNull();
     const failed = directory(async () => json(500, {}));
     await expect(failed.directory.findViewedAccount(ORGANISATION_ACCOUNT.id)).resolves.toBeNull();
+  });
+});
+
+describe("HttpAccountDirectory failures", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("reports token_unavailable, without retrying, when the session's token cannot be had", async () => {
+    const fetcher = vi.fn<ApiFetcher>(async () => {
+      throw new BearerUnavailableError("token_error");
+    });
+    const { directory: d } = directory(fetcher);
+    await expect(d.listMine()).resolves.toEqual({ ok: false, reason: "token_unavailable" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes one retry for all the readers waiting on the same session", async () => {
+    const fetcher = vi
+      .fn<ApiFetcher>()
+      .mockResolvedValueOnce(json(503, { code: "personal_entity_unavailable", data: [] }))
+      .mockResolvedValueOnce(json(200, MEMBERSHIPS));
+    const { directory: d } = directory(fetcher, "session-a");
+    const results = await Promise.all([d.listMine(), d.listMine(), d.listMine(), d.listMine()]);
+    expect(results.every((result) => result.ok)).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("logs why a read failed, with no personal data", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetcher: ApiFetcher = async (_path, init) => {
+      init.observeBearer({ tokenSent: true, tokenWaitMs: 12 });
+      return json(503, { code: "personal_entity_unavailable", data: [] });
+    };
+    const { directory: d } = directory(fetcher);
+    await d.listMine({ mustInclude: ORGANISATION_ACCOUNT.id });
+    const line = JSON.parse(String(warn.mock.calls.at(-1)?.[0]));
+    expect(line).toMatchObject({
+      event: "accounts_unavailable",
+      reason: "server_error",
+      upstreamStatus: 503,
+      upstreamCode: "personal_entity_unavailable",
+      tokenSent: true,
+      tokenWaitMs: 12,
+      browserChoicePresent: true,
+    });
+    expect(JSON.stringify(line)).not.toContain(ORGANISATION_ACCOUNT.id);
   });
 });

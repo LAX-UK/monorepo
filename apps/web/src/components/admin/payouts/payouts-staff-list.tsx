@@ -89,6 +89,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
       {
         id: "period",
         header: "Period",
+        width: "200px",
         mobile: "title",
         sortable: true,
         defaultSortDirection: "desc",
@@ -103,7 +104,12 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         header: "Reference",
         width: "190px",
         mobile: "meta",
-        cell: (row) => <span className="font-mono text-xs">{row.reference}</span>,
+        cell: (row) => (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-xs">{row.reference}</span>
+            {row.oldRule ? <StatusBadge tone="neutral">Old rule</StatusBadge> : null}
+          </span>
+        ),
       },
       {
         id: "status",
@@ -141,8 +147,7 @@ export function PayoutsStaffList(props: PayoutsStaffListProps) {
         numeric: true,
         hideBelow: "lg",
         mobile: "hidden",
-        cell: (row) =>
-          row.oldRule ? <span className="text-staff-muted">Old rule</span> : row.hammer,
+        cell: (row) => row.hammer || <span className="text-staff-muted">&mdash;</span>,
       },
       {
         id: "net",

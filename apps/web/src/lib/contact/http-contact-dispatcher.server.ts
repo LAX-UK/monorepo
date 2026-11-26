@@ -23,7 +23,9 @@ const REQUEST_TIMEOUT_MS = 10_000;
 async function requestHeaders(rejectedBearer?: string): Promise<Headers> {
   // The visitor's address, so the API limits them and not the web server every visitor shares.
   const [origin, clientAddress] = await Promise.all([deriveSsrOrigin(), currentVisitorIpHeaders()]);
-  return new ComposableServerRequestHeaders([withBidApiBearer(rejectedBearer)]).build({
+  return new ComposableServerRequestHeaders([
+    withBidApiBearer(rejectedBearer === undefined ? {} : { rejected: rejectedBearer }),
+  ]).build({
     "content-type": "application/json",
     origin,
     ...clientAddress,

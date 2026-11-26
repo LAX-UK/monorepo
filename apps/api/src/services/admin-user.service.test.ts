@@ -36,6 +36,7 @@ function makeService(
     suspender,
     activity,
     bids,
+    { holdingAnyCurrent: vi.fn().mockResolvedValue(new Set<string>()) },
     undefined,
     undefined,
     input.identitySecurity,

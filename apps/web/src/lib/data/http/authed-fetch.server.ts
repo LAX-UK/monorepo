@@ -6,7 +6,10 @@ import {
 } from "@/lib/data/http/authed-server-fetch";
 
 /** Back-compat wrapper: cookie + Origin, without acting legal-entity header. */
-export async function authedServerFetch(path: string, init?: RequestInit): Promise<Response> {
+export async function authedServerFetch(
+  path: string,
+  init?: Omit<AuthedServerFetchInit, "skipActingLegalEntityHeader">,
+): Promise<Response> {
   return authedServerFetchImpl(path, {
     ...init,
     skipActingLegalEntityHeader: true,

@@ -1,6 +1,7 @@
 import {
   type SecurityNoticePublisher,
   type SessionStampStore,
+  stampLastPasswordAuthFromSignInResponse,
   stampMfaCompletedFromResponse,
   stampSocialAuthFromResponse,
 } from "@auction/auth";
@@ -29,6 +30,7 @@ import {
 } from "../services/settle-security-effect.js";
 import type { TwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import {
+  carriesTwoFactorChallenge,
   headersWithResponseSessionCookie,
   withSessionDataClearedOnLogout,
 } from "./better-auth-session-cookies.js";
@@ -196,6 +198,13 @@ export function createAuthRequestHandler(options: {
       await settleSecurityEffect(options.log, { path, effect: "stamp_mfa_completed" }, () =>
         stampMfaCompletedFromResponse(options.sessionStampStore, response),
       );
+      if (carriesTwoFactorChallenge(request)) {
+        // The code answered a sign-in that began with the password, so the new session was signed
+        // in with it too: recent-password checks and "signed in with" must see that.
+        await settleSecurityEffect(options.log, { path, effect: "stamp_password_auth" }, () =>
+          stampLastPasswordAuthFromSignInResponse(options.sessionStampStore, response),
+        );
+      }
     }
     response = await passkeyPolicy.after({ request, response, path, enrolment });
     // After every sign-in method has stamped the new record, and before the authorisation code is

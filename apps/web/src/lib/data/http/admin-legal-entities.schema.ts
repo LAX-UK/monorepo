@@ -7,9 +7,11 @@ import { toObjectRecord } from "@/lib/data/http/object-guards";
 import {
   type LegalEntity,
   type LegalEntityKind,
+  type LegalEntityMemberRole,
   type LegalEntityStatus,
   type LegalEntitySubkind,
   legalEntityKinds,
+  legalEntityMemberRoles,
   legalEntityStatuses,
   legalEntitySubkinds,
   normalizeStripeConnectRequirementErrors,
@@ -74,6 +76,9 @@ export const adminLegalEntityListRowSchema = z
       subkind,
       updatedAt,
       stripeDueCount: Number(row.stripeDueCount ?? 0),
+      memberRole: legalEntityMemberRoles.includes(row.memberRole as LegalEntityMemberRole)
+        ? (row.memberRole as LegalEntityMemberRole)
+        : null,
     };
   });
 

@@ -11,6 +11,15 @@ export type AuthedServerFetchInit = RequestInit & {
   skipActingLegalEntityHeader?: boolean;
   /** Override the API origin for issuer-hosted Better Auth endpoints. */
   baseUrl?: string;
+  /** Fail with `BearerUnavailableError` rather than send the request without the session's token. */
+  requireBearer?: boolean;
+  /**
+   * Gives up on the API after this long, counted from when the request is sent: the wait for the
+   * session's token is bounded on its own, so a slow token never uses up the request's time.
+   */
+  timeoutMs?: number;
+  /** Told how the token read went (whether one was sent, how long it took). */
+  observeBearer?: (read: { tokenSent: boolean; tokenWaitMs: number }) => void;
 };
 
 /** Cookie-authenticated `fetch` for Server Components and Server Actions.
@@ -22,7 +31,14 @@ export async function authedServerFetch(
   path: string,
   init?: AuthedServerFetchInit,
 ): Promise<Response> {
-  const { skipActingLegalEntityHeader, baseUrl, ...fetchInit } = init ?? {};
+  const {
+    skipActingLegalEntityHeader,
+    baseUrl,
+    requireBearer,
+    timeoutMs,
+    observeBearer,
+    ...fetchInit
+  } = init ?? {};
   const headerOpts: Parameters<typeof buildAuthedSsrHeaders>[0] = {};
   if (skipActingLegalEntityHeader !== undefined) {
     headerOpts.skipActingLegalEntityHeader = skipActingLegalEntityHeader;
@@ -30,6 +46,8 @@ export async function authedServerFetch(
   if (fetchInit.headers !== undefined) {
     headerOpts.init = fetchInit.headers;
   }
+  if (requireBearer) headerOpts.requireBearer = true;
+  if (observeBearer) headerOpts.observeBearer = observeBearer;
   return sendWithSsrKeyRetry({
     buildHeaders: (rejected) =>
       buildAuthedSsrHeaders(
@@ -38,6 +56,7 @@ export async function authedServerFetch(
     send: (headers) =>
       fetch(`${baseUrl ?? getServerApiBase()}${path}`, {
         ...fetchInit,
+        ...(timeoutMs !== undefined ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
         cache: fetchInit.cache ?? "no-store",
         headers,
         credentials: "include",

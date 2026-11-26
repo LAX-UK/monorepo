@@ -24,7 +24,10 @@ function row(id: string, role: "client" | "staff", staffRole: string | null = nu
   return { id, role, staffRole } as unknown as AdminUserListRow;
 }
 
-function setup(users: AdminUserListRow[] = [row("client-1", "client"), row("client-2", "client")]) {
+function setup(
+  users: AdminUserListRow[] = [row("client-1", "client"), row("client-2", "client")],
+  laxAdminHolders: readonly string[] = [],
+) {
   const reader = {
     list: vi.fn(),
     getById: vi.fn(async (id: string) => users.find((u) => u.id === id) ?? null),
@@ -36,16 +39,20 @@ function setup(users: AdminUserListRow[] = [row("client-1", "client"), row("clie
     unsuspendMany: vi.fn().mockResolvedValue(undefined),
   };
   const invalidate = vi.fn().mockResolvedValue(undefined);
+  const holdingAnyCurrent = vi.fn(
+    async (ids: readonly string[]) => new Set(ids.filter((id) => laxAdminHolders.includes(id))),
+  );
   const service = new AdminUserService(
     reader,
     roles,
     suspender as unknown as IAdminUserSuspender,
     { getRecentSessions: vi.fn() } as unknown as IAdminUserActivityReader,
     { listForUser: vi.fn() } as unknown as IAdminUserBidsReader,
+    { holdingAnyCurrent },
     undefined,
     { invalidate },
   );
-  return { service, roles, suspender, invalidate };
+  return { service, roles, suspender, invalidate, holdingAnyCurrent };
 }
 
 async function failure(promise: Promise<unknown>): Promise<AuthzError> {
@@ -361,5 +368,50 @@ describe("AdminUserService staff roles", () => {
     await expect(
       service.setStaffRole("staff", "admin-1", "staff-2", "sales_manager", ["administrator"]),
     ).rejects.toThrow("db down");
+  });
+});
+
+describe("AdminUserService moderation of a LAX Admin-only account", () => {
+  const laxOnly = () => setup([row("lax-1", "client"), row("client-1", "client")], ["lax-1"]);
+
+  it("refuses client services suspending, restoring or bulk-suspending it", async () => {
+    const { service, suspender } = laxOnly();
+
+    for (const call of [
+      service.suspend(SUPPORT, "lax-1", REASON),
+      service.unsuspend(SUPPORT, "lax-1"),
+      service.suspendMany(SUPPORT, ["client-1", "lax-1"], REASON, true),
+      service.unsuspendMany(SUPPORT, ["client-1", "lax-1"], true),
+    ]) {
+      const error = await failure(call);
+      expect(error.status).toBe(403);
+      expect(error.code).toBe("staff_moderation_requires_administrator");
+    }
+    expect(suspender.suspendMany).not.toHaveBeenCalled();
+    expect(suspender.unsuspendMany).not.toHaveBeenCalled();
+  });
+
+  it("lets an administrator suspend and restore it, singly and in bulk", async () => {
+    const { service, suspender } = laxOnly();
+
+    await service.suspend(SUPER_ADMIN, "lax-1", REASON);
+    await service.unsuspend(SUPER_ADMIN, "lax-1");
+    await service.suspendMany(SUPER_ADMIN, ["client-1", "lax-1"], REASON, true);
+    await service.unsuspendMany(SUPER_ADMIN, ["client-1", "lax-1"], true);
+
+    expect(suspender.suspendMany).toHaveBeenCalledTimes(2);
+    expect(suspender.unsuspendMany).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the LAX Admin roles of a bulk batch in one query", async () => {
+    const { service, holdingAnyCurrent } = setup([
+      row("client-1", "client"),
+      row("client-2", "client"),
+      row("client-3", "client"),
+    ]);
+
+    await service.suspendMany(SUPPORT, ["client-1", "client-2", "client-3"], REASON, true);
+
+    expect(holdingAnyCurrent).toHaveBeenCalledOnce();
   });
 });

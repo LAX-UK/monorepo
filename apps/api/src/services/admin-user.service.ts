@@ -7,9 +7,9 @@ import type {
   IAdminUserKycReader,
   IAdminUserReader,
   IAdminUserSuspender,
+  ILaxAdminRoleReader,
 } from "@auction/persistence/interfaces";
 import {
-  ADMINISTRATOR_STAFF_ROLE,
   CLIENT_ACTIVITY_ACCESS,
   CLIENT_BIDS_ACCESS,
   CLIENT_KYC_ACCESS,
@@ -20,7 +20,6 @@ import {
   USER_MODERATION_ACCESS,
   type UserRole,
   type UserStaffRole,
-  hasStaffRole,
   holdsOnlyStaffRole,
   normalizeUserRole,
   normalizeUserStaffRole,
@@ -29,6 +28,7 @@ import {
 } from "@auction/types";
 import { ADMIN_SUSPEND_REASON_MIN } from "@auction/validators";
 import { AuthzError } from "../lib/errors.js";
+import { refuseUnlessAdminForStaffTarget } from "./admin/staff-target.js";
 import type {
   IIdentitySecurityClient,
   IIdentitySignInMethodsClient,
@@ -78,6 +78,7 @@ export class AdminUserService {
     private readonly suspender: IAdminUserSuspender,
     private readonly activity: IAdminUserActivityReader,
     private readonly bids: IAdminUserBidsReader,
+    private readonly laxAdminRoles: Pick<ILaxAdminRoleReader, "holdingAnyCurrent">,
     private readonly kyc?: IAdminUserKycReader,
     private readonly suspensionCacheInvalidator?: IUserSuspensionCacheInvalidator,
     private readonly identitySecurity?: IIdentitySecurityClient,
@@ -269,15 +270,27 @@ export class AdminUserService {
     await this.invalidateSuspension(ids);
   }
 
-  /** Every target must exist, and staff accounts are moderated by a administrator only. */
+  /**
+   * Every target must exist, and staff accounts (a Bid staff role or any LAX Admin role) are
+   * moderated by an administrator only.
+   */
   private async assertModeratable(actor: AdminActor, ids: string[]): Promise<void> {
     const targets = await this.reader.getByIds(ids);
     if (targets.length !== ids.length) throw new AuthzError("User not found", 404);
-    const touchesStaff = targets.some((t) => normalizeUserRole(t.role) === "staff");
-    if (touchesStaff && !hasStaffRole(actor.staffRoles, ADMINISTRATOR_STAFF_ROLE)) {
-      throw new AuthzError("Only a platform admin can suspend or restore a staff account", 403, {
-        code: "staff_moderation_requires_administrator",
-      });
+    const holders = await this.laxAdminRoles.holdingAnyCurrent(ids, new Date());
+    const holdsLaxAdminRole = { holdsAnyCurrent: async (id: string) => holders.has(id) };
+    for (const target of targets) {
+      const refusal = await refuseUnlessAdminForStaffTarget(
+        actor,
+        target,
+        holdsLaxAdminRole,
+        "Only a platform admin can suspend or restore a staff account",
+      );
+      if (refusal) {
+        throw new AuthzError(refusal.message, refusal.status, {
+          code: "staff_moderation_requires_administrator",
+        });
+      }
     }
   }
 

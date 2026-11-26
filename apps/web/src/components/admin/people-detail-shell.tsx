@@ -6,7 +6,10 @@ import {
   usePersonActions,
 } from "@/components/admin/people/use-person-actions";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
-import { UserDetailContextRail } from "@/components/admin/user-detail-context-rail";
+import {
+  UserDetailContextRail,
+  type UserDetailOrganisation,
+} from "@/components/admin/user-detail-context-rail";
 import { adminUpdateClientDisplayNameFieldAction } from "@/lib/actions/admin/field-updates";
 import type { UserAttentionItem } from "@/lib/admin/admin-user-readiness.vm";
 import type { PeopleRecordPager } from "@/lib/admin/people/people-record-href";
@@ -30,12 +33,7 @@ import {
   StatusBadge,
   TabNav,
 } from "@auction/staff-ui";
-import {
-  type LegalEntity,
-  type UserRole,
-  type UserStaffRole,
-  normalizeStaffRoles,
-} from "@auction/types";
+import { type UserRole, type UserStaffRole, normalizeStaffRoles } from "@auction/types";
 import { Copy, Mail } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -62,7 +60,8 @@ type Props = {
   access: PersonActionAccess;
   tabs: PeopleDetailTab[];
   attentionItems?: readonly UserAttentionItem[];
-  legalEntitiesForActions?: Pick<LegalEntity, "id" | "displayName">[];
+  legalEntitiesForActions?: UserDetailOrganisation[];
+  organisationsDenied?: boolean;
   showContextRail?: boolean;
 };
 
@@ -88,6 +87,7 @@ export function PeopleDetailShell({
   tabs,
   attentionItems = [],
   legalEntitiesForActions = [],
+  organisationsDenied = false,
   showContextRail = true,
 }: Props) {
   const pathname = usePathname() ?? "";
@@ -148,7 +148,10 @@ export function PeopleDetailShell({
 
   const rail =
     !isStaff && showContextRail ? (
-      <UserDetailContextRail legalEntities={legalEntitiesForActions} />
+      <UserDetailContextRail
+        legalEntities={legalEntitiesForActions}
+        organisationsDenied={organisationsDenied}
+      />
     ) : null;
 
   return (
