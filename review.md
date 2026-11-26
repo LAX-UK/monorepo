@@ -1,4 +1,7 @@
-Verdict: FIX FIRST
+Verdict: SHIP
+
+(Recheck at 7e9a88b96 below; the first review at 9496fd80c was FIX FIRST.)
+
 
 # Review of PR #1758 (fix/subject-export-products, head 9496fd80c)
 
@@ -60,3 +63,24 @@ Rendered from the PR components with the compiled app CSS. Fonts fall back to sy
 - staff-1440-light.png, staff-1440-dark.png, staff-375-light.png, staff-375-dark.png
 - account-a-{1440,375}-{light,dark}.png (ready to request, Bid-only)
 - account-c-{1440,375}-{light,dark}.png (preparing, Bid-only)
+
+## Recheck at 7e9a88b96
+
+I checked each fix in the code and in the CI logs.
+
+- **P1 fixed.** `fb34ec225` gives the ready row an object key, file name, size and sha256. The `test` job in run 45776749859 ran at head 7e9a88b96: `drizzle-data-request.integration.test.ts` passed 7 of 7, and auth as a whole passed 1970 with 7 skipped (Redis only). All 42 checks pass and 1 is skipped.
+- **P2 fixed.** `subject-export-settings.ts` refuses to start outside development when the list leaves out `bid`, or when `SHOP_API_INTERNAL_BASE_URL` is set but `shop` is not listed. The tests for both refusals, and for `bid,shop`, are in `subject-export.config.test.ts`. A developer machine still ignores the Shop address.
+- **Contract fixed.** A shared `subjectExportCoveredProductsSchema` now requires `account`, and it is used on delayed, ready and failed. The worker sends the products that have a source.
+- **Deploy order is safe.**
+  - New worker with old auth: the progress schemas are not strict, so `products` is dropped and behaviour is as before.
+  - Old worker with new auth: `withCoverage(progress, undefined)` changes nothing, and a ready report with no list marks every product done.
+  - Marking a product `not_included` while the copy is delayed is safe. Account's view filters it out, and the next product report only changes the product it names.
+- **Continue manually fixed.** `planContinue` lists only the covered products (`data-request.rules.ts:304-324`), and a test covers it.
+- **File facts.** `data-request.views.ts:135` shows file facts only once `readyAt` is set, so a download that was never built shows "Not built yet". This is right.
+- **The count now matches the rows:** "2 of 2 done · 1 not included". Re-shot at 1440 light and dark and at 375; it fits on one line at 375.
+
+**Still open (P3, follow-up):** Account still decides which products are covered from its own Shop and lax.art URLs. One product list for both is a follow-up.
+
+**Minor, not from this PR:** "Available until 5 Nov, 14:06" in The file card uses a shorter date style than the timeline's "Thu 29 Oct, 14:05 GMT".
+
+Screenshots: `/private/tmp/claude-502/-Users-mahmoudamr-development-thelax-auction/1b6e8754-a055-4008-9c4d-3c3679952155/scratchpad/shots1758/v2/staff-{1440,375}-{light,dark}.png`
