@@ -1,15 +1,75 @@
 # LAX Bid production cutover: release → main
 
-Status: **plan for owner approval, docs only** (first written 2026-11-24, updated twice on 2026-11-25).
+Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25 and 2026-11-26).
+Decisions D1 to D4 and D35 were approved on 2026-11-24 as recommended (section 10.1), with one
+precondition: no cutover step (production infra, release freeze, rehearsal on a production copy)
+starts until the verification loop in section 6.1 meets its exit criteria.
 Nothing in this document is built, deployed or changed by the PR that adds it. No production
 system, secret or database was read to write it; every statement comes from this repository,
 with file paths given. Anything that could only be confirmed from production, the private
 `LAX-UK/auction-infra` repository or GitHub environment settings is listed as an **open
 question** (section 10).
 
-Snapshot used: `origin/main` at `94e175c1` (25 Nov 2026, morning; the first version used `87515672b`),
-`origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base `1d1d845d6` (29 Jun 2026).
-Release has 360 commits that are not on main (66 of them non-merge).
+Snapshot used: `origin/main` at `4fd7baa2d` (26 Nov 2026, 04:21 UTC; earlier versions used
+`94e175c1` and `87515672b`), `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base
+`1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
+are not on main (66 of them non-merge). Main's last migration is `0419`.
+
+## What changed (26 Nov)
+
+Twenty-five PRs merged to main after the previous version (#1722 to #1751). All are deployed
+to the test environment and checked there. What changes for the cutover:
+
+- **Every audit fix PR is merged.** The last round-1 and round-2 fixes are in: Shop dispute
+  hold, refund resend and payee gate (#1722), the issuer token-endpoint limit (#1728, the round-2
+  launch blocker), the seller lot-ended notice and saleroom check-in (#1730), and both P2
+  bundles (#1731, #1732). A third audit round found **no launch blocker**; its P1s are fixed
+  (#1734 reinstate-payment AML gate and lowered maximum at the reserve lift; #1736 Bid and
+  Account sign-in start limit). LAX-Admin-only staff can now be suspended or restored only by an
+  administrator (#1741). The audit table in section 6.1 is updated.
+- **Fixes from the test walk on 25 and 26 Nov:** sign-out now ends the sign-in in every product
+  (#1739); a lot leaves "Opening…" without a reload (#1740); no errors or signed-out flash right
+  after sign-in (#1742); staff two-step sign-in, forced set-up and returning sign-in complete
+  (#1743, #1745, #1748); Bid admin bid order, bidder names, scheduled maximums and the
+  maximum-replay race (#1744, #1749); Bid client fixes (#1746); masked paddle numbers in the
+  public bid history (#1747); Better Auth's unused session and password endpoints return 404
+  (#1750); phone spacing on the lot page (#1751).
+- **Staff two-step is Required on test** and was checked end to end: forced set-up on first
+  sign-in and a returning sign-in with a code both reach Bid admin. This is the D35 launch state.
+- **Two migrations were missing from the window range.** `0418` (#1718, bid
+  `max_auto_bid_set_at`, metadata-only) was already on main at the last snapshot and is now
+  listed; `0419` (#1722, `shop_refund.submit_generation`) is new. Both are additive and safe on
+  live data. The window now migrates `0128`→`0419` (284 journal entries; section 3.3).
+- **Settings.** One rename must happen in production `auction-infra`: the ws component still
+  sets `OIDC_ISSUER` (plus an unused `JWKS_URL`), but main's ws reads `OIDC_ISSUER_URL` and
+  stops without it. Test was renamed in `auction-infra` #73 after the same mismatch stopped every
+  test deploy from 24 Nov evening; production `main.tf` still has the old name. This is now step
+  P2a with its own check (section 7). The new Bid and Account sign-in start limits (#1728,
+  #1736) read `TRUSTED_PROXY_CIDRS` and `TRUSTED_CLOUDFLARE_PROXY_CIDRS` on web and account;
+  they belong in Q17 with the other proxy ranges (section 4.1). No other setting was added.
+- **Test environment:** the seed account password is now a secret on test
+  (`SEED_ACCOUNT_PASSWORD`); the local default in this repository no longer signs in there. The
+  test database is marked as a seed target (`demo_seed_target`). Production must never carry
+  that mark; W9 checks it.
+- **E2E gate.** Merged: R-AA4 (#1723), the live two-bidder journey (#1724), staff two-step and
+  payments/staff (#1725) and P0 batch 2 (#1733). The Bid `@journey` specs run weekly only, not
+  on PRs; the 25 Nov run passed every Bid journey but failed one smoke check, so there is no
+  fully green run yet. A third batch is being built. **The exit criterion (every P0 flow passes
+  twice) is not met.**
+- **Decisions.** D1 to D4 and D35 are approved; D5 is still open. Four product decisions from
+  the test walk are added as D6 to D9 (section 10.1). Q14 to Q16 and Q20 are closed.
+
+**Still open on 2026-11-26:**
+
+- The verification loop: every P0 flow passing twice on test (E2E batch 3 in progress; the Bid
+  `@journey` specs have no fully green run yet).
+- Gate G3: `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts` and nine
+  parity ledger rows, at the release freeze.
+- AA P1-5 (N29): the client-IP settings text in this plan; closed when this PR merges.
+- PS P1-3b: fix merged (#1741); still to check on test.
+- Q17: the App Platform ingress range for the proxy settings, on test and production.
+- P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`.
+- Owner decisions D5 to D9 (section 10.1).
 
 ## What changed (25 Nov, morning)
 
@@ -92,17 +152,19 @@ cutover:
 - **Two release fixes were missing on main.** The sealed-lot price mask on the sales list
   (release #1456) is now rebuilt on main (#1707). The email alert for unmatched Stripe disputes
   (release #804) is now fixed on main (#1719), so decision D2 is moot.
-- **Three pre-launch audits must be closed first.** Every P0 and P1 finding needs its fix merged
-  and its regression flow passing on test (section 6.1). On the morning of 2026-11-25, round 1 had
-  three fix PRs open (#1722 and, from round 2, #1728 and #1730) and one waited for an owner
-  decision (Shop payouts, D5).
+- **The pre-launch audits are fixed, but not yet proven by the E2E gate.** Three audit rounds
+  ran. On 2026-11-26 every P0 and P1 fix is merged; the only P1 left is a decision (Shop payouts,
+  D5, with transfers kept off) and the client-IP text that this plan adds (AA P1-5). Every
+  finding still needs its regression flow passing twice on test (section 6.1), and that exit
+  criterion is not met yet.
 - **The cutover is one maintenance window, not a rolling deploy.** Migration `0153` drops 22
   columns from `user` that release code still reads, so every release component must be stopped
   or isolated before the migrate job runs. That makes the window the riskiest step. Rollback is
   "restore the database to the pre-window restore point and redeploy release's pinned images".
   Per-migration rollback across about 280 migrations is not practical.
 - **Everyone is signed out once** (cookies move from shared `Domain=.lax.bid` to host-only), and
-  **staff without an authenticator app are made to set one up** at their next sign-in (D35).
+  **staff without an authenticator app are made to set one up** at their next sign-in (D35). That
+  forced set-up and the returning staff sign-in were checked end to end on test on 2026-11-26.
 - **Efficient path:** fix the code and config gaps on main now, in parallel. Rehearse on a
   restored copy of production in an isolated environment and time it. Run the full end-to-end
   test on the test environment. Then, after the owner's go, run one window of roughly 4–6 hours
@@ -195,13 +257,13 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | Press hub | `6dda9ec2c`, `1d7c6dddb`, `7e8d3e4f5` | Duplicates on main `39b640e38`, `6b271ad4a`, `1e29727e4` (`apps/api/src/routes/press.ts`) | Title + files |
 | Release-only noise | `9638d365a` (test helper), `98469fb8e` + revert `0cecb410d`, `8ef91aa6c` (lint) | None needed | Title |
 
-**Before the window, on main (normal PRs to main, then to test).** Status on 2026-11-25:
+**Before the window, on main (normal PRs to main, then to test).** Status on 2026-11-26:
 
 | Gate | Work | Status |
 | --- | --- | --- |
 | G1 | Mask sealed prices in the sales-list previews, as on release #1456 | **Done**, #1707 (with its parity ledger row) |
 | G2 | Email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or the owner records that the admin queue plus metric replaces it. Either way, add a ledger row | **Done**, #1719 (staff alert and payout hold; also audit payments P1-2). The ledger row is still to be checked with G3 |
-| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Open.** `APPROVED_RELEASE_HEAD` still names `44be9ee8`. The ledger has a row for #1456 (via #1707) but not the other nine |
+| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Open.** `APPROVED_RELEASE_HEAD` still names `44be9ee8` on main at `4fd7baa2d`. The ledger has a row for #1456 (via #1707) but not the other nine (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Lands with the release freeze, so it waits for the verification loop |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
 
@@ -251,7 +313,7 @@ Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
    `drizzle.__release_lineage_archive`. Run it again: it must report "already normalised".
 3. **Migrate:** the migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`. It builds the declared
    online indexes first (`drizzle/online/0399*`, `0400*`, with `CREATE INDEX CONCURRENTLY`), then
-   runs `0128`→`0417` one transaction per migration, adopting the seven allow-listed migrations,
+   runs `0128`→`0419` one transaction per migration, adopting the seven allow-listed migrations,
    then resets application role grants (`packages/db/src/migrate-prod.ts`,
    `migrate-roles.ts:1733-2357`). The log must show exactly seven "Adopted" lines.
 
@@ -295,14 +357,26 @@ Paste the output into the rehearsal record; it contains no secrets.
    already made that category by hand, `0417` keeps their row and inserts nothing; record which
    id production will use.
 
-### 3.3 Migrations by risk (main `0128`–`0417`, 282 journal entries)
+### 3.3 Migrations by risk (main `0128`–`0419`, 284 journal entries)
 
 **New since the first version:** only `0417_handbags_accessories_category` (#1699). It inserts one
 `category` row (Handbags & accessories, Bid department 14) with `ON CONFLICT DO NOTHING`. It
 touches no existing row, takes no heavy lock and runs in well under a second. It is safe on live
-data and runs last, after `0416`. Its `0417_rollback.sql` removes the row only while nothing uses
-it; in this window rollback is the restore point anyway. None of the other merged PRs (#1697 to
-#1729) adds a migration, and none of the open fix PRs (#1722, #1728, #1730 to #1732) does either.
+data and runs after `0416`. Its `0417_rollback.sql` removes the row only while nothing uses
+it; in this window rollback is the restore point anyway.
+
+**Also new, and missing from the previous version:**
+
+- `0418_bid_max_auto_bid_set_at` (#1718): adds a nullable `bid.max_auto_bid_set_at` column with no
+  default and no backfill, under `lock_timeout 5s`. Metadata-only: Postgres rewrites nothing, and
+  existing rows keep the old tie-break derivation until their maximum next changes. It was
+  already on main at the 25 Nov snapshot; the window range now includes it.
+- `0419_shop_refund_submit_generation` (#1722): adds `shop_refund.submit_generation integer
+  DEFAULT 0 NOT NULL` and a non-negative check. A constant default is metadata-only, and
+  `shop_refund` is created earlier in the same run and holds no production rows (Shop is not
+  live), so the check validates instantly.
+
+No other PR merged up to `4fd7baa2d` adds a migration. The ledger must end at `0419`.
 
 **Data-changing, on tables that already hold production rows:**
 
@@ -339,6 +413,7 @@ it; in this window rollback is the restore point anyway. None of the other merge
   `ZOHO_BID_ITEMS_MODE=off`. (The first version wrongly called this "adds a category"; that is
   `0417`.)
 - `0417`: inserts one `category` row if it is missing.
+- `0418`: adds a nullable column on `bid` (no rewrite, no backfill).
 
 Most `shop_*` migrations between `0162` and `0233` fill tables created in the same run and touch
 no existing rows.
@@ -407,7 +482,7 @@ These are not in the promotion checklist today. Each one needs confirming in the
 2. Restore point taken and confirmed (W4).
 3. Normalise dry run, read the plan; normalise `--apply`; re-run and expect "already normalised".
 4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 7 "Adopted" lines and a ledger
-   ending at `0417`.
+   ending at `0419`.
 5. Run the steps in section 3.4, in that order.
 6. After the window: set `PRODUCTION_MIGRATION_THROUGH` back. Once `0161` is applied, the staged
    values no longer mean anything; the docs do not say what it should be afterwards (Q10).
@@ -439,7 +514,16 @@ missing one makes the deploy fail at W7 with the variable named in the component
 | `OIDC_ISSUER_URL` | ws | unset, or names localhost, with `NODE_ENV=production` | #1704 |
 
 The test environment runs `NODE_ENV=production` with `APP_ENV=test`, so the auth, api and ws
-checks apply on test as well; web's check does not. `scripts/ci/verify-auth-terraform-env.mjs`
+checks apply on test as well; web's check does not. The ws check has already worked as intended
+on test: from 24 Nov evening every test deploy stopped because `auction-infra` still gave ws
+`OIDC_ISSUER`; App Platform kept the previous build running until `auction-infra` #73 renamed
+the key for test. Production's `main.tf` in `auction-infra` still has `OIDC_ISSUER` (step P2a).
+
+**Sign-in start limits on web and account** (#1728, #1736; optional, no start-up check): Bid's
+BFF and LAX Account limit sign-in starts and code exchanges per visitor. They find the visitor
+through `TRUSTED_PROXY_CIDRS` (default `10.0.0.0/8`) and `TRUSTED_CLOUDFLARE_PROXY_CIDRS`. If
+the platform ingress is outside those ranges, every visitor shares one start budget, the same
+failure as AA P0-2. Set them with the other proxy ranges from Q17, on web and on account. `scripts/ci/verify-auth-terraform-env.mjs`
 now also requires `AUTH_TRUSTED_PROXY_CIDRS` in the test and prod auth env contract.
 
 **Still checked only when first used, not at start-up** (audit auth P2-5; no fix yet): web's BFF
@@ -481,7 +565,7 @@ Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY
 | `AUTH_TRUSTED_PROXY_CIDRS` | new; infrastructure proxies only, never client networks | **Fail-fast** when empty (#1717); the check only needs a non-empty value | the App Platform ingress range. Not Cloudflare's ranges alone: that passes the check but brings back one shared limit for everyone (round-2 audit, P2-20). Prove it with R-AA2 on test |
 | `AUTH_TRUSTED_PROXY_HOPS` | new; proxies we run that append to `X-Forwarded-For` | **Fail-fast** on an invalid value (#1717) | unset (1, the App Platform ingress) |
 | `AUTH_TRUSTED_CLOUDFLARE_PROXY_CIDRS` | new | needed when Cloudflare proxies the origin | Cloudflare's published ranges |
-| `LAX_ACCOUNT_ORIGIN` | new, optional | — | `https://account.lax.bid` if D1 = A |
+| `LAX_ACCOUNT_ORIGIN` | new, optional | — | `https://account.lax.bid` (D1 = A) |
 | `SHOP_API_INTERNAL_BASE_URL` | new, optional | — | unset (deletion fails closed) |
 | `DISABLE_NEW_USER_REGISTRATION` | registration kill switch on the issuer | — | keep `false`; note it as the emergency switch (`docs/runbooks/bid-hosted-login-rollout.md`) |
 | `COOKIE_DOMAIN`, `API_PUBLIC_URL`, `EMAIL_*`, `POSTMARK_*` | **removed**; cookies are host-only, email goes through the API | — | remove after cutover |
@@ -492,7 +576,7 @@ Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=fal
 
 | Variable | Change | Note |
 | --- | --- | --- |
-| `OIDC_ISSUER_URL` | **renamed from `OIDC_ISSUER`**; `JWKS_URL` removed | **Fail-fast since #1704 (G4):** ws refuses to start in production when it is unset or names localhost, so a spec that still sets only `OIDC_ISSUER` now fails the deploy instead of breaking websocket logins silently. Set `https://auth.lax.bid`. `docker-compose.prod.yml` now uses the new names. |
+| `OIDC_ISSUER_URL` | **renamed from `OIDC_ISSUER`**; `JWKS_URL` removed | **Fail-fast since #1704 (G4):** ws refuses to start in production when it is unset or names localhost, so a spec that still sets only `OIDC_ISSUER` now fails the deploy instead of breaking websocket logins silently. Set `https://auth.lax.bid`. `docker-compose.prod.yml` now uses the new names. Renamed on test (`auction-infra` #73); **production `main.tf` still sets `OIDC_ISSUER`**, so the rename is a cutover step (P2a). Before #1704, ws fell back to `http://localhost:3003` without it, so signed-in sockets on test likely never verified tokens until the rename. |
 | `OIDC_INTERNAL_BASE_URL` | new, optional | internal auth URL |
 
 **worker** (`apps/worker/src/env.ts`)
@@ -545,7 +629,8 @@ Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=fal
   `IDENTITY_MACHINE_CLIENT_*`, `OIDC_CLIENT_SECRET_*`, `BID_BFF_SESSION_ENCRYPTION_KEY`,
   `ALERT_LINK_SECRET`, `SHOP_APP_DB_PASSWORD`, `AUTH_TRUSTED_*_CIDRS`,
   `AUTH_TRUSTED_PROXY_HOPS` (if not 1), `API_SSR_CLIENT_IP_TOKEN` (same value on api and web),
-  `API_TRUSTED_PROXY_CIDRS`, `API_TRUSTED_CLOUDFLARE_PROXY_CIDRS`. Because several of these now
+  `API_TRUSTED_PROXY_CIDRS`, `API_TRUSTED_CLOUDFLARE_PROXY_CIDRS`, `TRUSTED_PROXY_CIDRS` and
+  `TRUSTED_CLOUDFLARE_PROXY_CIDRS` on web and account, and ws `OIDC_ISSUER_URL`. Because several of these now
   stop start-up, check the names (never the values) in the live spec in P2.
 
 ### 4.2 Feature flags at launch
@@ -598,7 +683,12 @@ All of this is owner or infra work in `auction-infra`, reviewed with `terraform-
    - Remove `COOKIE_DOMAIN` from api/auth only after cutover, because release reads it while it
      runs.
 4. **DNS.** None is needed for Bid itself: `lax.bid`, `api.`, `auth.`, `ws.` and `event.` exist
-   today. `account.lax.bid` is needed if D1 = A.
+   today. `account.lax.bid` is needed (D1 = A, approved).
+
+   **ws issuer setting name.** In `auction-infra` production `main.tf`, the ws component must
+   set `OIDC_ISSUER_URL=https://auth.lax.bid`. Add it alongside the old `OIDC_ISSUER` before the
+   window (release's ws reads the old name and ignores the new one), and remove `OIDC_ISSUER`
+   and `JWKS_URL` after the cutover. This is step P2a.
 5. **Web instance count.** Must be **one** until the cache-purge fan-out follow-up lands
    (`docs/runbooks/public-page-cache.md:61`; `docs/runbooks/deploy-checklist.md`). Release
    production ran `instance_count = 2` (`origin/release:infra/terraform/ephemeral/prod/main.tf:169`).
@@ -666,7 +756,9 @@ and art (`terraform-test-up.yml`), so it does not exactly match a Bid-only produ
 ### 6.1 Verification gate (P5)
 
 The end-to-end test is now written down: **`docs/design/bid-auth-e2e-test-plan.md`** (#1705). P5
-is its sign-off. Its exit criteria (its section 1), all on the final candidate SHA:
+is its sign-off. It is also the verification loop that must finish before any cutover step
+starts (approved 2026-11-24): inventory the flows, independent audits, automated and live runs on
+test, then fix and re-test until the exit criteria below are met. Its exit criteria (its section 1), all on the final candidate SHA:
 
 1. Every P0 flow passes **twice in a row** on test, in separate sittings at least an hour apart,
    on fresh data. A fix means a new SHA and two more runs of the affected P0 flows.
@@ -684,8 +776,10 @@ is its sign-off. Its exit criteria (its section 1), all on the final candidate S
 `review-notes-audit-payments-staff` (file `audit.md`). A second round, on
 `review-notes-audit-r2-auth-account` and `review-notes-audit-r2-bid-money-staff`, re-checked
 `main` at `5f544eb2` on 2026-11-25: every merged round-1 fix held, and it added the rows marked
-`N` at the end of the table. Status on the morning of 2026-11-25, main at `94e175c1`
-(`R-` is the regression flow in the test plan's section 4R):
+`N` at the end of the table. A third round (`R3`, 25 Nov) found no P0; its P1s are fixed and
+listed after the `N` rows. Status on 2026-11-26, main at `4fd7baa2d` (`R-` is the regression
+flow in the test plan's section 4R). "Merged" means the fix is on main and deployed to test; the
+regression flow must still pass twice for the gate:
 
 | Finding | Summary | Fix | Status | Flow |
 | --- | --- | --- | --- | --- |
@@ -696,7 +790,7 @@ is its sign-off. Its exit criteria (its section 1), all on the final candidate S
 | AA P1-2 | Silent sign-in with a Silver request skips the 2FA gate | #1711 | Merged | R-AA5 |
 | AA P1-3 | Legacy phone endpoints change the verified number without a recent sign-in | #1710 | Merged (endpoints disabled) | R-AA6 |
 | AA P1-4 | Auth rate limits global when `AUTH_TRUSTED_PROXY_CIDRS` unset | #1717 | Merged (fail-fast) | R-AA7 |
-| AA P1-5 | API client-IP settings missing from this plan | this plan (section 4.1), #1717 | Done once this plan merges (#1702); the audit asks for the ingress range, not Cloudflare's, in `AUTH_TRUSTED_PROXY_CIDRS` | R-AA8 |
+| AA P1-5 (N29) | API client-IP settings missing from this plan | this plan (section 4.1), #1717 | **Open until this plan merges** (#1702); the audit asks for the ingress range, not Cloudflare's, in `AUTH_TRUSTED_PROXY_CIDRS` | R-AA8 |
 | BJ P0-1 | Proxy maximums and bidder ids in websocket frames to every viewer | #1713 | Merged | R-BJ1 |
 | BJ P0-2 | Bid and auto-bid responses return the competitor's proxy row | #1713 | Merged | R-BJ2 |
 | BJ P1-1 | A plain bid equal to an earlier maximum takes the lead | #1718 | Merged | R-BJ3 |
@@ -712,34 +806,45 @@ is its sign-off. Its exit criteria (its section 1), all on the final candidate S
 | PS P1-1 | Any staff role can create a payout onboarding link | #1720 | Merged | R-PS2 |
 | PS P1-2 | Unallocated disputes send no alert and the seller is still paid (G2) | #1719 | Merged | R-PS3 |
 | PS P1-3 | Client services can reset 2FA on LAX Admin staff and move their email | #1719 | Merged | R-PS4 |
-| PS P1-4 | (Shop) open dispute stops blocking a payout once delivery is recorded | #1722 | **Open PR** | R-PS5 |
-| PS P1-5 | (Shop) "Retry refund" leaves a Stripe-failed refund pending | #1722 | **Open PR** | R-PS6 |
-| PS P1-6 | (Shop) a catalogue editor can change an artist's payee | #1722 | **Open PR** | R-PS7 |
+| PS P1-3b | Client services can suspend or restore an account that holds only LAX Admin roles | #1741 | Merged; check on test | R-PS4 |
+| PS P1-4 | (Shop) open dispute stops blocking a payout once delivery is recorded | #1722 | Merged | R-PS5 |
+| PS P1-5 | (Shop) "Retry refund" leaves a Stripe-failed refund pending | #1722 (migration `0419`) | Merged | R-PS6 |
+| PS P1-6 | (Shop) a catalogue editor can change an artist's payee | #1722 | Merged | R-PS7 |
 | PS P1-7 | (Shop) payouts are the full VAT-inclusive price, no deductions | owner decision D5 | **Open**; transfers stay off | R-PS8 |
-| N-P0-1 | Issuer token endpoint: one 30-a-minute budget shared by all of Bid's sign-ins, refreshes and token exchanges, and another for Account | #1728 | **Open PR**. **Launch blocker** | new row needed (N sign-ins, no flush) |
+| N-P0-1 | Issuer token endpoint: one 30-a-minute budget shared by all of Bid's sign-ins, refreshes and token exchanges, and another for Account | #1728 | Merged | sign-in load journey (below) |
 | N-P1-1 (r2 auth) | Scheduled-deletion banner and "Keep my account" never show | #1729 | Merged | X-11 |
-| N-P1-2 (r2 auth) | Account's calls to the issuer share one 600-a-minute ceiling | #1728 (by its title; confirm) | **Open PR** | with N-P0-1 |
+| N-P1-2 (r2 auth) | Account's calls to the issuer share one 600-a-minute ceiling | #1728 | Merged | with N-P0-1 |
 | N1 / N-P1-3 (r2) | A suspended leader skipped at close leaves the next bidder invoiced at the suspended price | #1726 | Merged | B row to add |
-| N2 (r2 bid) | Sellers never get the lot-ended notice (`lot-ended-seller`, a P0 email in the plan) | #1730 | **Open PR** | B-09 |
+| N2 (r2 bid) | Sellers never get the lot-ended notice (`lot-ended-seller`, a P0 email in the plan) | #1730 | Merged | B-09 |
 | N3 (r2 bid) | An AML hold set after checkout opened does not stop the capture | #1727 | Merged | P row to add |
-| N4 (r2 bid) | Saleroom check-in re-approves a rejected registration and overwrites its limit | #1730 | **Open PR** | S row to add |
+| N4 (r2 bid) | Saleroom check-in re-approves a rejected registration and overwrites its limit | #1730 | Merged | S row to add |
 | N5 (r2 bid) | A saleroom sale with a draft lot cannot be ended | #1726 | Merged | S row to add |
+| R3-P1-1 (r3 auth) | Bid and Account sign-in start limit: empty 429, refused attempts and silent probes counted, so a busy shared address could not open Bid | #1736 | Merged | sign-in load journey (below) |
+| R3 bid/money P1s | Reinstate-payment capture skipped the AML gate; a lowered maximum at the reserve lift | #1734 | Merged | P and B rows to add |
+| Test walk D88/D95 | Sign-out did not end the sign-in in the other product after two-step was turned on or off | #1739 | Merged; checked on test both directions | X-02 |
+| Test walk D100 | Staff two-step Required looped back to the challenge; forced set-up ended on "Sign-in failed" | #1743, #1745, #1748 | Merged; checked on test (forced set-up and returning sign-in) | I-13, R-AA3 |
+| Test walk D51 | A lot stayed "Opening…" until a reload | #1740 | Merged; checked on test | B-01 |
 
 P2 findings do not block P5. Auth P2-1 (token scope on optional-auth routes) and P2-4
-(websocket sessions outlive tokens) are fixed (#1721, merged). Round 2 found 11 more P2s in
-auth and Account and 28 in bidding, money and staff; fix bundles are open as #1731 and #1732.
-Two are worth the owner's eye before the window: the emailed confirmation and verification
-links sit unencrypted in `email_outbox.vars` (N-P2-10), and public lot reads still return
-`sellerLegalEntityId`, `winnerId` and similar keys (round-1 BJ P2-6). Neither of the open
-bundles or #1722, #1728, #1730 adds a migration or setting as far as their changed files show;
-re-check each when it merges and update sections 3 and 4.
+(websocket sessions outlive tokens) are fixed (#1721). Round 2's P2 bundles are merged (#1731,
+#1732), and #1734 and #1736 fixed the round-3 P2s that need no decision. Still worth the owner's
+eye before the window: the emailed confirmation and verification links sit unencrypted in
+`email_outbox.vars` (N-P2-10, a retention decision). Better Auth's unused
+`/revoke-session`, `/revoke-other-sessions`, `/revoke-sessions` and `/change-password`
+endpoints are disabled (404, #1750). Of everything merged since the last version, only #1722 adds a migration
+(`0419`) and no PR adds a required setting; #1728 and #1736 use the optional proxy ranges in
+section 4.1.
 
-**Which P0 specs exist in CI.** Of the plan's regression rows, only **R-AA4** (control
-characters in `next`) runs in CI today: `apps/web/e2e/auth-routing.spec.ts`, #1723, merged.
-Open: #1724 (live two-bidder journey: R-BJ1, R-BJ2, R-BJ3, R-BJ5) and #1725 (staff two-step,
-policy switch, seller money guard: I-13, R-AA3, A-18, R-PS1). Everything else in the plan is
-still run by hand on test, or covered only by unit and integration tests (which the round-2
-audit ran and passed). Two additions for the gate:
+**Which P0 specs exist.** Merged: R-AA4 (`apps/web/e2e/auth-routing.spec.ts`, #1723), the live
+two-bidder journey (R-BJ1, R-BJ2, R-BJ3, R-BJ5; #1724), staff two-step, policy switch and seller
+money guard (I-13, R-AA3, A-18, R-PS1; #1725) and P0 batch 2 (Account two-step, deletion and
+sign-out; Bid sign-in and sign-out, bid and outbid, registration approval; #1733). Only the
+Account specs and web's `@smoke`, `@roles` and `@public-a11y` specs gate PRs. The Bid
+`@journey` specs run weekly (`e2e-stabilization.yml`, Monday 04:00); the 25 Nov run passed
+every Bid journey but failed one smoke check, so there is no fully green run yet. A third batch
+is being built. Many P0 flows are still not specced (email verification, password reset, staff
+step-up, sealed lots, invoices, 3-D Secure, refunds, payouts among them) and are run by hand on
+test. **The exit criterion is not met.** Two additions for the gate:
 
 - **A sign-in load journey with no flush.** The CI browser suites flush the issuer rate-limit
   keys before and between journeys, which is why N-P0-1 and N-P1-2 were not caught. The gate
@@ -748,8 +853,11 @@ audit ran and passed). Two additions for the gate:
   the 16th visitor was refused).
 - **Checks to run by hand on test for the items merged since the plan:** X-11 (delete account,
   banner, Keep), X-10 (download my data; it could not be run locally, so it is unverified),
-  B-09 (seller lot-ended email) once #1730 merges, and the suspended-leader close price
-  (#1726).
+  B-09 (seller lot-ended email, #1730), the suspended-leader close price (#1726), and PS P1-3b
+  (client services refused on a LAX-Admin-only account, #1741).
+- **Test accounts.** Seeded test accounts sign in with `SEED_ACCOUNT_PASSWORD` (a GitHub test
+  environment secret), not the local default in this repository. Every scripted run must read the
+  secret.
 
 ## 7. Cutover runbook
 
@@ -773,9 +881,10 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 ### Before the window (days ahead)
 
+- P0. The verification loop (section 6.1) meets its exit criteria. Nothing below starts before.
 - P1. G1–G5 merged to main and green on test (G1, G2, G4, G5 done; G3 still open).
-  Every P0 and P1 audit fix merged (section 6.1). `APPROVED_RELEASE_HEAD` equals the frozen
-  release SHA. Release is frozen.
+  Every P0 and P1 audit fix merged (done on 2026-11-26 apart from D5, which keeps Shop transfers
+  off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen.
 - P2. **[OWNER]** `auction-infra`: add every new variable and secret from section 4 additively
   (keep the old ones), generate `IDENTITY_MACHINE_*`, five `OIDC_CLIENT_SECRET_*`,
   `BID_BFF_SESSION_ENCRYPTION_KEY`, `ALERT_LINK_SECRET`, `XERO_TOKEN_DEK_KEY`,
@@ -783,8 +892,14 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   `AUTH_TRUSTED_PROXY_CIDRS` (and `AUTH_TRUSTED_PROXY_HOPS` only if not 1),
   `API_TRUSTED_PROXY_CIDRS` and the Cloudflare ranges. Check every fail-fast name in section 4.1
   is present on api, auth, ws and web. Remove `SENTRY_RELEASE` from the spec. Set web to one
-  instance. Write `web-build/prod.env` for main. If D1 = A, add the account component and DNS.
+  instance. Write `web-build/prod.env` for main. Add the account component and DNS (D1 = A).
   Review with `terraform-plan-prod.yml` from main.
+- P2a. **[OWNER]** `auction-infra` production `main.tf`: add `OIDC_ISSUER_URL=https://auth.lax.bid`
+  to the ws component next to the existing `OIDC_ISSUER` (test made the same change in
+  `auction-infra` #73). Keep `OIDC_ISSUER` until the cutover is done. **Check:** the
+  `terraform-plan-prod.yml` diff shows `OIDC_ISSUER_URL` on ws, and after the apply the live ws
+  spec lists both names (`doctl apps spec get`, names only). In W7, ws must report healthy;
+  in W9, a signed-in websocket connection must receive bid frames for the bidder.
 - P3. **[OWNER]** Set the GitHub `prod` variables: `PRODUCTION_MIGRATION_THROUGH` stays unset
   until W6. Confirm `USE_PREBUILT_IMAGES_PROD`.
 - P4. Rehearsal (section 6) passed; timings recorded; window length set.
@@ -807,7 +922,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
 | W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
-| W7 | Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0417`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0417`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
+| W7 | Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
 | W8 | Section 3.4 scripts: configure OIDC clients; auth-at-rest backfill if pending; Xero token sealing; drift and identity reports | **[OWNER]** | Each script's verify mode is clean |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
 | W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
@@ -817,13 +932,16 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 - **Sign-in:** `/login` hosted on `auth.lax.bid` and back to `lax.bid`; sign-up
   (`/register?intent=sell`); onboarding after sign-up; 2FA challenge; step-up re-auth from
-  settings; staff sign-in with forced TOTP setup (it must also apply on the first sign-in, #1711);
-  one backup-code sign-in on the test account (#1710); sign-out.
+  settings; staff sign-in with forced TOTP setup (it must also apply on the first sign-in, #1711),
+  then a returning staff sign-in with a code (#1743, #1748); one backup-code sign-in on the test
+  account (#1710); sign-out from Bid ends the LAX Account sign-in too, and the other way round
+  (#1739); `POST https://auth.lax.bid/api/auth/revoke-sessions` returns 404 (#1750).
   `verify-bid-web-bff-roundtrip.mjs` with a production test account (Q8).
 - **Bidding:** a live websocket connection on a test lot in a private test sale; place a bid and
   an absentee bid; check reserve and sealed prices are hidden as a non-staff user, including on
   the sales list (G1); in a signed-out browser, check the websocket bid frames carry no maximum
-  or account id (#1713).
+  or account id (#1713), and that the public bid history shows masked paddles ("Paddle ••47")
+  only (#1747); a lot that opens during the check leaves "Opening…" without a reload (#1740).
 - **Per-visitor limits:** ops confirm from the api logs that bids from two test devices are keyed
   on two different visitor addresses, not on web's address (#1712, R-AA2).
 - **ATG:** the admin ATG page loads; per-sale settings show; one private-test sale syncs on the
@@ -833,6 +951,8 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   loads.
 - **Email:** a verification email and a password reset arrive (auth → api → Postmark).
 - **Health:** `/health/ready` on api, auth and ws; web's revalidation endpoint answers.
+- **Not a seed target:** `SELECT count(*) FROM demo_seed_target` returns 0 on production, so no
+  seed or password-reset script can run against it.
 
 ### Rollback
 
@@ -872,7 +992,7 @@ Section 6 replaces these estimates with measured times.
 | W5–W6 (normalise) | 10 min |
 | W7: CI on the promotion SHA (the deploy waits for it, up to 90 min; `require-ci-success-for-sha.mjs`). CI gained the home Lighthouse job (#1698) and more script tests; measure in P7 | 30–60 min (unknown; measure) |
 | W7: image build (cached) and rollout | 20–30 min |
-| W7: migrations `0128`→`0417` | **unknown until rehearsal** |
+| W7: migrations `0128`→`0419` | **unknown until rehearsal** |
 | W8 scripts | 15–30 min |
 | W9 smoke | 30–45 min |
 | W10–W11 | 15 min + 60 min watching |
@@ -887,14 +1007,15 @@ with no sales. Rollback adds the measured restore time.
 | R1 | Release components keep reading or writing while `0153`+ run (columns dropped, grants revoked) | High impact | W3 stop; W1 maintenance; W2 queue pause and ATG off; a no-sale window |
 | R2 | A migration aborts on production data (`0242` roles, `0384` duplicates, `0380` premium check) | Medium / window overrun | Read-only checks in section 3.2; the rehearsal on a real copy; each migration commits on its own, so fix and re-run |
 | R3 | Migrations take far longer than expected (whole-table updates, non-concurrent indexes) | Medium / overrun | Rehearsal timings set the window; rollback limit agreed in P6 |
-| R4 | Main starts with missing or misnamed config (auth origins, machine client, proxy ranges, client-IP token, BFF secrets) | High likelihood if not checked / deploy fails at W7 | More settings now fail at start-up (ws issuer, auth proxy ranges, client-IP token), so most mistakes stop the deploy loudly instead of failing silently. Additive config in P2 with a name check; the test-environment end-to-end test with the same variable set; W7 readiness checks plus W9 websocket check |
+| R4 | Main starts with missing or misnamed config (auth origins, machine client, proxy ranges, client-IP token, BFF secrets, ws `OIDC_ISSUER_URL`) | High likelihood if not checked / deploy fails at W7 | More settings now fail at start-up (ws issuer, auth proxy ranges, client-IP token), so most mistakes stop the deploy loudly instead of failing silently. Additive config in P2 with a name check; the test-environment end-to-end test with the same variable set; W7 readiness checks plus W9 websocket check |
 | R5 | OIDC clients not registered in production (no workflow does it) | High / sign-in down | W8 step with all five secrets; rehearsed |
 | R6 | A release deploy runs after normalisation and re-runs release `0129` (marks every buyer onboarded) | Low / data damage | Release frozen (P1); no release push between W5 and the promotion; rollback restores the DB before any release deploy |
-| R7 | LAX Account pages dead (D1 = B) | Certain if B / support load | Choose D1 = A, or prepare support macros |
-| R8 | Everyone signed out; staff forced to set up TOTP | Certain / support load | Announce in P6; staff guide ready |
+| R7 | LAX Account pages dead if account does not ship | Removed by D1 = A (approved) / support load if account infra slips | Account component and DNS in P2; the window does not start without them |
+| R8 | Everyone signed out; staff forced to set up TOTP | Certain / support load | Announce in P6; staff guide ready. Forced set-up and returning staff sign-in checked on test (#1743, #1748). An Administrator can switch the requirement off in Bid admin › Settings › Security if someone is blocked |
 | R9 | No email for unmatched disputes (G2). (Sealed prices on the sales list, G1, fixed by #1707.) | Fixed by #1719 (merged); confirm the alert on test | Confirm in P5; D2 is moot |
-| R15 | Audit P0/P1 fixes not all merged by the window (on 25 Nov morning: #1722, #1728, #1730 open, plus #1731/#1732 for P2s, and 1 decision) | Medium / launch with a known money or bidding bug | P1 and P5 require them all; no waiver for a defect (test plan exit rule 2) |
-| R16 | `API_TRUSTED_PROXY_CIDRS` does not cover the address web's calls arrive from on App Platform, so the token is ignored and limits are shared again | Medium / 429s in a busy sale | R-AA2 on test; W9 per-visitor check; Q17 |
+| R15 | An audit fix is merged but its flow was never proven, or a new P0/P1 appears in the E2E runs | Medium / launch with a known money or bidding bug | All fix PRs merged on 26 Nov; P5 requires every R flow passing twice; no waiver for a defect (test plan exit rule 2) |
+| R17 | Production ws still sets only `OIDC_ISSUER`, so main's ws does not start (this stopped every test deploy from 24 Nov evening until `auction-infra` #73) | High if missed / live updates down at W7 | P2a adds `OIDC_ISSUER_URL` beside the old name, checked in the plan diff and the live spec; W7 ws health; W9 signed-in websocket check |
+| R16 | `API_TRUSTED_PROXY_CIDRS` (or web and account `TRUSTED_PROXY_CIDRS`) does not cover the address calls arrive from on App Platform, so limits are shared again | Medium / 429s in a busy sale, refused sign-ins | R-AA2 and the sign-in load journey on test; W9 per-visitor check; Q17 |
 | R10 | Rolling `prod` tag moved before the deploy, so a component restart pulls main images onto the old schema | Medium | P7 builds with `move_rolling_tag=false`; confirm production pins by SHA (Q6) |
 | R11 | Production copy used in the rehearsal leaks personal data or sends real emails or ATG/Stripe calls | Low / serious | Section 6, steps 1–2: isolated, outbound off, destroyed afterwards |
 | R12 | Web on one instance cannot carry peak load | Low-medium | Measure in the rehearsal; keep the window outside sale days |
@@ -907,10 +1028,10 @@ Work that can start **now, in parallel**:
 
 | Track | Work | Who | Rough effort |
 | --- | --- | --- | --- |
-| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704). Left: G3 ledger rows + `APPROVED_RELEASE_HEAD`; the open audit fixes #1722, #1728, #1730 | engineering | 1–2 days of review and merge |
+| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704); every audit fix PR merged. Left: the verification loop (E2E batch 3, two clean runs of every P0 flow); G3 ledger rows + `APPROVED_RELEASE_HEAD` at the freeze | engineering | E2E loop: several days; G3: half a day |
 | B. Production read-only facts | Section 3.2 queries and checks; GitHub `prod` variables; `auction-infra` prod spec contents (Q1–Q4) | **[OWNER]** | half a day |
-| C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component if D1 = A | **[OWNER]** + engineering | 2–4 days (more for account) |
-| D. Decisions | D1 account, D2 dispute alert, D3 org module visible, D4 Brevo, D5 Shop payout deductions (section 10) | **[OWNER]** | one meeting |
+| C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component (D1 = A) | **[OWNER]** + engineering | 2–4 days (more for account) |
+| D. Decisions | D1–D4 and D35 approved. Open: D5 Shop payout deductions and D6–D9 (section 10.1) | **[OWNER]** | one meeting |
 
 Must wait:
 
@@ -921,23 +1042,28 @@ Must wait:
 3. **Owner go**, then a window booked at least a few days out to announce it (P6).
 4. **Window** (section 7).
 
-**Rough timeline:** about one week of parallel preparation; rehearsal and the end-to-end test in
-the second week; the window early in the third week, subject to the owner's go and the sale
-calendar. If D1 = A and `auction-infra` has no account component yet, add roughly one week to
-track C.
+**Rough timeline, counted from the day the verification loop meets its exit criteria:** about
+one week of parallel preparation; the rehearsal and the final end-to-end run in the second week;
+the window early in the third week, subject to the owner's go and the sale calendar. Account
+ships with Bid (D1 = A), so if `auction-infra` has no account component yet, add roughly one
+week to track C. No window is chosen yet.
 
 ## 10. Open questions and decisions
 
-### 10.1 Owner decisions still open
+### 10.1 Owner decisions
 
-| # | Decision | Recommendation | Status on 2026-11-25 |
+| # | Decision | Recommendation | Status on 2026-11-26 |
 | --- | --- | --- | --- |
-| D1 | Ship `apps/account` in the same window (A) or launch without it (B) | A. Since #1710, LAX Account is also the only place to change a verified phone number | Open |
-| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Merge #1719 (alert plus payout hold), which makes this moot | Moot: #1719 merged |
-| D3 | Org module visible at launch (main removed the switch that hides it) | Owner's call (Q15) | Open |
-| D4 | Brevo contact sync stops at cutover | Owner's call (Q16) | Open |
+| D1 | Ship `apps/account` in the same window (A) or launch without it (B) | A. Since #1710, LAX Account is also the only place to change a verified phone number | **Approved: A** (24 Nov) |
+| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Restore the alert (#1719, alert plus payout hold) | **Approved; done** (#1719) |
+| D3 | Org module visible at launch (main removed the switch that hides it) | Visible if the organisation flows pass the E2E test on test; otherwise add the switch back | **Approved** as recommended (24 Nov) |
+| D4 | Brevo contact sync stops at cutover | Accept; honour Zoho Campaigns unsubscribes before the next marketing send | **Approved** (24 Nov) |
 | D5 | Shop payout VAT and commission treatment (audit payments P1-7): payout lines are the full VAT-inclusive price with no deductions | Keep `SHOP_CONNECT_TRANSFERS_ENABLED=false` at launch; record the treatment in `docs/design/books-go-live-and-xero-removal.md` before any transfer is switched on | Open; transfers stay off |
-| D35 | Staff must set up an authenticator app at next sign-in | Already decided; announce in P6 | Decided |
+| D6 | First bid: today the first bid must be the starting bid plus one increment (a £55,000 start needs £56,000), while the label says "Starting bid" | Accept the starting bid as the first bid, so the label is true; otherwise rename the label | Open (product rule; not a launch blocker) |
+| D7 | Withdrawing a pre-sale maximum: no bidder or staff path exists (a bidder can replace one before the lot opens, #1737) | Let the bidder withdraw before the lot opens, and staff at any time with a reason | Open (not a launch blocker) |
+| D8 | Turning off two-step in LAX Account asks only for the password | Require a current code (or a backup code) as well | Open (security product rule) |
+| D9 | MLRO: offer "Refund" on payers whose payment is held or blocked for AML | The MLRO's call; until decided, no refund action on held payers | Open |
+| D35 | Staff must set up an authenticator app at next sign-in; an Administrator can switch the requirement in Bid admin › Settings › Security | Launch with it on; announce in P6 | **Approved** (24 Nov); Required on test and checked end to end (26 Nov) |
 
 ### 10.2 Open questions
 
@@ -956,11 +1082,9 @@ track C.
 | Q11 | Does a DigitalOcean PITR restore keep the same cluster and connection strings, or does it create a new cluster that the app spec must be repointed to? | Owner / infra |
 | Q12 | Did production set `ATG_TIMEZONE` to anything other than `Europe/London`? If so, `0348`'s default is wrong for open ATG sales. | Owner |
 | Q13 | Can `auction_owner` create extensions (`pg_trgm`) on the production cluster? | Owner |
-| Q14 | Was dropping the unmatched-dispute email (#804 → #800/#821) deliberate? Moot now that #1719 is merged. | Owner (D2) |
-| Q15 | Should the org module be visible at launch? Main removed the build-time switch that hides it in production today. | Owner (D3) |
-| Q16 | Brevo contact sync is removed on main. Is that acceptable at launch, or does Zoho Campaigns suppression need to be on first? | Owner (D4) |
-| Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS` hold? Prove it with R-AA2 on test. | Owner / infra |
-| Q18 | Does the App Platform spec health-check account on `/health/live`? If so a misconfigured account looks healthy (audit auth P2-5); point it at `/health/ready` if D1 = A. | Owner / infra |
+| Q14–Q16 | Closed by decisions D2, D3 and D4 (approved 24 Nov). | — |
+| Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS`, and web and account `TRUSTED_PROXY_CIDRS`, hold? Prove it with R-AA2 and the sign-in load journey on test. **Still open; P1.** | Owner / infra |
+| Q18 | Does the App Platform spec health-check account on `/health/live`? If so a misconfigured account looks healthy (audit auth P2-5); point it at `/health/ready` (D1 = A). | Owner / infra |
 | Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on (audit P1-7: payout lines are the full VAT-inclusive price)? No PR exists and none will until this is answered. | Owner, with the accountant (VAT and commission amounts, invoice treatment) and the lawyer (what the seller terms and Connect agreement allow) (D5) |
-| Q20 | Are the round-2 P2 bundles (#1731, #1732) wanted before the window, or after launch? Which P2s must be in (for example the unencrypted links in `email_outbox.vars`, public lot reads returning internal ids)? | Owner |
+| Q20 | Closed: the round-2 P2 bundles merged (#1731, #1732). The unencrypted links in `email_outbox.vars` (N-P2-10) remain an owner retention decision. | — |
 | Q21 | Is `AUTH_TRUSTED_PROXY_CIDRS` the App Platform ingress range on test as well as prod, so the no-flush sign-in journey proves what production will do? | Owner / infra |
