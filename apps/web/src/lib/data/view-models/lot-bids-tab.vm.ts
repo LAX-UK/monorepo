@@ -11,6 +11,8 @@ export type LotBidTableRow = {
   autoBidStepAmount: string | null;
   bidderId: string | null;
   bidderLabel: string;
+  /** The bidder's client record; null when there is no bidder or the viewer cannot open Clients. */
+  clientHref: string | null;
   placedAtIso: string;
 };
 
@@ -21,6 +23,7 @@ export type LotScheduledMaximumRow = {
   maxAmount: string;
   bidderId: string;
   bidderLabel: string;
+  clientHref: string | null;
   placedAtIso: string;
 };
 
@@ -30,22 +33,28 @@ export type LotScheduledMaximumsState =
   | { kind: "forbidden" }
   | { kind: "error" };
 
-/** The bidder's name or email; "Unknown bidder" (never a raw id) when the account could not be read. */
-function bidderLabelFor(bidderId: string, labels: Readonly<Record<string, string>>): string {
-  return labels[bidderId] ?? "Unknown bidder";
+/** The name or email the API gave; "Unknown bidder" (never a raw id) when the account could not be read. */
+function bidderLabelFor(name: string | null | undefined): string {
+  return name || "Unknown bidder";
+}
+
+/** A link to the client record only for a viewer who can open Clients; others get plain text. */
+function clientHrefFor(bidderId: string | null | undefined, canOpenClients: boolean) {
+  return canOpenClients && bidderId ? `/admin/clients/${bidderId}` : null;
 }
 
 /** Highest maximum first: the one the saleroom will bid for the furthest. */
 export function buildScheduledMaximumRows(
   maximums: readonly ScheduledMaximum[],
-  bidderLabels: Readonly<Record<string, string>>,
+  canOpenClients: boolean,
 ): LotScheduledMaximumRow[] {
   return maximums
     .map((maximum) => ({
       id: maximum.id,
       maxAmount: maximum.maxAmount,
       bidderId: maximum.userId,
-      bidderLabel: bidderLabelFor(maximum.userId, bidderLabels),
+      bidderLabel: bidderLabelFor(maximum.bidderName),
+      clientHref: clientHrefFor(maximum.userId, canOpenClients),
       placedAtIso: toRequiredIsoString(maximum.placedAt),
     }))
     .sort((a, b) => Number.parseFloat(b.maxAmount) - Number.parseFloat(a.maxAmount));
@@ -62,7 +71,7 @@ export function compareBidRowsNewestFirst(a: LotBidTableRow, b: LotBidTableRow):
 
 export function buildLotBidsTableRows(
   bids: readonly Bid[],
-  bidderLabels: Readonly<Record<string, string>>,
+  canOpenClients: boolean,
 ): LotBidTableRow[] {
   const rows = bids.map((bid) => ({
     id: bid.id,
@@ -72,7 +81,8 @@ export function buildLotBidsTableRows(
     maxAutoBidAmount: bid.maxAutoBidAmount,
     autoBidStepAmount: bid.autoBidStepAmount ?? null,
     bidderId: bid.bidderId ?? null,
-    bidderLabel: bid.bidderId ? bidderLabelFor(bid.bidderId, bidderLabels) : "—",
+    bidderLabel: bid.bidderId ? bidderLabelFor(bid.bidderName) : "—",
+    clientHref: clientHrefFor(bid.bidderId, canOpenClients),
     placedAtIso: toRequiredIsoString(bid.createdAt),
   }));
   return rows.sort(compareBidRowsNewestFirst);

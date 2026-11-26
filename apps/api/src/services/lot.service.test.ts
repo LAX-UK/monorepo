@@ -1230,6 +1230,72 @@ describe("LotService.listBidsForPublicApi", () => {
     }
   });
 
+  it("names each bidder for staff who manage auctions, and no one else", async () => {
+    const getByIds = vi
+      .fn()
+      .mockResolvedValue([{ id: "bidder-user", name: "Bidder One", email: "one@example.com" }]);
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(baseLot) } as unknown as ILotRepository,
+      bids: { listForLot: vi.fn().mockResolvedValue([bidRow]) } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderIdentities: { getByIds },
+    });
+    const asManager = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "staff",
+      viewerStaffRoles: ["sales_manager"],
+      viewerId: "staff-1",
+      limitQuery: undefined,
+    });
+    expect(asManager.kind === "ok" && asManager.data[0]?.bidderName).toBe("Bidder One");
+    expect(getByIds).toHaveBeenCalledWith(["bidder-user"]);
+
+    getByIds.mockClear();
+    const others = [
+      { viewerRole: "client", viewerId: "someone-else" },
+      { viewerRole: "staff", viewerId: "staff-2", viewerStaffRoles: ["read_only"] },
+      { viewerRole: "staff", viewerId: "staff-3", viewerStaffRoles: ["cataloguer"] },
+    ] as const;
+    for (const viewer of others) {
+      const result = await svc.listBidsForPublicApi({
+        lotId,
+        ...viewer,
+        viewerStaffRoles: "viewerStaffRoles" in viewer ? [...viewer.viewerStaffRoles] : undefined,
+        limitQuery: undefined,
+      });
+      expect(result.kind === "ok" && result.data[0]).not.toHaveProperty("bidderName");
+    }
+    expect(getByIds).not.toHaveBeenCalled();
+  });
+
+  it("gives no paddle endings and never reads paddles for a closed sealed lot", async () => {
+    const closedSealed: Lot = {
+      ...baseLot,
+      auctionType: "sealed",
+      status: "ended",
+      saleId: "sale-1",
+    };
+    const paddlesForBidders = vi.fn();
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(closedSealed) } as unknown as ILotRepository,
+      bids: { listForLot: vi.fn().mockResolvedValue([bidRow]) } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
+    });
+    const r = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "client",
+      viewerId: "someone-else",
+      limitQuery: undefined,
+    });
+    expect(r.kind === "ok" && r.data.map((row) => row.paddleEnding)).toEqual([null]);
+    expect(paddlesForBidders).not.toHaveBeenCalled();
+  });
+
   it("lists no bids on a withdrawn lot for the public, and all of them for an auction manager", async () => {
     const lotRepo: ILotRepository = {
       findById: vi.fn().mockResolvedValue({ ...baseLot, status: "cancelled" }),

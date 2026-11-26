@@ -3,14 +3,22 @@ import type { LotPosition } from "./viewer-state.js";
 
 type Money = { money(amount: string): string };
 
-/** What a screen reader hears once a bid or a maximum has been accepted. */
+/**
+ * What a screen reader hears once a bid or a maximum has been accepted. A maximum that an
+ * earlier, higher maximum immediately outbid says so, with the price it left the lot at.
+ */
 export function bidPlacedAnnouncement(input: {
   mode: BidMode;
   amount: string;
   format: Money;
+  /** The lot's price after the maximum was set, when it did not take the lead. */
+  outbidAt?: string | undefined;
 }): string {
   const amount = input.format.money(input.amount);
-  return input.mode === "maximum" ? `Maximum set at ${amount}.` : `Bid placed at ${amount}.`;
+  if (input.mode !== "maximum") return `Bid placed at ${amount}.`;
+  return input.outbidAt === undefined
+    ? `Maximum set at ${amount}.`
+    : `Maximum set at ${amount}. You're outbid: the lot is at ${input.format.money(input.outbidAt)}.`;
 }
 
 const LEADING_POSITIONS: ReadonlySet<LotPosition> = new Set(["leading", "maximum_set"]);

@@ -92,10 +92,17 @@ export type AbsenteeBidInput = {
   lotId: string;
   maxAmount: number;
   buyerLegalEntityId: string;
+  /** Kept across a retry of the same submit, so the server places the maximum once. */
+  idempotencyKey?: string;
 };
 
 export type AbsenteeBidResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** On a lot that is already open: where the maximum left the bidder, and the lot's price. */
+      position?: "leading" | "outbid";
+      currentPrice?: string;
+    }
   | {
       ok: false;
       error: string;

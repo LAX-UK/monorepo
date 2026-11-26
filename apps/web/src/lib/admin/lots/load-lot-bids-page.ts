@@ -3,15 +3,17 @@ import "server-only";
 import { loadAdminLotDetail } from "@/lib/admin/load-lot-detail";
 import { type BidStanding, bidStandings } from "@/lib/admin/reoffer/bid-standing";
 import { getLotReofferBundle } from "@/lib/data/http/admin-reoffers.server";
-import { getAdminUsersByIds } from "@/lib/data/http/admin.server";
 import { getServerLotScheduledMaximums } from "@/lib/data/http/lot-scheduled-maximums.server";
 import { getServerLotBids } from "@/lib/data/http/lots.server";
+import { getServerSessionUser } from "@/lib/data/http/session.server";
 import {
   type LotBidTableRow,
   type LotScheduledMaximumsState,
   buildLotBidsTableRows,
   buildScheduledMaximumRows,
 } from "@/lib/data/view-models/lot-bids-tab.vm";
+import { canOpenAdminRoute } from "@/lib/navigation/admin-route-access";
+import { USERS_DIRECTORY_ACCESS } from "@/lib/navigation/staff-nav-access";
 
 export type LotBidsPageModel = {
   lotId: string;
@@ -23,48 +25,31 @@ export type LotBidsPageModel = {
   standings: Record<string, BidStanding>;
 };
 
-/** The lookup takes a bounded number of ids per call; one failed batch must not hide the other names. */
-const LOOKUP_BATCH = 50;
-
-async function lookupBidders(ids: readonly string[]) {
-  const batches: string[][] = [];
-  for (let i = 0; i < ids.length; i += LOOKUP_BATCH) batches.push(ids.slice(i, i + LOOKUP_BATCH));
-  const results = await Promise.all(
-    batches.map((batch) => getAdminUsersByIds(batch).catch(() => [])),
-  );
-  return results.flat();
+/** The client record is linked only for staff who can open Clients; others see the name as text. */
+async function viewerCanOpenClients(): Promise<boolean> {
+  const user = await getServerSessionUser();
+  return user
+    ? canOpenAdminRoute(user.role, user.staffRoles, "/admin/clients", USERS_DIRECTORY_ACCESS)
+    : false;
 }
 
 /** Data/composition boundary for `/admin/lots/[id]/bids`. */
 export async function loadAdminLotBidsPage(lotId: string): Promise<LotBidsPageModel> {
   await loadAdminLotDetail(lotId);
-  const [bids, maximums, reoffers] = await Promise.all([
+  const [bids, maximums, reoffers, canOpenClients] = await Promise.all([
     getServerLotBids(lotId, 100).catch(() => []),
     getServerLotScheduledMaximums(lotId),
     getLotReofferBundle(lotId),
+    viewerCanOpenClients(),
   ]);
-  const bidderIds = [
-    ...new Set([
-      ...bids
-        .map((bid) => bid.bidderId)
-        .filter((bidderId): bidderId is string => Boolean(bidderId)),
-      ...(maximums.kind === "ok" ? maximums.rows.map((maximum) => maximum.userId) : []),
-    ]),
-  ];
-  const bidders = await lookupBidders(bidderIds);
-  const bidderLabels = Object.fromEntries(
-    bidders
-      .map((user) => [user.id, user.name || user.email] as const)
-      .filter((entry): entry is readonly [string, string] => Boolean(entry[1])),
-  );
 
   return {
     lotId,
-    rows: buildLotBidsTableRows(bids, bidderLabels),
+    rows: buildLotBidsTableRows(bids, canOpenClients),
     capped: bids.length >= 100,
     scheduledMaximums:
       maximums.kind === "ok"
-        ? { kind: "ok", rows: buildScheduledMaximumRows(maximums.rows, bidderLabels) }
+        ? { kind: "ok", rows: buildScheduledMaximumRows(maximums.rows, canOpenClients) }
         : maximums,
     standings: bidStandings(
       reoffers,

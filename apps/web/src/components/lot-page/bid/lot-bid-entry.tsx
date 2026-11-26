@@ -217,9 +217,15 @@ function LotBidEntryLive({ auction: lot, artistName, gate, buyersPremium }: LotB
         });
       }
       void queryClient.invalidateQueries({ queryKey: lotPageKeys.viewer(lot.id) });
-      const message = bidPlacedAnnouncement({ mode: result.mode, amount: result.amount, format });
+      const message = bidPlacedAnnouncement({
+        mode: result.mode,
+        amount: result.amount,
+        format,
+        outbidAt: result.outbidAt,
+      });
       announce(message);
-      notify.success(message);
+      if (result.outbidAt === undefined) notify.success(message);
+      else notify.warning(message);
       setDialog((current) => ({ ...current, open: false }));
     },
     [applyOwnBid, announce, format, lot.id, queryClient],

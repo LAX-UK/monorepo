@@ -52,6 +52,7 @@ const scheduledMaximumSchema = z.object({
   buyerLegalEntityId: z.string(),
   maxAmount: z.string(),
   placedAt: zCoerceDate,
+  bidderName: z.string().nullish(),
 }) as z.ZodType<ScheduledMaximum>;
 
 const scheduledMaximumRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transform(

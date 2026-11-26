@@ -7,6 +7,7 @@ function bid(id: string, amount: string, createdAt: string, isWinning = false): 
     id,
     lotId: "lot_1",
     bidderId: "user-seed-estate-owner",
+    bidderName: "Estate Owner",
     amount,
     isWinning,
     isAutoBid: false,
@@ -25,20 +26,29 @@ describe("buildLotBidsTableRows", () => {
         bid("d", "104", "2026-11-25T10:00:10Z"),
         bid("e", "104", "2026-11-25T10:00:10Z"),
       ],
-      {},
+      true,
     );
     expect(rows.map((row) => row.id)).toEqual(["a", "b", "d", "e", "c"]);
     expect(rows[0]?.isWinning).toBe(true);
   });
 
   it("shows the bidder's name, and never a cut-off id when the name is missing", () => {
-    const named = buildLotBidsTableRows([bid("a", "100", "2026-11-25T10:00:00Z")], {
-      "user-seed-estate-owner": "Estate Owner",
-    });
+    const named = buildLotBidsTableRows([bid("a", "100", "2026-11-25T10:00:00Z")], true);
     expect(named[0]?.bidderLabel).toBe("Estate Owner");
-    const unnamed = buildLotBidsTableRows([bid("a", "100", "2026-11-25T10:00:00Z")], {});
+    const { bidderName: _name, ...nameless } = bid("a", "100", "2026-11-25T10:00:00Z");
+    const unnamed = buildLotBidsTableRows([nameless], true);
     expect(unnamed[0]?.bidderLabel).toBe("Unknown bidder");
     expect(unnamed[0]?.bidderId).toBe("user-seed-estate-owner");
+  });
+
+  it("links the client record only for a viewer who can open Clients", () => {
+    const bids = [bid("a", "100", "2026-11-25T10:00:00Z")];
+    expect(buildLotBidsTableRows(bids, true)[0]?.clientHref).toBe(
+      "/admin/clients/user-seed-estate-owner",
+    );
+    const plain = buildLotBidsTableRows(bids, false)[0];
+    expect(plain?.clientHref).toBeNull();
+    expect(plain?.bidderLabel).toBe("Estate Owner");
   });
 
   it("labels scheduled maximums with the same name, or the same fallback, as the bids", () => {
@@ -51,9 +61,9 @@ describe("buildLotBidsTableRows", () => {
       placedAt: new Date("2026-11-24T10:00:00Z"),
     };
     expect(
-      buildScheduledMaximumRows([maximum], { "user-seed-estate-owner": "Estate Owner" })[0]
-        ?.bidderLabel,
+      buildScheduledMaximumRows([{ ...maximum, bidderName: "Estate Owner" }], true)[0]?.bidderLabel,
     ).toBe("Estate Owner");
-    expect(buildScheduledMaximumRows([maximum], {})[0]?.bidderLabel).toBe("Unknown bidder");
+    expect(buildScheduledMaximumRows([maximum], true)[0]?.bidderLabel).toBe("Unknown bidder");
+    expect(buildScheduledMaximumRows([maximum], false)[0]?.clientHref).toBeNull();
   });
 });
