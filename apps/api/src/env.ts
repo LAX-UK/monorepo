@@ -450,6 +450,13 @@ const envSchema = z
       (val) => (typeof val === "string" ? normalizeServerClientIpToken(val) : val),
       z.string().min(24).optional(),
     ),
+    /**
+     * TEMPORARY. When set, `GET /__diagnostics/client-address` reports which address ranges
+     * requests arrive from (callers present this value in `x-lax-diagnostic-token`), and each
+     * web-server call is logged with its raw peer address. Refused in production. Remove once the
+     * trusted ranges are settled.
+     */
+    CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /** Shared secret for worker → API internal cron routes (`X-Cron-Secret` header).
      * Optional until bulk jobs are enabled in deploy.
      */
@@ -561,6 +568,15 @@ const envSchema = z
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })
   .superRefine((e, ctx) => {
+    // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
+    if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN must not be set unless APP_ENV=test or NODE_ENV is not production",
+        path: ["CLIENT_ADDRESS_DIAGNOSTIC_TOKEN"],
+      });
+    }
     if (e.EMAIL_PROVIDER === "postmark" && !e.POSTMARK_SERVER_TOKEN) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

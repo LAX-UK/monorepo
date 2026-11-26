@@ -8,7 +8,8 @@ import { Hono } from "hono";
 import type pino from "pino";
 import { registerFedcmRoutes } from "../http/fedcm.routes.js";
 import { createLoginStatusMiddleware } from "../http/login-status.middleware.js";
-import { createClientIpResolver } from "../infrastructure/client-ip.js";
+import { mountClientAddressDiagnostic } from "../infrastructure/client-address-diagnostic.js";
+import { createClientIpResolver, createTrustedProxyMatcher } from "../infrastructure/client-ip.js";
 import { createBrowserErrorPageMiddleware } from "../middleware/browser-error-page.js";
 import { createOidcPromptCookieHardeningMiddleware } from "../middleware/oidc-prompt-cookie-hardening.js";
 import { createSecurityHeadersMiddleware } from "../middleware/security-headers.js";
@@ -125,6 +126,14 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
     }
     await next();
   });
+  const diagnosticToken = options.oidc.env.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN;
+  if (diagnosticToken) {
+    mountClientAddressDiagnostic(app, {
+      token: diagnosticToken,
+      clientIp,
+      isTrustedProxy: createTrustedProxyMatcher(options.oidc.env.AUTH_TRUSTED_PROXY_CIDRS),
+    });
+  }
   mountAuthOperationalRoutes(app, {
     ...options.operational,
     log: options.log,

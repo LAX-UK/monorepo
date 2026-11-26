@@ -54,6 +54,22 @@ describe("auth app environment contract", () => {
     expect(env.HOSTED_AUTH_EMAIL_FIRST).toBe(true);
   });
 
+  it("refuses the client address diagnostic in production but allows it on the test site", () => {
+    const token = "d".repeat(32);
+    expect(() => parseAuthEnv({ ...production, CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token })).toThrow(
+      /CLIENT_ADDRESS_DIAGNOSTIC_TOKEN/,
+    );
+    expect(
+      parseAuthEnv({
+        ...production,
+        LAX_ART_ORIGIN: "https://art.example.com",
+        SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+        APP_ENV: "test",
+        CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token,
+      }).CLIENT_ADDRESS_DIAGNOSTIC_TOKEN,
+    ).toBe(token);
+  });
+
   it("requires trusted proxy CIDRs in production", () => {
     for (const value of [undefined, "", " , "]) {
       expect(() => parseAuthEnv({ ...production, AUTH_TRUSTED_PROXY_CIDRS: value })).toThrow(

@@ -1,6 +1,7 @@
 import { lotNotDeleted } from "@auction/db";
 import { lot } from "@auction/db/schema";
 import { BROWSER_API_CUSTOM_HEADERS } from "@auction/http-headers";
+import { createClientIpPolicy } from "@auction/http-headers/client-ip";
 import { issuerJwksUrl } from "@auction/identity-contracts";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -15,6 +16,7 @@ import { createAppLogger } from "./lib/logger.js";
 import { connectionOptionsFromRedisUrl } from "./lib/redis-url.js";
 import { buildTrustedWebOrigins } from "./lib/trusted-web-origins.js";
 import { createAuditAccessMiddleware } from "./middleware/audit-access.js";
+import { mountClientAddressDiagnostic } from "./middleware/client-address-diagnostic.js";
 import { createClientIpMiddleware } from "./middleware/client-ip.js";
 import { createCollectionWriteRateLimit } from "./middleware/collection-write-rate-limit.js";
 import { createMarketingClientContextMiddleware } from "./middleware/marketing-client-context.js";
@@ -149,6 +151,17 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
       serverClientIpToken: env.API_SSR_CLIENT_IP_TOKEN,
     }),
   );
+  if (env.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN) {
+    mountClientAddressDiagnostic(app, {
+      token: env.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN,
+      serverClientIpToken: env.API_SSR_CLIENT_IP_TOKEN,
+      policy: createClientIpPolicy({
+        trustedProxyCidrs: env.API_TRUSTED_PROXY_CIDRS,
+        trustedCloudflareProxyCidrs: env.API_TRUSTED_CLOUDFLARE_PROXY_CIDRS,
+      }),
+      log: appLogger,
+    });
+  }
   app.use("*", createMarketingConsentMiddleware());
   app.use("*", createMarketingClientContextMiddleware());
   app.use(
