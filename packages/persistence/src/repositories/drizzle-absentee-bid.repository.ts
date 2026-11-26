@@ -162,7 +162,11 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
       .where(and(eq(absenteeBid.id, id), inArray(absenteeBid.status, OPEN_STATUSES)));
   }
 
-  async markLost(id: string, cancellationReason?: string): Promise<void> {
+  async markLost(
+    id: string,
+    cancellationReason?: string,
+    from: readonly ("scheduled" | "executing")[] = OPEN_STATUSES,
+  ): Promise<void> {
     await this.db
       .update(absenteeBid)
       .set({
@@ -170,7 +174,7 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
         ...(cancellationReason ? { cancellationReason } : {}),
         executingAt: null,
       })
-      .where(and(eq(absenteeBid.id, id), inArray(absenteeBid.status, OPEN_STATUSES)));
+      .where(and(eq(absenteeBid.id, id), inArray(absenteeBid.status, [...from])));
   }
 
   async claimExecuting(id: string, executingAt: Date): Promise<boolean> {

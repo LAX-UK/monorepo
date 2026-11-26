@@ -37,7 +37,15 @@ export interface IAbsenteeBidRepository {
     maxAmount: string;
   }): Promise<{ id: string } | null>;
   markVoided(id: string, cancellationReason: string): Promise<void>;
-  markLost(id: string, cancellationReason?: string): Promise<void>;
+  /**
+   * Settles a maximum as lost. By default a waiting or executing one; a caller that has not
+   * claimed the row passes `["scheduled"]`, so it can never overwrite a claim another replay holds.
+   */
+  markLost(
+    id: string,
+    cancellationReason?: string,
+    from?: readonly ("scheduled" | "executing")[],
+  ): Promise<void>;
   claimExecuting(id: string, executingAt: Date): Promise<boolean>;
   markExecuted(id: string, executedBidId: string): Promise<void>;
 }

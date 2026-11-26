@@ -315,7 +315,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       const inc = minIncrementAmount(lotRow);
       const bidAmount = cur + inc;
       if (bidAmount > max + 1e-9) {
-        await this.absenteeBidRepo.markLost(row.id);
+        // Not claimed yet: only a still-waiting row may be settled, never one another replay holds.
+        await this.absenteeBidRepo.markLost(row.id, undefined, ["scheduled"]);
         continue;
       }
 

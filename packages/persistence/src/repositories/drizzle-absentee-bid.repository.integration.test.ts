@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { absenteeBid, legalEntity, lot, sale, user } from "@auction/db/schema";
+import { absenteeBid, bid as bidTable, legalEntity, lot, sale, user } from "@auction/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DrizzleAbsenteeBidRepository } from "./drizzle-absentee-bid.repository.js";
@@ -221,6 +221,28 @@ describe.skipIf(!HAS_DB)("DrizzleAbsenteeBidRepository scheduled reads (integrat
       expect(await repo.claimExecuting(bidding, new Date())).toBe(true);
       await repo.markLost(bidding, "executing_lease_expired");
       expect(await statusOf(bidding)).toBe("lost");
+    });
+
+    it("keeps a claimed maximum executed when a replay that has not claimed it settles it lost", async () => {
+      const id = await book();
+      expect(await repo.claimExecuting(id, new Date())).toBe(true);
+      const [placed] = await db
+        .insert(bidTable)
+        .values({
+          lotId: lots.settled,
+          bidderId: agentId,
+          buyerLegalEntityId: orgId,
+          amount: "250.00",
+        })
+        .returning({ id: bidTable.id });
+      if (!placed) throw new Error("expected the bid to be placed");
+
+      await repo.markLost(id, undefined, ["scheduled"]);
+      await repo.markExecuted(id, placed.id);
+
+      const [row] = await db.select().from(absenteeBid).where(eq(absenteeBid.id, id));
+      expect(row?.status).toBe("executed");
+      expect(row?.executedBidId).toBe(placed.id);
     });
 
     it("keeps a maximum that is already settled as it was", async () => {
