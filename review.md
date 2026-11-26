@@ -67,3 +67,33 @@ place two bids: the second call meets `already_leading`. The held-payment change
 - Refusal copy shows an unformatted amount ("41000.00"); use the dialog's money format.
 - "Nothing to send yet" and the new body read well and match the held-payment chip.
 - Phone sale bar and desktop banner now count from the same function and the same page of lots.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked at 03e4160fd (fix commit 930221c41 plus a merge of main). CI green; the two new
+integration tests ran against Postgres in `api vitest (1/2)` (19 tests in
+`bid.proxy-rules.integration.test.ts`, not skipped). The fix commit touches 22 files, all in scope,
+no stray files.
+
+Verified:
+- 1/2: `withOpeningBid` (place-bid-pipeline.ts) runs after `findByIdForUpdate`, uses domain
+  `nextBidAmount`, refuses non english/buy_it_now with typed `maximum_not_available`. The limit guard
+  still checks the maximum (`committedAmount`), `already_leading` still applies.
+- 3: typed `maximum_below_next_bid` with `nextBidAmount`; `details` now carried; dialog notice offers
+  the amount, formatted.
+- 4: own bid found by placement key (`bidRepo` is wired); position leading/outbid returned.
+- 5: only 401 or an empty session clears the account choice; 5xx/429 keep it. Test covers it.
+- 6: lead marks dropped when account facts are replaced; accepted edge is reasonable.
+- 7/8: re-read after insert then replay; replay claims each row once and bids with
+  `absentee:{row}` key, so no double placement; no outer transaction, so no lock-order deadlock.
+- 9: the documents blocker only comes from the payer's own check, so the viewer lookup is right.
+
+Follow-ups (not blocking):
+- P3 `drizzle-absentee-bid.repository.ts:158` `markLost` has no status guard. With the new
+  request-thread replay running beside the opening replay, one replay can mark a row lost after the
+  other executed it (the bid stands, the row reads "lost"). Guard on `status = 'scheduled'`.
+- P3 the web absentee writer (`apps/web/src/lib/data/http/absentee-bid.ts`) sends no
+  Idempotency-Key and ignores `position`, so the durable key is always random and the dialog still
+  says "maximum set" when the bidder is outbid at once (same as the POST /bids path today).
