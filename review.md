@@ -32,3 +32,18 @@ edits found (no leftover `ONLINE_BIDDER`, no debug lines; static checks pass).
   reads.
 - Client link only with `USERS_DIRECTORY_ACCESS`; name shown as text otherwise.
 - Sealed ended-lot test on a non-staff `/bids` read is meaningful.
+
+## Final recheck (28d598e99)
+
+Verdict: SHIP
+
+- The P2 is closed. The check made before a replay claims a row (`absentee-bid.service.ts:319`)
+  now settles only `scheduled` rows, so it can no longer overwrite a row another replay holds. The
+  new integration test runs claim, then the early `markLost`, then `markExecuted`, and expects
+  `executed` with the bid linked. CI green.
+- Other callers: `settleRefused` (`:355`, `:358`) runs only after a successful claim. Lease expiry
+  (`:71`) settles `executing` rows only after the 15-minute lease ran out and no bid exists under
+  the placement key; it was there before this PR and is acceptable. The `invalid_max` void (`:307`)
+  happens before any claim, and such a row can never be claimed. There are no other callers of
+  `markVoided`/`markLost`.
+- No regressions seen in the four changed files.
