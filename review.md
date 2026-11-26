@@ -53,7 +53,7 @@ Verified in node_modules/better-auth 1.6.22 (dist/plugins/oidc-provider):
 - revoke, introspect, SSF and the account routes use `DrizzleConfidentialClientAuthenticator`
   (apps/auth/src/infrastructure/token-exchange-adapters.ts:77), which refuses a disabled row.
 - No `trustedClients` are configured, so every lookup reads the database row.
-- Not checked by Better Auth: /oauth2/userinfo (index.mjs:741 only checks the client exists)
+- Not checked by Better Auth: /oauth2/userinfo (index.mjs:742 only checks the client exists)
   and /oauth2/endsession (harmless: it only signs out).
 
 Accidental re-enable: a later run without the list re-enables a client only if its secret is
