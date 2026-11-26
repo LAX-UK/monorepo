@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page } from "@playwright/test";
 import {
   buyerLogin,
   dismissCookieConsentIfVisible,
@@ -14,7 +14,12 @@ import { expect, test } from "./helpers/test";
  * hop's cookie and redirect; only a built server shows it. Every test starts from a browser
  * profile that has never used Bid, and ends in the personal account, which is where the seeded
  * organisation owner (`estate-owner@lax.bid`) starts, so the other specs find the profile as
- * they expect. Runs in the `public-chromium` project: no saved session.
+ * they expect. No saved session: each test signs in itself.
+ *
+ * Runs in the `org-roles-chromium` project, one test at a time, with the other specs that switch
+ * the same owner's account. A switch is remembered on the owner's profile and a sign-in opens the
+ * remembered account, so a switch made by a spec running alongside would change the account a
+ * sign-in here opens.
  */
 
 type MenuAccount = { id: string; kind: "personal" | "organisation"; name: string };
@@ -118,6 +123,27 @@ const switchHrefFor = (accountId: string, next = "/bids", reason?: "record") =>
 /** Chooses an account in this browser as an earlier visit would have left it. */
 async function useAccountInThisBrowser(context: BrowserContext, baseURL: string, id: string) {
   await context.addCookies([{ name: ACTING_COOKIE, value: id, url: baseURL }]);
+}
+
+/**
+ * Has the owner's profile remember their personal account, the way a person does it: signed in,
+ * in a browser of its own, through the switch hop (which remembers the account it opens). A
+ * sign-in already in the personal account has nothing to change, so the hop leaves it as it is.
+ */
+async function rememberPersonalAccount(browser: Browser, baseURL: string): Promise<void> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    await buyerLogin(page);
+    await page.waitForLoadState("networkidle");
+    const { personal } = await accountsOf(page);
+    await page.goto(switchHrefFor(personal.id, "/bids"));
+    await expect(page).toHaveURL(/\/bids/);
+    const cookies = await context.cookies(baseURL);
+    expect(cookies.find((cookie) => cookie.name === ACTING_COOKIE)?.value).toBe(personal.id);
+  } finally {
+    await context.close();
+  }
 }
 
 /** Opens the avatar menu and clicks a row, trying again if the menu re-renders under the pointer. */
@@ -478,11 +504,15 @@ test.describe("account switching on the production build @roles", () => {
   });
 
   test("a sign-in with another person's organisation in the browser names nothing and keeps the person's own account", async ({
+    browser,
     page,
     context,
     baseURL,
   }) => {
     const origin = baseURL ?? "http://localhost:3000";
+    // A sign-in opens the account the profile remembers. Make that the personal account first, so
+    // this test knows which account to expect whatever an earlier spec switched to.
+    await rememberPersonalAccount(browser, origin);
     await useAccountInThisBrowser(context, origin, NEVER_MEMBER_ORGANISATION_ID);
 
     await buyerLogin(page);

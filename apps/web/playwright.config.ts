@@ -138,9 +138,12 @@ const roleProjects = [
     use: { ...chromium, storageState: roleAuthState.buyer },
   },
   {
-    // Each journey opens its own contexts from the saved member sessions it needs.
+    // Each journey opens its own contexts from the saved member sessions it needs. One test at a
+    // time: these specs switch the seeded owner's account, a switch is remembered on the owner's
+    // profile, and a sign-in opens the remembered account. Account switching signs the same owner
+    // in, so it runs here too rather than alongside them.
     name: "org-roles-chromium",
-    testMatch: /org-roles-.*\.spec\.ts/,
+    testMatch: [/org-roles-.*\.spec\.ts/, /(^|\/)account-switching\.spec\.ts$/],
     dependencies: ["setup-buyer", "setup-unapproved", "setup-org-roles"],
     timeout: 180_000,
     workers: 1,
@@ -166,6 +169,7 @@ const roleProjects = [
       /staff-two-step-required\.spec\.ts/,
       /(^|\/)buyer-[^/]*\.spec\.ts$/,
       /org-roles-.*\.spec\.ts/,
+      /(^|\/)account-switching\.spec\.ts$/,
       /(^|\/)catalogue-manager-[^/]*\.spec\.ts$/,
       /saleroom-clerk\.spec\.ts/,
     ],

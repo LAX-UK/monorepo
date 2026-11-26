@@ -69,6 +69,28 @@ async function readLayout(page: Page): Promise<Layout> {
   });
 }
 
+/**
+ * The layout once it holds still from one read to the next. A banner can come or go at any moment
+ * (the saleroom's live notice goes once its socket reconnects), and the page moves for it when
+ * the browser next lays it out, so a read in between sees the banner and the page disagree for
+ * that moment. Waiting for two reads in a row to match measures what the reader sees.
+ */
+async function readSettledLayout(page: Page): Promise<Layout> {
+  let last = await readLayout(page);
+  await expect
+    .poll(
+      async () => {
+        const next = await readLayout(page);
+        const same = JSON.stringify(next) === JSON.stringify(last);
+        last = next;
+        return same;
+      },
+      { message: "the layout holds still", timeout: 10_000 },
+    )
+    .toBe(true);
+  return last;
+}
+
 function expectClear(lower: Box | null, upper: Box | null, what: string) {
   expect(lower, `${what}: lower box`).not.toBeNull();
   expect(upper, `${what}: upper box`).not.toBeNull();
@@ -111,14 +133,14 @@ test.describe("connectivity banner layout @smoke", () => {
       await expect(page.getByTestId("browser-offline-banner")).toBeVisible();
 
       // Top of the page: the banner sits on the header and the page starts below it.
-      const top = await readLayout(page);
+      const top = await readSettledLayout(page);
       expect(Math.abs((top.banner?.top ?? 0) - (top.header?.bottom ?? -1))).toBeLessThanOrEqual(1);
       expectClear(top.heading, top.banner, "sale heading under the banner at the top");
       expectClear(top.tabs, top.banner, "sale tabs under the banner at the top");
 
       // Scrolled into the catalogue: the tabs pin under the banner, the toolbar under the tabs.
       await scrollCatalogueUnderHeader(page);
-      const scrolled = await readLayout(page);
+      const scrolled = await readSettledLayout(page);
       expect(
         Math.abs((scrolled.banner?.top ?? 0) - (scrolled.header?.bottom ?? -1)),
       ).toBeLessThanOrEqual(1);
@@ -133,7 +155,7 @@ test.describe("connectivity banner layout @smoke", () => {
       await expect(page.getByTestId("browser-offline-banner")).toHaveCount(0, {
         timeout: 15_000,
       });
-      const restored = await readLayout(page);
+      const restored = await readSettledLayout(page);
       const chromeBottom = restored.banner?.bottom ?? restored.header?.bottom ?? -1;
       expect(Math.abs((restored.tabs?.top ?? 0) - chromeBottom)).toBeLessThanOrEqual(1);
     });
