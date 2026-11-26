@@ -23,6 +23,7 @@ const production = {
   SHOP_ORIGIN: "https://shop.example.com",
   API_INTERNAL_BASE_URL: "https://api.internal.example.com",
   AUTH_TRUSTED_PROXY_CIDRS: "10.0.0.0/8",
+  IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid",
 };
 
 describe("auth app environment contract", () => {
@@ -258,5 +259,53 @@ describe("data requests environment", () => {
         }),
       ).toThrow(/must differ/);
     }
+  });
+});
+
+describe("account deletion products", () => {
+  const full = {
+    ...production,
+    LAX_ART_ORIGIN: "https://art.example.com",
+    SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+  };
+
+  it("asks every product outside production when unset", () => {
+    expect(parseAuthEnv(base).IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
+  });
+
+  it("parses a comma list, trimming and dropping repeats", () => {
+    const env = parseAuthEnv({
+      ...base,
+      IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: " bid , shop,bid",
+    });
+    expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
+  });
+
+  it("accepts a Bid-only production without a shop-api address", () => {
+    expect(parseAuthEnv(full).IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid"]);
+  });
+
+  it.each([undefined, ""])("refuses to start in production when it is %j", (value) => {
+    expect(() => parseAuthEnv({ ...full, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: value })).toThrow(
+      /IDENTITY_DELETION_ELIGIBILITY_PRODUCTS is required/,
+    );
+  });
+
+  it.each(["art", "bid,art", " , "])("rejects %j", (value) => {
+    expect(() => parseAuthEnv({ ...base, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: value })).toThrow(
+      /IDENTITY_DELETION_ELIGIBILITY_PRODUCTS/,
+    );
+  });
+
+  it("needs the shop-api address in production when shop is listed", () => {
+    expect(() =>
+      parseAuthEnv({ ...full, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid,shop" }),
+    ).toThrow(/SHOP_API_INTERNAL_BASE_URL is required/);
+    const env = parseAuthEnv({
+      ...full,
+      IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid,shop",
+      SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+    });
+    expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
   });
 });
