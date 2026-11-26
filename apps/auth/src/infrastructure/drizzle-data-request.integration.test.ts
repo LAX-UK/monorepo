@@ -214,6 +214,10 @@ describe.skipIf(!DATABASE_URL)("drizzle data requests", () => {
         dueAt: new Date("2026-12-01T10:00:00.000Z"),
         readyAt: new Date("2026-11-01T10:05:00.000Z"),
         expiresAt: new Date("2026-11-08T10:05:00.000Z"),
+        objectKey: "subject-exports/dr-it-bid-only/lax-data-2026-11-01.zip",
+        fileName: "lax-data-2026-11-01.zip",
+        sizeBytes: 1234,
+        sha256: "a".repeat(64),
       })
       .returning();
     if (!created) throw new Error("download not inserted");
