@@ -109,9 +109,18 @@ jobs:
       TF_VAR_enable_auth_ssf_delivery: ${{ vars.AUTH_SSF_DELIVERY_ENABLED || 'false' }}
       TF_VAR_production_migration_through: ${{ vars.PRODUCTION_MIGRATION_THROUGH || '' }}
       # --- LAX Bid, sign-in and LAX Account from main (auction-infra cutover_settings.tf). ---
-      # Terraform refuses an empty value for each, except the optional cache purge pair.
-      TF_VAR_identity_machine_client_id: ${{ vars.IDENTITY_MACHINE_CLIENT_ID }}
+      # Terraform refuses an empty value for each, except the optional cache purge pair and the
+      # account DSN.
       TF_VAR_identity_machine_client_secret: ${{ secrets.IDENTITY_MACHINE_CLIENT_SECRET }}
+      TF_VAR_staff_email_change_machine_client_secret: ${{ secrets.STAFF_EMAIL_CHANGE_MACHINE_CLIENT_SECRET }}
+      TF_VAR_data_requests_machine_client_secret: ${{ secrets.DATA_REQUESTS_MACHINE_CLIENT_SECRET }}
+      TF_VAR_subject_export_machine_client_secret: ${{ secrets.SUBJECT_EXPORT_MACHINE_CLIENT_SECRET }}
+      TF_VAR_subject_export_reader_client_secret: ${{ secrets.IDENTITY_SUBJECT_EXPORT_CLIENT_SECRET }}
+      # Spaces key Terraform uses for the private "Download my data" bucket; never given to an app.
+      TF_VAR_terraform_spaces_access_key_id: ${{ secrets.TF_SPACES_ACCESS_KEY_ID }}
+      TF_VAR_terraform_spaces_secret_access_key: ${{ secrets.TF_SPACES_SECRET_ACCESS_KEY }}
+      # LAX Account runtime DSN (the image build bakes the same secret into the browser bundle).
+      TF_VAR_sentry_dsn_account: ${{ secrets.SENTRY_DSN_ACCOUNT }}
       TF_VAR_api_ssr_client_ip_token: ${{ secrets.API_SSR_CLIENT_IP_TOKEN }}
       TF_VAR_alert_link_secret: ${{ secrets.ALERT_LINK_SECRET }}
       TF_VAR_web_revalidate_url: ${{ vars.WEB_REVALIDATE_URL }}
