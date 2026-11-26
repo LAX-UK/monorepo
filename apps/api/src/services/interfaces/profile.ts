@@ -1,5 +1,7 @@
 export type ProfileUpdateInput = {
   name?: string | undefined;
+  firstName?: string | undefined;
+  lastName?: string | undefined;
   image?: string | null | undefined;
   mobile?: string | null | undefined;
   mobileCountry?: string | null | undefined;
@@ -40,6 +42,8 @@ export type ProfileMeRow = {
   id: string;
   email: string;
   name: string;
+  firstName: string | null;
+  lastName: string | null;
   mobile: string | null;
   mobileCountry: string | null;
   phoneNumber: string | null;

@@ -137,6 +137,9 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string;
+  /** From GET /users/me; null when never collected. */
+  firstName?: string | null;
+  lastName?: string | null;
   role: UserRole;
   staffRole?: UserStaffRole | null;
   /** Profile / OAuth avatar when present. */

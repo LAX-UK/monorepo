@@ -27,6 +27,10 @@ import { cors } from "hono/cors";
 import { Redis } from "ioredis";
 import pino from "pino";
 import { Registry, collectDefaultMetrics } from "prom-client";
+import { BetterAuthSsoSessions, DrizzleSsoAccountReader } from "./atg-sso/adapters.js";
+import { loadAtgSsoConfig } from "./atg-sso/config.js";
+import { mountAtgSsoRoutes } from "./atg-sso/sso-routes.js";
+import { createAtgSsoService } from "./atg-sso/sso-service.js";
 import { loadAuthEnv } from "./env.js";
 import { trustedWebOrigins } from "./lib/trusted-web-origins.js";
 import { createAuthNoStoreMiddleware } from "./middleware/auth-cache-control.js";
@@ -226,6 +230,16 @@ app.get("/.well-known/openid-configuration", (c) => {
     code_challenge_methods_supported: ["S256"],
   });
 });
+// White-label auction sign-in. Not registered (so 404) unless ATG_SSO_ENABLED=true.
+mountAtgSsoRoutes(app, loadAtgSsoConfig(env), (config) => ({
+  service: createAtgSsoService({
+    config,
+    sessions: new BetterAuthSsoSessions(auth),
+    accounts: new DrizzleSsoAccountReader(db),
+  }),
+  rateLimit: createAuthIssuerRateLimitMiddleware(redis),
+  log,
+}));
 app.all("/api/auth/*", async (c) =>
   runSignInTurnstileGate({
     incoming: c.req.raw,

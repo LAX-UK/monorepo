@@ -108,6 +108,8 @@ export type Auth = {
     sendVerificationEmail(input: {
       body: { email: string; callbackURL?: string };
     }): Promise<unknown>;
+    /** Deletes the request's session; the response's Set-Cookie clears it in the browser. */
+    signOut(input: { headers: Headers; asResponse: true }): Promise<Response>;
   };
 } & Record<string, unknown>;
 
