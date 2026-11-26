@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
-import { type Browser, type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
-import { type TestLot, testLotSkipReason, withTestLot } from "./helpers/test-lot";
+import { bidThroughProxy, leaderOf, openBidder, userIdOf } from "./helpers/bid-journey";
+import { testLotSkipReason, withTestLot } from "./helpers/test-lot";
 
 /**
  * Plan B-03 and B-04 (without the websocket and email halves, which stay manual): a bidder places
@@ -15,29 +15,6 @@ import { type TestLot, testLotSkipReason, withTestLot } from "./helpers/test-lot
 
 const START = 1000;
 const INCREMENT = 100;
-
-async function openBidder(browser: Browser, storageState: string, baseURL?: string) {
-  const origin = new URL(baseURL ?? "http://localhost:3000").origin;
-  const context = await browser.newContext({ storageState, baseURL: origin });
-  return { page: await context.newPage(), origin, close: () => context.close() };
-}
-
-async function userIdOf(page: Page): Promise<string> {
-  const res = await page.request.get("/api/auth/me");
-  expect(res.ok(), `/api/auth/me answered ${res.status()}`).toBe(true);
-  const body = (await res.json()) as { data?: { id?: string } };
-  const id = body.data?.id;
-  if (!id) throw new Error("The signed-in user has no id in /api/auth/me");
-  return id;
-}
-
-async function leaderOf(lot: TestLot): Promise<string | null> {
-  const row = await lot.db.query<{ bidder_id: string }>(
-    "select bidder_id from bid where lot_id = $1 and is_winning = true",
-    [lot.id],
-  );
-  return row.rows[0]?.bidder_id ?? null;
-}
 
 test.describe("placing a bid and being outbid @journey", () => {
   test.skip(!e2eEnabled, e2eSkipReason);
@@ -76,14 +53,7 @@ test.describe("placing a bid and being outbid @journey", () => {
           });
 
           await test.step("a rival outbids them through the same proxy the page uses", async () => {
-            const res = await rival.page.request.post("/api/bff/bids", {
-              headers: {
-                origin: rival.origin,
-                "content-type": "application/json",
-                "idempotency-key": randomUUID(),
-              },
-              data: { lotId: lot.id, amount: START + 3 * INCREMENT },
-            });
+            const res = await bidThroughProxy(rival, lot, START + 3 * INCREMENT);
             expect(res.status(), await res.text()).toBe(201);
             expect(await leaderOf(lot)).toBe(rivalId);
           });
