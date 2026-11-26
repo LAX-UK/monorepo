@@ -31,6 +31,13 @@ allowed. Provision the registry with
 `OIDC_CLIENT_SECRET_LAX_SHOP_WEB` only to the provisioning operation and Shop
 secret manager; never commit or expose it to the browser.
 
+An environment that does not run a product yet lists its clients in
+`OIDC_DISABLED_CLIENT_IDS` (comma list, for example
+`lax-shop-web,lax-art-web,lax-shop-admin`). They are registered disabled with
+no secret, and the issuer refuses their authorisation and token requests. To
+turn a product on, remove its id from the list, supply its
+`OIDC_CLIENT_SECRET_*`, and run the provisioning again.
+
 ## 2. Provision runtime configuration
 
 For the current Shop BFF, set the names required by

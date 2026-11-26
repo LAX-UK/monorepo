@@ -337,6 +337,71 @@ describe("first-party OIDC consent policy", () => {
     );
   });
 
+  it("refuses the token endpoint, for a code and for a refresh, once a client is disabled", async () => {
+    const { auth } = await createIssuer();
+    const ctx = await auth.$context;
+    const cookies = await signIn(auth, "disabled-token@lax.bid");
+    const header = [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    const authorizeCode = async () => {
+      const { challenge, verifier } = pkce();
+      const authorized = await auth.handler(
+        new Request(
+          authorizeUrl({
+            clientId: "lax-shop-web",
+            redirectUri: SHOP_CALLBACK,
+            challenge,
+            scope: "openid profile email offline_access",
+          }),
+          { headers: { cookie: header } },
+        ),
+      );
+      const code = new URL(authorized.headers.get("location") ?? "").searchParams.get("code");
+      expect(code).toBeTruthy();
+      return { code: code ?? "", verifier };
+    };
+    const token = (body: Record<string, string>) =>
+      auth.handler(
+        new Request(`${ISSUER}/api/auth/oauth2/token`, {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", origin: ISSUER },
+          body: new URLSearchParams({
+            client_id: "lax-shop-web",
+            client_secret: "hashed-shop-secret",
+            ...body,
+          }),
+        }),
+      );
+    const redeem = ({ code, verifier }: { code: string; verifier: string }) =>
+      token({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: SHOP_CALLBACK,
+        code_verifier: verifier,
+      });
+
+    const issued = await redeem(await authorizeCode());
+    expect(issued.status).toBe(200);
+    const { refresh_token: refreshToken } = (await issued.json()) as { refresh_token?: string };
+    expect(refreshToken).toBeTruthy();
+    const pending = await authorizeCode();
+
+    await ctx.adapter.update({
+      model: "oauthApplication",
+      where: [{ field: "clientId", value: "lax-shop-web" }],
+      update: { disabled: true },
+    });
+
+    const fromCode = await redeem(pending);
+    expect(fromCode.status).toBe(401);
+    expect(await fromCode.text()).toContain("client is disabled");
+    const fromRefresh = await token({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken ?? "",
+    });
+    expect(fromRefresh.status).toBe(401);
+    expect(await fromRefresh.text()).toContain("client is disabled");
+  });
+
   it("rejects invalid scopes, missing PKCE, and plain PKCE at authorize", async () => {
     const { auth } = await createIssuer();
     const cookies = await signIn(auth, "pkce-scope@lax.bid");
