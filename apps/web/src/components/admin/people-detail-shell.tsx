@@ -5,6 +5,7 @@ import {
   type PersonActionTarget,
   usePersonActions,
 } from "@/components/admin/people/use-person-actions";
+import { InPageTabLink } from "@/components/admin/staff/in-page-tab-link";
 import { StaffEditableTitle } from "@/components/admin/staff/staff-editable-title";
 import {
   UserDetailContextRail,
@@ -225,7 +226,7 @@ export function PeopleDetailShell({
           tabs.length > 1 ? (
             <TabNav
               label={isStaff ? "Staff sections" : "Client sections"}
-              Link={NextLink}
+              Link={InPageTabLink}
               activeId={activeTab}
               items={tabs.map((tab) => ({
                 id: tab.id,
