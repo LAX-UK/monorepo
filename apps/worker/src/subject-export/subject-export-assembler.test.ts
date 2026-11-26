@@ -120,6 +120,7 @@ describe("the happy path", () => {
       fileName: "lax-data-2026-11-02.zip",
       sizeBytes: archive.length,
       sha256: createHash("sha256").update(archive).digest("hex"),
+      products: ["account", "bid", "shop"],
     });
 
     const root = "lax-data-2026-11-02";
@@ -215,6 +216,11 @@ describe("an environment that runs only some products", () => {
     expect(
       world.progress.reports.map((r) => (r.event === "product_collected" ? r.product : r.event)),
     ).toEqual(["account", "bid", "ready"]);
+    // Identity is told what the copy covers, so its staff record shows Shop as not included.
+    expect(world.progress.reports.at(-1)).toMatchObject({
+      event: "ready",
+      products: ["account", "bid"],
+    });
     expect(world.shop.requests).toEqual([]);
     const { entries } = await readyZip(world);
     const paths = Object.keys(entries).map((path) => path.replace("lax-data-2026-11-02/", ""));

@@ -45,7 +45,12 @@ const MERGED = sql`(
     e."status" AS status,
     NULL::text AS reason,
     NULL::text AS channel,
-    ARRAY['account','bid','shop']::text[] AS products,
+    ARRAY(
+      SELECT p.product
+      FROM unnest(ARRAY['account','bid','shop']::text[]) WITH ORDINALITY AS p(product, position)
+      WHERE coalesce(e."product_progress"->>p.product, 'waiting') <> 'not_included'
+      ORDER BY p.position
+    ) AS products,
     (SELECT count(*) FROM jsonb_each_text(e."product_progress") p WHERE p.value = 'done')::int AS products_done,
     to_char(e."requested_at" AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS requested_on,
     to_char(e."due_at" AT TIME ZONE 'Europe/London', 'YYYY-MM-DD') AS due_on,

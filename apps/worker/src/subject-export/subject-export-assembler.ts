@@ -250,6 +250,7 @@ export class SubjectExportAssembler {
       fileName,
       sizeBytes: archive.bytes,
       sha256: archive.sha256,
+      products: collected.map((entry) => entry.product),
     });
   }
 

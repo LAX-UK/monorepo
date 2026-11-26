@@ -28,7 +28,7 @@ import {
   formatStaffNumber,
   useUnsavedChanges,
 } from "@auction/staff-ui";
-import { Check, Eye, Pencil, RotateCcw, Undo2 } from "@auction/staff-ui/icons";
+import { Check, Eye, Minus, Pencil, RotateCcw, Undo2 } from "@auction/staff-ui/icons";
 import { useState } from "react";
 import { DataRequestWriteFailure } from "./data-request-write-failure";
 import { type WriteFailure, type WriteResult, failureOf } from "./use-data-request-writes";
@@ -40,6 +40,10 @@ const STEP_ICON: Record<StepState, { className: string; label: string }> = {
   collecting: { className: "bg-staff-info-bg text-staff-info-fg", label: "Collecting" },
   retrying: { className: "bg-staff-warning-bg text-staff-warning-fg", label: "Retrying" },
   waiting: { className: "border border-staff-control-border text-staff-subtle", label: "Waiting" },
+  not_included: {
+    className: "bg-staff-neutral-bg text-staff-neutral-fg",
+    label: "Not included",
+  },
 };
 
 function StepMark({ state }: { state: StepState }) {
@@ -53,6 +57,7 @@ function StepMark({ state }: { state: StepState }) {
     >
       {state === "done" ? <Check aria-hidden className="size-3.5" /> : null}
       {state === "retrying" ? <RotateCcw aria-hidden className="size-3.5" /> : null}
+      {state === "not_included" ? <Minus aria-hidden className="size-3.5" /> : null}
       <span className="sr-only">{spec.label}</span>
     </span>
   );
@@ -69,6 +74,7 @@ function stepDetail(step: DataRequestRecord["steps"][number], manual: boolean): 
   } else if (step.state === "retrying") parts.push("Retrying");
   else if (step.state === "waiting") parts.push("Waiting");
   else if (step.state === "collecting") parts.push("Collecting");
+  else if (step.state === "not_included") parts.push("Not included in this copy");
   if (step.records !== null && step.state === "done") {
     parts.push(`${formatStaffNumber(step.records)} records`);
   }

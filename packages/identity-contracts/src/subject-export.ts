@@ -909,6 +909,17 @@ export const subjectExportProgressSchema = z.discriminatedUnion("event", [
     fileName: z.string().min(1),
     sizeBytes: z.number().int().nonnegative(),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    /**
+     * The products this copy was collected from. Identity records the rest as not included, so
+     * the staff record never shows a product as gathered when it was not. A worker that predates
+     * the field collected every product.
+     */
+    products: z
+      .array(productSchema)
+      .min(1)
+      .max(SUBJECT_EXPORT_PRODUCTS.length)
+      .refine((list) => new Set(list).size === list.length, "products must not repeat")
+      .optional(),
   }),
   z.object({ event: z.literal("failed"), errorCode: z.string().min(1) }),
 ]);
