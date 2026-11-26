@@ -30,7 +30,7 @@ import {
 } from "../services/settle-security-effect.js";
 import type { TwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import {
-  carriesTwoFactorChallenge,
+  completesTwoFactorChallenge,
   headersWithResponseSessionCookie,
   withSessionDataClearedOnLogout,
 } from "./better-auth-session-cookies.js";
@@ -198,7 +198,7 @@ export function createAuthRequestHandler(options: {
       await settleSecurityEffect(options.log, { path, effect: "stamp_mfa_completed" }, () =>
         stampMfaCompletedFromResponse(options.sessionStampStore, response),
       );
-      if (carriesTwoFactorChallenge(request)) {
+      if (completesTwoFactorChallenge(response)) {
         // The code answered a sign-in that began with the password, so the new session was signed
         // in with it too: recent-password checks and "signed in with" must see that.
         await settleSecurityEffect(options.log, { path, effect: "stamp_password_auth" }, () =>
@@ -372,22 +372,13 @@ async function endOtherBrowsers(input: {
   const keepSessionId = newSessionId ?? replacedSessionId;
   const settle = (job: SecurityEffectJob, attempt?: () => Promise<void>) =>
     options.durable.settle(path, job, attempt);
+  // The job is the same on the first attempt and on every retry, and names the record to keep.
+  // It is never run through Better Auth's `revokeOtherSessions` with the request's cookies: in a
+  // sign-in that carries the hosted page's `oidc_login_prompt` cookie that call answers with a
+  // redirect (an error to the caller) and ends every record of the person, the new one included.
   await Promise.all([
-    settle(
-      { kind: "end_other_identity_sessions", userId, keepSessionId },
-      newSessionId ? () => revokeOtherIdentitySessions(options.auth, request, response) : undefined,
-    ),
+    settle({ kind: "end_other_identity_sessions", userId, keepSessionId }),
     settle({ kind: "publish_credential_changed", userId }),
     settle({ kind: "revoke_tokens_except_session", userId, keepSessionId }),
   ]);
-}
-
-async function revokeOtherIdentitySessions(
-  auth: ReturnType<typeof createAuth>,
-  request: Request,
-  response: Response,
-): Promise<void> {
-  await auth.api.revokeOtherSessions({
-    headers: headersWithResponseSessionCookie(request, response),
-  });
 }

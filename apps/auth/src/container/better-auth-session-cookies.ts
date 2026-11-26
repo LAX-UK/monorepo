@@ -82,12 +82,16 @@ export function withSessionDataClearedOnLogout(response: Response, path: string)
 }
 
 /**
- * True when the browser holds a pending two-step challenge: it signed in with a password and is now
- * giving the code. A request that verifies a code for an existing session carries none.
+ * True when this response completes a sign-in that began with the password: the library answers
+ * the real challenge by expiring the pending `two_factor` cookie. A stale or forged cookie on a
+ * request that verifies a code for an existing session (enrolment) is not expired, so it never
+ * counts, and the cookie's presence on the request alone decides nothing.
  */
-export function carriesTwoFactorChallenge(request: Request): boolean {
-  return /(?:^|;\s*)(?:__Secure-)?better-auth\.two_factor=[^;\s]/.test(
-    request.headers.get("cookie") ?? "",
+export function completesTwoFactorChallenge(response: Response): boolean {
+  return readResponseSetCookies(response).some(
+    (setCookie) =>
+      /^\s*(?:__Secure-)?better-auth\.two_factor=/.test(setCookie) &&
+      (/Max-Age=0/i.test(setCookie) || /^[^=]*=\s*;/.test(setCookie)),
   );
 }
 
