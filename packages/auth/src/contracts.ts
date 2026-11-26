@@ -34,6 +34,14 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
    * to the session, so this one only adds an unscoped credential.
    */
   "/token",
+  /**
+   * Other sessions are ended only by LAX Account's own routes, and the password is changed only
+   * by its identity job; no screen calls Better Auth's versions. Left mounted, a call made soon
+   * after an unfinished sign-in could end every session of the user, the new one included.
+   */
+  "/revoke-other-sessions",
+  "/revoke-sessions",
+  "/change-password",
 ] as const;
 export const JWKS_PATH = "/.well-known/jwks.json";
 export const OIDC_DISCOVERY_PATH = "/.well-known/openid-configuration";
