@@ -43,8 +43,10 @@ test.describe("Email change and step-up @journey", () => {
   async function askForNewAddress(page: Page): Promise<void> {
     // After a cancelled confirmation the form is still open with what was typed.
     const open = page.getByRole("button", { name: "Change email" });
-    if (await open.isVisible()) await open.click();
-    await page.getByLabel("New email address").fill(newAddress);
+    const field = page.getByLabel("New email address");
+    await expect(field.or(open)).toBeVisible();
+    if (!(await field.isVisible())) await open.click();
+    await field.fill(newAddress);
     await page.getByRole("button", { name: "Send confirmation links" }).click();
   }
 
