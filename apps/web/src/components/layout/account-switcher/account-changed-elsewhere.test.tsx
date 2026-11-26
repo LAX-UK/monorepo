@@ -23,6 +23,10 @@ vi.mock("@/lib/legal-entity/client-acting-context", () => ({
   getClientActingLegalEntityId: () => browserAccount,
 }));
 
+import {
+  leaveTabAccountNotice,
+  readTabAccountNotice,
+} from "@/lib/navigation/account-notice-tab.client";
 import { AccountChangedElsewhere } from "./account-changed-elsewhere";
 
 const FOLLOWED = "You switched to your personal account in another tab, so this tab shows it now.";
@@ -31,10 +35,7 @@ function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
 }
 
-function tabNotice(): unknown {
-  const raw = window.sessionStorage.getItem("lax.account-notice");
-  return raw ? JSON.parse(decodeURIComponent(raw)) : null;
-}
+const tabNotice = readTabAccountNotice;
 
 describe("AccountChangedElsewhere", () => {
   beforeEach(() => {
@@ -78,10 +79,7 @@ describe("AccountChangedElsewhere", () => {
   });
 
   it("says why on a fresh load of the followed account too, once", () => {
-    window.sessionStorage.setItem(
-      "lax.account-notice",
-      encodeURIComponent(JSON.stringify({ kind: "switched_elsewhere", accountId: "me" })),
-    );
+    leaveTabAccountNotice({ kind: "switched_elsewhere", accountId: "me" });
     browserAccount = "me";
     const first = render(
       <AccountChangedElsewhere renderedAccountId="me" followedMessage={FOLLOWED} />,
@@ -93,11 +91,19 @@ describe("AccountChangedElsewhere", () => {
     expect(screen.queryByTestId("account-notice")).toBeNull();
   });
 
+  it("says nothing for a followed switch whose notice has expired", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+    leaveTabAccountNotice({ kind: "switched_elsewhere", accountId: "me" });
+    vi.setSystemTime(new Date("2026-11-26T12:05:00Z"));
+    browserAccount = "me";
+    render(<AccountChangedElsewhere renderedAccountId="me" followedMessage={FOLLOWED} />);
+    expect(screen.queryByTestId("account-notice")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("says nothing about a switch this tab made itself", () => {
-    window.sessionStorage.setItem(
-      "lax.account-notice",
-      encodeURIComponent(JSON.stringify({ kind: "chose", accountId: "me" })),
-    );
+    leaveTabAccountNotice({ kind: "chose", accountId: "me" });
     browserAccount = "me";
     render(<AccountChangedElsewhere renderedAccountId="me" followedMessage={FOLLOWED} />);
     expect(screen.queryByTestId("account-notice")).toBeNull();

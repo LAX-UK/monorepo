@@ -6,6 +6,7 @@ import { useRefetchAppSession } from "@/lib/auth/use-refetch-app-session";
 import { requestBffLogout } from "@/lib/data/http/auth-session.client";
 import { clearClientActingLegalEntityId } from "@/lib/legal-entity/client-acting-context";
 import { clearPendingEntityInviteAction } from "@/lib/legal-entity/pending-invite-cookie.actions";
+import { clearTabAccountNotice } from "@/lib/navigation/account-notice-tab.client";
 import { notify } from "@/lib/ui/notify";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -36,6 +37,8 @@ export function useLogout(options?: UseLogoutOptions) {
       postAuthBroadcast({ type: "signed-out" });
       await refetchSession();
       clearClientActingLegalEntityId();
+      // The tab's own account notice goes with the account choice.
+      clearTabAccountNotice();
       await clearPendingEntityInviteAction();
       if (result.redirectTo) {
         window.location.assign(result.redirectTo);

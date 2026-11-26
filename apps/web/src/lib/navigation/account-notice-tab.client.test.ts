@@ -6,8 +6,17 @@ import {
 } from "./account-notice-tab.client";
 
 const CHOSE = { kind: "chose", accountId: "org-1" } as const;
+const KEY = "lax.account-notice";
+
+function store(notice: unknown, at = Date.now()) {
+  window.sessionStorage.setItem(
+    KEY,
+    JSON.stringify({ notice: encodeURIComponent(JSON.stringify(notice)), at }),
+  );
+}
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
   document.cookie = "lax_account_notice=; path=/; max-age=0";
@@ -32,13 +41,31 @@ describe("a tab's own account notice", () => {
     expect(readTabAccountNotice()).toEqual({ kind: "switched_elsewhere", accountId: "me" });
   });
 
-  it("ignores a stored notice of a kind that is not a tab's own", () => {
-    window.sessionStorage.setItem(
-      "lax.account-notice",
-      encodeURIComponent(JSON.stringify({ kind: "removed", organisationName: "Northbank" })),
-    );
+  it("lasts as long as the cookie did, and is ignored after that", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+    leaveTabAccountNotice(CHOSE);
+
+    vi.setSystemTime(new Date("2026-11-26T12:00:59Z"));
+    expect(readTabAccountNotice()).toEqual(CHOSE);
+
+    vi.setSystemTime(new Date("2026-11-26T12:01:01Z"));
     expect(readTabAccountNotice()).toBeNull();
-    window.sessionStorage.setItem("lax.account-notice", "%E0%A4%A");
+  });
+
+  it("ignores a notice stamped in the future", () => {
+    store(CHOSE, Date.now() + 120_000);
+    expect(readTabAccountNotice()).toBeNull();
+  });
+
+  it("ignores a stored notice of a kind that is not a tab's own, and bad data", () => {
+    store({ kind: "removed", organisationName: "Northbank" });
+    expect(readTabAccountNotice()).toBeNull();
+    window.sessionStorage.setItem(KEY, "not json");
+    expect(readTabAccountNotice()).toBeNull();
+    window.sessionStorage.setItem(KEY, JSON.stringify({ notice: "%E0%A4%A", at: Date.now() }));
+    expect(readTabAccountNotice()).toBeNull();
+    window.sessionStorage.setItem(KEY, encodeURIComponent(JSON.stringify(CHOSE)));
     expect(readTabAccountNotice()).toBeNull();
   });
 
