@@ -141,7 +141,13 @@ export async function switchOrganisation(
     .first()
     .click();
   await page.getByTestId("switch-account-organisation").filter({ hasText: to }).click();
-  await expect(page.getByTestId("account-switcher")).toContainText(to, { timeout });
+  // A switch loads the page afresh. The switcher shows the new name as soon as the server's HTML
+  // arrives, before the page's scripts run, and a click then does nothing. The greeting is drawn
+  // by the running page, so once it shows the page answers clicks.
+  await expect(page.getByTestId("account-switch-greeting")).toContainText(`Now acting as ${to}`, {
+    timeout,
+  });
+  await expect(page.getByTestId("account-switcher")).toContainText(to);
 }
 
 /** The Undo button of the toast that says `message`, so an earlier toast's Undo is not chosen. */
