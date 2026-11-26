@@ -1,21 +1,51 @@
 # LAX Bid production cutover: release → main
 
-Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25 and 2026-11-26).
+Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25 and twice on 2026-11-26).
 Decisions D1 to D4 and D35 were approved on 2026-11-24 as recommended (section 10.1), with one
 precondition: no cutover step (production infra, release freeze, rehearsal on a production copy)
 starts until the verification loop in section 6.1 meets its exit criteria.
-Nothing in this document is built, deployed or changed by the PR that adds it. No production
-system, secret or database was read to write it; every statement comes from this repository,
-with file paths given. Anything that could only be confirmed from production, the private
-`LAX-UK/auction-infra` repository or GitHub environment settings is listed as an **open
-question** (section 10).
+Nothing in this document is built, deployed or changed by the PR that adds it. Statements come
+from this repository, with file paths given, except the production facts in section 3.2, which
+were read read-only from production on 2026-11-26 (no secret values). Anything still unconfirmed
+from production, the private `LAX-UK/auction-infra` repository or GitHub environment settings is
+an **open question** (section 10).
+
+**Scope of the cutover: auth, LAX Account and Bid only.** Shop and lax.art stay off in
+production; their sign-in clients are registered disabled.
 
 Snapshot used: `origin/main` at `4fd7baa2d` (26 Nov 2026, 04:21 UTC; earlier versions used
 `94e175c1` and `87515672b`), `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base
 `1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
 are not on main (66 of them non-merge). Main's last migration is `0419`.
 
-## What changed (26 Nov)
+## What changed (26 Nov, afternoon)
+
+- **Production infra changes are written and in review.** `LAX-UK/auction-infra#74` adds main's
+  new production settings additively, the account component (one `professional-xs` instance
+  behind `account_enabled`), the `account.lax.bid` DNS record, a web instance-count variable
+  (default 2; W7 sets 1), `org_module_hidden` (default `true`; W7 sets `false`), plan-time
+  checks for `CHECK_IN_TOKEN_SECRET` and `XERO_TOKEN_DEK_KEY`, and `/health/ready` health checks
+  for auth and account. Monorepo #1754 passes 17 new `TF_VAR_*` values through the prod plan and
+  apply workflows. **Order:** the owner creates the new GitHub `prod` secrets and variables, then
+  #1754 merges, then #74 merges. Before the window #74 is **plan only**; its first apply is W2.
+- **The first apply also lands older drift.** Notably it turns on Turnstile for release auth's
+  sign-in captcha while release still runs. Before the go decision, confirm release sign-in works
+  with Turnstile on; otherwise remove it in the rollback apply (section 7).
+- **G3 is in review:** #1753 sets `APPROVED_RELEASE_HEAD` to `71d3ee707` and completes the parity
+  ledger. Release is frozen at `71d3ee707`.
+- **Decisions on 26 Nov:** account deletion asks only the products in an explicit setting (Bid
+  only for now; #1756); Shop and lax.art OIDC clients are registered **disabled** (code PR in
+  progress); the unallocated-dispute alert goes to finance staff and always to the ops inbox
+  (#1755); account runs on one extra-small instance; `SILENT_SSO_ENABLED` and `WEB_ORIGINS` in
+  production match test; no sales for the next two weeks, and the next sale runs through ATG.
+  #1755, #1756 and the disabled-client PR are gates before W7 and W8.
+- **Production facts (read-only, section 3.2):** database 38 MB; migration ledger 133 rows;
+  0 pending account deletions; one healthy Xero connection whose tokens are **plaintext**, so W8
+  sealing and `XERO_TOKEN_DEK_KEY` are required (Q9); `oauth_application` is empty, so W8 must
+  register the clients (Q4); `pg_trgm` is installed (Q13); images run on the rolling `:prod` tag
+  (Q6), so P7's `move_rolling_tag=false` is essential.
+
+## What changed (26 Nov, morning)
 
 Twenty-five PRs merged to main after the previous version (#1722 to #1751). All are deployed
 to the test environment and checked there. What changes for the cutover:
@@ -64,12 +94,16 @@ to the test environment and checked there. What changes for the cutover:
 - The verification loop: every P0 flow passing twice on test (E2E batch 3 in progress; the Bid
   `@journey` specs have no fully green run yet).
 - Gate G3: `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts` and nine
-  parity ledger rows, at the release freeze.
+  parity ledger rows (#1753 in review).
 - AA P1-5 (N29): the client-IP settings text in this plan; closed when this PR merges.
 - PS P1-3b: fix merged (#1741); still to check on test.
 - Q17: the App Platform ingress range for the proxy settings, on test and production.
-- P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`.
+- P2a: ws `OIDC_ISSUER_URL` in production `auction-infra` (in `auction-infra#74`; confirm in its
+  plan diff).
 - Owner decisions D5 to D9 (section 10.1).
+- Added in the afternoon: G3 (#1753), #1754 then `auction-infra#74` (plan only), #1755 dispute
+  alert, #1756 deletion products, Shop/lax.art clients registered disabled, and the Turnstile
+  check on release sign-in.
 
 ## What changed (25 Nov, morning)
 
@@ -263,7 +297,7 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | --- | --- | --- |
 | G1 | Mask sealed prices in the sales-list previews, as on release #1456 | **Done**, #1707 (with its parity ledger row) |
 | G2 | Email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or the owner records that the admin queue plus metric replaces it. Either way, add a ledger row | **Done**, #1719 (staff alert and payout hold; also audit payments P1-2). The ledger row is still to be checked with G3 |
-| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Open.** `APPROVED_RELEASE_HEAD` still names `44be9ee8` on main at `4fd7baa2d`. The ledger has a row for #1456 (via #1707) but not the other nine (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Lands with the release freeze, so it waits for the verification loop |
+| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **In review: #1753.** It sets `APPROVED_RELEASE_HEAD` to `71d3ee707` and adds the nine missing ledger rows (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
 
@@ -331,6 +365,14 @@ migrations short. The value reaches the Job through
 
 Read-only. Provided by the **owner** (or the person they name with production database access).
 Paste the output into the rehearsal record; it contains no secrets.
+
+**Read on 2026-11-26:** database size 38 MB; `drizzle.__drizzle_migrations` holds 133 rows (the
+normalise dry run in the rehearsal confirms the eight approved release rows at the top); 0
+accounts pending deletion; one healthy Xero connection with **plaintext** tokens;
+`oauth_application` is empty; `pg_trgm` is already installed, so `0169`, `0171` and `0297` need
+no `CREATE EXTENSION` rights. At 38 MB the heavy migrations in section 3.3 should take seconds,
+not minutes; the rehearsal still times them. Still to read: the staff-role report, the `0384`
+and `0380` checks, the auth-at-rest inventory and item 7.
 
 1. `SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY created_at;`: the
    applied ledger. It must end at stamp `1795593660000` with the eight hashes in
@@ -882,21 +924,33 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 ### Before the window (days ahead)
 
 - P0. The verification loop (section 6.1) meets its exit criteria. Nothing below starts before.
-- P1. G1–G5 merged to main and green on test (G1, G2, G4, G5 done; G3 still open).
+- P1. G1–G5 merged to main and green on test (G1, G2, G4, G5 done; G3 in review as #1753).
   Every P0 and P1 audit fix merged (done on 2026-11-26 apart from D5, which keeps Shop transfers
   off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen.
-- P2. **[OWNER]** `auction-infra`: add every new variable and secret from section 4 additively
+- P2. **[OWNER]** In this order: (1) create the new GitHub `prod` secrets and variables that
+  #1754 reads; (2) merge #1754 (17 `TF_VAR_*` values in `terraform-plan-prod.yml` and
+  `terraform-apply-prod.yml`); (3) merge `auction-infra#74`. **#74 is plan only before the
+  window:** run `terraform-plan-prod.yml` and read the diff, but do not apply until W2. Its
+  content is the list below.
+  `auction-infra#74` adds every new variable and secret from section 4 additively
   (keep the old ones), generate `IDENTITY_MACHINE_*`, five `OIDC_CLIENT_SECRET_*`,
   `BID_BFF_SESSION_ENCRYPTION_KEY`, `ALERT_LINK_SECRET`, `XERO_TOKEN_DEK_KEY`,
   `CHECK_IN_TOKEN_SECRET` and one `API_SSR_CLIENT_IP_TOKEN` for both api and web. Set
   `AUTH_TRUSTED_PROXY_CIDRS` (and `AUTH_TRUSTED_PROXY_HOPS` only if not 1),
   `API_TRUSTED_PROXY_CIDRS` and the Cloudflare ranges. Check every fail-fast name in section 4.1
-  is present on api, auth, ws and web. Remove `SENTRY_RELEASE` from the spec. Set web to one
-  instance. Write `web-build/prod.env` for main. Add the account component and DNS (D1 = A).
-  Review with `terraform-plan-prod.yml` from main.
+  is present on api, auth, ws and web. Remove `SENTRY_RELEASE` from the spec. Web count is a
+  variable (default 2, set to 1 at W7). `org_module_hidden` defaults to `true` (set to `false`
+  at W7, D3). Write `web-build/prod.env` for main. Account component (one `professional-xs`
+  behind `account_enabled`) and the `account.lax.bid` record (D1 = A); auth and account health
+  checks on `/health/ready`. Plan-time checks refuse a missing `CHECK_IN_TOKEN_SECRET` or
+  `XERO_TOKEN_DEK_KEY`. `SILENT_SSO_ENABLED` and `WEB_ORIGINS` as on test.
+- P2b. Code gates on main before W7 and W8: #1755 (dispute alert to finance staff and always the
+  ops inbox), #1756 (account deletion asks only the configured products; Bid only), and the PR
+  that registers the Shop and lax.art OIDC clients disabled. G3 is #1753.
 - P2a. **[OWNER]** `auction-infra` production `main.tf`: add `OIDC_ISSUER_URL=https://auth.lax.bid`
   to the ws component next to the existing `OIDC_ISSUER` (test made the same change in
-  `auction-infra` #73). Keep `OIDC_ISSUER` until the cutover is done. **Check:** the
+  `auction-infra` #73; production's is in `auction-infra#74`). Keep `OIDC_ISSUER` until the
+  cutover is done. **Check:** the
   `terraform-plan-prod.yml` diff shows `OIDC_ISSUER_URL` on ws, and after the apply the live ws
   spec lists both names (`doctl apps spec get`, names only). In W7, ws must report healthy;
   in W9, a signed-in websocket connection must receive bid frames for the bidder.
@@ -905,8 +959,10 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 - P4. Rehearsal (section 6) passed; timings recorded; window length set.
 - P5. `docs/design/bid-auth-e2e-test-plan.md` signed off against its exit criteria (section 6.1):
   P0 flows twice in a row, every audit R flow passing, no open P0/P1, parity checklist signed.
-- P6. **[OWNER]** Go decision. Pick a window with **no sale open, closing or starting** and no
-  payout run due. Tell bidders and staff: maintenance, one-time sign-out, and staff must set up
+- P6. **[OWNER]** Go decision. Before it, confirm release sign-in still works with Turnstile on
+  (the first #74 apply turns it on for release auth; check it in the rehearsal or decide to remove
+  it in the rollback apply). Pick a window with **no sale open, closing or starting** and no
+  payout run due (none are planned for the next two weeks; the next sale runs through ATG). Tell bidders and staff: maintenance, one-time sign-out, and staff must set up
   an authenticator app (D35).
 - P7. Pre-build: create the promotion commit and check its tree equals main. Dispatch
   `build-images.yml` with `environment=prod`, `git_sha=<promotion sha>`, `move_rolling_tag=false`
@@ -917,13 +973,13 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | Step | Action | Who | Check |
 | --- | --- | --- | --- |
 | W1 | Maintenance page on (`MAINTENANCE_ENABLED=true`, allow-list the operators' IPs) via `terraform-apply-prod.yml` | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside |
-| W2 | Set `ATG_SYNC_ENABLED=false` (and white label off); pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | No active jobs; no ATG calls in logs |
+| W2 | **First apply of `auction-infra#74`**, through `terraform-apply-prod.yml` with `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain"). If W1 also uses `terraform-apply-prod.yml`, W1 and W2 are one apply with these values | **[OWNER]** | Plan matches the reviewed #74 diff; release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs |
 | W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
 | W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
-| W7 | Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
-| W8 | Section 3.4 scripts: configure OIDC clients; auth-at-rest backfill if pending; Xero token sealing; drift and identity reports | **[OWNER]** | Each script's verify mode is clean |
+| W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
+| W8 | Section 3.4 scripts: configure OIDC clients (`oauth_application` is empty today; Shop and lax.art clients registered disabled); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
 | W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
 | W11 | Watch Sentry, Cloudflare WAF, and queue depth for 60 minutes (`docs/runbooks/deploy-checklist.md`, "After production deploy") | engineer | no new error classes |
@@ -973,7 +1029,10 @@ it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke c
    with `app_image_tag=<release image sha>`. The release images still exist by SHA in DOCR.
 4. Set `PRODUCTION_MIGRATION_THROUGH` back to unset, and restore `ATG_SYNC_ENABLED`. The new
    settings added in P2 (client-IP token, proxy ranges and the rest) can stay: release ignores
-   variables it does not know.
+   variables it does not know. The rollback apply uses the release image SHA, web count 2,
+   `org_module_hidden=true` and `account_enabled=false`. **Turnstile:** the first #74 apply
+   turned on release auth's sign-in captcha. If P6 did not confirm release sign-in works with it,
+   remove it in this apply.
 5. **Release branch:** `release` now points at the promotion commit, so any push would redeploy
    main. Revert it with a normal revert commit (no force push) before anything else lands on
    `release`.
@@ -1016,11 +1075,12 @@ with no sales. Rollback adds the measured restore time.
 | R15 | An audit fix is merged but its flow was never proven, or a new P0/P1 appears in the E2E runs | Medium / launch with a known money or bidding bug | All fix PRs merged on 26 Nov; P5 requires every R flow passing twice; no waiver for a defect (test plan exit rule 2) |
 | R17 | Production ws still sets only `OIDC_ISSUER`, so main's ws does not start (this stopped every test deploy from 24 Nov evening until `auction-infra` #73) | High if missed / live updates down at W7 | P2a adds `OIDC_ISSUER_URL` beside the old name, checked in the plan diff and the live spec; W7 ws health; W9 signed-in websocket check |
 | R16 | `API_TRUSTED_PROXY_CIDRS` (or web and account `TRUSTED_PROXY_CIDRS`) does not cover the address calls arrive from on App Platform, so limits are shared again | Medium / 429s in a busy sale, refused sign-ins | R-AA2 and the sign-in load journey on test; W9 per-visitor check; Q17 |
-| R10 | Rolling `prod` tag moved before the deploy, so a component restart pulls main images onto the old schema | Medium | P7 builds with `move_rolling_tag=false`; confirm production pins by SHA (Q6) |
+| R10 | Rolling `prod` tag moved before the deploy, so a component restart pulls main images onto the old schema | Medium (production runs on the rolling `:prod` tag, Q6) | P7 builds with `move_rolling_tag=false`; W2 applies with the release image SHA |
 | R11 | Production copy used in the rehearsal leaks personal data or sends real emails or ATG/Stripe calls | Low / serious | Section 6, steps 1–2: isolated, outbound off, destroyed afterwards |
 | R12 | Web on one instance cannot carry peak load | Low-medium | Measure in the rehearsal; keep the window outside sale days |
 | R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
+| R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
 
@@ -1055,7 +1115,7 @@ week to track C. No window is chosen yet.
 | # | Decision | Recommendation | Status on 2026-11-26 |
 | --- | --- | --- | --- |
 | D1 | Ship `apps/account` in the same window (A) or launch without it (B) | A. Since #1710, LAX Account is also the only place to change a verified phone number | **Approved: A** (24 Nov) |
-| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Restore the alert (#1719, alert plus payout hold) | **Approved; done** (#1719) |
+| D2 | Email alert for unmatched disputes, or the admin queue and metric are enough | Restore the alert (#1719, alert plus payout hold) | **Approved** (#1719). Refined 26 Nov: finance staff and always the ops inbox (#1755, gate before W7) |
 | D3 | Org module visible at launch (main removed the switch that hides it) | Visible if the organisation flows pass the E2E test on test; otherwise add the switch back | **Approved** as recommended (24 Nov) |
 | D4 | Brevo contact sync stops at cutover | Accept; honour Zoho Campaigns unsubscribes before the next marketing send | **Approved** (24 Nov) |
 | D5 | Shop payout VAT and commission treatment (audit payments P1-7): payout lines are the full VAT-inclusive price with no deductions | Keep `SHOP_CONNECT_TRANSFERS_ENABLED=false` at launch; record the treatment in `docs/design/books-go-live-and-xero-removal.md` before any transfer is switched on | Open; transfers stay off |
@@ -1063,6 +1123,10 @@ week to track C. No window is chosen yet.
 | D7 | Withdrawing a pre-sale maximum: no bidder or staff path exists (a bidder can replace one before the lot opens, #1737) | Let the bidder withdraw before the lot opens, and staff at any time with a reason | Open (not a launch blocker) |
 | D8 | Turning off two-step in LAX Account asks only for the password | Require a current code (or a backup code) as well | Open (security product rule) |
 | D9 | MLRO: offer "Refund" on payers whose payment is held or blocked for AML | The MLRO's call; until decided, no refund action on held payers | Open |
+| D10 | Which products account deletion asks before deleting | An explicit products setting; Bid only for now | **Decided 26 Nov** (#1756, gate before W7) |
+| D11 | Shop and lax.art OIDC clients in production | Registered, but disabled | **Decided 26 Nov** (code PR in progress; gate before W8) |
+| D12 | Account size; `SILENT_SSO_ENABLED` and `WEB_ORIGINS` | One extra-small instance; both settings as on test | **Decided 26 Nov** (`auction-infra#74`) |
+| D13 | Sale calendar around the window | No sales for two weeks; the next sale runs through ATG | **Decided 26 Nov** |
 | D35 | Staff must set up an authenticator app at next sign-in; an Administrator can switch the requirement in Bid admin › Settings › Security | Launch with it on; announce in P6 | **Approved** (24 Nov); Required on test and checked end to end (26 Nov) |
 
 ### 10.2 Open questions
@@ -1071,20 +1135,20 @@ week to track C. No window is chosen yet.
 | --- | --- | --- |
 | Q1 | Does `auction-infra` `terraform/ephemeral/prod` match what release's in-repo Terraform last applied, and which of the section 4 variables does it already set? Does `web-build/prod.env` exist for main? | Owner / infra |
 | Q2 | Current values of GitHub `prod` variables: `USE_PREBUILT_IMAGES_PROD`, `PRODUCTION_MIGRATION_THROUGH`, `ATG_SYNC_ENABLED`, the onboarding and eligibility flags. | Owner |
-| Q3 | Production's applied migration ledger (section 3.2, item 1) and table sizes (item 2). | Owner |
-| Q4 | Whether production's `oauth_application` rows and machine-client secrets exist yet. D34 says production has no account component, DNS or OIDC client secrets in Terraform. | Owner |
+| Q3 | Production's applied migration ledger (section 3.2, item 1) and table sizes (item 2). **Partly answered 26 Nov:** 133 ledger rows, database 38 MB; the per-row hashes are checked by the normalise dry run. | Owner |
+| Q4 | **Answered 26 Nov:** `oauth_application` is empty; the clients are registered at W8 (Shop and lax.art disabled). Machine-client secrets come from #1754 and `auction-infra#74`. | — |
 | Q5 | How to stop all release components on App Platform for W3: a temporary spec without services, or scaling. Can a pre-deploy Job run while services are stopped? | Owner / infra |
-| Q6 | Does production pin images by SHA or by the rolling `prod` tag, and does the auth pin check in `app-platform-deploy` pass on the rolling path? | Engineering (in rehearsal) |
+| Q6 | **Partly answered 26 Nov:** production runs on the rolling `:prod` tag. Still to confirm in the rehearsal: does the auth pin check in `app-platform-deploy` pass on that path? | Engineering (in rehearsal) |
 | Q7 | Is an isolated app stack against the restored copy wanted, or is a database-only rehearsal plus the full test-environment end-to-end test enough? | Owner |
 | Q8 | A production test account (bidder and staff) and a private test sale for the smoke checks. | Owner |
-| Q9 | Which section 3.4 scripts are required at cutover. Is auth-at-rest already applied in production? Are Xero tokens plaintext today? | Engineering + rehearsal |
+| Q9 | **Partly answered 26 Nov:** Xero tokens are plaintext (one healthy connection), so token sealing and `XERO_TOKEN_DEK_KEY` are required; client registration is required. Still open: is auth-at-rest already applied? | Engineering + rehearsal |
 | Q10 | What `PRODUCTION_MIGRATION_THROUGH` should be after the cutover (`head`, or the default removed from the code). | Engineering |
 | Q11 | Does a DigitalOcean PITR restore keep the same cluster and connection strings, or does it create a new cluster that the app spec must be repointed to? | Owner / infra |
 | Q12 | Did production set `ATG_TIMEZONE` to anything other than `Europe/London`? If so, `0348`'s default is wrong for open ATG sales. | Owner |
-| Q13 | Can `auction_owner` create extensions (`pg_trgm`) on the production cluster? | Owner |
+| Q13 | **Answered 26 Nov:** `pg_trgm` is already installed. | — |
 | Q14–Q16 | Closed by decisions D2, D3 and D4 (approved 24 Nov). | — |
 | Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS`, and web and account `TRUSTED_PROXY_CIDRS`, hold? Prove it with R-AA2 and the sign-in load journey on test. **Still open; P1.** | Owner / infra |
-| Q18 | Does the App Platform spec health-check account on `/health/live`? If so a misconfigured account looks healthy (audit auth P2-5); point it at `/health/ready` (D1 = A). | Owner / infra |
+| Q18 | **Answered:** `auction-infra#74` health-checks auth and account on `/health/ready`. | — |
 | Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on (audit P1-7: payout lines are the full VAT-inclusive price)? No PR exists and none will until this is answered. | Owner, with the accountant (VAT and commission amounts, invoice treatment) and the lawyer (what the seller terms and Connect agreement allow) (D5) |
 | Q20 | Closed: the round-2 P2 bundles merged (#1731, #1732). The unencrypted links in `email_outbox.vars` (N-P2-10) remain an owner retention decision. | — |
 | Q21 | Is `AUTH_TRUSTED_PROXY_CIDRS` the App Platform ingress range on test as well as prod, so the no-flush sign-in journey proves what production will do? | Owner / infra |
