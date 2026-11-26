@@ -13,12 +13,29 @@ an **open question** (section 10).
 **Scope of the cutover: auth, LAX Account and Bid only.** Shop and lax.art stay off in
 production; their sign-in clients are registered disabled.
 
-Snapshot used: `origin/main` at `4fd7baa2d` (26 Nov 2026, 04:21 UTC; earlier versions used
-`94e175c1` and `87515672b`), `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base
+Snapshot used: `origin/main` at `adf52c55f` (26 Nov 2026, 07:05 UTC; earlier versions used
+`4fd7baa2d`, `94e175c1` and `87515672b`), `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base
 `1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
 are not on main (66 of them non-merge). Main's last migration is `0419`.
 
 ## What changed (26 Nov, afternoon)
+
+**Later on 26 Nov:**
+
+- **G3 is done.** #1753 merged: `APPROVED_RELEASE_HEAD` is `71d3ee707` and the parity ledger is
+  complete. Release is frozen at `71d3ee707`. The dispute alert to finance staff and the ops
+  inbox is merged (#1755). Main is at `adf52c55f`; no new migration.
+- **OIDC client registration (W8) is a manual step.** Production has no job that runs it. With
+  #1757, the operator runs `pnpm --filter @auction/db db:configure-oidc-clients` with
+  `NODE_ENV=production`, the owner database URL, `OIDC_CLIENT_SECRET_LAX_BID_WEB`,
+  `OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB` and
+  `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin`. The three Shop and lax.art
+  secrets are then not needed (sections 1.2, 3.4 and 7).
+- **New required auth setting `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS`** (#1756): auth refuses to
+  start in production without it. Production `bid` (in `auction-infra#74`); test `bid,shop`
+  (`auction-infra#75`, merged and applied 26 Nov). Section 4.1.
+- **"Download my data" products setting** (#1758, in progress) collects the export only from the
+  products an environment runs. It must land before W7.
 
 - **Production infra changes are written and in review.** `LAX-UK/auction-infra#74` adds main's
   new production settings additively, the account component (one `professional-xs` instance
@@ -93,8 +110,6 @@ to the test environment and checked there. What changes for the cutover:
 
 - The verification loop: every P0 flow passing twice on test (E2E batch 3 in progress; the Bid
   `@journey` specs have no fully green run yet).
-- Gate G3: `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts` and nine
-  parity ledger rows (#1753 in review).
 - AA P1-5 (N29): the client-IP settings text in this plan; closed when this PR merges.
 - Q17: the App Platform ingress range for the proxy settings, on test and production.
 - P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`: carried by `auction-infra#74`
@@ -103,9 +118,9 @@ to the test environment and checked there. What changes for the cutover:
   create projects in `lax-bid`). Until it exists, LAX Account errors in production are not
   reported.
 - Owner decisions D5 to D9 (section 10.1).
-- Added in the afternoon: G3 (#1753), #1754 then `auction-infra#74` (plan only), #1755 dispute
-  alert, #1756 deletion products, Shop/lax.art clients registered disabled, and the Turnstile
-  check on release sign-in.
+- Added on 26 Nov afternoon: #1754 then `auction-infra#74` (plan only), #1756 deletion
+  products, #1757 Shop/lax.art clients registered disabled, #1758 Download my data products,
+  and the Turnstile check on release sign-in. Closed: G3 (#1753) and the dispute alert (#1755).
 
 ## What changed (25 Nov, morning)
 
@@ -248,7 +263,9 @@ migrate, web and clamav (`build-images.yml`, tags expression at about line 204).
 | worker → shop-api | Only when Zoho artwork/QC/print modes are not `off` (`apps/worker/src/env.ts:212-248`) | None while those modes are off | Yes (default `off`) |
 | web → shop/art/admin links | `lib/ecosystem/product-directory.server.ts`, `lib/admin/load-staff-products.ts` | Links omitted when unset | Yes |
 | auth start-up → product origins | `apps/auth/src/env.ts:244-293`: `SHOP_ORIGIN`, `LAX_ART_ORIGIN`, `SHOP_ADMIN_ORIGIN` must be non-localhost HTTPS in production | **Auth will not start** if they are left at their localhost defaults | Set them to the planned hostnames; the apps need not exist yet |
-| OIDC client registration → all five confidential clients | `packages/db/src/scripts/configure-oidc-clients.ts:64-84` refuses `OIDC_CLIENT_IDS` subsetting in production and needs `OIDC_CLIENT_SECRET_*` for `lax-bid-web`, `lax-shop-web`, `lax-art-web`, `lax-shop-admin` and `lax-account-web` (`packages/identity-contracts/src/clients.ts`) | **Bid sign-in fails** until `lax-bid-web` is registered, and it cannot be registered alone | Generate all five secrets |
+| OIDC client registration → all five confidential clients | `packages/db/src/scripts/configure-oidc-clients.ts` registers `lax-bid-web`, `lax-shop-web`, `lax-art-web`, `lax-shop-admin` and `lax-account-web` (`packages/identity-contracts/src/clients.ts`) and refuses `OIDC_CLIENT_IDS` subsetting in production | **Bid sign-in fails** until `lax-bid-web` is registered | **Yes, with #1757:** `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin` registers those three disabled and with no secret, so only the Bid and Account secrets are needed |
+| auth account deletion → other products | `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS` (#1756) lists the products asked before an account is deleted | **Auth will not start** in production without it | Set to `bid` in production (`auction-infra#74`) |
+| Download my data → other products | Export products setting (#1758, in progress) | Export would try products production does not run | Collect only from the products the environment runs; must land before W7 |
 
 **What this means.** Sign-in and bidding need only auth, web (the BFF) and api. But main's Bid
 has no switch that hides the LAX Account pages. **Decision D1 (owner):**
@@ -299,7 +316,7 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | --- | --- | --- |
 | G1 | Mask sealed prices in the sales-list previews, as on release #1456 | **Done**, #1707 (with its parity ledger row) |
 | G2 | Email alert for unmatched Stripe disputes (`dispute_case.needs_allocation`), or the owner records that the admin queue plus metric replaces it. Either way, add a ledger row | **Done**, #1719 (staff alert and payout hold; also audit payments P1-2). The ledger row is still to be checked with G3 |
-| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **In review: #1753.** It sets `APPROVED_RELEASE_HEAD` to `71d3ee707` and adds the nine missing ledger rows (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
+| G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Done, #1753** (merged 26 Nov 07:05). `APPROVED_RELEASE_HEAD` is `71d3ee707` and the nine missing ledger rows are added (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
 
@@ -513,7 +530,7 @@ These are not in the promotion checklist today. Each one needs confirming in the
 
 | Step | When | Source |
 | --- | --- | --- |
-| `db:configure-oidc-clients` (all five `OIDC_CLIENT_SECRET_*`) | After migrate, before web takes traffic | `packages/db/src/scripts/configure-oidc-clients.ts`; test runs it in `scripts/ci/run-test-ephemeral-predeploy-migrate.sh`. **No production workflow runs it.** |
+| `db:configure-oidc-clients`, run by hand: `pnpm --filter @auction/db db:configure-oidc-clients` with `NODE_ENV=production`, the owner database URL, `OIDC_CLIENT_SECRET_LAX_BID_WEB`, `OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB` and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin` (#1757) | After migrate, before web takes traffic | `packages/db/src/scripts/configure-oidc-clients.ts`; test runs it in `scripts/ci/run-test-ephemeral-predeploy-migrate.sh`. **No production job runs it.** Disabling a client does not end tokens or sessions it already holds; that has no effect here, because the three disabled clients never had production tokens |
 | `db:backfill-auth-at-rest` (inventory → `--apply` → `--verify`) | Before main's auth starts, if anything is pending | `docs/runbooks/auth-go-live-rollout.md`, step 3 |
 | `db:backfill-xero-token-sealing` (`--apply`, `--verify`) | After old api/worker are gone and new ones run with `XERO_TOKEN_DEK_KEY` | Script header, `packages/db/src/scripts/backfill-xero-token-sealing.ts` |
 | `db:report-user-read-cutover`, `db:reconcile-identity-profiles`, `scripts/ci/verify-identity-directory-drift.mjs` | After migrate (read-only checks) | `packages/db/package.json` |
@@ -556,6 +573,7 @@ missing one makes the deploy fail at W7 with the variable named in the component
 | `API_SSR_CLIENT_IP_TOKEN` | api | unset with `NODE_ENV=production` or `APP_ENV=production` | #1712, #1717 |
 | `API_SSR_CLIENT_IP_TOKEN` | web | shorter than 24 characters when `NODE_ENV=production` and `APP_ENV` is `production` or unset (`apps/web/instrumentation.ts`) | #1712 |
 | `OIDC_ISSUER_URL` | ws | unset, or names localhost, with `NODE_ENV=production` | #1704 |
+| `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS` | auth | unset with `NODE_ENV=production` | #1756 |
 
 The test environment runs `NODE_ENV=production` with `APP_ENV=test`, so the auth, api and ws
 checks apply on test as well; web's check does not. The ws check has already worked as intended
@@ -609,6 +627,7 @@ Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY
 | `AUTH_TRUSTED_PROXY_CIDRS` | new; infrastructure proxies only, never client networks | **Fail-fast** when empty (#1717); the check only needs a non-empty value | the App Platform ingress range. Not Cloudflare's ranges alone: that passes the check but brings back one shared limit for everyone (round-2 audit, P2-20). Prove it with R-AA2 on test |
 | `AUTH_TRUSTED_PROXY_HOPS` | new; proxies we run that append to `X-Forwarded-For` | **Fail-fast** on an invalid value (#1717) | unset (1, the App Platform ingress) |
 | `AUTH_TRUSTED_CLOUDFLARE_PROXY_CIDRS` | new | needed when Cloudflare proxies the origin | Cloudflare's published ranges |
+| `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS` | new (#1756): the products asked before an account is deleted | **Fail-fast** in production | `bid` (in `auction-infra#74`); test uses `bid,shop` (`auction-infra#75`, applied 26 Nov) |
 | `LAX_ACCOUNT_ORIGIN` | new, optional | — | `https://account.lax.bid` (D1 = A) |
 | `SHOP_API_INTERNAL_BASE_URL` | new, optional | — | unset (deletion fails closed) |
 | `DISABLE_NEW_USER_REGISTRATION` | registration kill switch on the issuer | — | keep `false`; note it as the emergency switch (`docs/runbooks/bid-hosted-login-rollout.md`) |
@@ -927,7 +946,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 ### Before the window (days ahead)
 
 - P0. The verification loop (section 6.1) meets its exit criteria. Nothing below starts before.
-- P1. G1–G5 merged to main and green on test (G1, G2, G4, G5 done; G3 in review as #1753).
+- P1. G1–G5 merged to main and green on test (all done; G3 by #1753, merged 26 Nov).
   Every P0 and P1 audit fix merged (done on 2026-11-26 apart from D5, which keeps Shop transfers
   off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen.
 - P2. **[OWNER]** In this order: (1) create the new GitHub `prod` secrets and variables that
@@ -936,7 +955,9 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   window:** run `terraform-plan-prod.yml` and read the diff, but do not apply until W2. Its
   content is the list below.
   `auction-infra#74` adds every new variable and secret from section 4 additively
-  (keep the old ones), generate `IDENTITY_MACHINE_*`, five `OIDC_CLIENT_SECRET_*`,
+  (keep the old ones), generate `IDENTITY_MACHINE_*`, `OIDC_CLIENT_SECRET_LAX_BID_WEB` and
+  `OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB` (the Shop and lax.art clients are registered disabled with
+  no secret, #1757), set `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS=bid` on auth,
   `BID_BFF_SESSION_ENCRYPTION_KEY`, `ALERT_LINK_SECRET`, `XERO_TOKEN_DEK_KEY`,
   `CHECK_IN_TOKEN_SECRET` and one `API_SSR_CLIENT_IP_TOKEN` for both api and web. Set
   `AUTH_TRUSTED_PROXY_CIDRS` (and `AUTH_TRUSTED_PROXY_HOPS` only if not 1),
@@ -950,9 +971,10 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 - P2c. **[OWNER]** Create the Sentry project `lax-prod-account` in the `lax-bid` organisation
   (members cannot create projects). Until it exists, LAX Account errors in production go
   unreported and W11 cannot watch Account.
-- P2b. Code gates on main before W7 and W8: #1755 (dispute alert to finance staff and always the
-  ops inbox), #1756 (account deletion asks only the configured products; Bid only), and the PR
-  that registers the Shop and lax.art OIDC clients disabled. G3 is #1753.
+- P2b. Code gates on main before W7 and W8: #1756 (account deletion asks only the configured
+  products; Bid only), #1758 (Download my data collects only from the products the environment
+  runs) and #1757 (Shop and lax.art OIDC clients registered disabled, no secret). Done: #1755
+  (dispute alert to finance staff and always the ops inbox) and G3 (#1753).
 - P2a. **[OWNER]** `auction-infra` production `main.tf`: add `OIDC_ISSUER_URL=https://auth.lax.bid`
   to the ws component next to the existing `OIDC_ISSUER` (test made the same change in
   `auction-infra` #73; production's is in `auction-infra#74`,
@@ -986,7 +1008,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
 | W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
 | W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
-| W8 | Section 3.4 scripts: configure OIDC clients (`oauth_application` is empty today; Shop and lax.art clients registered disabled); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
+| W8 | Section 3.4 scripts: configure OIDC clients **by hand** (no production job runs it; command in section 3.4, with only the Bid and Account secrets and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin`; `oauth_application` is empty today); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
 | W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
 | W11 | Watch Sentry, Cloudflare WAF, and queue depth for 60 minutes (`docs/runbooks/deploy-checklist.md`, "After production deploy") | engineer | no new error classes |
@@ -1074,7 +1096,7 @@ with no sales. Rollback adds the measured restore time.
 | R2 | A migration aborts on production data (`0242` roles, `0384` duplicates, `0380` premium check) | Medium / window overrun | Read-only checks in section 3.2; the rehearsal on a real copy; each migration commits on its own, so fix and re-run |
 | R3 | Migrations take far longer than expected (whole-table updates, non-concurrent indexes) | Medium / overrun | Rehearsal timings set the window; rollback limit agreed in P6 |
 | R4 | Main starts with missing or misnamed config (auth origins, machine client, proxy ranges, client-IP token, BFF secrets, ws `OIDC_ISSUER_URL`) | High likelihood if not checked / deploy fails at W7 | More settings now fail at start-up (ws issuer, auth proxy ranges, client-IP token), so most mistakes stop the deploy loudly instead of failing silently. Additive config in P2 with a name check; the test-environment end-to-end test with the same variable set; W7 readiness checks plus W9 websocket check |
-| R5 | OIDC clients not registered in production (no workflow does it) | High / sign-in down | W8 step with all five secrets; rehearsed |
+| R5 | OIDC clients not registered in production (no job does it) | High / sign-in down | W8 manual run with the Bid and Account secrets and the three other clients disabled (#1757); rehearsed |
 | R6 | A release deploy runs after normalisation and re-runs release `0129` (marks every buyer onboarded) | Low / data damage | Release frozen (P1); no release push between W5 and the promotion; rollback restores the DB before any release deploy |
 | R7 | LAX Account pages dead if account does not ship | Removed by D1 = A (approved) / support load if account infra slips | Account component and DNS in P2; the window does not start without them |
 | R8 | Everyone signed out; staff forced to set up TOTP | Certain / support load | Announce in P6; staff guide ready. Forced set-up and returning staff sign-in checked on test (#1743, #1748). An Administrator can switch the requirement off in Bid admin › Settings › Security if someone is blocked |
@@ -1096,14 +1118,14 @@ Work that can start **now, in parallel**:
 
 | Track | Work | Who | Rough effort |
 | --- | --- | --- | --- |
-| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704); every audit fix PR merged. Left: the verification loop (E2E batch 3, two clean runs of every P0 flow); G3 ledger rows + `APPROVED_RELEASE_HEAD` at the freeze | engineering | E2E loop: several days; G3: half a day |
+| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704); every audit fix PR merged. G3 done (#1753). Left: the verification loop (E2E batch 3, two clean runs of every P0 flow); #1756, #1757, #1758 | engineering | E2E loop: several days |
 | B. Production read-only facts | Section 3.2 queries and checks; GitHub `prod` variables; `auction-infra` prod spec contents (Q1–Q4) | **[OWNER]** | half a day |
 | C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component (D1 = A) | **[OWNER]** + engineering | 2–4 days (more for account) |
 | D. Decisions | D1–D4 and D35 approved. Open: D5 Shop payout deductions and D6–D9 (section 10.1) | **[OWNER]** | one meeting |
 
 Must wait:
 
-1. **Rehearsal** (section 6) waits for G3 (normalisation refuses the old head) and B. About 1 day.
+1. **Rehearsal** (section 6) waits for B (G3, which normalisation needs, is done). About 1 day.
 2. **Full end-to-end test on test** (`docs/design/bid-auth-e2e-test-plan.md`) waits for A and C
    (same variable set as production). Its P0 flows run twice, about 8 hours of hands-on time per
    run, plus about 6 hours of P1 flows, so allow 3–4 days including the hosted-login parity audit.
