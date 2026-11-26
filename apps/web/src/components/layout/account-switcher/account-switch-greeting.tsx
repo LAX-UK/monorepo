@@ -10,9 +10,9 @@ import {
   noticeBelongsToAccount,
 } from "@/lib/navigation/account-notice";
 import {
-  clearAccountNotice,
-  readAccountNotice,
-} from "@/lib/navigation/account-notice-cookie.client";
+  clearTabAccountNotice,
+  readTabAccountNotice,
+} from "@/lib/navigation/account-notice-tab.client";
 import { useAccountMenuContext } from "@/lib/navigation/use-account-menu-context.client";
 import { focusPageHeadingWhenSettled } from "@/lib/ui/focus-page-heading";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -26,11 +26,12 @@ type Chosen = Extract<AccountNotice, { kind: "chose" }>;
 /**
  * Greets the person once after they chose an account in the switcher: "Now acting as Northbank
  * Gallery" or "Now using your personal account". It lives at the root, so it works on every page
- * the switch can land on, public ones included. The cookie carries only the account's id; the
- * name and kind come from the server's list of the person's accounts, so a cookie cannot put
- * words on the page. It speaks only for the account in use: an id that is not in that list, or is
- * not the current one (a stale cookie, a second tab), is cleared and says nothing. Once the
- * message is announced, focus moves to the page's heading.
+ * the switch can land on, public ones included. The tab that switched keeps only the account's id,
+ * for itself alone (see `account-notice-tab.client.ts`); the name and kind come from the server's
+ * list of the person's accounts, so stored text cannot put words on the page. It speaks only for
+ * the account in use: an id that is not in that list, or is not the current one (another tab
+ * switched again meanwhile), is cleared and says nothing. Once the message is announced, focus
+ * moves to the page's heading.
  */
 export function AccountSwitchGreeting() {
   const { user } = useAppSession();
@@ -54,11 +55,11 @@ export function AccountSwitchGreeting() {
     focusPageHeadingWhenSettled(() => personActed.current);
   }, []);
 
-  // Read the cookie once, as soon as the page is up, and clear it whatever comes next.
+  // Read this tab's notice once, as soon as the page is up, and clear it whatever comes next.
   useEffect(() => {
-    const notice = readAccountNotice();
+    const notice = readTabAccountNotice();
     if (notice?.kind !== "chose") return;
-    clearAccountNotice();
+    clearTabAccountNotice();
     setChosen(notice);
   }, []);
 

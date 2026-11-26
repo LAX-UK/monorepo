@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const notice = vi.hoisted(() => ({ value: null as unknown }));
 const menuContext = vi.hoisted(() => ({ value: null as AccountMenuContext | null }));
 const actingId = vi.hoisted(() => ({ value: "org-1" as string | null }));
-const clearAccountNotice = vi.fn();
+const clearTabAccountNotice = vi.fn();
 const focusPageHeading = vi.fn();
 
-vi.mock("@/lib/navigation/account-notice-cookie.client", () => ({
-  readAccountNotice: () => notice.value,
-  clearAccountNotice: () => clearAccountNotice(),
+vi.mock("@/lib/navigation/account-notice-tab.client", () => ({
+  readTabAccountNotice: () => notice.value,
+  clearTabAccountNotice: () => clearTabAccountNotice(),
 }));
 vi.mock("@/lib/legal-entity/client-acting-context", () => ({
   getClientActingLegalEntityId: () => actingId.value,
@@ -83,7 +83,7 @@ describe("AccountSwitchGreeting", () => {
     expect(focusPageHeading).not.toHaveBeenCalled();
     advance(FOCUS_AFTER_ANNOUNCE_MS);
     expect(focusPageHeading).toHaveBeenCalledTimes(1);
-    expect(clearAccountNotice).toHaveBeenCalledTimes(1);
+    expect(clearTabAccountNotice).toHaveBeenCalledTimes(1);
   });
 
   it("does not move focus once the person has started using the page", () => {
@@ -96,7 +96,7 @@ describe("AccountSwitchGreeting", () => {
     expect(focusPageHeading).not.toHaveBeenCalled();
   });
 
-  it("ignores a name in the cookie and shows the server's", () => {
+  it("ignores a name in the stored notice and shows the server's", () => {
     notice.value = { kind: "chose", accountId: "org-1", accountName: "Evil Ltd" };
     render(<AccountSwitchGreeting />);
     advance(20);
@@ -124,7 +124,7 @@ describe("AccountSwitchGreeting", () => {
     render(<AccountSwitchGreeting />);
     advance(20);
     expect(screen.queryByTestId("account-switch-greeting")).toBeNull();
-    expect(clearAccountNotice).toHaveBeenCalledTimes(1);
+    expect(clearTabAccountNotice).toHaveBeenCalledTimes(1);
   });
 
   it("shows nothing for an account that is not the one in use", () => {
@@ -148,10 +148,10 @@ describe("AccountSwitchGreeting", () => {
     expect(screen.getByTestId("account-switch-greeting")).toBeEmptyDOMElement();
   });
 
-  it("leaves other kinds of notice for the layout to show", () => {
-    notice.value = { kind: "switched", accountId: "org-1" };
+  it("leaves a followed-switch notice for the line that shows it", () => {
+    notice.value = { kind: "switched_elsewhere", accountId: "org-1" };
     render(<AccountSwitchGreeting />);
-    expect(clearAccountNotice).not.toHaveBeenCalled();
+    expect(clearTabAccountNotice).not.toHaveBeenCalled();
     expect(screen.queryByTestId("account-switch-greeting")).toBeNull();
   });
 

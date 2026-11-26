@@ -20,8 +20,6 @@ type Props = {
 const SETTLE_MS = 1500;
 
 export function AccountNotice({ message }: Props) {
-  const [open, setOpen] = useState(true);
-
   const pathname = usePathname();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new path restarts the settle timer
@@ -29,6 +27,13 @@ export function AccountNotice({ message }: Props) {
     const timer = setTimeout(clearAccountNotice, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [pathname]);
+
+  return <AccountNoticeLine message={message} />;
+}
+
+/** The notice line itself, closed with its own button; where its words come from is the caller's. */
+export function AccountNoticeLine({ message }: Props) {
+  const [open, setOpen] = useState(true);
 
   if (!open) return null;
   return (

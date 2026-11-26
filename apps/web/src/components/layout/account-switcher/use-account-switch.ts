@@ -2,7 +2,7 @@
 
 import { announceAccountSwitch } from "@/lib/legal-entity/account-switch-channel";
 import { switchActingLegalEntity } from "@/lib/legal-entity/acting-context.actions";
-import { leaveAccountNotice } from "@/lib/navigation/account-notice-cookie.client";
+import { leaveTabAccountNotice } from "@/lib/navigation/account-notice-tab.client";
 import { pageAfterSwitch } from "@/lib/navigation/account-page-map";
 import type { AccountOption } from "@/lib/navigation/account-switcher-model";
 import { CLIENT_ROUTES } from "@/lib/navigation/client-routes";
@@ -74,8 +74,9 @@ export function useAccountSwitch(
         return;
       }
       announceAccountSwitch(option.id);
-      // Only the id travels: the next page greets from the server's own account list.
-      leaveAccountNotice({ kind: "chose", accountId: option.id });
+      // Only the id travels, and only in this tab: the next page greets from the server's own
+      // account list, and another tab never mistakes this switch for one it made itself.
+      leaveTabAccountNotice({ kind: "chose", accountId: option.id });
       // A full page load, on purpose. Switching account changes who every request is for, so
       // nothing the browser holds for the previous account may survive: not the router's cached
       // pages (same address, different cookie), not a query cache, not component state. A load
