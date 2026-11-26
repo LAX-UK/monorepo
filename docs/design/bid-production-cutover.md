@@ -22,6 +22,9 @@ are not on main (66 of them non-merge). Main's last migration is `0419`.
 
 **Later on 26 Nov:**
 
+- **Rehearsal and Q17 in progress.** The rehearsal runs on a fork of the production database,
+  locked by firewall and destroyed the same day (P4). A test-only diagnostic for Q17 is running.
+
 - **G3 is done.** #1753 merged: `APPROVED_RELEASE_HEAD` is `71d3ee707` and the parity ledger is
   complete. Release is frozen at `71d3ee707`. The dispute alert to finance staff and the ops
   inbox is merged (#1755). Main is at `adf52c55f`; no new migration.
@@ -111,7 +114,8 @@ to the test environment and checked there. What changes for the cutover:
 - The verification loop: every P0 flow passing twice on test (E2E batch 3 in progress; the Bid
   `@journey` specs have no fully green run yet).
 - AA P1-5 (N29): the client-IP settings text in this plan; closed when this PR merges.
-- Q17: the App Platform ingress range for the proxy settings, on test and production.
+- Q17: the App Platform ingress range for the proxy settings, on test and production (test
+  diagnostic in progress).
 - P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`: carried by `auction-infra#74`
   (`terraform/ephemeral/prod/cutover_settings.tf`); verified in its plan diff.
 - Sentry: the project `lax-prod-account` exists (created 26 Nov in `lax-bid`, team
@@ -987,7 +991,8 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   in W9, a signed-in websocket connection must receive bid frames for the bidder.
 - P3. **[OWNER]** Set the GitHub `prod` variables: `PRODUCTION_MIGRATION_THROUGH` stays unset
   until W6. Confirm `USE_PREBUILT_IMAGES_PROD`.
-- P4. Rehearsal (section 6) passed; timings recorded; window length set.
+- P4. Rehearsal (section 6) passed; timings recorded; window length set. **In progress (26 Nov):**
+  a fork of the production database, firewall-locked, destroyed the same day.
 - P5. `docs/design/bid-auth-e2e-test-plan.md` signed off against its exit criteria (section 6.1):
   P0 flows twice in a row, every audit R flow passing, no open P0/P1, parity checklist signed.
 - P6. **[OWNER]** Go decision. Before it, confirm release sign-in still works with Turnstile on
@@ -1179,7 +1184,7 @@ week to track C. No window is chosen yet.
 | Q12 | Did production set `ATG_TIMEZONE` to anything other than `Europe/London`? If so, `0348`'s default is wrong for open ATG sales. | Owner |
 | Q13 | **Answered 26 Nov:** `pg_trgm` is already installed. | — |
 | Q14–Q16 | Closed by decisions D2, D3 and D4 (approved 24 Nov). | — |
-| Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS`, and web and account `TRUSTED_PROXY_CIDRS`, hold? Prove it with R-AA2 and the sign-in load journey on test. **Still open; P1.** | Owner / infra |
+| Q17 | On App Platform, which address do web's calls to the api arrive from, and is it inside `API_TRUSTED_PROXY_CIDRS`? Which range should `AUTH_TRUSTED_PROXY_CIDRS`, and web and account `TRUSTED_PROXY_CIDRS`, hold? Prove it with R-AA2 and the sign-in load journey on test. **Still open; P1.** A test-only diagnostic is in progress (26 Nov). | Owner / infra |
 | Q18 | **Answered:** `auction-infra#74` health-checks auth and account on `/health/ready`. | — |
 | Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on (audit P1-7: payout lines are the full VAT-inclusive price)? No PR exists and none will until this is answered. | Owner, with the accountant (VAT and commission amounts, invoice treatment) and the lawyer (what the seller terms and Connect agreement allow) (D5) |
 | Q20 | Closed: the round-2 P2 bundles merged (#1731, #1732). The unencrypted links in `email_outbox.vars` (N-P2-10) remain an owner retention decision. | — |
