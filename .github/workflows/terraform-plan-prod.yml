@@ -107,7 +107,7 @@ jobs:
       TF_VAR_enable_auth_ssf_delivery: ${{ vars.AUTH_SSF_DELIVERY_ENABLED || 'false' }}
       TF_VAR_production_migration_through: ${{ vars.PRODUCTION_MIGRATION_THROUGH || '' }}
       # --- LAX Bid, sign-in and LAX Account from main (auction-infra cutover_settings.tf). ---
-      # Each must exist in the prod environment; Terraform refuses an empty value.
+      # Terraform refuses an empty value for each, except the optional cache purge pair.
       TF_VAR_identity_machine_client_id: ${{ vars.IDENTITY_MACHINE_CLIENT_ID }}
       TF_VAR_identity_machine_client_secret: ${{ secrets.IDENTITY_MACHINE_CLIENT_SECRET }}
       TF_VAR_api_ssr_client_ip_token: ${{ secrets.API_SSR_CLIENT_IP_TOKEN }}
@@ -122,9 +122,9 @@ jobs:
       TF_VAR_api_trusted_proxy_cidrs: ${{ vars.API_TRUSTED_PROXY_CIDRS }}
       TF_VAR_web_trusted_proxy_cidrs: ${{ vars.WEB_TRUSTED_PROXY_CIDRS }}
       TF_VAR_account_trusted_proxy_cidrs: ${{ vars.ACCOUNT_TRUSTED_PROXY_CIDRS }}
-      TF_VAR_web_instance_count: ${{ vars.WEB_INSTANCE_COUNT }}
-      TF_VAR_account_instance_size: ${{ vars.ACCOUNT_INSTANCE_SIZE }}
-      TF_VAR_account_instance_count: ${{ vars.ACCOUNT_INSTANCE_COUNT }}
+      # Window settings: today's values until W7 (web 2 instances, organisation module hidden).
+      TF_VAR_web_instance_count: ${{ vars.WEB_INSTANCE_COUNT || '2' }}
+      TF_VAR_org_module_hidden: ${{ vars.ORG_MODULE_HIDDEN || 'true' }}
       # Adds the account component; true only once lax-prod-account exists for the deploy SHA.
       TF_VAR_account_enabled: ${{ vars.ACCOUNT_ENABLED || 'false' }}
       # --- Per-component images: empty inherits app_image_tag, so every component pins one SHA. ---
