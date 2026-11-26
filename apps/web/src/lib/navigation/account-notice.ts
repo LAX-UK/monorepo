@@ -2,7 +2,8 @@
  * A one-time line telling the person their account changed without them choosing it on this
  * page: a link opened another account's record, they lost access to the organisation they used
  * last, or they switched in another tab. Whatever made the change leaves it in a short-lived
- * cookie; the next page shows it once and clears it.
+ * cookie, or for the notices about one tab's own switch, in that tab (`TAB_NOTICE_KINDS`); the
+ * next page shows it once and clears it.
  */
 export const ACCOUNT_NOTICE_COOKIE = "lax_account_notice";
 
@@ -32,6 +33,18 @@ export type AccountNotice =
   | { kind: "removed"; organisationName: string };
 
 type NoticeOf<K extends AccountNotice["kind"]> = Extract<AccountNotice, { kind: K }>;
+
+/**
+ * The notices about a switch one tab made or followed. They are kept in that tab, never in the
+ * cookie every tab shares, so one tab's switch cannot take or replace another tab's notice.
+ */
+export const TAB_NOTICE_KINDS = ["chose", "switched_elsewhere"] as const;
+
+export type TabAccountNotice = NoticeOf<(typeof TAB_NOTICE_KINDS)[number]>;
+
+export function isTabAccountNotice(notice: AccountNotice | null): notice is TabAccountNotice {
+  return notice !== null && (TAB_NOTICE_KINDS as readonly string[]).includes(notice.kind);
+}
 
 /** What a sentence needs to know about an account. */
 export type AccountRef = { kind: "personal" | "organisation"; name: string };

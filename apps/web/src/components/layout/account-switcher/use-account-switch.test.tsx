@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const switchAccount = vi.fn();
-const leaveAccountNotice = vi.fn();
+const leaveTabAccountNotice = vi.fn();
 const pathname = { current: "/bids" as string | null };
 const notifyError = vi.fn();
 
@@ -13,8 +13,8 @@ vi.mock("@/lib/navigation/switch-account", () => ({
   switchAccount: (...args: unknown[]) => switchAccount(...args),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
-vi.mock("@/lib/navigation/account-notice-cookie.client", () => ({
-  leaveAccountNotice: (...args: unknown[]) => leaveAccountNotice(...args),
+vi.mock("@/lib/navigation/account-notice-tab.client", () => ({
+  leaveTabAccountNotice: (...args: unknown[]) => leaveTabAccountNotice(...args),
 }));
 vi.mock("@/lib/ui/notify", () => ({
   notify: { error: (...args: unknown[]) => notifyError(...args) },
@@ -56,7 +56,7 @@ describe("useAccountSwitch", () => {
     switchAccount.mockResolvedValue({ kind: "switched" });
     const { result } = renderHook(() => useAccountSwitch("/home"));
     await act(() => result.current.choose(option));
-    expect(leaveAccountNotice).toHaveBeenCalledWith({ kind: "chose", accountId: "org-1" });
+    expect(leaveTabAccountNotice).toHaveBeenCalledWith({ kind: "chose", accountId: "org-1" });
   });
 
   it("stays on a page both accounts have, and opens the first page otherwise", async () => {

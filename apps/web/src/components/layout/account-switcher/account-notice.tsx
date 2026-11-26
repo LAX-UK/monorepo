@@ -20,8 +20,6 @@ type Props = {
 const SETTLE_MS = 1500;
 
 export function AccountNotice({ message }: Props) {
-  const [open, setOpen] = useState(true);
-
   const pathname = usePathname();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new path restarts the settle timer
@@ -29,6 +27,20 @@ export function AccountNotice({ message }: Props) {
     const timer = setTimeout(clearAccountNotice, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [pathname]);
+
+  return <AccountNoticeLine message={message} />;
+}
+
+/**
+ * The notice line itself, closed with its own button; where its words come from is the caller's.
+ * The live region is on the page empty first and its words arrive after mount: screen readers
+ * announce a change to a live region, not one that appears with its text already in it.
+ */
+export function AccountNoticeLine({ message }: Props) {
+  const [open, setOpen] = useState(true);
+  const [spoken, setSpoken] = useState<string | null>(null);
+
+  useEffect(() => setSpoken(message), [message]);
 
   if (!open) return null;
   return (
@@ -42,7 +54,7 @@ export function AccountNotice({ message }: Props) {
         strokeWidth={1.75}
         aria-hidden
       />
-      <p className="min-w-0 flex-1 py-px font-body text-sm text-on-surface">{message}</p>
+      <p className="min-w-0 flex-1 py-px font-body text-sm text-on-surface">{spoken}</p>
       <Button
         variant="ghost"
         size="link"
