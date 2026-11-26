@@ -139,7 +139,6 @@ export type Auth = {
       session?: { id?: string } | null;
       user?: { id?: string; twoFactorEnabled?: boolean | null } | null;
     } | null>;
-    revokeOtherSessions(input: { headers: Headers }): Promise<unknown>;
     /**
      * Server-only: the HTTP route `/link-social` is switched off (see DISABLED_AUTH_ENDPOINT_PATHS).
      * The issuer's account-action hand-off calls this for the person whose session `headers` carry,
