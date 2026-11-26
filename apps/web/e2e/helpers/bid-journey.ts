@@ -11,11 +11,12 @@ import type { TestLot } from "./test-lot";
 import { roleAuthState } from "./auth-state";
 
 /**
- * The saved sign-in the second bidder uses in these journeys. It is a person no other spec
- * switches accounts for: the organisation buyer's sign-in is shared with the account-switching
- * specs, which depend on that person's chosen account staying as they left it.
+ * The saved sign-in the second bidder uses in these journeys. It has to be a person who may bid
+ * with identity checks on (the stabilization run's rollout mode), and the seeded people who can
+ * are the client and the organisation buyer. These journeys only send bids with it and never
+ * switch its account.
  */
-export const RIVAL_BIDDER_STATE = roleAuthState.zeroLot;
+export const RIVAL_BIDDER_STATE = roleAuthState.buyer;
 
 export type OpenedBidder = { page: Page; origin: string; close: () => Promise<void> };
 
