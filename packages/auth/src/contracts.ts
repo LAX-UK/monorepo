@@ -39,6 +39,7 @@ export const DISABLED_AUTH_ENDPOINT_PATHS = [
    * by its identity job; no screen calls Better Auth's versions. Left mounted, a call made soon
    * after an unfinished sign-in could end every session of the user, the new one included.
    */
+  "/revoke-session",
   "/revoke-other-sessions",
   "/revoke-sessions",
   "/change-password",

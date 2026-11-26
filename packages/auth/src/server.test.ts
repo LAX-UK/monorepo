@@ -119,7 +119,7 @@ describe("createAuth", () => {
     },
   );
 
-  it.each(["/revoke-other-sessions", "/revoke-sessions", "/change-password"])(
+  it.each(["/revoke-session", "/revoke-other-sessions", "/revoke-sessions", "/change-password"])(
     "returns 404 for the unused session and password endpoint %s",
     async (path) => {
       const auth = createAuth({
