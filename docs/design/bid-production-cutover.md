@@ -56,7 +56,7 @@ to the test environment and checked there. What changes for the cutover:
   bundles (#1731, #1732). A third audit round found **no launch blocker**; its P1s are fixed
   (#1734 reinstate-payment AML gate and lowered maximum at the reserve lift; #1736 Bid and
   Account sign-in start limit). LAX-Admin-only staff can now be suspended or restored only by an
-  administrator (#1741). The audit table in section 6.1 is updated.
+  administrator (#1741, checked on test 26 Nov). The audit table in section 6.1 is updated.
 - **Fixes from the test walk on 25 and 26 Nov:** sign-out now ends the sign-in in every product
   (#1739); a lot leaves "Opening…" without a reload (#1740); no errors or signed-out flash right
   after sign-in (#1742); staff two-step sign-in, forced set-up and returning sign-in complete
@@ -96,10 +96,12 @@ to the test environment and checked there. What changes for the cutover:
 - Gate G3: `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts` and nine
   parity ledger rows (#1753 in review).
 - AA P1-5 (N29): the client-IP settings text in this plan; closed when this PR merges.
-- PS P1-3b: fix merged (#1741); still to check on test.
 - Q17: the App Platform ingress range for the proxy settings, on test and production.
-- P2a: ws `OIDC_ISSUER_URL` in production `auction-infra` (in `auction-infra#74`; confirm in its
-  plan diff).
+- P2a: ws `OIDC_ISSUER_URL` in production `auction-infra`: carried by `auction-infra#74`
+  (`terraform/ephemeral/prod/cutover_settings.tf`); verified in its plan diff.
+- Sentry project `lax-prod-account` must be created by the owner (organisation members cannot
+  create projects in `lax-bid`). Until it exists, LAX Account errors in production are not
+  reported.
 - Owner decisions D5 to D9 (section 10.1).
 - Added in the afternoon: G3 (#1753), #1754 then `auction-infra#74` (plan only), #1755 dispute
   alert, #1756 deletion products, Shop/lax.art clients registered disabled, and the Turnstile
@@ -848,7 +850,7 @@ regression flow must still pass twice for the gate:
 | PS P1-1 | Any staff role can create a payout onboarding link | #1720 | Merged | R-PS2 |
 | PS P1-2 | Unallocated disputes send no alert and the seller is still paid (G2) | #1719 | Merged | R-PS3 |
 | PS P1-3 | Client services can reset 2FA on LAX Admin staff and move their email | #1719 | Merged | R-PS4 |
-| PS P1-3b | Client services can suspend or restore an account that holds only LAX Admin roles | #1741 | Merged; check on test | R-PS4 |
+| PS P1-3b | Client services can suspend or restore an account that holds only LAX Admin roles | #1741 | Merged; checked on test 26 Nov (client services refused, `suspended_at` stayed null) | R-PS4 |
 | PS P1-4 | (Shop) open dispute stops blocking a payout once delivery is recorded | #1722 | Merged | R-PS5 |
 | PS P1-5 | (Shop) "Retry refund" leaves a Stripe-failed refund pending | #1722 (migration `0419`) | Merged | R-PS6 |
 | PS P1-6 | (Shop) a catalogue editor can change an artist's payee | #1722 | Merged | R-PS7 |
@@ -895,8 +897,9 @@ test. **The exit criterion is not met.** Two additions for the gate:
   the 16th visitor was refused).
 - **Checks to run by hand on test for the items merged since the plan:** X-11 (delete account,
   banner, Keep), X-10 (download my data; it could not be run locally, so it is unverified),
-  B-09 (seller lot-ended email, #1730), the suspended-leader close price (#1726), and PS P1-3b
-  (client services refused on a LAX-Admin-only account, #1741).
+  B-09 (seller lot-ended email, #1730), and the suspended-leader close price (#1726).
+  PS P1-3b (#1741) was checked on 26 Nov: client services were refused with "Only a platform
+  admin can suspend or restore a staff account" and the account stayed active.
 - **Test accounts.** Seeded test accounts sign in with `SEED_ACCOUNT_PASSWORD` (a GitHub test
   environment secret), not the local default in this repository. Every scripted run must read the
   secret.
@@ -944,12 +947,16 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   behind `account_enabled`) and the `account.lax.bid` record (D1 = A); auth and account health
   checks on `/health/ready`. Plan-time checks refuse a missing `CHECK_IN_TOKEN_SECRET` or
   `XERO_TOKEN_DEK_KEY`. `SILENT_SSO_ENABLED` and `WEB_ORIGINS` as on test.
+- P2c. **[OWNER]** Create the Sentry project `lax-prod-account` in the `lax-bid` organisation
+  (members cannot create projects). Until it exists, LAX Account errors in production go
+  unreported and W11 cannot watch Account.
 - P2b. Code gates on main before W7 and W8: #1755 (dispute alert to finance staff and always the
   ops inbox), #1756 (account deletion asks only the configured products; Bid only), and the PR
   that registers the Shop and lax.art OIDC clients disabled. G3 is #1753.
 - P2a. **[OWNER]** `auction-infra` production `main.tf`: add `OIDC_ISSUER_URL=https://auth.lax.bid`
   to the ws component next to the existing `OIDC_ISSUER` (test made the same change in
-  `auction-infra` #73; production's is in `auction-infra#74`). Keep `OIDC_ISSUER` until the
+  `auction-infra` #73; production's is in `auction-infra#74`,
+  `terraform/ephemeral/prod/cutover_settings.tf`). Keep `OIDC_ISSUER` until the
   cutover is done. **Check:** the
   `terraform-plan-prod.yml` diff shows `OIDC_ISSUER_URL` on ws, and after the apply the live ws
   spec lists both names (`doctl apps spec get`, names only). In W7, ws must report healthy;
@@ -972,8 +979,8 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 | Step | Action | Who | Check |
 | --- | --- | --- | --- |
-| W1 | Maintenance page on (`MAINTENANCE_ENABLED=true`, allow-list the operators' IPs) via `terraform-apply-prod.yml` | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside |
-| W2 | **First apply of `auction-infra#74`**, through `terraform-apply-prod.yml` with `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain"). If W1 also uses `terraform-apply-prod.yml`, W1 and W2 are one apply with these values | **[OWNER]** | Plan matches the reviewed #74 diff; release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs |
+| W1 | Maintenance page on: `terraform-apply-prod.yml` with `layer=persistent` and `MAINTENANCE_ENABLED=true`, `MAINTENANCE_ALLOWED_IPS` set to the operators' IPs (the Cloudflare Worker lives in the persistent layer) | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside |
+| W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs |
 | W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
@@ -1080,6 +1087,7 @@ with no sales. Rollback adds the measured restore time.
 | R12 | Web on one instance cannot carry peak load | Low-medium | Measure in the rehearsal; keep the window outside sale days |
 | R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
+| R19 | No Sentry project for LAX Account in production, so its errors are unreported | Certain until created / blind spot after launch | P2c: owner creates `lax-prod-account` before the window |
 | R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
