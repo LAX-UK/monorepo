@@ -10,7 +10,7 @@ function normalizedIp(value: string | undefined): string | null {
   return candidate && isIP(candidate) !== 0 ? candidate : null;
 }
 
-function createTrustedProxyMatcher(
+export function createTrustedProxyMatcher(
   cidrs: readonly string[],
   envName = "AUTH_TRUSTED_PROXY_CIDRS",
 ): (address: string) => boolean {

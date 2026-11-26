@@ -137,6 +137,12 @@ const envSchema = z
     AUTH_CLIENT_IP_DIAGNOSTICS: z
       .preprocess((value) => value === "true" || value === true, z.boolean())
       .default(false),
+    /**
+     * TEMPORARY. When set, `GET /__diagnostics/client-address` reports which address ranges
+     * requests arrive from (callers present this value in `x-lax-diagnostic-token`). Refused in
+     * production. Remove once the trusted ranges are settled.
+     */
+    CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     AUTH_DEK_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     METRICS_TOKEN: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
@@ -263,6 +269,15 @@ const envSchema = z
     TWILIO_AUTH_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
   })
   .superRefine((e, ctx) => {
+    // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
+    if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN must not be set unless APP_ENV=test or NODE_ENV is not production",
+        path: ["CLIENT_ADDRESS_DIAGNOSTIC_TOKEN"],
+      });
+    }
     if (e.NODE_ENV === "production") {
       if (e.AUTH_TRUSTED_PROXY_CIDRS.length === 0) {
         ctx.addIssue({
