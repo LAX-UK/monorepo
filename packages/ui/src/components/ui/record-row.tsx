@@ -132,6 +132,13 @@ export type RecordFigure = {
    * column, so the columns of a list stay aligned.
    */
   roomyWhenAway?: boolean;
+  /**
+   * A narrow list leaves this figure out, for a figure that is only a dash until the record has
+   * one ("current bid" on a lot that has not opened). A wide list keeps its cell so the columns
+   * still line up. It applies when every figure shows (figuresNarrow "all"); in the default
+   * mode only the lead figure shows, and the lead figure is never hidden.
+   */
+  hiddenNarrow?: boolean;
 };
 
 /**
@@ -163,11 +170,13 @@ function RecordFigures({
           className={cn(
             "min-w-0 items-baseline gap-1",
             "@2xl:w-28 @2xl:flex-col @2xl:items-end @2xl:gap-0 @2xl:text-right",
-            all
-              ? "flex shrink-0 whitespace-nowrap before:w-4 before:shrink-0 before:text-center before:font-body before:text-label-3 before:text-on-surface-variant before:content-['·'_/_''] @2xl:shrink @2xl:whitespace-normal @2xl:before:content-none"
-              : index === 0
-                ? "flex"
-                : "hidden @2xl:flex",
+            all && figure.hiddenNarrow
+              ? "hidden @2xl:flex"
+              : all
+                ? "flex shrink-0 whitespace-nowrap before:w-4 before:shrink-0 before:text-center before:font-body before:text-label-3 before:text-on-surface-variant before:content-['·'_/_''] @2xl:shrink @2xl:whitespace-normal @2xl:before:content-none"
+                : index === 0
+                  ? "flex"
+                  : "hidden @2xl:flex",
             figure.roomyWhenAway && "[html.tz-away_&]:@2xl:w-36",
           )}
         >

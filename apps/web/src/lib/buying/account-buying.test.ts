@@ -341,11 +341,13 @@ describe("createAccountBuyingReader", () => {
     return {
       personal: {
         bids: vi.fn(async () => []),
+        scheduledMaximums: vi.fn(async () => []),
         purchases: vi.fn(async () => []),
         amountsOwed: vi.fn(async () => ({ entries: [], stillToSend: [] })),
       },
       organisation: {
         bids: vi.fn(async () => BIDS),
+        scheduledMaximums: vi.fn(async () => []),
         purchases: vi.fn(async () => PURCHASES),
         amountsOwed: vi.fn(async () => ({ entries: [], stillToSend: [] })),
       },

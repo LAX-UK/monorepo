@@ -179,10 +179,21 @@ const channelRouters: ChannelRouter[] = [
         return;
       }
       deliverLotLiveEvents(io, room, validated);
+      if (payload.type === "proxy_cancelled") {
+        // About one account's own maximum (a suspension can be the reason): only that bidder's
+        // sockets hear it, never everyone watching the lot.
+        if (message?.type === "proxy_cancelled") {
+          io.to(`user:${message.bidderUserId}`).emit("lotEvent", message);
+        }
+        return;
+      }
       if (payload.type === "lot_extended") {
         io.to(room).emit("lotExtended", payload);
       } else if (payload.type === "lot_ended") {
         io.to(room).emit("lotEnded", payload);
+      } else if (payload.type === "lot_opened") {
+        // Delivered above as `lot.opened`; no other client listens for it.
+        return;
       } else {
         io.to(room).emit("lotEvent", payload);
       }

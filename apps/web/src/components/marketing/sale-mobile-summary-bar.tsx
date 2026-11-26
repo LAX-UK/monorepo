@@ -7,12 +7,17 @@ import { SaleroomMobileSummaryBar } from "@/components/marketing/saleroom-mobile
 import { AddSaleToCalendarButton } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
 import { useSalePhoneBarVisible } from "@/hooks/use-sale-phone-bar-visible";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";
+import {
+  type SaleCatalogueLiveInput,
+  useSaleCatalogueLive,
+} from "@/lib/marketing/saleroom/sale-catalogue-live.client";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import type { SalePrimaryViewerAction } from "@/lib/sale/sale-primary-viewer-action";
 import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdown-end-iso";
 import {
   type SaleroomLotRef,
   resolveSaleroomMobileSummaryBarMode,
+  withLiveLotStatuses,
 } from "@/lib/saleroom/saleroom-mobile-chrome";
 import { closingChipText, opensLine } from "@/lib/time/opens-line";
 import { useCountdownTick } from "@/lib/time/use-clock";
@@ -60,6 +65,8 @@ type Props = {
   locationLine?: string;
   /** Hybrid saleroom lot refs for on-block bottom bar CTA. */
   saleroomLotRefs?: readonly SaleroomLotRef[];
+  /** The catalogue's live read: the refs' statuses are placeholders until it answers. */
+  catalogueLive?: SaleCatalogueLiveInput | null;
   /** When false (staff viewers), suppress bid CTAs in the saleroom modes. Defaults to true. */
   canParticipate?: boolean;
   /**
@@ -81,6 +88,7 @@ export function SaleMobileSummaryBar({
   sale,
   locationLine = "",
   saleroomLotRefs = [],
+  catalogueLive = null,
   canParticipate = true,
   primaryAction = null,
 }: Props) {
@@ -92,12 +100,13 @@ export function SaleMobileSummaryBar({
     deliveryMode,
     ...(status === "active" ? { initialEndIso: end.toISOString() } : {}),
   });
+  const liveCards = useSaleCatalogueLive(catalogueLive);
   const saleroomMode =
     status === "active" && deliveryMode === "hybrid" && saleroomLotRefs.length > 0 && saleroomLive
       ? resolveSaleroomMobileSummaryBarMode(
           saleroomLive.status,
           saleroomLive.currentLotId,
-          saleroomLotRefs,
+          withLiveLotStatuses(saleroomLotRefs, liveCards, saleroomLive.endedLotPatches),
         )
       : null;
 

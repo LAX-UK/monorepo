@@ -1,9 +1,13 @@
+import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
+import type { Database } from "@auction/db";
 import {
   ClerkLotOutcomeService,
   LotLifecycleService,
   SaleLifecycleService,
   TimedLotTransitionRunner,
 } from "@auction/lot-lifecycle-app";
+import { DrizzleLotSellerNoticeRecipientReader } from "@auction/persistence/repositories";
+import { RedisNotificationSender } from "../infrastructure/redis-notification.sender.js";
 import {
   toLifecycleDomainEventSink,
   toLotLifecycleTransitionRecorder,
@@ -24,13 +28,14 @@ export type ContainerLotLifecycle = {
 };
 
 export type CreateLotLifecycleInput = {
+  db: Database;
   infra: ContainerInfra;
   repos: ContainerRepositories;
   platform: ContainerPlatformServices;
 };
 
 export function createLotLifecycle(input: CreateLotLifecycleInput): ContainerLotLifecycle {
-  const { infra, repos, platform } = input;
+  const { db, infra, repos, platform } = input;
   const { cache } = infra;
   const {
     repoFactory,
@@ -62,6 +67,11 @@ export function createLotLifecycle(input: CreateLotLifecycleInput): ContainerLot
     notificationService,
     notificationOutboxService,
     saleRepo,
+    new LotEndedSellerNoticeStager(
+      new DrizzleLotSellerNoticeRecipientReader(db),
+      notificationFactory,
+    ),
+    new RedisNotificationSender(infra.redis),
   );
 
   const lifecycleDomainSink = toLifecycleDomainEventSink(domainEventSink);

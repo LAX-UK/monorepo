@@ -12,6 +12,7 @@ const ENTITY_ID = "00000000-0000-4000-8000-0000000000e1";
 function buildCheckInApp(
   checkInBidder?: ReturnType<typeof vi.fn>,
   staffRoles: string[] = ["administrator"],
+  signInIsRecent = true,
 ) {
   const checkInFn =
     checkInBidder ??
@@ -45,12 +46,14 @@ function buildCheckInApp(
       },
       disputeCases: { countOpenCases: vi.fn().mockResolvedValue(0) },
       saleroomCheckIn: { checkInBidder: checkInFn, searchCandidates },
+      stepUp: { isRecent: vi.fn().mockResolvedValue(signInIsRecent) },
     },
   } as unknown as Container;
 
   const authenticator: IAuthenticator = {
     getSessionUser: vi.fn().mockResolvedValue({
       id: "clerk-1",
+      identitySessionId: "sid-1",
       role: "staff",
       staffRoles,
       scopes: ["bid.read", "bid.write"],
@@ -148,5 +151,36 @@ describe("saleroom check-in admin routes", () => {
     expect(checkIn.status).toBe(403);
     expect(searchCandidates).not.toHaveBeenCalled();
     expect(checkInBidder).not.toHaveBeenCalled();
+  });
+
+  describe("a check-in that sets a bid limit needs a recent sign-in", () => {
+    const checkIn = (app: Hono, body: Record<string, unknown>) =>
+      app.request(`http://test/admin/sales/${SALE_ID}/registrations/check-in`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: USER_ID, buyerLegalEntityId: ENTITY_ID, ...body }),
+      });
+
+    it("refuses a limit from a stale sign-in with step_up_required, and writes nothing", async () => {
+      const { app, checkInBidder } = buildCheckInApp(undefined, ["administrator"], false);
+      const res = await checkIn(app, { bidLimit: 1_000_000 });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ code: "step_up_required" });
+      expect(checkInBidder).not.toHaveBeenCalled();
+    });
+
+    it("accepts a limit from a recent sign-in", async () => {
+      const { app, checkInBidder } = buildCheckInApp(undefined, ["administrator"], true);
+      const res = await checkIn(app, { bidLimit: 1_000_000 });
+      expect(res.status).toBe(200);
+      expect(checkInBidder).toHaveBeenCalledOnce();
+    });
+
+    it("keeps checking guests in on an older session when no limit is set", async () => {
+      const { app, checkInBidder } = buildCheckInApp(undefined, ["administrator"], false);
+      const res = await checkIn(app, { paddleNumber: 205 });
+      expect(res.status).toBe(200);
+      expect(checkInBidder).toHaveBeenCalledOnce();
+    });
   });
 });

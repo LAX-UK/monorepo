@@ -174,20 +174,24 @@ export const adminUserListQuerySchema = z
 
 export type AdminUserListQuery = z.infer<typeof adminUserListQuerySchema>;
 
+const LOOKUP_IDS_MAX = 50;
+const LOOKUP_IDS_QUERY_MAX = LOOKUP_IDS_MAX * 192;
+
 /** Batch lookup for admin tables (payments buyer labels, lot bids, etc.). */
 export const adminUserIdsLookupQuerySchema = z.object({
   ids: z
     .string()
     .trim()
     .min(1)
-    .max(2000)
+    .max(LOOKUP_IDS_QUERY_MAX)
     .transform((raw) =>
       raw
         .split(",")
         .map((part) => part.trim())
         .filter(Boolean),
     )
-    .pipe(z.array(z.string().uuid()).min(1).max(50)),
+    // Account ids are opaque strings (the issuer's and seeded ones are not UUIDs), like `userIdParamSchema`.
+    .pipe(z.array(z.string().min(1).max(191)).min(1).max(LOOKUP_IDS_MAX)),
 });
 
 export type AdminUserIdsLookupQuery = z.infer<typeof adminUserIdsLookupQuerySchema>;

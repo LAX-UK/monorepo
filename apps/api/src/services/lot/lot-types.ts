@@ -1,4 +1,5 @@
 import type {
+  IBidderPaddleReader,
   IPublicLotResultReader,
   ISaleChannelReader,
   ITransactionRunner,
@@ -13,6 +14,7 @@ import type {
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { IWatchlistRepository } from "@auction/persistence/interfaces";
 import type { Bid } from "@auction/types";
+import type { BidderIdentityReader } from "../../lib/bidder-display-names.js";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { IImageCleanup } from "../interfaces/image-cleanup.js";
 import type { ILotJobScheduler } from "../interfaces/job-scheduler.js";
@@ -39,7 +41,10 @@ type BidIdentityField =
 export type LotBidPublicApiRow = Omit<Bid, BidIdentityField> &
   Partial<Pick<Bid, Exclude<BidIdentityField, "placedByUserId">>> & {
     bidderRef: string;
+    paddleEnding: string | null;
     placedByUserId: string | null;
+    /** The bidder's name; set only for a viewer allowed to see who bid. */
+    bidderName?: string | null;
   };
 
 export type ListBidsForPublicApiResult =
@@ -76,4 +81,8 @@ export type LotServiceDeps = {
   saleChannelReader?: ISaleChannelReader | null | undefined;
   /** Unset when not wired; public reads then show every ended lot as the lot row says. */
   publicLotResults?: IPublicLotResultReader | null | undefined;
+  /** Unset when not wired; public bid reads then name no paddle. */
+  bidderPaddles?: IBidderPaddleReader | null | undefined;
+  /** Unset when not wired; staff bid reads then carry no bidder name. */
+  bidderIdentities?: BidderIdentityReader | null | undefined;
 };

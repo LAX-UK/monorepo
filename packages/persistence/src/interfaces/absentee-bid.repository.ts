@@ -14,8 +14,38 @@ export interface IAbsenteeBidRepository {
   /** Executing rows whose lease expired (for durable-key reconciliation). */
   listStaleExecuting(cutoff: Date): Promise<AbsenteeBidRow[]>;
   listScheduledForLot(lotId: string): Promise<AbsenteeBidRow[]>;
+  /** A person's own scheduled maximums across accounts, newest first. */
+  listScheduledForBidder(userId: string, limit: number): Promise<AbsenteeBidRow[]>;
+  /** An account's scheduled maximums; `userId` narrows to one member's, `saleId` to one sale. */
+  listScheduledForBuyerAccount(
+    buyerLegalEntityId: string,
+    userId: string | null,
+    limit: number,
+    saleId?: string,
+  ): Promise<AbsenteeBidRow[]>;
+  /** How many maximums are waiting on a sale's lots. */
+  countScheduledForSale(saleId: string): Promise<number>;
+  /**
+   * Replaces the caller's still-scheduled maximum on a lot: the old one is closed as `voided`
+   * with reason "replaced" and a new one is booked, in one transaction. Only while the lot has
+   * not opened; `null` when the lot has opened or none is waiting.
+   */
+  replaceScheduledAmount(input: {
+    lotId: string;
+    userId: string;
+    buyerLegalEntityId: string;
+    maxAmount: string;
+  }): Promise<{ id: string } | null>;
   markVoided(id: string, cancellationReason: string): Promise<void>;
-  markLost(id: string, cancellationReason?: string): Promise<void>;
+  /**
+   * Settles a maximum as lost. By default a waiting or executing one; a caller that has not
+   * claimed the row passes `["scheduled"]`, so it can never overwrite a claim another replay holds.
+   */
+  markLost(
+    id: string,
+    cancellationReason?: string,
+    from?: readonly ("scheduled" | "executing")[],
+  ): Promise<void>;
   claimExecuting(id: string, executingAt: Date): Promise<boolean>;
   markExecuted(id: string, executedBidId: string): Promise<void>;
 }

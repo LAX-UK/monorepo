@@ -46,6 +46,32 @@ const row = (c: MyBidCardVm) => <BidRow card={c} onOpenHistory={vi.fn()} bidBloc
 
 afterEach(() => setViewerZone(null));
 
+describe("BidRow for a maximum waiting for the sale", () => {
+  it("shows the maximum and the opening time on a narrow row, not the empty current bid", () => {
+    renderAsVisitorIn(
+      "Europe/London",
+      row(
+        card({
+          status: "maximum-set",
+          statusLabel: "Maximum set",
+          closes: null,
+          figures: [
+            { label: "current bid", value: "–", hiddenNarrow: true },
+            { label: "your maximum", value: "£56,000.00" },
+            { label: "opens", value: "2 Dec 10:00" },
+          ],
+        }),
+      ),
+    );
+    const cells = [...(document.querySelector("[data-record-figures]")?.children ?? [])];
+    expect(cells[0]?.className).toContain("hidden @2xl:flex");
+    expect(cells[1]?.className).not.toContain("hidden");
+    expect(cells[2]?.className).not.toContain("hidden");
+    expect(cells[1]).toHaveTextContent("£56,000.00");
+    expect(cells[2]).toHaveTextContent("2 Dec 10:00");
+  });
+});
+
 describe("BidRow's own-time text", () => {
   it("adds the close in the visitor's time as plain text, not a button", () => {
     renderAsVisitorIn("Africa/Cairo", row(card()));

@@ -25,6 +25,8 @@ export type PlacedBidResult = {
   /** The next bid that was placed, or the maximum that was set. */
   amount: string;
   bid: Bid | null;
+  /** The lot's price when the maximum was set but did not take the lead. */
+  outbidAt?: string;
 };
 
 export type UseBidDialogInput = {
@@ -133,7 +135,12 @@ export function useBidDialog(input: UseBidDialogInput): BidDialogController {
     });
     if (outcome.ok) {
       dispatch({ type: "placed" });
-      onPlaced({ mode: current.mode, amount, bid: outcome.bid });
+      onPlaced({
+        mode: current.mode,
+        amount,
+        bid: outcome.bid,
+        ...(outcome.outbid ? { outbidAt: outcome.outbid.currentPrice } : {}),
+      });
       return;
     }
     dispatch({ type: "failed", failure: outcome.failure, ladder });

@@ -13,7 +13,10 @@ import { createAuthRequestHandler } from "./container/create-auth-request-handle
 import { createAuthSchedules } from "./container/create-auth-schedules.js";
 import { createBrowserSignIns } from "./container/create-browser-sign-ins.js";
 import { createDataRequests } from "./container/create-data-requests.js";
-import { createDeviceSessions } from "./container/create-device-sessions.js";
+import {
+  createDeviceSessions,
+  createSessionSnapshots,
+} from "./container/create-device-sessions.js";
 import { createIdentityAddressService } from "./container/create-identity-address-service.js";
 import { createIdentityDeletionPurgeService } from "./container/create-identity-deletion-purge-service.js";
 import { createIdentityLifecycleService } from "./container/create-identity-lifecycle-service.js";
@@ -38,7 +41,7 @@ import { withAlertingLog } from "./infrastructure/alerting-log.js";
 import { createPasskeyCounterReader } from "./infrastructure/drizzle-passkey-usage.js";
 import { RedisPasskeyEnrolmentGrants } from "./infrastructure/redis-passkey-enrolment-grants.js";
 import { createAccountSubjectExportRegistry } from "./infrastructure/subject-export/create-account-subject-export-categories.js";
-import { DEFAULT_LAX_ACCOUNT_ORIGIN } from "./lax-account-origin.js";
+import { accountEmailChangePage, resolveLaxAccountOrigin } from "./lax-account-origin.js";
 import { createInternalIdentityRoutes } from "./routes/internal-identity.routes.js";
 import { createAccountAccessClaimsResolver } from "./services/account-access-claims.js";
 import { AccountDeletionService } from "./services/account-deletion.service.js";
@@ -98,7 +101,7 @@ const services = createOidcRouteServices({
     if (outcome !== "delivered") log.warn({ outcome }, "backchannel_logout_delivery_outcome");
   },
 });
-const accountOrigin = (env.LAX_ACCOUNT_ORIGIN ?? DEFAULT_LAX_ACCOUNT_ORIGIN).replace(/\/+$/, "");
+const accountOrigin = resolveLaxAccountOrigin(env.LAX_ACCOUNT_ORIGIN);
 const securityNotices = createSecurityNoticeService({
   db,
   email: emailSender,
@@ -179,18 +182,14 @@ const emailChange = new EmailChangeService({
   authSecret: env.BETTER_AUTH_SECRET,
   confirmationPages: {
     bid: `${env.WEB_ORIGIN.replace(/\/+$/, "")}/dashboard/settings/account/confirm`,
-    ...(env.LAX_ACCOUNT_ORIGIN
-      ? { account: `${env.LAX_ACCOUNT_ORIGIN.replace(/\/+$/, "")}/account/email-change` }
-      : {}),
+    account: accountEmailChangePage(env.LAX_ACCOUNT_ORIGIN),
   },
 });
 const staffEmailChange = new StaffEmailChangeService({
   operations: identityOperations,
   email: emailSender,
   authSecret: env.BETTER_AUTH_SECRET,
-  confirmationPage: env.LAX_ACCOUNT_ORIGIN
-    ? `${env.LAX_ACCOUNT_ORIGIN.replace(/\/+$/, "")}/account/email-change`
-    : undefined,
+  confirmationPage: accountEmailChangePage(env.LAX_ACCOUNT_ORIGIN),
   secureAccountUrl: `${accountOrigin}/account/security`,
   audit: (entry, message) => log.info(entry, message),
 });
@@ -245,6 +244,7 @@ const authHandler = createAuthRequestHandler({
     secrets: { deviceMarker: env.DEVICE_MARKER_SECRET, issuer: env.BETTER_AUTH_SECRET },
     log,
   }),
+  sessionSnapshots: createSessionSnapshots(db),
   oidcSessions: services.oidc.sessions,
   issuedCodeGate: createIssuedAuthorizationCodeGate({
     gate: twoFactorAuthorizeGate,

@@ -2,9 +2,15 @@ import type {
   CheckInCandidateRow,
   ISaleroomCheckInRepository,
 } from "@auction/persistence/interfaces";
-import { PaddleTakenError } from "@auction/persistence/interfaces";
+import {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "@auction/persistence/interfaces";
+import type { DomainEventConnection } from "@auction/persistence/lib";
 import { type Result, err, ok } from "neverthrow";
 import { Counter } from "prom-client";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type {
   ISaleroomCheckInService,
   SaleroomCheckInServiceError,
@@ -36,6 +42,7 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
     private readonly repo: ISaleroomCheckInRepository,
     private readonly eligibility: SaleroomCheckInEligibilityValidator,
     private readonly paddleService: PaddleService,
+    private readonly events: IDomainEventSink,
   ) {}
 
   private serviceErr(
@@ -44,6 +51,57 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
     code?: string,
   ): Result<never, SaleroomCheckInServiceError> {
     return err({ message, status, ...(code ? { code } : {}) });
+  }
+
+  /**
+   * A check-in that approves a registration is a staff decision: record it with the actor, the
+   * same event the registrations screen publishes, so the audit trail and the person's notice do
+   * not depend on which screen staff used. A limit that staff set while creating the registration
+   * is audited the way the bid-limit screen audits it.
+   */
+  private async recordDecision(
+    tx: DomainEventConnection,
+    input: { saleId: string; userId: string; buyerLegalEntityId: string; decidedByUserId: string },
+    result: Awaited<ReturnType<ISaleroomCheckInRepository["checkInWithPaddle"]>>,
+  ): Promise<void> {
+    const events = this.events.withTx(tx);
+    const base = {
+      aggregateType: "sale_registration",
+      aggregateId: result.registrationId,
+      actorUserId: input.decidedByUserId,
+      actingLegalEntityId: null,
+      schemaVersion: 1,
+      producer: "apps/api",
+    } as const;
+    const ids = {
+      saleId: input.saleId,
+      userId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+    };
+    if (result.previousStatus !== "approved") {
+      await events.publish({
+        ...base,
+        eventType: "sale_registration.decided",
+        payload: {
+          ...ids,
+          decision: "approved",
+          bidLimit: result.bidLimit,
+          source: "saleroom_check_in",
+        },
+      });
+    }
+    if (result.previousStatus === null && result.bidLimit != null) {
+      await events.publish({
+        ...base,
+        eventType: "sale_registration.bid_limit_changed",
+        payload: {
+          ...ids,
+          previousLimit: null,
+          limit: result.bidLimit,
+          source: "saleroom_check_in",
+        },
+      });
+    }
   }
 
   async searchCandidates(input: { saleId: string; q: string }): Promise<CheckInCandidateRow[]> {
@@ -80,19 +138,36 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
 
     let result: Awaited<ReturnType<ISaleroomCheckInRepository["checkInWithPaddle"]>>;
     try {
-      result = await this.repo.checkInWithPaddle({
-        saleId: input.saleId,
-        userId: input.userId,
-        buyerLegalEntityId: input.buyerLegalEntityId,
-        decidedByUserId: input.decidedByUserId,
-        assignPaddle: input.assignPaddle !== false,
-        ...(bidLimitStr !== undefined ? { bidLimit: bidLimitStr } : {}),
-        ...(laxNotes !== undefined ? { laxNotes } : {}),
-        requestedPaddleNumber: input.paddleNumber ?? null,
-      });
+      result = await this.repo.checkInWithPaddle(
+        {
+          saleId: input.saleId,
+          userId: input.userId,
+          buyerLegalEntityId: input.buyerLegalEntityId,
+          decidedByUserId: input.decidedByUserId,
+          assignPaddle: input.assignPaddle !== false,
+          ...(bidLimitStr !== undefined ? { bidLimit: bidLimitStr } : {}),
+          ...(laxNotes !== undefined ? { laxNotes } : {}),
+          requestedPaddleNumber: input.paddleNumber ?? null,
+        },
+        // The decision and the limit audit are written in the check-in transaction, so a failed
+        // write leaves the registration as it was, and a retry records the decision.
+        (tx, written) => this.recordDecision(tx, input, written),
+      );
     } catch (e) {
       if (e instanceof PaddleTakenError) {
         saleroomCheckInTotal.inc({ outcome: "paddle_taken" });
+        return this.serviceErr(e.message, 409, e.code);
+      }
+      if (e instanceof RegistrationNotCheckInEligibleError) {
+        saleroomCheckInTotal.inc({ outcome: "registration_not_eligible" });
+        return this.serviceErr(
+          "This registration was not approved for the sale, so it cannot be checked in",
+          409,
+          e.code,
+        );
+      }
+      if (e instanceof CheckInBidLimitLockedError) {
+        saleroomCheckInTotal.inc({ outcome: "bid_limit_locked" });
         return this.serviceErr(e.message, 409, e.code);
       }
       throw e;
@@ -118,7 +193,7 @@ export class SaleroomCheckInService implements ISaleroomCheckInService {
       registrationId: result.registrationId,
       paddleNumber: result.paddleNumber,
       checkedInAt: result.checkedInAt,
-      ...(bidLimitStr !== undefined ? { bidLimit: bidLimitStr } : {}),
+      ...(result.bidLimit != null ? { bidLimit: result.bidLimit } : {}),
     });
   }
 }

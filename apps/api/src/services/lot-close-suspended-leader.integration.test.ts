@@ -172,6 +172,8 @@ describe.skipIf(!HAS_DB)("closing a lot whose leader is suspended (integration)"
     const wonText = JSON.stringify(won?.payload);
     expect(wonText).toContain("1700.00");
     expect(wonText).not.toContain("1800.00");
+    // An organisation's win is stamped with the organisation, so that account's mute applies.
+    expect(won?.payload).toMatchObject({ type: "lot_won", legalEntityId: runnerUpLe });
 
     const raiser = new InvoiceRaiser({
       invoices: new DrizzleBidInvoiceRepository(db),
@@ -182,9 +184,15 @@ describe.skipIf(!HAS_DB)("closing a lot whose leader is suspended (integration)"
   });
 
   it("keeps the price and winning bid when the leader is not suspended", async () => {
+    const staged: Array<{ userId: string; payload: unknown }> = [];
     const { clerkOutcomes } = createClerkOutcomeStack({
       repos,
       antiShillingGuard: new DrizzleAntiShillingRepository(db),
+      notificationOutbox: {
+        stageDispatch: async (input) => {
+          staged.push({ userId: input.userId, payload: input.payload });
+        },
+      },
     });
     const current = await repos.root.lot.findById(lotId);
     await clerkOutcomes.finalizeTimedLotEnding(current as NonNullable<typeof current>, new Date());
@@ -192,6 +200,10 @@ describe.skipIf(!HAS_DB)("closing a lot whose leader is suspended (integration)"
     expect(await repos.root.lot.findById(lotId)).toMatchObject({
       winnerId: leaderUser,
       currentPrice: "1800.00",
+    });
+    expect(staged.find((s) => s.userId === leaderUser)?.payload).toMatchObject({
+      type: "lot_won",
+      legalEntityId: leaderLe,
     });
   });
 });

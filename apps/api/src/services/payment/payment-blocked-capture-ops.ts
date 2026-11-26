@@ -4,6 +4,8 @@ import { type Result, err, ok } from "neverthrow";
 import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
+import { captureBlockForPayment } from "./payment-capture-block.js";
+import type { PaymentCaptureBlock } from "./payment-eligibility.gate.js";
 import { paymentProviderErrorFromUnknown } from "./payment-service-errors.js";
 import type { PaymentServiceDeps } from "./payment-service-types.js";
 
@@ -21,6 +23,7 @@ type BlockedCaptureDeps = Pick<
   | "transactionRunner"
   | "domainEventSink"
   | "paymentRefunds"
+  | "paymentEligibility"
 >;
 
 type Outcome = Result<void, AuthzError | PaymentProviderError>;
@@ -47,6 +50,22 @@ async function loadBlocked(
   const payment = await deps.payments.findById(paymentId);
   if (!payment) return err(new AuthzError("Payment not found", 404));
   return ok(payment);
+}
+
+/** What finance is told when the payer may not be paid yet. Reinstating is a capture like any other. */
+function reinstateRefusal(block: PaymentCaptureBlock): AuthzError {
+  if (block.kind === "held") {
+    return new AuthzError(
+      "Cannot reinstate: the payer is on an AML/sanctions compliance hold. MLRO must clear the screening first.",
+      403,
+      { code: "payment_release_blocked_aml_hold" },
+    );
+  }
+  return new AuthzError(
+    "Cannot reinstate: the payer's account cannot pay yet. Resolve that first, or refund the payment.",
+    409,
+    { code: "payment_release_blocked_account" },
+  );
 }
 
 export async function reinstateBlockedCapture(
@@ -76,6 +95,9 @@ export async function reinstateBlockedCapture(
   if (!deps.paymentCapture || !deps.transactionRunner) {
     return err(new PaymentProviderError("Payment capture persistence is not configured", 500));
   }
+  // The same gate the webhook asks, so no way of capturing skips an AML hold or sanctions block.
+  const block = await captureBlockForPayment(deps.paymentEligibility, payment);
+  if (block) return err(reinstateRefusal(block));
 
   let reopened: boolean;
   try {
@@ -102,8 +124,11 @@ export async function reinstateBlockedCapture(
       requireApply: true,
     });
   } catch (e) {
-    // Put it back as it was, so a buyer can never pay a second time for a lot already paid.
-    await deps.payments.updateStatus(paymentId, "cancelled");
+    // Put it back as it was, so a buyer can never pay a second time for a lot already paid. Only
+    // an invoice still pending is put back: one that was captured has its money recorded, and
+    // closing it would let "try again" capture it a second time.
+    const current = await deps.payments.findById(paymentId);
+    if (current?.status === "pending") await deps.payments.updateStatus(paymentId, "cancelled");
     recordMoneyPathEvent("blocked_capture_reinstate_failed");
     console.error(
       JSON.stringify({

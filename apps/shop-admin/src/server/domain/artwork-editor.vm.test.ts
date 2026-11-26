@@ -63,15 +63,29 @@ describe("artwork editor view-model", () => {
       setPrice: true,
       correctFacts: false,
       approveHorsCommerce: false,
+      linkSignIn: false,
     });
     expect(
       artworkPermissions(["catalogue.write", "edition_facts.correct", "hors_commerce.approve"]),
-    ).toEqual({ write: true, setPrice: false, correctFacts: true, approveHorsCommerce: true });
+    ).toEqual({
+      write: true,
+      setPrice: false,
+      correctFacts: true,
+      approveHorsCommerce: true,
+      linkSignIn: false,
+    });
     expect(artworkPermissions(["order.read"])).toEqual({
       write: false,
       setPrice: false,
       correctFacts: false,
       approveHorsCommerce: false,
+      linkSignIn: false,
     });
+  });
+
+  it("opens the sign-in link on the payout capability, not on catalogue.write", () => {
+    expect(artworkPermissions(["catalogue.write"]).linkSignIn).toBe(false);
+    expect(artworkPermissions(["payout.mark_paid"]).linkSignIn).toBe(true);
+    expect(artworkPermissions(["payout.mark_paid"]).write).toBe(false);
   });
 });

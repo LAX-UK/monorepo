@@ -109,9 +109,12 @@ function counter(value: string, max: number) {
 export function ArtistRecordPage({
   detail,
   canWrite,
+  canLinkSignIn,
 }: {
   detail: AdminArtistDetail;
   canWrite: boolean;
+  /** Holds `payout.mark_paid`: the sign-in link decides who is paid, so it is not `catalogue.write`. */
+  canLinkSignIn: boolean;
 }) {
   const { artist, artworks, editions, sales } = detail;
   const archived = artist.archived ?? false;
@@ -379,7 +382,7 @@ export function ArtistRecordPage({
         }
         rail={
           <>
-            {canWrite ? (
+            {canLinkSignIn ? (
               <Section
                 title="Sign-in"
                 description="Link the account the artist signs in with, so they can manage their profile and sales in LAX Account."

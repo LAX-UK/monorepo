@@ -43,6 +43,7 @@ export {
   publicBidForViewer,
   realtimeBidRecord,
 } from "./bid/public-bid-projection.js";
+export { resolvePaddleEndings, type PaddleEndings } from "./bid/bidder-paddle-endings.js";
 export { amountRefusedError } from "./bid-amount-refusal.js";
 export { BidService, type BidServiceOptions } from "./bid.service.js";
 export { createBidPlacer, type CreateBidPlacerDeps } from "./create-bid-placer.js";
@@ -95,6 +96,11 @@ export {
   isKycBidEnforcementEnabled,
 } from "./kyc/evaluate-kyc-threshold.js";
 export { NotificationFactory } from "./notification-factory.js";
+export {
+  LotEndedSellerNoticeStager,
+  NO_LOT_ENDED_SELLER_NOTICE,
+  type ILotEndedSellerNotice,
+} from "./lot-ended-seller-notice.stager.js";
 export { LotStrategyFactory } from "./strategies/lot-strategy.factory.js";
 export {
   PublicPageCacheNotificationSender,

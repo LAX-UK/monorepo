@@ -1,3 +1,4 @@
+import type { UserRole } from "@auction/types";
 import {
   createConditionReportRequestBodySchema,
   lotIdParamSchema,
@@ -74,8 +75,26 @@ export function attachLotBiddingRoutes(r: LotHono, deps: LotRouteDeps): void {
         bodyLegalEntityId: body.buyerLegalEntityId,
         ...(legalEntityContext?.role !== undefined ? { memberRole: legalEntityContext.role } : {}),
         maxAmount: body.maxAmount,
+        idempotencyKey: c.req.header("idempotency-key"),
       });
       return respondBiddingRouteOutcome(c, outcome, 201);
+    },
+  );
+
+  /** Maximums waiting on a lot before it opens, for staff. A bidder never reads another's. */
+  r.get(
+    "/:id/scheduled-maximums",
+    requireAuth,
+    zValidator("param", lotIdParamSchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const outcome = await absenteeBidHttp.listScheduledForLot({
+        lotId: id,
+        viewerRole: (c.get("userRole") ?? "client") as UserRole,
+        viewerStaffRoles: c.get("userStaffRoles"),
+      });
+      c.header("Cache-Control", "private, no-store");
+      return respondBiddingRouteOutcome(c, outcome);
     },
   );
 

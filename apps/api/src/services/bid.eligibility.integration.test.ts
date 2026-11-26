@@ -1,4 +1,4 @@
-import { AbsenteeBidService } from "@auction/bidding-runtime";
+import { AbsenteeBidService, NO_LOT_ENDED_SELLER_NOTICE } from "@auction/bidding-runtime";
 import { createDb } from "@auction/db";
 import {
   absenteeBid,
@@ -45,9 +45,9 @@ describe.skipIf(!HAS_DB)(
       bob: "bidelig_bob_u",
     };
     const userIds = Object.values(ids);
-    const sellerLeId = "88888888-8888-4888-8888-888888888881";
-    const aliceLeId = "88888888-8888-4888-8888-888888888882";
-    const bobLeId = "88888888-8888-4888-8888-888888888883";
+    const sellerLeId = "cccccccc-cccc-4ccc-8ccc-ccccccccccc1";
+    const aliceLeId = "cccccccc-cccc-4ccc-8ccc-ccccccccccc2";
+    const bobLeId = "cccccccc-cccc-4ccc-8ccc-ccccccccccc3";
     const entityIds = [sellerLeId, aliceLeId, bobLeId];
     const lotId = "99999999-9999-4999-8999-999999999991";
     const otherLotId = "99999999-9999-4999-8999-999999999992";
@@ -62,6 +62,7 @@ describe.skipIf(!HAS_DB)(
     const service = new BidService({
       repos: new DrizzleRepositoryFactory(db),
       strategyFactory: new LotStrategyFactory(),
+      lotEndedSellerNotice: NO_LOT_ENDED_SELLER_NOTICE,
       cache: { set: async () => {}, get: async () => null, del: async () => {} },
       notifications: new NotificationService(
         { notifyBidPlaced: async () => {} },

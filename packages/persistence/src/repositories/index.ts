@@ -57,7 +57,9 @@ export { DrizzleOnsiteEventRepository } from "./drizzle-onsite-event.repository.
 export { DrizzleOnsiteEventRsvpRepository } from "./drizzle-onsite-event-rsvp.repository.js";
 export {
   DrizzleSaleroomCheckInRepository,
+  CheckInBidLimitLockedError,
   PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
 } from "./drizzle-saleroom-check-in.repository.js";
 export { DrizzleSaleExpectedGuestsReader } from "./drizzle-sale-expected-guests.reader.js";
 export { DrizzleLotLifecycleSnapshotRepository } from "./drizzle-lot-lifecycle-snapshot.repository.js";
@@ -253,6 +255,7 @@ export { DrizzleUnappliedMoneyReader } from "./drizzle-unapplied-money.reader.js
 export { DrizzleAdminSaleReadinessReader } from "./drizzle-admin-sale-readiness.reader.js";
 export { DrizzleSaleAttentionSignalsReader } from "./drizzle-sale-attention-signals.reader.js";
 export { DrizzlePublicLotResultReader } from "./drizzle-public-lot-result.reader.js";
+export { DrizzleBidderPaddleReader } from "./drizzle-bidder-paddle.reader.js";
 export { DrizzleSaleResultLotsReader } from "./drizzle-sale-result-lots.reader.js";
 export { DrizzleSaleOverviewKpiTrendReader } from "./drizzle-sale-overview-kpi-trend.reader.js";
 export { DrizzleSaleRevenueSnapshotReader } from "./drizzle-sale-revenue-snapshot.reader.js";
@@ -372,3 +375,5 @@ export { DrizzleReofferWorkflowReader } from "./drizzle-reoffer-workflow.reader.
 
 export { DrizzleRecipientZoneReader } from "./drizzle-recipient-zone.reader.js";
 export * from "./zoho-catalogue-hold/index.js";
+
+export { DrizzleLotSellerNoticeRecipientReader } from "./drizzle-lot-seller-notice-recipient.reader.js";

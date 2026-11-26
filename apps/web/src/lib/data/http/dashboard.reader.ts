@@ -4,6 +4,7 @@ import { throwIfNotOk } from "@/lib/dashboard/dashboard-fetch-errors";
 import type {
   ArtistFollowRow,
   BidWithLot,
+  ScheduledMaximumWithLot,
   WatchlistListParams,
   WatchlistWithLotRow,
 } from "@/lib/data/dto/dashboard-dtos";
@@ -12,6 +13,7 @@ import {
   artistFollowRowSchema,
   bidWithLotRowSchema,
   portfolioRowSchema,
+  scheduledMaximumRowSchema,
   watchlistWithLotRowSchema,
 } from "@/lib/data/http/dashboard.schema";
 import { readJsonBody, readListEnvelope } from "@/lib/data/http/envelope";
@@ -31,6 +33,14 @@ export async function getServerMyBids(): Promise<BidWithLot[]> {
   const body = await readJsonBody(res);
   const { rows } = readListEnvelope(body, bidWithLotRowSchema, "GET /users/me/bids");
   return rows;
+}
+
+/** The maximums the person left on lots that have not opened yet. */
+export async function getServerMyScheduledMaximums(): Promise<ScheduledMaximumWithLot[]> {
+  const res = await authedServerFetch("/users/me/absentee-bids");
+  await throwIfNotOk(res, "bids");
+  const body = await readJsonBody(res);
+  return readListEnvelope(body, scheduledMaximumRowSchema, "GET /users/me/absentee-bids").rows;
 }
 
 export async function getServerMyPortfolio(): Promise<PortfolioRow[]> {
@@ -55,6 +65,17 @@ export async function getServerAccountBids(accountId: string): Promise<BidWithLo
   await throwIfNotOk(res, "bids");
   const body = await readJsonBody(res);
   return readListEnvelope(body, bidWithLotRowSchema, "GET /users/me/account/bids").rows;
+}
+
+/** Maximums left for an organisation on lots that have not opened yet, as far as the role follows. */
+export async function getServerAccountScheduledMaximums(
+  accountId: string,
+): Promise<ScheduledMaximumWithLot[]> {
+  const res = await authedServerFetch("/users/me/account/absentee-bids", forAccount(accountId));
+  await throwIfNotOk(res, "bids");
+  const body = await readJsonBody(res);
+  return readListEnvelope(body, scheduledMaximumRowSchema, "GET /users/me/account/absentee-bids")
+    .rows;
 }
 
 /** Lots won for an organisation with their payment state (a buyer agent's own wins). */

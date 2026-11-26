@@ -25,7 +25,12 @@ export type BidSubmission = {
   legalEntityId: string | null;
 };
 
-export type BidSubmitOutcome = { ok: true; bid: Bid | null } | { ok: false; failure: BidFailure };
+/** Set when a maximum left before the lot opened was placed live because the lot had opened. */
+export type MaximumOutbid = { currentPrice: string };
+
+export type BidSubmitOutcome =
+  | { ok: true; bid: Bid | null; outbid?: MaximumOutbid }
+  | { ok: false; failure: BidFailure };
 
 /** What the dialog needs of the network: one call that says how it went. */
 export interface BidSubmitter {
@@ -68,8 +73,12 @@ export function createBidSubmitter(ports: {
             lotId: submission.lotId,
             maxAmount: Number.parseFloat(submission.maximum),
             buyerLegalEntityId: submission.legalEntityId,
+            idempotencyKey: submission.idempotencyKey,
           });
-          return result.ok ? { ok: true, bid: null } : { ok: false, failure: failureOf(result) };
+          if (!result.ok) return { ok: false, failure: failureOf(result) };
+          return result.position === "outbid" && result.currentPrice !== undefined
+            ? { ok: true, bid: null, outbid: { currentPrice: result.currentPrice } }
+            : { ok: true, bid: null };
         }
         const result = await ports.bidWriter.placeBid({
           lotId: submission.lotId,

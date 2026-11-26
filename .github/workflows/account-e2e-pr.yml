@@ -98,6 +98,9 @@ jobs:
       DATABASE_URL_SHOP: postgresql://shop_app:postgres@localhost:5432/auction_ci
       SHOP_API_BASE_URL: http://localhost:3011
       SHOP_API_PUBLIC_BASE_URL: http://localhost:3011
+      # The sign-in service asks LAX Shop whether a person may be deleted; without this address the
+      # deletion page can only say it could not check (apps/account/e2e/account-deletion.spec.ts).
+      SHOP_API_INTERNAL_BASE_URL: http://localhost:3011
       SHOP_API_BFF_TOKEN: ci-shop-api-bff-token-at-least-32-characters
       AUTH_APP_DB_PASSWORD: postgres
       API_APP_DB_PASSWORD: postgres

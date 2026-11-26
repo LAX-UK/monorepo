@@ -1,10 +1,19 @@
 import type { ISaleRegistrationCheckInReader } from "@auction/persistence/interfaces";
-import type { ISaleroomCheckInRepository } from "@auction/persistence/interfaces";
-import { PaddleTakenError } from "@auction/persistence/interfaces";
+import type {
+  CheckInWithPaddleResult,
+  CheckInWrittenHook,
+  ISaleroomCheckInRepository,
+} from "@auction/persistence/interfaces";
+import {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { LegalEntity } from "@auction/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBidAuthority } from "../testing/fake-bid-authority.js";
+import type { IDomainEventSink } from "./domain-event-sink.js";
 import type { PaddleService } from "./paddle.service.js";
 import { SaleroomCheckInEligibilityValidator } from "./saleroom-check-in-eligibility.validator.js";
 import { SaleroomCheckInService } from "./saleroom-check-in.service.js";
@@ -49,6 +58,8 @@ function mockRepo(overrides: Partial<ISaleroomCheckInRepository> = {}): ISaleroo
       registrationId,
       paddleNumber: 205,
       checkedInAt: new Date("2026-06-15T12:00:00.000Z"),
+      previousStatus: null,
+      bidLimit: "50000.00",
     }),
     ...overrides,
   };
@@ -108,6 +119,23 @@ function mockPaddleService(overrides: Partial<PaddleService> = {}): PaddleServic
   } as unknown as PaddleService;
 }
 
+/** The sink the service binds to the check-in transaction publishes through this same mock. */
+function mockEvents(): IDomainEventSink {
+  const sink = { publish: vi.fn().mockResolvedValue(undefined) } as unknown as IDomainEventSink;
+  (sink as { withTx: unknown }).withTx = vi.fn().mockReturnValue(sink);
+  return sink;
+}
+
+/** A repository that writes the registration, then runs the in-transaction hook as the real one does. */
+function writingRepo(result: CheckInWithPaddleResult) {
+  return {
+    checkInWithPaddle: vi.fn(async (_input: unknown, onWritten?: CheckInWrittenHook) => {
+      await onWritten?.({} as never, result);
+      return result;
+    }),
+  };
+}
+
 function buildService(
   sale: { deliveryMode: string; status: string } | null,
   user: {
@@ -117,13 +145,19 @@ function buildService(
   } | null,
   repoOverrides: Partial<ISaleroomCheckInRepository> = {},
   legalEntityOverrides: Partial<ILegalEntityRepository> = {},
+  events: IDomainEventSink = mockEvents(),
 ) {
   const eligibility = new SaleroomCheckInEligibilityValidator(
     mockReader(sale, user),
     mockLegalEntityRepo(legalEntityOverrides),
     fakeBidAuthority("owner"),
   );
-  return new SaleroomCheckInService(mockRepo(repoOverrides), eligibility, mockPaddleService());
+  return new SaleroomCheckInService(
+    mockRepo(repoOverrides),
+    eligibility,
+    mockPaddleService(),
+    events,
+  );
 }
 
 describe("SaleroomCheckInService", () => {
@@ -145,7 +179,7 @@ describe("SaleroomCheckInService", () => {
       mockLegalEntityRepo(),
       fakeBidAuthority("owner"),
     );
-    const svc = new SaleroomCheckInService(mockRepo(), eligibility, paddleService);
+    const svc = new SaleroomCheckInService(mockRepo(), eligibility, paddleService, mockEvents());
 
     const result = await svc.checkInBidder({
       saleId,
@@ -337,6 +371,7 @@ describe("SaleroomCheckInService", () => {
     expect(result.isOk()).toBe(true);
     expect(checkInWithPaddle).toHaveBeenCalledWith(
       expect.objectContaining({ requestedPaddleNumber: 142 }),
+      expect.any(Function),
     );
   });
 
@@ -367,6 +402,7 @@ describe("SaleroomCheckInService", () => {
     expect(result.isOk()).toBe(true);
     expect(checkInWithPaddle).toHaveBeenCalledWith(
       expect.objectContaining({ requestedPaddleNumber: null }),
+      expect.any(Function),
     );
   });
 
@@ -400,6 +436,7 @@ describe("SaleroomCheckInService", () => {
     }
     expect(checkInWithPaddle).toHaveBeenCalledWith(
       expect.objectContaining({ assignPaddle: false, requestedPaddleNumber: null }),
+      expect.any(Function),
     );
   });
 
@@ -429,5 +466,185 @@ describe("SaleroomCheckInService", () => {
       expect(result.error.code).toBe("paddle_taken");
       expect(result.error.status).toBe(409);
     }
+  });
+
+  describe("a check-in is a staff decision on the registration", () => {
+    const okUser = { emailVerified: true, kycStatus: "approved", suspendedAt: null };
+    const hybridSale = { deliveryMode: "hybrid", status: "active" };
+    const input = { saleId, userId, buyerLegalEntityId: entityId, decidedByUserId: staffId };
+
+    it("records the approval with the staff actor when the check-in creates or approves the registration", async () => {
+      for (const previousStatus of [null, "pending"] as const) {
+        const events = mockEvents();
+        const svc = buildService(
+          hybridSale,
+          okUser,
+          writingRepo({
+            registrationId,
+            paddleNumber: 205,
+            checkedInAt: new Date(),
+            previousStatus,
+            bidLimit: "500.00",
+          }),
+          {},
+          events,
+        );
+        const result = await svc.checkInBidder({ ...input, bidLimit: 500 });
+        expect(result.isOk()).toBe(true);
+        expect(events.publish).toHaveBeenCalledWith(
+          expect.objectContaining({
+            aggregateType: "sale_registration",
+            aggregateId: registrationId,
+            eventType: "sale_registration.decided",
+            actorUserId: staffId,
+            payload: expect.objectContaining({
+              decision: "approved",
+              bidLimit: "500.00",
+              source: "saleroom_check_in",
+            }),
+          }),
+        );
+      }
+    });
+
+    it("publishes no decision when the registration was already approved", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: "approved",
+          bidLimit: "500.00",
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("records the limit staff set when the check-in creates the registration, as the bid-limit screen does", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        writingRepo({
+          registrationId,
+          paddleNumber: 205,
+          checkedInAt: new Date(),
+          previousStatus: null,
+          bidLimit: "500.00",
+        }),
+        {},
+        events,
+      );
+      expect((await svc.checkInBidder({ ...input, bidLimit: 500 })).isOk()).toBe(true);
+      expect(events.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: "sale_registration.bid_limit_changed",
+          actorUserId: staffId,
+          payload: expect.objectContaining({ previousLimit: null, limit: "500.00" }),
+        }),
+      );
+    });
+
+    it("records no limit change when the check-in sets no limit or approves an existing registration", async () => {
+      for (const [previousStatus, bidLimit] of [
+        [null, null],
+        ["pending", "500.00"],
+      ] as const) {
+        const events = mockEvents();
+        const svc = buildService(
+          hybridSale,
+          okUser,
+          writingRepo({
+            registrationId,
+            paddleNumber: 205,
+            checkedInAt: new Date(),
+            previousStatus,
+            bidLimit,
+          }),
+          {},
+          events,
+        );
+        expect((await svc.checkInBidder(input)).isOk()).toBe(true);
+        const types = (events.publish as ReturnType<typeof vi.fn>).mock.calls.map(
+          ([event]) => (event as { eventType: string }).eventType,
+        );
+        expect(types).toEqual(["sale_registration.decided"]);
+      }
+    });
+
+    it("publishes through the sink bound to the check-in transaction, and fails the check-in when the write fails", async () => {
+      const tx = { marker: "check-in-tx" };
+      const boundPublish = vi.fn().mockRejectedValue(new Error("outbox unavailable"));
+      const events = {
+        publish: vi.fn(),
+        withTx: vi.fn().mockReturnValue({ publish: boundPublish }),
+      } as unknown as IDomainEventSink;
+      const result = {
+        registrationId,
+        paddleNumber: 205,
+        checkedInAt: new Date(),
+        previousStatus: null,
+        bidLimit: null,
+      } as const;
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        {
+          checkInWithPaddle: vi.fn(async (_input: unknown, onWritten?: CheckInWrittenHook) => {
+            await onWritten?.(tx as never, result);
+            return result;
+          }),
+        },
+        {},
+        events,
+      );
+      await expect(svc.checkInBidder(input)).rejects.toThrow("outbox unavailable");
+      expect(events.withTx).toHaveBeenCalledWith(tx);
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("refuses a rejected registration with 409 and publishes nothing", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        {
+          checkInWithPaddle: vi
+            .fn()
+            .mockRejectedValue(new RegistrationNotCheckInEligibleError("rejected")),
+        },
+        {},
+        events,
+      );
+      const result = await svc.checkInBidder(input);
+      expect(result.isErr() && result.error).toMatchObject({
+        status: 409,
+        code: "registration_not_check_in_eligible",
+      });
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it("refuses a different bid limit on an existing registration with 409", async () => {
+      const events = mockEvents();
+      const svc = buildService(
+        hybridSale,
+        okUser,
+        { checkInWithPaddle: vi.fn().mockRejectedValue(new CheckInBidLimitLockedError()) },
+        {},
+        events,
+      );
+      const result = await svc.checkInBidder({ ...input, bidLimit: 999999 });
+      expect(result.isErr() && result.error).toMatchObject({
+        status: 409,
+        code: "bid_limit_change_not_allowed",
+      });
+      expect(events.publish).not.toHaveBeenCalled();
+    });
   });
 });

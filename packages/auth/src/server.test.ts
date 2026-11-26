@@ -119,6 +119,32 @@ describe("createAuth", () => {
     },
   );
 
+  it.each(["/revoke-session", "/revoke-other-sessions", "/revoke-sessions", "/change-password"])(
+    "returns 404 for the unused session and password endpoint %s",
+    async (path) => {
+      const auth = createAuth({
+        database: mockAuthDatabase(),
+        ports: mockAuthPorts(),
+        secret: "test-secret-that-is-long-enough",
+        baseURL: "http://localhost:3001",
+        issuerURL: "http://localhost:3001",
+        trustedOrigins: ["http://localhost:3001"],
+      });
+      const response = await auth.handler(
+        new Request(`http://localhost:3001/api/auth${path}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "http://localhost:3001",
+            cookie: "__Secure-better-auth.session_token=stale",
+          },
+          body: JSON.stringify({ currentPassword: "a", newPassword: "b" }),
+        }),
+      );
+      expect(response.status).toBe(404);
+    },
+  );
+
   it("boots when Apple Sign-In is feature-flagged off", () => {
     expect(() =>
       createAuth({

@@ -49,6 +49,8 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     }),
   };
   const mfaCompletedSessions = new Set<string>();
+  const passwordAuthSessions = new Set<string>();
+  const effectFailures: string[] = [];
   const ports = {
     consentStore: { upsert: vi.fn(async (input) => input) },
     jwksStore: {
@@ -59,8 +61,14 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
       markKeyRetired: vi.fn(async () => undefined),
     },
     sessionStampStore: {
-      stampPasswordAuth: vi.fn(async () => undefined),
-      stampMfaCompleted: vi.fn(async () => undefined),
+      stampPasswordAuth: vi.fn(async (token: string) => {
+        const row = rows.session?.find((r) => r.token === token);
+        if (row) passwordAuthSessions.add(String(row.id));
+      }),
+      stampMfaCompleted: vi.fn(async (token: string) => {
+        const row = rows.session?.find((r) => r.token === token);
+        if (row) mfaCompletedSessions.add(String(row.id));
+      }),
       stampSocialAuth: vi.fn(async () => undefined),
       stampPasskeyAuth: vi.fn(async () => undefined),
     },
@@ -167,12 +175,32 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
   const captureAuthorizationSession = vi.fn(async () => undefined);
   const handler = createAuthRequestHandler({
     log,
-    durable: { settle: vi.fn(async () => undefined) },
+    durable: {
+      // Runs the first attempt like the durable outbox does; a failure is queued, never thrown.
+      settle: async (
+        _path: string,
+        job: { kind: string; keepSessionId?: string; userId: string },
+        attempt?: () => Promise<void>,
+      ) => {
+        try {
+          await attempt?.();
+        } catch {
+          effectFailures.push(job.kind);
+          return;
+        }
+        if (job.kind === "end_other_identity_sessions") {
+          rows.session = (rows.session ?? []).filter(
+            (row) => row.id === job.keepSessionId || row.userId !== job.userId,
+          );
+        }
+      },
+    },
     notices: { notify: vi.fn(async () => undefined) },
     sessionStampStore: ports.sessionStampStore,
     readTwoFactorRequirement: readRequirement,
     auth,
     deviceSessions: async ({ response }) => response,
+    sessionSnapshots: { snapshotOf: async () => null },
     oidcSessions: {
       runTokenRequest: async (_code, operation) => operation(),
       captureAuthorizationSession,
@@ -220,6 +248,8 @@ async function issuer(options: { staffPolicy: { required: boolean } | null }) {
     jar,
     policy,
     mfaCompletedSessions,
+    passwordAuthSessions,
+    effectFailures,
     rows,
     issuedCodeRows,
     captureAuthorizationSession,
@@ -257,6 +287,14 @@ async function expectNoCode(response: Response) {
   else {
     expect(JSON.stringify(await response.clone().json())).not.toMatch(/[?&]code=/);
   }
+}
+
+/** The current code for the authenticator secret in a set-up link (its secret is base32). */
+async function currentTotp(totpUri: string): Promise<string> {
+  const { createOTP } = await import("@better-auth/utils/otp");
+  const { base32 } = await import("@better-auth/utils/base32");
+  const encoded = new URL(totpUri).searchParams.get("secret") ?? "";
+  return createOTP(new TextDecoder().decode(base32.decode(encoded))).totp();
 }
 
 const STAFF_REQUIRED = { staffPolicy: { required: true } };
@@ -408,6 +446,142 @@ describe("two-step policy on every path that issues an authorisation code", () =
 
       await expectNoCode(response);
       expect((await target(response)).searchParams.get("error")).toBe("interaction_required");
+    });
+  });
+
+  describe("forced two-step enrolment in the middle of a sign-in", () => {
+    async function enrolWithSecret(issuerUnderTest: Awaited<ReturnType<typeof issuer>>) {
+      await issuerUnderTest.signIn();
+      const enable = await issuerUnderTest.send(`${BASE}/api/auth/two-factor/enable`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password: PASSWORD }),
+      });
+      const { totpURI } = (await enable.json()) as { totpURI: string };
+      await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: await currentTotp(totpURI) }),
+      });
+      return totpURI;
+    }
+
+    async function enrol(issuerUnderTest: Awaited<ReturnType<typeof issuer>>) {
+      await issuerUnderTest.send(authorizeUrl());
+      const signedIn = await issuerUnderTest.signIn();
+      expect((await target(signedIn)).pathname).toBe("/two-factor/setup");
+      const enable = await issuerUnderTest.send(`${BASE}/api/auth/two-factor/enable`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ password: PASSWORD }),
+      });
+      const { totpURI } = (await enable.json()) as { totpURI: string };
+      return issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: await currentTotp(totpURI) }),
+      });
+    }
+
+    it("counts the new record as two-step verified, so the same authorize gets its code", async () => {
+      const issuerUnderTest = await issuer(STAFF_REQUIRED);
+
+      const verified = await enrol(issuerUnderTest);
+
+      expect(verified.status).toBe(200);
+      const [record] = issuerUnderTest.rows.session ?? [];
+      expect(issuerUnderTest.mfaCompletedSessions.has(String(record?.id))).toBe(true);
+      const next = await target(await issuerUnderTest.send(authorizeUrl()));
+      expect(next.origin + next.pathname).toBe(REDIRECT_URI);
+      expect(next.searchParams.get("code")).toBeTruthy();
+      expect(issuerUnderTest.captureAuthorizationSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets an enrolled staff member through authorize after password and authenticator code", async () => {
+      const issuerUnderTest = await issuer(STAFF_REQUIRED);
+      const enrolled = await enrolWithSecret(issuerUnderTest);
+      issuerUnderTest.jar.clear();
+      issuerUnderTest.mfaCompletedSessions.clear();
+
+      await issuerUnderTest.send(authorizeUrl());
+      const signedIn = await issuerUnderTest.signIn({ "sec-fetch-mode": "cors" });
+      expect(await signedIn.json()).toMatchObject({ twoFactorRedirect: true });
+      const verified = await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: await currentTotp(enrolled) }),
+      });
+      expect(verified.status).toBe(200);
+
+      const next = await target(await issuerUnderTest.send(authorizeUrl()));
+      expect(next.origin + next.pathname).toBe(REDIRECT_URI);
+      expect(next.searchParams.get("code")).toBeTruthy();
+    });
+
+    it.each([
+      ["no Fetch-Metadata header", {}],
+      ["a page navigation", { "sec-fetch-mode": "navigate" }],
+    ])(
+      "asks an enrolled person for the code when the sign-in carries %s, with no code issued",
+      async (_label, headers) => {
+        const issuerUnderTest = await issuer(STAFF_REQUIRED);
+        const enrolled = await enrolWithSecret(issuerUnderTest);
+        issuerUnderTest.jar.clear();
+        issuerUnderTest.mfaCompletedSessions.clear();
+        await issuerUnderTest.send(authorizeUrl());
+
+        const signedIn = await issuerUnderTest.signIn(headers);
+
+        expect(signedIn.headers.get("location")).toBeNull();
+        expect(await signedIn.json()).toMatchObject({ twoFactorRedirect: true });
+        expect(issuerUnderTest.issuedCodeRows()).toHaveLength(0);
+        expect(issuerUnderTest.captureAuthorizationSession).not.toHaveBeenCalled();
+        const verified = await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: await currentTotp(enrolled) }),
+        });
+        expect(verified.status).toBe(200);
+        const next = await target(await issuerUnderTest.send(authorizeUrl()));
+        expect(next.origin + next.pathname).toBe(REDIRECT_URI);
+        expect(next.searchParams.get("code")).toBeTruthy();
+      },
+    );
+
+    it("records the password as well as the code on the session that answers the challenge", async () => {
+      const issuerUnderTest = await issuer(STAFF_REQUIRED);
+      const enrolled = await enrolWithSecret(issuerUnderTest);
+      issuerUnderTest.jar.clear();
+      issuerUnderTest.passwordAuthSessions.clear();
+      const before = (issuerUnderTest.rows.session ?? []).map((row) => String(row.id));
+      await issuerUnderTest.signIn({ "sec-fetch-mode": "cors" });
+      expect(issuerUnderTest.passwordAuthSessions.size).toBe(0);
+
+      await issuerUnderTest.send(`${BASE}/api/auth/two-factor/verify-totp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: await currentTotp(enrolled) }),
+      });
+
+      const created = (issuerUnderTest.rows.session ?? [])
+        .map((row) => String(row.id))
+        .filter((id) => !before.includes(id));
+      expect(created).toHaveLength(1);
+      expect([...issuerUnderTest.passwordAuthSessions]).toEqual(created);
+    });
+
+    it("keeps this browser signed in and ends the person's other browsers", async () => {
+      const issuerUnderTest = await issuer(STAFF_REQUIRED);
+      await issuerUnderTest.signIn();
+      const otherBrowser = String(issuerUnderTest.rows.session?.[0]?.id);
+      issuerUnderTest.jar.clear();
+
+      await enrol(issuerUnderTest);
+
+      const remaining = (issuerUnderTest.rows.session ?? []).map((row) => String(row.id));
+      expect(remaining).toHaveLength(1);
+      expect(remaining).not.toContain(otherBrowser);
+      expect(issuerUnderTest.effectFailures).toEqual([]);
     });
   });
 });

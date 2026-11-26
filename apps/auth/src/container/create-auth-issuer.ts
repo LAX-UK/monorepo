@@ -12,16 +12,11 @@ import {
 } from "@auction/auth";
 import type { IdentityEventPublisher, SecurityNoticePublisher } from "@auction/auth";
 import { type IdentityDatabase, createIdentityAuthPorts } from "@auction/identity-db";
-import { session } from "@auction/identity-db/schema";
-import { eq } from "drizzle-orm";
 import type { Redis } from "ioredis";
 import type pino from "pino";
 import type { AuthAppEnv } from "../env.js";
 import { buildDrizzleDatabase } from "../infrastructure/build-drizzle-database.js";
-import {
-  DrizzleKnownDeviceStore,
-  retireRevokedBrowserMarkers,
-} from "../infrastructure/drizzle-known-device.store.js";
+import { DrizzleKnownDeviceStore } from "../infrastructure/drizzle-known-device.store.js";
 import { createPasskeyUsageRecorder } from "../infrastructure/drizzle-passkey-usage.js";
 import { DrizzleSessionExpiryClamp } from "../infrastructure/drizzle-session-expiry-clamp.js";
 import { HibpRangeBreachedPasswordChecker } from "../infrastructure/hibp-range-breached-password-checker.js";
@@ -35,34 +30,9 @@ import { isNewDeviceEmailEnabled } from "../services/new-device-email-policy.js"
 import type { OidcSessionCoordinator } from "../services/oidc-session-coordinator.js";
 import { publishIdentityProfileUpdated } from "../services/publish-identity-profile-updated.js";
 import { publishUserEmailVerified } from "../services/publish-user-email-verified.js";
+import { createPasswordResetSessionRevoker } from "./create-password-reset-session-revoker.js";
 
-export function createPasswordResetSessionRevoker(options: {
-  db: IdentityDatabase;
-  logout: Pick<BackchannelLogoutRevoker, "revokeSubject">;
-  identityEventPublisher: IdentityEventPublisher;
-}): (userId: string) => Promise<number> {
-  return async (userId) => {
-    let rows: { id: string; deviceHash: string | null }[] = [];
-    await options.db.transaction(async (transaction) => {
-      rows = await transaction
-        .delete(session)
-        .where(eq(session.userId, userId))
-        .returning({ id: session.id, deviceHash: session.deviceHash });
-      // A reset is the moment to stop trusting every browser that was signed in.
-      await retireRevokedBrowserMarkers(transaction, {
-        userId,
-        deviceHashes: rows.map((row) => row.deviceHash),
-        at: new Date(),
-      });
-      await options.identityEventPublisher.publish(
-        { type: "user.credential_changed", userId, changeType: "update" },
-        { transaction },
-      );
-    });
-    await options.logout.revokeSubject(userId);
-    return rows.length;
-  };
-}
+export { createPasswordResetSessionRevoker };
 
 export function createAuthIssuer(options: {
   env: AuthAppEnv;

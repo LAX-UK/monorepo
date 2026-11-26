@@ -36,6 +36,15 @@ export function attachUserDashboardRoutes(r: UserHono, deps: UserRouteDeps): voi
     return respondUserHttpJson(c, response);
   });
 
+  r.get("/me/absentee-bids", requireAuth, async (c) => {
+    const userId = c.get("userId") as string;
+    const response = await container.userRoutes.dashboardHttp.listScheduledMaximums({
+      userId,
+      viewer: { role: c.get("userRole"), staffRoles: c.get("userStaffRoles") },
+    });
+    return respondUserHttpJson(c, response);
+  });
+
   /**
    * How the acting account stands on up to 60 lots, for the state lines on cards. Loaded after
    * the page renders, so a short private cache is enough; only lots with a bid appear.
@@ -88,6 +97,26 @@ export function attachUserDashboardRoutes(r: UserHono, deps: UserRouteDeps): voi
       const userId = c.get("userId") as string;
       const { saleId } = c.req.valid("query");
       const response = await container.userRoutes.dashboardHttp.listAccountBids({
+        userId,
+        account,
+        ...(saleId ? { saleId } : {}),
+        viewer: { role: c.get("userRole"), staffRoles: c.get("userStaffRoles") },
+      });
+      return respondUserHttpJson(c, response);
+    },
+  );
+
+  r.get(
+    "/me/account/absentee-bids",
+    requireAuth,
+    requireBuyingAccount,
+    zValidator("query", accountBidsQuerySchema),
+    async (c) => {
+      const account = buyingAccountOf(c.get("legalEntityContext"));
+      if (!account) return c.json({ error: "insufficient_entity_role" }, 403);
+      const userId = c.get("userId") as string;
+      const { saleId } = c.req.valid("query");
+      const response = await container.userRoutes.dashboardHttp.listAccountScheduledMaximums({
         userId,
         account,
         ...(saleId ? { saleId } : {}),

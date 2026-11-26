@@ -35,6 +35,11 @@ vi.mock("@/lib/bff/session-store.server", () => ({
     isRevoked = isRevoked;
   },
 }));
+const mayExchange = vi.fn(async (_headers: Pick<Headers, "get">) => true);
+const recordFailedExchange = vi.fn(async (_headers: Pick<Headers, "get">, _cause?: unknown) => {});
+vi.mock("@/lib/bff/visitor-sign-in-limit.server", () => ({
+  bidVisitorSignIn: { mayExchange, recordFailedExchange },
+}));
 const markBidSilentQuiet = vi.fn();
 const markBidSilentGuestResult = vi.fn();
 const markBidSilentNotice = vi.fn();
@@ -57,6 +62,7 @@ function request(query: string) {
 describe("Bid BFF OIDC callback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mayExchange.mockImplementation(async () => true);
     isRevoked.mockImplementation(async () => false);
     readBidSessionId.mockReturnValue("pending-session");
     readSession.mockResolvedValue({
@@ -298,5 +304,34 @@ describe("Bid BFF OIDC callback", () => {
     );
     expect(invalidateSession).toHaveBeenCalledWith("pending-session");
     expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
+  });
+
+  it("does not call the issuer for a visitor whose code exchanges keep failing", async () => {
+    mayExchange.mockImplementation(async () => false);
+
+    const response = await GET(request("state=expected-state&code=authorization-code"));
+
+    expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toContain("error=oidc_exchange");
+    expect(invalidateSession).toHaveBeenCalledWith("pending-session");
+  });
+
+  it("counts a refused code exchange against the visitor", async () => {
+    exchangeAuthorizationCode.mockRejectedValue(new Error("invalid_grant"));
+
+    await GET(request("state=expected-state&code=made-up"));
+
+    expect(recordFailedExchange).toHaveBeenCalledTimes(1);
+    expect(recordFailedExchange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ message: "invalid_grant" }),
+    );
+  });
+
+  it("does not count a successful exchange against the visitor", async () => {
+    await GET(request("state=expected-state&code=authorization-code"));
+
+    expect(recordFailedExchange).not.toHaveBeenCalled();
   });
 });

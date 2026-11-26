@@ -21,6 +21,11 @@ export type PublicBid = {
   /** Per-lot opaque reference: the same bidder has the same reference on one lot, and no other. */
   bidderRef: string;
   isViewerOwn: boolean;
+  /**
+   * Last two digits of the bidder's sale paddle ("47"); `null` when they hold none. The full paddle
+   * never leaves the server for anyone but staff.
+   */
+  paddleEnding: string | null;
   /** The viewer's own user id on their own bid; `null` on anyone else's. */
   placedByUserId: string | null;
   /** The viewer's own maximum on their own bid; `null` on anyone else's. */
@@ -52,9 +57,15 @@ export function isViewersBid(bid: BidOwnerFields, viewer: BidViewer): boolean {
 
 /**
  * A bid as `viewer` may read it. `bidderRef` is computed by the caller (it needs a hash, which this
- * package leaves to the server so it stays usable in the browser).
+ * package leaves to the server so it stays usable in the browser); so is `paddleEnding`, which
+ * needs a registration lookup.
  */
-export function toPublicBid(bid: Bid, bidderRef: string, viewer: BidViewer): PublicBid {
+export function toPublicBid(
+  bid: Bid,
+  bidderRef: string,
+  viewer: BidViewer,
+  paddleEnding: string | null = null,
+): PublicBid {
   const own = isViewersBid(bid, viewer);
   return {
     id: bid.id,
@@ -66,6 +77,7 @@ export function toPublicBid(bid: Bid, bidderRef: string, viewer: BidViewer): Pub
     createdAt: bid.createdAt,
     bidderRef,
     isViewerOwn: own,
+    paddleEnding,
     placedByUserId: own ? (bidOwnerUserId(bid) ?? null) : null,
     maxAutoBidAmount: own ? bid.maxAutoBidAmount : null,
     autoBidStepAmount: own ? (bid.autoBidStepAmount ?? null) : null,

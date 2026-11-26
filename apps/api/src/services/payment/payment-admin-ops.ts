@@ -6,6 +6,7 @@ import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import { ensureXeroInvoiceForPayment } from "./ensure-xero-invoice.js";
+import { captureBlockForPayment } from "./payment-capture-block.js";
 import { paymentProviderErrorFromUnknown } from "./payment-service-errors.js";
 import type { PaymentServiceDeps } from "./payment-service-types.js";
 
@@ -179,6 +180,23 @@ async function complianceReleaseHold(
           : "Cannot release: source-of-funds review is required or pending. Compliance must approve the SoF case first.";
       return new AuthzError(message, 403, { code });
     }
+  }
+  // The shared capture gate every other capture path asks: the account's state and the AML hold
+  // of the payer and of the lot's winner (who can differ on an organisation invoice).
+  const block = await captureBlockForPayment(deps.paymentEligibility, p);
+  if (block?.kind === "held") {
+    return new AuthzError(
+      "Cannot release: the payer or the winner is on an AML/sanctions compliance hold. MLRO must clear the screening first.",
+      403,
+      { code: "payment_release_blocked_aml_hold" },
+    );
+  }
+  if (block?.kind === "refused") {
+    return new AuthzError(
+      "Cannot release: the account cannot pay yet. Resolve that first, or refund the payment.",
+      409,
+      { code: "payment_release_blocked_account" },
+    );
   }
   return null;
 }

@@ -14,6 +14,7 @@ export default async function AdminLotBidsPage({ params }: Props) {
       lotId={page.lotId}
       rows={page.rows}
       capped={page.capped}
+      scheduledMaximums={page.scheduledMaximums}
       standings={page.standings}
     />
   );

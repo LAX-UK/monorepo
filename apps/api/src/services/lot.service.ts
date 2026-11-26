@@ -1,5 +1,6 @@
 import type { PublicBidHistory } from "@auction/domain";
 import type {
+  IBidderPaddleReader,
   IPublicLotResultReader,
   ISaleChannelReader,
   ITransactionRunner,
@@ -19,6 +20,7 @@ import type { CreateLotInput, Lot, PublicLotView, StaffRoles, UserRole } from "@
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import { type Result, err } from "neverthrow";
 import type { LotCancelledPayload } from "../domain/lot-events.js";
+import type { BidderIdentityReader } from "../lib/bidder-display-names.js";
 import { type AuthzError, LotError } from "../lib/errors.js";
 import { withPublicLotResults } from "../lib/public-lot-result.js";
 import type { IDomainEventSink } from "./domain-event-sink.js";
@@ -81,6 +83,8 @@ export type LotServiceOptions = {
   repoFactory?: IRepositoryFactory | null;
   saleChannelReader?: ISaleChannelReader | null;
   publicLotResults?: IPublicLotResultReader | null;
+  bidderPaddles?: IBidderPaddleReader | null;
+  bidderIdentities?: BidderIdentityReader | null;
 };
 
 export class LotService implements ILotService {
@@ -112,6 +116,8 @@ export class LotService implements ILotService {
       repoFactory: opts.repoFactory ?? null,
       saleChannelReader: opts.saleChannelReader ?? null,
       publicLotResults: opts.publicLotResults ?? null,
+      bidderPaddles: opts.bidderPaddles ?? null,
+      bidderIdentities: opts.bidderIdentities ?? null,
     };
     this._lotTransitionOrchestrator = opts.lotTransitionOrchestrator ?? null;
   }

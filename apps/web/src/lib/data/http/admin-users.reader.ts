@@ -2,7 +2,7 @@ import "server-only";
 
 import {
   getAdminLegalEntityById,
-  searchAdminLegalEntitiesForPicker,
+  getAdminLegalEntityList,
 } from "@/lib/data/http/admin-legal-entities.reader";
 import {
   adminKycSessionRowsSchema,
@@ -33,16 +33,23 @@ export type {
   AdminUserPage,
   AdminUserPageParams,
 } from "@/lib/data/http/admin-users.shared";
-import type { LegalEntity } from "@auction/types";
+import type { LegalEntity, LegalEntityMemberRole } from "@auction/types";
 
-export async function getAdminLegalEntitiesForUser(userId: string): Promise<LegalEntity[]> {
-  const pickerRows = await searchAdminLegalEntitiesForPicker({
-    createdByUserId: userId,
-    limit: 50,
-    offset: 0,
-  });
-  const entities = await Promise.all(pickerRows.map((row) => getAdminLegalEntityById(row.id)));
-  return entities.filter((e): e is LegalEntity => e != null);
+/** An organisation a person belongs to, with their role in it. */
+export type AdminUserOrganisation = { entity: LegalEntity; role: LegalEntityMemberRole | null };
+
+/** Every legal entity the person is an active member of (created by them or not), with their role. */
+export async function getAdminOrganisationsForUser(
+  userId: string,
+): Promise<AdminUserOrganisation[]> {
+  const { rows } = await getAdminLegalEntityList({ memberUserId: userId, limit: 50, offset: 0 });
+  const entities = await Promise.all(
+    rows.map(async (row) => ({
+      entity: await getAdminLegalEntityById(row.id),
+      role: row.memberRole,
+    })),
+  );
+  return entities.filter((e): e is AdminUserOrganisation => e.entity != null);
 }
 
 export async function getAdminUserList(params: GetAdminUserListParams): Promise<AdminUserPage> {

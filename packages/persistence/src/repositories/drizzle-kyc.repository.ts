@@ -260,7 +260,8 @@ export class DrizzleKycRepository implements IKycRepository, IKycSessionReposito
   ): Promise<{ total: number; currency: string }> {
     // Standing commitments count, not just current prices: for each lot the larger of the user's
     // own winning amount, their open proxy maximum and their scheduled absentee maximum. Taking
-    // the largest per lot (not the sum) keeps one lot from being counted twice.
+    // the largest per lot (not the sum) keeps one lot from being counted twice. A maximum that
+    // has been outbid (not leading, and no higher than the price) is no longer a commitment.
     const excludeLot = opts?.excludeLotId ? sql`AND l.id <> ${opts.excludeLotId}::uuid` : sql``;
     const exposureRes = await this.db.execute(sql`
       SELECT coalesce(sum(per_lot.committed), 0)::text AS total
@@ -281,6 +282,7 @@ export class DrizzleKycRepository implements IKycRepository, IKycSessionReposito
           WHERE b.bidder_id = ${userId}
             AND b.max_auto_bid_amount IS NOT NULL
             AND l.status = 'active'
+            AND (b.is_winning = true OR b.max_auto_bid_amount > l.current_price)
             ${excludeLot}
           UNION ALL
           SELECT ab.lot_id, ab.max_amount::numeric

@@ -1,6 +1,7 @@
 import type { Database } from "@auction/db";
-import { legalEntity } from "@auction/db/schema";
-import { type SQL, and, asc, eq, ilike, sql } from "drizzle-orm";
+import { legalEntity, legalEntityMember } from "@auction/db/schema";
+import type { LegalEntityMemberRole } from "@auction/types";
+import { type SQL, and, asc, eq, exists, ilike, isNotNull, isNull, sql } from "drizzle-orm";
 import type { IAdminLegalEntityBrowseReader } from "../interfaces/admin-legal-entity-browse.reader.js";
 import type {
   AdminLegalEntityBrowseFilter,
@@ -18,6 +19,16 @@ import {
 const stripeDueCountExpr = stripeConnectOutstandingCountExpr;
 const stripeDueFilterExpr = stripeConnectHasOutstandingExpr;
 
+/** The person's active, accepted membership of the entity in the current row. */
+function activeMembershipOf(userId: string) {
+  return and(
+    eq(legalEntityMember.legalEntityId, legalEntity.id),
+    eq(legalEntityMember.userId, userId),
+    isNull(legalEntityMember.removedAt),
+    isNotNull(legalEntityMember.acceptedAt),
+  );
+}
+
 function buildBrowseWhere(params: AdminLegalEntityBrowseFilter): SQL | undefined {
   const trimmed = params.q?.trim() ?? "";
   const clauses: SQL[] = [];
@@ -27,6 +38,13 @@ function buildBrowseWhere(params: AdminLegalEntityBrowseFilter): SQL | undefined
   }
   if (params.createdByUserId?.trim()) {
     clauses.push(eq(legalEntity.createdByUserId, params.createdByUserId.trim()));
+  }
+  if (params.memberUserId?.trim()) {
+    clauses.push(
+      exists(
+        sql`(select 1 from ${legalEntityMember} where ${activeMembershipOf(params.memberUserId.trim())})`,
+      ),
+    );
   }
   if (params.status) {
     clauses.push(eq(legalEntity.status, params.status));
@@ -129,6 +147,7 @@ export class DrizzleAdminLegalEntityBrowseReader implements IAdminLegalEntityBro
     const filter: AdminLegalEntityBrowseFilter = {
       ...(params.q !== undefined ? { q: params.q } : {}),
       ...(params.createdByUserId !== undefined ? { createdByUserId: params.createdByUserId } : {}),
+      ...(params.memberUserId !== undefined ? { memberUserId: params.memberUserId } : {}),
       ...(params.status !== undefined ? { status: params.status } : {}),
       ...(params.kind !== undefined ? { kind: params.kind } : {}),
       ...(params.stripeDue !== undefined ? { stripeDue: params.stripeDue } : {}),
@@ -146,6 +165,9 @@ export class DrizzleAdminLegalEntityBrowseReader implements IAdminLegalEntityBro
           subkind: legalEntity.subkind,
           updatedAt: legalEntity.updatedAt,
           stripeDueCount: stripeDueCountExpr,
+          memberRole: params.memberUserId?.trim()
+            ? sql<LegalEntityMemberRole | null>`(select ${legalEntityMember.role} from ${legalEntityMember} where ${activeMembershipOf(params.memberUserId.trim())} limit 1)`
+            : sql<LegalEntityMemberRole | null>`null`,
         };
 
         const base = this.db.select(cols).from(legalEntity);
@@ -166,6 +188,7 @@ export class DrizzleAdminLegalEntityBrowseReader implements IAdminLegalEntityBro
           subkind: r.subkind,
           updatedAt: r.updatedAt,
           stripeDueCount: Number(r.stripeDueCount ?? 0),
+          memberRole: r.memberRole ?? null,
         }),
       ),
     };

@@ -6,6 +6,9 @@ const KEY = "k".repeat(32);
 const sessionGet = vi.fn();
 const cookieValues = new Map<string, string>();
 const cookieSet = vi.fn();
+const admitStart = vi.fn(
+  async (_headers: Pick<Headers, "get">): Promise<unknown> => ({ allowed: true }),
+);
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -28,6 +31,7 @@ vi.mock("@/server/container", () => ({
     },
     sessions: { get: sessionGet },
     startAccountLogin,
+    visitorSignIn: { admitStart },
   }),
 }));
 
@@ -50,6 +54,8 @@ describe("GET /api/auth/login", () => {
     sessionGet.mockReset();
     cookieSet.mockReset();
     cookieValues.clear();
+    admitStart.mockReset();
+    admitStart.mockResolvedValue({ allowed: true });
   });
 
   it("stores the pending sign-in signed, under a __Host- name, Secure, Path=/ and no Domain", async () => {
@@ -164,5 +170,16 @@ describe("GET /api/auth/login", () => {
       );
       expect(cookieSet).not.toHaveBeenCalled();
     }
+  });
+
+  it("sends a visitor over budget to the landing notice, before any cookie is set", async () => {
+    admitStart.mockResolvedValue({ allowed: false, retryAfterSec: 90 });
+    const response = await GET(
+      new Request("https://account.test/api/auth/login?returnTo=/account"),
+    );
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("https://account.test/?error=rate_limited");
+    expect(response.headers.get("retry-after")).toBe("90");
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 });

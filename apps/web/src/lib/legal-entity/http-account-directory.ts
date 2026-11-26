@@ -1,3 +1,4 @@
+import { isBearerUnavailableError } from "@/lib/data/http/bearer-unavailable-error";
 import { legalEntitySummarySchema } from "@/lib/data/http/legal-entities.schema";
 import type { LegalEntitySummary } from "@auction/types";
 import { z } from "zod";
@@ -9,8 +10,19 @@ import type {
 } from "./account-directory";
 import type { AccountsCache } from "./accounts-cache";
 
-/** Sends a cookie-authenticated request to the Bid API. */
-export type ApiFetcher = (path: string, init: RequestInit) => Promise<Response>;
+/** What the directory asks of the fetcher beyond a plain request. */
+export type ApiFetchInit = RequestInit & {
+  /**
+   * Gives up on the API after this long, counted from when the request is sent (not from when
+   * the session's token was asked for).
+   */
+  timeoutMs: number;
+  /** Told whether a token went out and how long getting it took. */
+  observeBearer: (read: { tokenSent: boolean; tokenWaitMs: number }) => void;
+};
+
+/** Sends a request to the Bid API as the signed-in person; throws `BearerUnavailableError` without a token. */
+export type ApiFetcher = (path: string, init: ApiFetchInit) => Promise<Response>;
 
 export type HttpAccountDirectoryOptions = {
   fetcher: ApiFetcher;
@@ -30,6 +42,12 @@ export type HttpAccountDirectoryOptions = {
 const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_RETRY_DELAY_MS = 250;
 const DEFAULT_MAX_RETRY_DELAY_MS = 1_000;
+
+/**
+ * Answers worth one more try: the API asking us to slow down (429), and its own account not
+ * being ready yet (503, as on the first reads after a sign-in).
+ */
+const RETRIED_STATUSES: ReadonlySet<number> = new Set([429, 503]);
 
 const membershipsBodySchema = z.object({ data: z.array(legalEntitySummarySchema) });
 
@@ -51,7 +69,13 @@ const viewedAccountBodySchema = z.object({
   }),
 });
 
-type Attempt = { ok: true; response: Response } | { ok: false; reason: AccountsUnavailableReason };
+/** How a read went, for the log line a failed one leaves. Holds no personal data. */
+type Timing = { tokenSent: boolean | null; tokenWaitMs: number | null; fetchMs: number };
+
+type Attempt = (
+  | { ok: true; response: Response }
+  | { ok: false; reason: AccountsUnavailableReason }
+) & { timing: Timing };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -72,7 +96,7 @@ function isTimeout(error: unknown): boolean {
 
 /**
  * `GET /legal-entities/me` over HTTP: one short-lived cached answer per session, one retry
- * after a 429 (waiting as the API asks, within a cap), and every failure reported as a typed
+ * after a 429 or 503 (waiting as the API asks, within a cap), and every failure reported as a typed
  * outage instead of an empty list. An empty list would read as "this person has no
  * organisations" and drop them into their personal account.
  */
@@ -91,8 +115,10 @@ export class HttpAccountDirectory implements AccountDirectory {
 
   async listMine(options: { mustInclude?: string | null } = {}): Promise<AccountsLookup> {
     const { cache, sessionKey } = this.options;
-    if (!sessionKey) return this.fetchAccounts();
-    return cache.getOrLoad(sessionKey, options.mustInclude, () => this.fetchAccounts());
+    if (!sessionKey) return this.fetchAccounts(options.mustInclude);
+    return cache.getOrLoad(sessionKey, options.mustInclude, () =>
+      this.fetchAccounts(options.mustInclude),
+    );
   }
 
   async findViewedAccount(accountId: string): Promise<ViewedAccount | null> {
@@ -118,39 +144,89 @@ export class HttpAccountDirectory implements AccountDirectory {
     };
   }
 
-  private async fetchAccounts(): Promise<AccountsLookup> {
+  private async fetchAccounts(mustInclude?: string | null): Promise<AccountsLookup> {
     const attempt = await this.fetchWithOneRetry("/legal-entities/me");
-    if (!attempt.ok) return attempt;
-    if (!attempt.response.ok) return { ok: false, reason: "server_error" };
+    if (!attempt.ok) return this.failed(attempt.reason, attempt, null, mustInclude);
+    if (!attempt.response.ok) {
+      return this.failed("server_error", attempt, await errorCodeOf(attempt.response), mustInclude);
+    }
 
     const parsed = membershipsBodySchema.safeParse(await attempt.response.json().catch(() => null));
     // The API always gives a person their own account; none at all is a failure, not an answer.
     if (!parsed.success || parsed.data.data.length === 0) {
-      return { ok: false, reason: "server_error" };
+      return this.failed("server_error", attempt, "unreadable_body", mustInclude);
     }
     const accounts: readonly LegalEntitySummary[] = parsed.data.data;
     return { ok: true, accounts };
   }
 
+  /** Leaves one structured line saying why the accounts could not be read; no ids, no names. */
+  private failed(
+    reason: AccountsUnavailableReason,
+    attempt: Attempt,
+    code: string | null,
+    mustInclude: string | null | undefined,
+  ): AccountsLookup {
+    console.warn(
+      JSON.stringify({
+        event: "accounts_unavailable",
+        reason,
+        upstreamStatus: attempt.ok ? attempt.response.status : null,
+        upstreamCode: code,
+        tokenSent: attempt.timing.tokenSent,
+        tokenWaitMs: attempt.timing.tokenWaitMs,
+        fetchMs: attempt.timing.fetchMs,
+        browserChoicePresent: Boolean(mustInclude),
+      }),
+    );
+    return { ok: false, reason };
+  }
+
   private async fetchWithOneRetry(path: string): Promise<Attempt> {
     const first = await this.fetchOnce(path);
-    if (!first.ok || first.response.status !== 429) return first;
+    if (!first.ok || !RETRIED_STATUSES.has(first.response.status)) return first;
     const wait = Math.min(retryAfterMs(first.response) ?? this.retryDelayMs, this.maxRetryDelayMs);
     await this.sleep(wait);
     const second = await this.fetchOnce(path);
-    if (second.ok && second.response.status === 429) return { ok: false, reason: "rate_limited" };
+    if (second.ok && second.response.status === 429)
+      return { ok: false, reason: "rate_limited", timing: second.timing };
     return second;
   }
 
   private async fetchOnce(path: string): Promise<Attempt> {
+    const startedAt = Date.now();
+    const timing: Timing = { tokenSent: null, tokenWaitMs: null, fetchMs: 0 };
+    const finish = () => {
+      timing.fetchMs = Date.now() - startedAt - (timing.tokenWaitMs ?? 0);
+      return timing;
+    };
     try {
       const response = await this.options.fetcher(path, {
         cache: "no-store",
-        signal: AbortSignal.timeout(this.timeoutMs),
+        timeoutMs: this.timeoutMs,
+        observeBearer: (read) => {
+          timing.tokenSent = read.tokenSent;
+          timing.tokenWaitMs = read.tokenWaitMs;
+        },
       });
-      return { ok: true, response };
+      return { ok: true, response, timing: finish() };
     } catch (error) {
-      return { ok: false, reason: isTimeout(error) ? "timeout" : "network" };
+      const reason = isBearerUnavailableError(error)
+        ? "token_unavailable"
+        : isTimeout(error)
+          ? "timeout"
+          : "network";
+      return { ok: false, reason, timing: finish() };
     }
   }
+}
+
+/** The API's own error code from a failed answer, when it gave one; never the body itself. */
+async function errorCodeOf(response: Response): Promise<string | null> {
+  const body = (await response
+    .clone()
+    .json()
+    .catch(() => null)) as { code?: unknown; error?: unknown } | null;
+  const code = body?.code ?? body?.error;
+  return typeof code === "string" && code.length <= 64 ? code : null;
 }

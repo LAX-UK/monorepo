@@ -1,6 +1,10 @@
+import { LotEndedSellerNoticeStager } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { IAntiShillingGuard } from "@auction/persistence/interfaces";
-import type { ISaleRepository } from "@auction/persistence/interfaces";
+import type {
+  ILotSellerNoticeRecipientReader,
+  ISaleRepository,
+} from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { ISaleroomSessionLookup } from "@auction/persistence/interfaces";
 import type { IWatchlistRepository } from "@auction/persistence/interfaces";
@@ -9,7 +13,7 @@ import { vi } from "vitest";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { ICacheProvider } from "../interfaces/cache.js";
 import type { INotificationOutboxService } from "../interfaces/notification-outbox.js";
-import type { ILotNotificationSender } from "../interfaces/notifications.js";
+import type { ILotNotificationSender, ILotOpenedNotifier } from "../interfaces/notifications.js";
 import type { LotLifecycleRecording } from "../lot-lifecycle-recording.service.js";
 import {
   ClerkLotOutcomeService,
@@ -35,14 +39,20 @@ export type LotLifecycleTestDeps = {
   onLotActivated?: ((lotId: string) => Promise<void>) | null;
   lotLifecycleRecording?: LotLifecycleRecording | null;
   lotNotifications?: ILotNotificationSender | null;
+  lotOpened?: ILotOpenedNotifier | null;
   notificationOutbox?: INotificationOutboxService | null;
   saleroomSessionLookup?: ISaleroomSessionLookup | null;
   saleRepo?: ISaleRepository | null;
+  /** Who hears about a lot ending for the selling account; default: entity "se-1" has person "s1". */
+  sellerNoticeRecipients?: ILotSellerNoticeRecipientReader;
 };
 
-export function createLotLifecycleTestStack(deps: LotLifecycleTestDeps): LotLifecycleService {
-  const notificationFactory = deps.notificationFactory ?? new NotificationFactory();
-  const notifications = new LotLifecycleNotificationCoordinator(
+const DEFAULT_SELLER_NOTICE_RECIPIENTS: ILotSellerNoticeRecipientReader = {
+  listSellerNoticeUserIds: async (entityId) => (entityId === "se-1" ? ["s1"] : []),
+};
+
+function createCoordinator(deps: LotLifecycleTestDeps, notificationFactory: NotificationFactory) {
+  return new LotLifecycleNotificationCoordinator(
     deps.repos,
     deps.watchlist ?? null,
     deps.cache ?? null,
@@ -51,7 +61,17 @@ export function createLotLifecycleTestStack(deps: LotLifecycleTestDeps): LotLife
     deps.lotNotifications ?? null,
     deps.notificationOutbox ?? null,
     deps.saleRepo ?? null,
+    new LotEndedSellerNoticeStager(
+      deps.sellerNoticeRecipients ?? DEFAULT_SELLER_NOTICE_RECIPIENTS,
+      notificationFactory,
+    ),
+    deps.lotOpened ?? { notifyLotOpened: async () => undefined },
   );
+}
+
+export function createLotLifecycleTestStack(deps: LotLifecycleTestDeps): LotLifecycleService {
+  const notificationFactory = deps.notificationFactory ?? new NotificationFactory();
+  const notifications = createCoordinator(deps, notificationFactory);
   const clerkOutcomes = new ClerkLotOutcomeService(
     deps.repos,
     notifications,
@@ -95,7 +115,6 @@ export function baseLot(overrides: Partial<Lot> = {}): Lot {
     id: "a1",
     saleId: null,
     lotNumber: null,
-    sellerId: "s1",
     title: "Lot",
     description: null,
     medium: null,
@@ -146,16 +165,7 @@ export function createFactory(
 
 export function createTimedRunnerStack(deps: LotLifecycleTestDeps) {
   const notificationFactory = deps.notificationFactory ?? new NotificationFactory();
-  const notifications = new LotLifecycleNotificationCoordinator(
-    deps.repos,
-    deps.watchlist ?? null,
-    deps.cache ?? null,
-    deps.notificationDispatcher ?? null,
-    notificationFactory,
-    deps.lotNotifications ?? null,
-    deps.notificationOutbox ?? null,
-    deps.saleRepo ?? null,
-  );
+  const notifications = createCoordinator(deps, notificationFactory);
   const clerkOutcomes = new ClerkLotOutcomeService(
     deps.repos,
     notifications,
@@ -177,16 +187,7 @@ export function createTimedRunnerStack(deps: LotLifecycleTestDeps) {
 
 export function createClerkOutcomeStack(deps: LotLifecycleTestDeps) {
   const notificationFactory = deps.notificationFactory ?? new NotificationFactory();
-  const notifications = new LotLifecycleNotificationCoordinator(
-    deps.repos,
-    deps.watchlist ?? null,
-    deps.cache ?? null,
-    deps.notificationDispatcher ?? null,
-    notificationFactory,
-    deps.lotNotifications ?? null,
-    deps.notificationOutbox ?? null,
-    deps.saleRepo ?? null,
-  );
+  const notifications = createCoordinator(deps, notificationFactory);
   const clerkOutcomes = new ClerkLotOutcomeService(
     deps.repos,
     notifications,
@@ -200,15 +201,6 @@ export function createClerkOutcomeStack(deps: LotLifecycleTestDeps) {
 
 export function createNotificationCoordinatorStack(deps: LotLifecycleTestDeps) {
   const notificationFactory = deps.notificationFactory ?? new NotificationFactory();
-  const notifications = new LotLifecycleNotificationCoordinator(
-    deps.repos,
-    deps.watchlist ?? null,
-    deps.cache ?? null,
-    deps.notificationDispatcher ?? null,
-    notificationFactory,
-    deps.lotNotifications ?? null,
-    deps.notificationOutbox ?? null,
-    deps.saleRepo ?? null,
-  );
+  const notifications = createCoordinator(deps, notificationFactory);
   return notifications;
 }

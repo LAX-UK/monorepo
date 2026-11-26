@@ -71,6 +71,17 @@ export class UserDashboardHttpApplicationService implements IUserDashboardHttpAp
     return { status: 200, body: { data } };
   }
 
+  async listScheduledMaximums(input: {
+    userId: string;
+    viewer?: DashboardViewerAccess;
+  }): Promise<UserHttpJson> {
+    const data = await this.deps.userDashboardReadService.listScheduledMaximumsForUser(
+      input.userId,
+      input.viewer,
+    );
+    return { status: 200, body: { data } };
+  }
+
   async listPortfolio(input: {
     userId: string;
     viewer?: DashboardViewerAccess;
@@ -109,6 +120,28 @@ export class UserDashboardHttpApplicationService implements IUserDashboardHttpAp
         placedBy: userId ? { userId, name: names.get(userId) ?? null } : null,
       };
     });
+    return { status: 200, body: { data } };
+  }
+
+  async listAccountScheduledMaximums(input: {
+    userId: string;
+    account: BuyingAccountActor;
+    saleId?: string;
+    viewer?: DashboardViewerAccess;
+  }): Promise<UserHttpJson> {
+    const scope = accountBidScope(input.account);
+    if (!scope) return NOT_YOURS;
+    const rows = await this.deps.userDashboardReadService.listScheduledMaximumsForBuyerAccount(
+      input.account.legalEntityId,
+      scope === "own" ? input.userId : null,
+      input.saleId,
+      input.viewer,
+    );
+    const names = await this.deps.recordPeople.namesFor(rows.map((r) => r.maximum.userId));
+    const data = rows.map((row) => ({
+      ...row,
+      placedBy: { userId: row.maximum.userId, name: names.get(row.maximum.userId) ?? null },
+    }));
     return { status: 200, body: { data } };
   }
 

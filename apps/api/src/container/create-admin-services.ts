@@ -293,6 +293,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
     saleRevenueSnapshotReader,
     adminDomainEventReader,
     new DrizzleExportJobRepository(db),
+    repos.absenteeBidRepository,
   );
   const adminSaleOverviewKpiTrendService = new AdminSaleOverviewKpiTrendService(
     saleRepo,
@@ -306,6 +307,7 @@ export function createAdminServices(input: CreateAdminServicesInput): ContainerA
   const adminLotDetailMetricsService = new AdminLotDetailMetricsService(
     lotRepo,
     repoFactory.root.bid,
+    repos.absenteeBidRepository,
   );
   const adminLotOverviewKpiTrendService = new AdminLotOverviewKpiTrendService(
     lotRepo,

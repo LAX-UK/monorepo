@@ -39,6 +39,16 @@ describe("LotTimeEffects", () => {
     unmount();
   });
 
+  it("does not start the asks over when the page re-renders with nothing changed", () => {
+    start.mockClear();
+    page.lifecycle = "closing";
+    const { rerender, unmount } = render(<LotTimeEffects />);
+    rerender(<LotTimeEffects />);
+    rerender(<LotTimeEffects />);
+    expect(start).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it("asks nothing while the lot is live", () => {
     start.mockClear();
     page.lifecycle = "live";

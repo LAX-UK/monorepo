@@ -194,11 +194,7 @@ export function SofComplianceClient({ initial }: Props) {
       {!view.documentsRequested ? (
         <Alert>
           <AlertTitle>{nextStep.title}</AlertTitle>
-          <AlertDescription>
-            Your checkout is on hold while we verify your source of funds. Our compliance team will
-            send you a secure request when documents are needed — please do not email attachments.{" "}
-            {nextStep.body}
-          </AlertDescription>
+          <AlertDescription>{nextStep.body}</AlertDescription>
         </Alert>
       ) : (
         <>

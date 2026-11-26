@@ -20,6 +20,9 @@ vi.mock("@/components/sections/saleroom/saleroom-follow-toggle", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/hooks/use-sale-phone-bar-visible", () => ({ useSalePhoneBarVisible: () => true }));
+vi.mock("@/lib/marketing/saleroom/sale-catalogue-live.client", () => ({
+  useSaleCatalogueLive: () => null,
+}));
 vi.mock("@/lib/context/saleroom-live-provider", () => ({ useSaleroomLive: () => null }));
 vi.mock("@/lib/sale/use-active-sale-countdown-end-iso", () => ({
   useActiveSaleCountdownEndIso: () => null,

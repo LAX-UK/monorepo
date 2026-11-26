@@ -62,6 +62,7 @@ export function createLinkArtistIdentityHandler(deps: {
             artistId: command.artistId,
             identitySubjectId: profile.identitySubjectId,
             actorSubjectId: command.actorSubjectId,
+            capability: "payout.mark_paid",
             auditContext: {
               email: command.email.trim().toLowerCase(),
               ...operatorContextAuditFields(command.operatorContext),
@@ -99,7 +100,7 @@ export function createUnlinkArtistIdentityHandler(deps: {
 
           await tx.audit.append({
             actorSubjectId: command.actorSubjectId,
-            capability: "catalogue.write",
+            capability: "payout.mark_paid",
             action: "unlink_artist_identity",
             targetType: "shop_artist",
             targetId: command.artistId,

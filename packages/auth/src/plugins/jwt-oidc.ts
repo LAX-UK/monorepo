@@ -96,6 +96,10 @@ export function buildJwtAndOidcPlugins(options: {
         createJwk: (data) => jwksAdapter.createJwk(data),
       },
     }),
+    // Listed before the OIDC provider on purpose: after-hooks run in plugin order, and the two-step
+    // plugin must clear the new session first. Otherwise the provider's hook has already issued an
+    // authorisation code for a person who has not yet given the second factor.
+    twoFactor({ issuer: options.totpIssuer ?? "LAX", allowPasswordless: true }),
     oidcProvider({
       __skipDeprecationWarning: true,
       accessTokenExpiresIn: ACCESS_TOKEN_TTL_SECONDS,
@@ -144,7 +148,6 @@ export function buildJwtAndOidcPlugins(options: {
         };
       },
     }),
-    twoFactor({ issuer: options.totpIssuer ?? "LAX", allowPasswordless: true }),
     magicLink({
       disableSignUp: true,
       storeToken: "hashed",

@@ -1,4 +1,5 @@
 import type { BidWithLot } from "@/lib/data/dto/dashboard-dtos";
+import { isScheduledMaximumBid } from "./scheduled-maximum-bid";
 
 /**
  * Where one of the person's bids stands. The My bids page, the header prompt and the account
@@ -64,6 +65,8 @@ function sameAmount(a: string, b: string): boolean {
   return Math.abs(Number.parseFloat(a) - Number.parseFloat(b)) < 0.005;
 }
 
+const WAITING_FOR_OPENING: ReadonlySet<string> = new Set(["draft", "scheduled", "active"]);
+
 /**
  * The status of the person's latest bid on a lot. A lot won by the person, or by the account they
  * bid for, is "won"; a lot still open is "winning" while their bid is the current price.
@@ -71,6 +74,9 @@ function sameAmount(a: string, b: string): boolean {
 export function myBidStatus(row: BidWithLot, userId: string | undefined): MyBidStatus {
   const { bid, lot } = row;
   if (!lot) return "withdrawn";
+  // A maximum left before the lot opened stays "maximum set" until the saleroom bids it, which
+  // happens within moments of the opening.
+  if (isScheduledMaximumBid(bid) && WAITING_FOR_OPENING.has(lot.status)) return "maximum-set";
   switch (lot.status) {
     case "active":
       return bid.isWinning && sameAmount(bid.amount, lot.currentPrice) ? "winning" : "outbid";

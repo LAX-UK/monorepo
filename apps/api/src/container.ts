@@ -176,7 +176,7 @@ export function createContainer(env: Env): Container {
     repos,
     identitySubjects: identityIssuer,
   });
-  const lotLifecycle = createLotLifecycle({ infra, repos, platform });
+  const lotLifecycle = createLotLifecycle({ db, infra, repos, platform });
   const complianceMedia = createComplianceMedia({ env, db, infra, repos, platform });
   const catalog = createCatalogServices({
     env,
@@ -208,9 +208,11 @@ export function createContainer(env: Env): Container {
     catalog,
     adminMetricsService: payments.adminMetricsService,
   });
+  const laxAdminRoles = new DrizzleLaxAdminRolesRepository(db);
   const userMisc = createUserMiscServices({
     env,
     db,
+    laxAdminRoles,
     identityIssuer,
     ensurePersonalLegalEntityService,
     infra,
@@ -293,7 +295,6 @@ export function createContainer(env: Env): Container {
     webhookEventsProducer: infra.webhookEventsProducer,
     zohoBooksNoticeAlerts: createZohoBooksNoticeAlerts(createAppLogger(env)),
   });
-  const laxAdminRoles = new DrizzleLaxAdminRolesRepository(db);
   const staffNoticeRecipients = new DrizzleStaffNoticeRecipientReader(db);
   const staffAdministrators = new StaffAdministratorDirectory(staffNoticeRecipients, laxAdminRoles);
   const watchlistReminders = new DrizzleWatchlistReminderRepository(db);
@@ -805,6 +806,7 @@ export function createContainer(env: Env): Container {
       displayPairingService: biddingSaleroom.displayPairingService,
       displaySnapshotReader: biddingSaleroom.displaySnapshotReader,
       bidRefusals,
+      bidderIdentities: repos.adminUserReader,
     }),
     identityRoutes: createIdentityRouteServices({
       accountSecurity: {
@@ -838,6 +840,7 @@ export function createContainer(env: Env): Container {
       personalLegalEntityResolver: userMisc.personalLegalEntityResolver,
       lotViewerState,
       paymentEligibility: payments.paymentEligibility,
+      sourceOfFundsRepository: repos.sourceOfFundsRepository,
       settlementCompliance: payments.settlementCompliancePolicy,
       categoryInterestsEligibilityReader: repos.categoryInterestsEligibilityReader,
       categoryInterestsRepository: repos.categoryInterestsRepository,

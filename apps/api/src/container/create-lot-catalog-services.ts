@@ -222,6 +222,8 @@ export function createLotCatalogServices(
     repoFactory,
     saleChannelReader,
     publicLotResults: repos.publicLotResultReader,
+    bidderPaddles: repos.bidderPaddleReader,
+    bidderIdentities: repos.adminUserReader,
     // Seller withdrawal requests and the staff decisions on them are review tasks.
     adminReviewTaskRepository: repos.adminReviewTaskRepository,
   });

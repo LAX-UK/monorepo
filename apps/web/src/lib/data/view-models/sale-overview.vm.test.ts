@@ -57,6 +57,7 @@ describe("buildSaleOverviewViewModel", () => {
         bidActivityOnline: 10,
         bidActivityRoom: 0,
         bidActivityPhone: 0,
+        scheduledMaximums: 0,
         lastCatalogueSyncLabel: null,
         lastExportLabel: null,
         lastStatusChangeLabel: null,
@@ -98,6 +99,7 @@ describe("buildSaleOverviewViewModel", () => {
         bidActivityOnline: 0,
         bidActivityRoom: 0,
         bidActivityPhone: 0,
+        scheduledMaximums: 0,
         lastCatalogueSyncLabel: null,
         lastExportLabel: null,
         lastStatusChangeLabel: null,
@@ -246,6 +248,19 @@ describe("buildSaleOverviewViewModel", () => {
         bidActivityPhone: 1,
       } as never).map((r) => r.id),
     ).toEqual(["online", "room", "phone"]);
+  });
+
+  it("lists maximums waiting for lots to open on their own row, not as online bids", () => {
+    const rows = buildSaleBidActivityRows("online", {
+      bidActivityOnline: 0,
+      bidActivityRoom: 0,
+      bidActivityPhone: 0,
+      scheduledMaximums: 3,
+    } as never);
+    expect(rows.map((r) => [r.id, r.label, r.value])).toEqual([
+      ["online", "Online bids", "0"],
+      ["scheduled", "Scheduled maximums", "3"],
+    ]);
   });
 
   it("shows disabled channels when mis-tagged counts are non-zero", () => {

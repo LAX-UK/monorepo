@@ -154,6 +154,28 @@ describe("bridgeRedisToSockets", () => {
     ]);
   });
 
+  it("sends lot.opened to the lot room, naming only the lot", () => {
+    const io = createMockIo();
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({ type: "lot_opened", lotId: "lot-1", openedAt: "2026-06-01T12:00:00.000Z" }),
+    );
+
+    expect(io.to).toHaveBeenCalledWith("lot:lot-1");
+    const calls = io.to.mock.results.flatMap((r) => r.value.emit.mock.calls);
+    expect(calls).toContainEqual([
+      "lot.opened",
+      { lotId: "lot-1", serverNow: expect.any(String), openedAt: "2026-06-01T12:00:00.000Z" },
+    ]);
+    // Nothing listens for it under the generic name.
+    expect(calls.map(([event]) => event)).toEqual(["lot.opened"]);
+  });
+
   it("sends lot.closed with the result but never the winner", () => {
     const io = createMockIo();
     const sub = createMockSub();
@@ -209,6 +231,29 @@ describe("bridgeRedisToSockets", () => {
       to: "user:prev-winner",
       payload: { lotId: "lot-1", nextBidAmount: "160.00" },
     });
+  });
+});
+
+describe("proxy_cancelled", () => {
+  it("goes only to the bidder's own room, never the lot room", () => {
+    const { io, sent } = createRoomIo([]);
+    const sub = createMockSub();
+    bridgeRedisToSockets(io as never, sub);
+
+    sub.emit(
+      "pmessage",
+      LOT_EVENTS_PATTERN,
+      "lot:lot-1:events",
+      JSON.stringify({
+        type: "proxy_cancelled",
+        lotId: "lot-1",
+        bidderUserId: "user-9",
+        reason: "account_suspended",
+      }),
+    );
+
+    expect(sent.map((e) => e.to)).toEqual(["user:user-9"]);
+    expect(sent[0]?.payload).toMatchObject({ type: "proxy_cancelled", lotId: "lot-1" });
   });
 });
 

@@ -4,14 +4,20 @@ import { lotPath } from "@/lib/seo/url";
 import { LONDON_TIME_ZONE, formatMoment } from "@auction/datetime";
 import type { Lot } from "@auction/types";
 import { formatBidPlacementBadgeLabel, getBidPlacement } from "./bid-placement-presenter";
-import { type MyBidAction, myBidActions } from "./my-bid-next-action";
+import { type MyBidAction, SCHEDULED_MAXIMUM_ACTIONS, myBidActions } from "./my-bid-next-action";
 import { MY_BID_TABS, type MyBidStatus, type MyBidTab, groupMyBids } from "./my-bid-status";
+import { isScheduledMaximumBid } from "./scheduled-maximum-bid";
 
 /** One figure on a bid row: the value above what it is ("£6,800" over "current bid"). */
 /** The label of the figure that states when an open lot closes. */
 export const CLOSES_FIGURE_LABEL = "closes";
 
-export type MyBidFigure = { label: string; value: string };
+export type MyBidFigure = {
+  label: string;
+  value: string;
+  /** A phone leaves the figure out: it is only a dash until the lot has a bid. */
+  hiddenNarrow?: boolean;
+};
 
 export type MyBidCardVm = {
   id: string;
@@ -82,6 +88,12 @@ function currentBidBeforeOpening(lot: Lot): string {
     : NO_AMOUNT;
 }
 
+/** The current bid before opening; with no bid it is a dash, so a phone shows the maximum and opening time instead. */
+function currentBidFigureBeforeOpening(lot: Lot): MyBidFigure {
+  const value = currentBidBeforeOpening(lot);
+  return { label: "current bid", value, ...(value === NO_AMOUNT ? { hiddenNarrow: true } : {}) };
+}
+
 /** The zone the lot's sale quotes its times in; London for a lot with no sale. */
 function lotZone(lot: Lot, zoneBySale: Readonly<Record<string, string>>): string {
   return (lot.saleId ? zoneBySale[lot.saleId] : undefined) ?? LONDON_TIME_ZONE;
@@ -113,15 +125,12 @@ function figuresFor(
     case "maximum-set":
     case "absentee":
       return [
-        { label: "current bid", value: currentBidBeforeOpening(lot) },
+        currentBidFigureBeforeOpening(lot),
         {
           label: status === "absentee" ? "absentee bid" : "your maximum",
           value: yourMaximum(row, lot),
         },
-        {
-          label: "sale day",
-          value: formatMoment(lot.startTime, LONDON_TIME_ZONE, now, { time: false }),
-        },
+        { label: "opens", value: formatMoment(lot.startTime, zone, now) },
       ];
     case "won":
       return [
@@ -157,7 +166,11 @@ function toCard(
   },
 ): MyBidCardVm {
   const { bid, lot } = row;
-  const actions = myBidActions(status, lot);
+  const actions = myBidActions(
+    status,
+    lot,
+    isScheduledMaximumBid(bid) ? SCHEDULED_MAXIMUM_ACTIONS : undefined,
+  );
   const base = {
     id: bid.id,
     lotId: bid.lotId,

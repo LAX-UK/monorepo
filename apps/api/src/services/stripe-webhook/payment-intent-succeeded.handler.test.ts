@@ -11,6 +11,7 @@ const event = { id: "evt_1" } as Stripe.Event;
 const intent = {
   id: "pi_1",
   amount: 10_000,
+  currency: "gbp",
   metadata: { paymentId: "pay-1" },
   latest_charge: "ch_1",
 } as unknown as Stripe.PaymentIntent;
@@ -99,6 +100,26 @@ describe("PaymentIntentSucceededHandler capture ordering", () => {
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({ code: "payment_after_capture_failed", severity: "error" }),
     );
+  });
+});
+
+describe("PaymentIntentSucceededHandler currency", () => {
+  it("records an intent in another currency as unapplied and never captures it", async () => {
+    const { handler, capture, record } = setup({
+      rows: [
+        { id: "pay-1", amount: "100.00", status: "pending" },
+        { id: "pay-1", amount: "100.00", status: "pending" },
+      ],
+    });
+
+    const result = await handler.handle(event, {
+      ...intent,
+      currency: "usd",
+    } as Stripe.PaymentIntent);
+
+    expect(result).toMatchObject({ action: "unapplied_money_recorded", reason: "amount_mismatch" });
+    expect(capture).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledOnce();
   });
 });
 

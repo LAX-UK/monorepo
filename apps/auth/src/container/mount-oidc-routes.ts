@@ -182,6 +182,8 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
   app.use(
     "/api/auth/*",
     createAuthIssuerRateLimitMiddleware(rateLimitStore, options.clientIp, {
+      authenticateServerClient: (clientId, clientSecret) =>
+        services.oidc.confidentialClients.authenticate(clientId, clientSecret),
       resolveSubjectId: async (headers) => {
         const session = await options.auth.api.getSession({ headers, query: IDENTIFY_ONLY });
         return session?.user?.id ?? null;

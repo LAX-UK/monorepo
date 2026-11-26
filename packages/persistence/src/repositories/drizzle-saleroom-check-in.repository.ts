@@ -6,21 +6,30 @@ import {
   legalEntityMember,
   saleRegistration,
 } from "@auction/db/schema";
-import { PADDLE_NUMBER_MIN } from "@auction/validators";
-import { and, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { PADDLE_NUMBER_MIN, moneyEq } from "@auction/validators";
+import { and, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { writeBidUserProfile } from "../bid-user-profile-sync.js";
 import type {
   CheckInCandidateRow,
   CheckInWithPaddleInput,
   CheckInWithPaddleResult,
+  CheckInWrittenHook,
   ISaleroomCheckInRepository,
 } from "../interfaces/saleroom-check-in.repository.js";
-import { PaddleTakenError } from "../interfaces/saleroom-check-in.repository.js";
+import {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "../interfaces/saleroom-check-in.repository.js";
 import { containsPattern } from "../lib/like-pattern.js";
 import { groupEligibleCheckInEntities } from "../lib/saleroom-check-in-entities.js";
 import { isPaddleUniqueViolation } from "./drizzle-paddle.repository.js";
 
-export { PaddleTakenError } from "../interfaces/saleroom-check-in.repository.js";
+export {
+  CheckInBidLimitLockedError,
+  PaddleTakenError,
+  RegistrationNotCheckInEligibleError,
+} from "../interfaces/saleroom-check-in.repository.js";
 export type {
   CheckInCandidateEntity,
   CheckInCandidateRow,
@@ -28,6 +37,18 @@ export type {
   CheckInWithPaddleResult,
   ISaleroomCheckInRepository,
 } from "../interfaces/saleroom-check-in.repository.js";
+
+const CHECK_IN_ELIGIBLE_STATUSES = ["pending", "approved"] as const;
+
+function isCheckInEligible(status: string): status is (typeof CHECK_IN_ELIGIBLE_STATUSES)[number] {
+  return (CHECK_IN_ELIGIBLE_STATUSES as readonly string[]).includes(status);
+}
+
+/** Compares limits as money: "1000" and "1000.00" are the same limit; null means none. */
+function sameBidLimit(requested: string | null, existing: string | null): boolean {
+  if (requested == null || existing == null) return requested == null && existing == null;
+  return moneyEq(requested, existing);
+}
 
 export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInRepository {
   constructor(private readonly db: Database) {}
@@ -103,12 +124,25 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
     return results;
   }
 
-  async checkInWithPaddle(input: CheckInWithPaddleInput): Promise<CheckInWithPaddleResult> {
+  async checkInWithPaddle(
+    input: CheckInWithPaddleInput,
+    onWritten?: CheckInWrittenHook,
+  ): Promise<CheckInWithPaddleResult> {
     try {
       return await this.db.transaction(async (tx) => {
         const now = new Date();
+        // Row locks cannot serialise two first check-ins (there is no row to lock yet), so take a
+        // lock on the registration's key: the second one then reads the first's committed row, and
+        // the audit trail records one creator and one repeat.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`sale_check_in:${input.saleId}:${input.userId}:${input.buyerLegalEntityId}`}))`,
+        );
         const [existing] = await tx
-          .select({ paddleNumber: saleRegistration.paddleNumber })
+          .select({
+            status: saleRegistration.status,
+            paddleNumber: saleRegistration.paddleNumber,
+            bidLimit: saleRegistration.bidLimit,
+          })
           .from(saleRegistration)
           .where(
             and(
@@ -117,7 +151,20 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               eq(saleRegistration.buyerLegalEntityId, input.buyerLegalEntityId),
             ),
           )
-          .limit(1);
+          .limit(1)
+          .for("update");
+
+        if (existing) {
+          if (!isCheckInEligible(existing.status)) {
+            throw new RegistrationNotCheckInEligibleError(existing.status);
+          }
+          if (
+            input.bidLimit !== undefined &&
+            !sameBidLimit(input.bidLimit ?? null, existing.bidLimit)
+          ) {
+            throw new CheckInBidLimitLockedError();
+          }
+        }
 
         // Prefer explicit paddle when assigning; otherwise keep existing on re-check-in.
         let paddleNumber: number | null;
@@ -153,19 +200,25 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
               saleRegistration.userId,
               saleRegistration.buyerLegalEntityId,
             ],
+            // Only a concurrently created pending or approved row is updated; a decision
+            // (rejected, withdrawn) is never overwritten, and the bid limit is never in the set.
+            setWhere: inArray(saleRegistration.status, [...CHECK_IN_ELIGIBLE_STATUSES]),
             set: {
               status: "approved",
-              ...(input.bidLimit !== undefined ? { bidLimit: input.bidLimit } : {}),
               ...(input.laxNotes !== undefined ? { laxNotes: input.laxNotes } : {}),
-              decidedAt: now,
-              decidedByUserId: input.decidedByUserId,
-              rejectionReason: null,
+              // Who approved a registration, and when, belongs to the decision. Only a pending
+              // registration is decided by this check-in; an approved one keeps its decider.
+              decidedAt: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_at else ${saleRegistration.decidedAt} end`,
+              decidedByUserId: sql`case when ${saleRegistration.status} = 'pending' then excluded.decided_by_user_id else ${saleRegistration.decidedByUserId} end`,
               paddleNumber,
               checkedInAt: now,
             },
           })
-          .returning({ id: saleRegistration.id });
-        if (!row) throw new Error("Could not upsert sale registration");
+          .returning({ id: saleRegistration.id, bidLimit: saleRegistration.bidLimit });
+        if (!row) {
+          // The conflict row was decided (rejected or withdrawn) after the read above.
+          throw new RegistrationNotCheckInEligibleError("declined");
+        }
 
         if (paddleNumber != null) {
           await writeBidUserProfile(tx, input.userId, {
@@ -173,7 +226,19 @@ export class DrizzleSaleroomCheckInRepository implements ISaleroomCheckInReposit
           });
         }
 
-        return { registrationId: row.id, paddleNumber, checkedInAt: now };
+        const result: CheckInWithPaddleResult = {
+          registrationId: row.id,
+          paddleNumber,
+          checkedInAt: now,
+          previousStatus:
+            existing?.status === "pending" || existing?.status === "approved"
+              ? existing.status
+              : null,
+          bidLimit: row.bidLimit,
+        };
+        // Recorded in this transaction: if it fails, the registration is not approved either.
+        if (onWritten) await onWritten(tx, result);
+        return result;
       });
     } catch (e) {
       if (isPaddleUniqueViolation(e)) throw new PaddleTakenError();

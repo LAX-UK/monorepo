@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/assert-admin-action-capability";
 import { redirectToStaffReauth } from "@/lib/auth/step-up/staff-step-up.server";
 import { stepUpErrorCode } from "@/lib/auth/step-up/step-up-error-code";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { getAdminXeroOAuthConsentUrl } from "@/lib/data/http/admin-payments.server";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { getWriteContainer } from "@/lib/data/write-container.server";
@@ -125,6 +126,8 @@ export async function adminPaymentXeroSyncResultAction(
     const { adminPayments } = getWriteContainer();
     const r = await adminPayments.xeroSync(id);
     if (!r.ok) {
+      // A stale staff sign-in: the panel asks the person to confirm it is them and sign in again.
+      if (stepUpErrorCode(r)) return stepUpRequiredFailure();
       return actionFailure(r.message, undefined, r.status);
     }
     if (!r.data.ok) {

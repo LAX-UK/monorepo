@@ -1,3 +1,4 @@
+import type { ILotEndedSellerNotice } from "@auction/bidding-runtime";
 import type { Database } from "@auction/db";
 import type { LotCloseOutcome } from "@auction/lot-lifecycle-app";
 import type { ILotLifecycleNotifications } from "@auction/lot-lifecycle-app";
@@ -8,7 +9,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
-import { computeLotCheckoutPricing } from "@auction/validators";
+import { computeLotCheckoutPricing, encodeLotOpenedRedisMessage } from "@auction/validators";
 import type { Redis } from "ioredis";
 import {
   WorkerNotificationFactory,
@@ -21,6 +22,8 @@ export type WorkerLotLifecycleNotificationsDeps = {
   redis: Redis;
   notificationOutbox: INotificationOutboxRepository;
   saleRepo: ISaleRepository;
+  /** The one shared "lot ended" seller notice implementation. */
+  sellerNotice: ILotEndedSellerNotice;
   factory?: WorkerNotificationFactory;
 };
 
@@ -30,6 +33,22 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
 
   constructor(private readonly deps: WorkerLotLifecycleNotificationsDeps) {
     this.factory = deps.factory ?? new WorkerNotificationFactory();
+  }
+
+  async notifyLotOpened(a: Lot): Promise<void> {
+    try {
+      await this.deps.redis.publish(
+        `lot:${a.id}:events`,
+        encodeLotOpenedRedisMessage({
+          lotId: a.id,
+          openedAt: new Date().toISOString(),
+          endTime: a.endTime.toISOString(),
+        }),
+      );
+    } catch (err) {
+      // Open pages catch up on their next read; the lot is already active.
+      console.error("[WorkerLotLifecycleNotifications] notifyLotOpened failed", err);
+    }
   }
 
   async notifyWatchlistStarting(a: Lot): Promise<void> {
@@ -103,20 +122,12 @@ export class WorkerLotLifecycleNotifications implements ILotLifecycleNotificatio
     }
 
     // The consignor learns the outcome, sold or unsold, whether or not anyone bid.
-    if (params.lot.sellerId) {
-      await this.deps.notificationOutbox.stage(
-        {
-          userId: params.lot.sellerId,
-          payload: notificationRowToPayload(
-            this.factory.createEndedSeller(params.lot, params.lot.sellerId, {
-              ...(hammerPrice ? { hammerPrice } : {}),
-            }),
-          ),
-          idempotencyKey: `lot_ended_seller:${params.lot.id}:${params.lot.sellerId}`,
-        },
-        params.tx,
-      );
-    }
+    await this.deps.sellerNotice.stage({
+      lot: params.lot,
+      ...(hammerPrice ? { hammerPrice } : {}),
+      tx: params.tx,
+      stageRow: (input, tx) => this.deps.notificationOutbox.stage(input, tx),
+    });
 
     const settlementBids = await params.bid.listForLotSettlement(params.lot.id, 500);
     // Each losing bidder once, with the account of their first bid in settlement order.

@@ -9,6 +9,13 @@ import { createMiddleware } from "hono/factory";
 import type { ClientIpResolver } from "../infrastructure/client-ip.js";
 import { normaliseRequestPath } from "../lib/normalise-request-path.js";
 import type { SlidingWindowStore } from "./resilient-sliding-window-store.js";
+import {
+  type ServerClientAuthenticator,
+  authenticateServerCall,
+  isAccountServerPath,
+  isServerCall,
+  presentServerCall,
+} from "./server-client-caller.js";
 
 /** Sliding-window thresholds mirroring apps/api to protect the auth issuer from distributed attacks. */
 const RL = AUTH_RATE_LIMIT_POLICY;
@@ -70,12 +77,14 @@ async function enforceSlidingLimit(
 /** Endpoints where a user submits a TOTP, backup or SMS code, at enrolment, sign-in or step-up. */
 const TWO_FACTOR_CODE_PATH = /\/two-factor\/(?:verify-totp|verify-backup-code|verify-otp)$/;
 
-/** Client-authenticated routes that only LAX Account's server calls. */
-const ACCOUNT_ROUTE_PATH = /\/lax\/account-[a-z-]+(?:\/[a-z-]+)?$/;
-
 /** Better Auth answers a wrong or expired code with 400 or 401. */
 function isRejectedCode(status: number): boolean {
   return status === 400 || status === 401;
+}
+
+/** A short digest of a value the caller chose, so a key never holds it and stays a fixed length. */
+function digestOf(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 16);
 }
 
 type FailureBucket = { key: string; windowSec: number; max: number };
@@ -242,6 +251,12 @@ export function createAuthIssuerRateLimitMiddleware(
   clientIp: ClientIpResolver,
   options?: {
     resolveSubjectId?: (headers: Headers) => Promise<string | null>;
+    /**
+     * Proves a confidential client's secret. With it, server-to-server calls that authenticate
+     * are budgeted per client and grant instead of per address, because every visitor reaches
+     * the issuer through the same few web servers. Without it, every call is counted per address.
+     */
+    authenticateServerClient?: ServerClientAuthenticator;
   },
 ) {
   return createMiddleware(async (c, next) => {
@@ -251,7 +266,7 @@ export function createAuthIssuerRateLimitMiddleware(
     const isTwoFactorCodeAttempt = isPost && TWO_FACTOR_CODE_PATH.test(path);
     const isSignIn = path.includes("/sign-in");
     const isSessionRead = c.req.method === "GET" && path.endsWith("/get-session");
-    const isAccountRoute = isPost && ACCOUNT_ROUTE_PATH.test(path);
+    const isAccountRoute = isPost && isAccountServerPath(path);
 
     if (isTwoFactorCodeAttempt) {
       const accountId = await twoFactorAccountKey(c.req.raw.headers, options?.resolveSubjectId);
@@ -398,7 +413,7 @@ export function createAuthIssuerRateLimitMiddleware(
       return;
     }
 
-    const { key, windowSec, max } = isAccountRoute
+    const addressBucket = isAccountRoute
       ? {
           key: `rl:auth-issuer:account-routes:${ip}`,
           windowSec: RL.accountRouteWindowSec,
@@ -415,6 +430,75 @@ export function createAuthIssuerRateLimitMiddleware(
             windowSec: RL.authGeneralWindowSec,
             max: RL.authGeneralMax,
           };
+
+    if (options?.authenticateServerClient && isServerCall(c.req.method, path)) {
+      // Client authentication that failed is counted in buckets of its own, so a caller that
+      // keeps guessing a secret is refused before the lookup, while unrelated traffic from the
+      // same address can never fill them and block calls that do authenticate. The bucket is
+      // per client the call says it is: several servers can reach the issuer from one address,
+      // and one of them sending a wrong secret (a rotation, a bad deploy) must not refuse the
+      // others. The address-wide bucket is wider, so many made-up client ids still run out.
+      const presented = await presentServerCall(c);
+      const authFailureBuckets: FailureBucket[] = presented
+        ? [
+            {
+              key: `rl:auth-issuer:server-auth-fail:${ip}:${digestOf(presented.clientId)}`,
+              windowSec: addressBucket.windowSec,
+              max: addressBucket.max,
+            },
+            {
+              key: `rl:auth-issuer:server-auth-fail:${ip}`,
+              windowSec: addressBucket.windowSec,
+              max: addressBucket.max * RL.serverAuthFailureAddressFactor,
+            },
+          ]
+        : [];
+      for (const bucket of authFailureBuckets) {
+        const blockedFor = await failureBucketRetryAfterSec(redis, bucket);
+        if (blockedFor !== null) return rateLimited(c, blockedFor);
+      }
+      const identity = presented
+        ? await authenticateServerCall(c, presented, options.authenticateServerClient)
+        : null;
+      if (identity?.kind === "authenticated") {
+        const { caller } = identity;
+        if (caller.grantKey) {
+          const limitedByGrant = await enforceSlidingLimit(
+            c,
+            redis,
+            `rl:auth-issuer:server-grant:${caller.clientId}:${caller.grantKey}`,
+            RL.serverClientWindowSec,
+            RL.serverClientGrantMax,
+          );
+          if (limitedByGrant) return limitedByGrant;
+        }
+        // The per-client ceiling bounds a runaway or compromised server, and counts only calls
+        // that succeed. Rejected grants (made-up codes, expired tokens) are bounded per visitor
+        // where the visitor is known, so one abusive visitor cannot use up the budget that every
+        // other person signing in or refreshing through the same server shares.
+        const clientKey = `rl:auth-issuer:server-client:${caller.clientId}`;
+        const attempt = await slidingIncrementTracked(redis, clientKey, RL.serverClientWindowSec);
+        if (attempt.count > RL.serverClientMax) {
+          await redis.zrem(attempt.key, attempt.member);
+          const retryAfterSec = await slidingWindowRetryAfterSec(
+            redis,
+            clientKey,
+            RL.serverClientWindowSec,
+            attempt.count,
+            RL.serverClientMax,
+          );
+          return rateLimited(c, retryAfterSec);
+        }
+        await next();
+        if (c.res.status >= 400) await redis.zrem(attempt.key, attempt.member);
+        return;
+      }
+      if (identity?.kind === "rejected") {
+        await Promise.all(authFailureBuckets.map((bucket) => recordFailure(redis, bucket)));
+      }
+    }
+
+    const { key, windowSec, max } = addressBucket;
     const n = await slidingIncrement(redis, key, windowSec);
     if (n > max) {
       const retryAfterSec = await slidingWindowRetryAfterSec(redis, key, windowSec, n, max);

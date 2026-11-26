@@ -507,6 +507,9 @@ describe.skipIf(!hasShopIntegrationDb)("shop returns and stock integration", () 
         async submitRefund() {
           return { ok: false, retryable: false, message: "charge_already_refunded" };
         },
+        async retrieveRefund() {
+          return { ok: false, message: "not used" };
+        },
       })();
       return { order, refundId: result.refundId };
     }

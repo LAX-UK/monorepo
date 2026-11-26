@@ -13,6 +13,7 @@ import type {
   IAtgSaleSettingsWriter,
   IAttentionFeedReader,
   IBidHomeSettings,
+  IBidderPaddleReader,
   ICategoryRepository,
   IConditionReportRequestRepository,
   ICoverAnalysisReader,
@@ -71,6 +72,7 @@ import {
   DrizzleAttentionFeedReader,
   DrizzleBidHomeSettings,
   DrizzleBidInvoiceRepository,
+  DrizzleBidderPaddleReader,
   DrizzleCategoryRepository,
   DrizzleConditionReportRequestRepository,
   DrizzleCoverAnalysisReader,
@@ -166,6 +168,7 @@ export type CatalogRepositories = {
   saleBiddersReader: ISaleBiddersReader;
   saleResultLotsReader: ISaleResultLotsReader;
   publicLotResultReader: IPublicLotResultReader;
+  bidderPaddleReader: IBidderPaddleReader;
   /** What sold lots' live invoices charged, for public prices and results. */
   invoicedSalePriceReader: IInvoicedSalePriceReader;
   saleroomDisplaySnapshotReader: ISaleroomDisplaySnapshotReader;
@@ -227,6 +230,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
   const saleBiddersReader = new DrizzleSaleBiddersReader(db);
   const saleResultLotsReader = new DrizzleSaleResultLotsReader(db);
   const publicLotResultReader = new DrizzlePublicLotResultReader(db);
+  const bidderPaddleReader = new DrizzleBidderPaddleReader(db);
   const invoicedSalePriceReader = new DrizzleBidInvoiceRepository(db);
   const saleroomDisplaySnapshotReader = new DrizzleSaleroomDisplaySnapshotReader(db);
   const qrCodeAnalyticsReader = new DrizzleQrCodeAnalyticsReader(db);
@@ -285,6 +289,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     saleBiddersReader,
     saleResultLotsReader,
     publicLotResultReader,
+    bidderPaddleReader,
     invoicedSalePriceReader,
     saleroomDisplaySnapshotReader,
     qrCodeAnalyticsReader,

@@ -13,6 +13,10 @@ const ERROR_COPY: Record<string, { title: string; description: string }> = {
     title: "Sign-in could not be completed",
     description: "We could not finish signing you in with the identity provider. Please try again.",
   },
+  rate_limited: {
+    title: "Too many sign-in attempts",
+    description: "Please wait a few minutes, then try again.",
+  },
   reauth_subject_mismatch: {
     title: "You are still signed in",
     description:

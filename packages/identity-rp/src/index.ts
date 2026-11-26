@@ -66,3 +66,17 @@ export {
   type NavigatorCredentialsLike,
   type SilentSignInStrategy,
 } from "./silent-sign-in/strategy.js";
+export {
+  VISITOR_SIGN_IN_LIMITS,
+  admitVisitorSignInStart,
+  retryAfterSeconds,
+  visitorBudgetAddress,
+  createRedisVisitorLimitStore,
+  mayExchangeCode,
+  recordFailedCodeExchange,
+  type VisitorLimitRedis,
+  type SignInStartKind,
+  type VisitorAdmission,
+  type VisitorLimitStore,
+  type VisitorStartDecision,
+} from "./visitor-sign-in-limit.js";

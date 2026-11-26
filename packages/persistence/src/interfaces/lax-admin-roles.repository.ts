@@ -39,6 +39,8 @@ export interface ILaxAdminRoleReader {
    * closed instead of reading such a person as a client.
    */
   holdsAnyCurrent(subjectId: string, now: Date): Promise<boolean>;
+  /** Which of `subjectIds` hold any assignment not ended at `now`, in one read. */
+  holdingAnyCurrent(subjectIds: readonly string[], now: Date): Promise<ReadonlySet<string>>;
   /** Everyone's assignments not ended at `now`, for the access review. */
   listAllCurrent(now: Date): Promise<LaxAdminRoleAssignmentRecord[]>;
   /** People other than `subjectId` holding the LAX Admin Administrator role at `now`. */

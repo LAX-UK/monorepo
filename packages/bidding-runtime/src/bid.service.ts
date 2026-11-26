@@ -34,6 +34,7 @@ import {
 import { SaleroomBidGate } from "./bid/saleroom-bid.gate.js";
 import type { SaleroomOnBlockPolicy } from "./bid/saleroom-on-block.policy.js";
 import { StandingBidEligibilityValidator } from "./bid/standing-bid-eligibility.validator.js";
+import type { ILotEndedSellerNotice } from "./lot-ended-seller-notice.stager.js";
 import { isPgUniqueViolation } from "./pg-unique-violation.js";
 import type {
   IAdminMetricsService,
@@ -75,6 +76,8 @@ export type BidServiceOptions = {
   notificationOutbox?: INotificationOutboxService | null;
   notificationFactory: INotificationFactory;
   saleRepo?: ISaleRepository | null;
+  /** Tells the selling account when a buy-now closes its lot. Required so no close path forgets it. */
+  lotEndedSellerNotice: ILotEndedSellerNotice;
   /** Organisation bidding limits, checked again inside the bid transaction. */
   limitGuard?: IBidPlacementLimitGuard | null;
 };
@@ -123,6 +126,7 @@ export class BidService implements IBidPlacerWithIdempotency {
       opts.notificationOutbox ?? null,
       notificationFactory,
       opts.saleRepo ?? null,
+      opts.lotEndedSellerNotice,
     );
 
     this.notificationCoordinator = new BidNotificationCoordinator(

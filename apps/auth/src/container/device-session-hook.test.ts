@@ -69,6 +69,26 @@ describe("device session hook", () => {
     );
   });
 
+  it("hands the take-over the record the library deleted while making the new one", async () => {
+    // The cookie's record is already gone when the new one is taken over, so it cannot be found.
+    const { hook, takeOver } = setup({ request: null, response: "new" });
+    const rotatedFrom = {
+      id: "old",
+      userId: "ann",
+      signedInAt: new Date("2026-11-01T09:00:00.000Z"),
+      previousSids: ["older"],
+    };
+    await hook({
+      request: requestAt("/api/auth/two-factor/disable", "better-auth.session_token=old.sig"),
+      response: signedIn(),
+      path: "/api/auth/two-factor/disable",
+      rotatedFrom,
+    });
+    expect(takeOver).toHaveBeenCalledWith(
+      expect.objectContaining({ newSessionId: "new", previousSessionId: null, rotatedFrom }),
+    );
+  });
+
   it("gives a new browser a marker and stores only its hash", async () => {
     const { hook, takeOver } = setup({ response: "new" });
     const response = await hook({

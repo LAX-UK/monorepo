@@ -19,6 +19,13 @@ vi.mock("@/lib/bff/oidc.server", () => ({
 vi.mock("@/lib/bff/redis.server", () => ({
   getBffRedis: () => ({}),
 }));
+const admitStart = vi.fn(
+  async (_headers: Pick<Headers, "get">, _kind?: string): Promise<unknown> => ({ allowed: true }),
+);
+vi.mock("@/lib/bff/visitor-sign-in-limit.server", () => ({ bidVisitorSignIn: { admitStart } }));
+vi.mock("@/lib/bff/public-origin-url.server", () => ({
+  resolvePublicOriginUrl: (path: string) => `https://lax.bid${path}`,
+}));
 vi.mock("@/lib/bff/session-cookie.server", () => ({
   readBidSessionId,
   setBidSessionCookie,
@@ -35,6 +42,7 @@ const { GET } = await import("./route");
 describe("GET /api/auth/login", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    admitStart.mockImplementation(async () => ({ allowed: true }));
     readBidSessionId.mockReturnValue(undefined);
     readSession.mockResolvedValue(null);
   });
@@ -68,5 +76,20 @@ describe("GET /api/auth/login", () => {
     expect(buildAuthorizationUrl).toHaveBeenCalledWith(
       expect.objectContaining({ prompt: "login" }),
     );
+  });
+
+  it("sends a visitor over budget to a sign-in page that says to wait, before any issuer call", async () => {
+    admitStart.mockImplementation(async () => ({ allowed: false, retryAfterSec: 90 }));
+
+    const response = await GET(new NextRequest("https://lax.bid/api/auth/login?next=%2Fhome"));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "https://lax.bid/login?error=rate_limited&next=%2Fhome",
+    );
+    expect(response.headers.get("retry-after")).toBe("90");
+    expect(admitStart).toHaveBeenCalledWith(expect.anything(), "interactive");
+    expect(createPending).not.toHaveBeenCalled();
+    expect(buildAuthorizationUrl).not.toHaveBeenCalled();
   });
 });

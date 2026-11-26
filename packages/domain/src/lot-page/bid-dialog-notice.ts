@@ -101,6 +101,23 @@ const REFUSAL_NOTICES: Readonly<Record<string, NoticeBuilder>> = {
       remedy: { kind: "cancel_deletion" },
     };
   },
+  [PLACE_BID_ERROR_CODES.maximum_below_next_bid]: (refusal, ctx) => {
+    const next = detailOf(refusal, "nextBidAmount");
+    return {
+      tone: "warning",
+      title: "Your maximum is too low",
+      detail: next
+        ? `This lot is open. A maximum must be at least the next bid, ${ctx.format.money(next)}.`
+        : "This lot is open. A maximum must be at least the next bid.",
+      remedy: next ? { kind: "use_amount", amount: next } : { kind: "none" },
+    };
+  },
+  [PLACE_BID_ERROR_CODES.maximum_not_available]: () => ({
+    tone: "info",
+    title: "A maximum can't be left on this lot",
+    detail: "This lot takes bids as they are placed.",
+    remedy: { kind: "close" },
+  }),
   [PLACE_BID_ERROR_CODES.amount_invalid]: (refusal, ctx) => {
     const nearest = detailOf(refusal, "nearestValidAmount");
     return nearest

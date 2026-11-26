@@ -1,5 +1,6 @@
 import type { Database } from "@auction/db";
-import { isBiddingClosedStatus } from "@auction/domain";
+import { isBiddingClosedStatus, nextBidAmount } from "@auction/domain";
+import { formatMoneyMajor } from "@auction/email";
 import type {
   IAntiShillingGuard,
   IBidRepository,
@@ -10,7 +11,12 @@ import type {
 import type { Bid, Lot } from "@auction/types";
 import { numberToMinorUnits, parseMoneyToMinorUnits } from "@auction/validators";
 import { BidError } from "../bid-error.js";
-import { moneyStringGtCurrent, numberToMoneyString, settleProxyPrice } from "../bid-money.js";
+import {
+  moneyLt,
+  moneyStringGtCurrent,
+  numberToMoneyString,
+  settleProxyPrice,
+} from "../bid-money.js";
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { IDomainEventSink, ILotStrategyFactory, PlaceBidInput } from "../ports.js";
 import type { BidCriticalNotificationStager } from "./bid-critical-notification.stager.js";
@@ -239,7 +245,16 @@ async function prepareOwnMaximumRaise(
     own != null &&
     own.ceilingSetAt != null &&
     parseMoneyToMinorUnits(own.ceiling) === numberToMinorUnits(input.maxAutoBidAmount);
-  return sameMax && own?.ceilingSetAt ? { ...input, maxAutoBidSetAt: own.ceilingSetAt } : input;
+  if (sameMax && own?.ceilingSetAt) return { ...input, maxAutoBidSetAt: own.ceilingSetAt };
+  // A different maximum replaces the old one on every row of this bidder, so a higher maximum
+  // they have since lowered cannot keep bidding for them from an earlier row.
+  if (input.autoBidStepAmount !== undefined) {
+    await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
+      maxAutoBidAmount: numberToMoneyString(input.maxAutoBidAmount),
+      autoBidStepAmount: numberToMoneyString(input.autoBidStepAmount),
+    });
+  }
+  return input;
 }
 
 export async function applyProxyResolution(
@@ -359,6 +374,34 @@ export async function persistBidOutcome(
   return { created: lastBid, lot: lotRow, nextEnd, endedEarly };
 }
 
+/**
+ * The lowest leading bid for a first maximum, from the lot as locked: English and buy-it-now lots
+ * only, and only when the maximum reaches it. Sealed and Dutch lots take no standing maximum.
+ */
+function withOpeningBid(
+  input: PlaceBidInTransactionInput,
+  lotRow: Lot,
+): PlaceBidInTransactionInput {
+  if (lotRow.auctionType !== "english" && lotRow.auctionType !== "buy_it_now") {
+    throw new BidError(
+      "A maximum cannot be left on this kind of lot",
+      400,
+      "maximum_not_available",
+    );
+  }
+  const next = nextBidAmount(lotRow);
+  const max = input.maxAutoBidAmount ?? input.amount;
+  if (moneyLt(numberToMoneyString(max), next)) {
+    throw new BidError(
+      `This lot is open. Your maximum must be at least the next bid, ${formatMoneyMajor(next) ?? next}.`,
+      400,
+      "maximum_below_next_bid",
+      { nextBidAmount: next, nearestValidAmount: next },
+    );
+  }
+  return { ...input, amount: Number.parseFloat(next) };
+}
+
 export async function runPlaceBidInTransaction(
   deps: PlaceBidPipelineDeps,
   rawInput: PlaceBidInTransactionInput,
@@ -368,9 +411,10 @@ export async function runPlaceBidInTransaction(
 ): Promise<PlaceBidTxOutcome & { prevWinnerId: string | null }> {
   const validated = await validateLotForBid(deps, rawInput, lots, bids, tx);
   const { lotRow, prevWinnerId, prevWinningBid } = validated;
-  const input = rawInput.raiseOwnMaximum
-    ? await prepareOwnMaximumRaise(rawInput, lotRow, bids, prevWinnerId)
-    : rawInput;
+  const openingInput = rawInput.openingMaximum ? withOpeningBid(rawInput, lotRow) : rawInput;
+  const input = openingInput.raiseOwnMaximum
+    ? await prepareOwnMaximumRaise(openingInput, lotRow, bids, prevWinnerId)
+    : openingInput;
   await deps.limitGuard?.assertInTransaction(tx, {
     placedByUserId: input.placedByUserId,
     buyerLegalEntityId: input.buyerLegalEntityId,

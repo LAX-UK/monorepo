@@ -1,3 +1,7 @@
+import { isSessionTokenClearCookie, readResponseSetCookies } from "@auction/auth";
+
+export { readRequestSessionToken, readResponseSessionToken } from "@auction/auth";
+
 const BETTER_AUTH_SESSION_DATA_COOKIE = /^(?:__Secure-)?better-auth\.session_data(?:\.\d+)?$/;
 const BETTER_AUTH_SESSION_TOKEN_COOKIE = /^(?:__Secure-)?better-auth\.session_token$/;
 
@@ -39,18 +43,6 @@ export function buildCookieHeaderForAuthorizationCodeCapture(
   return cookie;
 }
 
-export function readResponseSetCookies(response: Response): string[] {
-  return typeof response.headers.getSetCookie === "function"
-    ? response.headers.getSetCookie()
-    : [response.headers.get("set-cookie") ?? ""].filter(Boolean);
-}
-
-function sessionTokenClearCookie(setCookie: string): boolean {
-  if (!/(?:__Secure-)?better-auth\.session_token=/.test(setCookie)) return false;
-  if (/Max-Age=0/i.test(setCookie)) return true;
-  return /(?:__Secure-)?better-auth\.session_token=;/i.test(setCookie);
-}
-
 function sessionDataClearCookieName(sessionTokenSetCookie: string): string | null {
   const match = sessionTokenSetCookie.match(/^((?:__Secure-)?better-auth)\.session_token=/);
   if (!match) return null;
@@ -60,7 +52,7 @@ function sessionDataClearCookieName(sessionTokenSetCookie: string): string | nul
 export function buildSessionDataClearSetCookies(response: Response): string[] {
   const clears: string[] = [];
   for (const setCookie of readResponseSetCookies(response)) {
-    if (!sessionTokenClearCookie(setCookie)) continue;
+    if (!isSessionTokenClearCookie(setCookie)) continue;
     const dataName = sessionDataClearCookieName(setCookie);
     if (!dataName) continue;
     const secure = dataName.startsWith("__Secure-");
@@ -89,25 +81,18 @@ export function withSessionDataClearedOnLogout(response: Response, path: string)
   });
 }
 
-const SET_SESSION_TOKEN = /(?:__Secure-)?better-auth\.session_token=([^;,]*)/;
-
-/** The session token cookie value a response sets (a new sign-in), or null; clearing cookies do not count. */
-export function readResponseSessionToken(response: Response): string | null {
-  for (const setCookie of readResponseSetCookies(response)) {
-    if (sessionTokenClearCookie(setCookie)) continue;
-    const value = SET_SESSION_TOKEN.exec(setCookie)?.[1];
-    if (value) return value;
-  }
-  return null;
-}
-
-/** The session token cookie value a request carries, or null. */
-export function readRequestSessionToken(request: Request): string | null {
-  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const match = /^\s*(?:__Secure-)?better-auth\.session_token=(.*)$/.exec(part);
-    if (match?.[1]) return match[1].trim();
-  }
-  return null;
+/**
+ * True when this response completes a sign-in that began with the password: the library answers
+ * the real challenge by expiring the pending `two_factor` cookie. A stale or forged cookie on a
+ * request that verifies a code for an existing session (enrolment) is not expired, so it never
+ * counts, and the cookie's presence on the request alone decides nothing.
+ */
+export function completesTwoFactorChallenge(response: Response): boolean {
+  return readResponseSetCookies(response).some(
+    (setCookie) =>
+      /^\s*(?:__Secure-)?better-auth\.two_factor=/.test(setCookie) &&
+      (/Max-Age=0/i.test(setCookie) || /^[^=]*=\s*;/.test(setCookie)),
+  );
 }
 
 /** The request's headers with the session cookie the response just set, so a lookup sees the new sign-in. */

@@ -1,5 +1,6 @@
 import { minorUnitsToMoneyString } from "@auction/domain";
 import type {
+  IAbsenteeBidRepository,
   IAdminDomainEventReader,
   IExportJobRepository,
   ILotRepository,
@@ -23,6 +24,8 @@ export type AdminSaleDetailMetrics = {
   bidActivityOnline: number | null;
   bidActivityRoom: number | null;
   bidActivityPhone: number | null;
+  /** Maximums left on the sale's lots that are waiting for them to open. */
+  scheduledMaximums: number;
   lastCatalogueSyncLabel: string | null;
   lastExportLabel: string | null;
   lastStatusChangeLabel: string | null;
@@ -46,6 +49,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
     private readonly revenueSnapshotReader: ISaleRevenueSnapshotReader,
     private readonly domainEventReader: IAdminDomainEventReader,
     private readonly exportJobRepo: IExportJobRepository,
+    private readonly absenteeBids: Pick<IAbsenteeBidRepository, "countScheduledForSale">,
   ) {}
 
   async getMetrics(saleId: string): Promise<AdminSaleDetailMetrics> {
@@ -57,6 +61,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
       saleLots,
       saleEvents,
       latestExport,
+      scheduled,
     ] = await Promise.all([
       this.lotRepo.sumSaleLotEstimates(saleId),
       this.lotRepo.countSaleBidActivityByChannel(saleId),
@@ -70,6 +75,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
         includePii: false,
       }),
       this.exportJobRepo.findLatestCompletedForSale(saleId),
+      this.absenteeBids.countScheduledForSale(saleId),
     ]);
 
     const totalHammer = revenueSnapshot
@@ -109,6 +115,7 @@ export class AdminSaleDetailMetricsService implements IAdminSaleDetailMetricsSer
       bidActivityOnline: bidSplit.online,
       bidActivityRoom: bidSplit.room,
       bidActivityPhone: bidSplit.phone,
+      scheduledMaximums: scheduled,
       lastCatalogueSyncLabel: formatAdminRelativeTimeLabel(latestCatalogueUpdate),
       lastExportLabel: formatAdminRelativeTimeLabel(latestExport?.completedAt ?? null),
       lastStatusChangeLabel: formatAdminRelativeTimeLabel(lastStatusEvent?.occurredAt ?? null),

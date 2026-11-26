@@ -21,6 +21,7 @@ import {
 } from "@/lib/marketing/saleroom/sale-catalogue-live.client";
 import type { CatalogLayoutView } from "@/lib/preferences/view-cookie";
 import { isSaleroomSessionActive } from "@/lib/saleroom/public-session-status";
+import { withLiveLotStatuses } from "@/lib/saleroom/saleroom-mobile-chrome";
 import { Skeleton } from "@auction/ui/lax/skeleton";
 import { cn } from "@auction/ui/lib/utils";
 
@@ -83,16 +84,17 @@ export function SaleroomCatalogLotsLive({
         })
       : rows;
 
-  const bannerLots = lots.map((lot) => {
-    const patch = live?.endedLotPatches[lot.id];
-    return {
+  const bannerLots = withLiveLotStatuses(
+    lots.map((lot) => ({
       id: lot.id,
       lotNumber: lot.lotNumber ?? null,
       title: lot.title,
       href: lot.href,
-      status: patch ? patch.status : lot.status,
-    };
-  });
+      status: lot.status,
+    })),
+    null,
+    live?.endedLotPatches ?? null,
+  );
 
   const hideBannerOnMobile = live != null && isSaleroomSessionActive(live.status);
 

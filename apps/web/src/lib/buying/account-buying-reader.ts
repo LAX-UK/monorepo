@@ -1,5 +1,5 @@
 import type { AccountScope, IAccountScope } from "@/lib/account-scope/account-scope";
-import type { BidWithLot } from "@/lib/data/dto/dashboard-dtos";
+import type { BidWithLot, ScheduledMaximumWithLot } from "@/lib/data/dto/dashboard-dtos";
 import type { AmountsOwedView } from "@/lib/data/http/amounts-owed.server";
 import type { PortfolioRow } from "@auction/types";
 
@@ -12,6 +12,8 @@ export interface IAccountBuyingReader {
   /** The account in use, as the rows below were read for it. */
   scope(): Promise<AccountScope>;
   bids(): Promise<BidWithLot[]>;
+  /** Maximums left on lots that have not opened yet, which are not bids until the lot opens. */
+  scheduledMaximums(): Promise<ScheduledMaximumWithLot[]>;
   purchases(): Promise<PortfolioRow[]>;
   /**
    * What the account owes, lot by lot. The header chip, Purchases, the menu and Home all read
@@ -24,11 +26,13 @@ export interface IAccountBuyingReader {
 export type AccountBuyingSources = {
   personal: {
     bids(): Promise<BidWithLot[]>;
+    scheduledMaximums(): Promise<ScheduledMaximumWithLot[]>;
     purchases(): Promise<PortfolioRow[]>;
     amountsOwed(): Promise<AmountsOwedView>;
   };
   organisation: {
     bids(accountId: string): Promise<BidWithLot[]>;
+    scheduledMaximums(accountId: string): Promise<ScheduledMaximumWithLot[]>;
     purchases(accountId: string): Promise<PortfolioRow[]>;
     amountsOwed(accountId: string): Promise<AmountsOwedView>;
   };
@@ -44,6 +48,7 @@ export function createAccountBuyingReader(
   sources: AccountBuyingSources,
 ): IAccountBuyingReader {
   let bids: Promise<BidWithLot[]> | null = null;
+  let scheduledMaximums: Promise<ScheduledMaximumWithLot[]> | null = null;
   let purchases: Promise<PortfolioRow[]> | null = null;
   let amountsOwed: Promise<AmountsOwedView> | null = null;
   const read = async <T>(
@@ -61,6 +66,13 @@ export function createAccountBuyingReader(
     bids: () => {
       bids ??= read(sources.personal.bids, sources.organisation.bids);
       return bids;
+    },
+    scheduledMaximums: () => {
+      scheduledMaximums ??= read(
+        sources.personal.scheduledMaximums,
+        sources.organisation.scheduledMaximums,
+      );
+      return scheduledMaximums;
     },
     purchases: () => {
       purchases ??= read(sources.personal.purchases, sources.organisation.purchases);

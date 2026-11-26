@@ -54,8 +54,15 @@ export function buildSaleBidActivityRows(
   metrics: AdminSaleDetailMetrics | null,
 ): DetailStatRow[] {
   const channels = saleModeBidChannels(deliveryMode);
+  const scheduled = metrics?.scheduledMaximums ?? 0;
+  // Maximums waiting for lots to open are commitments, not bids, so they get a row of their own
+  // rather than being counted under Online bids.
+  const scheduledRows: DetailStatRow[] =
+    scheduled > 0
+      ? [{ id: "scheduled", label: "Scheduled maximums", value: String(scheduled) }]
+      : [];
 
-  return BID_ACTIVITY_CHANNEL_DEFS.filter((def) => {
+  const channelRows = BID_ACTIVITY_CHANNEL_DEFS.filter((def) => {
     if (channels[def.channelKey]) return true;
     const count = metrics ? def.metric(metrics) : null;
     return count != null && count > 0;
@@ -64,6 +71,7 @@ export function buildSaleBidActivityRows(
     label: def.label,
     value: metrics && def.metric(metrics) != null ? String(def.metric(metrics)) : "—",
   }));
+  return [...channelRows, ...scheduledRows];
 }
 
 function publishedLotCount(lots: Lot[]): number {

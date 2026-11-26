@@ -48,6 +48,7 @@ export function parseBidRow(raw: unknown): Bid {
     autoBidStepAmount: row.autoBidStepAmount == null ? null : String(row.autoBidStepAmount),
     placedVia,
     clerkUserId,
+    ...(typeof row.bidderName === "string" && row.bidderName ? { bidderName: row.bidderName } : {}),
     createdAt: coerceDate(row.createdAt),
   };
 }

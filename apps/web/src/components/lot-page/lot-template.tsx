@@ -63,7 +63,7 @@ export function LotTemplate({
             <LotAnnouncerProvider>
               <LotTimeEffects />
               {banner ? <div className="mb-4">{banner}</div> : null}
-              <div className="grid gap-6 pb-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
+              <div className="grid gap-6 lg:pb-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
                 <LotMedia
                   title={lot.title}
                   images={lot.images}
@@ -87,7 +87,10 @@ export function LotTemplate({
                     lotPath={lot.path}
                   />
                   <LotBidHistory />
-                  {supplementary ? <div className="mt-6 grid gap-4">{supplementary}</div> : null}
+                  {/* The islands inside render nothing for a lot that is over, so the wrapper and its margin go with them. */}
+                  {supplementary ? (
+                    <div className="mt-6 grid gap-4 empty:hidden">{supplementary}</div>
+                  ) : null}
                 </div>
               </div>
               <LotDetails

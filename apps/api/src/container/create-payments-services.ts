@@ -48,6 +48,7 @@ import { LotInvoiceInitiationService } from "../services/lot-invoice-initiation.
 import { PaymentService } from "../services/payment.service.js";
 import { BankTransferCheckoutRail } from "../services/payment/bank-transfer-checkout.rail.js";
 import { CardCheckoutRail } from "../services/payment/card-checkout.rail.js";
+import { LateCaptureGate } from "../services/payment/late-capture-gate.js";
 import { LegalEntityBuyerPaymentAuthority } from "../services/payment/legal-entity-buyer-payment-authority.js";
 import { PaymentCaptureService } from "../services/payment/payment-capture.service.js";
 import {
@@ -300,6 +301,7 @@ export function createPaymentsServices(
     stripePaymentGateway,
     unappliedMoney,
     checkoutSessionLifecycle,
+    errorReporter,
   );
   const stripeCustomerGateway = new StripeCustomerGateway(
     env,
@@ -444,6 +446,7 @@ export function createPaymentsServices(
     transactionRunner: platform.transactionRunner,
     stripeClientFactory,
     paymentCapture: paymentCaptureService,
+    lateCaptureGate: new LateCaptureGate(paymentRepo, paymentEligibility, domainEventSink),
     unappliedMoney,
     events: domainEventSink,
     heldCheckouts,

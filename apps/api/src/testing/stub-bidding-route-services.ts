@@ -11,7 +11,7 @@ export function stubBiddingRouteServices(
       setAutoBid: vi.fn(),
       clearAutoBid: vi.fn(),
     },
-    absenteeBidHttp: { scheduleAbsentee: vi.fn() },
+    absenteeBidHttp: { scheduleAbsentee: vi.fn(), listScheduledForLot: vi.fn() },
     saleRegistrationHttp: {
       requestRegistration: vi.fn(),
       listMineForSale: vi.fn(),

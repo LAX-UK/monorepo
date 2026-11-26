@@ -359,6 +359,17 @@ describe("announcements", () => {
     );
   });
 
+  it("says so when a maximum on an open lot is outbid at once", () => {
+    expect(
+      bidPlacedAnnouncement({
+        mode: "maximum",
+        amount: "9000.00",
+        format,
+        outbidAt: "9500.00",
+      }),
+    ).toBe("Maximum set at £9,000. You're outbid: the lot is at £9,500.");
+  });
+
   const change = {
     lotTitle: "Estuary, evening",
     currentPrice: "7250.00",

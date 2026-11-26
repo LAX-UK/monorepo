@@ -770,6 +770,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
       const pi = {
         id: "pi_1",
         amount: 10000,
+        currency: "gbp",
         metadata: { paymentId: "pay_1" },
         latest_charge: "ch_pi",
       } as unknown as Stripe.PaymentIntent;
@@ -824,6 +825,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -865,6 +867,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -888,6 +891,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -931,6 +935,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -973,6 +978,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_1",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -1085,6 +1091,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_first",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
       latest_charge: "ch_first",
     } as unknown as Stripe.PaymentIntent;
@@ -1159,6 +1166,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_missing",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_missing" },
       latest_charge: "ch_pi",
     } as unknown as Stripe.PaymentIntent;
@@ -1202,6 +1210,7 @@ describe("StripePaymentWebhookService.handlePaymentIntentSucceeded", () => {
     const pi = {
       id: "pi_proc",
       amount: 10000,
+      currency: "gbp",
       metadata: { paymentId: "pay_1" },
     } as unknown as Stripe.PaymentIntent;
 

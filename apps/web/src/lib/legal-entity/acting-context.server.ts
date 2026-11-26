@@ -31,7 +31,7 @@ import {
   X_LEGAL_ENTITY_ID_HEADER,
   readActingCookie,
 } from "./client-acting-context";
-import { HttpAccountDirectory } from "./http-account-directory";
+import { type ApiFetcher, HttpAccountDirectory } from "./http-account-directory";
 
 export type {
   ActingContextLookup,
@@ -57,10 +57,17 @@ async function sessionCacheKey(): Promise<string | null> {
   return sessionId ? createHash("sha256").update(sessionId).digest("base64url") : null;
 }
 
+/**
+ * The accounts read always goes out as the signed-in person: without their token the API would
+ * answer 401 and an outage of the token service would read as a lost sign-in.
+ */
+const fetchAsSignedInPerson: ApiFetcher = (path, init) =>
+  authedServerFetch(path, { ...init, requireBearer: true });
+
 /** The signed-in person's account directory: the Bid API, cached per session. */
 export async function createAccountDirectory(): Promise<AccountDirectory> {
   return new HttpAccountDirectory({
-    fetcher: authedServerFetch,
+    fetcher: fetchAsSignedInPerson,
     cache: sharedAccountsCache,
     sessionKey: await sessionCacheKey(),
   });

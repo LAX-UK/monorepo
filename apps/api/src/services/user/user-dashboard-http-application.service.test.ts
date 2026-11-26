@@ -121,3 +121,63 @@ describe("purchases list only ended lots", () => {
     expect(res.body).toMatchObject({ data: [{ payment: { id: "paid", status: "captured" } }] });
   });
 });
+
+describe("scheduled maximums", () => {
+  const row = (userId: string) => ({ maximum: { id: `max-${userId}`, userId }, lot: null });
+
+  function buildMaximums() {
+    const listScheduledMaximumsForBuyerAccount = vi.fn(async () => [row("agent-1")]);
+    const listScheduledMaximumsForUser = vi.fn(async () => [row("owner-1")]);
+    const service = new UserDashboardHttpApplicationService({
+      userDashboardReadService: {
+        listScheduledMaximumsForBuyerAccount,
+        listScheduledMaximumsForUser,
+      } as never,
+      recordPeople: { namesFor: vi.fn(async () => new Map([["agent-1", "Tom Whitfield"]])) },
+    } as never);
+    return { service, listScheduledMaximumsForBuyerAccount, listScheduledMaximumsForUser };
+  }
+
+  it("reads only the person's own maximums on their own list", async () => {
+    const { service, listScheduledMaximumsForUser } = buildMaximums();
+    const res = await service.listScheduledMaximums({ userId: "owner-1" });
+    expect(listScheduledMaximumsForUser).toHaveBeenCalledWith("owner-1", undefined);
+    expect(res.body).toMatchObject({ data: [{ maximum: { userId: "owner-1" } }] });
+  });
+
+  it("shows an owner every member's maximums and names who left each", async () => {
+    const { service, listScheduledMaximumsForBuyerAccount } = buildMaximums();
+    const res = await service.listAccountScheduledMaximums({
+      userId: "owner-1",
+      account: { legalEntityId: ACCOUNT, role: "owner" },
+    });
+    expect(listScheduledMaximumsForBuyerAccount).toHaveBeenCalledWith(
+      ACCOUNT,
+      null,
+      undefined,
+      undefined,
+    );
+    expect(res.body).toMatchObject({
+      data: [{ placedBy: { userId: "agent-1", name: "Tom Whitfield" } }],
+    });
+  });
+
+  it("limits a buyer agent to their own and refuses finance", async () => {
+    const { service, listScheduledMaximumsForBuyerAccount } = buildMaximums();
+    await service.listAccountScheduledMaximums({
+      userId: "agent-1",
+      account: { legalEntityId: ACCOUNT, role: "buyer_agent" },
+    });
+    expect(listScheduledMaximumsForBuyerAccount).toHaveBeenCalledWith(
+      ACCOUNT,
+      "agent-1",
+      undefined,
+      undefined,
+    );
+    const refused = await service.listAccountScheduledMaximums({
+      userId: "fin-1",
+      account: { legalEntityId: ACCOUNT, role: "finance" },
+    });
+    expect(refused.status).toBe(403);
+  });
+});

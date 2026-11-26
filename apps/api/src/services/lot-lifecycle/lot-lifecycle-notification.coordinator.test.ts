@@ -210,8 +210,33 @@ describe("LotLifecycleNotificationCoordinator", () => {
     expect(sellerCall.payload.meta).toMatchObject({ outcome: "sold", hammerPrice: "500.00" });
   });
 
+  it("sends one notice per person of the selling account, never keyed off a person id on the lot", async () => {
+    const lot = baseLot({ sellerLegalEntityId: "se-multi" });
+    const stageDispatch = vi.fn().mockResolvedValue(undefined);
+    const coordinator = createNotificationCoordinatorStack({
+      repos: createFactory({} as ILotRepository, {} as IBidRepository),
+      notificationOutbox: { stageDispatch },
+      sellerNoticeRecipients: { listSellerNoticeUserIds: async () => ["owner-1", "consignor-2"] },
+    });
+
+    await coordinator.stageLotCloseNotificationsInTransaction({
+      lot,
+      winnerId: null,
+      bid: {
+        listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
+      } as unknown as IBidRepository,
+      tx: {} as never,
+    });
+
+    const keys = stageDispatch.mock.calls.map(([input]) => input.idempotencyKey).sort();
+    expect(keys).toEqual([
+      `lot_ended_seller:${lot.id}:consignor-2`,
+      `lot_ended_seller:${lot.id}:owner-1`,
+    ]);
+  });
+
   it("does not stage a seller notice when the lot has no consignor", async () => {
-    const lot = baseLot({ sellerId: undefined as unknown as string });
+    const lot = baseLot({ sellerLegalEntityId: undefined });
     const stageDispatch = vi.fn().mockResolvedValue(undefined);
     const coordinator = createNotificationCoordinatorStack({
       repos: createFactory({} as ILotRepository, {} as IBidRepository),

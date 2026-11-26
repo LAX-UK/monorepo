@@ -231,7 +231,7 @@ describe("public bid history", () => {
     expect(publicBidChannel("something-new")).toBe("online");
   });
 
-  it("carries amount, channel, time and whether it is the viewer's, and nothing else", () => {
+  it("carries amount, channel, time, the paddle ending and whether it is the viewer's, and nothing else", () => {
     const history = toPublicBidHistory(
       [
         {
@@ -239,6 +239,7 @@ describe("public bid history", () => {
           placedVia: "saleroom",
           createdAt: new Date("2026-11-03T20:00:00Z"),
           placedByViewer: false,
+          paddleEnding: "47",
         },
         {
           amount: "6500.00",
@@ -255,12 +256,15 @@ describe("public bid history", () => {
       channel: "room",
       placedAt: "2026-11-03T20:00:00.000Z",
       isViewer: false,
+      paddleEnding: "47",
     });
     expect(history.entries[1]?.isViewer).toBe(true);
+    expect(history.entries[1]?.paddleEnding).toBeNull();
     expect(Object.keys(history.entries[0] ?? {}).sort()).toEqual([
       "amount",
       "channel",
       "isViewer",
+      "paddleEnding",
       "placedAt",
     ]);
   });
