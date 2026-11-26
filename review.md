@@ -1,4 +1,4 @@
-Verdict: #74 SHIP (d7e7bc5), #1754 SHIP (2a08af746)
+Verdict: #74 SHIP (cf06b60), #1754 SHIP (179de1bfc)
 
 # Review: auction-infra #74 and monorepo #1754 (production cutover settings)
 
@@ -206,3 +206,52 @@ apply.
 **Still separate.** The deletion-products setting and the disabled Shop/lax.art OIDC clients are
 separate monorepo PRs and must merge before W7/W8. Q17 proxy ranges and the cache purge URL are
 still open.
+
+## Second recheck (auction-infra #74 at cf06b60, #1754 at 179de1bfc)
+
+**Names.** Every new key matches main's code.
+- auth reads `STAFF_EMAIL_CHANGE_MACHINE_*`, `DATA_REQUESTS_MACHINE_*`,
+  `SUBJECT_EXPORT_MACHINE_*` and `SUBJECT_EXPORT_{BUCKET,REGION,ENDPOINT,READ_*}`
+  (`apps/auth/src/env.ts:131-175`).
+- api reads `IDENTITY_{STAFF_EMAIL_CHANGE,DATA_REQUESTS,SUBJECT_EXPORT}_CLIENT_*`
+  (`apps/api/src/env.ts:82-115`).
+- `apps/auth/src/index.ts:317-372` mounts each route only when its pair is set.
+
+**Auth starts with these values.**
+- Each pair is complete.
+- Every secret is at least 32 characters, which Terraform validates.
+- The four ids (`auth-service`, `subject-export-worker`, `bid-data-requests`,
+  `staff-email-change`) are all different, which `env.ts:351-405` requires.
+- The bucket quartet is complete.
+
+api and worker need nothing else. The worker's export settings are deliberately unset.
+
+**Bucket.** Matches `docs/runbooks/subject-data-export.md` §Infrastructure:
+- `lax-subject-exports` in lon1, private.
+- Prefix `subject-exports/` expires after 8 days; incomplete multipart uploads are aborted after
+  1 day.
+- auth's key is read-only and limited to this bucket.
+- There is no `force_destroy`, which is right for production.
+- The tftest asserts all three: private ACL, 8-day expiry, read-only key.
+
+**No destroy.** Only new resources are added (bucket, key, env entries). No existing bucket or key
+is touched.
+
+**`TF_SPACES_*` stays with Terraform.** It is used only in the provider block (`providers.tf:39`)
+and is never put into a component's env. The state backend keeps its own `SPACES_*` keys.
+
+**Sentry for account.**
+- Runtime DSN: from the `SENTRY_DSN_ACCOUNT` fallback until sentry/prod has an account project.
+- Client DSN: baked in at build (`build-images.yml:193`).
+- Sample rates: account gets traces 0.05 and profiles 0. Prod web (`sentry/_shared`) runs 0.05 and
+  0.05. The traces rate matches. Profiling off is test's choice. That is a cost choice for the
+  owner, not a defect. Account reads both rates through `@auction/observability`.
+
+**New, P2: "Download my data" waits until the worker PR ships.** With the auth and api halves on
+and the worker unset, a request is accepted and then waits with no consumer; the runbook says
+"requests wait". The 72-hour failure rule never fires, because no job ever runs. Land the worker PR
+before W7, or tell support that requests wait until it does.
+
+**P3: SENTRY_AUTH_TOKEN at runtime.** Once the token is set, account receives
+`SENTRY_AUTH_TOKEN` at run time through `sentry_build_env`. auth strips it, but account (like web
+and api) does not. Consider stripping it the way auth does.
