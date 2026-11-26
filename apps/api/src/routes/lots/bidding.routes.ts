@@ -75,6 +75,7 @@ export function attachLotBiddingRoutes(r: LotHono, deps: LotRouteDeps): void {
         bodyLegalEntityId: body.buyerLegalEntityId,
         ...(legalEntityContext?.role !== undefined ? { memberRole: legalEntityContext.role } : {}),
         maxAmount: body.maxAmount,
+        idempotencyKey: c.req.header("idempotency-key"),
       });
       return respondBiddingRouteOutcome(c, outcome, 201);
     },

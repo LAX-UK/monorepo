@@ -11,7 +11,7 @@
  */
 import { AUTH_BROADCAST_CHANNEL, type AuthBroadcastMessage } from "@/lib/auth/auth-broadcast";
 import type { SessionUser } from "@/lib/data/contracts";
-import { fetchCurrentBffSession } from "@/lib/data/http/auth-session.client";
+import { fetchBffSessionAnswer } from "@/lib/data/http/auth-session.client";
 import { clearClientActingLegalEntityId } from "@/lib/legal-entity/client-acting-context";
 import { shouldForgetActingAccount } from "@/lib/legal-entity/forget-acting-account";
 import {
@@ -55,13 +55,15 @@ export function AuthSessionProvider({
     const showPending = options?.pending ?? true;
     if (showPending) setPending(true);
     try {
-      const next = await fetchCurrentBffSession();
-      // Sign-out in another tab, expiry and a back-channel logout all end here: the account
-      // choice does not outlive the person it was made for.
-      if (shouldForgetActingAccount(userIdRef.current, next?.id ?? null)) {
+      const answer = await fetchBffSessionAnswer();
+      const next = answer.kind === "user" ? answer.user : null;
+      // Only a real signed-out answer, or another person, ends the account choice: a failed
+      // read (5xx, 429) says nothing about who is signed in.
+      const known = answer.kind !== "unknown";
+      if (known && shouldForgetActingAccount(userIdRef.current, next?.id ?? null)) {
         clearClientActingLegalEntityId();
       }
-      userIdRef.current = next?.id ?? null;
+      if (known) userIdRef.current = next?.id ?? null;
       setUser(next);
     } finally {
       if (showPending) setPending(false);

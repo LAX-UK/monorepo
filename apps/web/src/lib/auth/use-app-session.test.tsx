@@ -32,7 +32,10 @@ class MockBroadcastChannel {
 }
 
 vi.mock("@/lib/data/http/auth-session.client", () => ({
-  fetchCurrentBffSession: () => refetchMock(),
+  fetchBffSessionAnswer: async () => {
+    const user = await refetchMock();
+    return user ? { kind: "user", user } : { kind: "signed-out" };
+  },
 }));
 
 const serverUser: SessionUser = {

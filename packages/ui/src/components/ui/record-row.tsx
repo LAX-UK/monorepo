@@ -133,9 +133,10 @@ export type RecordFigure = {
    */
   roomyWhenAway?: boolean;
   /**
-   * A narrow list leaves this figure out (with `figuresNarrow="all"`), for a figure that is only
-   * a dash until the record has one ("current bid" on a lot that has not opened). A wide list
-   * keeps its cell so the columns still line up.
+   * A narrow list leaves this figure out, for a figure that is only a dash until the record has
+   * one ("current bid" on a lot that has not opened). A wide list keeps its cell so the columns
+   * still line up. It applies when every figure shows (figuresNarrow "all"); in the default
+   * mode only the lead figure shows, and the lead figure is never hidden.
    */
   hiddenNarrow?: boolean;
 };

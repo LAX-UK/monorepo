@@ -515,4 +515,44 @@ describe.skipIf(!HAS_DB)("proxy bidding rules (integration)", () => {
     const at = (id: string | undefined) => rows.find((r) => r.id === id)?.at?.getTime() ?? 0;
     expect(at(second?.id)).toBeGreaterThan(at(first?.id));
   });
+
+  it("a first maximum on an open lot is placed from the price as locked, and a rival maximum answers it", async () => {
+    await seed(null);
+    await place("b", 110, 500);
+
+    // The price read before the placement (100) is stale by the time the lot is locked (110): the
+    // opening bid is worked out under the lock, so the maximum is not refused as an invalid amount.
+    const result = await service.placeBid({
+      placedByUserId: users.a,
+      buyerLegalEntityId: entities.a,
+      lotId,
+      amount: 150,
+      maxAutoBidAmount: 150,
+      openingMaximum: true,
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(await standing()).toEqual({ leader: users.b, price: "160.00" });
+    // The bid that ended the placement is the rival answer, not the bid of this bidder.
+    if (result.isOk()) expect(result.value.buyerLegalEntityId).toBe(entities.b);
+  });
+
+  it("a first maximum that cannot reach the next bid is refused with the bid it needs", async () => {
+    await seed(null);
+    await place("b", 110);
+
+    const result = await service.placeBid({
+      placedByUserId: users.a,
+      buyerLegalEntityId: entities.a,
+      lotId,
+      amount: 115,
+      maxAutoBidAmount: 115,
+      openingMaximum: true,
+    });
+
+    expect(result.isErr() && [result.error.code, result.error.details?.nextBidAmount]).toEqual([
+      "maximum_below_next_bid",
+      "120.00",
+    ]);
+  });
 });

@@ -36,6 +36,8 @@ export type PlaceBidInput = {
    * "already leading" and minimum-increment checks, and keeps the tie time of an unchanged maximum.
    */
   raiseOwnMaximum?: boolean;
+  /** A first maximum on an open lot; the pipeline works out the opening bid under the lot lock. */
+  openingMaximum?: boolean;
 };
 
 /** Narrow port for callers that only need to place bids (e.g. absentee replay). */

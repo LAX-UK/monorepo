@@ -99,4 +99,14 @@ describe("the lead signal", () => {
     act(() => announceLotLead({ lotId: "lot-7", leading: false }));
     expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-7", "lot-9"]);
   });
+
+  it("drops the lead marks when fresh account facts arrive, so an outbid shows again", () => {
+    const { result, rerender } = renderHook(({ facts }) => useAttentionWithoutEndedLots(facts), {
+      initialProps: { facts: attention },
+    });
+    act(() => announceLotLead({ lotId: "lot-7", leading: true }));
+    expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-9"]);
+    rerender({ facts: { ...attention } });
+    expect(result.current?.outbidLotIds).toEqual(["lot-3", "lot-7", "lot-9"]);
+  });
 });

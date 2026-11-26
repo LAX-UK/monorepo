@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   buyerEntityCanBid,
   isBiddingClosedStatus,
@@ -7,7 +8,7 @@ import type { IAbsenteeBidRepository } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
 import type { IBidRepository } from "@auction/persistence/interfaces";
-import type { LegalEntityMemberRole, Lot } from "@auction/types";
+import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
@@ -15,7 +16,12 @@ import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import { type IBiddingLimitGate, PerLotBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
-import type { AbsenteeBidServiceError, IAbsenteeBidService, IBidPlacer } from "./ports.js";
+import type {
+  AbsenteeBidServiceError,
+  IAbsenteeBidService,
+  IBidPlacer,
+  ScheduledMaximumResult,
+} from "./ports.js";
 
 export const ABSENTEE_EXECUTING_LEASE_MS = 15 * 60 * 1000;
 
@@ -86,7 +92,8 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     /** The acting member's role on the account; decides whether the sale needs a registration. */
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
-  }): Promise<Result<{ id: string }, AbsenteeBidServiceError>> {
+    idempotencyKey?: string | undefined;
+  }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>> {
     const lotRow = await this.lotRepo.findById(input.lotId);
     if (!lotRow) {
       return err({ message: "Lot not found", status: 404 });
@@ -179,7 +186,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     // first maximum is placed now, as a live maximum through the normal bid pipeline (which
     // applies its own eligibility again), not parked as a scheduled row nobody would bid.
     if (lotRow.status === "active") {
-      return this.placeOnOpenLot(lotRow, input);
+      return this.placeOnOpenLot(input);
     }
 
     try {
@@ -196,6 +203,10 @@ export class AbsenteeBidService implements IAbsenteeBidService {
           code: "absentee_insert_failed",
         });
       }
+      // The lot may have opened between the read and the insert; opening replay may already have
+      // run, so a row parked on an open lot is bid now. Replay claims each row once.
+      const after = await this.lotRepo.findById(input.lotId);
+      if (after?.status === "active") await this.replayScheduledForLot(input.lotId);
       return ok({ id: row.id });
     } catch (e) {
       if (isUniqueViolation(e)) {
@@ -227,34 +238,54 @@ export class AbsenteeBidService implements IAbsenteeBidService {
   }
 
   /**
-   * The first maximum on a lot that is open: the lowest bid that leads, carrying the maximum, so
-   * the system bids up to it from here. A maximum that cannot reach the next bid is refused
-   * with the amount it needs, never accepted and left unbid.
+   * The first maximum on a lot that is open, placed as a live maximum through the bid pipeline.
+   * The pipeline works the opening bid out under the lot lock, so a price that moves while the
+   * gates run cannot refuse a valid maximum, and sealed or Dutch lots are refused there.
+   * The result is the own outcome of the bidder, not whichever bid ended the placement.
    */
-  private async placeOnOpenLot(
-    lot: Lot,
-    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
-  ): Promise<Result<{ id: string }, AbsenteeBidServiceError>> {
-    const nextBid = Number.parseFloat(lot.currentPrice) + minIncrementAmount(lot);
-    if (nextBid > input.maxAmount + 1e-9) {
-      return err({
-        message: `This lot is open. Your maximum must be at least the next bid, ${nextBid.toFixed(2)}.`,
-        status: 400,
-        code: "maximum_below_next_bid",
-      });
-    }
+  private async placeOnOpenLot(input: {
+    userId: string;
+    lotId: string;
+    buyerLegalEntityId: string;
+    maxAmount: number;
+    idempotencyKey?: string | undefined;
+  }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>> {
+    const placementKey = `maximum:${input.userId}:${input.lotId}:${
+      input.idempotencyKey?.trim() || randomUUID()
+    }`;
     const placed = await this.bidPlacer.placeBid({
       placedByUserId: input.userId,
       buyerLegalEntityId: input.buyerLegalEntityId,
       lotId: input.lotId,
-      amount: nextBid,
+      amount: input.maxAmount,
       maxAutoBidAmount: input.maxAmount,
+      openingMaximum: true,
+      internalPlacementKey: placementKey,
     });
     if (placed.isErr()) {
       const { message, status, code } = placed.error;
-      return err({ message, status, ...(code ? { code } : {}) });
+      const { details } = placed.error;
+      return err({ message, status, ...(code ? { code } : {}), ...(details ? { details } : {}) });
     }
-    return ok({ id: placed.value.id });
+    return ok(await this.ownOutcome(placed.value, placementKey, input.buyerLegalEntityId));
+  }
+
+  /** Where the maximum left the bidder: the bid that ended the placement may be a rival answer. */
+  private async ownOutcome(
+    ended: Bid,
+    placementKey: string,
+    buyerLegalEntityId: string,
+  ): Promise<ScheduledMaximumResult> {
+    const own =
+      ended.buyerLegalEntityId === buyerLegalEntityId
+        ? ended
+        : ((await this.bidRepo?.findByInternalPlacementKey(placementKey)) ?? null);
+    const leading = ended.buyerLegalEntityId === buyerLegalEntityId && ended.isWinning;
+    return {
+      id: own?.id ?? ended.id,
+      position: leading ? "leading" : "outbid",
+      currentPrice: ended.amount,
+    };
   }
 
   async expireStaleExecutingLeases(): Promise<void> {

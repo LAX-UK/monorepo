@@ -4,7 +4,11 @@ import { AbsenteeBidService } from "./absentee-bid.service.js";
 
 const lotId = "00000000-0000-4000-8000-0000000000b1";
 
-function setup(lotStatus: "active" | "scheduled", placeResult?: ReturnType<typeof err>) {
+function setup(
+  lotStatus: "active" | "scheduled",
+  placeResult?: ReturnType<typeof err> | ReturnType<typeof ok>,
+  bidRepo: unknown = null,
+) {
   const absenteeBidRepo = {
     insertScheduled: vi.fn(async () => ({ id: "ab-1" })),
   };
@@ -25,7 +29,7 @@ function setup(lotStatus: "active" | "scheduled", placeResult?: ReturnType<typeo
     bidPlacer as never,
     lotRepo as never,
     { findById: vi.fn(async () => ({ status: "approved" })) } as never,
-    null,
+    bidRepo as never,
     { assertSelfServiceEligible: vi.fn(async () => ok(undefined)) } as never,
     { resolve: vi.fn(async () => ({ allowed: true })) } as never,
     { check: vi.fn(async () => ok(undefined)) } as never,
@@ -41,47 +45,64 @@ const input = {
 };
 
 describe("a first maximum on a lot that is already open", () => {
-  it("is placed now, as a live maximum, and not parked as a scheduled row", async () => {
-    const { svc, absenteeBidRepo, bidPlacer } = setup("active");
+  it("is placed as a live maximum, the opening bid left to the pipeline", async () => {
+    const { svc, absenteeBidRepo, bidPlacer } = setup(
+      "active",
+      ok({ id: "bid-1", buyerLegalEntityId: "le-1", isWinning: true, amount: "41000.00" }),
+    );
 
-    const result = await svc.schedule(input);
+    const result = await svc.schedule({ ...input, idempotencyKey: "k1" });
 
-    expect(result.isOk() && result.value.id).toBe("bid-1");
+    expect(result.isOk() && result.value).toEqual({
+      id: "bid-1",
+      position: "leading",
+      currentPrice: "41000.00",
+    });
     expect(absenteeBidRepo.insertScheduled).not.toHaveBeenCalled();
     expect(bidPlacer.placeBid).toHaveBeenCalledWith({
       placedByUserId: "user-1",
       buyerLegalEntityId: "le-1",
       lotId,
-      amount: 41_000,
+      amount: 56_000,
       maxAutoBidAmount: 56_000,
+      openingMaximum: true,
+      internalPlacementKey: `maximum:user-1:${lotId}:k1`,
     });
   });
 
-  it("is refused, naming the next bid, when the maximum cannot reach it", async () => {
-    const { svc, absenteeBidRepo, bidPlacer } = setup("active");
-
-    const result = await svc.schedule({ ...input, maxAmount: 40_500 });
-
-    expect(result.isErr() && [result.error.status, result.error.code]).toEqual([
-      400,
-      "maximum_below_next_bid",
-    ]);
-    expect(result.isErr() && result.error.message).toContain("41000.00");
-    expect(bidPlacer.placeBid).not.toHaveBeenCalled();
-    expect(absenteeBidRepo.insertScheduled).not.toHaveBeenCalled();
-  });
-
-  it("carries the bid pipeline's own refusal through", async () => {
+  it("reports the own bid and an outbid position when a rival maximum answers", async () => {
+    const own = { id: "bid-own", buyerLegalEntityId: "le-1" };
     const { svc } = setup(
       "active",
-      err({ message: "Your KYC is not complete", status: 403, code: "kyc_required" }),
+      ok({ id: "bid-rival", buyerLegalEntityId: "le-2", isWinning: true, amount: "57000.00" }),
+      { findByInternalPlacementKey: vi.fn(async () => own) },
     );
 
     const result = await svc.schedule(input);
 
-    expect(result.isErr() && [result.error.status, result.error.code]).toEqual([
-      403,
-      "kyc_required",
+    expect(result.isOk() && result.value).toEqual({
+      id: "bid-own",
+      position: "outbid",
+      currentPrice: "57000.00",
+    });
+  });
+
+  it("carries the refusal of the pipeline through with its details", async () => {
+    const { svc } = setup(
+      "active",
+      err({
+        message: "too low",
+        status: 400,
+        code: "maximum_below_next_bid",
+        details: { nextBidAmount: "41000.00" },
+      }),
+    );
+
+    const result = await svc.schedule({ ...input, maxAmount: 40_500 });
+
+    expect(result.isErr() && [result.error.code, result.error.details]).toEqual([
+      "maximum_below_next_bid",
+      { nextBidAmount: "41000.00" },
     ]);
   });
 

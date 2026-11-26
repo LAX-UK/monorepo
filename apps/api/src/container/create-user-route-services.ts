@@ -114,6 +114,8 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
     personalAccount: {
       idFor: async (userId) => (await input.personalLegalEntityResolver.resolveForUser(userId)).id,
     },
+    // Only the payer own check yields a documents blocker (a check on another member, or on the
+    // organisation, reads as a review), and that check is this person case: the lookup is theirs.
     documentRequests: {
       isOpenFor: async (userId) => {
         const open = await input.sourceOfFundsRepository.findPendingForUser(userId);

@@ -51,12 +51,21 @@ export type PlaceBidInput = {
    * "already leading" and minimum-increment checks, and keeps the tie time of an unchanged maximum.
    */
   raiseOwnMaximum?: boolean;
+  /**
+   * A first maximum on an open lot: the pipeline places the lowest bid that leads, worked out from
+   * the lot as it stands under the lot lock (amount is only the most the bidder commits to, for
+   * the checks that run before it). A maximum that cannot reach that bid is refused with the bid
+   * it needs, and a lot that is not English or buy-it-now is refused.
+   */
+  openingMaximum?: boolean;
 };
 
 export type BidPlacementError = {
   message: string;
   status: number;
   code?: string | undefined;
+  /** Facts a client needs to phrase the refusal, such as the next bid. */
+  details?: Readonly<Record<string, string>> | undefined;
 };
 
 export interface IBidPlacer {
@@ -70,6 +79,14 @@ export type AbsenteeBidServiceError = {
   details?: Readonly<Record<string, string>>;
 };
 
+/** What a maximum came to: the scheduled row, or on an open lot the own bid of the bidder and its place. */
+export type ScheduledMaximumResult = {
+  id: string;
+  position?: "leading" | "outbid";
+  /** The lot price after the maximum was placed, when it is open. */
+  currentPrice?: string;
+};
+
 export interface IAbsenteeBidService {
   schedule(input: {
     userId: string;
@@ -78,7 +95,8 @@ export interface IAbsenteeBidService {
     /** The acting member's role on the account; decides whether the sale needs a registration. */
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
-  }): Promise<Result<{ id: string }, AbsenteeBidServiceError>>;
+    idempotencyKey?: string | undefined;
+  }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>>;
   expireStaleExecutingLeases(): Promise<void>;
   replayScheduledForLot(lotId: string): Promise<void>;
 }

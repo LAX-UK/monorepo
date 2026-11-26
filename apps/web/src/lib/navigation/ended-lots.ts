@@ -1,6 +1,6 @@
 import { LOT_ENDED_SIGNAL } from "@/lib/realtime/lot-ended-signal";
 import { LOT_LEAD_SIGNAL, type LotLeadSignalDetail } from "@/lib/realtime/lot-lead-signal";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { type AttentionChip, type ClientAttention, attentionChip } from "./client-attention";
 
 /**
@@ -52,6 +52,16 @@ export function setLotLed(lotId: string, leading: boolean): void {
   if (leading) next.add(lotId);
   else next.delete(lotId);
   ledLotIds = next;
+  for (const listener of listeners) listener();
+}
+
+/**
+ * Fresh account facts are the truth about who is outbid, wherever the bidding happened, so the
+ * marks that covered their stale window are dropped when new facts arrive.
+ */
+export function forgetLedLots(): void {
+  if (ledLotIds.size === 0) return;
+  ledLotIds = new Set();
   for (const listener of listeners) listener();
 }
 
@@ -129,6 +139,9 @@ export function useAttentionWithoutEndedLots(
   attention: ClientAttention | null,
 ): ClientAttention | null {
   const ended = useSettledLotIds();
+  // A new reading of the account facts replaces what the lot page last said about the lead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the facts are replaced
+  useEffect(() => forgetLedLots(), [attention]);
   return useMemo(() => (attention ? withoutEndedLots(attention, ended) : null), [attention, ended]);
 }
 

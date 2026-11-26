@@ -8,7 +8,7 @@ const fetchSession = vi.fn();
 const clearActing = vi.fn();
 
 vi.mock("@/lib/data/http/auth-session.client", () => ({
-  fetchCurrentBffSession: () => fetchSession(),
+  fetchBffSessionAnswer: () => fetchSession(),
 }));
 vi.mock("@/lib/legal-entity/client-acting-context", () => ({
   clearClientActingLegalEntityId: () => clearActing(),
@@ -33,21 +33,28 @@ beforeEach(() => {
 
 describe("AuthSessionProvider and the acting account", () => {
   it("forgets the account choice when the session ends", async () => {
-    fetchSession.mockResolvedValue(null);
+    fetchSession.mockResolvedValue({ kind: "signed-out" });
     const { result } = renderProvider(user("victoria"), true);
     await act(() => result.current());
     expect(clearActing).toHaveBeenCalledOnce();
   });
 
   it("forgets the account choice when a different person is signed in", async () => {
-    fetchSession.mockResolvedValue(user("sam"));
+    fetchSession.mockResolvedValue({ kind: "user", user: user("sam") });
     const { result } = renderProvider(user("victoria"), true);
     await act(() => result.current());
     expect(clearActing).toHaveBeenCalledOnce();
   });
 
   it("keeps the account choice while the same person stays signed in", async () => {
-    fetchSession.mockResolvedValue(user("victoria"));
+    fetchSession.mockResolvedValue({ kind: "user", user: user("victoria") });
+    const { result } = renderProvider(user("victoria"), true);
+    await act(() => result.current());
+    expect(clearActing).not.toHaveBeenCalled();
+  });
+
+  it("keeps the account choice when the session read fails (5xx, 429)", async () => {
+    fetchSession.mockResolvedValue({ kind: "unknown" });
     const { result } = renderProvider(user("victoria"), true);
     await act(() => result.current());
     expect(clearActing).not.toHaveBeenCalled();
