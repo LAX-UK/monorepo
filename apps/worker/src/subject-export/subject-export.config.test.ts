@@ -88,7 +88,7 @@ describe("Download my data settings", () => {
     ]);
   });
 
-  it("ignores a Shop address when Shop is not listed", () => {
+  it("ignores a Shop address when Shop is not listed on a developer machine", () => {
     stub({ ...ALL, SUBJECT_EXPORT_PRODUCTS: "bid" });
     expect(subjectExportConfigFromEnv(loadWorkerEnv())?.products).toEqual([
       { product: "bid", baseUrl: "https://api.internal" },
@@ -137,6 +137,27 @@ describe("Download my data settings", () => {
 
     it("has no export issue for a Bid-only list without Shop settings", () => {
       stub({ ...SHARED, ...DEPLOYED, SUBJECT_EXPORT_PRODUCTS: "bid" });
+      expect(exportIssues()).toEqual([]);
+    });
+
+    it("refuses a list that leaves out Shop when Shop's address is set", () => {
+      stub({ ...ALL, ...DEPLOYED, SUBJECT_EXPORT_PRODUCTS: "bid" });
+      expect(exportIssues()).toEqual([
+        expect.stringContaining(
+          "SHOP_API_INTERNAL_BASE_URL is set, so this environment runs shop; list shop",
+        ),
+      ]);
+    });
+
+    it("refuses a list without Bid", () => {
+      stub({ ...ALL, ...DEPLOYED, SUBJECT_EXPORT_PRODUCTS: "shop" });
+      expect(exportIssues()).toEqual([
+        expect.stringContaining("SUBJECT_EXPORT_PRODUCTS must list bid"),
+      ]);
+    });
+
+    it("has no export issue for Bid and Shop with Shop's address", () => {
+      stub({ ...ALL, ...DEPLOYED, SUBJECT_EXPORT_PRODUCTS: "bid,shop" });
       expect(exportIssues()).toEqual([]);
     });
 

@@ -889,6 +889,21 @@ export const subjectExportDeleteOutcomeSchema = z.object({
   outcome: z.enum(["deleted", "not_found"]),
 });
 
+/**
+ * The products a copy is collected from, which the worker sends with every report that ends an
+ * attempt (delayed, ready, failed). Identity records the rest as not included, so neither the
+ * staff record nor a manual continuation counts a product the environment does not run. LAX
+ * Account is always collected. Absent from a worker that predates the field, which collected
+ * every product.
+ */
+export const subjectExportCoveredProductsSchema = z
+  .array(productSchema)
+  .min(1)
+  .max(SUBJECT_EXPORT_PRODUCTS.length)
+  .refine((list) => new Set(list).size === list.length, "products must not repeat")
+  .refine((list) => list.includes("account"), "products must include account")
+  .optional();
+
 /** What the worker reports on the internal progress route. */
 export const subjectExportProgressSchema = z.discriminatedUnion("event", [
   z.object({
@@ -902,26 +917,25 @@ export const subjectExportProgressSchema = z.discriminatedUnion("event", [
       }),
     ),
   }),
-  z.object({ event: z.literal("delayed"), product: productSchema, errorCode: z.string().min(1) }),
+  z.object({
+    event: z.literal("delayed"),
+    product: productSchema,
+    errorCode: z.string().min(1),
+    products: subjectExportCoveredProductsSchema,
+  }),
   z.object({
     event: z.literal("ready"),
     objectKey: z.string().min(1),
     fileName: z.string().min(1),
     sizeBytes: z.number().int().nonnegative(),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    /**
-     * The products this copy was collected from. Identity records the rest as not included, so
-     * the staff record never shows a product as gathered when it was not. A worker that predates
-     * the field collected every product.
-     */
-    products: z
-      .array(productSchema)
-      .min(1)
-      .max(SUBJECT_EXPORT_PRODUCTS.length)
-      .refine((list) => new Set(list).size === list.length, "products must not repeat")
-      .optional(),
+    products: subjectExportCoveredProductsSchema,
   }),
-  z.object({ event: z.literal("failed"), errorCode: z.string().min(1) }),
+  z.object({
+    event: z.literal("failed"),
+    errorCode: z.string().min(1),
+    products: subjectExportCoveredProductsSchema,
+  }),
 ]);
 
 /** What Identity answers on the purge-pending route: the stored copies the worker must delete. */

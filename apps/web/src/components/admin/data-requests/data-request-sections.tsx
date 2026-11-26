@@ -10,7 +10,7 @@ import {
   formatBytes,
   formatDay,
   formatMoment,
-  productsDoneText,
+  recordProductsText,
 } from "@/lib/admin/data-requests/data-requests.vm";
 import {
   type DataRequestProduct,
@@ -105,7 +105,7 @@ export function ProductsSection({
       title={manual ? "Products to gather" : "Products"}
       action={
         <span className="text-staff-sm text-staff-muted tabular-nums">
-          {productsDoneText(record.request)} done
+          {recordProductsText(record)}
         </span>
       }
       bodyClassName="p-0"

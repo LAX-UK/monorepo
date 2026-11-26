@@ -2,6 +2,7 @@ import {
   SUBJECT_EXPORT_RETENTION_DAYS,
   type SubjectExportProgress,
   subjectExportDueAt,
+  subjectExportProgressSchema,
 } from "@auction/identity-contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -409,6 +410,36 @@ describe("the worker's progress", () => {
       "account",
       "bid",
     ]);
+  });
+
+  it("records what a delayed or failed copy covers, so staff never chase a product not run here", async () => {
+    for (const event of ["delayed", "failed"] as const) {
+      const ctx = setup();
+      const created = await ctx.service.request(SUBJECT, CONTEXT);
+      if (!created.ok || created.outcome.outcome !== "requested") throw new Error("not requested");
+      const id = created.outcome.export.id;
+      await ctx.service.applyProgress(
+        id,
+        event === "delayed"
+          ? {
+              event,
+              product: "bid",
+              errorCode: "product_unreachable",
+              products: ["account", "bid"],
+            }
+          : { event, errorCode: "invalid_product_response", products: ["account", "bid"] },
+      );
+      expect(ctx.repository.rows[0]?.productProgress.shop).toBe("not_included");
+    }
+  });
+
+  it("refuses a covered list without LAX Account", () => {
+    const parsed = subjectExportProgressSchema.safeParse({
+      event: "failed",
+      errorCode: "x",
+      products: ["bid"],
+    });
+    expect(parsed.success).toBe(false);
   });
 
   it("sends the ready email once, however often ready is reported", async () => {

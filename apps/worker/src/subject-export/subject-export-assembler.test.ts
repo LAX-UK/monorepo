@@ -335,6 +335,7 @@ describe("the size cap", () => {
     expect(world.progress.reports.at(-1)).toEqual({
       event: "failed",
       errorCode: "export_too_large",
+      products: ["account", "bid", "shop"],
     });
     expect(world.store.objects.size).toBe(0);
   });
@@ -365,6 +366,7 @@ describe("a product that does not answer", () => {
       event: "delayed",
       product: "bid",
       errorCode: "product_http_503",
+      products: ["account", "bid", "shop"],
     });
     expect(world.store.objects.size).toBe(0);
     expect(world.progress.reports.some((r) => r.event === "ready")).toBe(false);
@@ -416,6 +418,7 @@ describe("a product that does not answer", () => {
     expect(world.progress.reports.at(-1)).toEqual({
       event: "failed",
       errorCode: "storage_upload_failed",
+      products: ["account", "bid", "shop"],
     });
   });
 });
@@ -431,6 +434,7 @@ describe("a failure that cannot be fixed by waiting", () => {
     expect(world.progress.reports.at(-1)).toEqual({
       event: "failed",
       errorCode: "product_http_422",
+      products: ["account", "bid", "shop"],
     });
     expect(await readdir(tempRoot)).toEqual([]);
   });

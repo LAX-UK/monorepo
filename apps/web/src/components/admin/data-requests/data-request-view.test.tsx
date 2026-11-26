@@ -200,6 +200,7 @@ describe("DataRequestView: products a download did not cover", () => {
     expect(within(shop).getByText("Not included")).toBeInTheDocument();
     expect(within(shop).getByText(/Not included in this copy/)).toBeInTheDocument();
     expect(within(shop).queryByText("Done")).not.toBeInTheDocument();
+    expect(screen.getByText("2 of 2 done · 1 not included")).toBeInTheDocument();
   });
 });
 

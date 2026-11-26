@@ -37,6 +37,9 @@ export const SUBJECT_EXPORT_PRODUCT_SETTINGS: Readonly<
   shop: ["SHOP_API_INTERNAL_BASE_URL"],
 };
 
+/** Products every deployed environment runs, so a deployed list must name them. */
+export const SUBJECT_EXPORT_ALWAYS_RUN: readonly SubjectExportListedProduct[] = ["bid"];
+
 /** `SUBJECT_EXPORT_PRODUCTS` as a schema: a comma list of listed products, trimmed and without repeats. */
 export const subjectExportProductsSchema = z.preprocess(
   (val) => {
@@ -75,7 +78,10 @@ export function listedSubjectExportProducts(
  *  - every shared setting is needed;
  *  - outside APP_ENV=development the product list is needed, so each environment states which
  *    products its copies cover;
- *  - each listed product's own settings are needed, and only a listed product's.
+ *  - each listed product's own settings are needed, and only a listed product's;
+ *  - outside APP_ENV=development the list must name every product the environment runs: Bid
+ *    always, and any product whose own settings are set. A copy that silently leaves out a
+ *    product the person used would be an incomplete answer.
  */
 export function subjectExportSettingIssues(e: SettingsInput): string[] {
   const shared = SUBJECT_EXPORT_SHARED_SETTINGS.filter((key) => Boolean(e[key]));
@@ -86,17 +92,34 @@ export function subjectExportSettingIssues(e: SettingsInput): string[] {
       `Download my data needs all of ${SUBJECT_EXPORT_SHARED_SETTINGS.join(", ")} (SUBJECT_EXPORT_ENDPOINT is optional); set them together or not at all`,
     );
   }
-  if (!e.SUBJECT_EXPORT_PRODUCTS && e.APP_ENV !== "development") {
+  const deployed = e.APP_ENV !== "development";
+  if (!e.SUBJECT_EXPORT_PRODUCTS && deployed) {
     issues.push(
       `SUBJECT_EXPORT_PRODUCTS is required when Download my data is set up outside APP_ENV=development: list the products this environment runs (${SUBJECT_EXPORT_LISTED_PRODUCTS.join(", ")}), so each copy covers exactly those`,
     );
   }
-  for (const product of listedSubjectExportProducts(e)) {
+  const listed = listedSubjectExportProducts(e);
+  for (const product of listed) {
     const missing = SUBJECT_EXPORT_PRODUCT_SETTINGS[product].filter((key) => !e[key]);
     if (missing.length > 0) {
       issues.push(
         `Download my data collects from ${product}, so it needs ${missing.join(", ")}; set it or take ${product} out of SUBJECT_EXPORT_PRODUCTS`,
       );
+    }
+  }
+  if (deployed && e.SUBJECT_EXPORT_PRODUCTS) {
+    for (const product of SUBJECT_EXPORT_LISTED_PRODUCTS) {
+      if (listed.includes(product)) continue;
+      const own = SUBJECT_EXPORT_PRODUCT_SETTINGS[product].filter((key) => Boolean(e[key]));
+      if (SUBJECT_EXPORT_ALWAYS_RUN.includes(product)) {
+        issues.push(
+          `SUBJECT_EXPORT_PRODUCTS must list ${product} outside APP_ENV=development: every environment runs it`,
+        );
+      } else if (own.length > 0) {
+        issues.push(
+          `${own.join(", ")} is set, so this environment runs ${product}; list ${product} in SUBJECT_EXPORT_PRODUCTS so each copy includes it`,
+        );
+      }
     }
   }
   return issues;

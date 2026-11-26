@@ -112,6 +112,11 @@ export class SubjectExportAssembler {
     this.now = deps.now ?? (() => new Date());
   }
 
+  /** The products a copy is collected from, in the contract's order: those with a source. */
+  private coveredProducts(): SubjectExportProduct[] {
+    return SUBJECT_EXPORT_PRODUCTS.filter((product) => this.deps.sources[product] !== undefined);
+  }
+
   async run(request: AssembleRequest, attempt: AssembleAttempt): Promise<void> {
     const { log, progress } = this.deps;
     const signal = AbortSignal.timeout(this.deps.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS);
@@ -147,10 +152,15 @@ export class SubjectExportAssembler {
           event: "delayed",
           product: decision.product,
           errorCode: error.code,
+          products: this.coveredProducts(),
         });
         throw new SubjectExportTerminalError(error.code, "delayed");
       }
-      await progress.report(request.exportId, { event: "failed", errorCode: error.code });
+      await progress.report(request.exportId, {
+        event: "failed",
+        errorCode: error.code,
+        products: this.coveredProducts(),
+      });
       throw new SubjectExportTerminalError(error.code, "failed");
     } finally {
       await staging.remove().catch((error: unknown) => {
