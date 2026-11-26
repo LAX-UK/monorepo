@@ -45,3 +45,19 @@ Reviewed against the owner decision of 26 Nov (masked paddle "Paddle ••47", 
 
 - The domain, validator, resolver, lot service, history row, parser and component tests are meaningful and would fail without the change. Missing: a sender test (a throwing reader, and the ending on the published frame), and a test for a closed sealed lot.
 - `gh pr checks 1747`: 33 pass. build, test, browser-gates and home-lighthouse were still pending at review time.
+
+## Final recheck
+
+Verdict: SHIP
+
+Rechecked at ba27bc727. Merge once CI is green; most jobs were still pending at recheck.
+
+- **Findings 1, 2 and 5 are fixed.** `paddleEnding` is gone from `lotRealtimeBidRecordSchema`, `bidPlacedFrameForViewer`, `bidPlacedRedisMessageToBidUpdate`, the hand parser in `lot-bid-update.ts` and `realtimeBidRecord`. Both senders publish with no registration lookup, and the worker and API containers no longer build the reader. The Zod schema and the hand parser stay in step: the field is removed from both, and the schema's `.strip()` drops it if it ever reappears. The public-bid test now asserts that a socket carries no `paddleEnding`. The reader is used only by the API catalogue repos, as `api_app`.
+- **Finding 3 is fixed.** `paddleSaleId(lot)` returns null for sealed lots, and both `listPublicBidHistory` and `listBidsForPublicApi` use it (`lot-public-api.ts:96` and `:156`). Sealed lots never look up a paddle, open or closed, in the non-staff `/bids` read as well. A test covers the history read only (see the remaining items).
+- **Finding 4 is fixed.** The fallback is `UNPADDLED_BIDDER_LABEL = "Bidder"` in `@auction/domain`, shared by the lot page and the drawer. It also matches the saleroom display wording.
+- **Finding 6 is fixed.** The comment in `detail.routes.ts` is accurate now.
+
+Remaining (non-blocking):
+- No test covers `/bids` on a closed sealed lot. Add one, so `listBidsForPublicApi` keeps returning null endings and makes no lookup.
+- `lot-history-rows.ts`: the constant `ONLINE_BIDDER` now holds "Bidder"; rename it `UNPADDLED_BIDDER`.
+- On sealed lots, staff `/bids` rows also carry a null ending. This is harmless, because staff screens use the admin reads.
