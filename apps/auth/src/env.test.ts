@@ -297,6 +297,26 @@ describe("account deletion products", () => {
     );
   });
 
+  it("requires bid in production", () => {
+    expect(() =>
+      parseAuthEnv({
+        ...full,
+        IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "shop",
+        SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+      }),
+    ).toThrow(/must include bid/);
+  });
+
+  it("requires shop in production once the shop-api address is set", () => {
+    expect(() =>
+      parseAuthEnv({
+        ...full,
+        IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid",
+        SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+      }),
+    ).toThrow(/must list shop/);
+  });
+
   it("needs the shop-api address in production when shop is listed", () => {
     expect(() =>
       parseAuthEnv({ ...full, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid,shop" }),

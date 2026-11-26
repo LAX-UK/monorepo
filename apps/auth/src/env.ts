@@ -371,16 +371,34 @@ const envSchema = z
           message: `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS is required in NODE_ENV=production: list the products this environment runs (${DELETION_ELIGIBILITY_PRODUCTS.join(", ")}), so account deletion asks exactly those`,
           path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
         });
-      } else if (
-        e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS.includes("shop") &&
-        !e.SHOP_API_INTERNAL_BASE_URL
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            "SHOP_API_INTERNAL_BASE_URL is required in NODE_ENV=production when IDENTITY_DELETION_ELIGIBILITY_PRODUCTS lists shop; without it every deletion is refused",
-          path: ["SHOP_API_INTERNAL_BASE_URL"],
-        });
+      } else {
+        const products = e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS;
+        if (!products.includes("bid")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must include bid in NODE_ENV=production: every environment runs LAX Bid",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
+        if (products.includes("shop") && !e.SHOP_API_INTERNAL_BASE_URL) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "SHOP_API_INTERNAL_BASE_URL is required in NODE_ENV=production when IDENTITY_DELETION_ELIGIBILITY_PRODUCTS lists shop; without it every deletion is refused",
+            path: ["SHOP_API_INTERNAL_BASE_URL"],
+          });
+        }
+        // An environment that reaches shop-api runs Shop: leaving it unasked would let the purge
+        // erase someone with an open Shop order.
+        if (e.SHOP_API_INTERNAL_BASE_URL && !products.includes("shop")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must list shop in NODE_ENV=production when SHOP_API_INTERNAL_BASE_URL is set",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
       }
     }
     if (
