@@ -132,7 +132,8 @@ export function toRecord(
     complaintRightTold: manual?.complaintRightTold ?? null,
     closedOn: manual?.closedOn ?? null,
     continuedFrom: source.continuedFrom,
-    file: download
+    // Only a copy that was built has file facts; before that the record says it is not built yet.
+    file: download?.readyAt
       ? {
           fileName: download.fileName,
           sizeBytes: download.sizeBytes,

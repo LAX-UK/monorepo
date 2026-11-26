@@ -1,11 +1,12 @@
 import {
   SUBJECT_EXPORT_CATEGORIES,
-  SUBJECT_EXPORT_PRODUCTS,
   SUBJECT_EXPORT_PRODUCT_INFO,
   type SubjectExportOrigin,
+  type SubjectExportProduct,
   subjectExportSchemaName,
 } from "@auction/identity-contracts";
 import { controllerNamesFor } from "./controller-names.js";
+import { coveredProductNames } from "./covered-products.js";
 
 export const SUMMARY_FILE_NAME = "Your LAX data.html";
 export const README_FILE_NAME = "README.txt";
@@ -24,15 +25,22 @@ const RULE = "-".repeat(72);
  * the products validate their answers against, so the README cannot drift from the data: a
  * category or field added there appears here.
  */
-export function renderReadme(input: { preparedAt: Date; exportId: string }): string {
+export function renderReadme(input: {
+  preparedAt: Date;
+  exportId: string;
+  /** The products this copy was collected from, in the contract's order. */
+  products: readonly SubjectExportProduct[];
+}): string {
+  const { products } = input;
   const lines: string[] = [
     "YOUR LAX DATA",
     "=============",
     "",
     `Prepared ${input.preparedAt.toISOString()} (UTC). Request ${input.exportId}.`,
     "",
-    "This ZIP is a copy of the personal information LAX holds about you. Open",
-    `"${SUMMARY_FILE_NAME}" in any web browser for a readable summary. Everything below`,
+    "This ZIP is a copy of the personal information LAX holds about you.",
+    `It covers ${coveredProductNames(products)}.`,
+    `Open "${SUMMARY_FILE_NAME}" in any web browser for a readable summary. Everything below`,
     "explains the data files that sit behind it.",
     "",
     "WHAT IS IN THE ZIP",
@@ -41,7 +49,7 @@ export function renderReadme(input: { preparedAt: Date; exportId: string }): str
     `${README_FILE_NAME}              This file.`,
     `${MANIFEST_FILE_NAME}          Every file in the ZIP with its size and SHA-256 checksum, so you can`,
     "                       check nothing was changed or damaged.",
-    ...SUBJECT_EXPORT_PRODUCTS.map((product) => {
+    ...products.map((product) => {
       const info = SUBJECT_EXPORT_PRODUCT_INFO[product];
       return `${`${product}/`.padEnd(21)}${info.name}. Kept by ${controllerNamesFor(product)}.`;
     }),
@@ -77,7 +85,7 @@ export function renderReadme(input: { preparedAt: Date; exportId: string }): str
     "",
   ];
 
-  for (const product of SUBJECT_EXPORT_PRODUCTS) {
+  for (const product of products) {
     const info = SUBJECT_EXPORT_PRODUCT_INFO[product];
     lines.push(
       `${info.name.toUpperCase()}  (folder ${product}/)`,

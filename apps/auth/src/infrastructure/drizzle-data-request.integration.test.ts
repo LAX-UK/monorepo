@@ -202,6 +202,52 @@ describe.skipIf(!DATABASE_URL)("drizzle data requests", () => {
     });
   });
 
+  it("counts and lists only the products a ready download was collected from", async () => {
+    if (!db || !writer || !reader) return;
+    const [created] = await db
+      .insert(subjectDataExport)
+      .values({
+        subjectId: STAFF,
+        status: "ready",
+        productProgress: { account: "done", bid: "done", shop: "not_included" },
+        requestedAt: new Date("2026-11-01T10:00:00.000Z"),
+        dueAt: new Date("2026-12-01T10:00:00.000Z"),
+        readyAt: new Date("2026-11-01T10:05:00.000Z"),
+        expiresAt: new Date("2026-11-08T10:05:00.000Z"),
+        objectKey: "subject-exports/dr-it-bid-only/lax-data-2026-11-01.zip",
+        fileName: "lax-data-2026-11-01.zip",
+        sizeBytes: 1234,
+        sha256: "a".repeat(64),
+      })
+      .returning();
+    if (!created) throw new Error("download not inserted");
+    createdExports.push(created.id);
+    const reference = `DL-${created.id.replaceAll("-", "").slice(0, 6).toUpperCase()}`;
+    const service = new DataRequestService({ reader, writer }, () => NOW);
+
+    const listed = await service.list({ view: "all", sort: "due", q: reference });
+    expect(listed.items[0]).toMatchObject({
+      products: ["account", "bid"],
+      productsDone: { done: 2, total: 2 },
+    });
+    const shopOnly = await reader.list({
+      view: "all",
+      sort: "due",
+      today: TODAY,
+      limit: 1000,
+      product: "shop",
+    });
+    expect(shopOnly.map((row) => row.reference)).not.toContain(reference);
+
+    const record = await service.record(reference, STAFF);
+    if (!record.ok) throw new Error(record.error);
+    expect(record.value.steps.map((step) => [step.product, step.state])).toEqual([
+      ["account", "done"],
+      ["bid", "done"],
+      ["shop", "not_included"],
+    ]);
+  });
+
   it("lists, searches by a full email only, pages by keyset and counts for the badge", async () => {
     if (!reader || !writer) return;
     const service = new DataRequestService({ reader, writer }, () => NOW);
