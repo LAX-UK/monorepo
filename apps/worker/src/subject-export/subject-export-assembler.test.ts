@@ -43,7 +43,12 @@ class FakeFreeSpace implements IFreeSpaceProbe {
 
 function createWorld(
   tempRoot: string,
-  options: { budget?: () => ArchiveBudget; freeSpace?: IFreeSpaceProbe } = {},
+  options: {
+    budget?: () => ArchiveBudget;
+    freeSpace?: IFreeSpaceProbe;
+    /** The products the environment runs besides Account; both unless a test says otherwise. */
+    listed?: readonly ("bid" | "shop")[];
+  } = {},
 ) {
   const account = new FakeProduct("account", "bearer")
     .set("profile", [record("p1", { name: "Sarah <Whitfield>" })])
@@ -61,8 +66,13 @@ function createWorld(
   const host = new FakeFileHost().put("Invoice 1.pdf", new TextEncoder().encode("PDF-BYTES-01"));
   const progress = new FakeProgress();
   const store = new FakeArchiveStore();
+  const listed = options.listed ?? ["bid", "shop"];
   const assembler = new SubjectExportAssembler({
-    sources: { account: account.source(), bid: bid.source(), shop: shop.source() },
+    sources: {
+      account: account.source(),
+      ...(listed.includes("bid") ? { bid: bid.source() } : {}),
+      ...(listed.includes("shop") ? { shop: shop.source() } : {}),
+    },
     progress,
     store,
     log: { info: noop, warn: noop },
@@ -193,6 +203,41 @@ describe("the happy path", () => {
     const world = createWorld(tempRoot);
     await world.assembler.run(request, firstAttempt());
     expect(await readdir(tempRoot)).toEqual([]);
+  });
+});
+
+describe("an environment that runs only some products", () => {
+  it("collects Account and Bid only, never asking Shop", async () => {
+    const world = createWorld(tempRoot, { listed: ["bid"] });
+    world.shop.failWith = 503;
+    await world.assembler.run(request, firstAttempt());
+
+    expect(
+      world.progress.reports.map((r) => (r.event === "product_collected" ? r.product : r.event)),
+    ).toEqual(["account", "bid", "ready"]);
+    expect(world.shop.requests).toEqual([]);
+    const { entries } = await readyZip(world);
+    const paths = Object.keys(entries).map((path) => path.replace("lax-data-2026-11-02/", ""));
+    expect(paths.some((path) => path.startsWith("shop/"))).toBe(false);
+    expect(paths).toContain("bid/bids.json");
+  });
+
+  it("lists only the collected products in the manifest, the summary and the README", async () => {
+    const world = createWorld(tempRoot, { listed: ["bid"] });
+    await world.assembler.run(request, firstAttempt());
+    const { entries } = await readyZip(world);
+
+    const manifest = JSON.parse(text(entries["lax-data-2026-11-02/manifest.json"]));
+    expect(manifest.products.map((entry: { product: string }) => entry.product)).toEqual([
+      "account",
+      "bid",
+    ]);
+    const summary = text(entries["lax-data-2026-11-02/Your LAX data.html"]);
+    expect(summary).toContain("This copy covers LAX Account and LAX Bid.");
+    expect(summary).not.toContain('id="sec-shop"');
+    const readme = text(entries["lax-data-2026-11-02/README.txt"]);
+    expect(readme).toContain("It covers LAX Account and LAX Bid.");
+    expect(readme).not.toContain("shop/");
   });
 });
 

@@ -28,23 +28,20 @@ export function createSubjectExportRuntime(
   });
   const productAuth = new ClientPairAuth(config.productClient.id, config.productClient.secret);
   const store = S3MultipartArchiveStore.fromConfig(config.bucket);
+  const listed = Object.fromEntries(
+    config.products.map(({ product, baseUrl }) => [
+      product,
+      new HttpProductExportSource({ product, baseUrl, auth: productAuth }),
+    ]),
+  );
   return {
     assembler: new SubjectExportAssembler({
       sources: {
+        ...listed,
         account: new HttpProductExportSource({
           product: "account",
           baseUrl: config.identityBaseUrl,
           auth: identityAuth,
-        }),
-        bid: new HttpProductExportSource({
-          product: "bid",
-          baseUrl: config.bidBaseUrl,
-          auth: productAuth,
-        }),
-        shop: new HttpProductExportSource({
-          product: "shop",
-          baseUrl: config.shopBaseUrl,
-          auth: productAuth,
         }),
       },
       progress: identity,

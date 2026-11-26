@@ -70,8 +70,16 @@ export type AssemblerLog = {
   warn(fields: Record<string, unknown>, message: string): void;
 };
 
+/**
+ * The products a copy is collected from: LAX Account always, and each product the environment
+ * runs. A product without a source is not asked and is not in the copy.
+ */
+export type SubjectExportSources = Readonly<
+  { account: ProductExportSource } & Partial<Record<SubjectExportProduct, ProductExportSource>>
+>;
+
 export type SubjectExportAssemblerDeps = {
-  sources: Readonly<Record<SubjectExportProduct, ProductExportSource>>;
+  sources: SubjectExportSources;
   progress: SubjectExportProgressPort;
   store: SubjectExportArchiveStore;
   log: AssemblerLog;
@@ -89,7 +97,8 @@ export type SubjectExportAssemblerDeps = {
 const pad = (value: Date) => value.toISOString().slice(0, 10);
 
 /**
- * Builds one person's copy: every product is collected to local disk, then zipped, uploaded, and
+ * Builds one person's copy: every product it has a source for is collected to local disk, in the
+ * contract's order, then zipped, uploaded, and
  * reported ready. All or nothing: a product that fails stops the attempt before anything is
  * uploaded, so a partial copy never ships. The temp directory goes in a `finally`.
  *
@@ -187,12 +196,14 @@ export class SubjectExportAssembler {
 
     const collected: CollectedProduct[] = [];
     for (const product of SUBJECT_EXPORT_PRODUCTS) {
+      const source = sources[product];
+      if (!source) continue;
       let result: CollectedProduct;
       try {
         result = await collectProduct({
           product,
           subjectId: request.subjectId,
-          source: sources[product],
+          source,
           staging,
           budget,
           files,
@@ -270,7 +281,13 @@ export class SubjectExportAssembler {
       parts.push(
         await zip.addBuffer(
           README_FILE_NAME,
-          Buffer.from(renderReadme({ preparedAt: generatedAt, exportId: input.request.exportId })),
+          Buffer.from(
+            renderReadme({
+              preparedAt: generatedAt,
+              exportId: input.request.exportId,
+              products: collected.map((entry) => entry.product),
+            }),
+          ),
           true,
         ),
         await zip.addBuffer(

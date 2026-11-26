@@ -10,9 +10,26 @@ import { renderReadme } from "./readme.renderer.js";
 const readme = renderReadme({
   preparedAt: new Date("2026-11-02T14:03:11.000Z"),
   exportId: "11111111-1111-4111-8111-111111111111",
+  products: SUBJECT_EXPORT_PRODUCTS,
 });
 
 describe("README.txt", () => {
+  it("says which products the copy covers", () => {
+    expect(readme).toContain("It covers LAX Account, LAX Bid, LAX Shop and lax.art.");
+  });
+
+  it("describes only the products the copy was collected from", () => {
+    const bidOnly = renderReadme({
+      preparedAt: new Date("2026-11-02T14:03:11.000Z"),
+      exportId: "11111111-1111-4111-8111-111111111111",
+      products: ["account", "bid"],
+    });
+    expect(bidOnly).toContain("It covers LAX Account and LAX Bid.");
+    expect(bidOnly).toContain("bid/bids.json");
+    expect(bidOnly).not.toContain("shop/");
+    expect(bidOnly).not.toContain("LAX SHOP AND LAX.ART");
+  });
+
   it("covers every category the contract defines, under its own file name", () => {
     for (const product of SUBJECT_EXPORT_PRODUCTS) {
       for (const category of SUBJECT_EXPORT_CATEGORIES[product]) {

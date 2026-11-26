@@ -4,6 +4,7 @@ import {
   type SubjectExportProduct,
 } from "@auction/identity-contracts";
 import { controllerNamesFor } from "./controller-names.js";
+import { coveredProductNames } from "./covered-products.js";
 import type { CollectedProduct } from "./product-collector.js";
 import { MANIFEST_FILE_NAME, README_FILE_NAME } from "./readme.renderer.js";
 import {
@@ -169,7 +170,6 @@ ${list(RIGHTS)}
 export function renderSummary(input: SummaryInput): string {
   const { recipient, products } = input;
   const productIds = products.map((p) => p.product);
-  const names = products.map((p) => SUBJECT_EXPORT_PRODUCT_INFO[p.product].name);
   const who = [recipient.name, recipient.email ? `(${recipient.email})` : null]
     .filter((part): part is string => Boolean(part))
     .join(" ");
@@ -199,7 +199,7 @@ export function renderSummary(input: SummaryInput): string {
 <header>
 <p class="brand">LAX Account</p>
 <h1>Your LAX data</h1>
-<p>Prepared${who ? ` for ${escapeHtml(who)}` : ""} on ${escapeHtml(londonDateTime(input.preparedAt))} (London time). This copy covers ${escapeHtml(names.join(", "))}.</p>
+<p>Prepared${who ? ` for ${escapeHtml(who)}` : ""} on ${escapeHtml(londonDateTime(input.preparedAt))} (London time). This copy covers ${escapeHtml(coveredProductNames(productIds))}.</p>
 </header>
 <main id="main">
 <section aria-labelledby="counts">

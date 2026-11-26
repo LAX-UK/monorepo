@@ -14,7 +14,11 @@ describe("controllerNamesFor", () => {
   });
 
   it("is what the README prints for every product", () => {
-    const readme = renderReadme({ preparedAt: new Date("2026-11-02T10:00:00Z"), exportId: "e1" });
+    const readme = renderReadme({
+      preparedAt: new Date("2026-11-02T10:00:00Z"),
+      exportId: "e1",
+      products: SUBJECT_EXPORT_PRODUCTS,
+    });
     for (const product of SUBJECT_EXPORT_PRODUCTS) {
       expect(readme).toContain(`Kept by ${controllerNamesFor(product)}.`);
       for (const id of SUBJECT_EXPORT_PRODUCT_INFO[product].controllers) {

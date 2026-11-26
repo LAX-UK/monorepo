@@ -11,6 +11,10 @@ import { parseOptionalBooleanFlag } from "@auction/validators";
 import { z } from "zod";
 import { zohoCrmAllowlistIssues } from "./integrations/zoho/zoho-crm-allowlist-rules.js";
 import { zohoCrmNeedsSandboxOrg } from "./integrations/zoho/zoho-live-modes.js";
+import {
+  subjectExportProductsSchema,
+  subjectExportSettingIssues,
+} from "./subject-export/subject-export-settings.js";
 
 function parseFromByProduct(val: unknown): unknown {
   if (val === "" || val === null || val === undefined) return undefined;
@@ -98,11 +102,19 @@ export const envSchema = z
     S3_SECRET_ACCESS_KEY: z.string().optional(),
     S3_PUBLIC_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /**
-     * "Download my data". The worker asks Identity, Bid and Shop for a person's data and builds
-     * the ZIP, so it needs where each lives and one credential for each party; all of it is set
-     * together or not at all (see subjectExportConfigFromEnv).
+     * "Download my data". The worker asks Identity and the listed products for a person's data
+     * and builds the ZIP, so it needs where each lives and one credential for each party. The
+     * shared settings are set together or not at all; a product's own address is needed only
+     * when that product is listed (see subject-export-settings.ts).
      */
     IDENTITY_INTERNAL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    /**
+     * The products each copy is collected from besides LAX Account, as a comma list of `bid`
+     * and `shop` (Shop's API answers for LAX Shop and lax.art). Required once the feature is set
+     * up outside APP_ENV=development; unset on a developer machine means both.
+     */
+    SUBJECT_EXPORT_PRODUCTS: subjectExportProductsSchema,
+    /** Shop's internal API, needed only when SUBJECT_EXPORT_PRODUCTS lists `shop`. */
     SHOP_API_INTERNAL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /** Identity: OAuth client for the `subject_export` scope. Not the lifecycle client. */
     SUBJECT_EXPORT_MACHINE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
@@ -564,25 +576,8 @@ export const envSchema = z
         });
       }
     }
-    const exportSettings = [
-      "IDENTITY_INTERNAL_BASE_URL",
-      "SHOP_API_INTERNAL_BASE_URL",
-      "SUBJECT_EXPORT_MACHINE_CLIENT_ID",
-      "SUBJECT_EXPORT_MACHINE_CLIENT_SECRET",
-      "IDENTITY_SUBJECT_EXPORT_CLIENT_ID",
-      "IDENTITY_SUBJECT_EXPORT_CLIENT_SECRET",
-      "SUBJECT_EXPORT_BUCKET",
-      "SUBJECT_EXPORT_REGION",
-      "SUBJECT_EXPORT_WRITE_ACCESS_KEY_ID",
-      "SUBJECT_EXPORT_WRITE_SECRET_ACCESS_KEY",
-    ] as const;
-    const exportSet = exportSettings.filter((key) => Boolean(e[key]));
-    if (exportSet.length > 0 && exportSet.length < exportSettings.length) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Download my data needs all of ${exportSettings.join(", ")} (SUBJECT_EXPORT_ENDPOINT is optional); set them together or not at all`,
-        path: ["SUBJECT_EXPORT_BUCKET"],
-      });
+    for (const message of subjectExportSettingIssues(e)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ["SUBJECT_EXPORT_PRODUCTS"] });
     }
     if (e.STORAGE_DRIVER === "s3") {
       if (!e.S3_BUCKET || !e.S3_REGION || !e.S3_ACCESS_KEY_ID || !e.S3_SECRET_ACCESS_KEY) {
