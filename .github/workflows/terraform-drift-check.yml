@@ -50,6 +50,14 @@ jobs:
       # persistent prod: ATG White Label records (docs/integrations/atg.md); must match apply.
       TF_VAR_atg_acm_validation_enabled: ${{ vars.ATG_ACM_VALIDATION_ENABLED || 'false' }}
       TF_VAR_atg_white_label_enabled: ${{ vars.ATG_WHITE_LABEL_ENABLED || 'false' }}
+      # --- White-label auction sign-in on the auth service (prod ephemeral). ---
+      TF_VAR_atg_sso_enabled: ${{ vars.ATG_SSO_ENABLED || 'false' }}
+      TF_VAR_atg_sso_shared_secret: ${{ secrets.ATG_SSO_SHARED_SECRET }}
+      TF_VAR_atg_sso_secret_encoding: ${{ vars.ATG_SSO_SECRET_ENCODING || 'utf8' }}
+      TF_VAR_atg_sso_issuer: ${{ vars.ATG_SSO_ISSUER }}
+      TF_VAR_atg_sso_tenant_id: ${{ vars.ATG_SSO_TENANT_ID }}
+      TF_VAR_atg_sso_identity_url: ${{ vars.ATG_SSO_IDENTITY_URL }}
+      TF_VAR_atg_sso_return_hosts: ${{ vars.ATG_SSO_RETURN_HOSTS || 'auctions.lax.bid' }}
       TF_VAR_kyc_onboarding_enabled: ${{ vars.KYC_ONBOARDING_ENABLED || 'false' }}
       TF_VAR_full_buyer_onboarding_enabled: ${{ vars.FULL_BUYER_ONBOARDING_ENABLED || 'false' }}
       TF_VAR_marketing_prompts_enabled: ${{ vars.MARKETING_PROMPTS_ENABLED || 'false' }}
