@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import {
   type ClientIpPolicy,
   SERVER_CLIENT_IP_TOKEN_HEADER,
@@ -6,7 +5,7 @@ import {
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context, Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { clientIpOf } from "./client-ip.js";
+import { clientIpOf, tokensMatch } from "./client-ip.js";
 
 /**
  * TEMPORARY diagnostic: reports the address a request arrived from and the headers a proxy
@@ -17,13 +16,6 @@ export const CLIENT_ADDRESS_DIAGNOSTIC_PATH = "/__diagnostics/client-address";
 export const CLIENT_ADDRESS_DIAGNOSTIC_TOKEN_HEADER = "x-lax-diagnostic-token";
 
 type DiagnosticLog = { info(fields: Record<string, unknown>, message: string): void };
-
-function tokensMatch(expected: string, presented: string | undefined): boolean {
-  if (!presented) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(presented);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 function remoteAddressOf(context: Context): string | undefined {
   try {
@@ -38,16 +30,19 @@ export function mountClientAddressDiagnostic(
   app: Hono,
   options: {
     token: string;
+    /** The web-to-api client-address token; only calls presenting it are logged. */
+    serverClientIpToken: string | undefined;
     policy: Pick<ClientIpPolicy, "isTrustedProxy">;
     log: DiagnosticLog;
   },
 ): void {
-  // One line per web-server call (the ones that carry the SSR token header): the raw peer address.
-  // The token itself is never logged.
+  // One line per genuine web-server call (the SSR token header matches the configured token): the
+  // raw peer address. The token itself is never logged.
   app.use(
     "*",
     createMiddleware(async (c, next) => {
-      if (c.req.header(SERVER_CLIENT_IP_TOKEN_HEADER)) {
+      const expected = options.serverClientIpToken;
+      if (expected && tokensMatch(expected, c.req.header(SERVER_CLIENT_IP_TOKEN_HEADER))) {
         options.log.info(
           { remoteAddress: remoteAddressOf(c) ?? null, path: c.req.path },
           "client_address_ssr_call",

@@ -154,6 +154,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
   if (env.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN) {
     mountClientAddressDiagnostic(app, {
       token: env.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN,
+      serverClientIpToken: env.API_SSR_CLIENT_IP_TOKEN,
       policy: createClientIpPolicy({
         trustedProxyCidrs: env.API_TRUSTED_PROXY_CIDRS,
         trustedCloudflareProxyCidrs: env.API_TRUSTED_CLOUDFLARE_PROXY_CIDRS,

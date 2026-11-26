@@ -21,6 +21,7 @@ function appWith(token: string | undefined, log = { info: vi.fn() }) {
   if (token) {
     mountClientAddressDiagnostic(app, {
       token,
+      serverClientIpToken: SSR_TOKEN,
       policy: createClientIpPolicy({ trustedProxyCidrs: ["10.0.0.0/8"] }),
       log,
     });
@@ -83,6 +84,16 @@ describe("client address diagnostic (api)", () => {
       peer("10.9.8.7"),
     );
     await app.request("/other", {}, peer("10.9.8.7"));
+    await app.request(
+      "/other",
+      { headers: { "x-lax-client-ip": "203.0.113.5", "x-lax-client-ip-token": "w".repeat(32) } },
+      peer("10.9.8.7"),
+    );
+    await app.request(
+      "/other",
+      { headers: { "x-lax-client-ip": "203.0.113.5", "x-lax-client-ip-token": "short" } },
+      peer("10.9.8.7"),
+    );
     expect(log.info).toHaveBeenCalledTimes(1);
     expect(log.info).toHaveBeenCalledWith(
       { remoteAddress: "10.9.8.7", path: "/other" },
