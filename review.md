@@ -1,4 +1,4 @@
-Verdict: FIX FIRST
+Verdict: #74 SHIP (d7e7bc5), #1754 SHIP (2a08af746)
 
 # Review: auction-infra #74 and monorepo #1754 (production cutover settings)
 
@@ -148,3 +148,61 @@ origins (`WEB_ORIGINS`).
 - Choose (a) A or B, and approve the code fix for (b).
 - How many deletion requests are pending in production.
 - Read the first prod plan: the Turnstile gate on release's auth, and the region change.
+
+## Recheck after fixes (auction-infra #74 at d7e7bc5, #1754 at 2a08af746)
+
+I checked each change in the diff itself, not in the PR body.
+
+**First-round P1s: all closed.**
+
+1. **Apply before the window.** The body now says plan only before the window, apply at W7, and
+   gives the merge order. It lists every pre-existing drift item, including the Turnstile gate on
+   release's auth.
+2. **Prod plans blocked by missing settings.** The merge order is in the body. `web_instance_count`
+   now defaults to 2, the workflows fall back to `'2'`, and account size and count are fixed.
+   - Correction to the body: the persistent layer does not declare these variables, so the W1
+     maintenance toggle is not blocked.
+3. **Organisation module.** `org_module_hidden` keeps its default `true`. Both workflows now pass
+   `ORG_MODULE_HIDDEN || 'true'`, and W7 sets it to `false`.
+4. **Fail-fast secrets.**
+   - `check_in_token_secret`: the new rule allows empty or at least 48 characters. Empty is safe.
+     `effective_check_in_token_secret` then uses the state-generated `random_password`, which is 48
+     characters, so main's api starts.
+   - `xero_token_dek_key`: the existing 64-hex rule now has a new companion rule: required while
+     `xero_client_id` is set. Cross-variable validation needs Terraform 1.9, and the pinned version
+     is 1.9.8.
+
+**Other changes**
+
+- **Cache purge.** The `WEB_REVALIDATE_*` pair is now optional and must be set together. With
+  neither set, none of it reaches api, worker or web.
+- **Health checks.**
+  - api and ws are back on `/health/live`, as live today.
+  - auth and account are on `/health/ready`, with test's delay and period.
+- **Parity with test.**
+  - `account.lax.bid` is now in `cors_allowed_origins`.
+  - `SILENT_SSO_ENABLED=true` is set on web. Release does not read it.
+- **Account component.** It runs 1 x professional-xs, per the owner's answer.
+- **New tftest.** `account-component.tftest.hcl` runs in CI with every provider mocked. It uses a
+  new non-secret `spec_*` module output, which carries no env values. It checks both states:
+  - Enabled: the account service, its domain and its ingress.
+  - Default: no account service and no `account.lax.bid` domain.
+- **Destroy / recreate.** Still nothing destroyed or recreated.
+
+**New: the first ephemeral apply happens at W2, not W7.** The runbook turns ATG off at W2, and
+that is an ephemeral apply while release is still running. So the drift lands at W2, with release
+images pinned and behind the maintenance page:
+- the Turnstile gate on release's auth;
+- every component redeploys.
+
+That is acceptable. Release is stopped at W3. Write it into the runbook: W2 uses the release SHA
+and `WEB_INSTANCE_COUNT` is unset.
+
+**Turnstile on rollback.** Turnstile needs no decision before the window. It does matter if there
+is a rollback: release would then run with the captcha gate on. Before P6, confirm that release's
+sign-in still works with the gate on, or remove `TURNSTILE_SECRET_KEY` from auth in the rollback
+apply.
+
+**Still separate.** The deletion-products setting and the disabled Shop/lax.art OIDC clients are
+separate monorepo PRs and must merge before W7/W8. Q17 proxy ranges and the cache purge URL are
+still open.
