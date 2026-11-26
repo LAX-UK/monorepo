@@ -1,6 +1,6 @@
 import type { IEmailService } from "@auction/email";
 import pino from "pino";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectorRunContext } from "./lib/projector.types.js";
 import { NOTIFICATION_FANOUT_PROJECTOR, processNotificationFanout } from "./notification-fanout.js";
 
@@ -50,11 +50,23 @@ function run(candidateCount: number) {
 }
 
 describe("notification fanout of an unallocated dispute", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("queues the finance alert for a dispute_case.needs_allocation event, then moves past it", async () => {
     const { done, enqueue, advanceCursor } = run(3);
     await done;
 
-    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "admin@example.test",
+        idempotencyKey: "dispute-opened-notice:41:admin",
+      }),
+    );
     expect(enqueue).toHaveBeenCalledWith(
       expect.objectContaining({
         template: "dispute-opened-notice",
@@ -63,7 +75,7 @@ describe("notification fanout of an unallocated dispute", () => {
         vars: expect.objectContaining({
           needsAllocation: true,
           entityName: "a combined payment",
-          dueBy: "2026-12-10",
+          dueBy: "Thu 10 Dec, 12:00 GMT",
           reviewUrl: expect.stringContaining(CASE_ID),
         }),
       }),
