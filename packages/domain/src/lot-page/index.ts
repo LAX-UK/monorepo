@@ -66,6 +66,10 @@ export {
   type BuyersPremiumTerms,
 } from "./buyers-premium.js";
 export {
+  maskedPaddleAccessibleName,
+  maskedPaddleLabel,
+  paddleEnding,
+  UNPADDLED_BIDDER_LABEL,
   publicBidChannel,
   toPublicBidHistory,
   type PublicBidChannel,

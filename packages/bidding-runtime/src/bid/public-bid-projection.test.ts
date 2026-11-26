@@ -41,6 +41,21 @@ describe("public bid projection", () => {
     });
   });
 
+  it("puts no paddle on the channel, and only an ending in the public read", () => {
+    expect(realtimeBidRecord(row)).not.toHaveProperty("paddleEnding");
+    const rival = publicBidForViewer(row, { userId: "user-b" }, "47");
+    expect(rival).toMatchObject({
+      paddleEnding: "47",
+      placedByUserId: null,
+      maxAutoBidAmount: null,
+    });
+    expect(publicBidForViewer(row, { userId: "user-b" }).paddleEnding).toBeNull();
+    // A rival's read never carries the account, the clerk or the maximum.
+    for (const secret of ["le-a", "clerk-1", "500.00", "user-a"]) {
+      expect(JSON.stringify(rival)).not.toContain(secret);
+    }
+  });
+
   it("projects for the viewer with the computed reference", () => {
     expect(publicBidForViewer(row, { userId: "user-b" })).toMatchObject({
       bidderRef: lotBidderRef("lot-1", "user-a"),

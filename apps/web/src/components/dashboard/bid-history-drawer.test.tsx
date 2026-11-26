@@ -17,8 +17,10 @@ const ROWS = [
     amount: "2000",
     createdAt: "2026-10-28T09:00:00Z",
     placedByUserId: "other",
-    bidderRef: "Bidder 4",
+    bidderRef: "ref-4",
+    paddleEnding: "47",
   },
+  { id: "b0", amount: "1800", createdAt: "2026-10-28T08:00:00Z", placedByUserId: null },
 ];
 
 function renderDrawer() {
@@ -34,7 +36,10 @@ describe("BidHistoryDrawer", () => {
     fetchRows.mockResolvedValue(ROWS);
     renderDrawer();
     expect(await screen.findByText("You")).toBeInTheDocument();
-    expect(screen.getByText("Bidder 4")).toBeInTheDocument();
+    expect(screen.getByText("Paddle ••47")).toBeInTheDocument();
+    expect(screen.getByText("Paddle ending 47")).toBeInTheDocument();
+    expect(screen.getByText("Bidder")).toBeInTheDocument();
+    expect(screen.queryByText("ref-4")).toBeNull();
   });
 
   it("says calmly when the history could not be read, and tries again", async () => {

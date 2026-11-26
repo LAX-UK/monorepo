@@ -31,7 +31,7 @@ describe("toPublicBid", () => {
     ["an anonymous viewer", undefined],
     ["another bidder", "user-b"],
   ])("shows %s the bid without the maximum, step, accounts or ids", (_name, userId) => {
-    const bid = toPublicBid(leaderRow, "ref-a", { userId });
+    const bid = toPublicBid(leaderRow, "ref-a", { userId }, "47");
     expect(bid).toStrictEqual({
       id: "bid-a2",
       lotId: "lot-1",
@@ -42,6 +42,7 @@ describe("toPublicBid", () => {
       createdAt: leaderRow.createdAt,
       bidderRef: "ref-a",
       isViewerOwn: false,
+      paddleEnding: "47",
       placedByUserId: null,
       maxAutoBidAmount: null,
       autoBidStepAmount: null,
@@ -74,7 +75,7 @@ describe("bid_placed on the channel", () => {
     const encoded = encodeBidPlacedPublicRedisMessage({
       lotId: "lot-1",
       // A whole row handed over by mistake: the encoder keeps only what the contract lists.
-      bid: { ...leaderRow, bidderRef: "ref-a" } as never,
+      bid: { ...leaderRow, bidderRef: "ref-a", paddleEnding: "47", paddleNumber: 1047 } as never,
       currentPrice: "120.00",
     });
     const bid = (JSON.parse(encoded) as { bid: Record<string, unknown> }).bid;
@@ -128,6 +129,11 @@ describe("bid_placed on the channel", () => {
       placedVia: "web",
     });
     expect(frame).not.toHaveProperty("outbidUserId");
+  });
+
+  it("carries no paddle at all to a public socket", () => {
+    const text = JSON.stringify(frameFor({ canSeeBidders: false }));
+    for (const leak of ["1047", "paddleNumber", "paddleEnding"]) expect(text).not.toContain(leak);
   });
 
   it("keeps the bidder and the displaced bidder for staff who may see bidders", () => {

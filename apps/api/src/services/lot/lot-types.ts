@@ -1,4 +1,5 @@
 import type {
+  IBidderPaddleReader,
   IPublicLotResultReader,
   ISaleChannelReader,
   ITransactionRunner,
@@ -39,6 +40,7 @@ type BidIdentityField =
 export type LotBidPublicApiRow = Omit<Bid, BidIdentityField> &
   Partial<Pick<Bid, Exclude<BidIdentityField, "placedByUserId">>> & {
     bidderRef: string;
+    paddleEnding: string | null;
     placedByUserId: string | null;
   };
 
@@ -76,4 +78,6 @@ export type LotServiceDeps = {
   saleChannelReader?: ISaleChannelReader | null | undefined;
   /** Unset when not wired; public reads then show every ended lot as the lot row says. */
   publicLotResults?: IPublicLotResultReader | null | undefined;
+  /** Unset when not wired; public bid reads then name no paddle. */
+  bidderPaddles?: IBidderPaddleReader | null | undefined;
 };

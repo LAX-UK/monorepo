@@ -1195,6 +1195,41 @@ describe("LotService.listBidsForPublicApi", () => {
     expect(r.data[0]?.bidderRef).toBe(lotBidderRef(lotId, "bidder-user"));
   });
 
+  it("gives a rival's public row the paddle ending only, with no account, maximum or full paddle", async () => {
+    const entity = bidRow.buyerLegalEntityId ?? "";
+    const saleLot: Lot = { ...baseLot, saleId: "sale-1" };
+    const paddlesForBidders = vi
+      .fn()
+      .mockResolvedValue([{ userId: "bidder-user", legalEntityId: entity, paddleNumber: 2047 }]);
+    const svc = new LotService({
+      lotRepo: { findById: vi.fn().mockResolvedValue(saleLot) } as unknown as ILotRepository,
+      bids: {
+        listForLot: vi.fn().mockResolvedValue([{ ...bidRow, maxAutoBidAmount: "900.00" }]),
+      } as unknown as IBidRepository,
+      watchlist: {} as IWatchlistRepository,
+      jobScheduler: null,
+      lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
+    });
+    const r = await svc.listBidsForPublicApi({
+      lotId,
+      viewerRole: "client",
+      viewerId: "someone-else",
+      limitQuery: undefined,
+    });
+    const row = r.kind === "ok" ? r.data[0] : undefined;
+    expect(row).toMatchObject({
+      paddleEnding: "47",
+      placedByUserId: null,
+      maxAutoBidAmount: null,
+      isViewerOwn: false,
+    });
+    const text = JSON.stringify(r);
+    for (const leak of ["2047", "paddleNumber", "bidder-user", entity, "900.00"]) {
+      expect(text).not.toContain(leak);
+    }
+  });
+
   it("lists no bids on a withdrawn lot for the public, and all of them for an auction manager", async () => {
     const lotRepo: ILotRepository = {
       findById: vi.fn().mockResolvedValue({ ...baseLot, status: "cancelled" }),
@@ -1241,17 +1276,24 @@ describe("LotService.listPublicBidHistory", () => {
     ...over,
   });
 
-  function serviceFor(lot: Lot | null, rows: Bid[], total = rows.length) {
+  function serviceFor(
+    lot: Lot | null,
+    rows: Bid[],
+    total = rows.length,
+    paddles: { userId: string; legalEntityId: string; paddleNumber: number }[] = [],
+  ) {
     const listForLot = vi.fn().mockResolvedValue(rows);
     const countForLot = vi.fn().mockResolvedValue(total);
+    const paddlesForBidders = vi.fn().mockResolvedValue(paddles);
     const svc = new LotService({
       lotRepo: { findById: vi.fn().mockResolvedValue(lot) } as unknown as ILotRepository,
       bids: { listForLot, countForLot } as unknown as IBidRepository,
       watchlist: {} as IWatchlistRepository,
       jobScheduler: null,
       lotNotifications: null,
+      bidderPaddles: { paddlesForBidders },
     });
-    return { svc, listForLot, countForLot };
+    return { svc, listForLot, countForLot, paddlesForBidders };
   }
 
   it("is not_found for a missing lot", async () => {
@@ -1283,17 +1325,69 @@ describe("LotService.listPublicBidHistory", () => {
             channel: "room",
             placedAt: "2026-11-03T20:00:00.000Z",
             isViewer: true,
+            paddleEnding: null,
           },
           {
             amount: "10.00",
             channel: "online",
             placedAt: "2026-11-03T20:00:00.000Z",
             isViewer: false,
+            paddleEnding: null,
           },
         ],
       },
     });
     expect(JSON.stringify(r)).not.toContain("bidder-user");
+  });
+
+  it("names a bidder only by the last two digits of their sale paddle, read once", async () => {
+    const saleLot: Lot = { ...baseLot, saleId: "sale-1" };
+    const entity = "00000000-0000-4000-8000-0000000000be";
+    const { svc, paddlesForBidders } = serviceFor(
+      saleLot,
+      [
+        bidRow({ id: "b3", placedByUserId: "me", amount: "14.00" }),
+        bidRow({ id: "b2", placedByUserId: "rival", amount: "12.00" }),
+        bidRow({ id: "b1", placedByUserId: "other", amount: "10.00" }),
+      ],
+      3,
+      [
+        { userId: "rival", legalEntityId: entity, paddleNumber: 1047 },
+        { userId: "me", legalEntityId: entity, paddleNumber: 5 },
+      ],
+    );
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: "me", limitQuery: undefined });
+    expect(paddlesForBidders).toHaveBeenCalledTimes(1);
+    const entries = r.kind === "ok" ? r.data.entries : [];
+    expect(entries.map((e) => [e.isViewer, e.paddleEnding])).toEqual([
+      [true, "05"],
+      [false, "47"],
+      [false, null],
+    ]);
+    const text = JSON.stringify(r);
+    for (const leak of ["1047", "paddleNumber", "rival", "other", entity]) {
+      expect(text).not.toContain(leak);
+    }
+  });
+
+  it("names no paddle on a closed sealed lot and does not look any up", async () => {
+    const sealedEnded: Lot = {
+      ...baseLot,
+      auctionType: "sealed",
+      status: "ended",
+      saleId: "sale-1",
+    };
+    const { svc, paddlesForBidders } = serviceFor(sealedEnded, [bidRow({ id: "b1" })], 1, [
+      {
+        userId: "bidder-user",
+        legalEntityId: "00000000-0000-4000-8000-0000000000be",
+        paddleNumber: 47,
+      },
+    ]);
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: undefined, limitQuery: undefined });
+    const entries = r.kind === "ok" ? r.data.entries : [];
+    expect(entries.map((e) => e.paddleEnding)).toEqual([null]);
+    expect(paddlesForBidders).not.toHaveBeenCalled();
   });
 
   it("shows nothing for an open sealed lot, even to staff", async () => {

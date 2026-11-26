@@ -9,6 +9,8 @@ export type LotBidHistoryRow = {
   createdAt: string;
   placedByUserId: string | null;
   bidderRef?: string;
+  /** Last two digits of the bidder's sale paddle; absent when they hold none. */
+  paddleEnding?: string | null;
 };
 
 /** Full bid rows for dashboard drawer (includes ownership fields). */

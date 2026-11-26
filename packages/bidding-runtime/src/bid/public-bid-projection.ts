@@ -23,8 +23,12 @@ export function bidderRefForBid(bid: BidOwnerFields & { lotId: string }): string
  * A bid as a non-staff viewer may read it: every buyer-facing response (bid and auto-bid answers,
  * their idempotent replays, lot and sale bid reads) goes through here. See {@link PublicBid}.
  */
-export function publicBidForViewer(bid: Bid, viewer: BidViewer): PublicBid {
-  return toPublicBid(bid, bidderRefForBid(bid), viewer);
+export function publicBidForViewer(
+  bid: Bid,
+  viewer: BidViewer,
+  paddleEnding: string | null = null,
+): PublicBid {
+  return toPublicBid(bid, bidderRefForBid(bid), viewer, paddleEnding);
 }
 
 /**

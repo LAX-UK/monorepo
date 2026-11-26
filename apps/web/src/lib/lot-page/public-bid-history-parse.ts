@@ -6,6 +6,11 @@ export const LOT_HISTORY_LIMIT = 20;
 
 const CHANNELS: readonly PublicBidChannel[] = ["online", "room", "phone"];
 
+/** Two digits and nothing else: anything longer could be a paddle number, so it is dropped. */
+function parsePaddleEnding(value: unknown): string | null {
+  return typeof value === "string" && /^[0-9]{2}$/.test(value) ? value : null;
+}
+
 function parseEntry(raw: unknown): PublicBidHistoryEntry | null {
   if (!isIndexableObject(raw)) return null;
   if (typeof raw.amount !== "string" || typeof raw.placedAt !== "string") return null;
@@ -15,6 +20,7 @@ function parseEntry(raw: unknown): PublicBidHistoryEntry | null {
     channel,
     placedAt: raw.placedAt,
     isViewer: raw.isViewer === true,
+    paddleEnding: parsePaddleEnding(raw.paddleEnding),
   };
 }
 
