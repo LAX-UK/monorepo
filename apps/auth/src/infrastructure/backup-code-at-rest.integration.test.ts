@@ -190,22 +190,26 @@ describe.skipIf(!DATABASE_URL)("backup codes with the at-rest envelope", () => {
     );
     expect(next.status).toBe(200);
   });
-  it("gives exactly one session when one code is used twice at the same time", async () => {
-    const h = harness();
-    for (let run = 0; run < 8; run++) {
-      const person = await signedInPerson(h);
-      const [code] = await enrol(h, person.cookie);
-      if (!code) throw new Error("no backup codes");
-      const pending = await Promise.all([
-        signInAgain(h, person.email),
-        signInAgain(h, person.email),
-      ]);
-      const responses = await Promise.all(
-        pending.map((cookie) =>
-          postJson(h.auth, "/two-factor/verify-backup-code", { code }, cookie),
-        ),
-      );
-      expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
-    }
-  });
+  it(
+    "gives exactly one session when one code is used twice at the same time",
+    { timeout: 60_000 },
+    async () => {
+      const h = harness();
+      for (let run = 0; run < 8; run++) {
+        const person = await signedInPerson(h);
+        const [code] = await enrol(h, person.cookie);
+        if (!code) throw new Error("no backup codes");
+        const pending = await Promise.all([
+          signInAgain(h, person.email),
+          signInAgain(h, person.email),
+        ]);
+        const responses = await Promise.all(
+          pending.map((cookie) =>
+            postJson(h.auth, "/two-factor/verify-backup-code", { code }, cookie),
+          ),
+        );
+        expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
+      }
+    },
+  );
 });

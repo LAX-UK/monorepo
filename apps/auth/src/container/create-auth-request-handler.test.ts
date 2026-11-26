@@ -107,7 +107,7 @@ describe("two-factor state changes", () => {
     ["disable", "/api/auth/two-factor/disable", true],
     ["first TOTP verification", "/api/auth/two-factor/verify-totp", false],
   ] as const)("revokes other sessions after %s", async (_label, path, twoFactorEnabled) => {
-    const { handler, logout, publish, revokeOtherSessions } = setup(undefined, {
+    const { handler, logout, publish, operations, revokeOtherSessions } = setup(undefined, {
       twoFactorEnabled,
       response: rotatedSessionResponse,
     });
@@ -124,8 +124,10 @@ describe("two-factor state changes", () => {
       userId: "subject-1",
       changeType: "update",
     });
-    const headers = revokeOtherSessions.mock.calls[0]?.[0].headers;
-    expect(headers?.get("cookie")).toContain("better-auth.session_token=rotated-token");
+    // The other browsers are ended by the stored job, never through the library with the cookies
+    // of this request.
+    expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-1");
+    expect(revokeOtherSessions).not.toHaveBeenCalled();
   });
 
   describe("the record the library replaces", () => {
@@ -199,21 +201,22 @@ describe("two-factor state changes", () => {
         "subject-1",
         "session-2",
       );
-      expect(operations.removeOtherSessions).not.toHaveBeenCalled();
+      expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-2");
     });
 
     it("retries ending the other browsers with the new record's id", async () => {
-      const { handler, revokeOtherSessions, operations, advance, durable } = setup(undefined, {
+      const { handler, operations, advance, durable } = setup(undefined, {
         getSession: bySessionCookie,
         response: rotatedSessionResponse,
       });
-      revokeOtherSessions.mockRejectedValue(new Error("db down"));
+      operations.removeOtherSessions.mockRejectedValueOnce(new Error("db down"));
 
       await handler(disable());
       advance(DURABLE_RETRY_DELAYS_MS[0]);
       await durable.drain();
 
-      expect(operations.removeOtherSessions).toHaveBeenCalledWith("subject-1", "session-2");
+      expect(operations.removeOtherSessions).toHaveBeenCalledTimes(2);
+      expect(operations.removeOtherSessions).toHaveBeenLastCalledWith("subject-1", "session-2");
     });
 
     it("fails closed when the new record cannot be read: every other browser is ended, and it is logged", async () => {
@@ -546,10 +549,10 @@ describe("when a security side effect fails after 2FA changed", () => {
   });
 
   it("still attempts every effect when one fails", async () => {
-    const { handler, logout, revokeOtherSessions } = setup(undefined, {
+    const { handler, logout, operations } = setup(undefined, {
       response: rotatedSessionResponse,
     });
-    revokeOtherSessions.mockRejectedValue(new Error("db down"));
+    operations.removeOtherSessions.mockRejectedValue(new Error("db down"));
 
     await handler(enrol());
 
@@ -579,11 +582,10 @@ describe("when a security side effect fails after 2FA changed", () => {
   });
 
   it("retries ending other sessions without the request's cookie", async () => {
-    const { handler, revokeOtherSessions, operations, outbox, durable, advance } = setup(
-      undefined,
-      { response: rotatedSessionResponse },
-    );
-    revokeOtherSessions.mockRejectedValue(new Error("db down"));
+    const { handler, operations, outbox, durable, advance } = setup(undefined, {
+      response: rotatedSessionResponse,
+    });
+    operations.removeOtherSessions.mockRejectedValueOnce(new Error("db down"));
 
     await handler(enrol());
     advance(DURABLE_RETRY_DELAYS_MS[0]);
@@ -611,15 +613,20 @@ describe("when a security side effect fails after 2FA changed", () => {
 });
 
 describe("the password behind a two-step sign-in", () => {
+  const sessionCookie = `better-auth.session_token=${encodeURIComponent("fresh-token.c2ln")}; Path=/; HttpOnly`;
+  // The library expires the pending challenge cookie only when the code answers a password sign-in.
   const signedCodeResponse = () =>
     Response.json(
       { token: "x" },
       {
-        headers: {
-          "set-cookie": `better-auth.session_token=${encodeURIComponent("fresh-token.c2ln")}; Path=/; HttpOnly`,
-        },
+        headers: [
+          ["set-cookie", sessionCookie],
+          ["set-cookie", "better-auth.two_factor=; Max-Age=0; Path=/; HttpOnly"],
+        ],
       },
     );
+  const enrolmentResponse = () =>
+    Response.json({ token: "x" }, { headers: { "set-cookie": sessionCookie } });
   const verify = (path: string, cookie?: string) =>
     new Request(`https://auth.test/api/auth/two-factor/${path}`, {
       method: "POST",
@@ -645,9 +652,23 @@ describe("the password behind a two-step sign-in", () => {
   );
 
   it("is not recorded when the code verifies a session that already exists", async () => {
-    const { handler, sessionStampStore } = setup(undefined, { response: signedCodeResponse });
+    const { handler, sessionStampStore } = setup(undefined, { response: enrolmentResponse });
 
     await handler(verify("verify-totp", "better-auth.session_token=old-token.sig"));
+
+    expect(sessionStampStore.stampMfaCompleted).toHaveBeenCalled();
+    expect(sessionStampStore.stampPasswordAuth).not.toHaveBeenCalled();
+  });
+
+  it("is not recorded when a stale challenge cookie rides along an enrolment", async () => {
+    const { handler, sessionStampStore } = setup(undefined, { response: enrolmentResponse });
+
+    await handler(
+      verify(
+        "verify-totp",
+        "better-auth.two_factor=2fa-stale.sig; better-auth.session_token=old.sig",
+      ),
+    );
 
     expect(sessionStampStore.stampMfaCompleted).toHaveBeenCalled();
     expect(sessionStampStore.stampPasswordAuth).not.toHaveBeenCalled();
