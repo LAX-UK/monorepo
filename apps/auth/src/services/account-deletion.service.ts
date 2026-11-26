@@ -5,8 +5,8 @@ import {
   type AccountDeletionOutcome,
   type AccountDeletionProduct,
   type AccountDeletionStatus,
-  DELETION_ELIGIBILITY_PRODUCTS,
   type DeletionBlocker,
+  type DeletionEligibilityProduct,
   accountDeletionVerdict,
   deletionBlockerSchema,
 } from "@auction/identity-contracts";
@@ -35,6 +35,11 @@ export type AccountDeletionPorts = {
     "readSecurityStatus" | "markDeletionRequested" | "cancelDeletionRequested" | "listSessions"
   >;
   products: ProductDeletionEligibilityProbe;
+  /**
+   * The products this environment runs, and so the ones asked. A product left out is not asked
+   * at all; a listed product that cannot be reached blocks deletion. Never empty.
+   */
+  checkedProducts: readonly DeletionEligibilityProduct[];
   /** Tells the person by email; it never throws, so a failed notice cannot undo the change. */
   notices: SecurityNoticePublisher;
   /** Called with the product and the cause when one cannot be asked; deletion is then blocked. */
@@ -44,8 +49,8 @@ export type AccountDeletionPorts = {
 /**
  * Deleting an account, decided in one place for every caller.
  *
- * Identity asks each product what the person still has in flight there, in parallel, and
- * starts the deletion grace period only when every product answers "nothing". A product that
+ * Identity asks each product this environment runs what the person still has in flight there, in
+ * parallel, and starts the deletion grace period only when every one answers "nothing". A product that
  * cannot be reached counts as blocking: the alternative is deleting someone's identity while
  * they may still owe a payment or be owed a payout. Eligibility is re-checked at the moment of
  * the request, so the answer a page showed earlier is never trusted.
@@ -60,6 +65,10 @@ export class AccountDeletionService {
     private readonly ports: AccountDeletionPorts,
     private readonly now: () => Date = () => new Date(),
   ) {
+    // With nothing to ask, every deletion would pass unchecked.
+    if (ports.checkedProducts.length === 0) {
+      throw new Error("AccountDeletionService needs at least one product to ask");
+    }
     this.sessions = new RecentSessionGuard(ports.operations, now);
   }
 
@@ -79,7 +88,7 @@ export class AccountDeletionService {
   }
 
   /**
-   * Asks every product the same question that was asked when the person made the request, at
+   * Asks every checked product the same question that was asked when the person made the request, at
    * the moment of the purge. A product that cannot be reached is reported as unavailable, not
    * as clear: the purge then waits a day instead of erasing someone it could not check.
    */
@@ -155,7 +164,7 @@ export class AccountDeletionService {
 
   private askProducts(subjectId: string): Promise<AccountDeletionProduct[]> {
     return Promise.all(
-      DELETION_ELIGIBILITY_PRODUCTS.map(async (product): Promise<AccountDeletionProduct> => {
+      this.ports.checkedProducts.map(async (product): Promise<AccountDeletionProduct> => {
         try {
           const answer = await this.ports.products.check(product, subjectId);
           return {

@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
 import { z } from "zod";
 
 function emptyToUndefined(val: unknown): unknown {
@@ -31,10 +32,28 @@ const envSchema = z
     IDENTITY_PRODUCT_USAGE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     IDENTITY_EMAIL_ENQUEUE_TIMEOUT_MS: z.coerce.number().int().min(250).max(10_000).default(3_000),
     /**
-     * Internal base URL of shop-api. Account deletion asks it what the person has in flight; with
-     * none set, deletion is blocked (an unreachable product never counts as "nothing in the way").
+     * Internal base URL of shop-api. Account deletion asks it what the person has in flight when
+     * `shop` is in IDENTITY_DELETION_ELIGIBILITY_PRODUCTS; with none set, deletion is then blocked
+     * (an unreachable product never counts as "nothing in the way").
      */
     SHOP_API_INTERNAL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    /**
+     * The products account deletion asks before it starts or completes, as a comma list of
+     * `bid` and `shop` (shop-api answers for LAX Shop and lax.art). A product not listed is not
+     * asked; a listed product that cannot be reached blocks deletion. Required in production, so
+     * an environment always states which products it runs. Unset elsewhere: every product.
+     */
+    IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      if (typeof val !== "string") return val;
+      return val
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }, z
+      .array(z.enum(DELETION_ELIGIBILITY_PRODUCTS))
+      .min(1, "must name at least one product")
+      .optional()),
     IDENTITY_DELETION_ELIGIBILITY_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -346,6 +365,41 @@ const envSchema = z
           path: ["IDENTITY_MACHINE_CLIENT_ID"],
         });
       }
+      if (!e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS is required in NODE_ENV=production: list the products this environment runs (${DELETION_ELIGIBILITY_PRODUCTS.join(", ")}), so account deletion asks exactly those`,
+          path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+        });
+      } else {
+        const products = e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS;
+        if (!products.includes("bid")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must include bid in NODE_ENV=production: every environment runs LAX Bid",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
+        if (products.includes("shop") && !e.SHOP_API_INTERNAL_BASE_URL) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "SHOP_API_INTERNAL_BASE_URL is required in NODE_ENV=production when IDENTITY_DELETION_ELIGIBILITY_PRODUCTS lists shop; without it every deletion is refused",
+            path: ["SHOP_API_INTERNAL_BASE_URL"],
+          });
+        }
+        // An environment that reaches shop-api runs Shop: leaving it unasked would let the purge
+        // erase someone with an open Shop order.
+        if (e.SHOP_API_INTERNAL_BASE_URL && !products.includes("shop")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must list shop in NODE_ENV=production when SHOP_API_INTERNAL_BASE_URL is set",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
+      }
     }
     if (
       Boolean(e.SUBJECT_EXPORT_MACHINE_CLIENT_ID) !==
@@ -456,6 +510,9 @@ const envSchema = z
   })
   .transform((e) => ({
     ...e,
+    IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: [
+      ...new Set(e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS ?? DELETION_ELIGIBILITY_PRODUCTS),
+    ],
     AUTH_TRUSTED_PROXY_HOPS: Number.isNaN(e.AUTH_TRUSTED_PROXY_HOPS)
       ? 1
       : e.AUTH_TRUSTED_PROXY_HOPS,
