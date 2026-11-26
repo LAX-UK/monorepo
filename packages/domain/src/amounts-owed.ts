@@ -129,6 +129,21 @@ export function amountOwedEntry(
   };
 }
 
+/**
+ * Documents can only be asked of the buyer once compliance has opened a document request. Until
+ * then the source-of-funds hold is a check we are doing, so a "documents" blocker reads as
+ * "review": nothing to send yet.
+ */
+export function withOpenDocumentRequest(
+  entries: readonly AmountOwedEntry[],
+  documentRequestOpen: boolean,
+): AmountOwedEntry[] {
+  if (documentRequestOpen) return [...entries];
+  return entries.map((entry) =>
+    entry.blocker === "documents" ? { ...entry, blocker: "review" as const } : entry,
+  );
+}
+
 export type AmountsOwedSummary = {
   /** Lots the person has to pay for, whether or not they can be paid yet. */
   count: number;

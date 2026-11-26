@@ -705,6 +705,7 @@ export {
   PURCHASE_LIST_LIMIT,
   amountOwedEntry,
   summariseAmountsOwed,
+  withOpenDocumentRequest,
   type AccountHold,
   type AmountOwedBlocker,
   type AmountOwedEntry,

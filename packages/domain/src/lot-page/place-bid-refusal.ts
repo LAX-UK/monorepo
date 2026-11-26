@@ -9,6 +9,10 @@ export const PLACE_BID_ERROR_CODES = {
   registration_pending: "registration_pending",
   lot_closed: "lot_closed",
   amount_invalid: "amount_invalid",
+  /** A maximum on an open lot that cannot reach the next bid; carries nextBidAmount. */
+  maximum_below_next_bid: "maximum_below_next_bid",
+  /** A maximum cannot be left on this kind of lot (sealed, Dutch). */
+  maximum_not_available: "maximum_not_available",
   /** The bidder asked to delete their account; new bids wait until they cancel. */
   account_deletion_pending: "account_deletion_pending",
 } as const;

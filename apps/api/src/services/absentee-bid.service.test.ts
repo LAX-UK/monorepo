@@ -368,19 +368,17 @@ describe("AbsenteeBidService", () => {
       });
     });
 
-    it("stays a 409 once the lot is live, and when nothing is waiting to replace", async () => {
-      for (const opts of [
-        { lotStatus: "active", replaced: { id: "abs-1" } },
-        { lotStatus: "scheduled", replaced: null },
-      ] as const) {
-        const { result, replaceScheduledAmount } = scheduleAgain(opts);
-        const outcome = await result;
-        expect(outcome.isErr() && [outcome.error.status, outcome.error.code]).toEqual([
-          409,
-          "absentee_duplicate",
-        ]);
-        expect(replaceScheduledAmount).toHaveBeenCalledTimes(opts.lotStatus === "active" ? 0 : 1);
-      }
+    it("stays a 409 when nothing is waiting to replace", async () => {
+      const { result, replaceScheduledAmount } = scheduleAgain({
+        lotStatus: "scheduled",
+        replaced: null,
+      });
+      const outcome = await result;
+      expect(outcome.isErr() && [outcome.error.status, outcome.error.code]).toEqual([
+        409,
+        "absentee_duplicate",
+      ]);
+      expect(replaceScheduledAmount).toHaveBeenCalledTimes(1);
     });
   });
 

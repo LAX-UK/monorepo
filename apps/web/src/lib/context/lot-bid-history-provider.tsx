@@ -27,6 +27,7 @@ import {
 import { heardIsNewer, readsAsExtended, reconcileEnd } from "@/lib/lot-page/reconcile-end";
 import { useQueryCacheState } from "@/lib/query/use-query-cache-state";
 import { parseLotExtension } from "@/lib/realtime/lot-extension";
+import { announceLotLead } from "@/lib/realtime/lot-lead-signal";
 import { parseLotOpened } from "@/lib/realtime/lot-opened";
 import { browserClockSync } from "@/lib/time/browser-clock-sync.client";
 import type { BidUpdateEvent, LotEndedEvent } from "@auction/types";
@@ -178,6 +179,11 @@ export function LotBidHistoryProvider({ lotId, currentUserId = null, children }:
   );
 
   const live = isLiveLotBidHydrate(hydrateData);
+  const leading = Boolean(live && currentUserId && hydrateData.leadingBidderId === currentUserId);
+  useEffect(() => {
+    // Tells the header's outbid prompt where the bidder stands, so it clears when they lead.
+    if (live && currentUserId) announceLotLead({ lotId, leading });
+  }, [live, currentUserId, lotId, leading]);
   useEffect(() => {
     // The placeholder is not the lot's state: nothing is applied from it.
     if (!live) return;

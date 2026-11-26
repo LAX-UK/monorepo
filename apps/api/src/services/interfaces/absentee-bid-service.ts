@@ -9,6 +9,13 @@ export type AbsenteeBidServiceError = {
   details?: Readonly<Record<string, string>>;
 };
 
+/** What a maximum came to; on an open lot, the own bid of the bidder and where it left them. */
+export type ScheduledMaximumResult = {
+  id: string;
+  position?: "leading" | "outbid";
+  currentPrice?: string;
+};
+
 export interface IAbsenteeBidService {
   schedule(input: {
     userId: string;
@@ -17,7 +24,8 @@ export interface IAbsenteeBidService {
     /** The acting member's role on the account; decides whether the sale needs a registration. */
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
-  }): Promise<Result<{ id: string }, AbsenteeBidServiceError>>;
+    idempotencyKey?: string | undefined;
+  }): Promise<Result<ScheduledMaximumResult, AbsenteeBidServiceError>>;
   /** The maximums waiting on a lot that has not opened, highest first. For staff reads only. */
   listScheduledForLot(lotId: string): Promise<ScheduledMaximum[]>;
   replayScheduledForLot(lotId: string): Promise<void>;

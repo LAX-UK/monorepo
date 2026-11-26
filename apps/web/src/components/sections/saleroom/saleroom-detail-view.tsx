@@ -36,6 +36,17 @@ type SaleroomDetailViewProps = SaleroomDetailPageData;
  * fill in following, watching, registering and telephone bidding.
  */
 export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: SaleroomDetailViewProps) {
+  const catalogueLive =
+    vm.catalogueLiveReads.length > 0
+      ? {
+          saleId: vm.sale.id,
+          reads: vm.catalogueLiveReads,
+          premiumSale: {
+            buyerPremiumRate: vm.sale.buyerPremiumRate,
+            buyerPremiumTiers: vm.sale.buyerPremiumTiers,
+          },
+        }
+      : null;
   return (
     <SaleViewerProvider saleId={vm.sale.id} signedOut={vm.viewer}>
       <SaleLayoutPreference routeKey="sales-lot" />
@@ -66,6 +77,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
               saleHref={vm.basePath}
               {...(vm.liveLotsCount > 0 ? { liveLotsCount: vm.liveLotsCount } : {})}
               {...(vm.isSaleroomSale ? { saleroomLotRefs: vm.saleroomLotRefs } : {})}
+              catalogueLive={catalogueLive}
             />
           }
           wayfinding={
@@ -169,18 +181,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
                   atgReadOnly={vm.atgReadOnly}
                   registerToBidSale={vm.registerToBidSale}
                   saleHref={vm.basePath}
-                  live={
-                    vm.catalogueLiveReads.length > 0
-                      ? {
-                          saleId: vm.sale.id,
-                          reads: vm.catalogueLiveReads,
-                          premiumSale: {
-                            buyerPremiumRate: vm.sale.buyerPremiumRate,
-                            buyerPremiumTiers: vm.sale.buyerPremiumTiers,
-                          },
-                        }
-                      : null
-                  }
+                  live={catalogueLive}
                   emptyMessage={vm.catalogEmptyMessage}
                   clearFiltersHref={vm.catalogClearFiltersHref}
                 />

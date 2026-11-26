@@ -225,6 +225,11 @@ describe("buildMyBidsVm", () => {
       ["your maximum", "£18,000.00"],
       ["opens", "Yesterday 10:00"],
     ]);
+    // A phone drops the dash, so what it shows is the maximum and when the lot opens.
+    expect(card?.figures.filter((f) => !f.hiddenNarrow).map((f) => f.label)).toEqual([
+      "your maximum",
+      "opens",
+    ]);
   });
 
   it("names who placed each bid only on a shared list", () => {

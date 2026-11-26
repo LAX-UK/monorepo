@@ -7,6 +7,7 @@ import {
 } from "@auction/types";
 import { resolveActingBuyerLegalEntity } from "../../lib/resolve-acting-buyer-legal-entity.js";
 import type { AbsenteeBidService } from "../absentee-bid.service.js";
+import type { ScheduledMaximumResult } from "../interfaces/absentee-bid-service.js";
 import type { IBiddingAbsenteeBidHttpApplicationService } from "../interfaces/bidding-routes/bidding-absentee-bid-http.js";
 import {
   type BiddingRouteOutcome,
@@ -26,7 +27,8 @@ export class BiddingAbsenteeBidHttpApplicationService
     bodyLegalEntityId?: string | undefined;
     memberRole?: LegalEntityMemberRole | undefined;
     maxAmount: number;
-  }): Promise<BiddingRouteOutcome<{ id: string }>> {
+    idempotencyKey?: string | undefined;
+  }): Promise<BiddingRouteOutcome<ScheduledMaximumResult>> {
     const entity = resolveActingBuyerLegalEntity({
       actingLegalEntityId: input.actingLegalEntityId,
       bodyLegalEntityId: input.bodyLegalEntityId,
@@ -39,6 +41,7 @@ export class BiddingAbsenteeBidHttpApplicationService
       buyerLegalEntityId: entity.value,
       memberRole: input.memberRole,
       maxAmount: input.maxAmount,
+      idempotencyKey: input.idempotencyKey,
     });
     const outcome = biddingRouteFromServiceResult(result, 201);
     if (outcome.kind !== "err") return outcome;

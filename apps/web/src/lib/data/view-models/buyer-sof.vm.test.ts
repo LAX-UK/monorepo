@@ -103,6 +103,13 @@ describe("resolveBuyerSofNextStep", () => {
     expect(step.body).toContain("email");
   });
 
+  it("says nothing is needed yet, once, while no document request is open", () => {
+    const step = resolveBuyerSofNextStep(baseView({ documentsRequested: false }));
+    expect(step.title).toBe("Nothing to send yet");
+    expect(step.body).toContain("on hold");
+    expect(step.body.match(/do not email attachments/g)).toHaveLength(1);
+  });
+
   it("uses clear copy for rejected outcomes", () => {
     const step = resolveBuyerSofNextStep(baseView({ decisionOutcome: "rejected" }));
     expect(step.title).toBe("Additional review needed");

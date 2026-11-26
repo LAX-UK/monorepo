@@ -839,6 +839,7 @@ export function createContainer(env: Env): Container {
       personalLegalEntityResolver: userMisc.personalLegalEntityResolver,
       lotViewerState,
       paymentEligibility: payments.paymentEligibility,
+      sourceOfFundsRepository: repos.sourceOfFundsRepository,
       settlementCompliance: payments.settlementCompliancePolicy,
       categoryInterestsEligibilityReader: repos.categoryInterestsEligibilityReader,
       categoryInterestsRepository: repos.categoryInterestsRepository,

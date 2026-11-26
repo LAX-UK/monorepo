@@ -7,6 +7,7 @@ import {
   type HoldHolder,
   amountOwedEntry,
   summariseAmountsOwed,
+  withOpenDocumentRequest,
 } from "./amounts-owed.js";
 
 const base: AmountOwedFacts = {
@@ -237,5 +238,31 @@ describe("summariseAmountsOwed", () => {
   it("counts a lot without a price but adds nothing to the total", () => {
     const summary = summariseAmountsOwed([entry({ amountDue: null })]);
     expect(summary).toMatchObject({ count: 1, totals: [] });
+  });
+});
+
+describe("withOpenDocumentRequest", () => {
+  const owed = (blocker: AmountOwedEntry["blocker"]): AmountOwedEntry => ({
+    lotId: "lot-1",
+    state: "in-review",
+    role: "payer",
+    amountDue: "1150.00",
+    currency: "GBP",
+    blocker,
+    holder: "payer",
+  });
+
+  it("keeps the documents blocker once compliance has asked for documents", () => {
+    expect(withOpenDocumentRequest([owed("documents")], true)[0]?.blocker).toBe("documents");
+  });
+
+  it("reads the blocker as a review while no request is open: nothing to send yet", () => {
+    expect(withOpenDocumentRequest([owed("documents")], false)[0]?.blocker).toBe("review");
+  });
+
+  it("leaves other blockers and unblocked entries alone", () => {
+    expect(
+      withOpenDocumentRequest([owed("review"), owed(null)], false).map((e) => e.blocker),
+    ).toEqual(["review", null]);
   });
 });

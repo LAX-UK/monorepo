@@ -21,6 +21,7 @@ import { decideConsignLink } from "@/lib/seller/consign-link";
 import { loadCopyFrom, startedFromNotice } from "@/lib/seller/sell-another-like-this";
 import { actingForOrganisation, sellerAccountChoice } from "@/lib/seller/seller-account-options";
 import { Notice } from "@auction/ui/lax/notice";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 /**
@@ -77,6 +78,8 @@ async function consignValuesFor(
   }
   return null;
 }
+
+export const metadata: Metadata = { title: SELL_A_WORK_LABEL };
 
 export default async function NewSubmissionPage({
   searchParams,

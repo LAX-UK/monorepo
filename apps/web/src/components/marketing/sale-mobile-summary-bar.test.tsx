@@ -7,6 +7,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let scrolledOut = true;
+let liveCards: ReadonlyMap<string, { status: string }> | null = null;
 let saleroom: { status: string; currentLotId: string | null } | null = null;
 
 vi.mock("@/hooks/use-sale-phone-bar-visible", () => ({
@@ -14,6 +15,9 @@ vi.mock("@/hooks/use-sale-phone-bar-visible", () => ({
 }));
 vi.mock("@/lib/context/saleroom-live-provider", () => ({
   useSaleroomLive: () => saleroom,
+}));
+vi.mock("@/lib/marketing/saleroom/sale-catalogue-live.client", () => ({
+  useSaleCatalogueLive: () => liveCards,
 }));
 vi.mock("@/lib/sale/use-active-sale-countdown-end-iso", () => ({
   useActiveSaleCountdownEndIso: () => "2026-11-20T18:00:00.000Z",
@@ -68,6 +72,7 @@ const tabBar = () => screen.getByRole("navigation", { hidden: true });
 beforeEach(() => {
   scrolledOut = true;
   saleroom = null;
+  liveCards = null;
 });
 
 describe("SaleMobileSummaryBar", () => {
@@ -197,5 +202,15 @@ describe("SaleMobileSummaryBar", () => {
     renderBar({ deliveryMode: "hybrid", saleroomLotRefs: LOTS });
     expect(screen.getByText(/Auction paused/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View lots" })).toBeInTheDocument();
+  });
+});
+
+describe("SaleMobileSummaryBar between lots", () => {
+  it("counts the lots the live read has ended, not the cached placeholders", () => {
+    saleroom = { status: "live", currentLotId: null };
+    liveCards = new Map([["lot-1", { status: "ended" }]]);
+    const placeholders = LOTS.map((lot) => ({ ...lot, status: "scheduled" }));
+    renderBar({ deliveryMode: "hybrid", saleroomLotRefs: placeholders });
+    expect(screen.getByText(/Saleroom live · 1 of 2 lots complete/)).toBeInTheDocument();
   });
 });

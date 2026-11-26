@@ -1,5 +1,6 @@
 import { LOT_ENDED_SIGNAL } from "@/lib/realtime/lot-ended-signal";
-import { useMemo, useSyncExternalStore } from "react";
+import { LOT_LEAD_SIGNAL, type LotLeadSignalDetail } from "@/lib/realtime/lot-lead-signal";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { type AttentionChip, type ClientAttention, attentionChip } from "./client-attention";
 
 /**
@@ -11,7 +12,7 @@ import { type AttentionChip, type ClientAttention, attentionChip } from "./clien
  * this module, so the shared frame every page loads does not grow. The lot page tells it about a
  * close with a window event (`LOT_ENDED_SIGNAL`), not by importing it.
  *
- * The set only grows during a visit: if staff reopen a lot after it closed (a voided hammer, say),
+ * The ended set only grows during a visit: if staff reopen a lot after it closed (a voided hammer, say),
  * its outbid prompt stays hidden until the next full load. That is rare, and the My bids page
  * still shows the lot.
  */
@@ -27,6 +28,7 @@ export function markLotEnded(lotId: string): void {
 /** Test seam: forget every ended lot. */
 export function resetEndedLots(): void {
   endedLotIds = new Set();
+  ledLotIds = new Set();
   for (const listener of listeners) listener();
 }
 
@@ -34,6 +36,41 @@ if (typeof window !== "undefined") {
   window.addEventListener(LOT_ENDED_SIGNAL, (event) => {
     const lotId = (event as CustomEvent<unknown>).detail;
     if (typeof lotId === "string") markLotEnded(lotId);
+  });
+}
+
+/**
+ * Lots the signed-in bidder leads right now, as the lot page last heard. A lot in this set is not
+ * an outbid prompt even when the account facts, read up to 30 seconds ago, still say outbid. It
+ * leaves the set when someone takes the lead again, so a fresh outbid shows at once.
+ */
+let ledLotIds: ReadonlySet<string> = new Set();
+
+export function setLotLed(lotId: string, leading: boolean): void {
+  if (!lotId || ledLotIds.has(lotId) === leading) return;
+  const next = new Set(ledLotIds);
+  if (leading) next.add(lotId);
+  else next.delete(lotId);
+  ledLotIds = next;
+  for (const listener of listeners) listener();
+}
+
+/**
+ * Fresh account facts are the truth about who is outbid, wherever the bidding happened, so the
+ * marks that covered their stale window are dropped when new facts arrive.
+ */
+export function forgetLedLots(): void {
+  if (ledLotIds.size === 0) return;
+  ledLotIds = new Set();
+  for (const listener of listeners) listener();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener(LOT_LEAD_SIGNAL, (event) => {
+    const detail = (event as CustomEvent<Partial<LotLeadSignalDetail> | null>).detail;
+    if (typeof detail?.lotId === "string" && typeof detail.leading === "boolean") {
+      setLotLed(detail.lotId, detail.leading);
+    }
   });
 }
 
@@ -46,8 +83,17 @@ function subscribe(listener: () => void): () => void {
 
 const snapshot = () => endedLotIds;
 
+const ledSnapshot = () => ledLotIds;
+
 export function useEndedLotIds(): ReadonlySet<string> {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+/** Lots that cannot be an outbid prompt now: closed during this visit, or led by the bidder. */
+function useSettledLotIds(): ReadonlySet<string> {
+  const ended = useEndedLotIds();
+  const led = useSyncExternalStore(subscribe, ledSnapshot, ledSnapshot);
+  return useMemo(() => (led.size === 0 ? ended : new Set([...ended, ...led])), [ended, led]);
 }
 
 /** The attention without the outbid prompts for lots that have closed since it was read. */
@@ -92,7 +138,10 @@ export function withoutEndedLots(
 export function useAttentionWithoutEndedLots(
   attention: ClientAttention | null,
 ): ClientAttention | null {
-  const ended = useEndedLotIds();
+  const ended = useSettledLotIds();
+  // A new reading of the account facts replaces what the lot page last said about the lead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the facts are replaced
+  useEffect(() => forgetLedLots(), [attention]);
   return useMemo(() => (attention ? withoutEndedLots(attention, ended) : null), [attention, ended]);
 }
 

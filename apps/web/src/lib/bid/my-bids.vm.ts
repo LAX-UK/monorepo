@@ -12,7 +12,12 @@ import { isScheduledMaximumBid } from "./scheduled-maximum-bid";
 /** The label of the figure that states when an open lot closes. */
 export const CLOSES_FIGURE_LABEL = "closes";
 
-export type MyBidFigure = { label: string; value: string };
+export type MyBidFigure = {
+  label: string;
+  value: string;
+  /** A phone leaves the figure out: it is only a dash until the lot has a bid. */
+  hiddenNarrow?: boolean;
+};
 
 export type MyBidCardVm = {
   id: string;
@@ -83,6 +88,12 @@ function currentBidBeforeOpening(lot: Lot): string {
     : NO_AMOUNT;
 }
 
+/** The current bid before opening; with no bid it is a dash, so a phone shows the maximum and opening time instead. */
+function currentBidFigureBeforeOpening(lot: Lot): MyBidFigure {
+  const value = currentBidBeforeOpening(lot);
+  return { label: "current bid", value, ...(value === NO_AMOUNT ? { hiddenNarrow: true } : {}) };
+}
+
 /** The zone the lot's sale quotes its times in; London for a lot with no sale. */
 function lotZone(lot: Lot, zoneBySale: Readonly<Record<string, string>>): string {
   return (lot.saleId ? zoneBySale[lot.saleId] : undefined) ?? LONDON_TIME_ZONE;
@@ -114,7 +125,7 @@ function figuresFor(
     case "maximum-set":
     case "absentee":
       return [
-        { label: "current bid", value: currentBidBeforeOpening(lot) },
+        currentBidFigureBeforeOpening(lot),
         {
           label: status === "absentee" ? "absentee bid" : "your maximum",
           value: yourMaximum(row, lot),

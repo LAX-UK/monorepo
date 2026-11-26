@@ -3,6 +3,7 @@ import type {
   ILotFulfilmentRepository,
   IPaymentGroupFactsReader,
   IRecordPeopleReader,
+  ISourceOfFundsRepository,
   IWatchlistReminderRepository,
 } from "@auction/persistence/interfaces";
 import type {
@@ -99,6 +100,7 @@ export type CreateUserRouteServicesInput = {
   lotViewerState: ILotViewerStateService;
   /** The account rule and compliance checks the Pay page plan applies to an organisation. */
   paymentEligibility: IPaymentEligibilityGate;
+  sourceOfFundsRepository: Pick<ISourceOfFundsRepository, "findPendingForUser">;
   settlementCompliance: ISettlementComplianceAssessor | null;
 };
 
@@ -111,6 +113,14 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
     stillToSend: new StillToSendService(input.paymentGroupFacts),
     personalAccount: {
       idFor: async (userId) => (await input.personalLegalEntityResolver.resolveForUser(userId)).id,
+    },
+    // Only the payer own check yields a documents blocker (a check on another member, or on the
+    // organisation, reads as a review), and that check is this person case: the lookup is theirs.
+    documentRequests: {
+      isOpenFor: async (userId) => {
+        const open = await input.sourceOfFundsRepository.findPendingForUser(userId);
+        return open?.documentsRequestedAt != null && open.documentsSubmittedAt == null;
+      },
     },
     organisationChecks: {
       eligibility: input.paymentEligibility,
