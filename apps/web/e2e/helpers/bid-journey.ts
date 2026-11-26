@@ -8,6 +8,15 @@ import type { TestLot } from "./test-lot";
  * the lot's own state from the database.
  */
 
+import { roleAuthState } from "./auth-state";
+
+/**
+ * The saved sign-in the second bidder uses in these journeys. It is a person no other spec
+ * switches accounts for: the organisation buyer's sign-in is shared with the account-switching
+ * specs, which depend on that person's chosen account staying as they left it.
+ */
+export const RIVAL_BIDDER_STATE = roleAuthState.zeroLot;
+
 export type OpenedBidder = { page: Page; origin: string; close: () => Promise<void> };
 
 /** A bidder in their own browser context, from a saved sign-in (the specs never sign them out). */

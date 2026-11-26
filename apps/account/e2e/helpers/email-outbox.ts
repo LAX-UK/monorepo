@@ -67,6 +67,18 @@ export async function queuedEmail(
   return found;
 }
 
+/** How many `template` emails were queued for `to` since `after`. */
+export async function queuedEmailCount(to: string, template: string, after: Date): Promise<number> {
+  return withDb(async (db) => {
+    const row = await db.query<{ n: string }>(
+      `select count(*) as n from email_outbox
+        where lower(to_snapshot) = lower($1) and template = $2 and created_at >= $3`,
+      [to, template, after],
+    );
+    return Number(row.rows[0]?.n ?? 0);
+  });
+}
+
 /** True when no `template` email was queued for `to` since `after` (for the no-leak checks). */
 export async function noEmailQueued(to: string, template: string, after: Date): Promise<boolean> {
   return withDb(async (db) => {

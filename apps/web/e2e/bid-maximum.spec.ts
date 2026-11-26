@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
-import { bidThroughProxy, leaderOf, lotStateOf, openBidder, userIdOf } from "./helpers/bid-journey";
+import {
+  RIVAL_BIDDER_STATE,
+  bidThroughProxy,
+  leaderOf,
+  lotStateOf,
+  openBidder,
+  userIdOf,
+} from "./helpers/bid-journey";
 import { testLotSkipReason, withTestLot } from "./helpers/test-lot";
 
 /**
@@ -27,7 +34,7 @@ test.describe("maximum bid @journey", () => {
       { title: "E2E cancel maximum lot", start: START, increment: INCREMENT },
       async (lot) => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
-        const rival = await openBidder(browser, roleAuthState.buyer, baseURL);
+        const rival = await openBidder(browser, RIVAL_BIDDER_STATE, baseURL);
         try {
           const bidderId = await userIdOf(bidder.page);
           const rivalId = await userIdOf(rival.page);
@@ -90,7 +97,7 @@ test.describe("maximum bid @journey", () => {
       { title: "E2E maximum bid lot", start: START, increment: INCREMENT },
       async (lot) => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
-        const rival = await openBidder(browser, roleAuthState.buyer, baseURL);
+        const rival = await openBidder(browser, RIVAL_BIDDER_STATE, baseURL);
         try {
           const bidderId = await userIdOf(bidder.page);
           const rivalId = await userIdOf(rival.page);

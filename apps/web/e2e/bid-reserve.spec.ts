@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
-import { bidThroughProxy, openBidder } from "./helpers/bid-journey";
+import { RIVAL_BIDDER_STATE, bidThroughProxy, openBidder } from "./helpers/bid-journey";
 import { testLotSkipReason, withTestLot } from "./helpers/test-lot";
 
 /**
@@ -29,7 +29,7 @@ test.describe("reserve @journey", () => {
       { title: "E2E reserve lot", start: START, increment: INCREMENT, reserve: RESERVE },
       async (lot) => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
-        const rival = await openBidder(browser, roleAuthState.buyer, baseURL);
+        const rival = await openBidder(browser, RIVAL_BIDDER_STATE, baseURL);
         try {
           const { page } = bidder;
 

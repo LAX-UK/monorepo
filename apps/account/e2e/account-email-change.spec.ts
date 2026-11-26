@@ -2,7 +2,13 @@ import { randomBytes } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
 import { signedOutState } from "./helpers/account-auth-state";
 import { accountE2eEnabled, signInAccount } from "./helpers/account-e2e";
-import { linkOf, noEmailQueued, onThisStack, queuedEmail } from "./helpers/email-outbox";
+import {
+  linkOf,
+  noEmailQueued,
+  onThisStack,
+  queuedEmail,
+  queuedEmailCount,
+} from "./helpers/email-outbox";
 import { flushAuthRateLimits } from "./helpers/flush-auth-rate-limits";
 import {
   type ThrowawayPerson,
@@ -59,6 +65,15 @@ test.describe("Email change and step-up @journey", () => {
     await ageSignIns(person, 20);
     const startedAt = new Date(Date.now() - 2_000);
 
+    // The page's own server calls, kept so one can be sent again without the page.
+    const serverCalls: { url: string; headers: Record<string, string>; body: Buffer }[] = [];
+    page.on("request", (request) => {
+      const body = request.postDataBuffer();
+      if (request.method() === "POST" && request.headers()["next-action"] && body) {
+        serverCalls.push({ url: request.url(), headers: request.headers(), body });
+      }
+    });
+
     await test.step("cancelling Confirm it's you leaves the address as it was", async () => {
       await askForNewAddress(page);
       const dialog = page.getByRole("dialog", { name: "Confirm it's you" });
@@ -96,6 +111,26 @@ test.describe("Email change and step-up @journey", () => {
         timeout: 30_000,
       });
       await expect(page.getByText(newAddress)).toBeVisible();
+      expect((await readPerson(person)).email).toBe(person.email);
+    });
+
+    await test.step("the sign-in service refuses the same call again once the sign-in is old, whatever the page does", async () => {
+      const sent = await queuedEmailCount(newAddress, "change-email", startedAt);
+      expect(sent).toBe(1);
+      const call = [...serverCalls]
+        .reverse()
+        .find((candidate) => candidate.body.toString("utf8").includes(newAddress));
+      if (!call) throw new Error("The page's change-email call was not seen");
+      await ageSignIns(person, 20);
+      const { host: _host, "content-length": _length, ...headers } = call.headers;
+      const replay = await page.request.post(call.url, {
+        headers,
+        data: call.body,
+        failOnStatusCode: false,
+      });
+      expect(await replay.text()).toContain("reauth_required");
+      // Nothing was started or sent by the replay.
+      expect(await queuedEmailCount(newAddress, "change-email", startedAt)).toBe(sent);
       expect((await readPerson(person)).email).toBe(person.email);
     });
 

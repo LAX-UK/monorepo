@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { e2eEnabled, e2eSkipReason } from "./helpers/auth";
 import { roleAuthState } from "./helpers/auth-state";
-import { bidThroughProxy, lotStateOf, openBidder } from "./helpers/bid-journey";
+import { RIVAL_BIDDER_STATE, bidThroughProxy, lotStateOf, openBidder } from "./helpers/bid-journey";
 import { testLotSkipReason, withTestLot } from "./helpers/test-lot";
 
 /**
@@ -28,7 +28,7 @@ test.describe("anti-sniping extension @journey", () => {
       { title: "E2E closing lot", start: START, increment: INCREMENT, endsInSeconds: 90 },
       async (lot) => {
         const bidder = await openBidder(browser, roleAuthState.client, baseURL);
-        const rival = await openBidder(browser, roleAuthState.buyer, baseURL);
+        const rival = await openBidder(browser, RIVAL_BIDDER_STATE, baseURL);
         try {
           const before = (await lotStateOf(lot)).endTime;
 
