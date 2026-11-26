@@ -30,6 +30,15 @@ Main is the future source of truth. Release-only work is re-expressed in main’
 | Offline banner confirmed by a probe | #776 (`6f5d6b8e`) | #775 (`a7da3f03`), `browser-connectivity.client.ts` | Re-implemented | Lands as part of a wider set of fixes on main. |
 | Private-test ATG drafts hidden from the public sales list and detail | #790 (`44be9ee8`) | #791 (`8f1fd8ab`) | Ported | None |
 | Sales list previews hide an open sealed lot's price from non-staff viewers | #1456 (`d68d5e6b4`) | #1707, `sale-list-read.service.ts` | Re-implemented | Uses main's `maskLotForPublicView` (as lot detail and the dashboard do), not release's `maskSealedLotPriceForViewer`; staff with pricing access still see the real price |
+| Reserve amounts stripped from public and bidder lot reads; price sorts use the shown price | #1468 (`71d3ee707`) | #1469 (`7a455817c`): `presentCatalogueRowForViewer` in `sale/sale-read.ts`, `maskLotForPublicView` in the dashboard and watchlist reads, `shownPriceOrder` in `packages/persistence` `lot-list-filters.ts` | Ported | Main's persistence layer holds the sort, and its `shownPriceOrder` also places an ended lot whose result is pending at its starting price |
+| ATG charges sent with every auction | #1237 (`b56a630e3`) | #1236 (`ab662b625`) | Ported | None (same files and diff) |
+| ATG requires the sale's venue address | #1240 (`7acfbd526`) | #1239 (`9403db64e`) | Ported | None (same files and diff) |
+| ATG sends VAT as a multiplier | #1241 (`49326f33d`) | #1242 (`789350441`) | Ported | None (same files and diff) |
+| ATG sends LAX's address for a sale without a venue | #1243 (`7d9e750b0`) | #1244 (`c5250cc13`) | Ported | `@auction/branding` is already a worker dependency on main, so no `package.json` change |
+| ATG sync tick steps run independently, fee read-back | #1247 (`7518baa2c`) | #1246 (`50005f465`) | Ported | Wired in main's worker container rather than `apps/worker/src/index.ts` |
+| ATG settings: Live shown as unavailable until fees are confirmed | #1252 (`2e0f82400`) | #1251 (`7f0e2b79f`) | Ported | Admin route test lives at `routes/admin/atg.routes.test.ts` on main |
+| ATG keeps the fee mismatch on cancelled sales | #1255 (`89dd77093`) | #1254 (`99e381abf`) | Ported | None (same files and diff) |
+| Unmatched Stripe disputes recorded and alerted; a won dispute reverses only after a clawback | #804 (`a73ece0c7`) | #800 (`4029e77c1`) dispute cases; #1719 (`a38933a90`) alerts finance staff to disputes with no matching or an ambiguous payment; `disputes/dispute-line-effects.ts` | Re-designed | Main records every dispute as a case. A won dispute reverses a line only when that line's clawback was withdrawn (`disputeLineEffect` in `packages/domain`). Alerts go through the dispute-opened path, not release's `dispute-unmatched-admin-notice` template |
 
 Terraform `variable` blocks for `strict_bid_eligibility_enabled`, `kyc_onboarding_enabled`, `full_buyer_onboarding_enabled`, and `marketing_prompts_enabled` live in the private `.infra-config` repo. In-repo wiring is workflows, env examples, `docker-compose.prod.yml`, and `turbo.json` only.
 
@@ -38,7 +47,7 @@ See also [D15](../architecture/02-decisions.md) and [D16](../architecture/02-dec
 ## Migration lineage
 
 Release and main share migrations `0000`–`0127` byte for byte: same tag, `when` and SQL
-hash. Above that, the approved release head (`44be9ee8`, recorded in
+hash. Above that, the approved release head (`71d3ee70`, the frozen release tip, recorded in
 `packages/db/src/release-lineage-mapping.ts`) wrote eight ledger rows whose stamps collide
 with, or sit between, main's own migrations:
 
