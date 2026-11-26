@@ -5,13 +5,8 @@ import type {
   INotificationSender,
   LotEndedRealtimeMeta,
 } from "@auction/bidding-runtime";
-import {
-  IDEMPOTENCY_PENDING_VALUE,
-  realtimeBidRecord,
-  resolvePaddleEndings,
-} from "@auction/bidding-runtime";
+import { IDEMPOTENCY_PENDING_VALUE, realtimeBidRecord } from "@auction/bidding-runtime";
 import { deriveNoSaleReason, deriveReserveStatus, nextBidAmount } from "@auction/domain";
-import type { IBidderPaddleReader } from "@auction/persistence/interfaces";
 import type { Bid, Lot, LotEndedTrigger } from "@auction/types";
 import {
   encodeBidPlacedPublicRedisMessage,
@@ -63,10 +58,7 @@ export class WorkerRedisIdempotencyStore implements IIdempotencyStore {
 }
 
 export class WorkerRedisBidNotificationSender implements INotificationSender {
-  constructor(
-    private readonly redis: Redis,
-    private readonly bidderPaddles?: IBidderPaddleReader,
-  ) {}
+  constructor(private readonly redis: Redis) {}
 
   async notifyBidPlaced(lot: Lot, bid: Bid, meta?: BidPlacedRealtimeMeta): Promise<void> {
     const channel = `lot:${lot.id}:events`;
@@ -76,12 +68,11 @@ export class WorkerRedisBidNotificationSender implements INotificationSender {
     }
     const reserveStatus = deriveReserveStatus(lot.currentPrice, lot.reservePrice);
     const reserveMet = reserveStatus.kind === "none" ? undefined : reserveStatus.kind === "met";
-    const paddles = await resolvePaddleEndings(this.bidderPaddles, lot.saleId, [bid]);
     await this.redis.publish(
       channel,
       encodeBidPlacedPublicRedisMessage({
         lotId: lot.id,
-        bid: realtimeBidRecord(bid, paddles.forBid(bid)),
+        bid: realtimeBidRecord(bid),
         currentPrice: lot.currentPrice,
         emittedAt: Date.now(),
         ...(meta?.outbidUserId ? { outbidUserId: meta.outbidUserId } : {}),

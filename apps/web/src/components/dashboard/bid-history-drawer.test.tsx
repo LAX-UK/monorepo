@@ -38,7 +38,7 @@ describe("BidHistoryDrawer", () => {
     expect(await screen.findByText("You")).toBeInTheDocument();
     expect(screen.getByText("Paddle ••47")).toBeInTheDocument();
     expect(screen.getByText("Paddle ending 47")).toBeInTheDocument();
-    expect(screen.getByText("Online bidder")).toBeInTheDocument();
+    expect(screen.getByText("Bidder")).toBeInTheDocument();
     expect(screen.queryByText("ref-4")).toBeNull();
   });
 

@@ -31,11 +31,6 @@ export const lotRealtimeBidRecordSchema = z
     isAutoBid: z.boolean().optional(),
     autoBidStepAmount: z.string().nullable().optional(),
     placedVia: z.string().nullable().optional(),
-    /**
-     * Last two digits of the bidder's sale paddle ("47"), the only part of a paddle that reaches
-     * a public socket. Absent when the bidder holds no paddle in the lot's sale.
-     */
-    paddleEnding: z.string().nullable().optional(),
   })
   .strip();
 
@@ -158,7 +153,6 @@ export function bidPlacedFrameForViewer(
         ? { autoBidStepAmount: bid.autoBidStepAmount }
         : {}),
       ...(bid.placedVia !== undefined ? { placedVia: bid.placedVia } : {}),
-      ...(bid.paddleEnding ? { paddleEnding: bid.paddleEnding } : {}),
     },
     ...(outbidUserId && viewer.userId === outbidUserId ? { outbidUserId } : {}),
   };
@@ -266,7 +260,6 @@ export function bidPlacedRedisMessageToBidUpdate(
     isAutoBid: bid.isAutoBid === true,
     ...(bid.autoBidStepAmount != null ? { autoBidStepAmount: bid.autoBidStepAmount } : {}),
     ...(bid.placedVia != null ? { placedVia: bid.placedVia } : {}),
-    ...(bid.paddleEnding ? { paddleEnding: bid.paddleEnding } : {}),
     ...(message.bidCount != null ? { bidCount: message.bidCount } : {}),
     ...(message.reserveMet !== undefined ? { reserveMet: message.reserveMet } : {}),
   };

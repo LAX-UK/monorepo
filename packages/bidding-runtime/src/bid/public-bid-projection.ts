@@ -34,19 +34,14 @@ export function publicBidForViewer(
 /**
  * The bid as it goes onto a lot's Redis channel. Chosen field by field: no maximum, account, clerk
  * or booking ever reaches the channel, and the gateway decides per socket who sees the bidder.
- * The paddle goes as its last two digits only, never the number.
  */
-export function realtimeBidRecord(
-  bid: Bid,
-  paddleEnding: string | null = null,
-): LotRealtimeBidRecord {
+export function realtimeBidRecord(bid: Bid): LotRealtimeBidRecord {
   const owner = bidOwnerUserId(bid);
   return {
     id: bid.id,
     amount: bid.amount,
     ...(owner ? { placedByUserId: owner } : {}),
     bidderRef: bidderRefForBid(bid),
-    ...(paddleEnding ? { paddleEnding } : {}),
     isAutoBid: bid.isAutoBid,
     ...(bid.autoBidStepAmount !== undefined ? { autoBidStepAmount: bid.autoBidStepAmount } : {}),
     ...(bid.placedVia !== undefined ? { placedVia: bid.placedVia } : {}),

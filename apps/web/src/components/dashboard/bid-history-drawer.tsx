@@ -4,7 +4,11 @@ import { fetchSessionUserAfterAuth } from "@/lib/auth/fetch-session-user.client"
 import { fetchLotBidHistoryRows } from "@/lib/bid/fetch-lot-bid-history.client";
 import { PLATFORM_DEFAULT_CURRENCY, formatMoney } from "@/lib/format-currency";
 import { formatDateTimeShort } from "@/lib/ui/format";
-import { maskedPaddleAccessibleName, maskedPaddleLabel } from "@auction/domain";
+import {
+  UNPADDLED_BIDDER_LABEL,
+  maskedPaddleAccessibleName,
+  maskedPaddleLabel,
+} from "@auction/domain";
 import { DrawerDetail } from "@auction/ui/components/drawer-detail";
 import { EmptyState } from "@auction/ui/components/empty-state";
 import { Skeleton } from "@auction/ui/components/skeleton";
@@ -18,7 +22,7 @@ type BidHistoryRow = {
   createdAt: string;
   /** True when the bid belongs to the signed-in user. */
   mine: boolean;
-  /** Other bidders as a masked paddle ("Paddle ••47"), or "Online bidder" when they hold none. */
+  /** Other bidders as a masked paddle ("Paddle ••47"), or "Bidder" when they hold none. */
   bidderLabel: string;
   /** What a screen reader says in place of the masked paddle. */
   bidderName: string | undefined;
@@ -28,7 +32,7 @@ function bidderOf(paddleEnding: string | null | undefined): {
   bidderLabel: string;
   bidderName: string | undefined;
 } {
-  if (!paddleEnding) return { bidderLabel: "Online bidder", bidderName: undefined };
+  if (!paddleEnding) return { bidderLabel: UNPADDLED_BIDDER_LABEL, bidderName: undefined };
   return {
     bidderLabel: maskedPaddleLabel(paddleEnding),
     bidderName: maskedPaddleAccessibleName(paddleEnding),

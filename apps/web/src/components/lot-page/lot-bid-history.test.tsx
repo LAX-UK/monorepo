@@ -60,12 +60,11 @@ describe("bid history rows", () => {
     expect(screen.getByText("Paddle ending 07")).toBeTruthy();
   });
 
-  it("keeps You for the viewer and says Online bidder when there is no paddle", () => {
+  it("keeps You for the viewer and says Bidder when there is no paddle", () => {
     render(<LotBidHistory />);
     fireEvent.click(screen.getByRole("button", { name: "See all 4 bids", hidden: true }));
     expect(screen.getByText("You")).toBeTruthy();
-    expect(screen.getByText("Online bidder")).toBeTruthy();
-    expect(screen.queryByText("Bidder")).toBeNull();
+    expect(screen.getByText("Bidder")).toBeTruthy();
   });
 
   it("keeps the channel and the relative time on the row", () => {

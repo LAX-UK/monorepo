@@ -69,7 +69,7 @@ describe("buildLotHistoryView", () => {
       { text: "Paddle ••05", accessibleName: "Paddle ending 05" },
       { text: "Paddle ••47", accessibleName: "Paddle ending 47" },
       { text: "Paddle ••07", accessibleName: "Paddle ending 07" },
-      { text: "Online bidder", accessibleName: null },
+      { text: "Bidder", accessibleName: null },
     ]);
     expect(view.rows.map((r) => r.detail)[1]).toBe("Online · 14 min ago");
   });

@@ -86,7 +86,6 @@ describe("bid_placed on the channel", () => {
         "bidderRef",
         "id",
         "isAutoBid",
-        "paddleEnding",
         "placedByUserId",
         "placedVia",
       ].sort(),
@@ -105,7 +104,6 @@ describe("bid_placed on the channel", () => {
             amount: "120.00",
             placedByUserId: "user-a",
             bidderRef: "ref-a",
-            paddleEnding: "47",
             isAutoBid: true,
             autoBidStepAmount: "10.00",
             placedVia: "web",
@@ -129,15 +127,13 @@ describe("bid_placed on the channel", () => {
       isViewerOwn: false,
       isAutoBid: true,
       placedVia: "web",
-      paddleEnding: "47",
     });
     expect(frame).not.toHaveProperty("outbidUserId");
   });
 
-  it("never carries a full paddle number to a public socket", () => {
+  it("carries no paddle at all to a public socket", () => {
     const text = JSON.stringify(frameFor({ canSeeBidders: false }));
-    expect(text).not.toContain("1047");
-    expect(text).not.toContain("paddleNumber");
+    for (const leak of ["1047", "paddleNumber", "paddleEnding"]) expect(text).not.toContain(leak);
   });
 
   it("keeps the bidder and the displaced bidder for staff who may see bidders", () => {

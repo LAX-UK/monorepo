@@ -34,6 +34,9 @@ export function maskedPaddleAccessibleName(ending: string): string {
   return `Paddle ending ${ending}`;
 }
 
+/** What a bid reads as when its bidder holds no paddle in the sale. */
+export const UNPADDLED_BIDDER_LABEL = "Bidder";
+
 /** One row of the public history: the bidder's paddle masked to its last two digits, no account. */
 export type PublicBidHistoryEntry = {
   /** Last two digits of the bidder's sale paddle; `null` when they hold none. */

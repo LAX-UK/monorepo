@@ -41,8 +41,7 @@ describe("public bid projection", () => {
     });
   });
 
-  it("puts only the paddle's last two digits on the channel and in the public read", () => {
-    expect(realtimeBidRecord(row, "47").paddleEnding).toBe("47");
+  it("puts no paddle on the channel, and only an ending in the public read", () => {
     expect(realtimeBidRecord(row)).not.toHaveProperty("paddleEnding");
     const rival = publicBidForViewer(row, { userId: "user-b" }, "47");
     expect(rival).toMatchObject({

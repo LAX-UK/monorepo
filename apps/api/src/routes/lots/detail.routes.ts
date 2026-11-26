@@ -38,7 +38,7 @@ export function attachLotDetailRoutes(r: LotHono, deps: LotReadRouteDeps): void 
     return c.json({ data: result.data });
   });
 
-  // Anyone may read this: it names no bidder, paddle or account, only what the room could see.
+  // Anyone may read this: it names no bidder or account, and a paddle only by its last two numerals.
   r.get("/:id/bid-history", optionalAuth, zValidator("param", lotIdParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await container.bidding.lotBidHistoryHttp.listPublicForLot({

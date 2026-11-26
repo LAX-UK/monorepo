@@ -1370,6 +1370,26 @@ describe("LotService.listPublicBidHistory", () => {
     }
   });
 
+  it("names no paddle on a closed sealed lot and does not look any up", async () => {
+    const sealedEnded: Lot = {
+      ...baseLot,
+      auctionType: "sealed",
+      status: "ended",
+      saleId: "sale-1",
+    };
+    const { svc, paddlesForBidders } = serviceFor(sealedEnded, [bidRow({ id: "b1" })], 1, [
+      {
+        userId: "bidder-user",
+        legalEntityId: "00000000-0000-4000-8000-0000000000be",
+        paddleNumber: 47,
+      },
+    ]);
+    const r = await svc.listPublicBidHistory({ lotId, viewerId: undefined, limitQuery: undefined });
+    const entries = r.kind === "ok" ? r.data.entries : [];
+    expect(entries.map((e) => e.paddleEnding)).toEqual([null]);
+    expect(paddlesForBidders).not.toHaveBeenCalled();
+  });
+
   it("shows nothing for an open sealed lot, even to staff", async () => {
     const sealed: Lot = { ...baseLot, auctionType: "sealed", status: "active" };
     const { svc, listForLot } = serviceFor(sealed, [bidRow({})]);

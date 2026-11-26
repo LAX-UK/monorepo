@@ -93,7 +93,7 @@ export async function listBidsForPublicApi(
   const limit = clampLotBidsLimitQuery(limitQuery);
   const bids = await deps.bids.listForLot(lotId, limit);
   const canSeeBidderIds = roleHasCapability(viewerRole, "auction.manage", vStaff);
-  const paddles = await resolvePaddleEndings(deps.bidderPaddles, lot.saleId, bids);
+  const paddles = await resolvePaddleEndings(deps.bidderPaddles, paddleSaleId(lot), bids);
   const data: LotBidPublicApiRow[] = bids.map((bid) => {
     const paddleEnding = paddles.forBid(bid);
     if (canSeeBidderIds) {
@@ -122,13 +122,18 @@ async function resultStillOpen(deps: LotServiceDeps, lotId: string): Promise<boo
 /** Withdrawn lots keep their page but not their history. */
 const HISTORY_HIDDEN_STATUSES: ReadonlySet<Lot["status"]> = new Set(["voided", "cancelled"]);
 
+/** A sealed lot never names a bidder, open or closed, so it has no paddles to look up. */
+function paddleSaleId(lot: Lot): string | null {
+  return lot.auctionType === "sealed" ? null : lot.saleId;
+}
+
 const EMPTY_PUBLIC_HISTORY: PublicBidHistory = { entries: [], total: 0 };
 
 /**
  * The bids on a lot as the public sees them: amount, channel and time, newest first, with "you"
  * marked for the viewer and a total count. A bidder is told apart only by the last two digits of
  * their sale paddle; no name, account or full paddle ever leaves here, and a sealed lot shows
- * nothing while it is open.
+ * nothing while it is open and no paddle after it closes.
  */
 export async function listPublicBidHistory(
   deps: LotServiceDeps,
@@ -148,7 +153,7 @@ export async function listPublicBidHistory(
     deps.bids.listForLot(input.lotId, limit),
     deps.bids.countForLot(input.lotId),
   ]);
-  const paddles = await resolvePaddleEndings(deps.bidderPaddles, lot.saleId, bids);
+  const paddles = await resolvePaddleEndings(deps.bidderPaddles, paddleSaleId(lot), bids);
   const rows = bids.map((bid) => ({
     amount: bid.amount,
     paddleEnding: paddles.forBid(bid),

@@ -1,6 +1,7 @@
 import {
   type PublicBidChannel,
   type PublicBidHistory,
+  UNPADDLED_BIDDER_LABEL,
   maskedPaddleAccessibleName,
   maskedPaddleLabel,
 } from "@auction/domain";
@@ -16,8 +17,8 @@ export type LotHistoryRow = {
   /** The viewer's own bid, shown as "You". */
   isViewer: boolean;
   /**
-   * Who placed another bidder's bid: "Paddle ••47" (read out as "Paddle ending 47"), or "Online
-   * bidder" when they hold no paddle. Never a name, never a full paddle.
+   * Who placed another bidder's bid: "Paddle ••47" (read out as "Paddle ending 47"), or "Bidder"
+   * when they hold no paddle. Never a name, never a full paddle.
    */
   bidder: { text: string; accessibleName: string | null };
   /** "Online · 2 min ago". */
@@ -52,7 +53,10 @@ export function relativeBidTime(placedAtIso: string, nowMs: number): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-const ONLINE_BIDDER: LotHistoryRow["bidder"] = { text: "Online bidder", accessibleName: null };
+const ONLINE_BIDDER: LotHistoryRow["bidder"] = {
+  text: UNPADDLED_BIDDER_LABEL,
+  accessibleName: null,
+};
 
 function bidderOf(paddleEnding: string | null): LotHistoryRow["bidder"] {
   if (!paddleEnding) return ONLINE_BIDDER;

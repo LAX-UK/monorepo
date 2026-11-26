@@ -1,6 +1,5 @@
-import { realtimeBidRecord, resolvePaddleEndings } from "@auction/bidding-runtime";
+import { realtimeBidRecord } from "@auction/bidding-runtime";
 import { deriveNoSaleReason, deriveReserveStatus, nextBidAmount } from "@auction/domain";
-import type { IBidderPaddleReader } from "@auction/persistence/interfaces";
 import type { Bid, Lot, LotEndedTrigger } from "@auction/types";
 import {
   encodeBidPlacedPublicRedisMessage,
@@ -21,10 +20,7 @@ import type {
 export class RedisNotificationSender
   implements IBidNotificationSender, ILotNotificationSender, ILotOpenedNotifier
 {
-  constructor(
-    private readonly redis: Redis,
-    private readonly bidderPaddles?: IBidderPaddleReader,
-  ) {}
+  constructor(private readonly redis: Redis) {}
 
   async notifyBidPlaced(lot: Lot, bid: Bid, meta?: BidPlacedRealtimeMeta): Promise<void> {
     const channel = `lot:${lot.id}:events`;
@@ -34,12 +30,11 @@ export class RedisNotificationSender
     }
     const reserveStatus = deriveReserveStatus(lot.currentPrice, lot.reservePrice);
     const reserveMet = reserveStatus.kind === "none" ? undefined : reserveStatus.kind === "met";
-    const paddles = await resolvePaddleEndings(this.bidderPaddles, lot.saleId, [bid]);
     await this.redis.publish(
       channel,
       encodeBidPlacedPublicRedisMessage({
         lotId: lot.id,
-        bid: realtimeBidRecord(bid, paddles.forBid(bid)),
+        bid: realtimeBidRecord(bid),
         currentPrice: lot.currentPrice,
         emittedAt: Date.now(),
         ...(meta?.outbidUserId ? { outbidUserId: meta.outbidUserId } : {}),

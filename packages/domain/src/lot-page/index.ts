@@ -69,6 +69,7 @@ export {
   maskedPaddleAccessibleName,
   maskedPaddleLabel,
   paddleEnding,
+  UNPADDLED_BIDDER_LABEL,
   publicBidChannel,
   toPublicBidHistory,
   type PublicBidChannel,
