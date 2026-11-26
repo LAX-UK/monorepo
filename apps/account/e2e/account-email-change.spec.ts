@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
 import { signedOutState } from "./helpers/account-auth-state";
 import { accountE2eEnabled, signInAccount } from "./helpers/account-e2e";
-import { linkOf, onThisStack, queuedEmail } from "./helpers/email-outbox";
+import { linkOf, noEmailQueued, onThisStack, queuedEmail } from "./helpers/email-outbox";
 import { flushAuthRateLimits } from "./helpers/flush-auth-rate-limits";
 import {
   type ThrowawayPerson,
@@ -68,6 +68,9 @@ test.describe("Email change and step-up @journey", () => {
       await expect(dialog).toBeHidden();
       expect((await readPerson(person)).email).toBe(person.email);
       await expect(page.getByText(/Waiting for you to confirm/)).toHaveCount(0);
+      // The refusal came from the sign-in service, not the page: nothing was started or sent.
+      expect(await noEmailQueued(person.email, "change-email", startedAt)).toBe(true);
+      expect(await noEmailQueued(newAddress, "change-email", startedAt)).toBe(true);
     });
 
     await test.step("confirming in the sign-in window lets the same change go through", async () => {

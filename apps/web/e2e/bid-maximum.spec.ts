@@ -33,6 +33,16 @@ test.describe("maximum bid @journey", () => {
           const rivalId = await userIdOf(rival.page);
           const maximumUrl = `/api/bff/lots/${lot.id}/auto-bid`;
 
+          await test.step("a first bid below the next step is refused; the next step is accepted", async () => {
+            // The next bid is the current price plus one increment, even for the first bid.
+            for (const amount of [START, START + INCREMENT - 1]) {
+              const refused = await bidThroughProxy(bidder, lot, amount, MAXIMUM);
+              expect(refused.status(), `${amount} should be refused`).toBeGreaterThanOrEqual(400);
+              expect(refused.status()).toBeLessThan(500);
+              expect(await leaderOf(lot)).toBeNull();
+            }
+          });
+
           await test.step("a maximum placed with the first bid is kept for the bidder", async () => {
             const res = await bidThroughProxy(bidder, lot, START + INCREMENT, MAXIMUM);
             expect(res.status(), await res.text()).toBe(201);

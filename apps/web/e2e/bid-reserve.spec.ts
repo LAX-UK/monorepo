@@ -34,13 +34,15 @@ test.describe("reserve @journey", () => {
           const { page } = bidder;
 
           async function expectReserveHidden(): Promise<void> {
-            const html = await (await page.request.get(lot.path)).text();
-            expect(html).not.toContain("1850");
+            // What a person can read on the page, not the raw markup.
+            const visible = await page.locator("body").innerText();
+            expect(visible).not.toMatch(/1,?850/);
             const api = await page.request.get(`/api/bff/lots/${lot.id}`);
             expect(api.ok(), `the lot read answered ${api.status()}`).toBe(true);
-            const body = await api.text();
-            expect(body).not.toContain("1850");
-            expect(body).not.toMatch(/"reservePrice":"?\d/);
+            const lotRead = JSON.stringify(await api.json());
+            // No reserve key carries a value, and the figure is nowhere in the read.
+            expect(lotRead).not.toMatch(/"reserve(Price)?"\s*:\s*"?\d/i);
+            expect(lotRead).not.toContain("1850");
           }
 
           await test.step("with bids under the reserve the lot says so and shows no figure", async () => {

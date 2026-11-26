@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import pg from "pg";
 import { ORGANISATION_JOURNEY_IDS } from "./organisation-journeys";
 
@@ -54,7 +54,7 @@ export async function withTestLot<T>(
               start_time = case when $7 then now() + interval '1 hour' else now() - interval '1 hour' end,
               end_time = case when $7 then now() + interval '4 hours'
                               else now() + make_interval(secs => $6) end,
-              extended_until = null, winner_id = null, lot_number = 9998,
+              extended_until = null, winner_id = null, lot_number = $8,
               status = (case when $7 then 'scheduled' else 'active' end)::lot_status`,
       [
         id,
@@ -64,6 +64,8 @@ export async function withTestLot<T>(
         options.reserve ?? null,
         endsInSeconds,
         options.scheduled ?? false,
+        // Unique per lot: (sale_id, lot_number) is unique, and parallel workers copy into one sale.
+        100_000 + randomInt(900_000),
       ],
     );
     await db.query("insert into lot select * from lot_copy");

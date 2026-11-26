@@ -76,6 +76,15 @@ test.describe("Password reset @journey", () => {
       });
     });
 
+    await test.step("the same link cannot be used a second time", async () => {
+      const email = await queuedEmail(person.email, "reset-password", { after: requestedAt });
+      await page.goto(linkOf(email, "resetLink"), { waitUntil: "domcontentloaded" });
+      await expect(page.getByText(/invalid, expired or has already been used/i)).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByRole("button", { name: "Update password" })).toBeHidden();
+    });
+
     await test.step("the old password is refused and the new one signs in", async () => {
       flushAuthRateLimits();
       await page.context().clearCookies();
