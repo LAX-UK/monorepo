@@ -102,6 +102,7 @@ test.describe("admin user directories @journey", () => {
       .getByRole("navigation", { name: /^client sections$/i })
       .getByRole("link", { name: /^payments/i })
       .click();
+    await expect(page).toHaveURL(/[?&]tab=payments\b/);
     await expect(page.getByRole("heading", { name: /payments/i }).first()).toBeVisible();
   });
 });
