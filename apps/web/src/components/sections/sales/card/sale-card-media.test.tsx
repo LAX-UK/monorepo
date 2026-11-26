@@ -7,7 +7,7 @@ vi.mock("next/image", () => ({
     alt: string;
     crossOrigin?: string;
     "data-testid"?: string;
-  }) => <img alt={props.alt} data-testid="next-image" data-crossorigin={props.crossOrigin ?? ""} />,
+  }) => <img alt={props.alt} data-testid="next-image" crossOrigin={props.crossOrigin} />,
 }));
 
 vi.mock("@/lib/time/use-clock", () => ({
