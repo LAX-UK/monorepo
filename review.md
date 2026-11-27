@@ -1,4 +1,4 @@
-Verdict: ready at dded190b6 (H1, M1, M2, L2, L3, L5 fixed and tested), once its CI verify run is green. #1769 at 61f565247 is ready.
+Verdict: merged; before ATG_SSO_ENABLED=true, refuse staff accounts (H2) and clear stale session cookies on the signed-out path (H3). Both changes are small.
 
 # Review: PR #1768 (white-label auction sign-in on auth.lax.bid) at 794d7bb8
 
@@ -75,3 +75,21 @@ Fix: `profile.mobile?.trim() || profile.phoneNumber?.trim()`.
 - Allow-lists that follow from these values in the #1768 code: `returnUrl` must be `auctions.lax.bid`. A logout redirect may be `auctions.lax.bid` or `secure-login.globalauctionplatform.com` (https, no port, no userinfo). The token only goes to `https://secure-login.globalauctionplatform.com/signin-sso`.
 - The runbook now reads the secret with `read -rs`. The tenant and identity values are marked "ATG to confirm". The app itself has no defaults; it takes these values from the auth env that the runbook patch sets.
 - Checks: `verify` and the prod plans pass. `plan (test, ephemeral)` fails on missing Spaces credentials, which is unrelated.
+
+## Follow-up on release after merge (5e9ded4c9): staff accounts and two-step
+
+1. Release has no required two-step policy. Two-step there is the user's own choice, through Better Auth `twoFactor` (`packages/auth/src/server-plugins.ts:119`). Nothing is gated on `/oauth2/authorize` either; main's staff gate isn't on release.
+2. A pending challenge holds no session: the twoFactor hook removes the session cookie from `/sign-in/email`, `/sign-in/username` and `/sign-in/phone-number` until the code is entered, so `/account/authorise/` treats that person as signed out. Magic link and social sign-in never ask for the second step. That is true of every release surface (web and OIDC too), not just this route.
+3. Staff can get a token today, on any session.
+
+### H2: refuse tokens for staff accounts
+A LAX Auctions bidder should be a client account; a staff identity on the auction platform mixes duties. Fix:
+- `apps/auth/src/atg-sso/adapters.ts:36-47`: select `role` and `staffRole`.
+- `apps/auth/src/atg-sso/sso-service.ts:65`: after the suspended check, if `role !== "client"` or `staffRole != null`, redirect to a web notice (step `staff_account`) and issue no token.
+- Add a test.
+
+This is the owner's policy call, but the safe default is to refuse.
+
+### H3: a one-sided session can loop for up to 5 minutes
+Since M1, the auth service reads the session row, while the API (`apps/api/src/infrastructure/better-auth-authenticator.ts:9`) still accepts the 5-minute cookie cache. After a revoke or password reset, the chain runs: authorise sees no session, sends the person to `/login`, `redirectIfAuthenticated` sees the cached session and sends them to `/auctions-sign-in`, which goes back to authorise. That repeats until the browser stops it or the cache expires.
+Fix: at `sso-service.ts:58-63`, on `sign_in_required`, append `sessions.signOut(headers)` Set-Cookie values (deletes the stale session and cookie-cache cookies) to the redirect. Route it like logout and add a test.
