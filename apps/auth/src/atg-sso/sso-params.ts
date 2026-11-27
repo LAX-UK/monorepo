@@ -53,16 +53,25 @@ function hasUnsafeCharacter(value: string): boolean {
  * `redirectUrl`, a page path for `returnUrl`). It is only handed back to the platform inside
  * the `/signin-sso` redirect, so it can't send anyone to another site. Returned as path + query.
  */
-function parseRelativePath(raw: string, base: URL): string | null {
+function resolveSameSite(raw: string, base: URL): URL | null {
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
   if (hasUnsafeCharacter(raw)) return null;
   try {
     const url = new URL(raw, base);
-    if (url.origin !== base.origin || url.hash !== "") return null;
-    return `${url.pathname}${url.search}`;
+    // Dot segments can turn "/..//host" into the path "//host", which reads as another site.
+    if (url.origin !== base.origin || url.hash !== "" || url.pathname.startsWith("//")) {
+      return null;
+    }
+    return url;
   } catch {
     return null;
   }
+}
+
+/** The checked same-site path as path + query, for values handed back to the platform. */
+function parseRelativePath(raw: string, base: URL): string | null {
+  const url = resolveSameSite(raw, base);
+  return url ? `${url.pathname}${url.search}` : null;
 }
 
 /**
@@ -111,8 +120,7 @@ function parseReturnUrl(raw: string | undefined, config: AtgSsoConfig): string |
 export function parseAllowedLogoutUrl(raw: string | undefined, config: AtgSsoConfig): URL | null {
   if (raw?.startsWith("/")) {
     const base = whiteLabelBase(config);
-    const path = base && raw.length <= MAX_URL_LENGTH ? parseRelativePath(raw, base) : null;
-    return path && base ? new URL(path, base) : null;
+    return base && raw.length <= MAX_URL_LENGTH ? resolveSameSite(raw, base) : null;
   }
   const url = parseHttpsUrl(raw);
   return (

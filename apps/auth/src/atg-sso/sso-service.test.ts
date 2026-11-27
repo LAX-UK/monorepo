@@ -225,6 +225,56 @@ describe("authorise: request checks", () => {
     ["returnUrl as javascript", { ...validQuery, returnUrl: "javascript:alert(1)" }, "return_url"],
     ["returnUrl protocol-relative", { ...validQuery, returnUrl: "//evil.example/" }, "return_url"],
     [
+      "returnUrl dot segments /..//evil.example",
+      { ...validQuery, returnUrl: "/..//evil.example" },
+      "return_url",
+    ],
+    [
+      "redirectUrl dot segments /..//evil.example",
+      { ...validQuery, redirectUrl: "/..//evil.example" },
+      "redirect_url",
+    ],
+    [
+      "returnUrl dot segments /.//evil.example",
+      { ...validQuery, returnUrl: "/.//evil.example" },
+      "return_url",
+    ],
+    [
+      "redirectUrl dot segments /.//evil.example",
+      { ...validQuery, redirectUrl: "/.//evil.example" },
+      "redirect_url",
+    ],
+    [
+      "returnUrl dot segments /a/..//evil.example",
+      { ...validQuery, returnUrl: "/a/..//evil.example" },
+      "return_url",
+    ],
+    [
+      "redirectUrl dot segments /a/..//evil.example",
+      { ...validQuery, redirectUrl: "/a/..//evil.example" },
+      "redirect_url",
+    ],
+    [
+      "returnUrl dot segments /%2e%2e//evil.example",
+      { ...validQuery, returnUrl: "/%2e%2e//evil.example" },
+      "return_url",
+    ],
+    [
+      "redirectUrl dot segments /%2e%2e//evil.example",
+      { ...validQuery, redirectUrl: "/%2e%2e//evil.example" },
+      "redirect_url",
+    ],
+    [
+      "returnUrl dot segments /.%2e//evil.example",
+      { ...validQuery, returnUrl: "/.%2e//evil.example" },
+      "return_url",
+    ],
+    [
+      "redirectUrl dot segments /.%2e//evil.example",
+      { ...validQuery, redirectUrl: "/.%2e//evil.example" },
+      "redirect_url",
+    ],
+    [
       "returnUrl with a port",
       { ...validQuery, returnUrl: "https://auctions.lax.bid:8443/" },
       "return_url",
@@ -422,6 +472,11 @@ describe("logout", () => {
     "/\\evil",
     "/signed-out\n",
     "/signed-out#section",
+    "/..//evil.example",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/.%2e//evil.example",
     "https://identity.example.net.evil.example/",
     "https://identity.example.net:8443/",
     "https://evil.example\\@identity.example.net/",
