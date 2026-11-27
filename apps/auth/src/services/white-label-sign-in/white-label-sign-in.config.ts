@@ -56,3 +56,14 @@ export function loadAtgSsoConfig(env: AtgSsoConfigEnv): AtgSsoConfig | null {
     tokenLifetimeSec: ATG_SSO_TOKEN_LIFETIME_SEC,
   };
 }
+
+/**
+ * LAX Auctions' own address, for the way back from LAX sign-in. The first allowed return host,
+ * and only while the sign-in is on, so a page never offers a way to a site that isn't connected.
+ */
+export function auctionsOriginFromEnv(
+  env: Pick<AtgSsoConfigEnv, "ATG_SSO_ENABLED" | "ATG_SSO_RETURN_HOSTS">,
+): string | undefined {
+  const host = env.ATG_SSO_ENABLED ? env.ATG_SSO_RETURN_HOSTS[0]?.trim().toLowerCase() : undefined;
+  return host ? `https://${host}` : undefined;
+}

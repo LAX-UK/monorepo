@@ -196,6 +196,16 @@ describe("authorise: request checks", () => {
     [{ ...query, returnUrl: "https://auctions.lax.bid:8443/" }, "return_url"],
     [{ ...query, returnUrl: "javascript:alert(1)" }, "return_url"],
     [{ ...query, returnUrl: "//evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "/..//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/..//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/.//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/.//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/a/..//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/a/..//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/%2e%2e//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/%2e%2e//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/.%2e//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/.%2e//evil.example" }, "redirect_url"],
     [{ ...query, returnUrl: "/auctions#x" }, "return_url"],
   ])("rejects %j", async (q, reason) => {
     const { svc, read } = service();
@@ -301,6 +311,9 @@ describe("logout", () => {
       "https://secure-login.globalauctionplatform.com/done",
     ],
     ["https://auctions.lax.bid/\tsigned\n-out", "https://auctions.lax.bid/signed-out"],
+    ["/", "https://auctions.lax.bid/"],
+    ["/en-gb/", "https://auctions.lax.bid/en-gb/"],
+    ["/en-gb/logged-out?x=1&y=2", "https://auctions.lax.bid/en-gb/logged-out?x=1&y=2"],
   ])("ends the sign-in and returns to %s", async (redirectUrl, location) => {
     const { svc, end } = service();
     expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({
@@ -328,7 +341,15 @@ describe("logout", () => {
     "https://secure-login.globalauctionplatform.com.evil.example/",
     "https://evil.example\\@auctions.lax.bid/",
     "https://evil.example\t/",
-    "/relative",
+    "//evil.example/",
+    "/\\evil",
+    "/signed-out\n",
+    "/signed-out#section",
+    "/..//evil.example",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/.%2e//evil.example",
   ])("refuses %j and signs nobody out", async (redirectUrl) => {
     const { svc, end } = service();
     expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({ kind: "rejected" });
