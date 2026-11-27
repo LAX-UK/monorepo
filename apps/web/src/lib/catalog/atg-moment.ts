@@ -23,3 +23,8 @@ export function formatAtgMoment(date: Date, now: Date): string {
   const year = yearOf(date) === yearOf(now) ? "" : ` ${part("year")}`;
   return `${part("weekday")} ${part("day")} ${part("month")}${year}, ${part("hour")}:${part("minute")} ${part("timeZoneName")}`;
 }
+
+/** "Sun 29 Nov": the day of a moment in the same style, for short pills. */
+export function formatAtgDay(date: Date, now: Date): string {
+  return formatAtgMoment(date, now).split(",")[0] ?? "";
+}

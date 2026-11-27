@@ -413,7 +413,11 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
 
   const onlineBidPanel =
     atgReadOnlyCatalog && saleBundle ? (
-      <AtgExternalBiddingPanel sale={saleBundle.sale} lot={{ sold: atgLotSold }} />
+      <AtgExternalBiddingPanel
+        sale={saleBundle.sale}
+        lot={{ sold: atgLotSold }}
+        now={new Date(serverNow)}
+      />
     ) : (
       <OnlineBidsView
         lotId={auction.id}

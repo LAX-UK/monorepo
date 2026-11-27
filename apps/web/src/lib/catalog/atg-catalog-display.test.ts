@@ -99,7 +99,7 @@ describe("atgLotBadge", () => {
   const at = new Date("2026-11-27T12:00:00Z");
 
   it("says when it opens, that it is live, or the result", () => {
-    expect(atgLotBadge("before", undefined, opens, at).label).toBe("Opens Sun 29 Nov, 18:00 GMT");
+    expect(atgLotBadge("before", undefined, opens, at).label).toBe("Opens Sun 29 Nov");
     expect(atgLotBadge("live", undefined, opens, at).label).toBe("Live on LAX Auctions");
     expect(atgLotBadge("ended", true, opens, at).label).toBe("Sold");
     expect(atgLotBadge("ended", false, opens, at).label).toBe("No sale");
