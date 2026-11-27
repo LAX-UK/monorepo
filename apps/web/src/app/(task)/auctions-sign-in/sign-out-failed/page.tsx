@@ -1,4 +1,5 @@
 import { AuctionsSignInNotice } from "@/components/auth/auctions-sign-in-notice";
+import { resolveAuctionsReturnTarget } from "@/lib/auth/auctions-return-target";
 import { auctionsLogoutUrl, readAuctionsLogoutReturnUrl } from "@/lib/auth/auctions-sign-in";
 import { resolveNoticeAction } from "@/lib/auth/auctions-sign-in-notices";
 import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
@@ -20,15 +21,14 @@ export default async function AuctionsSignOutFailedPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const backToAuctionsHref = atgWhiteLabelUrl().href;
+  const site = atgWhiteLabelUrl();
   const returnUrl = readAuctionsLogoutReturnUrl(await searchParams);
-  if (!returnUrl) {
-    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={backToAuctionsHref} />;
-  }
+  if (!returnUrl)
+    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={site.href} />;
   return (
     <AuctionsSignInNotice
       kind="sign_out_failed"
-      backToAuctionsHref={backToAuctionsHref}
+      backToAuctionsHref={resolveAuctionsReturnTarget(returnUrl, site)}
       action={resolveNoticeAction("sign_out_failed", {
         try_again: auctionsLogoutUrl(auctionsSignInIssuer(), returnUrl),
       })}
