@@ -48,6 +48,16 @@ describe("resolveAuctionsSignInIdentity", () => {
     expect(other.ok && other.identity.phoneNumberVerified).toBe(false);
   });
 
+  it("falls back to the verified phone when the mobile is an empty string", () => {
+    const r = resolveAuctionsSignInIdentity({
+      ...complete,
+      mobile: "  ",
+      phoneNumber: "+447400123456",
+      phoneNumberVerified: true,
+    });
+    expect(r.ok && r.identity.phoneNumberVerified).toBe(true);
+  });
+
   it("falls back to the verified phone and derives its country", () => {
     const r = resolveAuctionsSignInIdentity({
       ...complete,

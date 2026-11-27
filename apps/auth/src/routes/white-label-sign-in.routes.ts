@@ -82,6 +82,8 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
     });
   }
 
+  // A plain GET, as the platform's sign-out redirect requires. The same-site check and the
+  // return-address check keep it from being a sign-out button for any other site.
   for (const path of LOGOUT_PATHS) {
     app.get(path, options.rateLimit, noStore, async (c) => {
       const target = allowedLogoutUrl(c.req.query("redirectUrl"), options.logoutHosts);

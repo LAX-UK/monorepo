@@ -25,7 +25,10 @@ export interface AuctionsSignInDetailsWriter {
 
 export type AuctionsSignInOutcome =
   | { kind: "rejected"; reason: "tenant" | "redirect_url" | "return_url" }
-  | { kind: "unavailable"; reason: "not_found" | "suspended" | "deletion_requested" }
+  | {
+      kind: "unavailable";
+      reason: "not_found" | "suspended" | "deletion_requested" | "email_unverified";
+    }
   | { kind: "details_required"; missing: AuctionsSignInMissingDetail[]; emailUnusable: boolean }
   | { kind: "ready"; location: string };
 
@@ -59,6 +62,8 @@ export class AuctionsSignInService {
     if (!account) return { kind: "unavailable", reason: "not_found" };
     if (account.suspended) return { kind: "unavailable", reason: "suspended" };
     if (account.deletionRequested) return { kind: "unavailable", reason: "deletion_requested" };
+    // The platform matches people by email, so it only ever gets a confirmed one.
+    if (!account.emailVerified) return { kind: "unavailable", reason: "email_unverified" };
 
     const resolved = resolveAuctionsSignInIdentity(account);
     if (!resolved.ok) {

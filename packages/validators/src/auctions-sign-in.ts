@@ -117,7 +117,7 @@ export type AuctionsSignInIdentityResult =
 function resolvePhone(
   profile: AuctionsSignInProfile,
 ): { phoneNumber: string; countryCode: string; verified: boolean } | null {
-  const candidate = (profile.mobile ?? profile.phoneNumber)?.trim();
+  const candidate = profile.mobile?.trim() || profile.phoneNumber?.trim();
   if (!candidate) return null;
   if (candidate.length > AUCTIONS_SIGN_IN_TEXT_MAX || !AUCTIONS_PHONE_PATTERN.test(candidate)) {
     return null;

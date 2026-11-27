@@ -16,7 +16,7 @@ export type AuctionsSignInParams = {
 export type AuctionsSignInStep =
   | { status: "ready"; location: string }
   | { status: "details_required"; missing: AuctionsSignInMissingDetail[]; emailUnusable: boolean }
-  | { status: "unavailable"; reason: "suspended" | "deletion_requested" | "not_found" }
+  | { status: "unavailable"; reason: UnavailableReason }
   | { status: "invalid" }
   | { status: "off" }
   | { status: "error" };
@@ -42,7 +42,14 @@ export function auctionsSignInPath(params: AuctionsSignInParams): string {
   return `${AUCTIONS_SIGN_IN_PATH}?${new URLSearchParams(params).toString()}`;
 }
 
-const UNAVAILABLE_REASONS = new Set(["suspended", "deletion_requested", "not_found"]);
+type UnavailableReason = "suspended" | "deletion_requested" | "not_found" | "email_unverified";
+
+const UNAVAILABLE_REASONS = new Set<string>([
+  "suspended",
+  "deletion_requested",
+  "not_found",
+  "email_unverified",
+]);
 
 /** Reads `POST /users/me/auctions-sign-in`'s answer. Anything unexpected is an error. */
 export function parseAuctionsSignInStep(status: number, body: unknown): AuctionsSignInStep {
@@ -52,10 +59,7 @@ export function parseAuctionsSignInStep(status: number, body: unknown): Auctions
   if (status === 403) {
     const reason = typeof record.reason === "string" ? record.reason : "";
     return UNAVAILABLE_REASONS.has(reason)
-      ? {
-          status: "unavailable",
-          reason: reason as "suspended" | "deletion_requested" | "not_found",
-        }
+      ? { status: "unavailable", reason: reason as UnavailableReason }
       : { status: "unavailable", reason: "suspended" };
   }
   if (status !== 200 || !record.data) return { status: "error" };

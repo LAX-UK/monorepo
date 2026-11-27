@@ -106,6 +106,19 @@ describe("GET /account/logout/", () => {
     expect(end).not.toHaveBeenCalled();
   });
 
+  it("redirects to the parsed address, and answers 400 for disguised ones", async () => {
+    const { hono } = app();
+    const ok = await hono.request(logout("https://auctions.lax.bid/\tsigned\n-out"), {
+      headers: sameSite,
+    });
+    expect(ok.status).toBe(302);
+    expect(ok.headers.get("location")).toBe("https://auctions.lax.bid/signed-out");
+    for (const target of ["https://evil.example\t/", "https://evil.example\\@auctions.lax.bid/"]) {
+      const res = await hono.request(logout(target), { headers: sameSite });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it("refuses a cross-site request", async () => {
     const { hono, end } = app();
     const res = await hono.request(logout("https://auctions.lax.bid/"), {

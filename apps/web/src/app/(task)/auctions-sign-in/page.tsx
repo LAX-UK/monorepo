@@ -83,6 +83,11 @@ export default async function AuctionsSignInPage({
       );
     case "unavailable":
       if (step.reason === "suspended") redirect("/account-suspended");
+      if (step.reason === "email_unverified") {
+        redirect(
+          `/register/verify-pending?${new URLSearchParams({ email: user.email, next: auctionsSignInPath(params) }).toString()}`,
+        );
+      }
       return (
         <Notice
           description="Your account is being deleted, so it can't be used on LAX Auctions. If you didn't ask for this, contact us."

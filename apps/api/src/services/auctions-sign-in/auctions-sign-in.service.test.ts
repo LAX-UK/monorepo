@@ -140,6 +140,35 @@ describe("AuctionsSignInService.start", () => {
     });
   });
 
+  it("never issues a token for an unconfirmed email", async () => {
+    expect(await service({ ...account, emailVerified: false }).svc.start("u1", query)).toEqual({
+      kind: "unavailable",
+      reason: "email_unverified",
+    });
+  });
+
+  it("forwards the parsed URLs, never the raw strings", async () => {
+    const outcome = await service().svc.start("u1", {
+      ...query,
+      redirectUrl: "https://auth.lax.bid/account/\tauthorise/",
+      returnUrl: "https://auctions.lax.bid\\auctions\n/1",
+    });
+    if (outcome.kind !== "ready") throw new Error(`unexpected ${outcome.kind}`);
+    const url = new URL(outcome.location);
+    expect(url.searchParams.get("redirectUrl")).toBe("https://auth.lax.bid/account/authorise/");
+    expect(url.searchParams.get("returnUrl")).toBe("https://auctions.lax.bid/auctions/1");
+  });
+
+  it.each(["https://evil.example\\@auctions.lax.bid/", "https://auctions.lax.bid\t.evil.example/"])(
+    "rejects the disguised return address %j",
+    async (returnUrl) => {
+      expect(await service().svc.start("u1", { ...query, returnUrl })).toEqual({
+        kind: "rejected",
+        reason: "return_url",
+      });
+    },
+  );
+
   it("asks for the missing details", async () => {
     expect(
       await service({ ...account, firstName: null, mobile: null, phoneNumber: null }).svc.start(
