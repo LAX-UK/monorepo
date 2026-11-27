@@ -1,6 +1,7 @@
 "use client";
 
 import { TaskRouteHeaderTitle } from "@/components/task/task-route-header-title";
+import { BACK_TO_AUCTIONS_LABEL } from "@/lib/auth/auctions-sign-in-notices";
 import { AUCTIONS_SIGN_IN_BID_PATH } from "@auction/identity-contracts/auctions-sign-in";
 import { Button } from "@auction/ui/components/button";
 import { cn } from "@auction/ui/lib/utils";
@@ -19,7 +20,7 @@ const GALLERY_BACK_LINK: TaskBackLink = { href: "/", label: "Back to gallery" };
 const TASK_BACK_LINKS: ReadonlyArray<{ prefix: string; link: TaskBackLink }> = [
   {
     prefix: AUCTIONS_SIGN_IN_BID_PATH,
-    link: { href: "https://auctions.lax.bid/", label: "Back to LAX Auctions" },
+    link: { href: "https://auctions.lax.bid/", label: BACK_TO_AUCTIONS_LABEL },
   },
 ];
 

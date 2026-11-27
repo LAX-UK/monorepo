@@ -29,7 +29,11 @@ export const atgSsoEnvShape = {
   ATG_SSO_TENANT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Marketplace identity base URL; the token goes to `{url}/signin-sso`. */
   ATG_SSO_IDENTITY_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
-  /** Hosts a sign-in may return to and a sign-out may go back to (comma-separated). */
+  /**
+   * Hosts a sign-in may return to and a sign-out may go back to (comma-separated). The FIRST host
+   * is the white-label site itself, used to resolve relative return paths; it must match the
+   * host of ATG_WHITE_LABEL_BASE_URL on Bid.
+   */
   ATG_SSO_RETURN_HOSTS: z.preprocess(commaList, z.array(z.string()).default(["auctions.lax.bid"])),
 } as const;
 

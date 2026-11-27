@@ -17,6 +17,9 @@ export const AUCTIONS_SIGN_IN_LOGOUT_PATH = "/account/logout/";
 /** Bid's page that signs a person in, collects missing details, then returns to authorise. */
 export const AUCTIONS_SIGN_IN_BID_PATH = "/auctions-sign-in";
 
+/** Bid's page for a sign-out that failed: it offers to try again and a way back. */
+export const AUCTIONS_SIGN_OUT_FAILED_BID_PATH = `${AUCTIONS_SIGN_IN_BID_PATH}/sign-out-failed`;
+
 /**
  * Why Identity sends a person to Bid's continue page instead of on to the platform. The page
  * acts on the reason rather than re-deciding, so the two can never bounce a person between them.
@@ -29,15 +32,32 @@ export const AUCTIONS_SIGN_IN_REASONS = [
   "email_unverified",
   "email_unusable",
   "staff",
-  "unavailable",
+  /** The account is disabled or merged into another. */
+  "account_unusable",
+  /** The person asked to delete the account and it hasn't finished. */
+  "account_deleting",
+  /** Bid couldn't be asked for the bidder's details: nothing the person can fix. */
+  "service_unavailable",
 ] as const;
 
 export type AuctionsSignInReason = (typeof AUCTIONS_SIGN_IN_REASONS)[number];
 
+/**
+ * Reasons an earlier release sent, and the current reason each one means. Identity and Bid
+ * deploy separately, so either side can briefly see the other's older value; remove an alias
+ * once no deployed side still sends it.
+ */
+const LEGACY_REASON_ALIASES: Readonly<Record<string, AuctionsSignInReason>> = {
+  unavailable: "account_unusable",
+};
+
 export function parseAuctionsSignInReason(value: unknown): AuctionsSignInReason | null {
-  return typeof value === "string" &&
-    (AUCTIONS_SIGN_IN_REASONS as readonly string[]).includes(value)
-    ? (value as AuctionsSignInReason)
+  if (typeof value !== "string") return null;
+  if ((AUCTIONS_SIGN_IN_REASONS as readonly string[]).includes(value)) {
+    return value as AuctionsSignInReason;
+  }
+  return Object.hasOwn(LEGACY_REASON_ALIASES, value)
+    ? (LEGACY_REASON_ALIASES[value] ?? null)
     : null;
 }
 

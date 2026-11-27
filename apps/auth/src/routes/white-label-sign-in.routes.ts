@@ -10,9 +10,6 @@ type Log = {
   warn(obj: Record<string, unknown>, msg: string): void;
 };
 
-const UNAVAILABLE_TEXT = "LAX Auctions sign-in isn't available just now. Try again in a moment.";
-const SIGN_OUT_FAILED_TEXT = "We couldn't sign you out. Try again.";
-
 function withAndWithoutSlash(path: string): string[] {
   return [path, path.replace(/\/$/, "")];
 }
@@ -52,7 +49,7 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
           { cause: outcome.cause, ...(outcome.status ? { status: outcome.status } : {}) },
           "white_label_authorise_bidder_unavailable",
         );
-        return c.text(UNAVAILABLE_TEXT, 503);
+        return c.redirect(outcome.location, 302);
       }
       log.info({ step: outcome.step, subjectId: outcome.subjectId }, "white_label_authorise");
       return c.redirect(outcome.location, 302);
@@ -69,7 +66,7 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
       }
       if (outcome.kind === "failed") {
         log.warn({}, "white_label_logout_failed");
-        return c.text(SIGN_OUT_FAILED_TEXT, 502);
+        return c.redirect(outcome.location, 302);
       }
       for (const cookie of outcome.setCookies) c.header("Set-Cookie", cookie, { append: true });
       log.info({}, "white_label_logout");

@@ -17,6 +17,12 @@ describe("platform rules and reasons", () => {
     expect(parseAuctionsSignInReason(["sign_in"])).toBeNull();
   });
 
+  it("reads the earlier release's unavailable reason as account_unusable", () => {
+    expect(parseAuctionsSignInReason("unavailable")).toBe("account_unusable");
+    expect(parseAuctionsSignInReason("toString")).toBeNull();
+    expect(parseAuctionsSignInReason("__proto__")).toBeNull();
+  });
+
   it("applies the platform's limits", () => {
     expect(isAuctionsPlatformName("Jane")).toBe(true);
     expect(isAuctionsPlatformName("A & B")).toBe(false);

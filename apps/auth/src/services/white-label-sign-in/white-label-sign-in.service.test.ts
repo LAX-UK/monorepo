@@ -32,7 +32,11 @@ const loaded = loadAtgSsoConfig({
 if (!loaded) throw new Error("expected config");
 const config: AtgSsoConfig = loaded;
 
-const subject: WhiteLabelSubject = { email: "jane@example.com", emailVerified: true, usable: true };
+const subject: WhiteLabelSubject = {
+  email: "jane@example.com",
+  emailVerified: true,
+  status: "usable",
+};
 const ready: AuctionsBidderProfile = {
   status: "ready",
   givenName: "Jane",
@@ -246,9 +250,10 @@ describe("authorise: the person", () => {
     expect(await done.svc.authorise(query, new Headers())).toMatchObject({ step: "token_issued" });
   });
 
-  it.each([
+  it.each<[string, WhiteLabelSubject, string]>([
     ["an unconfirmed email", { ...subject, emailVerified: false }, "email_unverified"],
-    ["an unusable account", { ...subject, usable: false }, "unavailable"],
+    ["a disabled or merged account", { ...subject, status: "unusable" }, "account_unusable"],
+    ["an account being deleted", { ...subject, status: "deleting" }, "account_deleting"],
     [
       "an email over 50 characters",
       { ...subject, email: `${"a".repeat(45)}@example.com` },
@@ -286,10 +291,15 @@ describe("authorise: the person", () => {
       await service({
         bidder: new WhiteLabelBidderUnavailableError("rejected", 401),
       }).svc.authorise(query, new Headers()),
-    ).toEqual({ kind: "unavailable", cause: "rejected", status: 401 });
+    ).toEqual({
+      kind: "unavailable",
+      cause: "rejected",
+      status: 401,
+      location: bidPage("service_unavailable"),
+    });
     expect(
       await service({ bidder: new Error("boom") }).svc.authorise(query, new Headers()),
-    ).toEqual({ kind: "unavailable", cause: "unknown" });
+    ).toEqual({ kind: "unavailable", cause: "unknown", location: bidPage("service_unavailable") });
   });
 });
 
@@ -350,6 +360,8 @@ describe("logout", () => {
     const { svc } = service({ signOutOk: false });
     expect(await svc.logout({ redirectUrl: "https://auctions.lax.bid/" }, new Headers())).toEqual({
       kind: "failed",
+      location:
+        "https://lax.bid/auctions-sign-in/sign-out-failed?redirectUrl=https%3A%2F%2Fauctions.lax.bid%2F",
     });
   });
 });

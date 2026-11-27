@@ -92,16 +92,17 @@ describe("IdentityWhiteLabelSubjects", () => {
     expect(await reader().find("u1")).toEqual({
       email: "jane@example.com",
       emailVerified: true,
-      usable: true,
+      status: "usable",
     });
   });
 
   it.each([
-    [{ identityDisabledAt: new Date() }, null],
-    [{ mergedIntoSubjectId: "u2" }, null],
-    [{}, new Date()],
-  ])("marks a disabled, merged or deleting account unusable", async (over, deletion) => {
-    expect((await reader(over, deletion).find("u1"))?.usable).toBe(false);
+    ["disabled", { identityDisabledAt: new Date() }, null, "unusable"],
+    ["merged", { mergedIntoSubjectId: "u2" }, null, "unusable"],
+    ["being deleted", {}, new Date(), "deleting"],
+    ["disabled and being deleted", { identityDisabledAt: new Date() }, new Date(), "unusable"],
+  ] as const)("marks a %s account %s", async (_name, over, deletion, status) => {
+    expect((await reader(over, deletion).find("u1"))?.status).toBe(status);
   });
 });
 
