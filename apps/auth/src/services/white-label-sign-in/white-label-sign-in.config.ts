@@ -11,7 +11,7 @@ export type AtgSsoConfig = {
   tenantId: string;
   /** `{identityUrl}/signin-sso` receives the token. */
   identityUrl: URL;
-  /** The issuer's own authorise URL; the only `redirectUrl` accepted. */
+  /** The issuer's own authorise URL; accepted as `redirectUrl` alongside a path on the identity host. */
   authoriseUrl: URL;
   /** Hosts a sign-in may return to; a sign-out may also return to the identity URL's host. */
   returnHosts: ReadonlySet<string>;
