@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { z } from "zod";
+import { atgSsoEnvShape, refineAtgSsoEnv } from "./atg-sso/env.js";
 
 function emptyToUndefined(val: unknown): unknown {
   return val === "" || val === null ? undefined : val;
@@ -79,7 +80,9 @@ const envSchema = z
     TWILIO_API_KEY_SID: z.preprocess(emptyToUndefined, z.string().optional()),
     TWILIO_API_KEY_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
     TWILIO_AUTH_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+    ...atgSsoEnvShape,
   })
+  .superRefine(refineAtgSsoEnv)
   .superRefine((e, ctx) => {
     if (e.EMAIL_PROVIDER === "postmark" && !e.POSTMARK_SERVER_TOKEN) {
       ctx.addIssue({

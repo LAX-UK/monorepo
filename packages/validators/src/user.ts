@@ -7,6 +7,8 @@ import { resolvePhoneFromBody } from "./phone/resolve.js";
 export const updateProfileSchema = z
   .object({
     name: z.string().min(1).max(200).optional(),
+    firstName: z.string().trim().min(1).max(100).optional(),
+    lastName: z.string().trim().min(1).max(100).optional(),
     image: mediaReferenceSchema.nullable().optional(),
     phone: phoneInputSchema.nullable().optional(),
     /** @deprecated Prefer `phone`. */

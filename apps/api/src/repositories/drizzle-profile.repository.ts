@@ -17,6 +17,8 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
         id: user.id,
         email: user.email,
         name: user.name,
+        firstName: user.firstName,
+        lastName: user.lastName,
         mobile: user.mobile,
         mobileCountry: user.mobileCountry,
         phoneNumber: user.phoneNumber,
@@ -48,6 +50,8 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
       id: row.id,
       email: row.email,
       name: row.name,
+      firstName: row.firstName ?? null,
+      lastName: row.lastName ?? null,
       mobile: row.mobile ?? null,
       mobileCountry: row.mobileCountry ?? null,
       phoneNumber: row.phoneNumber ?? null,
@@ -74,6 +78,8 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
       .update(user)
       .set({
         ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+        ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
         ...(input.image !== undefined ? { image: input.image } : {}),
         ...(input.mobile !== undefined ? { mobile: input.mobile } : {}),
         ...(input.mobileCountry !== undefined ? { mobileCountry: input.mobileCountry } : {}),

@@ -10,6 +10,8 @@ function baseProfile(over: Partial<ProfileMeRow> = {}): ProfileMeRow {
     id: "u1",
     email: "a@b.com",
     name: "A",
+    firstName: null,
+    lastName: null,
     mobile: null,
     mobileCountry: null,
     phoneNumber: null,
@@ -112,6 +114,14 @@ describe("GET /users/me", () => {
     expect(body.data.mobile).toBe("+447400123456");
   });
 
+  it("includes first and last name", async () => {
+    const { app } = appWithGetProfile(baseProfile({ firstName: "Jane", lastName: "Smith" }));
+    const res = await app.request("/users/me");
+    const body = (await res.json()) as { data: { firstName: string; lastName: string } };
+    expect(body.data.firstName).toBe("Jane");
+    expect(body.data.lastName).toBe("Smith");
+  });
+
   it("returns suspended true for suspended users instead of 403", async () => {
     const { app } = appWithGetProfile(baseProfile({ suspended: true }), { suspended: true });
     const res = await app.request("/users/me");
@@ -163,6 +173,44 @@ describe("PATCH /users/me/profile", () => {
     expect(profileService.updateProfile).toHaveBeenCalledWith("u1", {
       image: "uploads/pending/avatar/u1/new.webp",
     });
+  });
+
+  it("accepts first and last name with a phone", async () => {
+    const profileService = { updateProfile: vi.fn().mockResolvedValue(undefined) };
+    const app = appWithProfileService(profileService);
+
+    const res = await app.request("/users/me/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        firstName: " Jane ",
+        lastName: "Smith",
+        mobile: "+447400123456",
+        mobileCountry: "GB",
+      }),
+    });
+
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(profileService.updateProfile).toHaveBeenCalledWith("u1", {
+      firstName: "Jane",
+      lastName: "Smith",
+      mobile: "+447400123456",
+      mobileCountry: "GB",
+    });
+  });
+
+  it("rejects an empty first name", async () => {
+    const profileService = { updateProfile: vi.fn().mockResolvedValue(undefined) };
+    const app = appWithProfileService(profileService);
+
+    const res = await app.request("/users/me/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ firstName: "  " }),
+    });
+
+    expect(res.status).toBe(400);
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
   });
 
   it("accepts structured phone update", async () => {

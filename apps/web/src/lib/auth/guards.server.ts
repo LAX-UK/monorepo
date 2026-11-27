@@ -14,7 +14,8 @@ import {
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-export type AuthenticatedShell = "client" | "staff";
+/** `any`: signed-in pages open to clients and staff alike (no shell redirect). */
+export type AuthenticatedShell = "client" | "staff" | "any";
 
 /** Ensures a valid session for protected areas. Handles stale edge cookie loop (`x-lax-auth-edge`).
  */
