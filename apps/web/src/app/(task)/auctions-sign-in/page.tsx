@@ -5,6 +5,7 @@ import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
   decideAuctionsSignInView,
+  freshIssuerSignInPath,
   readAuctionsSignInParams,
   readAuctionsSignInReason,
   suggestedNames,
@@ -74,6 +75,18 @@ export default async function AuctionsSignInPage({
     case "continue":
       redirect(continueUrl);
       break;
+    case "fresh_sign_in":
+      // The issuer has no sign-in for this browser, or needs two-step verification: only a
+      // fresh issuer sign-in fixes that, and it comes back here without a reason.
+      redirect(freshIssuerSignInPath(params));
+      break;
+    case "staff":
+      return (
+        <Notice
+          description="Staff accounts can't be used to bid on LAX Auctions. Use a personal LAX account instead."
+          action={HOME}
+        />
+      );
     case "confirm_email":
       redirect(
         `/register/verify-pending?${new URLSearchParams({ email: user.email, next: returnPath }).toString()}`,

@@ -2,8 +2,12 @@ import type { createAuth } from "@auction/auth";
 import { signOutRequest } from "../lib/issuer-sign-out-request.js";
 import type { BrowserSignOutService } from "../services/browser-sign-out.service.js";
 import type { IIdentitySubjectRepository } from "../services/identity-operations.ports.js";
+import type { OidcRpSessionRepository } from "../services/oidc-session-coordinator.js";
 import { IDENTIFY_ONLY } from "../services/session-read-query.js";
+import type { TwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import type {
+  WhiteLabelAssuranceFacts,
+  WhiteLabelAssuranceReader,
   WhiteLabelBrowserSignOut,
   WhiteLabelSession,
   WhiteLabelSessionReader,
@@ -50,6 +54,36 @@ export class IdentityWhiteLabelSubjects implements WhiteLabelSubjectReader {
         subject.identityDisabledAt == null &&
         subject.mergedIntoSubjectId == null &&
         security?.deletionRequestedAt == null,
+    };
+  }
+}
+
+/**
+ * The facts the sign-in policy needs, read the same way the issuer's two-step gate reads them:
+ * the person's two-step requirement and this sign-in's own two-step evidence.
+ */
+export class IdentityWhiteLabelAssurance implements WhiteLabelAssuranceReader {
+  constructor(
+    private readonly options: {
+      isStaff(subjectId: string): Promise<boolean>;
+      readRequirement: TwoFactorRequirementReader;
+      sessions: Pick<OidcRpSessionRepository, "findIdentitySession">;
+    },
+  ) {}
+
+  async read(session: WhiteLabelSession): Promise<WhiteLabelAssuranceFacts> {
+    const [isStaff, requirement, evidence] = await Promise.all([
+      this.options.isStaff(session.subjectId),
+      this.options.readRequirement(session.subjectId),
+      this.options.sessions.findIdentitySession(session.sessionId),
+    ]);
+    return {
+      isStaff,
+      twoStepRequired: requirement.required,
+      twoStepCompleted:
+        evidence !== null &&
+        evidence.subjectId === session.subjectId &&
+        evidence.mfaCompletedAt !== null,
     };
   }
 }

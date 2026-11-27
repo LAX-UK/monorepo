@@ -1,5 +1,6 @@
 "use client";
 
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { PhoneNumberField } from "@/components/forms/phone-number-field";
 import { saveAuctionsSignInDetails } from "@/lib/auth/services/auctions-sign-in.client";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
@@ -106,11 +107,12 @@ export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props)
             onBlur={field.onBlur}
             error={fieldErrors.phone ?? null}
             announceError={false}
+            errorStyle="lax"
           />
         )}
       />
       {error ? <Notice tone="danger" alert title={error} /> : null}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy} {...TASK_PRIMARY_BUTTON}>
         {busy ? "Saving…" : "Save and continue"}
       </Button>
     </form>

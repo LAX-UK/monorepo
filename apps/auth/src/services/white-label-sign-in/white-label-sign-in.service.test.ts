@@ -8,7 +8,11 @@ import {
   decodeSsoSigningKey,
   loadAtgSsoConfig,
 } from "./white-label-sign-in.config.js";
-import type { WhiteLabelSubject } from "./white-label-sign-in.ports.js";
+import {
+  type WhiteLabelAssuranceFacts,
+  WhiteLabelBidderUnavailableError,
+  type WhiteLabelSubject,
+} from "./white-label-sign-in.ports.js";
 import { WhiteLabelSignInService } from "./white-label-sign-in.service.js";
 
 const SECRET = "0123456789abcdef0123456789abcdef"; // gitleaks:allow (test fixture)
@@ -48,6 +52,7 @@ function service(
     session?: boolean;
     subject?: WhiteLabelSubject | null;
     bidder?: AuctionsBidderProfile | Error;
+    assurance?: Partial<WhiteLabelAssuranceFacts>;
     signOutOk?: boolean;
     key?: Buffer;
   } = {},
@@ -63,6 +68,14 @@ function service(
       current: async () => (opts.session === false ? null : { subjectId: "u1", sessionId: "s1" }),
     },
     subjects: { find: async () => (opts.subject === undefined ? subject : opts.subject) },
+    assurance: {
+      read: async () => ({
+        isStaff: false,
+        twoStepRequired: false,
+        twoStepCompleted: false,
+        ...opts.assurance,
+      }),
+    },
     bidders: { read },
     signer: new Hs256TokenSigner(opts.key ?? config.signingKey),
     signOut: { end },
@@ -75,9 +88,9 @@ function part(token: string, index: number): Record<string, unknown> {
   return JSON.parse(Buffer.from(token.split(".")[index] ?? "", "base64url").toString("utf8"));
 }
 
-const bidPage = (reason?: string) => {
+const bidPage = (reason: string) => {
   const q = new URLSearchParams(query);
-  if (reason) q.set("reason", reason);
+  q.set("reason", reason);
   return `https://lax.bid/auctions-sign-in?${q.toString()}`;
 };
 
@@ -166,12 +179,39 @@ describe("authorise: request checks", () => {
 });
 
 describe("authorise: the person", () => {
-  it("sends a signed-out person to Bid's continue page to sign in", async () => {
+  it("always names the reason: a signed-out person goes with reason=sign_in", async () => {
     expect(await service({ session: false }).svc.authorise(query, new Headers())).toEqual({
       kind: "redirect",
       step: "sign_in",
-      location: bidPage(),
+      location: bidPage("sign_in"),
     });
+    expect(await service({ subject: null }).svc.authorise(query, new Headers())).toMatchObject({
+      step: "sign_in",
+      location: bidPage("sign_in"),
+    });
+  });
+
+  it("never issues a token to a staff account (policy)", async () => {
+    const { svc, read } = service({ assurance: { isStaff: true, twoStepCompleted: true } });
+    expect(await svc.authorise(query, new Headers())).toMatchObject({
+      step: "staff",
+      location: bidPage("staff"),
+    });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("asks for two-step verification when the policy requires it and this sign-in lacks it", async () => {
+    const { svc, read } = service({
+      assurance: { twoStepRequired: true, twoStepCompleted: false },
+    });
+    expect(await svc.authorise(query, new Headers())).toMatchObject({
+      step: "two_step",
+      location: bidPage("two_step"),
+    });
+    expect(read).not.toHaveBeenCalled();
+    const done = service({ assurance: { twoStepRequired: true, twoStepCompleted: true } });
+    expect((await done.svc.authorise(query, new Headers())).kind).toBe("redirect");
+    expect(await done.svc.authorise(query, new Headers())).toMatchObject({ step: "token_issued" });
   });
 
   it.each([
@@ -209,10 +249,15 @@ describe("authorise: the person", () => {
     ).toMatchObject({ step: "details", location: bidPage("details") });
   });
 
-  it("answers unavailable when Bid can't be asked", async () => {
+  it("answers unavailable with the cause when Bid can't be asked", async () => {
     expect(
-      await service({ bidder: new Error("timeout") }).svc.authorise(query, new Headers()),
-    ).toEqual({ kind: "unavailable" });
+      await service({
+        bidder: new WhiteLabelBidderUnavailableError("rejected", 401),
+      }).svc.authorise(query, new Headers()),
+    ).toEqual({ kind: "unavailable", cause: "rejected", status: 401 });
+    expect(
+      await service({ bidder: new Error("boom") }).svc.authorise(query, new Headers()),
+    ).toEqual({ kind: "unavailable", cause: "unknown" });
   });
 });
 

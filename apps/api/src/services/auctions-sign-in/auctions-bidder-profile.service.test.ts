@@ -6,8 +6,6 @@ import {
 import type { AuctionsBidder } from "./auctions-sign-in.ports.js";
 
 const bidder: AuctionsBidder = {
-  email: "jane@example.com",
-  emailVerified: true,
   firstName: "Jane",
   lastName: "Smith",
   mobile: "+447400123456",
@@ -46,12 +44,6 @@ describe("toAuctionsBidderProfile", () => {
 
   it("asks for details when there is no Bid profile yet", () => {
     expect(toAuctionsBidderProfile(null)).toEqual({ status: "details_required" });
-  });
-
-  it("leaves the email to Identity: a long email does not change Bid's answer", () => {
-    expect(
-      toAuctionsBidderProfile({ ...bidder, email: `${"a".repeat(60)}@example.com` }).status,
-    ).toBe("ready");
   });
 
   it("falls back to the verified phone when the mobile is empty", () => {

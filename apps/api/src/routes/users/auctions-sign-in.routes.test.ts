@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
 import { createUserRouteServices } from "../../container/create-user-route-services.js";
+import { ProfileAuctionsSignInAccounts } from "../../services/auctions-sign-in/profile-accounts.adapter.js";
 import type { IAuthenticator } from "../../services/interfaces/authenticator.js";
 import { createTestUserRouteServicesInput } from "../../testing/create-test-user-route-services.js";
 import { createUserRoutes } from "../users.js";
@@ -12,7 +13,10 @@ function app() {
     updateProfile: vi.fn(async () => undefined),
   };
   const userRoutes = createUserRouteServices(
-    createTestUserRouteServicesInput({ profileService: profileService as never }),
+    createTestUserRouteServicesInput({
+      profileService: profileService as never,
+      auctionsSignInDetails: new ProfileAuctionsSignInAccounts(profileService as never),
+    }),
   );
   const container = {
     env: {},

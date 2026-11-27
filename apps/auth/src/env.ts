@@ -275,6 +275,20 @@ const envSchema = z
   })
   .superRefine(refineAtgSsoEnv)
   .superRefine((e, ctx) => {
+    // White-label sign-in asks Bid for the bidder details with the machine credentials; without
+    // them every sign-in would fail at runtime, so refuse to start instead.
+    if (!e.ATG_SSO_ENABLED) return;
+    for (const key of ["IDENTITY_MACHINE_CLIENT_ID", "IDENTITY_MACHINE_CLIENT_SECRET"] as const) {
+      if (!e[key]?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${key} is required when ATG_SSO_ENABLED=true`,
+          path: [key],
+        });
+      }
+    }
+  })
+  .superRefine((e, ctx) => {
     // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
     if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
       ctx.addIssue({

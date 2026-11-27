@@ -1,28 +1,35 @@
-import { AUCTIONS_PLATFORM_TEXT_MAX } from "@auction/identity-contracts";
+import {
+  type AuctionsBidderProfile,
+  type AuctionsSignInReason,
+  isAuctionsPlatformEmail,
+} from "@auction/identity-contracts";
 import { buildAtgSsoClaims } from "./white-label-sign-in.claims.js";
 import type { AtgSsoConfig } from "./white-label-sign-in.config.js";
 import { parseAllowedLogoutUrl, parseAuthoriseParams } from "./white-label-sign-in.params.js";
-import type {
-  Clock,
-  WhiteLabelBidderReader,
-  WhiteLabelBrowserSignOut,
-  WhiteLabelSessionReader,
-  WhiteLabelSubjectReader,
-  WhiteLabelTokenSigner,
+import { decideWhiteLabelAssurance } from "./white-label-sign-in.policy.js";
+import {
+  type Clock,
+  type WhiteLabelAssuranceReader,
+  type WhiteLabelBidderReader,
+  type WhiteLabelBidderUnavailableCause,
+  WhiteLabelBidderUnavailableError,
+  type WhiteLabelBrowserSignOut,
+  type WhiteLabelSessionReader,
+  type WhiteLabelSubjectReader,
+  type WhiteLabelTokenSigner,
 } from "./white-label-sign-in.ports.js";
 import {
-  type BidContinueReason,
   bidContinueUrl,
   bidSuspendedUrl,
   platformSignInUrl,
 } from "./white-label-sign-in.redirects.js";
 
 /** What happened, for logs and metrics. Never carries the token. */
-export type AuthoriseStep = BidContinueReason | "suspended" | "token_issued";
+export type AuthoriseStep = AuctionsSignInReason | "suspended" | "token_issued";
 
 export type AuthoriseOutcome =
   | { kind: "rejected"; reason: "tenant" | "redirect_url" | "return_url" }
-  | { kind: "unavailable" }
+  | { kind: "unavailable"; cause: WhiteLabelBidderUnavailableCause | "unknown"; status?: number }
   | { kind: "redirect"; location: string; step: AuthoriseStep; subjectId?: string };
 
 export type LogoutOutcome =
@@ -34,20 +41,17 @@ export type WhiteLabelSignInDeps = {
   config: AtgSsoConfig;
   sessions: WhiteLabelSessionReader;
   subjects: WhiteLabelSubjectReader;
+  assurance: WhiteLabelAssuranceReader;
   bidders: WhiteLabelBidderReader;
   signer: WhiteLabelTokenSigner;
   signOut: WhiteLabelBrowserSignOut;
   now: Clock;
 };
 
-function isPlatformEmail(email: string): boolean {
-  return email.length > 0 && email.length <= AUCTIONS_PLATFORM_TEXT_MAX;
-}
-
 /**
- * Signs a LAX user in to the white-label auction site. Identity decides who the person is and
- * whether their email is confirmed; Bid supplies the bidder details. Anything short of a
- * complete, confirmed, usable account goes to Bid's continue page with the reason.
+ * Signs a LAX user in to the white-label auction site. Identity decides who the person is,
+ * whether their email is confirmed and whether this sign-in meets the policy; Bid supplies the
+ * bidder details. Anything short of that goes to Bid's continue page with the reason.
  */
 export class WhiteLabelSignInService {
   constructor(private readonly deps: WhiteLabelSignInDeps) {}
@@ -60,10 +64,10 @@ export class WhiteLabelSignInService {
     const parsed = parseAuthoriseParams(query, config);
     if (!parsed.ok) return { kind: "rejected", reason: parsed.reason };
     const { params } = parsed;
-    const toBid = (step: BidContinueReason, subjectId?: string): AuthoriseOutcome => ({
+    const toBid = (reason: AuctionsSignInReason, subjectId?: string): AuthoriseOutcome => ({
       kind: "redirect",
-      step,
-      location: bidContinueUrl(config, params, step),
+      step: reason,
+      location: bidContinueUrl(config, params, reason),
       ...(subjectId ? { subjectId } : {}),
     });
 
@@ -75,13 +79,22 @@ export class WhiteLabelSignInService {
     // The platform matches people by email, so it only ever gets a confirmed one.
     if (!subject.emailVerified) return toBid("email_unverified", subjectId);
     const email = subject.email.trim();
-    if (!isPlatformEmail(email)) return toBid("email_unusable", subjectId);
+    if (!isAuctionsPlatformEmail(email)) return toBid("email_unusable", subjectId);
 
-    let bidder: Awaited<ReturnType<WhiteLabelBidderReader["read"]>>;
+    const assurance = decideWhiteLabelAssurance(await this.deps.assurance.read(session));
+    if (assurance !== "allow") return toBid(assurance, subjectId);
+
+    let bidder: AuctionsBidderProfile;
     try {
       bidder = await this.deps.bidders.read(subjectId);
-    } catch {
-      return { kind: "unavailable" };
+    } catch (error) {
+      return error instanceof WhiteLabelBidderUnavailableError
+        ? {
+            kind: "unavailable",
+            cause: error.code,
+            ...(error.status !== undefined ? { status: error.status } : {}),
+          }
+        : { kind: "unavailable", cause: "unknown" };
     }
     if (bidder.status === "suspended") {
       return { kind: "redirect", step: "suspended", subjectId, location: bidSuspendedUrl(config) };
@@ -100,8 +113,9 @@ export class WhiteLabelSignInService {
   }
 
   /**
-   * A plain GET, as the platform's sign-out redirect requires. The return address is checked
-   * before anything happens, and only the parsed URL is used.
+   * A plain GET, as the platform's sign-out redirect requires, so a cross-site page could sign a
+   * person out (nothing more). The return address is checked before anything happens, and only
+   * the parsed URL is used.
    */
   async logout(
     query: Record<string, string | undefined>,
@@ -110,9 +124,14 @@ export class WhiteLabelSignInService {
     const target = parseAllowedLogoutUrl(query.redirectUrl, this.deps.config);
     if (!target) return { kind: "rejected" };
     const session = await this.deps.sessions.current(headers);
-    if (!session) return { kind: "redirect", location: target.href, setCookies: [] };
-    const ended = await this.deps.signOut.end(headers, session);
-    if (!ended.ok) return { kind: "failed" };
-    return { kind: "redirect", location: target.href, setCookies: ended.setCookies };
+    const ended = session ? await this.deps.signOut.end(headers, session) : null;
+    if (ended && !ended.ok) return { kind: "failed" };
+    return {
+      kind: "redirect",
+      location: target.href,
+      // Bid's acting-account cookie is host-only on lax.bid, so this host can't clear it. It is
+      // not a credential: Bid's server checks decide what a signed-in person may act as.
+      setCookies: ended?.setCookies ?? [],
+    };
   }
 }

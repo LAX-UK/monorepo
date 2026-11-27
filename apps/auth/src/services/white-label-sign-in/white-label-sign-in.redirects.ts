@@ -1,27 +1,19 @@
-import { type AtgSsoConfig, BID_CONTINUE_PATH } from "./white-label-sign-in.config.js";
+import { AUCTIONS_SIGN_IN_BID_PATH, type AuctionsSignInReason } from "@auction/identity-contracts";
+import type { AtgSsoConfig } from "./white-label-sign-in.config.js";
 import { type AuthoriseParams, authoriseQuery } from "./white-label-sign-in.params.js";
 
 /**
- * Why Identity sends a person to Bid's continue page instead of on to the platform. The page
- * acts on it (confirm email, complete details, explain) rather than re-deciding, so the two
- * services can never bounce a person between them.
+ * Bid's continue page, carrying the platform's values unchanged plus the reason. Every hand-off
+ * names its reason (including `sign_in`), so the page never re-decides on its own session.
  */
-export type BidContinueReason =
-  | "sign_in"
-  | "details"
-  | "email_unverified"
-  | "email_unusable"
-  | "unavailable";
-
-/** Bid's continue page, carrying the platform's values unchanged plus the reason. */
 export function bidContinueUrl(
   config: Pick<AtgSsoConfig, "bidOrigin">,
   params: AuthoriseParams,
-  reason: BidContinueReason,
+  reason: AuctionsSignInReason,
 ): string {
   const query = new URLSearchParams(authoriseQuery(params));
-  if (reason !== "sign_in") query.set("reason", reason);
-  return `${config.bidOrigin}${BID_CONTINUE_PATH}?${query.toString()}`;
+  query.set("reason", reason);
+  return `${config.bidOrigin}${AUCTIONS_SIGN_IN_BID_PATH}?${query.toString()}`;
 }
 
 export function bidSuspendedUrl(config: Pick<AtgSsoConfig, "bidOrigin">): string {

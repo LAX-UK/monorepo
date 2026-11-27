@@ -51,8 +51,14 @@ describe("white-label sign-in routes", () => {
 
   it("answers 400 for a refused request and 503 when Bid can't be asked", async () => {
     expect((await app({}).hono.request("/account/authorise/")).status).toBe(400);
-    const down = app({ authorise: async () => ({ kind: "unavailable" }) });
+    const down = app({
+      authorise: async () => ({ kind: "unavailable", cause: "rejected", status: 401 }),
+    });
     expect((await down.hono.request("/account/authorise/")).status).toBe(503);
+    expect(down.log.warn).toHaveBeenCalledWith(
+      { cause: "rejected", status: 401 },
+      "white_label_authorise_bidder_unavailable",
+    );
   });
 
   it("clears the sign-in cookies before redirecting on logout", async () => {
@@ -72,6 +78,7 @@ describe("white-label sign-in routes", () => {
     expect((await app({}).hono.request("/account/logout")).status).toBe(400);
     const failed = app({ logout: async () => ({ kind: "failed" }) });
     expect((await failed.hono.request("/account/logout/")).status).toBe(502);
+    expect(failed.log.warn).toHaveBeenCalledWith({}, "white_label_logout_failed");
   });
 
   it("rate-limits and marks only its own routes", async () => {

@@ -19,8 +19,6 @@ export class ProfileAuctionsSignInAccounts
     const row = await this.profiles.getProfile(subjectId);
     if (!row) return null;
     return {
-      email: row.email,
-      emailVerified: row.emailVerified,
       firstName: row.firstName,
       lastName: row.lastName,
       mobile: row.mobile,

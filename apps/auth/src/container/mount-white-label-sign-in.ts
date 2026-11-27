@@ -6,13 +6,16 @@ import type { AuthAppEnv } from "../env.js";
 import { DrizzleIdentitySubjectRepository } from "../infrastructure/drizzle-identity-subject-repository.js";
 import { Hs256TokenSigner } from "../infrastructure/hs256-token-signer.js";
 import { HttpAuctionsBidderReader } from "../infrastructure/http-auctions-bidder-reader.js";
+import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import {
   BetterAuthWhiteLabelSessions,
   BrowserWhiteLabelSignOut,
+  IdentityWhiteLabelAssurance,
   IdentityWhiteLabelSubjects,
 } from "../infrastructure/white-label-sign-in.adapters.js";
 import { createWhiteLabelSignInRoutes } from "../routes/white-label-sign-in.routes.js";
 import type { BrowserSignOutService } from "../services/browser-sign-out.service.js";
+import type { TwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import { loadAtgSsoConfig } from "../services/white-label-sign-in/white-label-sign-in.config.js";
 import { WhiteLabelSignInService } from "../services/white-label-sign-in/white-label-sign-in.service.js";
 
@@ -22,6 +25,9 @@ export type WhiteLabelSignInMountOptions = {
   auth: Pick<ReturnType<typeof createAuth>, "api">;
   authHandler(request: Request): Promise<Response>;
   signOut: Pick<BrowserSignOutService, "end">;
+  /** The same requirement reader and staff check the issuer's two-step gate uses. */
+  readTwoFactorRequirement: TwoFactorRequirementReader;
+  isStaff(subjectId: string): Promise<boolean>;
   /** The issuer rate limit, keyed by main's trusted client-address resolver. */
   rateLimit: MiddlewareHandler;
   log: pino.Logger;
@@ -40,6 +46,11 @@ export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountO
     config,
     sessions: new BetterAuthWhiteLabelSessions(options.auth),
     subjects: new IdentityWhiteLabelSubjects(new DrizzleIdentitySubjectRepository(options.db)),
+    assurance: new IdentityWhiteLabelAssurance({
+      isStaff: options.isStaff,
+      readRequirement: options.readTwoFactorRequirement,
+      sessions: new DrizzleOidcRpSessionRepository(options.db),
+    }),
     bidders: new HttpAuctionsBidderReader({
       baseUrl: env.IDENTITY_PRODUCT_USAGE_URL ?? env.API_INTERNAL_BASE_URL,
       clientId: env.IDENTITY_MACHINE_CLIENT_ID,

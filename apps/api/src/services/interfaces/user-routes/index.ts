@@ -28,7 +28,7 @@ export type UserRouteServices = {
   preferencesHttp: IUserPreferencesHttpApplicationService;
   profileHttp: IUserProfileHttpApplicationService;
   accountOnboardingHttp: IUserAccountOnboardingHttpApplicationService;
-  /** LAX Auctions (white-label) sign-in; answers 404 while the feature is off. */
+  /** LAX Auctions (white-label) sign-in: saving the name and mobile it needs. */
   auctionsSignInHttp: IUserAuctionsSignInHttpApplicationService;
   securityHttp: IUserSecurityHttpApplicationService;
   twoFactorRequirement: Pick<TwoFactorPolicyService, "readMyRequirement">;

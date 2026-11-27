@@ -1,8 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUCTIONS_SIGN_IN_REASONS,
   auctionsBidderProfilePath,
   auctionsBidderProfileSchema,
+  isAuctionsPlatformEmail,
+  isAuctionsPlatformName,
+  isAuctionsPlatformPhone,
+  parseAuctionsSignInReason,
 } from "./auctions-bidder-profile.js";
+
+describe("platform rules and reasons", () => {
+  it("parses only the listed reasons", () => {
+    for (const reason of AUCTIONS_SIGN_IN_REASONS)
+      expect(parseAuctionsSignInReason(reason)).toBe(reason);
+    expect(parseAuctionsSignInReason("other")).toBeNull();
+    expect(parseAuctionsSignInReason(["sign_in"])).toBeNull();
+  });
+
+  it("applies the platform's limits", () => {
+    expect(isAuctionsPlatformName("Jane")).toBe(true);
+    expect(isAuctionsPlatformName("A & B")).toBe(false);
+    expect(isAuctionsPlatformName("x".repeat(51))).toBe(false);
+    expect(isAuctionsPlatformPhone("+44 (0) 7400 123456")).toBe(true);
+    expect(isAuctionsPlatformPhone("07400123456")).toBe(false);
+    expect(isAuctionsPlatformEmail("a@b.co")).toBe(true);
+    expect(isAuctionsPlatformEmail(`${"a".repeat(45)}@b.com`)).toBe(false);
+  });
+});
 
 const ready = {
   status: "ready",

@@ -538,6 +538,8 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
     auth: options.auth,
     authHandler: options.authHandler,
     signOut: options.browserSignIns.signOut,
+    readTwoFactorRequirement: options.readTwoFactorRequirement,
+    isStaff: (subjectId) => hasStaffMarker(options.socialSubjectPorts, subjectId),
     rateLimit: createAuthIssuerRateLimitMiddleware(rateLimitStore, options.clientIp),
     log: options.log,
   });

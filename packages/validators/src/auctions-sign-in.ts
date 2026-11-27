@@ -1,3 +1,10 @@
+import {
+  AUCTIONS_PLATFORM_FORBIDDEN_NAME_CHARACTERS,
+  AUCTIONS_PLATFORM_TEXT_MAX,
+  isAuctionsPlatformEmail,
+  isAuctionsPlatformName,
+  isAuctionsPlatformPhone,
+} from "@auction/identity-contracts/auctions-sign-in";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { z } from "zod";
 import { phoneInputSchema } from "./mobile.js";
@@ -5,30 +12,10 @@ import { isValidCountryCode } from "./phone/countries.js";
 import { normalizePhoneInput } from "./phone/normalize.js";
 
 /**
- * Rules for the details LAX shares when a person signs in to LAX Auctions (the auction
- * platform's white-label site) with their LAX account. The auth service, the API and the
- * "complete your details" page all read these rules, so a value the page accepts is always
- * a value the auth service can send.
+ * Bid's rules for the details LAX shares when a person signs in to LAX Auctions (the auction
+ * platform's white-label site). The platform's limits and patterns come from
+ * `@auction/identity-contracts`, the one source Identity also checks Bid's answer against.
  */
-
-/** Longest name, email or phone value the auction platform accepts. */
-export const AUCTIONS_SIGN_IN_TEXT_MAX = 50;
-
-/** Characters the auction platform rejects in names. */
-const FORBIDDEN_NAME_CHARACTERS = /[\^&<>"]/;
-
-/** Phone shape the auction platform accepts: a leading plus, then digits, brackets or spaces. */
-const AUCTIONS_PHONE_PATTERN = /^\+[0-9() ]+$/;
-
-export function isAuctionsSignInName(value: string | null | undefined): value is string {
-  if (value == null) return false;
-  const trimmed = value.trim();
-  return (
-    trimmed.length > 0 &&
-    trimmed.length <= AUCTIONS_SIGN_IN_TEXT_MAX &&
-    !FORBIDDEN_NAME_CHARACTERS.test(trimmed)
-  );
-}
 
 function auctionsNameSchema(label: string) {
   return z
@@ -36,10 +23,10 @@ function auctionsNameSchema(label: string) {
     .trim()
     .min(1, `Enter your ${label.toLowerCase()}`)
     .max(
-      AUCTIONS_SIGN_IN_TEXT_MAX,
-      `${label} must be ${AUCTIONS_SIGN_IN_TEXT_MAX} characters or fewer`,
+      AUCTIONS_PLATFORM_TEXT_MAX,
+      `${label} must be ${AUCTIONS_PLATFORM_TEXT_MAX} characters or fewer`,
     )
-    .refine((value) => !FORBIDDEN_NAME_CHARACTERS.test(value), {
+    .refine((value) => !AUCTIONS_PLATFORM_FORBIDDEN_NAME_CHARACTERS.test(value), {
       message: `${label} can't include ^ & < > or "`,
     });
 }
@@ -78,10 +65,8 @@ export const auctionsSignInDetailsSchema = z
 export type AuctionsSignInDetailsInput = z.input<typeof auctionsSignInDetailsSchema>;
 export type AuctionsSignInDetails = z.output<typeof auctionsSignInDetailsSchema>;
 
-/** Profile fields LAX holds for a person (from the user record or GET /users/me). */
-export type AuctionsSignInProfile = {
-  email: string;
-  emailVerified: boolean;
+/** The bidder fields Bid holds (no email: that is Identity's to judge). */
+export type AuctionsBidderFields = {
   firstName: string | null | undefined;
   lastName: string | null | undefined;
   mobile: string | null | undefined;
@@ -90,10 +75,17 @@ export type AuctionsSignInProfile = {
   phoneNumberVerified: boolean | undefined;
 };
 
-/** The person's details in the form the auction platform accepts. */
-export type AuctionsSignInIdentity = {
+/** Everything the Bid page sees (GET /users/me). */
+export type AuctionsSignInProfile = AuctionsBidderFields & {
   email: string;
   emailVerified: boolean;
+};
+
+/** A detail the person can add on the "complete your details" page. */
+export type AuctionsSignInMissingDetail = "firstName" | "lastName" | "phone";
+
+/** The bidder details in the form the platform accepts. */
+export type AuctionsBidderDetails = {
   givenName: string;
   familyName: string;
   phoneNumber: string;
@@ -101,11 +93,55 @@ export type AuctionsSignInIdentity = {
   countryCode: string;
 };
 
-/** A detail the person can add on the "complete your details" page. */
-export type AuctionsSignInMissingDetail = "firstName" | "lastName" | "phone";
+export type AuctionsBidderDetailsResult =
+  | { ok: true; details: AuctionsBidderDetails }
+  | { ok: false; missing: AuctionsSignInMissingDetail[] };
+
+function resolvePhone(
+  fields: Pick<
+    AuctionsBidderFields,
+    "mobile" | "mobileCountry" | "phoneNumber" | "phoneNumberVerified"
+  >,
+): { phoneNumber: string; countryCode: string; verified: boolean } | null {
+  const candidate = fields.mobile?.trim() || fields.phoneNumber?.trim();
+  if (!candidate || !isAuctionsPlatformPhone(candidate)) return null;
+  const storedCountry = fields.mobileCountry?.trim().toUpperCase();
+  const countryCode =
+    storedCountry && isValidCountryCode(storedCountry)
+      ? storedCountry
+      : parsePhoneNumberFromString(candidate)?.country;
+  if (!countryCode) return null;
+  const verified = fields.phoneNumberVerified === true && fields.phoneNumber?.trim() === candidate;
+  return { phoneNumber: candidate, countryCode, verified };
+}
+
+/** Name and phone only: what Bid owns and the "complete your details" page can fix. */
+export function resolveAuctionsBidderDetails(
+  fields: AuctionsBidderFields,
+): AuctionsBidderDetailsResult {
+  const missing: AuctionsSignInMissingDetail[] = [];
+  if (!isAuctionsPlatformName(fields.firstName)) missing.push("firstName");
+  if (!isAuctionsPlatformName(fields.lastName)) missing.push("lastName");
+  const phone = resolvePhone(fields);
+  if (!phone) missing.push("phone");
+  if (missing.length > 0 || !phone) return { ok: false, missing };
+  return {
+    ok: true,
+    details: {
+      givenName: (fields.firstName as string).trim(),
+      familyName: (fields.lastName as string).trim(),
+      phoneNumber: phone.phoneNumber,
+      phoneNumberVerified: phone.verified,
+      countryCode: phone.countryCode,
+    },
+  };
+}
 
 export type AuctionsSignInIdentityResult =
-  | { ok: true; identity: AuctionsSignInIdentity }
+  | {
+      ok: true;
+      identity: AuctionsBidderDetails & { email: string; emailVerified: boolean };
+    }
   | {
       ok: false;
       /** Details the person can add themselves. */
@@ -114,69 +150,12 @@ export type AuctionsSignInIdentityResult =
       emailUnusable: boolean;
     };
 
-function resolvePhone(
-  profile: AuctionsSignInProfile,
-): { phoneNumber: string; countryCode: string; verified: boolean } | null {
-  const candidate = profile.mobile?.trim() || profile.phoneNumber?.trim();
-  if (!candidate) return null;
-  if (candidate.length > AUCTIONS_SIGN_IN_TEXT_MAX || !AUCTIONS_PHONE_PATTERN.test(candidate)) {
-    return null;
-  }
-  const storedCountry = profile.mobileCountry?.trim().toUpperCase();
-  const countryCode =
-    storedCountry && isValidCountryCode(storedCountry)
-      ? storedCountry
-      : parsePhoneNumberFromString(candidate)?.country;
-  if (!countryCode) return null;
-  const verified =
-    profile.phoneNumberVerified === true && profile.phoneNumber?.trim() === candidate;
-  return { phoneNumber: candidate, countryCode, verified };
-}
-
-/** The bidder details the platform needs, without the email (Identity's to judge). */
-export type AuctionsBidderDetails = Omit<AuctionsSignInIdentity, "email" | "emailVerified">;
-
-export type AuctionsBidderDetailsResult =
-  | { ok: true; details: AuctionsBidderDetails }
-  | { ok: false; missing: AuctionsSignInMissingDetail[] };
-
-/** Name and phone only: what Bid owns and the "complete your details" page can fix. */
-export function resolveAuctionsBidderDetails(
-  profile: Omit<AuctionsSignInProfile, "email" | "emailVerified">,
-): AuctionsBidderDetailsResult {
-  const missing: AuctionsSignInMissingDetail[] = [];
-  if (!isAuctionsSignInName(profile.firstName)) missing.push("firstName");
-  if (!isAuctionsSignInName(profile.lastName)) missing.push("lastName");
-  const phone = resolvePhone({ ...profile, email: "", emailVerified: false });
-  if (!phone) missing.push("phone");
-  if (missing.length > 0 || !phone) return { ok: false, missing };
-  return {
-    ok: true,
-    details: {
-      givenName: (profile.firstName as string).trim(),
-      familyName: (profile.lastName as string).trim(),
-      phoneNumber: phone.phoneNumber,
-      phoneNumberVerified: phone.verified,
-      countryCode: phone.countryCode,
-    },
-  };
-}
-
-/** True when the platform accepts the email as the sign-in subject. */
-export function isAuctionsSignInEmail(email: string): boolean {
-  const trimmed = email.trim();
-  return trimmed.length > 0 && trimmed.length <= AUCTIONS_SIGN_IN_TEXT_MAX;
-}
-
-/**
- * Decides whether LAX holds everything the auction platform needs, and returns the values to
- * send. Pure: every caller with the same fields reaches the same answer.
- */
+/** The page's whole check: Bid's details plus the email's length (Identity decides the rest). */
 export function resolveAuctionsSignInIdentity(
   profile: AuctionsSignInProfile,
 ): AuctionsSignInIdentityResult {
   const email = profile.email.trim();
-  const emailUnusable = !isAuctionsSignInEmail(email);
+  const emailUnusable = !isAuctionsPlatformEmail(email);
   const details = resolveAuctionsBidderDetails(profile);
   if (emailUnusable || !details.ok) {
     return { ok: false, missing: details.ok ? [] : details.missing, emailUnusable };

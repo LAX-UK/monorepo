@@ -20,7 +20,7 @@ import type { AddressService } from "../services/address.service.js";
 import type { ISettlementComplianceAssessor } from "../services/aml/settlement-compliance.policy.js";
 import { AmountsOwedService } from "../services/amounts-owed/amounts-owed.service.js";
 import type { ArtistWatchlistService } from "../services/artist-watchlist.service.js";
-import { ProfileAuctionsSignInAccounts } from "../services/auctions-sign-in/profile-accounts.adapter.js";
+import type { AuctionsSignInDetailsWriter } from "../services/auctions-sign-in/auctions-sign-in.ports.js";
 import type { IAuthAuditPublisher } from "../services/interfaces/auth-audit-publisher.js";
 import type { IConditionReportService } from "../services/interfaces/condition-report.js";
 import type { ILotViewerStateService } from "../services/interfaces/lot-viewer-state.js";
@@ -104,6 +104,8 @@ export type CreateUserRouteServicesInput = {
   paymentEligibility: IPaymentEligibilityGate;
   sourceOfFundsRepository: Pick<ISourceOfFundsRepository, "findPendingForUser">;
   settlementCompliance: ISettlementComplianceAssessor | null;
+  /** Saves the name and mobile LAX Auctions sign-in needs (built once in the container). */
+  auctionsSignInDetails: AuctionsSignInDetailsWriter;
 };
 
 export function createUserRouteServices(input: CreateUserRouteServicesInput): UserRouteServices {
@@ -184,9 +186,7 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
       mediaUrlResolver: input.mediaUrlResolver,
       identityTimeZone: input.identityTimeZone,
     }),
-    auctionsSignInHttp: new UserAuctionsSignInHttpApplicationService(
-      new ProfileAuctionsSignInAccounts(input.profileService),
-    ),
+    auctionsSignInHttp: new UserAuctionsSignInHttpApplicationService(input.auctionsSignInDetails),
     accountOnboardingHttp: new UserAccountOnboardingHttpApplicationService({
       onboarding: input.accountOnboardingService,
       onboardingGate: input.accountOnboardingGate,

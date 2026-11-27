@@ -17,6 +17,8 @@ function mount(extra: Record<string, string>) {
     auth: { api: { getSession: vi.fn(async () => null) } } as never,
     authHandler: vi.fn(),
     signOut: { end: vi.fn() },
+    readTwoFactorRequirement: vi.fn(async () => ({ required: false, sources: [] })),
+    isStaff: vi.fn(async () => false),
     rateLimit: async (_c, next) => {
       await next();
     },
@@ -39,6 +41,8 @@ describe("mountWhiteLabelSignIn", () => {
       ATG_SSO_ISSUER: "LAX2026SSO",
       ATG_SSO_TENANT_ID: "auctions.lax.bid",
       ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
+      IDENTITY_MACHINE_CLIENT_ID: "auth-service",
+      IDENTITY_MACHINE_CLIENT_SECRET: "m".repeat(32),
     });
     expect((await app.request("/account/authorise/")).status).toBe(400);
     const signedOut = await app.request(

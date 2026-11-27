@@ -139,10 +139,21 @@ export {
 } from "./deletion-eligibility.js";
 export {
   AUCTIONS_BIDDER_PROFILE_SUBROUTE,
+  AUCTIONS_PLATFORM_FORBIDDEN_NAME_CHARACTERS,
+  AUCTIONS_PLATFORM_PHONE_PATTERN,
   AUCTIONS_PLATFORM_TEXT_MAX,
+  AUCTIONS_SIGN_IN_AUTHORISE_PATH,
+  AUCTIONS_SIGN_IN_BID_PATH,
+  AUCTIONS_SIGN_IN_LOGOUT_PATH,
+  AUCTIONS_SIGN_IN_REASONS,
   auctionsBidderProfilePath,
   auctionsBidderProfileSchema,
+  isAuctionsPlatformEmail,
+  isAuctionsPlatformName,
+  isAuctionsPlatformPhone,
+  parseAuctionsSignInReason,
   type AuctionsBidderProfile,
+  type AuctionsSignInReason,
 } from "./auctions-bidder-profile.js";
 export * from "./auth-at-rest.js";
 export {

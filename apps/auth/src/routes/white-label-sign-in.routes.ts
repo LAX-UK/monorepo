@@ -1,8 +1,8 @@
-import { Hono, type MiddlewareHandler } from "hono";
 import {
-  ATG_SSO_AUTHORISE_PATH,
-  ATG_SSO_LOGOUT_PATH,
-} from "../services/white-label-sign-in/white-label-sign-in.config.js";
+  AUCTIONS_SIGN_IN_AUTHORISE_PATH,
+  AUCTIONS_SIGN_IN_LOGOUT_PATH,
+} from "@auction/identity-contracts";
+import { Hono, type MiddlewareHandler } from "hono";
 import type { WhiteLabelSignInService } from "../services/white-label-sign-in/white-label-sign-in.service.js";
 
 type Log = {
@@ -28,7 +28,7 @@ export type WhiteLabelSignInRouteOptions = {
 /**
  * HTTP for the white-label site's authorise and logout redirects. Responses are redirects with
  * no body, never cached, never sent with a referrer (the token rides in the redirect URL).
- * Neither the token nor the secret is logged.
+ * Logs carry the step, the subject and cause codes; never the token, the secret or an email.
  */
 export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptions): Hono {
   const { service, log } = options;
@@ -40,7 +40,7 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
     c.header("Referrer-Policy", "no-referrer");
   };
 
-  for (const path of withAndWithoutSlash(ATG_SSO_AUTHORISE_PATH)) {
+  for (const path of withAndWithoutSlash(AUCTIONS_SIGN_IN_AUTHORISE_PATH)) {
     app.get(path, options.rateLimit, noStore, async (c) => {
       const outcome = await service.authorise(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
@@ -48,7 +48,10 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
         return c.text(INVALID_REQUEST_TEXT, 400);
       }
       if (outcome.kind === "unavailable") {
-        log.warn({}, "white_label_authorise_bidder_unavailable");
+        log.warn(
+          { cause: outcome.cause, ...(outcome.status ? { status: outcome.status } : {}) },
+          "white_label_authorise_bidder_unavailable",
+        );
         return c.text(UNAVAILABLE_TEXT, 503);
       }
       log.info({ step: outcome.step, subjectId: outcome.subjectId }, "white_label_authorise");
@@ -57,14 +60,17 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
   }
 
   // GET, as the platform's spec requires for its sign-out redirect.
-  for (const path of withAndWithoutSlash(ATG_SSO_LOGOUT_PATH)) {
+  for (const path of withAndWithoutSlash(AUCTIONS_SIGN_IN_LOGOUT_PATH)) {
     app.get(path, options.rateLimit, noStore, async (c) => {
       const outcome = await service.logout(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
         log.warn({}, "white_label_logout_rejected");
         return c.text(INVALID_REQUEST_TEXT, 400);
       }
-      if (outcome.kind === "failed") return c.text(SIGN_OUT_FAILED_TEXT, 502);
+      if (outcome.kind === "failed") {
+        log.warn({}, "white_label_logout_failed");
+        return c.text(SIGN_OUT_FAILED_TEXT, 502);
+      }
       for (const cookie of outcome.setCookies) c.header("Set-Cookie", cookie, { append: true });
       log.info({}, "white_label_logout");
       return c.redirect(outcome.location, 302);

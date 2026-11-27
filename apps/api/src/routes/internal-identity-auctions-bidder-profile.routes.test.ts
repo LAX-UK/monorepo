@@ -57,6 +57,16 @@ describe("internal Identity auctions bidder-profile route (Bid)", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it.each(["has space", "a".repeat(200), "semi;colon"])(
+    "refuses a malformed subject id %j without reading",
+    async (subjectId) => {
+      const { app, read } = createApp();
+      const res = await app.request(auctionsBidderProfilePath(subjectId), { headers: authHeaders });
+      expect(res.status).toBe(400);
+      expect(read).not.toHaveBeenCalled();
+    },
+  );
+
   it("answers 503 when the profile can't be read", async () => {
     const { app } = createApp(vi.fn().mockRejectedValue(new Error("db down")));
     const res = await app.request(auctionsBidderProfilePath(SUBJECT), { headers: authHeaders });

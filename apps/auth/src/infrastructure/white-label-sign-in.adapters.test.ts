@@ -4,8 +4,54 @@ import { HttpAuctionsBidderReader } from "./http-auctions-bidder-reader.js";
 import {
   BetterAuthWhiteLabelSessions,
   BrowserWhiteLabelSignOut,
+  IdentityWhiteLabelAssurance,
   IdentityWhiteLabelSubjects,
 } from "./white-label-sign-in.adapters.js";
+
+describe("IdentityWhiteLabelAssurance", () => {
+  function assurance(opts: {
+    staff?: boolean;
+    required?: boolean;
+    evidence?: { subjectId: string; mfaCompletedAt: Date | null } | null;
+  }) {
+    return new IdentityWhiteLabelAssurance({
+      isStaff: async () => opts.staff ?? false,
+      readRequirement: async () => ({ required: opts.required ?? false, sources: [] }),
+      sessions: {
+        findIdentitySession: async () =>
+          opts.evidence === null
+            ? null
+            : ({ subjectId: "u1", mfaCompletedAt: null, ...opts.evidence } as never),
+      },
+    });
+  }
+  const session = { subjectId: "u1", sessionId: "s1" };
+
+  it("reports the requirement and this sign-in's own two-step evidence", async () => {
+    expect(
+      await assurance({
+        required: true,
+        evidence: { subjectId: "u1", mfaCompletedAt: new Date() },
+      }).read(session),
+    ).toEqual({ isStaff: false, twoStepRequired: true, twoStepCompleted: true });
+  });
+
+  it("does not count evidence from another person's or a missing session", async () => {
+    expect(
+      (
+        await assurance({
+          required: true,
+          evidence: { subjectId: "other", mfaCompletedAt: new Date() },
+        }).read(session)
+      ).twoStepCompleted,
+    ).toBe(false);
+    expect((await assurance({ evidence: null }).read(session)).twoStepCompleted).toBe(false);
+  });
+
+  it("reports staff", async () => {
+    expect((await assurance({ staff: true }).read(session)).isStaff).toBe(true);
+  });
+});
 
 describe("BetterAuthWhiteLabelSessions", () => {
   it("reads the session row (no cookie cache, no renewal)", async () => {
@@ -113,9 +159,25 @@ describe("HttpAuctionsBidderReader", () => {
     ["a refusal", async () => new Response("no", { status: 401 })],
     ["a malformed answer", async () => Response.json({ status: "ready", givenName: "J" })],
     ["a network error", async () => Promise.reject(new Error("down"))],
+    ["a server error", async () => new Response("down", { status: 503 })],
   ])("rejects on %s", async (_name, impl) => {
     const reader = new HttpAuctionsBidderReader({ ...options, fetch: vi.fn(impl) as never });
     await expect(reader.read("u1")).rejects.toThrow(/auctions_bidder_/);
+  });
+
+  it("rejects with a timeout when Bid is slow", async () => {
+    const slow = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    const reader = new HttpAuctionsBidderReader({
+      ...options,
+      timeoutMs: 10,
+      fetch: slow as never,
+    });
+    await expect(reader.read("u1")).rejects.toMatchObject({ code: "timeout" });
   });
 
   it("rejects when not configured", async () => {

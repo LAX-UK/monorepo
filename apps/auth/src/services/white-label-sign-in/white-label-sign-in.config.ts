@@ -1,11 +1,5 @@
 import { Buffer } from "node:buffer";
-
-/** Paths the auction platform calls on the issuer, with the trailing slash it sends. */
-export const ATG_SSO_AUTHORISE_PATH = "/account/authorise/";
-export const ATG_SSO_LOGOUT_PATH = "/account/logout/";
-
-/** The Bid page that signs a person in, asks for missing details, then returns to authorise. */
-export const BID_CONTINUE_PATH = "/auctions-sign-in";
+import { AUCTIONS_SIGN_IN_AUTHORISE_PATH } from "@auction/identity-contracts";
 
 export const ATG_SSO_AUDIENCE = "whitelabel";
 export const ATG_SSO_TOKEN_LIFETIME_SEC = 30 * 60;
@@ -56,7 +50,7 @@ export function loadAtgSsoConfig(env: AtgSsoConfigEnv): AtgSsoConfig | null {
     issuer: issuer.trim(),
     tenantId: tenantId.trim(),
     identityUrl: new URL(identityUrl),
-    authoriseUrl: new URL(ATG_SSO_AUTHORISE_PATH, env.OIDC_ISSUER_URL),
+    authoriseUrl: new URL(AUCTIONS_SIGN_IN_AUTHORISE_PATH, env.OIDC_ISSUER_URL),
     returnHosts: new Set(env.ATG_SSO_RETURN_HOSTS.map((h) => h.toLowerCase())),
     bidOrigin: env.WEB_ORIGIN.replace(/\/+$/, ""),
     tokenLifetimeSec: ATG_SSO_TOKEN_LIFETIME_SEC,

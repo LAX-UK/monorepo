@@ -19,7 +19,38 @@ export interface WhiteLabelSubjectReader {
   find(subjectId: string): Promise<WhiteLabelSubject | null>;
 }
 
-/** Bid's answer about the bidder; rejects when Bid can't be asked. */
+/** The facts the sign-in policy needs about this sign-in (see `white-label-sign-in.policy.ts`). */
+export type WhiteLabelAssuranceFacts = {
+  isStaff: boolean;
+  /** The person's staff or organisation policy asks for two-step verification (D35). */
+  twoStepRequired: boolean;
+  /** This browser's sign-in has passed two-step verification. */
+  twoStepCompleted: boolean;
+};
+
+export interface WhiteLabelAssuranceReader {
+  read(session: WhiteLabelSession): Promise<WhiteLabelAssuranceFacts>;
+}
+
+/** Why Bid couldn't be asked; logged, never shown. */
+export type WhiteLabelBidderUnavailableCause =
+  | "not_configured"
+  | "timeout"
+  | "network"
+  | "rejected"
+  | "invalid_response";
+
+export class WhiteLabelBidderUnavailableError extends Error {
+  constructor(
+    readonly code: WhiteLabelBidderUnavailableCause,
+    readonly status?: number,
+  ) {
+    super(`auctions_bidder_${code}`);
+    this.name = "WhiteLabelBidderUnavailableError";
+  }
+}
+
+/** Bid's answer about the bidder; rejects with `WhiteLabelBidderUnavailableError`. */
 export interface WhiteLabelBidderReader {
   read(subjectId: string): Promise<AuctionsBidderProfile>;
 }

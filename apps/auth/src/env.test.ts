@@ -356,7 +356,20 @@ describe("account deletion products", () => {
       ATG_SSO_TENANT_ID: "auctions.lax.bid",
       ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
       ATG_SSO_RETURN_HOSTS: "auctions.lax.bid, St-Sso-Wl.atgdemo.net",
+      IDENTITY_MACHINE_CLIENT_ID: "auth-service",
+      IDENTITY_MACHINE_CLIENT_SECRET: "m".repeat(32),
     });
     expect(env.ATG_SSO_RETURN_HOSTS).toEqual(["auctions.lax.bid", "st-sso-wl.atgdemo.net"]);
+    // Bid can't be asked without the machine credentials: refuse to start.
+    expect(() =>
+      parseAuthEnv({
+        ...base,
+        ATG_SSO_ENABLED: "true",
+        ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
+        ATG_SSO_ISSUER: "LAX2026SSO",
+        ATG_SSO_TENANT_ID: "auctions.lax.bid",
+        ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
+      }),
+    ).toThrow(/IDENTITY_MACHINE_CLIENT_ID/);
   });
 });

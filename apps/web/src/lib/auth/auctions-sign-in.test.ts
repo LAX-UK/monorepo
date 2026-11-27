@@ -4,6 +4,7 @@ import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
   decideAuctionsSignInView,
+  freshIssuerSignInPath,
   readAuctionsSignInParams,
   readAuctionsSignInReason,
   suggestedNames,
@@ -61,6 +62,22 @@ describe("auctions sign-in links", () => {
 describe("decideAuctionsSignInView", () => {
   it("continues when the profile is complete and the issuer gave no reason", () => {
     expect(decideAuctionsSignInView(complete, null)).toEqual({ kind: "continue" });
+  });
+
+  it("starts a fresh issuer sign-in for sign_in and two_step, even with a Bid session", () => {
+    // The Bid session can outlive the issuer's: going straight back to authorise would loop.
+    expect(decideAuctionsSignInView(complete, "sign_in")).toEqual({ kind: "fresh_sign_in" });
+    expect(decideAuctionsSignInView(complete, "two_step")).toEqual({ kind: "fresh_sign_in" });
+    const path = freshIssuerSignInPath(params);
+    const url = new URL(path, "https://lax.bid");
+    expect(url.pathname).toBe("/api/auth/login");
+    expect(url.searchParams.get("switch")).toBe("1");
+    expect(url.searchParams.get("next")).toBe(auctionsSignInPath(params));
+    expect(url.searchParams.get("next")).not.toContain("reason=");
+  });
+
+  it("explains that staff accounts can't be used", () => {
+    expect(decideAuctionsSignInView(complete, "staff")).toEqual({ kind: "staff" });
   });
 
   it("follows the issuer's reason even when the profile looks complete (no bouncing)", () => {
