@@ -1,4 +1,4 @@
-Verdict: merged; before ATG_SSO_ENABLED=true, refuse staff accounts (H2) and clear stale session cookies on the signed-out path (H3). Both changes are small.
+Verdict: #1771 at 8750ac455 is ready to merge. It fixes H2 and H3 and adds no new loop; CI verify passes.
 
 # Review: PR #1768 (white-label auction sign-in on auth.lax.bid) at 794d7bb8
 
@@ -93,3 +93,11 @@ This is the owner's policy call, but the safe default is to refuse.
 ### H3: a one-sided session can loop for up to 5 minutes
 Since M1, the auth service reads the session row, while the API (`apps/api/src/infrastructure/better-auth-authenticator.ts:9`) still accepts the 5-minute cookie cache. After a revoke or password reset, the chain runs: authorise sees no session, sends the person to `/login`, `redirectIfAuthenticated` sees the cached session and sends them to `/auctions-sign-in`, which goes back to authorise. That repeats until the browser stops it or the cache expires.
 Fix: at `sso-service.ts:58-63`, on `sign_in_required`, append `sessions.signOut(headers)` Set-Cookie values (deletes the stale session and cookie-cache cookies) to the redirect. Route it like logout and add a test.
+
+## Recheck: PR #1771 at 8750ac455 (base release)
+
+- **H2 fixed.** The adapter derives `staff = role !== "client" || staffRole != null` (roles are `staff` and `client`). The service checks it after the suspended check and before email, details or token. It sends the person to the continue page with step `staff_not_allowed`. The continue page tests the same rule with `canSignInToAuctions` (`role === "client" && !staffRole`, using /users/me fields read from the same database). It shows a staff notice and never redirects back to authorise, so there is no loop. An unverified staff account goes to verify-pending first, then sees the notice.
+- **H3 fixed.** `sign_in_required` attaches the `signOut` Set-Cookie values, which clear the session token, cache and remember cookies on the shared domain. The route appends them to the 302. The next `/login` then sees no session and shows the form, so there is no bounce. Calling `signOut` for a visitor who has no cookie is harmless, since Better Auth handles it.
+- **Flag off:** behaviour is unchanged. The changes sit only in the routes that aren't mounted and on `/auctions-sign-in`. The diff against release is 9 files, with no unrelated drift.
+- **Tests:** they cover the staff refusal, the cookie-clearing service call, the route sending its Set-Cookie headers, and the web predicate for both `role` and `staffRole`. They are real assertions on the outcomes.
+- **CI:** `verify` passes.
