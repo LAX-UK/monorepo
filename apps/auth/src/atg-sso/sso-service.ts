@@ -2,14 +2,19 @@ import { resolveAuctionsSignInIdentity } from "@auction/validators";
 import { AUCTIONS_SIGN_IN_WEB_PATH, type AtgSsoConfig } from "./config.js";
 import { signHs256Jwt } from "./hs256-jwt.js";
 import { buildAtgSsoClaims } from "./sso-claims.js";
-import { authoriseQuery, isAllowedReturnUrl, parseAuthoriseParams } from "./sso-params.js";
+import { authoriseQuery, parseAllowedLogoutUrl, parseAuthoriseParams } from "./sso-params.js";
 import type { SsoAccountReader, SsoSessionReader, SsoSessionTerminator } from "./sso-ports.js";
 
 /** Why a request was refused; logged, never shown with detail to the browser. */
 export type SsoRejection = "tenant" | "redirect_url" | "return_url";
 
 /** What happened, for logs and metrics. Never carries the token. */
-export type AuthoriseStep = "sign_in_required" | "suspended" | "details_required" | "token_issued";
+export type AuthoriseStep =
+  | "sign_in_required"
+  | "suspended"
+  | "email_unverified"
+  | "details_required"
+  | "token_issued";
 
 export type AuthoriseOutcome =
   | { kind: "rejected"; reason: SsoRejection }
@@ -65,6 +70,16 @@ export function createAtgSsoService(deps: AtgSsoServiceDeps): AtgSsoService {
           location: webUrl("/account-suspended"),
         };
       }
+      // The platform matches people by email, so it only ever gets a confirmed one. The
+      // continue page sends an unconfirmed person to confirm it, then back here.
+      if (!account.emailVerified) {
+        return {
+          kind: "redirect",
+          step: "email_unverified",
+          userId: account.id,
+          location: webUrl(continuePath),
+        };
+      }
 
       const resolved = resolveAuctionsSignInIdentity(account);
       if (!resolved.ok || account.deletionRequested) {
@@ -95,13 +110,17 @@ export function createAtgSsoService(deps: AtgSsoServiceDeps): AtgSsoService {
       };
     },
 
+    // A plain GET, as the platform's sign-out redirect requires. A cross-site page can therefore
+    // sign a person out of LAX (nothing more); the return address is checked first either way.
     async logout(query, headers) {
-      const redirectUrl = query.redirectUrl;
-      if (!redirectUrl || !isAllowedLogoutUrl(redirectUrl, config)) {
-        return { kind: "rejected", reason: "redirect_url" };
-      }
+      const target = parseAllowedLogoutUrl(query.redirectUrl, config);
+      if (!target) return { kind: "rejected", reason: "redirect_url" };
       const setCookies = await sessions.signOut(headers);
-      return { kind: "redirect", location: redirectUrl, setCookies };
+      return {
+        kind: "redirect",
+        location: target.href,
+        setCookies: [...setCookies, ...config.clearOnSignOut],
+      };
     },
   };
 }
@@ -112,20 +131,4 @@ function ensureTrailingSlash(url: URL): URL {
   copy.search = "";
   copy.hash = "";
   return copy;
-}
-
-/** Sign-out may return to the white-label site or the platform's identity host. */
-function isAllowedLogoutUrl(raw: string, config: AtgSsoConfig): boolean {
-  if (isAllowedReturnUrl(raw, config)) return true;
-  try {
-    const url = new URL(raw);
-    return (
-      url.protocol === "https:" &&
-      !url.username &&
-      !url.password &&
-      url.host === config.identityUrl.host
-    );
-  } catch {
-    return false;
-  }
 }

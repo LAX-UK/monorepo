@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import type { AtgSsoConfig } from "./config.js";
+import { type AtgSsoConfig, loadAtgSsoConfig } from "./config.js";
 import { createAtgSsoRoutes, mountAtgSsoRoutes } from "./sso-routes.js";
-import type { AtgSsoService } from "./sso-service.js";
+import { type AtgSsoService, createAtgSsoService } from "./sso-service.js";
 
 function appWith(service: Partial<AtgSsoService>, rateLimitCalls: string[] = []) {
   const app = new Hono();
@@ -61,6 +61,55 @@ describe("white-label sign-in routes", () => {
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("https://auctions.lax.bid/");
     expect(res.headers.getSetCookie()).toEqual(["a=; Max-Age=0", "b=; Max-Age=0"]);
+  });
+
+  it("answers 400 (not 500) for control characters through the real service", async () => {
+    const config = loadAtgSsoConfig({
+      ATG_SSO_ENABLED: true,
+      ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
+      ATG_SSO_SECRET_ENCODING: "utf8",
+      ATG_SSO_ISSUER: "LAX2026SSO",
+      ATG_SSO_TENANT_ID: "lax-tenant",
+      ATG_SSO_IDENTITY_URL: "https://identity.example.net",
+      ATG_SSO_RETURN_HOSTS: ["auctions.lax.bid"],
+      OIDC_ISSUER_URL: "https://auth.lax.bid",
+      WEB_ORIGIN: "https://lax.bid",
+    });
+    if (!config) throw new Error("expected config");
+    const app = new Hono();
+    mountAtgSsoRoutes(app, config, () => ({
+      service: createAtgSsoService({
+        config,
+        sessions: { currentUserId: async () => null, signOut: async () => [] },
+        accounts: { findById: async () => null },
+      }),
+      rateLimit: async (_c, next) => {
+        await next();
+      },
+      log: { info: vi.fn(), warn: vi.fn() },
+    }));
+    for (const redirectUrl of [
+      "https://evil.example\t/",
+      "https://evil.example\\@auctions.lax.bid/",
+    ]) {
+      const res = await app.request(
+        `/account/logout/?${new URLSearchParams({ redirectUrl }).toString()}`,
+      );
+      expect(res.status).toBe(400);
+    }
+    const ok = await app.request(
+      `/account/logout/?${new URLSearchParams({ redirectUrl: "https://auctions.lax.bid/\n" }).toString()}`,
+    );
+    expect(ok.status).toBe(302);
+    expect(ok.headers.get("location")).toBe("https://auctions.lax.bid/");
+    const authorise = await app.request(
+      `/account/authorise/?${new URLSearchParams({
+        tenantId: "lax-tenant",
+        redirectUrl: "https://auth.lax.bid/account/authorise/",
+        returnUrl: "https://evil.example\t/",
+      }).toString()}`,
+    );
+    expect(authorise.status).toBe(400);
   });
 
   it("rate-limits only its own routes", async () => {

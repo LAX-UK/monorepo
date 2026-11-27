@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { ACTING_LEGAL_ENTITY_COOKIE_NAME } from "@auction/types";
 
 /** Paths the auction platform calls on the auth host. Trailing slash as the platform sends it. */
 export const ATG_SSO_AUTHORISE_PATH = "/account/authorise/";
@@ -21,7 +22,20 @@ export type AtgSsoConfig = {
   /** LAX web origin (sign-in page, details page, suspended page). */
   webOrigin: string;
   tokenLifetimeSec: number;
+  /**
+   * Set-Cookie values that clear LAX web state on sign-out, as the web sign-out does: the
+   * acting account. (The pending-invite cookie is host-only on lax.bid, so this host can't
+   * clear it; it is checked server-side when used.)
+   */
+  clearOnSignOut: readonly string[];
 };
+
+/** Expires the acting-account cookie on the shared cookie domain (and host-only, for local). */
+export function actingAccountClearCookies(cookieDomain: string | undefined): string[] {
+  const expired = `${ACTING_LEGAL_ENTITY_COOKIE_NAME}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax`;
+  const domain = cookieDomain?.trim();
+  return domain ? [`${expired}; Domain=${domain}`, expired] : [expired];
+}
 
 export const ATG_SSO_AUDIENCE = "whitelabel";
 export const ATG_SSO_TOKEN_LIFETIME_SEC = 30 * 60;
@@ -41,6 +55,7 @@ type AtgSsoConfigEnv = {
   ATG_SSO_RETURN_HOSTS: string[];
   OIDC_ISSUER_URL: string;
   WEB_ORIGIN: string;
+  COOKIE_DOMAIN?: string | undefined;
 };
 
 /** Returns null when the feature is off. The env schema has already enforced required values. */
@@ -62,5 +77,6 @@ export function loadAtgSsoConfig(env: AtgSsoConfigEnv): AtgSsoConfig | null {
     returnHosts: new Set(env.ATG_SSO_RETURN_HOSTS.map((h) => h.toLowerCase())),
     webOrigin: env.WEB_ORIGIN.replace(/\/$/, ""),
     tokenLifetimeSec: ATG_SSO_TOKEN_LIFETIME_SEC,
+    clearOnSignOut: actingAccountClearCookies(env.COOKIE_DOMAIN),
   };
 }

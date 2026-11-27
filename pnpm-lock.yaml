@@ -219,6 +219,9 @@ importers:
       '@auction/sms':
         specifier: workspace:^
         version: link:../../packages/sms
+      '@auction/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@auction/validators':
         specifier: workspace:*
         version: link:../../packages/validators

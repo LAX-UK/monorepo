@@ -39,10 +39,22 @@ function isOurAuthoriseUrl(url: URL, config: AtgSsoConfig): boolean {
   );
 }
 
-/** True when `raw` is an https URL on one of the allow-listed white-label hosts. */
-export function isAllowedReturnUrl(raw: string | undefined, config: AtgSsoConfig): boolean {
+function onHost(url: URL | null, hosts: ReadonlySet<string>): URL | null {
+  return url !== null && url.port === "" && hosts.has(url.hostname.toLowerCase()) ? url : null;
+}
+
+/** The parsed URL when `raw` is https on an allow-listed white-label host, else null. */
+export function parseAllowedReturnUrl(raw: string | undefined, config: AtgSsoConfig): URL | null {
+  return onHost(parseHttpsUrl(raw), config.returnHosts);
+}
+
+/** Sign-out may go back to the white-label site or to the platform's identity host. */
+export function parseAllowedLogoutUrl(raw: string | undefined, config: AtgSsoConfig): URL | null {
   const url = parseHttpsUrl(raw);
-  return url !== null && url.port === "" && config.returnHosts.has(url.hostname.toLowerCase());
+  return (
+    onHost(url, config.returnHosts) ??
+    onHost(url, new Set([config.identityUrl.hostname.toLowerCase()]))
+  );
 }
 
 /**
@@ -56,18 +68,17 @@ export function parseAuthoriseParams(
   const tenantId = query.tenantId?.trim();
   if (!tenantId || tenantId !== config.tenantId) return { ok: false, reason: "tenant" };
 
-  const redirectUrl = query.redirectUrl;
-  const redirect = parseHttpsUrl(redirectUrl);
-  if (!redirect || !redirectUrl || !isOurAuthoriseUrl(redirect, config)) {
+  const redirect = parseHttpsUrl(query.redirectUrl);
+  if (!redirect || !isOurAuthoriseUrl(redirect, config)) {
     return { ok: false, reason: "redirect_url" };
   }
 
-  const returnUrl = query.returnUrl;
-  if (!returnUrl || !isAllowedReturnUrl(returnUrl, config)) {
-    return { ok: false, reason: "return_url" };
-  }
+  const returnTo = parseAllowedReturnUrl(query.returnUrl, config);
+  if (!returnTo) return { ok: false, reason: "return_url" };
 
-  return { ok: true, params: { tenantId, redirectUrl, returnUrl } };
+  // Only the values that were checked go on: parsing drops tabs and newlines and reads `\` as
+  // `/`, so the raw strings can differ from what passed the checks.
+  return { ok: true, params: { tenantId, redirectUrl: redirect.href, returnUrl: returnTo.href } };
 }
 
 /** Query string carrying the authorise values unchanged (for the web page and back). */

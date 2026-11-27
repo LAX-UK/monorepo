@@ -19,6 +19,7 @@ function config(overrides: Partial<AtgSsoConfig> = {}): AtgSsoConfig {
     ATG_SSO_RETURN_HOSTS: ["auctions.lax.bid"],
     OIDC_ISSUER_URL: "https://auth.lax.bid",
     WEB_ORIGIN: "https://lax.bid",
+    COOKIE_DOMAIN: ".lax.bid",
   });
   if (!base) throw new Error("expected config");
   return { ...base, ...overrides };
@@ -191,6 +192,35 @@ describe("authorise: request checks", () => {
     });
   }
 
+  // Parsing drops tabs and newlines and reads a backslash as a slash; only parsed values go on.
+  it("forwards the parsed URLs, never the raw strings", async () => {
+    const { svc } = service();
+    const outcome = await svc.authorise(
+      {
+        ...validQuery,
+        redirectUrl: "https://auth.lax.bid/account/\tauthorise/",
+        returnUrl: "https://auctions.lax.bid\\auctions\n/1",
+      },
+      new Headers(),
+    );
+    if (outcome.kind !== "redirect") throw new Error(`unexpected ${outcome.kind}`);
+    const url = new URL(outcome.location);
+    expect(url.searchParams.get("redirectUrl")).toBe("https://auth.lax.bid/account/authorise/");
+    expect(url.searchParams.get("returnUrl")).toBe("https://auctions.lax.bid/auctions/1");
+  });
+
+  it.each([
+    "https://evil.example\\@auctions.lax.bid/",
+    "https://auctions.lax.bid\t.evil.example/",
+    "\nhttps://evil.example/",
+  ])("rejects the disguised return address %j", async (returnUrl) => {
+    const { svc } = service();
+    expect(await svc.authorise({ ...validQuery, returnUrl }, new Headers())).toEqual({
+      kind: "rejected",
+      reason: "return_url",
+    });
+  });
+
   it("accepts redirectUrl without the trailing slash", async () => {
     const { svc } = service();
     const outcome = await svc.authorise(
@@ -231,6 +261,17 @@ describe("authorise: the person", () => {
     });
   });
 
+  it("never issues a token for an unconfirmed email; the continue page asks to confirm it", async () => {
+    const { svc } = service({ account: { ...account, emailVerified: false } });
+    const outcome = await svc.authorise(validQuery, new Headers());
+    expect(outcome).toEqual({
+      kind: "redirect",
+      step: "email_unverified",
+      userId: "user-1",
+      location: `https://lax.bid${continuePath}`,
+    });
+  });
+
   it("never issues a token when deletion has been requested", async () => {
     const { svc } = service({ account: { ...account, deletionRequested: true } });
     const outcome = await svc.authorise(validQuery, new Headers());
@@ -266,7 +307,23 @@ describe("logout", () => {
     expect(outcome).toEqual({
       kind: "redirect",
       location: "https://auctions.lax.bid/",
-      setCookies: ["session=; Max-Age=0"],
+      setCookies: [
+        "session=; Max-Age=0",
+        "lax_acting_legal_entity_id=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax; Domain=.lax.bid",
+        "lax_acting_legal_entity_id=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; SameSite=Lax",
+      ],
+    });
+  });
+
+  it("redirects to the parsed address when the raw one carries tabs or newlines", async () => {
+    const { svc } = service();
+    const outcome = await svc.logout(
+      { redirectUrl: "https://auctions.lax.bid/\tsigned\n-out" },
+      new Headers(),
+    );
+    expect(outcome).toMatchObject({
+      kind: "redirect",
+      location: "https://auctions.lax.bid/signed-out",
     });
   });
 
@@ -284,6 +341,9 @@ describe("logout", () => {
     "https://evil.example/",
     "http://auctions.lax.bid/",
     "/relative",
+    "https://identity.example.net.evil.example/",
+    "https://identity.example.net:8443/",
+    "https://evil.example\\@identity.example.net/",
   ]) {
     it(`refuses ${redirectUrl ?? "no redirectUrl"} without signing out`, async () => {
       const { svc, signOut } = service();

@@ -94,7 +94,10 @@ export type AuthEnv = {
 export type Auth = {
   handler: (request: Request) => Promise<Response>;
   api: {
-    getSession(input: { headers: Headers }): Promise<{
+    getSession(input: {
+      headers: Headers;
+      query?: { disableCookieCache?: boolean };
+    }): Promise<{
       user?: { id?: string; role?: string | null; staffRole?: string | null } | null;
     } | null>;
     signUpEmail(input: {

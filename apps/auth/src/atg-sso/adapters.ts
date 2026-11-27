@@ -14,7 +14,11 @@ export class BetterAuthSsoSessions implements SsoSessionReader, SsoSessionTermin
   constructor(private readonly auth: Pick<Auth, "api">) {}
 
   async currentUserId(headers: Headers): Promise<string | null> {
-    const session = await this.auth.api.getSession({ headers });
+    // Read the session row, not the 5-minute cookie cache: a revoked session must not get a token.
+    const session = await this.auth.api.getSession({
+      headers,
+      query: { disableCookieCache: true },
+    });
     return session?.user?.id ?? null;
   }
 
