@@ -46,12 +46,15 @@ function summaryOf(fieldErrors: Partial<Record<FieldName, string>>): ErrorSummar
 type Props = {
   /** The issuer's authorise URL; the sign-in finishes there once the details are saved. */
   continueUrl: string;
+  /** Signs the person in again and comes back to this page, for a session that ended. */
+  signInAgainHref: string;
   defaultValues: AuctionsSignInDetailsInput;
 };
 
 /** Name and mobile LAX Auctions needs, saved to the Bid profile, then on to LAX Auctions. */
-export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props) {
+export function AuctionsSignInDetailsForm({ continueUrl, signInAgainHref, defaultValues }: Props) {
   const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const form = useForm<AuctionsSignInDetailsInput>({
     resolver: zodResolver(auctionsSignInDetailsSchema, undefined, { raw: true }),
@@ -74,8 +77,23 @@ export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props)
       return;
     }
     setBusy(false);
-    setError(result.message);
+    if (result.reason === "signed_out") setSignedOut(true);
+    else setError(result.message);
   });
+
+  // "Try again" can never succeed without a session, so say so and offer the way back in.
+  if (signedOut) {
+    return (
+      <div {...laxDensityAttributes("client")} className="flex w-full flex-col gap-6">
+        <Notice title="You've been signed out">
+          Sign in again to save your details. We'll bring you back here.
+        </Notice>
+        <Button asChild {...TASK_PRIMARY_BUTTON}>
+          <a href={signInAgainHref}>Sign in again</a>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -87,10 +105,10 @@ export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props)
       <ErrorSummary errors={summary} focusKey={submitCount} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="First name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
-          <TextInput autoComplete="given-name" maxLength={50} {...form.register("firstName")} />
+          <TextInput size="lg" autoComplete="given-name" {...form.register("firstName")} />
         </Field>
         <Field label="Last name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
-          <TextInput autoComplete="family-name" maxLength={50} {...form.register("lastName")} />
+          <TextInput size="lg" autoComplete="family-name" {...form.register("lastName")} />
         </Field>
       </div>
       <Controller
@@ -107,7 +125,7 @@ export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props)
             onBlur={field.onBlur}
             error={fieldErrors.phone ?? null}
             announceError={false}
-            errorStyle="lax"
+            appearance="lax"
           />
         )}
       />
