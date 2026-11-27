@@ -6,6 +6,7 @@ import {
   atgDisplayLot,
   atgDisplaySale,
   atgLotBadge,
+  atgSalePhase,
 } from "./atg-catalog-display";
 
 const now = new Date("2026-10-14T12:00:00Z");
@@ -80,14 +81,28 @@ describe("atgDisplayListLot", () => {
   });
 });
 
+describe("atgSalePhase", () => {
+  it("is before the start, live after it, ended once the auction ends", () => {
+    expect(atgSalePhase(sale({ startTime: future }), now)).toBe("before");
+    expect(atgSalePhase(sale({}), now)).toBe("live");
+    expect(atgSalePhase(sale({ atgAuctionState: "ended" }), now)).toBe("ended");
+  });
+
+  it("is null for sales that are not ATG-owned", () => {
+    expect(atgSalePhase(null, now)).toBeNull();
+    expect(atgSalePhase(sale({ sellingPlatform: "free" }), now)).toBeNull();
+  });
+});
+
 describe("atgLotBadge", () => {
-  it("labels live, sold, unsold and unknown results", () => {
-    expect(atgLotBadge("live", undefined)).toMatchObject({
-      label: "Live · bid on auctions.lax.bid",
-      href: "https://auctions.lax.bid/",
-    });
-    expect(atgLotBadge("ended", true).label).toBe("Sold");
-    expect(atgLotBadge("ended", false).label).toBe("No sale");
-    expect(atgLotBadge("ended", undefined).label).toBe("Result to follow");
+  const opens = new Date("2026-11-29T18:00:00Z");
+  const at = new Date("2026-11-27T12:00:00Z");
+
+  it("says when it opens, that it is live, or the result", () => {
+    expect(atgLotBadge("before", undefined, opens, at).label).toBe("Opens Sun 29 Nov");
+    expect(atgLotBadge("live", undefined, opens, at).label).toBe("Live on LAX Auctions");
+    expect(atgLotBadge("ended", true, opens, at).label).toBe("Sold");
+    expect(atgLotBadge("ended", false, opens, at).label).toBe("No sale");
+    expect(atgLotBadge("ended", undefined, opens, at).label).toBe("Closed");
   });
 });
