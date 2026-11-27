@@ -42,10 +42,22 @@ export const AUCTIONS_SIGN_IN_REASONS = [
 
 export type AuctionsSignInReason = (typeof AUCTIONS_SIGN_IN_REASONS)[number];
 
+/**
+ * Reasons an earlier release sent, and the current reason each one means. Identity and Bid
+ * deploy separately, so either side can briefly see the other's older value; remove an alias
+ * once no deployed side still sends it.
+ */
+const LEGACY_REASON_ALIASES: Readonly<Record<string, AuctionsSignInReason>> = {
+  unavailable: "account_unusable",
+};
+
 export function parseAuctionsSignInReason(value: unknown): AuctionsSignInReason | null {
-  return typeof value === "string" &&
-    (AUCTIONS_SIGN_IN_REASONS as readonly string[]).includes(value)
-    ? (value as AuctionsSignInReason)
+  if (typeof value !== "string") return null;
+  if ((AUCTIONS_SIGN_IN_REASONS as readonly string[]).includes(value)) {
+    return value as AuctionsSignInReason;
+  }
+  return Object.hasOwn(LEGACY_REASON_ALIASES, value)
+    ? (LEGACY_REASON_ALIASES[value] ?? null)
     : null;
 }
 

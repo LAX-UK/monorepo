@@ -39,9 +39,19 @@ describe("auctions sign-in links", () => {
     expect(readAuctionsSignInParams({ ...params, redirectUrl: "x".repeat(3000) })).toBeNull();
   });
 
-  it("reads only the known reasons", () => {
+  it("reads the known reasons and no reason as none", () => {
     expect(readAuctionsSignInReason({ reason: "details" })).toBe("details");
-    expect(readAuctionsSignInReason({ reason: "anything" })).toBeNull();
+    expect(readAuctionsSignInReason({})).toBeNull();
+  });
+
+  it("reads the earlier issuer's unavailable reason as account_unusable (old auth, new web)", () => {
+    expect(readAuctionsSignInReason({ reason: "unavailable" })).toBe("account_unusable");
+  });
+
+  it("fails closed on a reason it doesn't know (new auth, old web style)", () => {
+    for (const reason of ["anything", "", ["details", "staff"], "__proto__"]) {
+      expect(readAuctionsSignInReason({ reason })).toBe("service_unavailable");
+    }
   });
 
   it("builds a return path the login page accepts, without the reason", () => {
@@ -91,6 +101,22 @@ describe("decideAuctionsSignInView", () => {
     expect(url.searchParams.get("switch")).toBe("1");
     expect(url.searchParams.get("next")).toBe(auctionsSignInPath(params));
     expect(url.searchParams.get("next")).not.toContain("reason=");
+  });
+
+  it("never continues to authorise on an unrecognised reason", () => {
+    const reason = readAuctionsSignInReason({ reason: "from_a_newer_issuer" });
+    expect(decideAuctionsSignInView(complete, reason)).toEqual({
+      kind: "notice",
+      notice: "service_unavailable",
+    });
+  });
+
+  it("shows the account notice for the earlier issuer's unavailable reason", () => {
+    const reason = readAuctionsSignInReason({ reason: "unavailable" });
+    expect(decideAuctionsSignInView(complete, reason)).toEqual({
+      kind: "notice",
+      notice: "account_unusable",
+    });
   });
 
   it("explains that staff accounts can't be used", () => {

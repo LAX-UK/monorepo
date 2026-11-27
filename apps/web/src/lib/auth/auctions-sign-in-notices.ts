@@ -1,5 +1,8 @@
 import { AUCTIONS_PLATFORM_TEXT_MAX } from "@auction/identity-contracts/auctions-sign-in";
 
+/** The label of every way back to LAX Auctions: the notice pages and the task header use this one. */
+export const BACK_TO_AUCTIONS_LABEL = "Back to LAX Auctions";
+
 /** What the person can do on the page besides going back to LAX Auctions. */
 type NoticeActionKind = "contact" | "use_another_account" | "try_again";
 

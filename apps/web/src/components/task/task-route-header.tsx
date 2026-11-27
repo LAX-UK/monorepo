@@ -2,6 +2,7 @@
 
 import { TaskRouteHeaderTitle } from "@/components/task/task-route-header-title";
 import { resolveAuctionsReturnTarget } from "@/lib/auth/auctions-return-target";
+import { BACK_TO_AUCTIONS_LABEL } from "@/lib/auth/auctions-sign-in-notices";
 import {
   AUCTIONS_SIGN_IN_BID_PATH,
   AUCTIONS_SIGN_OUT_FAILED_BID_PATH,
@@ -16,7 +17,6 @@ import { Suspense } from "react";
 type TaskBackLink = { href: string; label: string };
 
 const GALLERY_BACK_LINK: TaskBackLink = { href: "/", label: "Back to gallery" };
-const AUCTIONS_BACK_LABEL = "Back to LAX Auctions";
 
 /**
  * Task pages whose way back is not the gallery, by path prefix (the most specific first). The
@@ -37,7 +37,7 @@ export function taskBackLinkFor(
   if (!entry) return GALLERY_BACK_LINK;
   return {
     href: resolveAuctionsReturnTarget(search.get(entry.returnParam), auctionsSite),
-    label: AUCTIONS_BACK_LABEL,
+    label: BACK_TO_AUCTIONS_LABEL,
   };
 }
 
