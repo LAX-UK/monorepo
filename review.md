@@ -1,0 +1,60 @@
+Verdict: ready after one fix (H1). M1 and M2 are small and worth taking before ATG_SSO_ENABLED=true. #1769 is fine as written.
+
+# Review: PR #1768 (white-label auction sign-in on auth.lax.bid) at 794d7bb8
+
+Base `release` (production). CI `verify` passes. No local stack run; review is from the code.
+
+## What holds
+
+- Redirects: the token only ever goes to `{ATG_SSO_IDENTITY_URL}/signin-sso`. `redirectUrl` must be our own authorise URL (same origin, same path, no query or hash). `returnUrl` must be https on an allow-listed host with no port and no credentials. WHATWG URL parsing handles backslash, protocol-relative and look-alike hosts. Tenant is an exact match. Bad requests get a 400 and no redirect.
+- Token: header `{"alg":"HS256","typ":"JWT"}`, HMAC-SHA256 over the base64url input. Claims match the spec (types, `aud` "whitelabel", `exp` = `iat` + 1800). Values are length/charset checked by one shared rule. Neither the token nor the secret is logged; `onError` logs only the path.
+- Who gets a token: suspended accounts never; deletion requested never; missing or unacceptable details go to the details page. The page and the service use the same resolver, and /users/me returns the same fields the service reads, so there is no redirect loop.
+- Details form: a server action re-parses the input, writes only through the caller's own PATCH /users/me/profile, rendering goes through React (no raw HTML), and lengths are capped. CSRF is covered by Next's server-action origin check.
+- Flag off: routes are not mounted (404). There are no path clashes with `/api/auth/*`, `/.well-known/*` or health. The per-route middleware doesn't leak onto other routes.
+- Fail-fast: the env schema refuses to start when the flag is on and any required value is missing or malformed.
+- Logout: it validates before signing out. Better Auth `signOut` works without a session, so there is no 500. Cookies are cleared with the configured domain.
+
+## Findings
+
+### H1: an unverified email can be sent as `sub`
+`apps/auth/src/atg-sso/sso-service.ts:69-77`. The service issues a token whenever details resolve and never checks `account.emailVerified`. It sends `email_verified: false` and leaves the decision to the platform. The platform matches accounts by email (`atg_customer_id` isn't sent), so a LAX session for an unverified address can be presented as that address. Today `REQUIRE_EMAIL_VERIFICATION` defaults to true in prod, so this is mostly latent. But the variable's own description says it may be set to false during a Postmark outage, and other session paths (phone OTP sign-in for an existing user) don't depend on email state. The web page already refuses unverified users (`requireAuthenticatedUser` sends them to verify-pending), so the service is the only gap.
+Fix: when `!account.emailVerified`, redirect to the continue page (step `email_unverified`). The web guard then sends the person to verify-pending, with `next` set back to the continue page. Add a test.
+
+### M1: the session cookie cache lets a revoked session mint tokens for up to 5 minutes
+`apps/auth/src/atg-sso/adapters.ts:17`. `getSession` uses Better Auth's cookie cache (`maxAge: 300` in `packages/auth/src/server.ts:330`). After "sign out other devices", a session revoke or a password reset, the cached cookie still resolves to a user for up to 5 minutes, and a fresh 30-minute platform token follows. Suspension is re-read from the database, so it isn't affected.
+Fix: `getSession({ headers, query: { disableCookieCache: true } })` for this one lookup.
+
+### M2: forward the parsed URLs, not the raw strings
+`apps/auth/src/atg-sso/sso-params.ts:70` and `sso-service.ts:84-89,104`. Validation runs on the parsed `URL`, but the raw query strings go on to the platform and into the logout `Location`. WHATWG parsing strips tab and newline characters and treats `\` as `/`, so the raw value can differ from what was checked. In logout, a value with a stripped control character passes validation and then fails header validation, giving a 500 instead of a 400.
+Fix: return `url.href` from the parsers and use those values everywhere downstream. Add tab, newline and backslash cases to the tests.
+
+### L1: rate-limit key trusts the first X-Forwarded-For entry
+`apps/auth/src/middleware/auth-rate-limit.ts:103-106`. This is existing code on release, and main has since moved to a client-IP resolver. The new routes share the general 30-a-minute bucket with every `/api/auth/*` call from the same IP. Also, a rate-limited browser navigation gets a JSON body.
+Fix: port the resolver when release is rebuilt from main. Optionally, answer the SSO routes with the same plain text as the 400.
+
+### L2: logout leaves LAX web-only state behind
+`apps/auth/src/atg-sso/sso-service.ts:98-105`. The web sign-out also clears the acting legal entity and the pending-invite cookie (`apps/web/src/lib/auth/use-logout.ts`). The SSO logout clears only the Better Auth cookies. Server-side checks still apply, so this is housekeeping.
+Fix: clear the pending-invite cookie in the logout response, or note the gap.
+
+### L3: GET logout can be triggered cross-site
+`/account/logout/` signs out on a top-level GET from any site. The spec requires GET, and the impact is a forced sign-out only. Accept it and record why.
+
+### L4: country comes from the phone, not the person
+`packages/validators/src/auctions-sign-in.ts:125-128`. `atg_country_code` is the mobile's country. A UK resident with a foreign mobile is sent that country. This is acceptable for launch. Confirm with ATG that the claim isn't used for tax or shipping.
+
+### L5: an empty `mobile` string hides a verified `phone_number`
+`packages/validators/src/auctions-sign-in.ts:120`. `??` doesn't fall back on `""`, so that person is asked for a mobile they already verified.
+Fix: `profile.mobile?.trim() || profile.phoneNumber?.trim()`.
+
+### Info
+- Staff accounts can get a token (`shell: "any"`). That matches the PR text. Make sure it's intended for the platform.
+- Tests cover the main rejection cases, flag-off 404, cookie clearing and the claim set. They don't cover unverified email (H1), the encoding tricks (M2) or logout look-alike hosts on the identity host.
+- With the flag off, `/auctions-sign-in` is live but ends at the auth 404. That is harmless.
+- The 400 response is unstyled text on the auth host. Fine for an error people should never reach.
+
+## #1769 (prod Terraform for the SSO settings)
+
+- The secret is `sensitive = true` in the variable and `type = "SECRET"` in the app spec, and maps from `secrets.ATG_SSO_SHARED_SECRET`. The other values are GitHub variables. The cross-variable validation needs Terraform 1.9 or later; the pin is 1.9.8.
+- It adds only the seven auth env entries and a `plan_only` switch. The drift shown in the plan (region, clamav rule, registry, env rewrite) is not introduced by this PR. The body correctly says not to apply Terraform for this and to patch the auth component's env instead.
+- Runbook: `export ATG_SSO_SHARED_SECRET=...` leaves the secret in shell history. Prefer `read -rs ATG_SSO_SHARED_SECRET; export ATG_SSO_SHARED_SECRET`. The spec files hold App Platform's encrypted values, and the runbook removes them.
+- `plan (test, ephemeral)` fails on missing Spaces credentials. That failure already exists and is unrelated.
