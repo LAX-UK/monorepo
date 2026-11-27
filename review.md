@@ -1,4 +1,4 @@
-Verdict: ready after one fix (H1). M1 and M2 are small and worth taking before ATG_SSO_ENABLED=true. #1769 is fine as written.
+Verdict: ready at dded190b6 (H1, M1, M2, L2, L3, L5 fixed and tested), once its CI verify run is green. #1769 at 61f565247 is ready.
 
 # Review: PR #1768 (white-label auction sign-in on auth.lax.bid) at 794d7bb8
 
@@ -58,3 +58,20 @@ Fix: `profile.mobile?.trim() || profile.phoneNumber?.trim()`.
 - It adds only the seven auth env entries and a `plan_only` switch. The drift shown in the plan (region, clamav rule, registry, env rewrite) is not introduced by this PR. The body correctly says not to apply Terraform for this and to patch the auth component's env instead.
 - Runbook: `export ATG_SSO_SHARED_SECRET=...` leaves the secret in shell history. Prefer `read -rs ATG_SSO_SHARED_SECRET; export ATG_SSO_SHARED_SECRET`. The spec files hold App Platform's encrypted values, and the runbook removes them.
 - `plan (test, ephemeral)` fails on missing Spaces credentials. That failure already exists and is unrelated.
+
+## Recheck at dded190b6 (PR #1768) and 61f565247 (PR #1769)
+
+- H1 fixed: `sso-service.ts` sends an unverified account to the continue page (step `email_unverified`) before any token is built. The web guard sends that person to verify-pending, then back. A test covers it.
+- M1 fixed: `adapters.ts` calls `getSession` with `query: { disableCookieCache: true }`. The `Auth` type is widened to match, and Better Auth 1.6.22 supports the flag.
+- M2 fixed: `sso-params.ts` forwards only `redirect.href` and `returnTo.href`. Logout uses `parseAllowedLogoutUrl` and redirects to `target.href`. The tests run through the real routes. Tab and backslash-userinfo disguises get a 400. A trailing newline is normalised to a clean `Location` with a 302, not a 500. Authorise with a tab in `returnUrl` gets a 400. The service tests cover the forwarded href and identity-host look-alikes, ports and backslash.
+- L2 fixed as far as this host can go: logout appends Set-Cookie expiries for `lax_acting_legal_entity_id`, with and without `Domain=COOKIE_DOMAIN`. Prod web writes that cookie on `.lax.bid` (`NEXT_PUBLIC_COOKIE_DOMAIN`), so the clear matches. The pending-invite cookie is host-only on lax.bid and can't be cleared from auth.lax.bid. It is checked server-side when used, which is acceptable.
+- L3 documented in a code comment on `logout`.
+- L5 fixed: `mobile?.trim() || phoneNumber?.trim()`, with a test.
+- The logout identity-host check now also requires no port. That is fine for the prod identity URL.
+- CI: `verify` was still pending at the time of this recheck.
+
+### #1769 at 61f565247
+- Defaults, used in both Terraform and the workflow fallbacks: issuer `LAX2026SSO`, tenant `auctions.lax.bid`, identity URL `https://secure-login.globalauctionplatform.com`. GitHub variables still override them. The return hosts default to `auctions.lax.bid`.
+- Allow-lists that follow from these values in the #1768 code: `returnUrl` must be `auctions.lax.bid`. A logout redirect may be `auctions.lax.bid` or `secure-login.globalauctionplatform.com` (https, no port, no userinfo). The token only goes to `https://secure-login.globalauctionplatform.com/signin-sso`.
+- The runbook now reads the secret with `read -rs`. The tenant and identity values are marked "ATG to confirm". The app itself has no defaults; it takes these values from the auth env that the runbook patch sets.
+- Checks: `verify` and the prod plans pass. `plan (test, ephemeral)` fails on missing Spaces credentials, which is unrelated.
