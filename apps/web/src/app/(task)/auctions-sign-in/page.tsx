@@ -1,4 +1,5 @@
 import { AuctionsSignInDetailsForm } from "@/components/auth/auctions-sign-in-details-form";
+import { AuctionsSignInNotice } from "@/components/auth/auctions-sign-in-notice";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import {
   auctionsAuthoriseUrl,
@@ -9,11 +10,10 @@ import {
   suggestedNames,
 } from "@/lib/auth/auctions-sign-in";
 import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
+import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { Button } from "@auction/ui/components/button";
 import { resolveAuctionsSignInIdentity } from "@auction/validators";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
@@ -21,22 +21,8 @@ export const metadata: Metadata = metadataForPrivate(
   "Use your LAX account to bid on LAX Auctions.",
 );
 
-const TITLE = "Sign in to LAX Auctions";
-
-function Notice({
-  description,
-  action,
-}: { description: string; action: { href: string; label: string } }) {
-  return (
-    <main id="main-content">
-      <AuthLayout chrome="task" title={TITLE} description={description}>
-        <Button asChild variant="cta" size="xl" className="w-full font-headline shadow-none">
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
-      </AuthLayout>
-    </main>
-  );
-}
+const CONTACT = { href: "/contact", label: "Contact us" };
+const HOME = { href: "/", label: "Go to LAX" };
 
 /**
  * Where LAX Auctions sign-in lands on lax.bid: after LAX sign-in it hands straight back to the
@@ -47,12 +33,14 @@ export default async function AuctionsSignInPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const backToAuctionsHref = atgWhiteLabelUrl().href;
   const params = readAuctionsSignInParams(await searchParams);
   if (!params) {
     return (
-      <Notice
-        description="This sign-in link is incomplete. Go back to LAX Auctions and choose sign in again."
-        action={{ href: "/", label: "Go to LAX" }}
+      <AuctionsSignInNotice
+        title="This sign-in link has expired or isn't valid"
+        description="Go back to LAX Auctions and choose Sign in again."
+        backToAuctionsHref={backToAuctionsHref}
       />
     );
   }
@@ -64,18 +52,20 @@ export default async function AuctionsSignInPage({
 
   if (!canSignInToAuctions(user)) {
     return (
-      <Notice
+      <AuctionsSignInNotice
+        backToAuctionsHref={backToAuctionsHref}
         description="Staff accounts can't sign in to LAX Auctions. Use a personal client account to bid."
-        action={{ href: "/", label: "Go to LAX" }}
+        action={HOME}
       />
     );
   }
 
   if (user.deletionRequestedAt) {
     return (
-      <Notice
+      <AuctionsSignInNotice
+        backToAuctionsHref={backToAuctionsHref}
         description="Your account is being deleted, so it can't be used on LAX Auctions. If you didn't ask for this, contact us."
-        action={{ href: "/contact", label: "Contact us" }}
+        action={CONTACT}
       />
     );
   }
@@ -85,9 +75,10 @@ export default async function AuctionsSignInPage({
 
   if (resolved.emailUnusable) {
     return (
-      <Notice
+      <AuctionsSignInNotice
+        backToAuctionsHref={backToAuctionsHref}
         description="LAX Auctions accepts email addresses of up to 50 characters, and yours is longer. Contact us and we'll help you bid."
-        action={{ href: "/contact", label: "Contact us" }}
+        action={CONTACT}
       />
     );
   }

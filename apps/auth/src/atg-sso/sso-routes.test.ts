@@ -4,6 +4,8 @@ import { type AtgSsoConfig, loadAtgSsoConfig } from "./config.js";
 import { createAtgSsoRoutes, mountAtgSsoRoutes } from "./sso-routes.js";
 import { type AtgSsoService, createAtgSsoService } from "./sso-service.js";
 
+const INVALID_LINK_URL = "https://lax.bid/auctions-sign-in";
+
 function appWith(service: Partial<AtgSsoService>, rateLimitCalls: string[] = []) {
   const app = new Hono();
   app.route(
@@ -19,6 +21,7 @@ function appWith(service: Partial<AtgSsoService>, rateLimitCalls: string[] = [])
         await next();
       },
       log: { info: vi.fn(), warn: vi.fn() },
+      invalidLinkUrl: INVALID_LINK_URL,
     }),
   );
   app.get("/api/auth/other", (c) => c.text("ok"));
@@ -43,10 +46,19 @@ describe("white-label sign-in routes", () => {
     expect(authorise).toHaveBeenCalledWith({ tenantId: "t" }, expect.any(Headers));
   });
 
-  it("answers a refused request with 400 and no redirect", async () => {
-    const res = await appWith({}).request("/account/authorise/");
-    expect(res.status).toBe(400);
-    expect(res.headers.get("location")).toBeNull();
+  it("sends a refused request to the invalid-link page without the rejected values", async () => {
+    const res = await appWith({}).request(
+      "/account/authorise/?tenantId=evil&redirectUrl=https%3A%2F%2Fevil.example",
+    );
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(INVALID_LINK_URL);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("sends a refused sign-out to the invalid-link page", async () => {
+    const res = await appWith({}).request("/account/logout/?redirectUrl=https%3A%2F%2Fevil");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(INVALID_LINK_URL);
   });
 
   it("clears the session cookies on sign-out before redirecting", async () => {
@@ -63,7 +75,7 @@ describe("white-label sign-in routes", () => {
     expect(res.headers.getSetCookie()).toEqual(["a=; Max-Age=0", "b=; Max-Age=0"]);
   });
 
-  it("answers 400 (not 500) for control characters through the real service", async () => {
+  it("refuses control characters (a redirect, not a 500) through the real service", async () => {
     const config = loadAtgSsoConfig({
       ATG_SSO_ENABLED: true,
       ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
@@ -95,7 +107,8 @@ describe("white-label sign-in routes", () => {
       const res = await app.request(
         `/account/logout/?${new URLSearchParams({ redirectUrl }).toString()}`,
       );
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("https://lax.bid/auctions-sign-in");
     }
     const ok = await app.request(
       `/account/logout/?${new URLSearchParams({ redirectUrl: "https://auctions.lax.bid/\n" }).toString()}`,
@@ -109,7 +122,8 @@ describe("white-label sign-in routes", () => {
         returnUrl: "https://evil.example\t/",
       }).toString()}`,
     );
-    expect(authorise.status).toBe(400);
+    expect(authorise.status).toBe(302);
+    expect(authorise.headers.get("location")).toBe("https://lax.bid/auctions-sign-in");
   });
 
   it("sends the service's clearing cookies with the redirect to sign in", async () => {
@@ -147,7 +161,7 @@ describe("white-label sign-in routes", () => {
 
   it("is mounted when configured", async () => {
     const app = new Hono();
-    const config = { tenantId: "t" } as unknown as AtgSsoConfig;
+    const config = { tenantId: "t", webOrigin: "https://lax.bid" } as unknown as AtgSsoConfig;
     mountAtgSsoRoutes(app, config, () => ({
       service: {
         authorise: async () => ({ kind: "rejected", reason: "tenant" }),
@@ -158,6 +172,8 @@ describe("white-label sign-in routes", () => {
       },
       log: { info: vi.fn(), warn: vi.fn() },
     }));
-    expect((await app.request("/account/authorise/")).status).toBe(400);
+    const res = await app.request("/account/authorise/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(INVALID_LINK_URL);
   });
 });

@@ -8,6 +8,14 @@ export const ATG_SSO_LOGOUT_PATH = "/account/logout/";
 /** Web page that sends a person back to authorise after sign-in, or asks for missing details. */
 export const AUCTIONS_SIGN_IN_WEB_PATH = "/auctions-sign-in";
 
+/**
+ * The web sign-in page with no query: it explains that the link isn't valid and offers the way
+ * back. Nothing from the refused request is carried over.
+ */
+export function invalidLinkUrl(config: Pick<AtgSsoConfig, "webOrigin">): string {
+  return `${config.webOrigin}${AUCTIONS_SIGN_IN_WEB_PATH}`;
+}
+
 export type AtgSsoConfig = {
   /** HMAC key bytes for HS256. */
   signingKey: Buffer;
