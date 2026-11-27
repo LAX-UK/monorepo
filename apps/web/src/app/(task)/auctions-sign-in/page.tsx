@@ -1,6 +1,7 @@
 import { AuctionsSignInDetailsForm } from "@/components/auth/auctions-sign-in-details-form";
 import { AuctionsSignInNotice } from "@/components/auth/auctions-sign-in-notice";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { resolveAuctionsReturnTarget } from "@/lib/auth/auctions-return-target";
 import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
@@ -33,12 +34,14 @@ export default async function AuctionsSignInPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const backToAuctionsHref = atgWhiteLabelUrl().href;
+  const site = atgWhiteLabelUrl();
   const search = await searchParams;
   const params = readAuctionsSignInParams(search);
   if (!params) {
-    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={backToAuctionsHref} />;
+    // A link we can't read says nothing about where the person was, so it goes to the home page.
+    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={site.href} />;
   }
+  const backToAuctionsHref = resolveAuctionsReturnTarget(params.returnUrl, site);
 
   const returnPath = auctionsSignInPath(params);
   const user = await requireAuthenticatedUser({
