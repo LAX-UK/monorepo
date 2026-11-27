@@ -158,6 +158,13 @@ describe("authorise: token", () => {
 });
 
 describe("authorise: the platform's callback path", () => {
+  it("passes a relative returnUrl on the white-label site back unchanged", async () => {
+    const returnUrl = "/en-gb/auction-catalogues/lax/catalogue-id-abc?page=2";
+    const outcome = await service().svc.authorise({ ...query, returnUrl }, new Headers());
+    if (outcome.kind !== "redirect") throw new Error(outcome.kind);
+    expect(new URL(outcome.location).searchParams.get("returnUrl")).toBe(returnUrl);
+  });
+
   it("passes a path on the identity host back unchanged", async () => {
     const redirectUrl = "/External/Callback?tenantId=auctions.lax.bid";
     const outcome = await service().svc.authorise({ ...query, redirectUrl }, new Headers());
@@ -184,6 +191,8 @@ describe("authorise: request checks", () => {
     [{ ...query, returnUrl: "https://u:p@auctions.lax.bid/" }, "return_url"],
     [{ ...query, returnUrl: "https://auctions.lax.bid:8443/" }, "return_url"],
     [{ ...query, returnUrl: "javascript:alert(1)" }, "return_url"],
+    [{ ...query, returnUrl: "//evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "/auctions#x" }, "return_url"],
   ])("rejects %j", async (q, reason) => {
     const { svc, read } = service();
     expect(await svc.authorise(q, new Headers())).toEqual({ kind: "rejected", reason });
