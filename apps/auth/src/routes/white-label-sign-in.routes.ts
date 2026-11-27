@@ -10,8 +10,6 @@ type Log = {
   warn(obj: Record<string, unknown>, msg: string): void;
 };
 
-const INVALID_REQUEST_TEXT =
-  "This sign-in link isn't valid. Go back to LAX Auctions and try again.";
 const UNAVAILABLE_TEXT = "LAX Auctions sign-in isn't available just now. Try again in a moment.";
 const SIGN_OUT_FAILED_TEXT = "We couldn't sign you out. Try again.";
 
@@ -23,6 +21,8 @@ export type WhiteLabelSignInRouteOptions = {
   service: Pick<WhiteLabelSignInService, "authorise" | "logout">;
   rateLimit: MiddlewareHandler;
   log: Log;
+  /** Where a refused request is sent: a page that explains it and links back to LAX Auctions. */
+  invalidLinkUrl: string;
 };
 
 /**
@@ -45,7 +45,7 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
       const outcome = await service.authorise(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
         log.warn({ reason: outcome.reason }, "white_label_authorise_rejected");
-        return c.text(INVALID_REQUEST_TEXT, 400);
+        return c.redirect(options.invalidLinkUrl, 302);
       }
       if (outcome.kind === "unavailable") {
         log.warn(
@@ -65,7 +65,7 @@ export function createWhiteLabelSignInRoutes(options: WhiteLabelSignInRouteOptio
       const outcome = await service.logout(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
         log.warn({}, "white_label_logout_rejected");
-        return c.text(INVALID_REQUEST_TEXT, 400);
+        return c.redirect(options.invalidLinkUrl, 302);
       }
       if (outcome.kind === "failed") {
         log.warn({}, "white_label_logout_failed");

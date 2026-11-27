@@ -44,7 +44,9 @@ describe("mountWhiteLabelSignIn", () => {
       IDENTITY_MACHINE_CLIENT_ID: "auth-service",
       IDENTITY_MACHINE_CLIENT_SECRET: "m".repeat(32),
     });
-    expect((await app.request("/account/authorise/")).status).toBe(400);
+    const refused = await app.request("/account/authorise/");
+    expect(refused.status).toBe(302);
+    expect(refused.headers.get("location")).toMatch(/\/auctions-sign-in$/);
     const signedOut = await app.request(
       `/account/authorise/?${new URLSearchParams({
         tenantId: "auctions.lax.bid",
@@ -52,7 +54,8 @@ describe("mountWhiteLabelSignIn", () => {
         returnUrl: "https://auctions.lax.bid/",
       }).toString()}`,
     );
-    expect(signedOut.status).toBe(400);
+    expect(signedOut.status).toBe(302);
+    expect(signedOut.headers.get("location")).toMatch(/\/auctions-sign-in$/);
     expect(
       (await app.request("/account/logout/?redirectUrl=https%3A%2F%2Fauctions.lax.bid%2F")).status,
     ).toBe(302);

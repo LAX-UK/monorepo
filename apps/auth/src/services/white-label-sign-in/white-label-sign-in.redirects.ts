@@ -16,6 +16,14 @@ export function bidContinueUrl(
   return `${config.bidOrigin}${AUCTIONS_SIGN_IN_BID_PATH}?${query.toString()}`;
 }
 
+/**
+ * Bid's sign-in page with no query: it explains that the link isn't valid and offers the way
+ * back. Nothing from the refused request is carried over.
+ */
+export function bidInvalidLinkUrl(config: Pick<AtgSsoConfig, "bidOrigin">): string {
+  return `${config.bidOrigin}${AUCTIONS_SIGN_IN_BID_PATH}`;
+}
+
 export function bidSuspendedUrl(config: Pick<AtgSsoConfig, "bidOrigin">): string {
   return `${config.bidOrigin}/account-suspended`;
 }
