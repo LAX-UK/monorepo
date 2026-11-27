@@ -1,4 +1,4 @@
-Verdict: not ready at fc3d3eddd. Fix H1 and H2 first, then M1 to M3. CI is green.
+Verdict: ready at da4e2b06f. H1, H2, M1–M3 and L1–L3, L5 are fixed and tested; L4 (acting-account cookie) is accepted as documented. CI is green. Two small follow-ups are optional (below).
 
 # Review: PR #1770 (LAX Auctions white-label sign-in on main) at fc3d3eddd
 
@@ -78,3 +78,32 @@ The PR states this. Back-channel logout ends Bid's session but leaves `lax_actin
 ## Design mismatches
 
 There's no approved design page for this flow. Copy is sentence case and plain. Notice titles repeat "Sign in to LAX Auctions" while the details view uses "Complete your details", which is consistent with the task pages.
+
+## Recheck at da4e2b06f
+
+Checked in code, not from the summary. `gh pr checks 1770`: every check passes, except `art-browser-gates`, which is skipped.
+
+- H1 fixed. `redirects.ts` always sets `reason`, including `sign_in`. The web's `VIEW_FOR_REASON` maps `sign_in` and `two_step` to `fresh_sign_in`. That goes to `/api/auth/login?switch=1&next=…`, and `auth-entry-intent.server.ts:34` turns `switch=1` into `prompt=login`. The page never goes straight back to authorise when it has a reason. Only a reasonless link re-decides, and its next authorise always carries a reason. There's a test for "even with a Bid session".
+- H2 fixed. `IdentityWhiteLabelAssurance` reads the same `readTwoFactorRequirement`, plus `findIdentitySession(sessionId).mfaCompletedAt`. Both are keyed by the Better Auth session id, as the gate's are, and the adapter rejects evidence from another subject. The policy matches `decideAuthorizeTwoFactorStep`: only `mfaCompletedAt` passes, and social sign-in never does. `requirementForClient` only relaxes the rules for LAX Account, so the Bid fresh sign-in enforces the same requirement and can't loop. The check runs before Bid is asked. Staff are refused with `STAFF_MAY_USE_WHITE_LABEL=false`, which matches release #1771; `isStaff` comes from `hasStaffMarker`. Tests cover the allow, two_step and staff cases and the evidence mismatch.
+- M1 fixed. Limits, patterns, the email check, reasons and all three paths now live in `identity-contracts/src/auctions-bidder-profile.ts`. That file imports only `zod`, so it's safe for the browser, and it's exported as `./auctions-sign-in`. Validators and web import from it. A validators test checks that every `resolveAuctionsBidderDetails` success parses with `auctionsBidderProfileSchema`.
+- M2 fixed. `env.ts` refuses to start when the flag is on and either `IDENTITY_MACHINE_CLIENT_*` value is missing (tested).
+- M3 fixed. The 503 logs `cause` and `status`, and a failed logout logs `white_label_logout_failed`. No token, secret or email is logged.
+- L1 fixed. `subjectId` must match `^[A-Za-z0-9_-]{1,191}$`, else 400. L2: comment corrected. L3: Bid's port is `AuctionsBidderFields`, with no email, and the adapter is built once (`container.ts:228`).
+- L5: new `identity-machine-http.ts`. The deletion-eligibility probe behaves the same after the refactor:
+  - `not_configured`, `timeout` and `network` map to the same codes as before.
+  - Non-2xx is still `unavailable` at 500 and above, `rejected` below 500, with the status.
+  - `invalid_response` and the product-mismatch check are unchanged.
+  - The timeout still covers the body read.
+  - The only difference: the body is now read on non-2xx responses as well, and it's ignored.
+  - The usage probe and the email sender still have their own copies. That's fine as a follow-up.
+- L4 accepted. `lax_acting_legal_entity_id` is host-only on lax.bid, so auth.lax.bid can't clear it. It isn't a credential: Bid's server re-checks membership on every use, and back-channel logout ends Bid's session. The code comment records why. Release #1768 clears it only because release writes it on `.lax.bid`.
+- UI (v2 screenshots):
+  - The phone error now uses the lax `FieldError` row, with icon and danger colour, as an opt-in, so other forms are unchanged.
+  - Submit uses `TASK_PRIMARY_BUTTON`.
+  - The back link reads "Back to LAX Auctions" on this page only.
+  - Light, dark and 375 are clean.
+
+### Optional follow-ups (not blocking)
+- `task-route-header.tsx` hardcodes `https://auctions.lax.bid/`. This is a second copy of `ATG_SSO_RETURN_HOSTS`, and it's wrong on the test site. Use the validated `returnUrl` origin, or a public env value.
+- The staff notice offers only "Go to LAX". A staff member is told to "use a personal LAX account" but is given no way to switch. Add a "Use another account" action (`/api/auth/login?switch=1&next=…`).
+- There's still no adapter test for disabled, merged or deletion-requested subjects in `IdentityWhiteLabelSubjects`.
