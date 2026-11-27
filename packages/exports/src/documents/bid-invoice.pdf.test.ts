@@ -23,11 +23,11 @@ const base: BidInvoiceDocument = {
 };
 
 describe("bidInvoiceView", () => {
-  it("names London Auction Xchange LTD and its address, and no numbers that are not confirmed", () => {
+  it("names London Auction Xchange LTD, its address and company number, and no unconfirmed VAT number", () => {
     const { issuer, footer } = bidInvoiceView(base);
     expect(issuer.name).toBe("London Auction Xchange LTD");
     expect(issuer.address).toContain("156 New Cavendish Street");
-    expect(issuer.registration).toEqual([]);
+    expect(issuer.registration).toEqual(["Company number 17100397"]);
     expect(footer[0]).toBe(
       "Invoice from London Auction Xchange LTD, 156 New Cavendish Street, Marylebone, London W1W 6YW, United Kingdom",
     );
