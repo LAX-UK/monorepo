@@ -4,6 +4,7 @@ export const SITE_NAME = "LAX.BID";
 export const SITE_SHORT_NAME = "LAX.BID";
 export const SITE_COMPANY_NAME = "London Art Exchange";
 export const SITE_LEGAL_NAME = "London Auction Xchange LTD";
+export const SITE_LEGAL_COMPANY_NUMBER = "17100397";
 export const SITE_SEO_NAME = `${SITE_NAME} by ${SITE_COMPANY_NAME}`;
 export const SITE_ALTERNATE_NAMES = ["LAX", SITE_COMPANY_NAME, SITE_SEO_NAME] as const;
 export const SITE_TAGLINE =

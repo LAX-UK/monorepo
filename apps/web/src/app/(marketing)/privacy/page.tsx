@@ -2,6 +2,7 @@ import { LegalH2, LegalPage, LegalUL } from "@/components/marketing/legal-page";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import {
   SITE_BUSINESS_ADDRESS_LINES,
+  SITE_LEGAL_COMPANY_NUMBER,
   SITE_LEGAL_NAME,
   SITE_NAME,
   SITE_SUPPORT_EMAIL,
@@ -12,10 +13,17 @@ import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+/** The operating company is the controller; the gallery's name leads SITE_BUSINESS_ADDRESS_LINES. */
+const CONTROLLER_ADDRESS_LINES = [
+  SITE_LEGAL_NAME,
+  `Company number ${SITE_LEGAL_COMPANY_NUMBER}`,
+  ...SITE_BUSINESS_ADDRESS_LINES.slice(1),
+];
+
 export const metadata: Metadata = metadataForStatic({
   title: "Privacy Notice",
   description:
-    "Privacy Notice for LAX.BID by London Art Exchange and how personal data is collected, used, and protected.",
+    "Privacy Notice for LAX.BID, operated by London Auction Xchange LTD, and how personal data is collected, used, and protected.",
   path: "/privacy",
 });
 
@@ -230,7 +238,7 @@ export default function PrivacyPage() {
           breadcrumbName: "Privacy Notice",
           pageName: "Privacy notice",
           description:
-            "Privacy Notice for LAX.BID by London Art Exchange and how personal data is collected, used, and protected.",
+            "Privacy Notice for LAX.BID, operated by London Auction Xchange LTD, and how personal data is collected, used, and protected.",
         })}
       </script>
       <LegalPage
@@ -256,7 +264,7 @@ export default function PrivacyPage() {
         </p>
         <p>For the purposes of UK data protection law, the data controller is:</p>
         <address className="not-italic">
-          {SITE_BUSINESS_ADDRESS_LINES.map((line) => (
+          {CONTROLLER_ADDRESS_LINES.map((line) => (
             <span key={line}>
               {line}
               <br />
@@ -355,6 +363,16 @@ export default function PrivacyPage() {
         <p>
           We only share personal data where there is a proper reason to do so and, where required,
           appropriate contractual protections are in place.
+        </p>
+        <p>
+          <strong>Sales held on auctions.lax.bid and the-saleroom.</strong> Some of our sales are
+          run on a platform provided by Auction Technology Group plc (ATG), at auctions.lax.bid and
+          the-saleroom.com. If you register or bid in one of those sales, the details you give to
+          register (such as your name, contact details and address), your bids and the result of
+          each lot are shared between us and ATG so the sale can run and purchases can be invoiced
+          and completed. ATG uses that information in line with its own privacy policy, available on
+          its website. If you sign in to auctions.lax.bid with your LAX account, we pass ATG your
+          name, email address, phone number and country so you don&apos;t have to enter them again.
         </p>
 
         <LegalH2 id="international-transfers" className="scroll-mt-28">
@@ -547,7 +565,7 @@ export default function PrivacyPage() {
         </p>
         <p>Postal address:</p>
         <address className="not-italic">
-          {SITE_BUSINESS_ADDRESS_LINES.map((line) => (
+          {CONTROLLER_ADDRESS_LINES.map((line) => (
             <span key={line}>
               {line}
               <br />
