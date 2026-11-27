@@ -55,7 +55,7 @@ describe("mountWhiteLabelSignIn", () => {
       }).toString()}`,
     );
     expect(signedOut.status).toBe(302);
-    expect(signedOut.headers.get("location")).toMatch(/\/auctions-sign-in\?.+/);
+    expect(signedOut.headers.get("location")).toMatch(/\/auctions-sign-in$/);
     expect(
       (await app.request("/account/logout/?redirectUrl=https%3A%2F%2Fauctions.lax.bid%2F")).status,
     ).toBe(302);
