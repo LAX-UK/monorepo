@@ -17,6 +17,7 @@ import { createWhiteLabelSignInRoutes } from "../routes/white-label-sign-in.rout
 import type { BrowserSignOutService } from "../services/browser-sign-out.service.js";
 import type { TwoFactorRequirementReader } from "../services/two-factor-requirement.service.js";
 import { loadAtgSsoConfig } from "../services/white-label-sign-in/white-label-sign-in.config.js";
+import { bidInvalidLinkUrl } from "../services/white-label-sign-in/white-label-sign-in.redirects.js";
 import { WhiteLabelSignInService } from "../services/white-label-sign-in/white-label-sign-in.service.js";
 
 export type WhiteLabelSignInMountOptions = {
@@ -71,6 +72,7 @@ export function mountWhiteLabelSignIn(app: Hono, options: WhiteLabelSignInMountO
       service,
       rateLimit: options.rateLimit,
       log: options.log.child({ module: "white-label-sign-in" }),
+      invalidLinkUrl: bidInvalidLinkUrl(config),
     }),
   );
 }

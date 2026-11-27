@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { WhiteLabelSignInService } from "../services/white-label-sign-in/white-label-sign-in.service.js";
 import { createWhiteLabelSignInRoutes } from "./white-label-sign-in.routes.js";
 
+const INVALID_LINK_URL = "https://lax.bid/auctions-sign-in";
+
 type Service = Pick<WhiteLabelSignInService, "authorise" | "logout">;
 
 function app(service: Partial<Service>) {
@@ -22,6 +24,7 @@ function app(service: Partial<Service>) {
         await next();
       },
       log,
+      invalidLinkUrl: INVALID_LINK_URL,
     }),
   );
   hono.get("/other", (c) => c.text("ok"));
@@ -49,8 +52,7 @@ describe("white-label sign-in routes", () => {
     expect(JSON.stringify(log.info.mock.calls)).not.toContain("secret-token");
   });
 
-  it("answers 400 for a refused request and 503 when Bid can't be asked", async () => {
-    expect((await app({}).hono.request("/account/authorise/")).status).toBe(400);
+  it("answers 503 when Bid can't be asked", async () => {
     const down = app({
       authorise: async () => ({ kind: "unavailable", cause: "rejected", status: 401 }),
     });
@@ -74,8 +76,19 @@ describe("white-label sign-in routes", () => {
     expect(res.headers.getSetCookie()).toEqual(["a=; Max-Age=0", "b=; Max-Age=0"]);
   });
 
-  it("answers 400 for a refused logout and 502 when the sign-out fails", async () => {
-    expect((await app({}).hono.request("/account/logout")).status).toBe(400);
+  it("sends a refused authorise to the invalid-link page without the rejected values", async () => {
+    const { hono, log } = app({});
+    const res = await hono.request("/account/authorise/?tenantId=evil&redirectUrl=https%3A%2F%2Fx");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(INVALID_LINK_URL);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(log.warn).toHaveBeenCalledWith({ reason: "tenant" }, "white_label_authorise_rejected");
+  });
+
+  it("sends a refused logout to the invalid-link page and 502s when the sign-out fails", async () => {
+    const refused = await app({}).hono.request("/account/logout?redirectUrl=https%3A%2F%2Fx");
+    expect(refused.status).toBe(302);
+    expect(refused.headers.get("location")).toBe(INVALID_LINK_URL);
     const failed = app({ logout: async () => ({ kind: "failed" }) });
     expect((await failed.hono.request("/account/logout/")).status).toBe(502);
     expect(failed.log.warn).toHaveBeenCalledWith({}, "white_label_logout_failed");
