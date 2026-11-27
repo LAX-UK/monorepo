@@ -1,4 +1,4 @@
-import { formatAtgMoment } from "@/lib/catalog/atg-moment";
+import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
 
 /** Where an ATG-run sale stands for a visitor: not open yet, taking bids, or finished. */
 export type AtgSalePhase = "before" | "live" | "ended";
@@ -39,7 +39,7 @@ function salePanelCopy(phase: AtgSalePhase, times: AtgSaleTimes, now: Date): Atg
     return {
       label: `On ${LAX_AUCTIONS}`,
       title: `Bidding opens ${formatAtgMoment(times.startTime, now)}`,
-      text: `This sale runs on ${LAX_AUCTIONS}, our online saleroom. ${SIGN_IN_LINE} Register to bid before it opens.`,
+      text: `This sale runs on ${LAX_AUCTIONS}, our online saleroom. Sign in with your LAX account and register to bid before it opens.`,
       button: `Register on ${LAX_AUCTIONS}`,
       ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
       emphasis: "primary",
@@ -75,7 +75,7 @@ function lotPanelCopy(
     return {
       label: `On ${LAX_AUCTIONS}`,
       title: null,
-      text: `Bidding opens ${formatAtgMoment(times.startTime, now)} on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} Register to bid.`,
+      text: `Bidding opens ${formatAtgMoment(times.startTime, now)} on ${LAX_AUCTIONS}. Sign in with your LAX account and register to bid.`,
       button: `Register on ${LAX_AUCTIONS}`,
       ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
       emphasis: "primary",
@@ -113,7 +113,5 @@ export function atgPanelCopy(
 
 /** Lot pill text while the sale has not ended: when bidding opens, or that it is live. */
 export function atgLotBadgeLabel(phase: "before" | "live", startTime: Date, now: Date): string {
-  return phase === "before"
-    ? `Opens ${formatAtgMoment(startTime, now)}`
-    : `Live on ${LAX_AUCTIONS}`;
+  return phase === "before" ? `Opens ${formatAtgDay(startTime, now)}` : `Live on ${LAX_AUCTIONS}`;
 }

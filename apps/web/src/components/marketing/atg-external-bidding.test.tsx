@@ -35,7 +35,7 @@ describe("AtgExternalBiddingPanel", () => {
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "This sale runs on LAX Auctions, our online saleroom. Sign in with your LAX account. Register to bid before it opens.",
+        "This sale runs on LAX Auctions, our online saleroom. Sign in with your LAX account and register to bid before it opens.",
       ),
     ).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
