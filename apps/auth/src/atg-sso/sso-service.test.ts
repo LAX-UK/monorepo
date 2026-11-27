@@ -92,6 +92,18 @@ describe("authorise: token", () => {
     expect(url.searchParams.get("redirectUrl")).toBe(redirectUrl);
   });
 
+  it("passes relative paths back unchanged, as the live white-label site sends them", async () => {
+    const live = {
+      ...validQuery,
+      redirectUrl: "/External/Callback?tenantId=lax-tenant",
+      returnUrl: "/en-gb/auction-catalogues/lax/catalogue-id-abc?page=2",
+    };
+    const { outcome, url } = await issuedToken(live);
+    expect(outcome.step).toBe("token_issued");
+    expect(url.searchParams.get("redirectUrl")).toBe(live.redirectUrl);
+    expect(url.searchParams.get("returnUrl")).toBe(live.returnUrl);
+  });
+
   it("keeps a path on the identity URL", async () => {
     const { url } = await issuedToken(
       validQuery,
@@ -188,6 +200,12 @@ describe("authorise: request checks", () => {
       { ...validQuery, redirectUrl: "/External/Callback#x" },
       "redirect_url",
     ],
+    [
+      "returnUrl as a protocol-relative URL",
+      { ...validQuery, returnUrl: "//evil.example/" },
+      "return_url",
+    ],
+    ["returnUrl path with a fragment", { ...validQuery, returnUrl: "/auctions#x" }, "return_url"],
     [
       "returnUrl on another host",
       { ...validQuery, returnUrl: "https://evil.example/" },
