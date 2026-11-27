@@ -192,6 +192,16 @@ describe("authorise: request checks", () => {
     [{ ...query, returnUrl: "https://auctions.lax.bid:8443/" }, "return_url"],
     [{ ...query, returnUrl: "javascript:alert(1)" }, "return_url"],
     [{ ...query, returnUrl: "//evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "/..//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/..//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/.//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/.//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/a/..//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/a/..//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/%2e%2e//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/%2e%2e//evil.example" }, "redirect_url"],
+    [{ ...query, returnUrl: "/.%2e//evil.example" }, "return_url"],
+    [{ ...query, redirectUrl: "/.%2e//evil.example" }, "redirect_url"],
     [{ ...query, returnUrl: "/auctions#x" }, "return_url"],
   ])("rejects %j", async (q, reason) => {
     const { svc, read } = service();
@@ -325,6 +335,11 @@ describe("logout", () => {
     "/\\evil",
     "/signed-out\n",
     "/signed-out#section",
+    "/..//evil.example",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/.%2e//evil.example",
   ])("refuses %j and signs nobody out", async (redirectUrl) => {
     const { svc, end } = service();
     expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({ kind: "rejected" });
