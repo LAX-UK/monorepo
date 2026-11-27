@@ -32,6 +32,10 @@
     "./legal-documents": {
       "types": "./dist/legal-documents.d.ts",
       "default": "./dist/legal-documents.js"
+    },
+    "./auctions-sign-in": {
+      "types": "./dist/auctions-bidder-profile.d.ts",
+      "default": "./dist/auctions-bidder-profile.js"
     }
   },
   "scripts": {

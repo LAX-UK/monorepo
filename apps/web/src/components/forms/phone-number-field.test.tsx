@@ -37,6 +37,25 @@ describe("PhoneNumberField error", () => {
     expect(input).toHaveAttribute("aria-describedby", "phone-hint phone-error");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("uses the lax kit's error row when asked, still linked to the input", () => {
+    const { container } = render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        value={value}
+        onChange={() => {}}
+        error="Enter your mobile number"
+        announceError={false}
+        errorStyle="lax"
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Phone number (optional)" });
+    expect(input).toHaveAccessibleDescription("Enter your mobile number");
+    const row = container.querySelector("#phone-error");
+    expect(row?.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 describe("PhoneNumberField text size", () => {

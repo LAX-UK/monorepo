@@ -1,6 +1,10 @@
 import { Buffer } from "node:buffer";
 import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
 import { z } from "zod";
+import {
+  atgSsoEnvShape,
+  refineAtgSsoEnv,
+} from "./services/white-label-sign-in/white-label-sign-in.env.js";
 
 function emptyToUndefined(val: unknown): unknown {
   return val === "" || val === null ? undefined : val;
@@ -143,6 +147,7 @@ const envSchema = z
      * production. Remove once the trusted ranges are settled.
      */
     CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    ...atgSsoEnvShape,
     JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     AUTH_DEK_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     METRICS_TOKEN: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
@@ -267,6 +272,21 @@ const envSchema = z
     TWILIO_API_KEY_SID: z.preprocess(emptyToUndefined, z.string().optional()),
     TWILIO_API_KEY_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
     TWILIO_AUTH_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+  })
+  .superRefine(refineAtgSsoEnv)
+  .superRefine((e, ctx) => {
+    // White-label sign-in asks Bid for the bidder details with the machine credentials; without
+    // them every sign-in would fail at runtime, so refuse to start instead.
+    if (!e.ATG_SSO_ENABLED) return;
+    for (const key of ["IDENTITY_MACHINE_CLIENT_ID", "IDENTITY_MACHINE_CLIENT_SECRET"] as const) {
+      if (!e[key]?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${key} is required when ATG_SSO_ENABLED=true`,
+          path: [key],
+        });
+      }
+    }
   })
   .superRefine((e, ctx) => {
     // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.

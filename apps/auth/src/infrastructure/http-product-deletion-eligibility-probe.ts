@@ -5,8 +5,7 @@ import {
   productDeletionEligibilitySchema,
 } from "@auction/identity-contracts";
 import type { ProductDeletionEligibilityProbe } from "../services/account-deletion.ports.js";
-
-type Fetch = typeof globalThis.fetch;
+import { identityMachineGet } from "./identity-machine-http.js";
 
 export class ProductDeletionEligibilityUnavailableError extends Error {
   constructor(
@@ -31,7 +30,7 @@ export type HttpProductDeletionEligibilityProbeOptions = {
   clientId: string | undefined;
   clientSecret: string | undefined;
   timeoutMs: number;
-  fetch?: Fetch | undefined;
+  fetch?: typeof globalThis.fetch | undefined;
 };
 
 /**
@@ -41,57 +40,37 @@ export type HttpProductDeletionEligibilityProbeOptions = {
  * answer or a malformed body all reject, so deletion is never allowed on silence.
  */
 export class HttpProductDeletionEligibilityProbe implements ProductDeletionEligibilityProbe {
-  private readonly fetch: Fetch;
-
-  constructor(private readonly options: HttpProductDeletionEligibilityProbeOptions) {
-    this.fetch = options.fetch ?? globalThis.fetch;
-  }
+  constructor(private readonly options: HttpProductDeletionEligibilityProbeOptions) {}
 
   async check(
     product: DeletionEligibilityProduct,
     subjectId: string,
   ): Promise<ProductDeletionEligibility> {
-    const baseUrl = this.options.baseUrls[product];
-    if (!baseUrl || !this.options.clientId || !this.options.clientSecret) {
-      throw new ProductDeletionEligibilityUnavailableError(product, "not_configured");
+    const result = await identityMachineGet(
+      {
+        baseUrl: this.options.baseUrls[product],
+        clientId: this.options.clientId,
+        clientSecret: this.options.clientSecret,
+        timeoutMs: this.options.timeoutMs,
+        fetch: this.options.fetch,
+      },
+      deletionEligibilityPath(subjectId),
+    );
+    if (result.kind !== "response") {
+      throw new ProductDeletionEligibilityUnavailableError(product, result.kind);
     }
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.options.timeoutMs);
-    try {
-      const response = await this.fetch(
-        `${baseUrl.replace(/\/$/, "")}${deletionEligibilityPath(subjectId)}`,
-        {
-          method: "GET",
-          headers: {
-            "x-identity-client-id": this.options.clientId,
-            "x-identity-client-secret": this.options.clientSecret,
-          },
-          signal: controller.signal,
-        },
-      );
-      if (!response.ok) {
-        throw new ProductDeletionEligibilityUnavailableError(
-          product,
-          response.status >= 500 ? "unavailable" : "rejected",
-          response.status,
-        );
-      }
-      const parsed = productDeletionEligibilitySchema.safeParse(
-        await response.json().catch(() => null),
-      );
-      // A product answering for another product would let one product's "clear" stand in for both.
-      if (!parsed.success || parsed.data.product !== product) {
-        throw new ProductDeletionEligibilityUnavailableError(product, "invalid_response");
-      }
-      return parsed.data;
-    } catch (error) {
-      if (error instanceof ProductDeletionEligibilityUnavailableError) throw error;
+    if (result.status < 200 || result.status >= 300) {
       throw new ProductDeletionEligibilityUnavailableError(
         product,
-        controller.signal.aborted ? "timeout" : "network",
+        result.status >= 500 ? "unavailable" : "rejected",
+        result.status,
       );
-    } finally {
-      clearTimeout(timeout);
     }
+    const parsed = productDeletionEligibilitySchema.safeParse(result.body);
+    // A product answering for another product would let one product's "clear" stand in for both.
+    if (!parsed.success || parsed.data.product !== product) {
+      throw new ProductDeletionEligibilityUnavailableError(product, "invalid_response");
+    }
+    return parsed.data;
   }
 }

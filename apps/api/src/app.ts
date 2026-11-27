@@ -51,6 +51,7 @@ import { createEmailRoutes } from "./routes/email.js";
 import { createExportRoutes } from "./routes/exports.js";
 import { createHomeRoutes } from "./routes/home.js";
 import { createInternalCronRoutes } from "./routes/internal-cron.js";
+import { createInternalIdentityAuctionsBidderProfileRoutes } from "./routes/internal-identity-auctions-bidder-profile.routes.js";
 import { createInternalIdentityDeletionEligibilityRoutes } from "./routes/internal-identity-deletion-eligibility.routes.js";
 import { createInternalIdentityEmailRoutes } from "./routes/internal-identity-email.routes.js";
 import { createInternalIdentitySubjectExportRoutes } from "./routes/internal-identity-subject-export.routes.js";
@@ -278,6 +279,7 @@ export function createApp(container: Container, env: Env, authenticator: IAuthen
     .route("/internal/identity", createInternalIdentityEmailRoutes(container, env))
     .route("/internal/identity", createInternalIdentitySubjectUsageRoutes(container, env))
     .route("/internal/identity", createInternalIdentityDeletionEligibilityRoutes(container, env))
+    .route("/internal/identity", createInternalIdentityAuctionsBidderProfileRoutes(container, env))
     .route("/internal/identity", createInternalIdentitySubjectExportRoutes(container, env))
     .route("/internal/inventory", createInternalInventoryRoutes(container, env))
     .route("/invitations", createPublicInvitationRoutes(container.admin.invitations))

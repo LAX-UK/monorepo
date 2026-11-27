@@ -1,6 +1,7 @@
 "use client";
 
 import { Combobox } from "@auction/ui/components/combobox";
+import { FieldError } from "@auction/ui/lax/field";
 import { cn } from "@auction/ui/lib/utils";
 import { getPhoneCountryOptions } from "@auction/validators";
 import type { PhoneInputValues } from "@auction/validators";
@@ -33,6 +34,11 @@ export type PhoneNumberFieldProps = {
    * error summary, which is then the only alert; the error stays linked to the input.
    */
   announceError?: boolean;
+  /**
+   * `lax`: the error row matches the lax kit's `Field` (icon and danger colour), for forms built
+   * from `Field`. Opt-in, so existing forms keep their look.
+   */
+  errorStyle?: "default" | "lax";
 };
 
 export function PhoneNumberField({
@@ -48,6 +54,7 @@ export function PhoneNumberField({
   variant = "default",
   "aria-describedby": ariaDescribedBy,
   announceError = true,
+  errorStyle = "default",
 }: PhoneNumberFieldProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -218,7 +225,11 @@ export function PhoneNumberField({
       >
         {phoneRow}
       </div>
-      {displayError ? (
+      {displayError && errorStyle === "lax" ? (
+        <FieldError id={errorId} announce={announceError}>
+          {displayError}
+        </FieldError>
+      ) : displayError ? (
         <p id={errorId} className="font-body text-sm text-destructive" role={errorRole}>
           {displayError}
         </p>
