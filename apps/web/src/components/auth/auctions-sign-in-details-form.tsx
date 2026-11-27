@@ -13,7 +13,7 @@ import { Notice } from "@auction/ui/lax/notice";
 import { type AuctionsSignInDetailsInput, auctionsSignInDetailsSchema } from "@auction/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CountryCode } from "libphonenumber-js";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, type FieldErrors, useForm } from "react-hook-form";
 
 const FIELD_IDS = {
@@ -81,11 +81,28 @@ export function AuctionsSignInDetailsForm({ continueUrl, signInAgainHref, defaul
     else setError(result.message);
   });
 
+  // The save button that had focus is gone: move focus to the note so it is read out and the
+  // keyboard lands on "Sign in again" next.
+  const signedOutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (signedOut) signedOutRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+  }, [signedOut]);
+
   // "Try again" can never succeed without a session, so say so and offer the way back in.
   if (signedOut) {
     return (
-      <div {...laxDensityAttributes("client")} className="flex w-full flex-col gap-6">
-        <Notice title="You've been signed out">
+      <div
+        {...laxDensityAttributes("client")}
+        ref={signedOutRef}
+        className="flex w-full flex-col gap-6"
+      >
+        <Notice
+          tone="danger"
+          alert
+          tabIndex={-1}
+          className="outline-none"
+          title="You've been signed out"
+        >
           Sign in again to save your details. We'll bring you back here.
         </Notice>
         <Button asChild {...TASK_PRIMARY_BUTTON}>

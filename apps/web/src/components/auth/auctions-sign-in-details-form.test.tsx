@@ -88,6 +88,10 @@ describe("AuctionsSignInDetailsForm", () => {
     renderForm({ firstName: "Jane", lastName: "Smith", number: "07400 123456" });
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByText("You've been signed out")).toBeInTheDocument();
+    const note = screen.getByRole("alert");
+    expect(note).toHaveAttribute("data-tone", "danger");
+    expect(note).toHaveTextContent("You've been signed out");
+    expect(note).toHaveFocus();
     expect(
       screen.getByText("Sign in again to save your details. We'll bring you back here."),
     ).toBeVisible();
