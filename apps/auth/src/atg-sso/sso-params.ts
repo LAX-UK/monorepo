@@ -39,6 +39,43 @@ function isOurAuthoriseUrl(url: URL, config: AtgSsoConfig): boolean {
   );
 }
 
+/** Control characters and backslashes, which URL parsing would silently drop or rewrite. */
+function hasUnsafeCharacter(value: string): boolean {
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code < 0x20 || code === 0x7f || char === "\\") return true;
+  }
+  return false;
+}
+
+/**
+ * A path on the platform's identity host, as the live white-label site sends it
+ * (`/External/Callback?tenantId=...`). It only ever goes back to that host inside the
+ * `/signin-sso` redirect, so it can't send anyone elsewhere. Returned as path + query.
+ */
+function parsePlatformCallbackPath(raw: string, config: AtgSsoConfig): string | null {
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  if (hasUnsafeCharacter(raw)) return null;
+  try {
+    const url = new URL(raw, config.identityUrl);
+    if (url.origin !== config.identityUrl.origin || url.hash !== "") return null;
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `redirectUrl` is passed back to the platform unchanged: our own authorise URL (as the
+ * integration guide describes) or a callback path on the platform's identity host.
+ */
+function parseRedirectUrl(raw: string | undefined, config: AtgSsoConfig): string | null {
+  if (!raw || raw.length > MAX_URL_LENGTH) return null;
+  const absolute = parseHttpsUrl(raw);
+  if (absolute) return isOurAuthoriseUrl(absolute, config) ? absolute.href : null;
+  return parsePlatformCallbackPath(raw, config);
+}
+
 function onHost(url: URL | null, hosts: ReadonlySet<string>): URL | null {
   return url !== null && url.port === "" && hosts.has(url.hostname.toLowerCase()) ? url : null;
 }
@@ -68,17 +105,15 @@ export function parseAuthoriseParams(
   const tenantId = query.tenantId?.trim();
   if (!tenantId || tenantId !== config.tenantId) return { ok: false, reason: "tenant" };
 
-  const redirect = parseHttpsUrl(query.redirectUrl);
-  if (!redirect || !isOurAuthoriseUrl(redirect, config)) {
-    return { ok: false, reason: "redirect_url" };
-  }
+  const redirectUrl = parseRedirectUrl(query.redirectUrl, config);
+  if (!redirectUrl) return { ok: false, reason: "redirect_url" };
 
   const returnTo = parseAllowedReturnUrl(query.returnUrl, config);
   if (!returnTo) return { ok: false, reason: "return_url" };
 
   // Only the values that were checked go on: parsing drops tabs and newlines and reads `\` as
   // `/`, so the raw strings can differ from what passed the checks.
-  return { ok: true, params: { tenantId, redirectUrl: redirect.href, returnUrl: returnTo.href } };
+  return { ok: true, params: { tenantId, redirectUrl, returnUrl: returnTo.href } };
 }
 
 /** Query string carrying the authorise values unchanged (for the web page and back). */

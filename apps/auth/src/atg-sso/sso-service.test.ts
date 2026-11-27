@@ -85,6 +85,13 @@ describe("authorise: token", () => {
     expect(url.searchParams.get("returnUrl")).toBe(validQuery.returnUrl);
   });
 
+  it("passes the platform's callback path back unchanged", async () => {
+    const redirectUrl = "/External/Callback?tenantId=lax-tenant";
+    const { outcome, url } = await issuedToken({ ...validQuery, redirectUrl });
+    expect(outcome.step).toBe("token_issued");
+    expect(url.searchParams.get("redirectUrl")).toBe(redirectUrl);
+  });
+
   it("keeps a path on the identity URL", async () => {
     const { url } = await issuedToken(
       validQuery,
@@ -159,6 +166,26 @@ describe("authorise: request checks", () => {
     [
       "redirectUrl over http",
       { ...validQuery, redirectUrl: "http://auth.lax.bid/account/authorise/" },
+      "redirect_url",
+    ],
+    [
+      "redirectUrl as a protocol-relative URL",
+      { ...validQuery, redirectUrl: "//evil.example/External/Callback" },
+      "redirect_url",
+    ],
+    [
+      "redirectUrl as a backslash path",
+      { ...validQuery, redirectUrl: "/\\evil.example/External/Callback" },
+      "redirect_url",
+    ],
+    [
+      "redirectUrl path with a newline",
+      { ...validQuery, redirectUrl: "/External/Callback\n" },
+      "redirect_url",
+    ],
+    [
+      "redirectUrl path with a fragment",
+      { ...validQuery, redirectUrl: "/External/Callback#x" },
       "redirect_url",
     ],
     [
