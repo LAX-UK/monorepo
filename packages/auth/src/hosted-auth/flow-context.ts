@@ -1,11 +1,15 @@
 import {
   ACCOUNT_STEP_UP_REASON_PARAM,
   type AccountStepUpReason,
+  type HostedContext,
   REGISTERED_OIDC_CLIENTS,
   REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
   parseAccountStepUpReason,
+  parseHostedContext,
 } from "@auction/identity-contracts";
+
+export { type HostedContext, parseHostedContext };
 
 /** Set by a product that knows why the person is here (selling); read only to word the page. */
 const HOSTED_CONTEXT_QUERY = "hosted_context";
@@ -44,13 +48,6 @@ export function appendOidcAuthorizeParams(
 }
 
 export type HostedAuthProduct = "shop" | "art" | "bid" | "shop-admin" | "account" | "unknown";
-/** What the person set out to do, when the product says so: selling is Bid with a sell intent. */
-export type HostedContext = "sell";
-
-export function parseHostedContext(value: string | null): HostedContext | null {
-  return value === "sell" ? "sell" : null;
-}
-
 export type HostedAuthAudience = "customer" | "staff";
 
 export type HostedAuthFlow = {
@@ -186,9 +183,9 @@ export function parseHostedAuthFlow(
 }
 
 /**
- * Selling is read only for a real Bid sign-in: the registered Bid client with an authorize request
+ * Selling and LAX Auctions are read only for a real Bid sign-in: the registered Bid client with an authorize request
  * that can resume (a registered redirect URI, PKCE and state). Anything else, and any word other
- * than the fixed one, leaves the page without a sell line.
+ * than a listed one, leaves the page without a context line.
  */
 function trustedHostedContext(
   clientId: RegisteredOidcClientId,

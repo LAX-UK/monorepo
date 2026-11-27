@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import {
+  type HostedContext,
   LAX_RESOURCES,
   type LaxResourceId,
   issuerJwksUrl,
@@ -64,7 +65,7 @@ export function buildAuthorizationUrl(input: {
   codeChallenge: string;
   prompt?: OidcAuthorizePrompt;
   maxAge?: number;
-  hostedContext?: "sell";
+  hostedContext?: HostedContext;
 }): URL {
   const config = bffConfig();
   const href = buildAuthorizeUrl({
