@@ -1,6 +1,8 @@
 import "server-only";
 
 import { isSafeNextPath } from "@/lib/auth/post-auth-destination";
+import type { HostedContext } from "@auction/identity-contracts";
+import { AUCTIONS_SIGN_IN_BID_PATH } from "@auction/identity-contracts/auctions-sign-in";
 import type { OidcAuthorizePrompt } from "@auction/identity-rp";
 
 /** Stored on the pending BFF session for analytics / post-login handoff. */
@@ -18,7 +20,7 @@ export type HostedAuthEntry = {
 export type AuthorizePromptParams = {
   prompt?: OidcAuthorizePrompt;
   /** Tells the hosted page why the person is here, so it can say so. */
-  hostedContext?: "sell";
+  hostedContext?: HostedContext;
 };
 
 export function resolveHostedAuthEntry(searchParams: URLSearchParams): HostedAuthEntry {
@@ -42,16 +44,22 @@ export function resolveHostedAuthEntry(searchParams: URLSearchParams): HostedAut
   };
 }
 
+/**
+ * Someone sent here by LAX Auctions comes back to its sign-in page after signing in, so the
+ * return path tells the hosted page where they are headed. Selling names itself with its intent.
+ */
+function hostedContextFor(entry: HostedAuthEntry): HostedContext | undefined {
+  if (entry.funnel === "sell") return "sell";
+  const [path] = entry.nextPath.split("?");
+  return path === AUCTIONS_SIGN_IN_BID_PATH ? "auctions" : undefined;
+}
+
 export function authorizeParamsForEntry(entry: HostedAuthEntry): AuthorizePromptParams {
-  if (entry.reauth || entry.forceLoginPrompt) {
-    return { prompt: "login" };
-  }
-  if (entry.screen === "signup") {
-    return entry.funnel === "sell"
-      ? { prompt: "create", hostedContext: "sell" }
-      : { prompt: "create" };
-  }
-  return {};
+  const hostedContext = hostedContextFor(entry);
+  const context = hostedContext ? { hostedContext } : {};
+  if (entry.reauth || entry.forceLoginPrompt) return { prompt: "login", ...context };
+  if (entry.screen === "signup") return { prompt: "create", ...context };
+  return context;
 }
 
 export function pendingIntentForStorage(entry: HostedAuthEntry): StoredAuthEntryIntent | undefined {

@@ -13,6 +13,8 @@ export type HostedAuthCapabilities = {
   artOrigin: string;
   shopAdminOrigin: string;
   bidOrigin: string;
+  /** LAX Auctions, when single sign-on is on: where "Back to LAX Auctions" goes. */
+  auctionsOrigin?: string;
   accountOrigin?: string;
   /** Passkeys are on: the sign-in pages offer them. Off unless the environment turns them on. */
   passkeysEnabled?: boolean;
@@ -135,21 +137,30 @@ export type HostedProductBackLink = {
 
 /** Shop Admin has no signed-out page, so a back link would loop straight back to sign-in. */
 export function resolveHostedProductBackLink(view: HostedAuthView): HostedProductBackLink | null {
+  const { flow, capabilities } = view;
+  if (flow.product === "bid" && flow.context === "auctions") {
+    return capabilities.auctionsOrigin
+      ? backLink(capabilities.auctionsOrigin, HOSTED_COPY.products.auctions)
+      : null;
+  }
   const origin =
-    view.flow.product === "shop"
-      ? view.capabilities.shopOrigin
-      : view.flow.product === "art"
-        ? view.capabilities.artOrigin
-        : view.flow.product === "bid"
-          ? view.capabilities.bidOrigin
+    flow.product === "shop"
+      ? capabilities.shopOrigin
+      : flow.product === "art"
+        ? capabilities.artOrigin
+        : flow.product === "bid"
+          ? capabilities.bidOrigin
           : null;
   if (!origin) return null;
-  const href = origin.replace(/\/$/, "");
   const label =
-    view.flow.product === "shop"
-      ? `Back to ${HOSTED_COPY.products.shop}`
-      : view.flow.product === "art"
-        ? `Back to ${HOSTED_COPY.products.art}`
-        : `Back to ${HOSTED_COPY.products.bid}`;
-  return { href, label };
+    flow.product === "shop"
+      ? HOSTED_COPY.products.shop
+      : flow.product === "art"
+        ? HOSTED_COPY.products.art
+        : HOSTED_COPY.products.bid;
+  return backLink(origin, label);
+}
+
+function backLink(origin: string, productLabel: string): HostedProductBackLink {
+  return { href: trimOrigin(origin), label: `Back to ${productLabel}` };
 }

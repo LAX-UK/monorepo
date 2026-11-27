@@ -16,6 +16,7 @@ import { createSecurityHeadersMiddleware } from "../middleware/security-headers.
 import { createOidcLoginPromptReader } from "../services/oidc-login-prompt.js";
 import { IDENTIFY_ONLY } from "../services/session-read-query.js";
 import { hasStaffMarker } from "../services/staff-marker.js";
+import { auctionsOriginFromEnv } from "../services/white-label-sign-in/white-label-sign-in.config.js";
 import {
   type AuthOperationalRoutes,
   mountAuthOperationalRoutes,
@@ -57,6 +58,7 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
       turnstileEnabled: Boolean(options.oidc.env.TURNSTILE_SITE_KEY),
     }),
   );
+  const auctionsOrigin = auctionsOriginFromEnv(options.oidc.env);
   const hostedCapabilities: HostedAuthCapabilities = {
     googleEnabled: Boolean(
       options.oidc.env.GOOGLE_CLIENT_ID && options.oidc.env.GOOGLE_CLIENT_SECRET,
@@ -68,6 +70,7 @@ export function createAuthApp(options: CreateAuthAppOptions): Hono {
     artOrigin: options.oidc.env.LAX_ART_ORIGIN,
     shopAdminOrigin: options.oidc.env.SHOP_ADMIN_ORIGIN,
     bidOrigin: options.oidc.env.WEB_ORIGIN,
+    ...(auctionsOrigin ? { auctionsOrigin } : {}),
     ...(options.oidc.env.LAX_ACCOUNT_ORIGIN
       ? { accountOrigin: options.oidc.env.LAX_ACCOUNT_ORIGIN }
       : {}),

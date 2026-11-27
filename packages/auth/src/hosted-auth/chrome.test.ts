@@ -11,6 +11,7 @@ describe("contextLine", () => {
     [null, null, ""],
     ["lax-bid-web", null, "to bid at LAX Bid"],
     ["lax-bid-web", "sell", "to send your work to LAX Bid specialists"],
+    ["lax-bid-web", "auctions", "to bid on LAX Auctions"],
     ["lax-shop-web", null, "to buy at LAX Shop"],
     ["lax-shop-web", "sell", "to buy at LAX Shop"],
     ["lax-art-web", null, "to enquire and follow artists on lax.art"],
@@ -41,8 +42,9 @@ describe("hosted_context", () => {
     "response_type=code&client_id=lax-bid-web&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Flax-bid-web&state=s&code_challenge=c&code_challenge_method=S256";
   const read = (query: string) => parseHostedAuthFlow(new URLSearchParams(query)).context;
 
-  it("is read only when it says sell, for Bid's own authorize request", () => {
+  it("is read only when it names a listed context, for Bid's own authorize request", () => {
     expect(read(`${bid}&hosted_context=sell`)).toBe("sell");
+    expect(read(`${bid}&hosted_context=auctions`)).toBe("auctions");
     expect(read(`${bid}&hosted_context=x`)).toBeNull();
   });
 
@@ -51,6 +53,7 @@ describe("hosted_context", () => {
     expect(read("client_id=lax-bid-web&hosted_context=sell")).toBeNull();
     expect(read(`${evil}&hosted_context=sell`)).toBeNull();
     expect(read("client_id=lax-shop-web&hosted_context=sell")).toBeNull();
+    expect(read("client_id=lax-shop-web&hosted_context=auctions")).toBeNull();
   });
 });
 
