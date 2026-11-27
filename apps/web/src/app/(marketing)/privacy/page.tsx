@@ -15,7 +15,11 @@ import { EmailLink } from "@auction/marketing-ui/email-text";
 import type { Metadata } from "next";
 
 const OPERATOR = legalEntityFor("bid");
-const CONTROLLER_ADDRESS_LINES = [OPERATOR.name, ...OPERATOR.registeredAddress.lines];
+const CONTROLLER_ADDRESS_LINES = [
+  OPERATOR.name,
+  ...(OPERATOR.companyNumber ? [`Company number ${OPERATOR.companyNumber}`] : []),
+  ...OPERATOR.registeredAddress.lines,
+];
 import Link from "next/link";
 
 export const metadata: Metadata = metadataForStatic({
@@ -362,6 +366,16 @@ export default function PrivacyPage() {
         <p>
           We only share personal data where there is a proper reason to do so and, where required,
           appropriate contractual protections are in place.
+        </p>
+        <p>
+          <strong>Sales held on auctions.lax.bid and the-saleroom.</strong> Some of our sales are
+          run on a platform provided by Auction Technology Group plc (ATG), at auctions.lax.bid and
+          the-saleroom.com. If you register or bid in one of those sales, the details you give to
+          register (such as your name, contact details and address), your bids and the result of
+          each lot are shared between us and ATG so the sale can run and purchases can be invoiced
+          and completed. ATG uses that information in line with its own privacy policy, available on
+          its website. If you sign in to auctions.lax.bid with your LAX account, we pass ATG your
+          name, email address, phone number and country so you don&apos;t have to enter them again.
         </p>
 
         <LegalH2 id="international-transfers" className="scroll-mt-28">
