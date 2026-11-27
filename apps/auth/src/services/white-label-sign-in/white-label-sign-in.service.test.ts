@@ -291,6 +291,9 @@ describe("logout", () => {
       "https://secure-login.globalauctionplatform.com/done",
     ],
     ["https://auctions.lax.bid/\tsigned\n-out", "https://auctions.lax.bid/signed-out"],
+    ["/", "https://auctions.lax.bid/"],
+    ["/en-gb/", "https://auctions.lax.bid/en-gb/"],
+    ["/en-gb/logged-out?x=1&y=2", "https://auctions.lax.bid/en-gb/logged-out?x=1&y=2"],
   ])("ends the sign-in and returns to %s", async (redirectUrl, location) => {
     const { svc, end } = service();
     expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({
@@ -318,7 +321,10 @@ describe("logout", () => {
     "https://secure-login.globalauctionplatform.com.evil.example/",
     "https://evil.example\\@auctions.lax.bid/",
     "https://evil.example\t/",
-    "/relative",
+    "//evil.example/",
+    "/\\evil",
+    "/signed-out\n",
+    "/signed-out#section",
   ])("refuses %j and signs nobody out", async (redirectUrl) => {
     const { svc, end } = service();
     expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({ kind: "rejected" });

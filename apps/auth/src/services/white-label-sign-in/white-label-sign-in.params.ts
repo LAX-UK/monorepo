@@ -85,6 +85,12 @@ export function parseAllowedReturnUrl(raw: string | undefined, config: AtgSsoCon
   return onHost(parseHttpsUrl(raw), config.returnHosts);
 }
 
+/** The white-label site a same-site path is read against: the first allow-listed host, over https. */
+function whiteLabelBase(config: AtgSsoConfig): URL | null {
+  const [host] = config.returnHosts;
+  return host ? new URL(`https://${host}/`) : null;
+}
+
 /**
  * `returnUrl` is passed back to the platform unchanged: an https URL on an allow-listed
  * white-label host, or a path on that site (as the live white-label site sends it).
@@ -93,12 +99,21 @@ function parseReturnUrl(raw: string | undefined, config: AtgSsoConfig): string |
   if (!raw || raw.length > MAX_URL_LENGTH) return null;
   const absolute = parseHttpsUrl(raw);
   if (absolute) return onHost(absolute, config.returnHosts)?.href ?? null;
-  const [host] = config.returnHosts;
-  return host ? parseRelativePath(raw, new URL(`https://${host}/`)) : null;
+  const base = whiteLabelBase(config);
+  return base ? parseRelativePath(raw, base) : null;
 }
 
-/** Sign-out may go back to the white-label site or to the platform's identity host. */
+/**
+ * Sign-out may go back to the white-label site or to the platform's identity host. A same-site
+ * path (as the live white-label site sends it) is resolved to an absolute URL on the white-label
+ * host, because the browser is redirected to the result.
+ */
 export function parseAllowedLogoutUrl(raw: string | undefined, config: AtgSsoConfig): URL | null {
+  if (raw?.startsWith("/")) {
+    const base = whiteLabelBase(config);
+    const path = base && raw.length <= MAX_URL_LENGTH ? parseRelativePath(raw, base) : null;
+    return path && base ? new URL(path, base) : null;
+  }
   const url = parseHttpsUrl(raw);
   return (
     onHost(url, config.returnHosts) ??
