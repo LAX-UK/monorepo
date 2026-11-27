@@ -2,9 +2,11 @@ import type { SessionUser } from "@/lib/data/contracts";
 import { describe, expect, it } from "vitest";
 import {
   auctionsAuthoriseUrl,
+  auctionsLogoutUrl,
   auctionsSignInPath,
   decideAuctionsSignInView,
   freshIssuerSignInPath,
+  readAuctionsLogoutReturnUrl,
   readAuctionsSignInParams,
   readAuctionsSignInReason,
   suggestedNames,
@@ -59,6 +61,21 @@ describe("auctions sign-in links", () => {
   });
 });
 
+describe("sign-out retry link", () => {
+  it("repeats the sign-out through the issuer with the same return address", () => {
+    const url = new URL(auctionsLogoutUrl("https://auth.lax.bid/", "https://auctions.lax.bid/x"));
+    expect(url.origin + url.pathname).toBe("https://auth.lax.bid/account/logout/");
+    expect(url.searchParams.get("redirectUrl")).toBe("https://auctions.lax.bid/x");
+  });
+
+  it("reads the return address, and refuses a missing one", () => {
+    expect(readAuctionsLogoutReturnUrl({ redirectUrl: "https://auctions.lax.bid/" })).toBe(
+      "https://auctions.lax.bid/",
+    );
+    expect(readAuctionsLogoutReturnUrl({})).toBeNull();
+  });
+});
+
 describe("decideAuctionsSignInView", () => {
   it("continues when the profile is complete and the issuer gave no reason", () => {
     expect(decideAuctionsSignInView(complete, null)).toEqual({ kind: "continue" });
@@ -77,7 +94,17 @@ describe("decideAuctionsSignInView", () => {
   });
 
   it("explains that staff accounts can't be used", () => {
-    expect(decideAuctionsSignInView(complete, "staff")).toEqual({ kind: "staff" });
+    expect(decideAuctionsSignInView(complete, "staff")).toEqual({
+      kind: "notice",
+      notice: "staff",
+    });
+  });
+
+  it("refuses a staff session whatever the reason, so staff reach the explanation", () => {
+    const staff: SessionUser = { ...complete, role: "staff" };
+    for (const reason of [null, "sign_in", "two_step", "details", "email_unverified"] as const) {
+      expect(decideAuctionsSignInView(staff, reason)).toEqual({ kind: "notice", notice: "staff" });
+    }
   });
 
   it("follows the issuer's reason even when the profile looks complete (no bouncing)", () => {
@@ -86,9 +113,21 @@ describe("decideAuctionsSignInView", () => {
       kind: "confirm_email",
     });
     expect(decideAuctionsSignInView(complete, "email_unusable")).toEqual({
-      kind: "email_unusable",
+      kind: "notice",
+      notice: "email_unusable",
     });
-    expect(decideAuctionsSignInView(complete, "unavailable")).toEqual({ kind: "unavailable" });
+    expect(decideAuctionsSignInView(complete, "account_unusable")).toEqual({
+      kind: "notice",
+      notice: "account_unusable",
+    });
+    expect(decideAuctionsSignInView(complete, "account_deleting")).toEqual({
+      kind: "notice",
+      notice: "account_deleting",
+    });
+    expect(decideAuctionsSignInView(complete, "service_unavailable")).toEqual({
+      kind: "notice",
+      notice: "service_unavailable",
+    });
   });
 
   it("asks for details the profile lacks, and explains a deletion in progress", () => {
@@ -97,7 +136,7 @@ describe("decideAuctionsSignInView", () => {
     });
     expect(
       decideAuctionsSignInView({ ...complete, deletionRequestedAt: new Date() }, null),
-    ).toEqual({ kind: "unavailable" });
+    ).toEqual({ kind: "notice", notice: "account_deleting" });
   });
 });
 

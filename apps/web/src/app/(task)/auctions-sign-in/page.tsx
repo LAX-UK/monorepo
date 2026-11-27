@@ -10,6 +10,7 @@ import {
   readAuctionsSignInReason,
   suggestedNames,
 } from "@/lib/auth/auctions-sign-in";
+import { resolveNoticeAction } from "@/lib/auth/auctions-sign-in-notices";
 import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
@@ -22,9 +23,6 @@ export const metadata: Metadata = metadataForPrivate(
   "Sign in to LAX Auctions",
   "Use your LAX account to bid on LAX Auctions.",
 );
-
-const CONTACT = { href: "/contact", label: "Contact us" };
-const HOME = { href: "/", label: "Go to LAX" };
 
 /**
  * Where the issuer sends LAX Auctions sign-in on lax.bid. It signs the person in to Bid, asks for
@@ -39,17 +37,16 @@ export default async function AuctionsSignInPage({
   const search = await searchParams;
   const params = readAuctionsSignInParams(search);
   if (!params) {
-    return (
-      <AuctionsSignInNotice
-        title="This sign-in link has expired or isn't valid"
-        description="Go back to LAX Auctions and choose Sign in again."
-        backToAuctionsHref={backToAuctionsHref}
-      />
-    );
+    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={backToAuctionsHref} />;
   }
 
   const returnPath = auctionsSignInPath(params);
-  const user = await requireAuthenticatedUser({ shell: "client", loginNext: returnPath });
+  const user = await requireAuthenticatedUser({
+    shell: "client",
+    loginNext: returnPath,
+    // Staff get the page that explains why, not their admin area.
+    staffStay: true,
+  });
   const continueUrl = auctionsAuthoriseUrl(auctionsSignInIssuer(), params);
   const view = decideAuctionsSignInView(user, readAuctionsSignInReason(search));
 
@@ -62,12 +59,16 @@ export default async function AuctionsSignInPage({
       // fresh issuer sign-in fixes that, and it comes back here without a reason.
       redirect(freshIssuerSignInPath(params));
       break;
-    case "staff":
+    case "notice":
       return (
         <AuctionsSignInNotice
+          kind={view.notice}
           backToAuctionsHref={backToAuctionsHref}
-          description="Staff accounts can't be used to bid on LAX Auctions. Use a personal LAX account instead."
-          action={HOME}
+          action={resolveNoticeAction(view.notice, {
+            contact: "/contact",
+            use_another_account: freshIssuerSignInPath(params),
+            try_again: continueUrl,
+          })}
         />
       );
     case "confirm_email":
@@ -75,22 +76,6 @@ export default async function AuctionsSignInPage({
         `/register/verify-pending?${new URLSearchParams({ email: user.email, next: returnPath }).toString()}`,
       );
       break;
-    case "unavailable":
-      return (
-        <AuctionsSignInNotice
-          backToAuctionsHref={backToAuctionsHref}
-          description="This account can't be used on LAX Auctions right now. If you didn't expect this, contact us."
-          action={CONTACT}
-        />
-      );
-    case "email_unusable":
-      return (
-        <AuctionsSignInNotice
-          backToAuctionsHref={backToAuctionsHref}
-          description="LAX Auctions accepts email addresses of up to 50 characters, and yours is longer. Contact us and we'll help you bid."
-          action={CONTACT}
-        />
-      );
     case "details":
       break;
   }

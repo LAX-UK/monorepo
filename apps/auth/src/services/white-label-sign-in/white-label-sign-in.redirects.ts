@@ -1,4 +1,8 @@
-import { AUCTIONS_SIGN_IN_BID_PATH, type AuctionsSignInReason } from "@auction/identity-contracts";
+import {
+  AUCTIONS_SIGN_IN_BID_PATH,
+  AUCTIONS_SIGN_OUT_FAILED_BID_PATH,
+  type AuctionsSignInReason,
+} from "@auction/identity-contracts";
 import type { AtgSsoConfig } from "./white-label-sign-in.config.js";
 import { type AuthoriseParams, authoriseQuery } from "./white-label-sign-in.params.js";
 
@@ -14,6 +18,18 @@ export function bidContinueUrl(
   const query = new URLSearchParams(authoriseQuery(params));
   query.set("reason", reason);
   return `${config.bidOrigin}${AUCTIONS_SIGN_IN_BID_PATH}?${query.toString()}`;
+}
+
+/**
+ * Bid's page for a sign-out that failed. It gets the return address that was already checked,
+ * so "Try again" repeats the same sign-out.
+ */
+export function bidSignOutFailedUrl(
+  config: Pick<AtgSsoConfig, "bidOrigin">,
+  returnUrl: URL,
+): string {
+  const query = new URLSearchParams({ redirectUrl: returnUrl.href });
+  return `${config.bidOrigin}${AUCTIONS_SIGN_OUT_FAILED_BID_PATH}?${query.toString()}`;
 }
 
 /**

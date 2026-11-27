@@ -1,7 +1,10 @@
+import type { AuctionsNoticeKind } from "@/lib/auth/auctions-sign-in-notices";
+import { usesBidAsClient } from "@/lib/auth/client-audience";
 import type { SessionUser } from "@/lib/data/contracts";
 import {
   AUCTIONS_SIGN_IN_AUTHORISE_PATH,
   AUCTIONS_SIGN_IN_BID_PATH,
+  AUCTIONS_SIGN_IN_LOGOUT_PATH,
   type AuctionsSignInReason,
   parseAuctionsSignInReason,
 } from "@auction/identity-contracts/auctions-sign-in";
@@ -38,6 +41,13 @@ export function readAuctionsSignInReason(
   return parseAuctionsSignInReason(search.reason);
 }
 
+/** The return address a failed sign-out carries, to repeat the sign-out with. */
+export function readAuctionsLogoutReturnUrl(
+  search: Record<string, string | string[] | undefined>,
+): string | null {
+  return readParam(search.redirectUrl);
+}
+
 /** This page without the reason, for `next` after a sign-in (the issuer decides again). */
 export function auctionsSignInPath(params: AuctionsSignInParams): string {
   return `${AUCTIONS_SIGN_IN_BID_PATH}?${new URLSearchParams(params).toString()}`;
@@ -55,6 +65,11 @@ export function freshIssuerSignInPath(params: AuctionsSignInParams): string {
   }).toString()}`;
 }
 
+/** The issuer's sign-out for this return address; only the query varies, so nothing else is reachable. */
+export function auctionsLogoutUrl(issuer: string, redirectUrl: string): string {
+  return `${issuer.replace(/\/+$/, "")}${AUCTIONS_SIGN_IN_LOGOUT_PATH}?${new URLSearchParams({ redirectUrl }).toString()}`;
+}
+
 /** Fixed issuer URL; only the query varies, so this page can't send anyone elsewhere. */
 export function auctionsAuthoriseUrl(issuer: string, params: AuctionsSignInParams): string {
   return `${issuer.replace(/\/+$/, "")}${AUCTIONS_SIGN_IN_AUTHORISE_PATH}?${new URLSearchParams(
@@ -68,9 +83,8 @@ export type AuctionsSignInView =
   | { kind: "fresh_sign_in" }
   | { kind: "confirm_email" }
   | { kind: "details" }
-  | { kind: "email_unusable" }
-  | { kind: "staff" }
-  | { kind: "unavailable" };
+  /** A page that explains why this sign-in can't continue. */
+  | { kind: "notice"; notice: AuctionsNoticeKind };
 
 export function auctionsSignInProfile(user: SessionUser): AuctionsSignInProfile {
   return {
@@ -91,25 +105,29 @@ const VIEW_FOR_REASON: Readonly<Record<AuctionsSignInReason, AuctionsSignInView>
   two_step: { kind: "fresh_sign_in" },
   details: { kind: "details" },
   email_unverified: { kind: "confirm_email" },
-  email_unusable: { kind: "email_unusable" },
-  staff: { kind: "staff" },
-  unavailable: { kind: "unavailable" },
+  email_unusable: { kind: "notice", notice: "email_unusable" },
+  staff: { kind: "notice", notice: "staff" },
+  account_unusable: { kind: "notice", notice: "account_unusable" },
+  account_deleting: { kind: "notice", notice: "account_deleting" },
+  service_unavailable: { kind: "notice", notice: "service_unavailable" },
 };
 
 /**
- * The issuer's reason wins: it read Identity's own record and session, which this page only sees
- * projected. Without one (a link straight to this page), the page checks the profile with the
+ * A staff account is refused whatever the reason: staff don't bid as clients anywhere in LAX, so
+ * no step (a fresh sign-in, details) could end in a token. The issuer's reason wins otherwise: it
+ * read Identity's own record and session, which this page only sees projected. Without one (a link straight to this page), the page checks the profile with the
  * same rule Bid answers the issuer with, and continues only when it is complete.
  */
 export function decideAuctionsSignInView(
   user: SessionUser,
   reason: AuctionsSignInReason | null,
 ): AuctionsSignInView {
+  if (!usesBidAsClient(user)) return VIEW_FOR_REASON.staff;
   if (reason) return VIEW_FOR_REASON[reason];
-  if (user.deletionRequestedAt) return { kind: "unavailable" };
+  if (user.deletionRequestedAt) return VIEW_FOR_REASON.account_deleting;
   const resolved = resolveAuctionsSignInIdentity(auctionsSignInProfile(user));
   if (resolved.ok) return { kind: "continue" };
-  return resolved.emailUnusable ? { kind: "email_unusable" } : { kind: "details" };
+  return resolved.emailUnusable ? VIEW_FOR_REASON.email_unusable : { kind: "details" };
 }
 
 /** Prefill: stored first and last name, else a split of the display name. */

@@ -16,10 +16,12 @@ import {
   type WhiteLabelBrowserSignOut,
   type WhiteLabelSessionReader,
   type WhiteLabelSubjectReader,
+  type WhiteLabelSubjectStatus,
   type WhiteLabelTokenSigner,
 } from "./white-label-sign-in.ports.js";
 import {
   bidContinueUrl,
+  bidSignOutFailedUrl,
   bidSuspendedUrl,
   platformSignInUrl,
 } from "./white-label-sign-in.redirects.js";
@@ -29,13 +31,26 @@ export type AuthoriseStep = AuctionsSignInReason | "suspended" | "token_issued";
 
 export type AuthoriseOutcome =
   | { kind: "rejected"; reason: "tenant" | "redirect_url" | "return_url" }
-  | { kind: "unavailable"; cause: WhiteLabelBidderUnavailableCause | "unknown"; status?: number }
+  | {
+      kind: "unavailable";
+      cause: WhiteLabelBidderUnavailableCause | "unknown";
+      status?: number;
+      /** Bid's page that says so and offers to try again. */
+      location: string;
+    }
   | { kind: "redirect"; location: string; step: AuthoriseStep; subjectId?: string };
 
 export type LogoutOutcome =
   | { kind: "rejected" }
-  | { kind: "failed" }
+  /** `location` is Bid's page that says so and offers to try again. */
+  | { kind: "failed"; location: string }
   | { kind: "redirect"; location: string; setCookies: string[] };
+
+/** The reason Bid's page gives for each way an account can be unusable. */
+const UNUSABLE_REASON: Record<Exclude<WhiteLabelSubjectStatus, "usable">, AuctionsSignInReason> = {
+  unusable: "account_unusable",
+  deleting: "account_deleting",
+};
 
 export type WhiteLabelSignInDeps = {
   config: AtgSsoConfig;
@@ -75,7 +90,7 @@ export class WhiteLabelSignInService {
     const subject = session ? await this.deps.subjects.find(session.subjectId) : null;
     if (!session || !subject) return toBid("sign_in");
     const { subjectId } = session;
-    if (!subject.usable) return toBid("unavailable", subjectId);
+    if (subject.status !== "usable") return toBid(UNUSABLE_REASON[subject.status], subjectId);
     // The platform matches people by email, so it only ever gets a confirmed one.
     if (!subject.emailVerified) return toBid("email_unverified", subjectId);
     const email = subject.email.trim();
@@ -88,13 +103,15 @@ export class WhiteLabelSignInService {
     try {
       bidder = await this.deps.bidders.read(subjectId);
     } catch (error) {
+      const location = bidContinueUrl(config, params, "service_unavailable");
       return error instanceof WhiteLabelBidderUnavailableError
         ? {
             kind: "unavailable",
             cause: error.code,
+            location,
             ...(error.status !== undefined ? { status: error.status } : {}),
           }
-        : { kind: "unavailable", cause: "unknown" };
+        : { kind: "unavailable", cause: "unknown", location };
     }
     if (bidder.status === "suspended") {
       return { kind: "redirect", step: "suspended", subjectId, location: bidSuspendedUrl(config) };
@@ -125,7 +142,9 @@ export class WhiteLabelSignInService {
     if (!target) return { kind: "rejected" };
     const session = await this.deps.sessions.current(headers);
     const ended = session ? await this.deps.signOut.end(headers, session) : null;
-    if (ended && !ended.ok) return { kind: "failed" };
+    if (ended && !ended.ok) {
+      return { kind: "failed", location: bidSignOutFailedUrl(this.deps.config, target) };
+    }
     return {
       kind: "redirect",
       location: target.href,

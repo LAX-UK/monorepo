@@ -7,12 +7,17 @@ export interface WhiteLabelSessionReader {
   current(headers: Headers): Promise<WhiteLabelSession | null>;
 }
 
+/**
+ * Whether the account may be used. Anything but `usable` never gets a token: `unusable` is
+ * disabled or merged into another subject, `deleting` is a deletion that hasn't finished.
+ */
+export type WhiteLabelSubjectStatus = "usable" | "unusable" | "deleting";
+
 /** What Identity itself knows about the person. */
 export type WhiteLabelSubject = {
   email: string;
   emailVerified: boolean;
-  /** Disabled, merged into another subject, or deletion requested: never gets a token. */
-  usable: boolean;
+  status: WhiteLabelSubjectStatus;
 };
 
 export interface WhiteLabelSubjectReader {

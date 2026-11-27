@@ -52,11 +52,15 @@ describe("white-label sign-in routes", () => {
     expect(JSON.stringify(log.info.mock.calls)).not.toContain("secret-token");
   });
 
-  it("answers 503 when Bid can't be asked", async () => {
+  it("sends the person to the can't-sign-in page when Bid can't be asked", async () => {
+    const location = "https://lax.bid/auctions-sign-in?reason=service_unavailable";
     const down = app({
-      authorise: async () => ({ kind: "unavailable", cause: "rejected", status: 401 }),
+      authorise: async () => ({ kind: "unavailable", cause: "rejected", status: 401, location }),
     });
-    expect((await down.hono.request("/account/authorise/")).status).toBe(503);
+    const res = await down.hono.request("/account/authorise/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(location);
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect(down.log.warn).toHaveBeenCalledWith(
       { cause: "rejected", status: 401 },
       "white_label_authorise_bidder_unavailable",
@@ -85,12 +89,15 @@ describe("white-label sign-in routes", () => {
     expect(log.warn).toHaveBeenCalledWith({ reason: "tenant" }, "white_label_authorise_rejected");
   });
 
-  it("sends a refused logout to the invalid-link page and 502s when the sign-out fails", async () => {
+  it("sends a refused logout to the invalid-link page and a failed one to the retry page", async () => {
     const refused = await app({}).hono.request("/account/logout?redirectUrl=https%3A%2F%2Fx");
     expect(refused.status).toBe(302);
     expect(refused.headers.get("location")).toBe(INVALID_LINK_URL);
-    const failed = app({ logout: async () => ({ kind: "failed" }) });
-    expect((await failed.hono.request("/account/logout/")).status).toBe(502);
+    const location = "https://lax.bid/auctions-sign-in/sign-out-failed?redirectUrl=x";
+    const failed = app({ logout: async () => ({ kind: "failed", location }) });
+    const res = await failed.hono.request("/account/logout/");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(location);
     expect(failed.log.warn).toHaveBeenCalledWith({}, "white_label_logout_failed");
   });
 

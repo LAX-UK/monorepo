@@ -13,6 +13,7 @@ import type {
   WhiteLabelSessionReader,
   WhiteLabelSubject,
   WhiteLabelSubjectReader,
+  WhiteLabelSubjectStatus,
 } from "../services/white-label-sign-in/white-label-sign-in.ports.js";
 
 type Auth = Pick<ReturnType<typeof createAuth>, "api">;
@@ -35,6 +36,15 @@ export class BetterAuthWhiteLabelSessions implements WhiteLabelSessionReader {
   }
 }
 
+/** Disabled or merged outranks a pending deletion: that is the account's own state. */
+function subjectStatus(
+  subject: { identityDisabledAt: unknown; mergedIntoSubjectId: unknown },
+  security: { deletionRequestedAt: unknown } | null | undefined,
+): WhiteLabelSubjectStatus {
+  if (subject.identityDisabledAt != null || subject.mergedIntoSubjectId != null) return "unusable";
+  return security?.deletionRequestedAt != null ? "deleting" : "usable";
+}
+
 /** Identity's own record: email, its confirmation, and whether the account may be used. */
 export class IdentityWhiteLabelSubjects implements WhiteLabelSubjectReader {
   constructor(
@@ -50,10 +60,7 @@ export class IdentityWhiteLabelSubjects implements WhiteLabelSubjectReader {
     return {
       email: subject.email,
       emailVerified: subject.emailVerified,
-      usable:
-        subject.identityDisabledAt == null &&
-        subject.mergedIntoSubjectId == null &&
-        security?.deletionRequestedAt == null,
+      status: subjectStatus(subject, security),
     };
   }
 }

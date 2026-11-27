@@ -146,6 +146,7 @@ export {
   AUCTIONS_SIGN_IN_BID_PATH,
   AUCTIONS_SIGN_IN_LOGOUT_PATH,
   AUCTIONS_SIGN_IN_REASONS,
+  AUCTIONS_SIGN_OUT_FAILED_BID_PATH,
   auctionsBidderProfilePath,
   auctionsBidderProfileSchema,
   isAuctionsPlatformEmail,
