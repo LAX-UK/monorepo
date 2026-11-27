@@ -11,7 +11,6 @@ import { STAFF_STEP_UP_MAX_AGE_SECONDS, parseAuthDekKey } from "@auction/identit
 import { stripeTestModeKeyIssues } from "@auction/stripe-connect";
 import { parseOptionalBooleanFlag } from "@auction/validators";
 import { z } from "zod";
-import { atgSsoEnvShape, refineAtgSsoEnv } from "./services/auctions-sign-in/env.js";
 
 /** Docker Compose uses `VAR=` for unset substitutions, which is `""`, not missing. */
 function emptyToUndefined(val: unknown): unknown {
@@ -194,8 +193,6 @@ const envSchema = z
     COLLECTION_BOOKING_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
     /** White Label origin linked from the admin ATG tab and the public ATG sale pages. */
     ATG_WHITE_LABEL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
-    /** LAX Auctions (white-label) sign-in: Bid signs the token the auction platform accepts. */
-    ...atgSsoEnvShape,
     VERIFY_ORIGIN: z.preprocess((val) => {
       if (val === undefined || val === "") return false;
       return val === "true" || val === true;
@@ -570,7 +567,6 @@ const envSchema = z
     /** Meta Graph API version for CAPI (default v21.0). */
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })
-  .superRefine(refineAtgSsoEnv)
   .superRefine((e, ctx) => {
     // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
     if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {

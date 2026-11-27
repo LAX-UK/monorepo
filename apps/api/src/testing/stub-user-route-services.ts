@@ -89,7 +89,6 @@ export function stubUserRouteServices(overrides?: Partial<UserRouteServices>): U
       complete: vi.fn(),
     },
     auctionsSignInHttp: {
-      start: vi.fn(),
       saveDetails: vi.fn(),
     },
     securityHttp: {

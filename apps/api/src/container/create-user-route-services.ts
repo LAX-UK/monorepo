@@ -20,8 +20,6 @@ import type { AddressService } from "../services/address.service.js";
 import type { ISettlementComplianceAssessor } from "../services/aml/settlement-compliance.policy.js";
 import { AmountsOwedService } from "../services/amounts-owed/amounts-owed.service.js";
 import type { ArtistWatchlistService } from "../services/artist-watchlist.service.js";
-import { AuctionsSignInService } from "../services/auctions-sign-in/auctions-sign-in.service.js";
-import type { AtgSsoConfig } from "../services/auctions-sign-in/config.js";
 import { ProfileAuctionsSignInAccounts } from "../services/auctions-sign-in/profile-accounts.adapter.js";
 import type { IAuthAuditPublisher } from "../services/interfaces/auth-audit-publisher.js";
 import type { IConditionReportService } from "../services/interfaces/condition-report.js";
@@ -106,8 +104,6 @@ export type CreateUserRouteServicesInput = {
   paymentEligibility: IPaymentEligibilityGate;
   sourceOfFundsRepository: Pick<ISourceOfFundsRepository, "findPendingForUser">;
   settlementCompliance: ISettlementComplianceAssessor | null;
-  /** LAX Auctions sign-in settings; null while the feature is off. */
-  auctionsSignIn: AtgSsoConfig | null;
 };
 
 export function createUserRouteServices(input: CreateUserRouteServicesInput): UserRouteServices {
@@ -189,13 +185,7 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
       identityTimeZone: input.identityTimeZone,
     }),
     auctionsSignInHttp: new UserAuctionsSignInHttpApplicationService(
-      input.auctionsSignIn
-        ? new AuctionsSignInService({
-            config: input.auctionsSignIn,
-            accounts: new ProfileAuctionsSignInAccounts(input.profileService),
-            details: new ProfileAuctionsSignInAccounts(input.profileService),
-          })
-        : null,
+      new ProfileAuctionsSignInAccounts(input.profileService),
     ),
     accountOnboardingHttp: new UserAccountOnboardingHttpApplicationService({
       onboarding: input.accountOnboardingService,

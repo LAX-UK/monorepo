@@ -137,6 +137,13 @@ export {
   type DeletionEligibilityProduct,
   type ProductDeletionEligibility,
 } from "./deletion-eligibility.js";
+export {
+  AUCTIONS_BIDDER_PROFILE_SUBROUTE,
+  AUCTIONS_PLATFORM_TEXT_MAX,
+  auctionsBidderProfilePath,
+  auctionsBidderProfileSchema,
+  type AuctionsBidderProfile,
+} from "./auctions-bidder-profile.js";
 export * from "./auth-at-rest.js";
 export {
   DISCOVERY_CACHE_TTL_MS,

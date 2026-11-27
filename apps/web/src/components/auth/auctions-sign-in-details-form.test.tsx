@@ -8,16 +8,12 @@ vi.mock("@/lib/auth/services/auctions-sign-in.client", () => ({
   saveAuctionsSignInDetails: (...args: unknown[]) => save(...args),
 }));
 
-const params = {
-  tenantId: "lax-tenant",
-  redirectUrl: "https://auth.lax.bid/account/authorise/",
-  returnUrl: "https://auctions.lax.bid/",
-};
+const continueUrl = "https://auth.lax.bid/account/authorise/?tenantId=auctions.lax.bid";
 
 function renderForm(defaults = { firstName: "", lastName: "", number: "" }) {
   return render(
     <AuctionsSignInDetailsForm
-      params={params}
+      continueUrl={continueUrl}
       defaultValues={{
         firstName: defaults.firstName,
         lastName: defaults.lastName,
@@ -42,20 +38,27 @@ describe("AuctionsSignInDetailsForm", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("saves the raw values, then goes to LAX Auctions", async () => {
+  it("links each summary line to its field", async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    const link = (await screen.findAllByRole("link")).find(
+      (a) => a.getAttribute("href") === "#auctions-sign-in-first-name",
+    );
+    expect(link).toBeDefined();
+  });
+
+  it("saves the raw values, then continues to the issuer", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
-    save.mockResolvedValue({
-      ok: true,
-      next: { status: "ready", location: "https://id/signin-sso" },
-    });
+    save.mockResolvedValue({ ok: true });
     renderForm({ firstName: "Jane", lastName: "Smith", number: "07400 123456" });
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://id/signin-sso"));
-    expect(save).toHaveBeenCalledWith(
-      { firstName: "Jane", lastName: "Smith", phone: { country: "GB", number: "07400 123456" } },
-      params,
-    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(continueUrl));
+    expect(save).toHaveBeenCalledWith({
+      firstName: "Jane",
+      lastName: "Smith",
+      phone: { country: "GB", number: "07400 123456" },
+    });
   });
 
   it("stays on the page with a message when saving fails", async () => {
@@ -68,5 +71,6 @@ describe("AuctionsSignInDetailsForm", () => {
       await screen.findByText("We couldn't save your details. Try again."),
     ).toBeInTheDocument();
     expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save and continue" })).toBeEnabled();
   });
 });

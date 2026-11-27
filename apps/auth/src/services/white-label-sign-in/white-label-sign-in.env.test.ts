@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { loadAtgSsoConfig } from "./config.js";
-import { atgSsoEnvShape, refineAtgSsoEnv } from "./env.js";
+import { loadAtgSsoConfig } from "./white-label-sign-in.config.js";
+import { atgSsoEnvShape, refineAtgSsoEnv } from "./white-label-sign-in.env.js";
 
 const schema = z.object(atgSsoEnvShape).superRefine(refineAtgSsoEnv);
 
@@ -26,6 +26,7 @@ describe("ATG SSO env", () => {
       loadAtgSsoConfig({
         ...r,
         OIDC_ISSUER_URL: "https://auth.lax.bid",
+        WEB_ORIGIN: "https://lax.bid",
       }),
     ).toBeNull();
   });
@@ -63,8 +64,10 @@ describe("ATG SSO env", () => {
     const config = loadAtgSsoConfig({
       ...parsed,
       OIDC_ISSUER_URL: "https://auth.lax.bid",
+      WEB_ORIGIN: "https://lax.bid/",
     });
     expect(config?.authoriseUrl.toString()).toBe("https://auth.lax.bid/account/authorise/");
+    expect(config?.bidOrigin).toBe("https://lax.bid");
     expect([...(config?.returnHosts ?? [])]).toEqual(["auctions.lax.bid"]);
     expect(config?.signingKey.toString("utf8")).toBe(enabled.ATG_SSO_SHARED_SECRET);
   });

@@ -20,13 +20,6 @@ const timeZoneBodySchema = z.object({
 
 const deviceZoneBodySchema = z.object({ zone: z.string().max(64).nullable().optional() });
 
-/** The auction site's values, passed through unchanged; the service checks each one. */
-const auctionsSignInRequestSchema = z.object({
-  tenantId: z.string().min(1).max(2048),
-  redirectUrl: z.string().min(1).max(2048),
-  returnUrl: z.string().min(1).max(2048),
-});
-
 export function attachUserProfileRoutes(r: UserHono, deps: UserRouteDeps): void {
   const { container, requireAuth, requireAuthAllowSuspended } = deps;
 
@@ -52,20 +45,6 @@ export function attachUserProfileRoutes(r: UserHono, deps: UserRouteDeps): void 
     const response = await container.userRoutes.profileHttp.updateProfile({ userId, body });
     return respondUserHttpJson(c, response);
   });
-
-  r.post(
-    "/me/auctions-sign-in",
-    requireAuth,
-    zValidator("json", auctionsSignInRequestSchema),
-    async (c) => {
-      const userId = c.get("userId") as string;
-      const body = c.req.valid("json");
-      const response = await container.userRoutes.auctionsSignInHttp.start({ userId, body });
-      // The answer can carry a signed sign-in token: never cache it.
-      c.header("Cache-Control", "no-store");
-      return respondUserHttpJson(c, response);
-    },
-  );
 
   r.put(
     "/me/auctions-sign-in/details",

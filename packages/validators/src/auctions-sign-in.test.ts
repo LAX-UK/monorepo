@@ -2,8 +2,44 @@ import { describe, expect, it } from "vitest";
 import {
   type AuctionsSignInProfile,
   auctionsSignInDetailsSchema,
+  isAuctionsSignInEmail,
+  resolveAuctionsBidderDetails,
   resolveAuctionsSignInIdentity,
 } from "./auctions-sign-in.js";
+
+describe("resolveAuctionsBidderDetails and isAuctionsSignInEmail", () => {
+  const bid = {
+    firstName: "Jane",
+    lastName: "Smith",
+    mobile: "+447400123456",
+    mobileCountry: "GB",
+    phoneNumber: null,
+    phoneNumberVerified: false,
+  };
+
+  it("decides on name and phone alone", () => {
+    expect(resolveAuctionsBidderDetails(bid)).toEqual({
+      ok: true,
+      details: {
+        givenName: "Jane",
+        familyName: "Smith",
+        phoneNumber: "+447400123456",
+        phoneNumberVerified: false,
+        countryCode: "GB",
+      },
+    });
+    expect(resolveAuctionsBidderDetails({ ...bid, firstName: "" })).toEqual({
+      ok: false,
+      missing: ["firstName"],
+    });
+  });
+
+  it("accepts emails of up to 50 characters", () => {
+    expect(isAuctionsSignInEmail("jane@example.com")).toBe(true);
+    expect(isAuctionsSignInEmail(`${"a".repeat(39)}@example.com`)).toBe(false);
+    expect(isAuctionsSignInEmail(" ")).toBe(false);
+  });
+});
 
 const complete: AuctionsSignInProfile = {
   email: "jane@example.com",

@@ -1,0 +1,125 @@
+import { auctionsBidderProfilePath } from "@auction/identity-contracts";
+import { describe, expect, it, vi } from "vitest";
+import { HttpAuctionsBidderReader } from "./http-auctions-bidder-reader.js";
+import {
+  BetterAuthWhiteLabelSessions,
+  BrowserWhiteLabelSignOut,
+  IdentityWhiteLabelSubjects,
+} from "./white-label-sign-in.adapters.js";
+
+describe("BetterAuthWhiteLabelSessions", () => {
+  it("reads the session row (no cookie cache, no renewal)", async () => {
+    const getSession = vi.fn(async () => ({ user: { id: "u1" }, session: { id: "s1" } }));
+    const sessions = new BetterAuthWhiteLabelSessions({ api: { getSession } } as never);
+    expect(await sessions.current(new Headers())).toEqual({ subjectId: "u1", sessionId: "s1" });
+    expect(getSession).toHaveBeenCalledWith({
+      headers: expect.any(Headers),
+      query: { disableRefresh: true, disableCookieCache: true },
+    });
+  });
+
+  it("is null without a session", async () => {
+    const sessions = new BetterAuthWhiteLabelSessions({
+      api: { getSession: async () => null },
+    } as never);
+    expect(await sessions.current(new Headers())).toBeNull();
+  });
+});
+
+describe("IdentityWhiteLabelSubjects", () => {
+  const record = {
+    id: "u1",
+    email: "jane@example.com",
+    name: "Jane",
+    emailVerified: true,
+    identityDisabledAt: null,
+    mergedIntoSubjectId: null,
+  };
+  function reader(over: Record<string, unknown> = {}, deletionRequestedAt: Date | null = null) {
+    return new IdentityWhiteLabelSubjects({
+      findById: async () => ({ ...record, ...over }),
+      readSecurityStatus: async () => ({ deletionRequestedAt }) as never,
+    });
+  }
+
+  it("marks a normal account usable", async () => {
+    expect(await reader().find("u1")).toEqual({
+      email: "jane@example.com",
+      emailVerified: true,
+      usable: true,
+    });
+  });
+
+  it.each([
+    [{ identityDisabledAt: new Date() }, null],
+    [{ mergedIntoSubjectId: "u2" }, null],
+    [{}, new Date()],
+  ])("marks a disabled, merged or deleting account unusable", async (over, deletion) => {
+    expect((await reader(over, deletion).find("u1"))?.usable).toBe(false);
+  });
+});
+
+describe("BrowserWhiteLabelSignOut", () => {
+  it("runs the issuer's own sign-out as a same-origin POST and returns its cookies", async () => {
+    const authHandler = vi.fn(
+      async (_request: Request) =>
+        new Response("{}", { status: 200, headers: { "set-cookie": "a=; Max-Age=0" } }),
+    );
+    const signOut = {
+      end: vi.fn(async (_s: unknown, endRecord: () => Promise<Response>) => endRecord()),
+    };
+    const adapter = new BrowserWhiteLabelSignOut({
+      signOut,
+      authHandler,
+      signOutUrl: "https://auth.lax.bid/api/auth/sign-out",
+    });
+    const result = await adapter.end(new Headers({ cookie: "session=x" }), {
+      subjectId: "u1",
+      sessionId: "s1",
+    });
+    expect(result).toEqual({ ok: true, setCookies: ["a=; Max-Age=0"] });
+    const request = authHandler.mock.calls[0]?.[0] as Request;
+    expect(request.method).toBe("POST");
+    expect(request.url).toBe("https://auth.lax.bid/api/auth/sign-out");
+    expect(request.headers.get("cookie")).toBe("session=x");
+    expect(request.headers.get("sec-fetch-site")).toBe("same-origin");
+  });
+});
+
+describe("HttpAuctionsBidderReader", () => {
+  const options = {
+    baseUrl: "http://api.internal/",
+    clientId: "auth-service",
+    clientSecret: "s".repeat(32),
+    timeoutMs: 500,
+  };
+
+  it("asks Bid with the machine credentials and parses the contract", async () => {
+    const fetch = vi.fn(async () => Response.json({ status: "details_required" }));
+    const reader = new HttpAuctionsBidderReader({ ...options, fetch: fetch as never });
+    expect(await reader.read("u/1")).toEqual({ status: "details_required" });
+    expect(fetch).toHaveBeenCalledWith(
+      `http://api.internal${auctionsBidderProfilePath("u/1")}`,
+      expect.objectContaining({
+        headers: {
+          "x-identity-client-id": "auth-service",
+          "x-identity-client-secret": "s".repeat(32),
+        },
+      }),
+    );
+  });
+
+  it.each([
+    ["a refusal", async () => new Response("no", { status: 401 })],
+    ["a malformed answer", async () => Response.json({ status: "ready", givenName: "J" })],
+    ["a network error", async () => Promise.reject(new Error("down"))],
+  ])("rejects on %s", async (_name, impl) => {
+    const reader = new HttpAuctionsBidderReader({ ...options, fetch: vi.fn(impl) as never });
+    await expect(reader.read("u1")).rejects.toThrow(/auctions_bidder_/);
+  });
+
+  it("rejects when not configured", async () => {
+    const reader = new HttpAuctionsBidderReader({ ...options, clientSecret: undefined });
+    await expect(reader.read("u1")).rejects.toThrow("auctions_bidder_not_configured");
+  });
+});

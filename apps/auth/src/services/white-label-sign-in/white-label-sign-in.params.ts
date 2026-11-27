@@ -1,4 +1,4 @@
-import type { AtgSsoConfig } from "./config.js";
+import type { AtgSsoConfig } from "./white-label-sign-in.config.js";
 
 /** Values the auction platform sends to authorise and expects back on `/signin-sso`. */
 export type AuthoriseParams = {

@@ -1,22 +1,22 @@
 import type { AuctionsSignInDetails } from "@auction/validators";
 import type { ProfileService } from "../profile.service.js";
 import type {
-  AuctionsSignInAccount,
-  AuctionsSignInAccountReader,
+  AuctionsBidder,
+  AuctionsBidderReader,
   AuctionsSignInDetailsWriter,
-} from "./auctions-sign-in.service.js";
+} from "./auctions-sign-in.ports.js";
 
 /**
  * Reads and saves through the Bid profile service, so LAX Auctions sees the same name, mobile
- * and verified phone as `GET /users/me`.
+ * and verified phone as `GET /users/me` (and the "complete your details" page).
  */
 export class ProfileAuctionsSignInAccounts
-  implements AuctionsSignInAccountReader, AuctionsSignInDetailsWriter
+  implements AuctionsBidderReader, AuctionsSignInDetailsWriter
 {
   constructor(private readonly profiles: Pick<ProfileService, "getProfile" | "updateProfile">) {}
 
-  async find(userId: string): Promise<AuctionsSignInAccount | null> {
-    const row = await this.profiles.getProfile(userId);
+  async find(subjectId: string): Promise<AuctionsBidder | null> {
+    const row = await this.profiles.getProfile(subjectId);
     if (!row) return null;
     return {
       email: row.email,
@@ -28,11 +28,10 @@ export class ProfileAuctionsSignInAccounts
       phoneNumber: row.phoneNumber,
       phoneNumberVerified: row.phoneNumberVerified,
       suspended: row.suspended,
-      deletionRequested: row.deletionRequestedAt != null,
     };
   }
 
-  save(userId: string, details: AuctionsSignInDetails): Promise<void> {
-    return this.profiles.updateProfile(userId, details);
+  save(subjectId: string, details: AuctionsSignInDetails): Promise<void> {
+    return this.profiles.updateProfile(subjectId, details);
   }
 }

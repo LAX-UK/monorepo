@@ -133,35 +133,56 @@ function resolvePhone(
   return { phoneNumber: candidate, countryCode, verified };
 }
 
-/**
- * Decides whether LAX holds everything the auction platform needs, and returns the values to
- * send. Pure: the auth service and the web page call it with the same fields, so both reach
- * the same answer.
- */
-export function resolveAuctionsSignInIdentity(
-  profile: AuctionsSignInProfile,
-): AuctionsSignInIdentityResult {
-  const email = profile.email.trim();
-  const emailUnusable = email.length === 0 || email.length > AUCTIONS_SIGN_IN_TEXT_MAX;
+/** The bidder details the platform needs, without the email (Identity's to judge). */
+export type AuctionsBidderDetails = Omit<AuctionsSignInIdentity, "email" | "emailVerified">;
+
+export type AuctionsBidderDetailsResult =
+  | { ok: true; details: AuctionsBidderDetails }
+  | { ok: false; missing: AuctionsSignInMissingDetail[] };
+
+/** Name and phone only: what Bid owns and the "complete your details" page can fix. */
+export function resolveAuctionsBidderDetails(
+  profile: Omit<AuctionsSignInProfile, "email" | "emailVerified">,
+): AuctionsBidderDetailsResult {
   const missing: AuctionsSignInMissingDetail[] = [];
   if (!isAuctionsSignInName(profile.firstName)) missing.push("firstName");
   if (!isAuctionsSignInName(profile.lastName)) missing.push("lastName");
-  const phone = resolvePhone(profile);
+  const phone = resolvePhone({ ...profile, email: "", emailVerified: false });
   if (!phone) missing.push("phone");
-
-  if (emailUnusable || missing.length > 0 || !phone) {
-    return { ok: false, missing, emailUnusable };
-  }
+  if (missing.length > 0 || !phone) return { ok: false, missing };
   return {
     ok: true,
-    identity: {
-      email,
-      emailVerified: profile.emailVerified,
+    details: {
       givenName: (profile.firstName as string).trim(),
       familyName: (profile.lastName as string).trim(),
       phoneNumber: phone.phoneNumber,
       phoneNumberVerified: phone.verified,
       countryCode: phone.countryCode,
     },
+  };
+}
+
+/** True when the platform accepts the email as the sign-in subject. */
+export function isAuctionsSignInEmail(email: string): boolean {
+  const trimmed = email.trim();
+  return trimmed.length > 0 && trimmed.length <= AUCTIONS_SIGN_IN_TEXT_MAX;
+}
+
+/**
+ * Decides whether LAX holds everything the auction platform needs, and returns the values to
+ * send. Pure: every caller with the same fields reaches the same answer.
+ */
+export function resolveAuctionsSignInIdentity(
+  profile: AuctionsSignInProfile,
+): AuctionsSignInIdentityResult {
+  const email = profile.email.trim();
+  const emailUnusable = !isAuctionsSignInEmail(email);
+  const details = resolveAuctionsBidderDetails(profile);
+  if (emailUnusable || !details.ok) {
+    return { ok: false, missing: details.ok ? [] : details.missing, emailUnusable };
+  }
+  return {
+    ok: true,
+    identity: { email, emailVerified: profile.emailVerified, ...details.details },
   };
 }

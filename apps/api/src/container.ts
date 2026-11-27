@@ -100,7 +100,8 @@ import { AtgAdminService } from "./services/admin/atg-admin.service.js";
 import { AdminDataRequestsService } from "./services/admin/data-requests/admin-data-requests.service.js";
 import { DomainEventDataRequestAuditTrail } from "./services/admin/data-requests/data-request-audit-trail.js";
 import { StaffAccessAdminService } from "./services/admin/staff-access-admin.service.js";
-import { loadAtgSsoConfig } from "./services/auctions-sign-in/config.js";
+import { AuctionsBidderProfileService } from "./services/auctions-sign-in/auctions-bidder-profile.service.js";
+import { ProfileAuctionsSignInAccounts } from "./services/auctions-sign-in/profile-accounts.adapter.js";
 import { OrganisationBiddingLimitsService } from "./services/bidding-limits/organisation-bidding-limits.service.js";
 import { BidLimitRefusalNotifier } from "./services/bidding/bid-limit-refusal.notifier.js";
 import { LotViewerStateService } from "./services/bidding/lot-viewer-state.service.js";
@@ -788,6 +789,9 @@ export function createContainer(env: Env): Container {
     zohoQcNoticeService: cron.zohoQcNoticeService,
     zohoPrintProductNoticeService: cron.zohoPrintProductNoticeService,
     accountDeletionEligibilityService: cron.accountDeletionEligibilityService,
+    auctionsBidderProfile: new AuctionsBidderProfileService(
+      new ProfileAuctionsSignInAccounts(userMisc.profileService),
+    ),
     subjectExportService: createBidSubjectExportService({
       db,
       files: new SubjectExportFileSigner(infra.objectStorage),
@@ -834,7 +838,6 @@ export function createContainer(env: Env): Container {
     }),
     userRoutes: createUserRouteServices({
       env,
-      auctionsSignIn: loadAtgSsoConfig(env),
       bidPortfolioReader: repos.bidPortfolioReader,
       recordPeople: new DrizzleRecordPeopleReader(db),
       lotFulfilmentRepository: payments.lotFulfilmentRepository,
@@ -995,6 +998,7 @@ export type {
   ContainerInternalCronRoutesSlice,
   ContainerInternalIdentityEmailRoutesSlice,
   ContainerInternalIdentityDeletionEligibilityRoutesSlice,
+  ContainerInternalIdentityAuctionsBidderProfileRoutesSlice,
   ContainerInternalInventoryRoutesSlice,
   ContainerInternalIdentitySubjectExportRoutesSlice,
   ContainerInternalIdentitySubjectUsageRoutesSlice,

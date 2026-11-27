@@ -345,18 +345,18 @@ describe("account deletion products", () => {
     expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
   });
 
-  it("keeps white-label sign-in off by default and reads its hosts", () => {
+  it("keeps white-label sign-in off by default and fails fast when it is half-configured", () => {
     expect(parseAuthEnv(base).ATG_SSO_ENABLED).toBe(false);
+    expect(() => parseAuthEnv({ ...base, ATG_SSO_ENABLED: "true" })).toThrow();
     const env = parseAuthEnv({
       ...base,
       ATG_SSO_ENABLED: "true",
+      ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
+      ATG_SSO_ISSUER: "LAX2026SSO",
+      ATG_SSO_TENANT_ID: "auctions.lax.bid",
+      ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
       ATG_SSO_RETURN_HOSTS: "auctions.lax.bid, St-Sso-Wl.atgdemo.net",
-      ATG_SSO_IDENTITY_URL: "https://identity.example.net",
     });
-    expect(env.ATG_SSO_ENABLED).toBe(true);
     expect(env.ATG_SSO_RETURN_HOSTS).toEqual(["auctions.lax.bid", "st-sso-wl.atgdemo.net"]);
-    expect(() =>
-      parseAuthEnv({ ...base, ATG_SSO_IDENTITY_URL: "http://identity.example.net" }),
-    ).toThrow();
   });
 });

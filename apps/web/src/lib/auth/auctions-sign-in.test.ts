@@ -1,19 +1,34 @@
+import type { SessionUser } from "@/lib/data/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  auctionsAuthoriseUrl,
   auctionsSignInPath,
-  parseAuctionsSignInStep,
+  decideAuctionsSignInView,
   readAuctionsSignInParams,
+  readAuctionsSignInReason,
   suggestedNames,
 } from "./auctions-sign-in";
 import { isSafeNextPath } from "./safe-next-path";
 
 const params = {
-  tenantId: "lax-tenant",
+  tenantId: "auctions.lax.bid",
   redirectUrl: "https://auth.lax.bid/account/authorise/",
   returnUrl: "https://auctions.lax.bid/auctions/1?lot=2",
 };
 
-describe("auctions sign-in params", () => {
+const complete: SessionUser = {
+  id: "u1",
+  email: "jane@example.com",
+  name: "Jane Smith",
+  role: "client",
+  emailVerified: true,
+  firstName: "Jane",
+  lastName: "Smith",
+  mobile: "+447400123456",
+  mobileCountry: "GB",
+};
+
+describe("auctions sign-in links", () => {
   it("reads the three values and refuses incomplete links", () => {
     expect(readAuctionsSignInParams(params)).toEqual(params);
     expect(readAuctionsSignInParams({ ...params, tenantId: undefined })).toBeNull();
@@ -21,33 +36,51 @@ describe("auctions sign-in params", () => {
     expect(readAuctionsSignInParams({ ...params, redirectUrl: "x".repeat(3000) })).toBeNull();
   });
 
-  it("builds a return path the login page accepts", () => {
+  it("reads only the known reasons", () => {
+    expect(readAuctionsSignInReason({ reason: "details" })).toBe("details");
+    expect(readAuctionsSignInReason({ reason: "anything" })).toBeNull();
+  });
+
+  it("builds a return path the login page accepts, without the reason", () => {
     const path = auctionsSignInPath(params);
-    expect(path.startsWith("/auctions-sign-in?")).toBe(true);
     expect(isSafeNextPath(path)).toBe(true);
+    expect(path).not.toContain("reason=");
+  });
+
+  it("always points the continue link at the issuer's authorise route", () => {
+    const url = new URL(
+      auctionsAuthoriseUrl("https://auth.lax.bid/", {
+        ...params,
+        returnUrl: "https://evil.example/",
+      }),
+    );
+    expect(url.origin + url.pathname).toBe("https://auth.lax.bid/account/authorise/");
   });
 });
 
-describe("parseAuctionsSignInStep", () => {
-  it("reads each answer", () => {
-    expect(
-      parseAuctionsSignInStep(200, { data: { status: "ready", location: "https://x/signin-sso" } }),
-    ).toEqual({ status: "ready", location: "https://x/signin-sso" });
-    expect(
-      parseAuctionsSignInStep(200, {
-        data: { status: "details_required", missing: ["phone", "bogus"], emailUnusable: false },
-      }),
-    ).toEqual({ status: "details_required", missing: ["phone"], emailUnusable: false });
-    expect(parseAuctionsSignInStep(404, {})).toEqual({ status: "off" });
-    expect(parseAuctionsSignInStep(400, {})).toEqual({ status: "invalid" });
-    expect(parseAuctionsSignInStep(403, { reason: "deletion_requested" })).toEqual({
-      status: "unavailable",
-      reason: "deletion_requested",
+describe("decideAuctionsSignInView", () => {
+  it("continues when the profile is complete and the issuer gave no reason", () => {
+    expect(decideAuctionsSignInView(complete, null)).toEqual({ kind: "continue" });
+  });
+
+  it("follows the issuer's reason even when the profile looks complete (no bouncing)", () => {
+    expect(decideAuctionsSignInView(complete, "details")).toEqual({ kind: "details" });
+    expect(decideAuctionsSignInView(complete, "email_unverified")).toEqual({
+      kind: "confirm_email",
     });
-    expect(parseAuctionsSignInStep(500, {})).toEqual({ status: "error" });
-    expect(parseAuctionsSignInStep(200, { data: { status: "ready" } })).toEqual({
-      status: "error",
+    expect(decideAuctionsSignInView(complete, "email_unusable")).toEqual({
+      kind: "email_unusable",
     });
+    expect(decideAuctionsSignInView(complete, "unavailable")).toEqual({ kind: "unavailable" });
+  });
+
+  it("asks for details the profile lacks, and explains a deletion in progress", () => {
+    expect(decideAuctionsSignInView({ ...complete, lastName: "" }, null)).toEqual({
+      kind: "details",
+    });
+    expect(
+      decideAuctionsSignInView({ ...complete, deletionRequestedAt: new Date() }, null),
+    ).toEqual({ kind: "unavailable" });
   });
 });
 

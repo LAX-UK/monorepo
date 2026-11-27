@@ -1,0 +1,267 @@
+import { Buffer } from "node:buffer";
+import { createHmac } from "node:crypto";
+import type { AuctionsBidderProfile } from "@auction/identity-contracts";
+import { describe, expect, it, vi } from "vitest";
+import { Hs256TokenSigner } from "../../infrastructure/hs256-token-signer.js";
+import {
+  type AtgSsoConfig,
+  decodeSsoSigningKey,
+  loadAtgSsoConfig,
+} from "./white-label-sign-in.config.js";
+import type { WhiteLabelSubject } from "./white-label-sign-in.ports.js";
+import { WhiteLabelSignInService } from "./white-label-sign-in.service.js";
+
+const SECRET = "0123456789abcdef0123456789abcdef"; // gitleaks:allow (test fixture)
+const NOW_MS = Date.UTC(2026, 10, 26, 12, 0, 0);
+
+const loaded = loadAtgSsoConfig({
+  ATG_SSO_ENABLED: true,
+  ATG_SSO_SHARED_SECRET: SECRET,
+  ATG_SSO_SECRET_ENCODING: "utf8",
+  ATG_SSO_ISSUER: "LAX2026SSO",
+  ATG_SSO_TENANT_ID: "auctions.lax.bid",
+  ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
+  ATG_SSO_RETURN_HOSTS: ["auctions.lax.bid"],
+  OIDC_ISSUER_URL: "https://auth.lax.bid",
+  WEB_ORIGIN: "https://lax.bid",
+});
+if (!loaded) throw new Error("expected config");
+const config: AtgSsoConfig = loaded;
+
+const subject: WhiteLabelSubject = { email: "jane@example.com", emailVerified: true, usable: true };
+const ready: AuctionsBidderProfile = {
+  status: "ready",
+  givenName: "Jane",
+  familyName: "Smith",
+  phoneNumber: "+447400123456",
+  phoneNumberVerified: true,
+  countryCode: "GB",
+};
+const query = {
+  tenantId: "auctions.lax.bid",
+  redirectUrl: "https://auth.lax.bid/account/authorise/",
+  returnUrl: "https://auctions.lax.bid/auctions/123?lot=4",
+};
+
+function service(
+  opts: {
+    session?: boolean;
+    subject?: WhiteLabelSubject | null;
+    bidder?: AuctionsBidderProfile | Error;
+    signOutOk?: boolean;
+    key?: Buffer;
+  } = {},
+) {
+  const end = vi.fn(async () => ({ ok: opts.signOutOk !== false, setCookies: ["s=; Max-Age=0"] }));
+  const read = vi.fn(async () => {
+    if (opts.bidder instanceof Error) throw opts.bidder;
+    return opts.bidder ?? ready;
+  });
+  const svc = new WhiteLabelSignInService({
+    config: { ...config, ...(opts.key ? { signingKey: opts.key } : {}) },
+    sessions: {
+      current: async () => (opts.session === false ? null : { subjectId: "u1", sessionId: "s1" }),
+    },
+    subjects: { find: async () => (opts.subject === undefined ? subject : opts.subject) },
+    bidders: { read },
+    signer: new Hs256TokenSigner(opts.key ?? config.signingKey),
+    signOut: { end },
+    now: () => NOW_MS,
+  });
+  return { svc, end, read };
+}
+
+function part(token: string, index: number): Record<string, unknown> {
+  return JSON.parse(Buffer.from(token.split(".")[index] ?? "", "base64url").toString("utf8"));
+}
+
+const bidPage = (reason?: string) => {
+  const q = new URLSearchParams(query);
+  if (reason) q.set("reason", reason);
+  return `https://lax.bid/auctions-sign-in?${q.toString()}`;
+};
+
+describe("authorise: token", () => {
+  it("signs an HS256 token with every mandatory claim and redirects to signin-sso", async () => {
+    const outcome = await service().svc.authorise(query, new Headers());
+    if (outcome.kind !== "redirect") throw new Error(outcome.kind);
+    expect(outcome.step).toBe("token_issued");
+    const url = new URL(outcome.location);
+    expect(url.origin + url.pathname).toBe(
+      "https://secure-login.globalauctionplatform.com/signin-sso",
+    );
+    expect(Object.fromEntries([...url.searchParams].filter(([k]) => k !== "jwt"))).toEqual(query);
+    const jwt = url.searchParams.get("jwt") ?? "";
+    expect(part(jwt, 0)).toEqual({ alg: "HS256", typ: "JWT" });
+    const [h, p, sig] = jwt.split(".");
+    expect(sig).toBe(
+      createHmac("sha256", Buffer.from(SECRET)).update(`${h}.${p}`).digest("base64url"),
+    );
+    const iat = Math.floor(NOW_MS / 1000);
+    expect(part(jwt, 1)).toEqual({
+      sub: "jane@example.com",
+      iss: "LAX2026SSO",
+      aud: "whitelabel",
+      iat,
+      exp: iat + 1800,
+      atg_tenant_id: "auctions.lax.bid",
+      given_name: "Jane",
+      family_name: "Smith",
+      email: "jane@example.com",
+      email_verified: true,
+      phone_number: "+447400123456",
+      phone_number_verified: true,
+      atg_country_code: "GB",
+    });
+  });
+
+  it("signs with the hex-decoded key when configured", async () => {
+    const hex = "a1b2c3d4e5f60718293a4b5c6d7e8f90"; // gitleaks:allow (test fixture)
+    const outcome = await service({ key: decodeSsoSigningKey(hex, "hex") }).svc.authorise(
+      query,
+      new Headers(),
+    );
+    if (outcome.kind !== "redirect") throw new Error(outcome.kind);
+    const [h, p, sig] = (new URL(outcome.location).searchParams.get("jwt") ?? "").split(".");
+    expect(sig).toBe(
+      createHmac("sha256", Buffer.from(hex, "hex")).update(`${h}.${p}`).digest("base64url"),
+    );
+  });
+
+  it("forwards the parsed URLs, never the raw strings", async () => {
+    const outcome = await service().svc.authorise(
+      {
+        ...query,
+        redirectUrl: "https://auth.lax.bid/account/\tauthorise/",
+        returnUrl: "https://auctions.lax.bid\\auctions\n/1",
+      },
+      new Headers(),
+    );
+    if (outcome.kind !== "redirect") throw new Error(outcome.kind);
+    const url = new URL(outcome.location);
+    expect(url.searchParams.get("redirectUrl")).toBe("https://auth.lax.bid/account/authorise/");
+    expect(url.searchParams.get("returnUrl")).toBe("https://auctions.lax.bid/auctions/1");
+  });
+});
+
+describe("authorise: request checks", () => {
+  it.each([
+    [{ ...query, tenantId: "other" }, "tenant"],
+    [{ ...query, tenantId: undefined }, "tenant"],
+    [{ ...query, redirectUrl: "https://evil.example/account/authorise/" }, "redirect_url"],
+    [{ ...query, redirectUrl: "https://auth.lax.bid/account/authorise/?x=1" }, "redirect_url"],
+    [{ ...query, redirectUrl: "http://auth.lax.bid/account/authorise/" }, "redirect_url"],
+    [{ ...query, returnUrl: "https://evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "https://auctions.lax.bid.evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "https://evil.example\\@auctions.lax.bid/" }, "return_url"],
+    [{ ...query, returnUrl: "https://auctions.lax.bid\t.evil.example/" }, "return_url"],
+    [{ ...query, returnUrl: "https://u:p@auctions.lax.bid/" }, "return_url"],
+    [{ ...query, returnUrl: "https://auctions.lax.bid:8443/" }, "return_url"],
+    [{ ...query, returnUrl: "javascript:alert(1)" }, "return_url"],
+  ])("rejects %j", async (q, reason) => {
+    const { svc, read } = service();
+    expect(await svc.authorise(q, new Headers())).toEqual({ kind: "rejected", reason });
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("authorise: the person", () => {
+  it("sends a signed-out person to Bid's continue page to sign in", async () => {
+    expect(await service({ session: false }).svc.authorise(query, new Headers())).toEqual({
+      kind: "redirect",
+      step: "sign_in",
+      location: bidPage(),
+    });
+  });
+
+  it.each([
+    ["an unconfirmed email", { ...subject, emailVerified: false }, "email_unverified"],
+    ["an unusable account", { ...subject, usable: false }, "unavailable"],
+    [
+      "an email over 50 characters",
+      { ...subject, email: `${"a".repeat(45)}@example.com` },
+      "email_unusable",
+    ],
+  ])("never issues a token for %s", async (_name, s, reason) => {
+    const { svc, read } = service({ subject: s });
+    expect(await svc.authorise(query, new Headers())).toMatchObject({
+      kind: "redirect",
+      step: reason,
+      location: bidPage(reason),
+    });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("sends a suspended bidder to the suspended page", async () => {
+    expect(
+      await service({ bidder: { status: "suspended" } }).svc.authorise(query, new Headers()),
+    ).toEqual({
+      kind: "redirect",
+      step: "suspended",
+      subjectId: "u1",
+      location: "https://lax.bid/account-suspended",
+    });
+  });
+
+  it("asks Bid for details when Bid says they are missing", async () => {
+    expect(
+      await service({ bidder: { status: "details_required" } }).svc.authorise(query, new Headers()),
+    ).toMatchObject({ step: "details", location: bidPage("details") });
+  });
+
+  it("answers unavailable when Bid can't be asked", async () => {
+    expect(
+      await service({ bidder: new Error("timeout") }).svc.authorise(query, new Headers()),
+    ).toEqual({ kind: "unavailable" });
+  });
+});
+
+describe("logout", () => {
+  it.each([
+    ["https://auctions.lax.bid/", "https://auctions.lax.bid/"],
+    [
+      "https://secure-login.globalauctionplatform.com/done",
+      "https://secure-login.globalauctionplatform.com/done",
+    ],
+    ["https://auctions.lax.bid/\tsigned\n-out", "https://auctions.lax.bid/signed-out"],
+  ])("ends the sign-in and returns to %s", async (redirectUrl, location) => {
+    const { svc, end } = service();
+    expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({
+      kind: "redirect",
+      location,
+      setCookies: ["s=; Max-Age=0"],
+    });
+    expect(end).toHaveBeenCalledWith(expect.any(Headers), { subjectId: "u1", sessionId: "s1" });
+  });
+
+  it("just returns when nobody is signed in", async () => {
+    const { svc, end } = service({ session: false });
+    expect(await svc.logout({ redirectUrl: "https://auctions.lax.bid/" }, new Headers())).toEqual({
+      kind: "redirect",
+      location: "https://auctions.lax.bid/",
+      setCookies: [],
+    });
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    undefined,
+    "https://evil.example/",
+    "http://auctions.lax.bid/",
+    "https://secure-login.globalauctionplatform.com.evil.example/",
+    "https://evil.example\\@auctions.lax.bid/",
+    "https://evil.example\t/",
+    "/relative",
+  ])("refuses %j and signs nobody out", async (redirectUrl) => {
+    const { svc, end } = service();
+    expect(await svc.logout({ redirectUrl }, new Headers())).toEqual({ kind: "rejected" });
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed sign-out", async () => {
+    const { svc } = service({ signOutOk: false });
+    expect(await svc.logout({ redirectUrl: "https://auctions.lax.bid/" }, new Headers())).toEqual({
+      kind: "failed",
+    });
+  });
+});

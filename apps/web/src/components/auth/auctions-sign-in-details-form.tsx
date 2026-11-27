@@ -1,7 +1,6 @@
 "use client";
 
 import { PhoneNumberField } from "@/components/forms/phone-number-field";
-import type { AuctionsSignInParams } from "@/lib/auth/auctions-sign-in";
 import { saveAuctionsSignInDetails } from "@/lib/auth/services/auctions-sign-in.client";
 import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
 import { Button } from "@auction/ui/components/button";
@@ -44,12 +43,13 @@ function summaryOf(fieldErrors: Partial<Record<FieldName, string>>): ErrorSummar
 }
 
 type Props = {
-  params: AuctionsSignInParams;
+  /** The issuer's authorise URL; the sign-in finishes there once the details are saved. */
+  continueUrl: string;
   defaultValues: AuctionsSignInDetailsInput;
 };
 
 /** Name and mobile LAX Auctions needs, saved to the Bid profile, then on to LAX Auctions. */
-export function AuctionsSignInDetailsForm({ params, defaultValues }: Props) {
+export function AuctionsSignInDetailsForm({ continueUrl, defaultValues }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useForm<AuctionsSignInDetailsInput>({
@@ -67,13 +67,13 @@ export function AuctionsSignInDetailsForm({ params, defaultValues }: Props) {
   const onSubmit = form.handleSubmit(async (values) => {
     setBusy(true);
     setError(null);
-    const result = await saveAuctionsSignInDetails(values, params);
-    if (result.ok && result.next.status === "ready") {
-      window.location.assign(result.next.location);
+    const result = await saveAuctionsSignInDetails(values);
+    if (result.ok) {
+      window.location.assign(continueUrl);
       return;
     }
     setBusy(false);
-    setError(result.ok ? "We couldn't continue to LAX Auctions. Try again." : result.message);
+    setError(result.message);
   });
 
   return (

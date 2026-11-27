@@ -65,7 +65,6 @@ import { createOauthTokenManagementRoutes } from "../routes/oauth-token-manageme
 import { createRpInitiatedLogoutRoutes } from "../routes/rp-initiated-logout.routes.js";
 import { createSsfRoutes } from "../routes/ssf.routes.js";
 import { createTokenExchangeRoutes } from "../routes/token-exchange.routes.js";
-import { createWhiteLabelSignInRoutes } from "../routes/white-label-sign-in.routes.js";
 import { AccountActionService } from "../services/account-action.service.js";
 import { AccountBackupCodesService } from "../services/account-backup-codes.service.js";
 import { AccountContactService } from "../services/account-contact.service.js";
@@ -91,6 +90,7 @@ import type { AuthRouteServicesSlice } from "./auth-container-slices.js";
 import type { AuthRequestHandler } from "./create-auth-request-handler.js";
 import type { BrowserSignIns } from "./create-browser-sign-ins.js";
 import { createIdentityAddressService } from "./create-identity-address-service.js";
+import { mountWhiteLabelSignIn } from "./mount-white-label-sign-in.js";
 
 type Counter = { inc(labels: Record<string, string>): void };
 
@@ -532,28 +532,15 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
       onOutcome: (outcome) => options.metrics.tokenExchangeOutcomes.inc({ outcome }),
     }),
   );
-  if (env.ATG_SSO_ENABLED) {
-    app.route(
-      "/",
-      createWhiteLabelSignInRoutes({
-        webOrigin: env.WEB_ORIGIN.replace(/\/+$/, ""),
-        logoutHosts: new Set([
-          ...env.ATG_SSO_RETURN_HOSTS,
-          ...(env.ATG_SSO_IDENTITY_URL ? [new URL(env.ATG_SSO_IDENTITY_URL).hostname] : []),
-        ]),
-        rateLimit: createAuthIssuerRateLimitMiddleware(rateLimitStore, options.clientIp),
-        authHandler: options.authHandler,
-        signOutUrl: `${issuer}/api/auth/sign-out`,
-        signOut: options.browserSignIns.signOut,
-        currentSession: async (headers) => {
-          const session = await options.auth.api.getSession({ headers, query: IDENTIFY_ONLY });
-          const subjectId = session?.user?.id;
-          const sessionId = session?.session?.id;
-          return subjectId && sessionId ? { subjectId, sessionId } : null;
-        },
-      }),
-    );
-  }
+  mountWhiteLabelSignIn(app, {
+    env,
+    db: options.db,
+    auth: options.auth,
+    authHandler: options.authHandler,
+    signOut: options.browserSignIns.signOut,
+    rateLimit: createAuthIssuerRateLimitMiddleware(rateLimitStore, options.clientIp),
+    log: options.log,
+  });
   app.route(
     "/api/auth",
     createRpInitiatedLogoutRoutes({
