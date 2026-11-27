@@ -1,4 +1,5 @@
 import { atgCatalogState } from "@/lib/catalog/atg-catalog-display";
+import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import type { Sale } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
@@ -10,17 +11,6 @@ type Props = {
   lot?: { sold: boolean | undefined };
 };
 
-const DEFAULT_WHITE_LABEL_URL = "https://auctions.lax.bid";
-
-function whiteLabelUrl(): URL {
-  const configured = process.env.ATG_WHITE_LABEL_BASE_URL?.trim();
-  try {
-    return new URL(configured || DEFAULT_WHITE_LABEL_URL);
-  } catch {
-    return new URL(DEFAULT_WHITE_LABEL_URL);
-  }
-}
-
 function lotResultCopy(sold: boolean | undefined): string {
   if (sold === true) return "This lot sold on ATG.";
   if (sold === false) return "This lot did not sell on ATG.";
@@ -31,7 +21,7 @@ function lotResultCopy(sold: boolean | undefined): string {
 export function AtgExternalBiddingPanel({ sale, lot }: Props) {
   const state = atgCatalogState(sale);
   if (!state) return null;
-  const url = whiteLabelUrl();
+  const url = atgWhiteLabelUrl();
   const host = url.host;
   const live = state === "live";
 

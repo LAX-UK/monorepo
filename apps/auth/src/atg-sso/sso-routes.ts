@@ -1,14 +1,16 @@
 import { Hono, type MiddlewareHandler } from "hono";
-import { ATG_SSO_AUTHORISE_PATH, ATG_SSO_LOGOUT_PATH, type AtgSsoConfig } from "./config.js";
+import {
+  ATG_SSO_AUTHORISE_PATH,
+  ATG_SSO_LOGOUT_PATH,
+  type AtgSsoConfig,
+  invalidLinkUrl,
+} from "./config.js";
 import type { AtgSsoService } from "./sso-service.js";
 
 type SsoLog = {
   info(obj: Record<string, unknown>, msg: string): void;
   warn(obj: Record<string, unknown>, msg: string): void;
 };
-
-const INVALID_REQUEST_TEXT =
-  "This sign-in link isn't valid. Go back to LAX Auctions and try again.";
 
 function paths(path: string): string[] {
   return [path, path.replace(/\/$/, "")];
@@ -22,16 +24,18 @@ export type AtgSsoRouteDeps = {
   service: AtgSsoService;
   rateLimit: MiddlewareHandler;
   log: SsoLog;
+  /** Where a refused request is sent: a page that explains it and links back to LAX Auctions. */
+  invalidLinkUrl: string;
 };
 
 /** Mounts the routes only when the feature is configured; otherwise they stay 404. */
 export function mountAtgSsoRoutes(
   app: Hono,
   config: AtgSsoConfig | null,
-  build: (config: AtgSsoConfig) => AtgSsoRouteDeps,
+  build: (config: AtgSsoConfig) => Omit<AtgSsoRouteDeps, "invalidLinkUrl">,
 ): void {
   if (!config) return;
-  app.route("/", createAtgSsoRoutes(build(config)));
+  app.route("/", createAtgSsoRoutes({ ...build(config), invalidLinkUrl: invalidLinkUrl(config) }));
 }
 
 export function createAtgSsoRoutes(deps: AtgSsoRouteDeps): Hono {
@@ -51,7 +55,7 @@ export function createAtgSsoRoutes(deps: AtgSsoRouteDeps): Hono {
       const outcome = await service.authorise(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
         log.warn({ reason: outcome.reason }, "atg_sso_authorise_rejected");
-        return c.text(INVALID_REQUEST_TEXT, 400);
+        return c.redirect(deps.invalidLinkUrl, 302);
       }
       log.info({ step: outcome.step, userId: outcome.userId }, "atg_sso_authorise");
       for (const cookie of outcome.setCookies ?? []) {
@@ -66,7 +70,7 @@ export function createAtgSsoRoutes(deps: AtgSsoRouteDeps): Hono {
       const outcome = await service.logout(c.req.query(), c.req.raw.headers);
       if (outcome.kind === "rejected") {
         log.warn({ reason: outcome.reason }, "atg_sso_logout_rejected");
-        return c.text(INVALID_REQUEST_TEXT, 400);
+        return c.redirect(deps.invalidLinkUrl, 302);
       }
       for (const cookie of outcome.setCookies) {
         c.header("Set-Cookie", cookie, { append: true });
