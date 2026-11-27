@@ -45,7 +45,7 @@ describe("auctions sign-in links", () => {
   it("refuses staff accounts", () => {
     expect(canSignInToAuctions(user)).toBe(true);
     expect(canSignInToAuctions({ ...user, role: "staff" })).toBe(false);
-    expect(canSignInToAuctions({ ...user, staffRole: "admin" } as SessionUser)).toBe(false);
+    expect(canSignInToAuctions({ ...user, staffRole: "specialist" })).toBe(false);
   });
 
   it("suggests names from the stored values, else the display name", () => {
