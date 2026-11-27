@@ -53,16 +53,25 @@ function hasUnsafeCharacter(value: string): boolean {
  * `redirectUrl`, a page path for `returnUrl`). It is only handed back to the platform inside
  * the `/signin-sso` redirect, so it can't send anyone to another site. Returned as path + query.
  */
-function parseRelativePath(raw: string, base: URL): string | null {
+function resolveSameSite(raw: string, base: URL): URL | null {
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
   if (hasUnsafeCharacter(raw)) return null;
   try {
     const url = new URL(raw, base);
-    if (url.origin !== base.origin || url.hash !== "") return null;
-    return `${url.pathname}${url.search}`;
+    // Dot segments can turn "/..//host" into the path "//host", which reads as another site.
+    if (url.origin !== base.origin || url.hash !== "" || url.pathname.startsWith("//")) {
+      return null;
+    }
+    return url;
   } catch {
     return null;
   }
+}
+
+/** The checked same-site path as path + query, for values handed back to the platform. */
+function parseRelativePath(raw: string, base: URL): string | null {
+  const url = resolveSameSite(raw, base);
+  return url ? `${url.pathname}${url.search}` : null;
 }
 
 /**
@@ -85,6 +94,12 @@ export function parseAllowedReturnUrl(raw: string | undefined, config: AtgSsoCon
   return onHost(parseHttpsUrl(raw), config.returnHosts);
 }
 
+/** The white-label site a same-site path is read against: the first allow-listed host, over https. */
+function whiteLabelBase(config: AtgSsoConfig): URL | null {
+  const [host] = config.returnHosts;
+  return host ? new URL(`https://${host}/`) : null;
+}
+
 /**
  * `returnUrl` is passed back to the platform unchanged: an https URL on an allow-listed
  * white-label host, or a path on that site (as the live white-label site sends it).
@@ -93,12 +108,20 @@ function parseReturnUrl(raw: string | undefined, config: AtgSsoConfig): string |
   if (!raw || raw.length > MAX_URL_LENGTH) return null;
   const absolute = parseHttpsUrl(raw);
   if (absolute) return onHost(absolute, config.returnHosts)?.href ?? null;
-  const [host] = config.returnHosts;
-  return host ? parseRelativePath(raw, new URL(`https://${host}/`)) : null;
+  const base = whiteLabelBase(config);
+  return base ? parseRelativePath(raw, base) : null;
 }
 
-/** Sign-out may go back to the white-label site or to the platform's identity host. */
+/**
+ * Sign-out may go back to the white-label site or to the platform's identity host. A same-site
+ * path (as the live white-label site sends it) is resolved to an absolute URL on the white-label
+ * host, because the browser is redirected to the result.
+ */
 export function parseAllowedLogoutUrl(raw: string | undefined, config: AtgSsoConfig): URL | null {
+  if (raw?.startsWith("/")) {
+    const base = whiteLabelBase(config);
+    return base && raw.length <= MAX_URL_LENGTH ? resolveSameSite(raw, base) : null;
+  }
   const url = parseHttpsUrl(raw);
   return (
     onHost(url, config.returnHosts) ??
