@@ -1,4 +1,5 @@
-import { atgCatalogState } from "@/lib/catalog/atg-catalog-display";
+import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { atgPanelCopy } from "@/lib/catalog/atg-public-copy";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import type { Sale } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
@@ -6,46 +7,42 @@ import { isAtgOwnedCatalogSale } from "@auction/validators";
 import { ExternalLinkIcon } from "lucide-react";
 
 type Props = {
-  sale: Pick<Sale, "status" | "sellingPlatform" | "atgAuctionState" | "atgDistribution">;
-  /** Lot pages: shorter copy, plus the ATG result once bidding has ended. */
+  sale: Pick<
+    Sale,
+    "status" | "sellingPlatform" | "atgAuctionState" | "atgDistribution" | "startTime" | "endTime"
+  >;
+  /** Lot pages: shorter copy, plus the result once bidding has ended. */
   lot?: { sold: boolean | undefined };
+  /** The moment the phase is read at; tests pin it. */
+  now?: Date;
 };
 
-function lotResultCopy(sold: boolean | undefined): string {
-  if (sold === true) return "This lot sold on ATG.";
-  if (sold === false) return "This lot did not sell on ATG.";
-  return "Bidding on this lot has closed.";
-}
-
-/** Read-only lax.bid catalogue: bidding and registration happen on the ATG White Label. */
-export function AtgExternalBiddingPanel({ sale, lot }: Props) {
-  const state = atgCatalogState(sale);
-  if (!state) return null;
+/** Read-only lax.bid catalogue: bidding and registration happen on LAX Auctions. */
+export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) {
+  const phase = atgSalePhase(sale, now);
+  if (!phase) return null;
+  const copy = atgPanelCopy(phase, sale, now, lot);
   const url = atgWhiteLabelUrl();
-  const host = url.host;
-  const live = state === "live";
-
-  let copy: string;
-  if (live) {
-    copy = lot
-      ? `Bidding on this lot takes place on ${host}.`
-      : `Bidding and registration for this sale take place on ${host}, not on lax.bid.`;
-  } else {
-    copy = lot ? lotResultCopy(lot.sold) : `Bidding on this sale has closed on ${host}.`;
-  }
 
   return (
     <section
       className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4"
-      aria-label={live ? "Bidding on ATG" : "ATG results"}
+      aria-label={copy.ariaLabel}
     >
       <p className="font-label text-xs uppercase tracking-wide text-on-surface-variant">
-        {live ? "Live on ATG" : "Ended on ATG"}
+        {copy.label}
       </p>
-      <p className="text-sm text-on-surface">{copy}</p>
-      <Button asChild className="w-full sm:w-auto" variant={live ? "default" : "outline"}>
+      {copy.title ? (
+        <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
+      ) : null}
+      <p className="text-sm text-on-surface">{copy.text}</p>
+      <Button
+        asChild
+        className="w-full sm:w-auto"
+        variant={copy.emphasis === "primary" ? "default" : "outline"}
+      >
         <a href={url.toString()} target="_blank" rel="noopener noreferrer">
-          {live ? `Bid on ${host}` : `View on ${host}`}
+          {copy.button}
           <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
