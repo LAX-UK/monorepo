@@ -10,10 +10,13 @@ vi.mock("@/lib/auth/services/auctions-sign-in.client", () => ({
 
 const continueUrl = "https://auth.lax.bid/account/authorise/?tenantId=auctions.lax.bid";
 
+const signInAgainHref = "/api/auth/login?next=%2Fauctions-sign-in&switch=1";
+
 function renderForm(defaults = { firstName: "", lastName: "", number: "" }) {
   return render(
     <AuctionsSignInDetailsForm
       continueUrl={continueUrl}
+      signInAgainHref={signInAgainHref}
       defaultValues={{
         firstName: defaults.firstName,
         lastName: defaults.lastName,
@@ -64,7 +67,11 @@ describe("AuctionsSignInDetailsForm", () => {
   it("stays on the page with a message when saving fails", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
-    save.mockResolvedValue({ ok: false, message: "We couldn't save your details. Try again." });
+    save.mockResolvedValue({
+      ok: false,
+      reason: "failed",
+      message: "We couldn't save your details. Try again.",
+    });
     renderForm({ firstName: "Jane", lastName: "Smith", number: "07400 123456" });
     fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(
@@ -72,5 +79,41 @@ describe("AuctionsSignInDetailsForm", () => {
     ).toBeInTheDocument();
     expect(assign).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Save and continue" })).toBeEnabled();
+  });
+
+  it("says the session ended and offers to sign in again, instead of retrying", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    save.mockResolvedValue({ ok: false, reason: "signed_out" });
+    renderForm({ firstName: "Jane", lastName: "Smith", number: "07400 123456" });
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    expect(await screen.findByText("You've been signed out")).toBeInTheDocument();
+    const note = screen.getByRole("alert");
+    expect(note).toHaveAttribute("data-tone", "danger");
+    expect(note).toHaveTextContent("You've been signed out");
+    expect(note).toHaveFocus();
+    expect(
+      screen.getByText("Sign in again to save your details. We'll bring you back here."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign in again" })).toHaveAttribute(
+      "href",
+      signInAgainHref,
+    );
+    expect(screen.queryByRole("button", { name: "Save and continue" })).not.toBeInTheDocument();
+    expect(screen.queryByText("We couldn't save your details. Try again.")).not.toBeInTheDocument();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("keeps a long name and explains the limit instead of cutting it off", async () => {
+    save.mockResolvedValue({ ok: true });
+    renderForm({ firstName: "Jane", lastName: "S".repeat(60), number: "07400 123456" });
+    const last = screen.getByLabelText("Last name") as HTMLInputElement;
+    expect(last.value).toHaveLength(60);
+    expect(last).not.toHaveAttribute("maxlength");
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    expect(
+      (await screen.findAllByText("Last name must be 50 characters or fewer")).length,
+    ).toBeGreaterThan(0);
+    expect(save).not.toHaveBeenCalled();
   });
 });

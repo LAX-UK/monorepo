@@ -47,7 +47,7 @@ describe("PhoneNumberField error", () => {
         onChange={() => {}}
         error="Enter your mobile number"
         announceError={false}
-        errorStyle="lax"
+        appearance="lax"
       />,
     );
     const input = screen.getByRole("textbox", { name: "Phone number (optional)" });
@@ -55,6 +55,25 @@ describe("PhoneNumberField error", () => {
     const row = container.querySelector("#phone-error");
     expect(row?.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("PhoneNumberField lax appearance", () => {
+  it("uses the shared field box at 44px, like a lax TextInput", () => {
+    const { container } = render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        value={value}
+        onChange={() => {}}
+        appearance="lax"
+      />,
+    );
+    const box = container.querySelector("input")?.parentElement?.parentElement;
+    const classes = (box?.className ?? "").split(/\s+/);
+    expect(classes).toContain("h-lax-control-lg");
+    expect(classes).toContain("border-lax-control-edge");
+    expect(classes).not.toContain("min-h-11");
   });
 });
 

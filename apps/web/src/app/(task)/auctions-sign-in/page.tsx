@@ -91,6 +91,7 @@ export default async function AuctionsSignInPage({
       >
         <AuctionsSignInDetailsForm
           continueUrl={continueUrl}
+          signInAgainHref={freshIssuerSignInPath(params)}
           defaultValues={{
             firstName: names.firstName,
             lastName: names.lastName,
