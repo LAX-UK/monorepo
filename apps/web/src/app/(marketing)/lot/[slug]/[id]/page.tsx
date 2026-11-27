@@ -34,7 +34,7 @@ import { buildSaleRegistrationBidGate } from "@/lib/bid/build-sale-registration-
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { deriveInitialOutbid, deriveUserHasBid } from "@/lib/bid/derive-initial-outbid";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
-import { atgCatalogState, atgLotBadge } from "@/lib/catalog/atg-catalog-display";
+import { atgLotBadge, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import {
   isPublicCatalogLot,
   viewerCanSeeNonPublicCatalog,
@@ -408,12 +408,16 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const actingLegalEntityId = actingCtx.acting?.id ?? null;
 
   const atgReadOnlyCatalog = isAtgReadOnlyCatalogSale(saleBundle?.sale ?? null);
-  const atgState = atgCatalogState(saleBundle?.sale);
+  const atgPhase = atgSalePhase(saleBundle?.sale, new Date(serverNow));
   const atgLotSold = saleLots?.find((l) => l.id === auction.id)?.atgSold;
 
   const onlineBidPanel =
     atgReadOnlyCatalog && saleBundle ? (
-      <AtgExternalBiddingPanel sale={saleBundle.sale} lot={{ sold: atgLotSold }} />
+      <AtgExternalBiddingPanel
+        sale={saleBundle.sale}
+        lot={{ sold: atgLotSold }}
+        now={new Date(serverNow)}
+      />
     ) : (
       <OnlineBidsView
         lotId={auction.id}
@@ -564,12 +568,17 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                           <ArtworkOnlineLayout
                             auction={auction}
                             saleForLifecycle={saleLifecyclePick}
-                            showPreviewRibbon={showPreviewRibbon && !atgState}
-                            {...(atgState
+                            showPreviewRibbon={showPreviewRibbon && !atgPhase}
+                            {...(atgPhase && saleBundle
                               ? {
                                   statePill: (
                                     <LotLifecycleStatusBadge
-                                      badge={atgLotBadge(atgState, atgLotSold)}
+                                      badge={atgLotBadge(
+                                        atgPhase,
+                                        atgLotSold,
+                                        saleBundle.sale.startTime,
+                                        new Date(serverNow),
+                                      )}
                                     />
                                   ),
                                 }

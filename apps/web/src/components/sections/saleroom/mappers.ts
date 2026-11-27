@@ -1,4 +1,5 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
+import { ATG_CARD_LINE_VALUE } from "@/lib/catalog/atg-public-copy";
 import { formatEstimateRange, formatMoney, resolveLotCurrency } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
@@ -274,7 +275,7 @@ export function mapLotToCardVM(
   const estimate = lotEstimateLine(lot);
   const price = opts.atgState
     ? opts.atgState === "live"
-      ? { label: "Bidding", value: "On ATG" }
+      ? { label: "Bidding", value: ATG_CARD_LINE_VALUE }
       : { label: "Result", value: lot.hasWinner ? "Sold" : "No sale" }
     : {
         label: lot.status === "ended" ? "Final bid" : "Current bid",

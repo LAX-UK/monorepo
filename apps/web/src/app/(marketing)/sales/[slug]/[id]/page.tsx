@@ -485,7 +485,7 @@ export default async function SaleDetailPage({ params, searchParams }: PageProps
             toolbar={<SaleroomHeroToolbar shareUrl={shareUrl} shareTitle={bundle.sale.title} />}
             actions={
               atgReadOnlyCatalog ? (
-                <AtgExternalBiddingPanel sale={bundle.sale} />
+                <AtgExternalBiddingPanel sale={bundle.sale} now={now} />
               ) : (
                 <SaleroomHeroActionRow
                   hero={heroVM}
