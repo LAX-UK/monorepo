@@ -394,6 +394,17 @@ describe("logout", () => {
     });
   });
 
+  it.each([
+    ["/", "https://auctions.lax.bid/"],
+    ["/en-gb/", "https://auctions.lax.bid/en-gb/"],
+    ["/en-gb/logged-out?x=1&y=2", "https://auctions.lax.bid/en-gb/logged-out?x=1&y=2"],
+  ])("resolves the path %s to the white-label site", async (redirectUrl, location) => {
+    const { svc, signOut } = service();
+    const outcome = await svc.logout({ redirectUrl }, new Headers());
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(outcome).toMatchObject({ kind: "redirect", location });
+  });
+
   it("may return to the identity host", async () => {
     const { svc } = service();
     const outcome = await svc.logout(
@@ -407,7 +418,10 @@ describe("logout", () => {
     undefined,
     "https://evil.example/",
     "http://auctions.lax.bid/",
-    "/relative",
+    "//evil.example/",
+    "/\\evil",
+    "/signed-out\n",
+    "/signed-out#section",
     "https://identity.example.net.evil.example/",
     "https://identity.example.net:8443/",
     "https://evil.example\\@identity.example.net/",
