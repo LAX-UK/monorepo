@@ -98,6 +98,8 @@ describe("white-label sign-in routes", () => {
     const res = await failed.hono.request("/account/logout/");
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(location);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
     expect(failed.log.warn).toHaveBeenCalledWith({}, "white_label_logout_failed");
   });
 

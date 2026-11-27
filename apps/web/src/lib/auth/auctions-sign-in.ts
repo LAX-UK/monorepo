@@ -35,10 +35,16 @@ export function readAuctionsSignInParams(
   return { tenantId, redirectUrl, returnUrl };
 }
 
+/**
+ * The issuer's reason. No reason means a link straight to this page. A reason that is present
+ * but not one this release knows (a newer issuer) must never read as "none": that would continue
+ * to authorise, which sends the person straight back here. It reads as the service notice instead.
+ */
 export function readAuctionsSignInReason(
   search: Record<string, string | string[] | undefined>,
 ): AuctionsSignInReason | null {
-  return parseAuctionsSignInReason(search.reason);
+  if (search.reason === undefined) return null;
+  return parseAuctionsSignInReason(search.reason) ?? "service_unavailable";
 }
 
 /** The return address a failed sign-out carries, to repeat the sign-out with. */

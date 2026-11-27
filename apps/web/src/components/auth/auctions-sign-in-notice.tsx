@@ -1,10 +1,12 @@
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
-import { AUCTIONS_NOTICES, type AuctionsNoticeKind } from "@/lib/auth/auctions-sign-in-notices";
+import {
+  AUCTIONS_NOTICES,
+  type AuctionsNoticeKind,
+  BACK_TO_AUCTIONS_LABEL,
+} from "@/lib/auth/auctions-sign-in-notices";
 import { Button } from "@auction/ui/components/button";
 import Link from "next/link";
-
-export const BACK_TO_AUCTIONS_LABEL = "Back to LAX Auctions";
 
 type NoticeAction = { href: string; label: string };
 
