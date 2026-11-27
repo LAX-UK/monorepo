@@ -4,6 +4,7 @@ import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
   auctionsSignInProfile,
+  canSignInToAuctions,
   readAuctionsSignInParams,
   suggestedNames,
 } from "@/lib/auth/auctions-sign-in";
@@ -60,6 +61,15 @@ export default async function AuctionsSignInPage({
     shell: "any",
     loginNext: auctionsSignInPath(params),
   });
+
+  if (!canSignInToAuctions(user)) {
+    return (
+      <Notice
+        description="Staff accounts can't sign in to LAX Auctions. Use a personal client account to bid."
+        action={{ href: "/", label: "Go to LAX" }}
+      />
+    );
+  }
 
   if (user.deletionRequestedAt) {
     return (

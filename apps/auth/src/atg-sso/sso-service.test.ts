@@ -36,6 +36,7 @@ const account: SsoAccount = {
   phoneNumber: "+447400123456",
   phoneNumberVerified: true,
   suspended: false,
+  staff: false,
   deletionRequested: false,
 };
 
@@ -248,6 +249,27 @@ describe("authorise: the person", () => {
     const { svc } = service({ account: null });
     const outcome = await svc.authorise(validQuery, new Headers());
     expect(outcome).toMatchObject({ step: "sign_in_required" });
+  });
+
+  it("clears the session cookies when sending a signed-out person to sign in", async () => {
+    const { svc, signOut } = service({ account: null });
+    const outcome = await svc.authorise(validQuery, new Headers());
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(outcome).toMatchObject({
+      step: "sign_in_required",
+      setCookies: ["session=; Max-Age=0"],
+    });
+  });
+
+  it("never issues a token to a staff account", async () => {
+    const { svc } = service({ account: { ...account, staff: true } });
+    const outcome = await svc.authorise(validQuery, new Headers());
+    expect(outcome).toEqual({
+      kind: "redirect",
+      step: "staff_not_allowed",
+      userId: "user-1",
+      location: `https://lax.bid${continuePath}`,
+    });
   });
 
   it("never issues a token to a suspended account", async () => {

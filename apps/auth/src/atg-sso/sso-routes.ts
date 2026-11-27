@@ -54,6 +54,9 @@ export function createAtgSsoRoutes(deps: AtgSsoRouteDeps): Hono {
         return c.text(INVALID_REQUEST_TEXT, 400);
       }
       log.info({ step: outcome.step, userId: outcome.userId }, "atg_sso_authorise");
+      for (const cookie of outcome.setCookies ?? []) {
+        c.header("Set-Cookie", cookie, { append: true });
+      }
       return c.redirect(outcome.location, 302);
     });
   }

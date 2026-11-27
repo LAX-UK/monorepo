@@ -55,6 +55,11 @@ export function auctionsAuthoriseUrl(params: AuctionsSignInParams): string {
   return `${authBaseUrl()}${AUTHORISE_PATH}?${query(params)}`;
 }
 
+/** LAX Auctions bidding is for personal client accounts; staff accounts are refused. */
+export function canSignInToAuctions(user: Pick<SessionUser, "role" | "staffRole">): boolean {
+  return user.role === "client" && !user.staffRole;
+}
+
 export function auctionsSignInProfile(user: SessionUser): AuctionsSignInProfile {
   return {
     email: user.email,

@@ -12,13 +12,21 @@ export type SsoRejection = "tenant" | "redirect_url" | "return_url";
 export type AuthoriseStep =
   | "sign_in_required"
   | "suspended"
+  | "staff_not_allowed"
   | "email_unverified"
   | "details_required"
   | "token_issued";
 
 export type AuthoriseOutcome =
   | { kind: "rejected"; reason: SsoRejection }
-  | { kind: "redirect"; location: string; step: AuthoriseStep; userId?: string };
+  | {
+      kind: "redirect";
+      location: string;
+      step: AuthoriseStep;
+      userId?: string;
+      /** Set-Cookie values to send with the redirect. */
+      setCookies?: string[];
+    };
 
 export type LogoutOutcome =
   | { kind: "rejected"; reason: "redirect_url" }
@@ -56,9 +64,12 @@ export function createAtgSsoService(deps: AtgSsoServiceDeps): AtgSsoService {
       const userId = await sessions.currentUserId(headers);
       const account = userId ? await accounts.findById(userId) : null;
       if (!account) {
+        // The API still trusts its 5-minute session cache, so a revoked session would be bounced
+        // from sign-in straight back here. Clearing the session cookies ends that loop.
         return {
           kind: "redirect",
           step: "sign_in_required",
+          setCookies: await sessions.signOut(headers),
           location: webUrl(`/login?${new URLSearchParams({ next: continuePath }).toString()}`),
         };
       }
@@ -68,6 +79,15 @@ export function createAtgSsoService(deps: AtgSsoServiceDeps): AtgSsoService {
           step: "suspended",
           userId: account.id,
           location: webUrl("/account-suspended"),
+        };
+      }
+      // Auction bidding is for personal client accounts; the continue page shows the notice.
+      if (account.staff) {
+        return {
+          kind: "redirect",
+          step: "staff_not_allowed",
+          userId: account.id,
+          location: webUrl(continuePath),
         };
       }
       // The platform matches people by email, so it only ever gets a confirmed one. The
