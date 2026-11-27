@@ -112,6 +112,20 @@ describe("white-label sign-in routes", () => {
     expect(authorise.status).toBe(400);
   });
 
+  it("sends the service's clearing cookies with the redirect to sign in", async () => {
+    const app = appWith({
+      authorise: async () => ({
+        kind: "redirect",
+        step: "sign_in_required",
+        location: "https://lax.bid/login",
+        setCookies: ["a=; Max-Age=0", "b=; Max-Age=0"],
+      }),
+    });
+    const res = await app.request("/account/authorise/");
+    expect(res.status).toBe(302);
+    expect(res.headers.getSetCookie()).toEqual(["a=; Max-Age=0", "b=; Max-Age=0"]);
+  });
+
   it("rate-limits only its own routes", async () => {
     const calls: string[] = [];
     const app = appWith({}, calls);

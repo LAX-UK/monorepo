@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
+  canSignInToAuctions,
   readAuctionsSignInParams,
   suggestedNames,
 } from "./auctions-sign-in";
@@ -39,6 +40,12 @@ describe("auctions sign-in links", () => {
     const url = new URL(auctionsAuthoriseUrl({ ...params, returnUrl: "https://evil.example/" }));
     expect(url.origin + url.pathname).toBe("https://auth.lax.bid/account/authorise/");
     expect(url.searchParams.get("returnUrl")).toBe("https://evil.example/");
+  });
+
+  it("refuses staff accounts", () => {
+    expect(canSignInToAuctions(user)).toBe(true);
+    expect(canSignInToAuctions({ ...user, role: "staff" })).toBe(false);
+    expect(canSignInToAuctions({ ...user, staffRole: "specialist" })).toBe(false);
   });
 
   it("suggests names from the stored values, else the display name", () => {

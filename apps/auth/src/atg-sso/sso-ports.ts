@@ -4,6 +4,8 @@ import type { AuctionsSignInProfile } from "@auction/validators";
 export type SsoAccount = AuctionsSignInProfile & {
   id: string;
   suspended: boolean;
+  /** A LAX staff account, not a personal client account. */
+  staff: boolean;
   deletionRequested: boolean;
 };
 

@@ -43,6 +43,8 @@ export class DrizzleSsoAccountReader implements SsoAccountReader {
         mobileCountry: user.mobileCountry,
         phoneNumber: user.phoneNumber,
         phoneNumberVerified: user.phoneNumberVerified,
+        role: user.role,
+        staffRole: user.staffRole,
         suspendedAt: user.suspendedAt,
         deletionRequestedAt: user.deletionRequestedAt,
       })
@@ -50,10 +52,11 @@ export class DrizzleSsoAccountReader implements SsoAccountReader {
       .where(eq(user.id, userId))
       .limit(1);
     if (!row) return null;
-    const { suspendedAt, deletionRequestedAt, ...profile } = row;
+    const { suspendedAt, deletionRequestedAt, role, staffRole, ...profile } = row;
     return {
       ...profile,
       suspended: suspendedAt != null,
+      staff: role !== "client" || staffRole != null,
       deletionRequested: deletionRequestedAt != null,
     };
   }
