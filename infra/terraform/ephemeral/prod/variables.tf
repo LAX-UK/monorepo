@@ -691,20 +691,20 @@ variable "atg_sso_secret_encoding" {
 
 variable "atg_sso_issuer" {
   type        = string
-  default     = ""
+  default     = "LAX2026SSO"
   description = "Token issuer agreed with ATG (iss claim)."
 }
 
 variable "atg_sso_tenant_id" {
   type        = string
-  default     = ""
-  description = "ATG white-label tenant id; authorise requests for any other tenant are refused."
+  default     = "auctions.lax.bid"
+  description = "ATG white-label tenant id; authorise requests for any other tenant are refused. Taken from ATG's live sign-in redirect; ATG to confirm."
 }
 
 variable "atg_sso_identity_url" {
   type        = string
-  default     = ""
-  description = "ATG Marketplace Identity base URL (https); tokens are sent to {url}/signin-sso."
+  default     = "https://secure-login.globalauctionplatform.com"
+  description = "ATG Marketplace Identity base URL (https); tokens are sent to {url}/signin-sso. Taken from ATG's live sign-in redirect; ATG to confirm."
 }
 
 variable "atg_sso_return_hosts" {
