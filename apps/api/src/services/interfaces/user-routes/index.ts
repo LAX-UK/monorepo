@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 import type { TwoFactorPolicyService } from "../../security/two-factor-policy.service.js";
 import type { StaffInvitationAcceptService } from "../../staff-invitation-accept.service.js";
 import type { IUserAccountOnboardingHttpApplicationService } from "./user-account-onboarding-http.js";
+import type { IUserAuctionsSignInHttpApplicationService } from "./user-auctions-sign-in-http.js";
 import type { IUserCategoryInterestsHttpApplicationService } from "./user-category-interests-http.js";
 import type { IUserDashboardHttpApplicationService } from "./user-dashboard-http.js";
 import type { IUserLaxPortfolioHttpApplicationService } from "./user-lax-portfolio-http.js";
@@ -27,6 +28,8 @@ export type UserRouteServices = {
   preferencesHttp: IUserPreferencesHttpApplicationService;
   profileHttp: IUserProfileHttpApplicationService;
   accountOnboardingHttp: IUserAccountOnboardingHttpApplicationService;
+  /** LAX Auctions (white-label) sign-in; answers 404 while the feature is off. */
+  auctionsSignInHttp: IUserAuctionsSignInHttpApplicationService;
   securityHttp: IUserSecurityHttpApplicationService;
   twoFactorRequirement: Pick<TwoFactorPolicyService, "readMyRequirement">;
   staffInvitationAccept: Pick<StaffInvitationAcceptService, "accept">;

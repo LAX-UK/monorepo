@@ -18,6 +18,8 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
         id: bidIdentityDirectory.subjectId,
         email: bidIdentityDirectory.email,
         name: bidIdentityDirectory.name,
+        firstName: bidUserProfile.firstName,
+        lastName: bidUserProfile.lastName,
         mobile: bidUserProfile.mobile,
         mobileCountry: bidUserProfile.mobileCountry,
         phoneNumber: bidIdentityDirectory.phone,
@@ -51,6 +53,8 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
       id: row.id,
       email: row.email,
       name: row.name,
+      firstName: row.firstName ?? null,
+      lastName: row.lastName ?? null,
       mobile: row.mobile ?? null,
       mobileCountry: row.mobileCountry ?? null,
       phoneNumber: row.phoneNumber ?? null,
@@ -76,12 +80,15 @@ export class DrizzleProfileRepository implements IProfileReader, IProfileWriter 
   }
 
   async updateProfile(userId: string, input: ProfileUpdateInput): Promise<void> {
-    if (input.mobile !== undefined || input.mobileCountry !== undefined) {
+    const patch = {
+      ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+      ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+      ...(input.mobile !== undefined ? { mobile: input.mobile } : {}),
+      ...(input.mobileCountry !== undefined ? { mobileCountry: input.mobileCountry } : {}),
+    };
+    if (Object.keys(patch).length > 0) {
       await this.db.transaction(async (tx) => {
-        await writeBidUserProfile(tx, userId, {
-          ...(input.mobile !== undefined ? { mobile: input.mobile } : {}),
-          ...(input.mobileCountry !== undefined ? { mobileCountry: input.mobileCountry } : {}),
-        });
+        await writeBidUserProfile(tx, userId, patch);
       });
     }
   }

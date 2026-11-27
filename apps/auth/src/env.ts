@@ -143,6 +143,33 @@ const envSchema = z
      * production. Remove once the trusted ranges are settled.
      */
     CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * LAX Auctions (white-label) sign-in. When true, `/account/authorise/` forwards to Bid, which
+     * signs the token, and `/account/logout/` ends this browser's sign-in and returns to the site.
+     */
+    ATG_SSO_ENABLED: z
+      .preprocess((val) => val === "true" || val === true, z.boolean())
+      .default(false),
+    /** Hosts a white-label sign-out may return to (comma-separated). */
+    ATG_SSO_RETURN_HOSTS: z.preprocess(
+      (val) =>
+        typeof val === "string" && val.trim() !== ""
+          ? val
+              .split(",")
+              .map((part) => part.trim().toLowerCase())
+              .filter((part) => part.length > 0)
+          : undefined,
+      z.array(z.string()).min(1).default(["auctions.lax.bid"]),
+    ),
+    /** The auction platform's identity URL; a sign-out may also return to its host. */
+    ATG_SSO_IDENTITY_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .url()
+        .refine((u) => u.startsWith("https://"), "ATG_SSO_IDENTITY_URL must use https")
+        .optional(),
+    ),
     JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     AUTH_DEK_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     METRICS_TOKEN: z.preprocess(emptyToUndefined, z.string().min(16).optional()),

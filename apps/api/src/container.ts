@@ -100,6 +100,7 @@ import { AtgAdminService } from "./services/admin/atg-admin.service.js";
 import { AdminDataRequestsService } from "./services/admin/data-requests/admin-data-requests.service.js";
 import { DomainEventDataRequestAuditTrail } from "./services/admin/data-requests/data-request-audit-trail.js";
 import { StaffAccessAdminService } from "./services/admin/staff-access-admin.service.js";
+import { loadAtgSsoConfig } from "./services/auctions-sign-in/config.js";
 import { OrganisationBiddingLimitsService } from "./services/bidding-limits/organisation-bidding-limits.service.js";
 import { BidLimitRefusalNotifier } from "./services/bidding/bid-limit-refusal.notifier.js";
 import { LotViewerStateService } from "./services/bidding/lot-viewer-state.service.js";
@@ -833,6 +834,7 @@ export function createContainer(env: Env): Container {
     }),
     userRoutes: createUserRouteServices({
       env,
+      auctionsSignIn: loadAtgSsoConfig(env),
       bidPortfolioReader: repos.bidPortfolioReader,
       recordPeople: new DrizzleRecordPeopleReader(db),
       lotFulfilmentRepository: payments.lotFulfilmentRepository,

@@ -1,0 +1,58 @@
+import { Buffer } from "node:buffer";
+
+/** The auth service path the auction platform calls; Bid only checks `redirectUrl` against it. */
+export const ATG_SSO_AUTHORISE_PATH = "/account/authorise/";
+
+export type AtgSsoConfig = {
+  /** HMAC key bytes for HS256. */
+  signingKey: Buffer;
+  issuer: string;
+  tenantId: string;
+  /** `{identityUrl}/signin-sso` receives the token. */
+  identityUrl: URL;
+  /** The auth service's authorise URL; the only `redirectUrl` accepted. */
+  authoriseUrl: URL;
+  /** Hosts a sign-in may return to. */
+  returnHosts: ReadonlySet<string>;
+  tokenLifetimeSec: number;
+};
+
+export const ATG_SSO_AUDIENCE = "whitelabel";
+export const ATG_SSO_TOKEN_LIFETIME_SEC = 30 * 60;
+
+export function decodeSsoSigningKey(raw: string, encoding: "utf8" | "hex"): Buffer {
+  const trimmed = raw.trim();
+  return encoding === "hex" ? Buffer.from(trimmed, "hex") : Buffer.from(trimmed, "utf8");
+}
+
+type AtgSsoConfigEnv = {
+  ATG_SSO_ENABLED: boolean;
+  ATG_SSO_SHARED_SECRET?: string | undefined;
+  ATG_SSO_SECRET_ENCODING: "utf8" | "hex";
+  ATG_SSO_ISSUER?: string | undefined;
+  ATG_SSO_TENANT_ID?: string | undefined;
+  ATG_SSO_IDENTITY_URL?: string | undefined;
+  ATG_SSO_RETURN_HOSTS: string[];
+  OIDC_ISSUER_URL: string;
+};
+
+/** Returns null when the feature is off. The env schema has already enforced required values. */
+export function loadAtgSsoConfig(env: AtgSsoConfigEnv): AtgSsoConfig | null {
+  if (!env.ATG_SSO_ENABLED) return null;
+  const secret = env.ATG_SSO_SHARED_SECRET;
+  const issuer = env.ATG_SSO_ISSUER;
+  const tenantId = env.ATG_SSO_TENANT_ID;
+  const identityUrl = env.ATG_SSO_IDENTITY_URL;
+  if (!secret || !issuer || !tenantId || !identityUrl) {
+    throw new Error("ATG SSO is enabled but its settings are incomplete");
+  }
+  return {
+    signingKey: decodeSsoSigningKey(secret, env.ATG_SSO_SECRET_ENCODING),
+    issuer: issuer.trim(),
+    tenantId: tenantId.trim(),
+    identityUrl: new URL(identityUrl),
+    authoriseUrl: new URL(ATG_SSO_AUTHORISE_PATH, env.OIDC_ISSUER_URL),
+    returnHosts: new Set(env.ATG_SSO_RETURN_HOSTS.map((h) => h.toLowerCase())),
+    tokenLifetimeSec: ATG_SSO_TOKEN_LIFETIME_SEC,
+  };
+}

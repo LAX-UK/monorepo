@@ -344,4 +344,19 @@ describe("account deletion products", () => {
     });
     expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
   });
+
+  it("keeps white-label sign-in off by default and reads its hosts", () => {
+    expect(parseAuthEnv(base).ATG_SSO_ENABLED).toBe(false);
+    const env = parseAuthEnv({
+      ...base,
+      ATG_SSO_ENABLED: "true",
+      ATG_SSO_RETURN_HOSTS: "auctions.lax.bid, St-Sso-Wl.atgdemo.net",
+      ATG_SSO_IDENTITY_URL: "https://identity.example.net",
+    });
+    expect(env.ATG_SSO_ENABLED).toBe(true);
+    expect(env.ATG_SSO_RETURN_HOSTS).toEqual(["auctions.lax.bid", "st-sso-wl.atgdemo.net"]);
+    expect(() =>
+      parseAuthEnv({ ...base, ATG_SSO_IDENTITY_URL: "http://identity.example.net" }),
+    ).toThrow();
+  });
 });

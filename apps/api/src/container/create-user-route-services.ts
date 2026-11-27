@@ -20,6 +20,9 @@ import type { AddressService } from "../services/address.service.js";
 import type { ISettlementComplianceAssessor } from "../services/aml/settlement-compliance.policy.js";
 import { AmountsOwedService } from "../services/amounts-owed/amounts-owed.service.js";
 import type { ArtistWatchlistService } from "../services/artist-watchlist.service.js";
+import { AuctionsSignInService } from "../services/auctions-sign-in/auctions-sign-in.service.js";
+import type { AtgSsoConfig } from "../services/auctions-sign-in/config.js";
+import { ProfileAuctionsSignInAccounts } from "../services/auctions-sign-in/profile-accounts.adapter.js";
 import type { IAuthAuditPublisher } from "../services/interfaces/auth-audit-publisher.js";
 import type { IConditionReportService } from "../services/interfaces/condition-report.js";
 import type { ILotViewerStateService } from "../services/interfaces/lot-viewer-state.js";
@@ -42,6 +45,7 @@ import type { UiPreferenceService } from "../services/ui-preference.service.js";
 import type { UserDashboardReadService } from "../services/user-dashboard-read.service.js";
 import type { UserService } from "../services/user.service.js";
 import { UserAccountOnboardingHttpApplicationService } from "../services/user/user-account-onboarding-http-application.service.js";
+import { UserAuctionsSignInHttpApplicationService } from "../services/user/user-auctions-sign-in-http-application.service.js";
 import { UserCategoryInterestsHttpApplicationService } from "../services/user/user-category-interests-http-application.service.js";
 import { UserDashboardHttpApplicationService } from "../services/user/user-dashboard-http-application.service.js";
 import { UserLotStatesHttpApplicationService } from "../services/user/user-lot-states-http-application.service.js";
@@ -102,6 +106,8 @@ export type CreateUserRouteServicesInput = {
   paymentEligibility: IPaymentEligibilityGate;
   sourceOfFundsRepository: Pick<ISourceOfFundsRepository, "findPendingForUser">;
   settlementCompliance: ISettlementComplianceAssessor | null;
+  /** LAX Auctions sign-in settings; null while the feature is off. */
+  auctionsSignIn: AtgSsoConfig | null;
 };
 
 export function createUserRouteServices(input: CreateUserRouteServicesInput): UserRouteServices {
@@ -182,6 +188,15 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
       mediaUrlResolver: input.mediaUrlResolver,
       identityTimeZone: input.identityTimeZone,
     }),
+    auctionsSignInHttp: new UserAuctionsSignInHttpApplicationService(
+      input.auctionsSignIn
+        ? new AuctionsSignInService({
+            config: input.auctionsSignIn,
+            accounts: new ProfileAuctionsSignInAccounts(input.profileService),
+            details: new ProfileAuctionsSignInAccounts(input.profileService),
+          })
+        : null,
+    ),
     accountOnboardingHttp: new UserAccountOnboardingHttpApplicationService({
       onboarding: input.accountOnboardingService,
       onboardingGate: input.accountOnboardingGate,

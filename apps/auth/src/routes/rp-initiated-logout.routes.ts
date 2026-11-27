@@ -200,7 +200,7 @@ const FORWARDING_HEADERS = [
 ];
 
 /** The issuer's own sign-out for the cookie this request carries, as a same-origin call. */
-function signOutRequest(request: Request, signOutUrl: string): Request {
+export function signOutRequest(request: Request, signOutUrl: string): Request {
   const url = new URL(signOutUrl);
   const headers = new Headers(request.headers);
   for (const name of FORWARDING_HEADERS) headers.delete(name);

@@ -116,6 +116,8 @@ export class UserProfileHttpApplicationService implements IUserProfileHttpApplic
           id: row.id,
           email: row.email,
           name: row.name,
+          firstName: row.firstName,
+          lastName: row.lastName,
           mobile: row.mobile,
           mobileCountry: row.mobileCountry,
           phoneNumber: row.phoneNumber,

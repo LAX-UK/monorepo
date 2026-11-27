@@ -88,6 +88,10 @@ export function stubUserRouteServices(overrides?: Partial<UserRouteServices>): U
     accountOnboardingHttp: {
       complete: vi.fn(),
     },
+    auctionsSignInHttp: {
+      start: vi.fn(),
+      saveDetails: vi.fn(),
+    },
     securityHttp: {
       listSessions: vi.fn(),
       deleteSession: vi.fn(),

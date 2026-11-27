@@ -95,6 +95,8 @@ export function parseSessionUser(raw: unknown): SessionUser {
     out.staffRole = staffRole as UserStaffRole;
   }
   out.staffRoles = staffRolesFromSession(row, out);
+  if (typeof row.firstName === "string" && row.firstName !== "") out.firstName = row.firstName;
+  if (typeof row.lastName === "string" && row.lastName !== "") out.lastName = row.lastName;
   if (row.mobile != null && row.mobile !== "") out.mobile = String(row.mobile);
   if (row.phoneNumber != null && row.phoneNumber !== "") out.phoneNumber = String(row.phoneNumber);
   if (typeof row.phoneNumberVerified === "boolean")
