@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "biome check . && node scripts/check-dashboard-error-copy.mjs && node scripts/check-no-direct-usesession.mjs && node scripts/check-native-form-controls.mjs && node scripts/check-query-usage.mjs && node scripts/check-colour-utilities.mjs && node --test scripts/check-colour-utilities.test.mjs",
     "check:query-usage": "node scripts/check-query-usage.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=4096 tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "node ../../scripts/ci/require-node-version.mjs && playwright test",
     "test:e2e:sign-out": "node ../../scripts/ci/require-node-version.mjs && PLAYWRIGHT_E2E=1 playwright test --project=sign-out --no-deps",
