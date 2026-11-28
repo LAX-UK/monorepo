@@ -23,6 +23,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastSyncedAt: null,
     lastPolledAt: null,
     lastError: null,
+    saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
     results: [],
@@ -46,7 +47,7 @@ function setup(opts: {
     getSaleOwnership: vi.fn(),
     getSaleOwnerships: vi.fn(),
     getLotAtgState: vi.fn(),
-    getSoldLotIds: vi.fn(),
+    getLotResults: vi.fn().mockResolvedValue(new Map()),
     getSaleSellingSummaries: vi.fn(),
     getLotSellingSummaries: vi.fn(),
   };

@@ -27,6 +27,8 @@ type Props = {
   bottomLeftAddon?: ReactNode;
   /** Where the quick-look eye sits — saleroom tiles use bottomRight so bottomLeft stays for the timer. */
   quickLookCorner?: "bottomLeft" | "bottomRight";
+  /** False for a lot run on ATG: watching it on LAX does nothing, so no heart is drawn. */
+  watchable?: boolean;
   className?: string;
 };
 
@@ -58,6 +60,7 @@ export function MarketingLotOverlayActions({
   topRightAddon,
   bottomLeftAddon,
   quickLookCorner = "bottomLeft",
+  watchable = true,
   className,
 }: Props) {
   const quickLookSlot = quickLookCorner === "bottomRight" ? "bottomRight" : "bottomLeft";
@@ -78,16 +81,18 @@ export function MarketingLotOverlayActions({
         className={cn("absolute flex flex-col items-end gap-2", topRightInset[inset], className)}
       >
         {topRightAddon}
-        <MarketingWatchlistHeart
-          lotId={lotId}
-          lotTitle={lotTitle}
-          initialWatching={initialWatching}
-          isAuthenticated={isAuthenticated}
-          loginNextPath={loginNextPath}
-          layout="inline"
-          surface="onImage"
-          className="pointer-events-auto"
-        />
+        {watchable ? (
+          <MarketingWatchlistHeart
+            lotId={lotId}
+            lotTitle={lotTitle}
+            initialWatching={initialWatching}
+            isAuthenticated={isAuthenticated}
+            loginNextPath={loginNextPath}
+            layout="inline"
+            surface="onImage"
+            className="pointer-events-auto"
+          />
+        ) : null}
       </div>
       {quickLookCorner === "bottomLeft" ? (
         <div

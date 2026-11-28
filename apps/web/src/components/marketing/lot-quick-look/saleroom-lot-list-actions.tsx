@@ -15,15 +15,17 @@ export function SaleroomLotListActions({ lot, isAuthenticated }: Props) {
   const vm = lotQuickLookFromSaleLotCard(lot);
   return (
     <div className="flex shrink-0 items-center gap-2">
-      <MarketingWatchlistHeart
-        lotId={lot.id}
-        lotTitle={lot.title}
-        initialWatching={lot.viewerIsWatching}
-        isAuthenticated={isAuthenticated}
-        loginNextPath={lot.href}
-        layout="inline"
-        surface="inline"
-      />
+      {lot.external ? null : (
+        <MarketingWatchlistHeart
+          lotId={lot.id}
+          lotTitle={lot.title}
+          initialWatching={lot.viewerIsWatching}
+          isAuthenticated={isAuthenticated}
+          loginNextPath={lot.href}
+          layout="inline"
+          surface="inline"
+        />
+      )}
       <LotQuickLookTrigger
         vm={vm}
         layout="inline"

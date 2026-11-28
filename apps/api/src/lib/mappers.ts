@@ -105,6 +105,10 @@ export function mapLotToSummary(lot: Lot | PublicLotView): LotSummary {
     categoryIds: lot.categoryIds ?? (lot.categoryId ? [lot.categoryId] : []),
     marketingDetails: summaryMarketingDetails(lot),
     ...(lot.status === "ended" ? { hasWinner: lot.winnerId != null } : {}),
+    ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
+    ...(lot.atgClosed !== undefined ? { atgClosed: lot.atgClosed } : {}),
+    ...(lot.atgSold !== undefined ? { atgSold: lot.atgSold } : {}),
+    ...(lot.atgHammerPrice ? { atgHammerPrice: lot.atgHammerPrice } : {}),
   };
 }
 

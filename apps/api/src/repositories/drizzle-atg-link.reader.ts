@@ -5,6 +5,7 @@ import {
   type AtgAuctionType,
   type AtgDistribution,
   type AtgLotChannelState,
+  type AtgLotPublicResult,
   type AtgLotSellingSummary,
   type AtgRemoteStatus,
   type AtgSaleOwnershipSnapshot,
@@ -14,10 +15,13 @@ import {
   DEFAULT_ATG_SALE_SETTINGS,
   type ResolveSaleSellingPlatformInput,
   type SaleStatus,
+  atgLotOutcome,
+  isAtgLotSold,
   resolveSaleSellingPlatform,
   toAtgSaleSellingSummary,
 } from "@auction/types";
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { atgLotEndedSql, atgLotSoldSql } from "./atg-lot-link.sql.js";
 import type { IAtgLinkReader } from "./interfaces/atg-link.reader.js";
 
 const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
@@ -25,6 +29,8 @@ const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgApprovedAt: string | null;
   atgDistribution: AtgDistribution;
+  atgLotCount: number;
+  atgEndedLotCount: number;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -32,7 +38,12 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
 
   async getSaleView(saleId: string): Promise<AtgSaleSyncView | null> {
     const [row] = await this.db
-      .select({ saleId: sale.id, saleStatus: sale.status, link: atgAuctionLink })
+      .select({
+        saleId: sale.id,
+        saleStatus: sale.status,
+        saleEndTime: sale.endTime,
+        link: atgAuctionLink,
+      })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
       .where(and(eq(sale.id, saleId), saleNotDeleted()))
@@ -57,7 +68,9 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       saleStatus,
       atgRemoteStatus: (link?.remoteStatus as AtgRemoteStatus | undefined) ?? null,
       atgLinked: Boolean(link?.atgAuctionId),
-      atgSoldLotCount: lotRows.filter((r) => r.link?.sold === true).length,
+      atgSoldLotCount: lotRows.filter(
+        (r) => r.link != null && isAtgLotSold({ remoteStatus: r.link.status, sold: r.link.sold }),
+      ).length,
     });
     return {
       saleId: row.saleId,
@@ -83,6 +96,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       },
       settingsUpdatedAt: iso(link?.settingsUpdatedAt ?? null),
       results: (link?.resultsSnapshot as AtgSaleResultRow[] | null | undefined) ?? [],
+      saleEndsAt: iso(row.saleEndTime),
       lots: lotRows.map((r) => ({
         lotId: r.lotId,
         lotNumber: r.lotNumber,
@@ -115,6 +129,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgSoldLotCount: row.atgSoldLotCount,
         sellingPlatform: resolveSaleSellingPlatform(row),
         atgDistribution: row.atgDistribution,
+        atgLotCount: row.atgLotCount,
+        atgEndedLotCount: row.atgEndedLotCount,
       });
     }
     return out;
@@ -154,7 +170,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
           ? {
               remoteStatus: row.remoteStatus,
               lastError: row.lastError,
-              sold: row.sold,
+              sold: isAtgLotSold(row),
               numberOfBids: row.numberOfBids,
             }
           : null,
@@ -163,7 +179,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
     return out;
   }
 
-  /** One query for the link rows plus one grouped count of sold lots, for any number of sales. */
+  /** One query for the link rows plus one grouped count of the lots, for any number of sales. */
   private async ownershipRows(saleIds: string[]): Promise<Map<string, OwnershipRow>> {
     const out = new Map<string, OwnershipRow>();
     if (saleIds.length === 0) return out;
@@ -180,21 +196,37 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
       .where(and(inArray(sale.id, saleIds), saleNotDeleted()));
     const linkedIds = rows.filter((r) => r.atgAuctionId).map((r) => r.saleId);
-    const soldRows =
+    const lotRows =
       linkedIds.length === 0
         ? []
         : await this.db
-            .select({ saleId: atgLotLink.saleId, n: count() })
+            .select({
+              saleId: atgLotLink.saleId,
+              total: count(),
+              sold: sql<number>`count(*) filter (where ${atgLotSoldSql(atgLotLink.sold, atgLotLink.status)})`,
+              ended: sql<number>`count(*) filter (where ${atgLotEndedSql(atgLotLink.sold, atgLotLink.status)})`,
+            })
             .from(atgLotLink)
-            .where(and(inArray(atgLotLink.saleId, linkedIds), eq(atgLotLink.sold, true)))
+            // Withdrawn and deleted lots are not part of the sale's lots, so they are not counted.
+            .innerJoin(lot, eq(lot.id, atgLotLink.lotId))
+            .where(
+              and(
+                inArray(atgLotLink.saleId, linkedIds),
+                lotNotDeleted(),
+                ne(lot.status, "cancelled"),
+              ),
+            )
             .groupBy(atgLotLink.saleId);
-    const soldBySale = new Map(soldRows.map((r) => [r.saleId, Number(r.n)]));
+    const counts = new Map(lotRows.map((r) => [r.saleId, r]));
     for (const row of rows) {
+      const lots = counts.get(row.saleId);
       out.set(row.saleId, {
         saleStatus: row.saleStatus as SaleStatus,
         atgRemoteStatus: (row.remoteStatus as AtgRemoteStatus | undefined) ?? null,
         atgLinked: Boolean(row.atgAuctionId),
-        atgSoldLotCount: soldBySale.get(row.saleId) ?? 0,
+        atgSoldLotCount: Number(lots?.sold ?? 0),
+        atgLotCount: Number(lots?.total ?? 0),
+        atgEndedLotCount: Number(lots?.ended ?? 0),
         atgApprovedAt: iso(row.approvedAt ?? null),
         atgDistribution:
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
@@ -208,6 +240,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .select({
         atgLotId: atgLotLink.atgLotId,
         numberOfBids: atgLotLink.numberOfBids,
+        remoteStatus: atgLotLink.status,
         sold: atgLotLink.sold,
       })
       .from(atgLotLink)
@@ -219,16 +252,30 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
     return {
       linked: true,
       numberOfBids: row.numberOfBids ?? 0,
-      sold: row.sold ?? false,
+      sold: isAtgLotSold(row),
     };
   }
 
-  async getSoldLotIds(saleId: string): Promise<Set<string>> {
+  async getLotResults(saleIds: string[]): Promise<Map<string, AtgLotPublicResult>> {
+    const out = new Map<string, AtgLotPublicResult>();
+    if (saleIds.length === 0) return out;
     const rows = await this.db
-      .select({ lotId: atgLotLink.lotId })
+      .select({
+        lotId: atgLotLink.lotId,
+        remoteStatus: atgLotLink.status,
+        sold: atgLotLink.sold,
+        hammerPrice: atgLotLink.hammerPrice,
+      })
       .from(atgLotLink)
-      .where(and(eq(atgLotLink.saleId, saleId), eq(atgLotLink.sold, true)));
-    return new Set(rows.map((r) => r.lotId));
+      .where(inArray(atgLotLink.saleId, saleIds));
+    for (const row of rows) {
+      const outcome = atgLotOutcome(row);
+      out.set(row.lotId, {
+        outcome,
+        hammerPrice: outcome === "sold" ? row.hammerPrice : null,
+      });
+    }
+    return out;
   }
 
   async findAtgLotId(lotId: string): Promise<string | null> {

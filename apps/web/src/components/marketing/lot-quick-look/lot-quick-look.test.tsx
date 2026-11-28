@@ -276,6 +276,17 @@ describe("LotQuickLookTrigger", () => {
     expect(screen.getByRole("link", { name: /view lot/i })).toBeInTheDocument();
   });
 
+  it("for a lot run on ATG offers no Bid, no watch heart and no clock, only View lot", async () => {
+    const vm = lotQuickLookFromLotCardVM({ ...lotCardVm, atgSaleState: "live" });
+    render(<QuickLookHarness vm={vm} />);
+    fireEvent.click(screen.getByRole("button", { name: /quick look at blue horizon/i }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Watchlist" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("lot-status-timer")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /view lot/i })).toBeInTheDocument();
+  });
+
   it("shows deck source label when provided", async () => {
     const vm = lotQuickLookFromLotCardVM(lotCardVm);
     render(<QuickLookHarness vm={vm} deckSourceLabel="More from this sale" />);

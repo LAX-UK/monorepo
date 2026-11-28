@@ -6,6 +6,7 @@ import {
   SITE_TAGLINE,
   SITE_TELEPHONE_SCHEMA,
 } from "@/lib/brand";
+import type { AtgSchemaOffer } from "@/lib/catalog/atg-lot-page";
 import { coerceToIsoString } from "@/lib/data/http/parse";
 import { resolveLotCurrency } from "@/lib/money/currency";
 import { lotPath, salePath } from "@/lib/seo/url";
@@ -15,17 +16,39 @@ import type { Lot, PublicLotView, Sale, SaleDayMedia } from "@auction/types";
 
 export function lotProductJsonLd(
   auction: Lot | PublicLotView,
-  opts: { artistName?: string; sellerName?: string } = {},
+  opts: {
+    artistName?: string;
+    sellerName?: string;
+    /**
+     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price and
+     * this availability, whatever the lot's own LAX status. `null` leaves `offers` out (closed,
+     * sold or not sold).
+     */
+    atgOffer?: AtgSchemaOffer | null;
+  } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
   const url = `${base}${lotPath(auction)}`;
-  const availability =
-    auction.status === "ended"
+  const atg = opts.atgOffer !== undefined;
+  const availability = opts.atgOffer
+    ? opts.atgOffer.availability
+    : auction.status === "ended"
       ? "https://schema.org/SoldOut"
       : auction.status === "active"
         ? "https://schema.org/InStock"
         : "https://schema.org/PreOrder";
-  const priceValidUntil = coerceToIsoString(auction.endTime);
+  // A lot run on ATG has no LAX bid: its offer is the starting price.
+  const price = atg ? auction.startingPrice : auction.currentPrice;
+  const priceValidUntil = atg ? null : coerceToIsoString(auction.endTime);
+  const offer = {
+    "@type": "Offer",
+    url,
+    priceCurrency: resolveLotCurrency(auction),
+    price,
+    availability,
+    ...(priceValidUntil ? { priceValidUntil } : {}),
+    ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
+  };
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -33,15 +56,7 @@ export function lotProductJsonLd(
     description: auction.description ?? undefined,
     image: auction.images.length ? auction.images : undefined,
     ...(opts.artistName ? { brand: { "@type": "Brand", name: opts.artistName } } : {}),
-    offers: {
-      "@type": "Offer",
-      url,
-      priceCurrency: resolveLotCurrency(auction),
-      price: auction.currentPrice,
-      availability,
-      ...(priceValidUntil ? { priceValidUntil } : {}),
-      ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
-    },
+    ...(opts.atgOffer === null ? {} : { offers: offer }),
   };
 }
 

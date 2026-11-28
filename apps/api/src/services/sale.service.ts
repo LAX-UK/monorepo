@@ -22,7 +22,6 @@ import {
   isPublicCatalogLot,
   isPublicCatalogSale,
   isStartInFutureForPublish,
-  resolvePublicSaleListFilter,
   viewerCanSeeNonPublicCatalog,
 } from "@auction/validators";
 import type { updateSaleSchema } from "@auction/validators";
@@ -47,7 +46,6 @@ import {
   presentLotsImages,
   presentSaleAdminImages,
   presentSaleImages,
-  presentSalesWithLotsImages,
 } from "../lib/media-presenters.js";
 import { findPostgresError } from "../lib/pg-error.js";
 import type { PlatformCatalogLegalEntityIdProvider } from "../lib/platform-catalog-legal-entity.js";
@@ -111,7 +109,6 @@ export type SaleServiceOptions = {
   imageCleanup?: ImageCleanupService;
   saleFollowReader?: SaleFollowReader | null;
   mediaUrlResolver?: MediaUrlResolver;
-  catalogueMediaUrlResolver?: MediaUrlResolver;
   mediaAssetEnricher?: MediaAssetEnricher;
   englishOnlyAuctions?: boolean;
   db?: Database;
@@ -134,7 +131,6 @@ export class SaleService {
   private readonly imageCleanup: ImageCleanupService | undefined;
   private readonly saleFollowReader: SaleFollowReader | null;
   private readonly mediaUrlResolver: MediaUrlResolver | undefined;
-  private readonly catalogueMediaUrlResolver: MediaUrlResolver | undefined;
   private readonly mediaAssetEnricher: MediaAssetEnricher | undefined;
   private readonly englishOnlyAuctions: boolean;
   private readonly db: Database | undefined;
@@ -156,7 +152,6 @@ export class SaleService {
     this.imageCleanup = opts.imageCleanup;
     this.saleFollowReader = opts.saleFollowReader ?? null;
     this.mediaUrlResolver = opts.mediaUrlResolver;
-    this.catalogueMediaUrlResolver = opts.catalogueMediaUrlResolver ?? opts.mediaUrlResolver;
     this.mediaAssetEnricher = opts.mediaAssetEnricher;
     this.englishOnlyAuctions = opts.englishOnlyAuctions ?? false;
     this.db = opts.db;
@@ -424,44 +419,6 @@ export class SaleService {
           .filter((lot) => isPublicCatalogLot(lot, saleWithPlatform))
           .map((lot) => maskLotForPublicView(lot, viewer?.role, viewer?.staffRole));
     return { data: { sale, lots: visibleLots, viewer: { isFollowing } } };
-  }
-
-  async listSalesForPublicApi(
-    filter: Parameters<ISaleRepository["list"]>[0],
-    viewer?: { role?: string | undefined; staffRole?: string | null | undefined },
-  ): Promise<{ data: { sale: Sale; lots: Lot[] }[] }> {
-    const canPreview = viewerCanSeeNonPublicCatalog(viewer?.role, viewer?.staffRole);
-    const resolved = resolvePublicSaleListFilter({
-      status: filter.status,
-      statuses: filter.statuses,
-      viewerCanSeeNonPublic: canPreview,
-    });
-    const queryFilter = {
-      ...filter,
-      ...(resolved.statuses !== undefined
-        ? { statuses: resolved.statuses, status: undefined }
-        : resolved.status !== undefined
-          ? { status: resolved.status, statuses: undefined }
-          : {}),
-      ...(canPreview ? {} : { includeAtgOwnedDrafts: true }),
-    };
-    const rows = await this.list(queryFilter);
-    const data = await presentSalesWithLotsImages(
-      this.catalogueMediaUrlResolver,
-      rows,
-      this.mediaAssetEnricher,
-    );
-    if (canPreview) return { data };
-    const sales = await this.withSellingPlatforms(data.map(({ sale }) => sale));
-    const enriched = data.map((row, i) => ({ sale: sales[i] ?? row.sale, lots: row.lots }));
-    return {
-      data: enriched
-        .filter(({ sale }) => isPublicCatalogSale(sale))
-        .map(({ sale, lots }) => ({
-          sale,
-          lots: lots.filter((lot) => isPublicCatalogLot(lot, sale)),
-        })),
-    };
   }
 
   async listSaleLotsPageForPublicApi(

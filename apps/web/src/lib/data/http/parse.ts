@@ -222,6 +222,9 @@ export function parseSale(raw: unknown): Sale {
     ...(isSellingPlatform(o.sellingPlatform) ? { sellingPlatform: o.sellingPlatform } : {}),
     ...(isAtgState(o.atgAuctionState) ? { atgAuctionState: o.atgAuctionState } : {}),
     ...(isAtgDistribution(o.atgDistribution) ? { atgDistribution: o.atgDistribution } : {}),
+    ...(typeof o.atgBiddingClosed === "boolean" ? { atgBiddingClosed: o.atgBiddingClosed } : {}),
+    ...(isCount(o.atgLotCount) ? { atgLotCount: o.atgLotCount } : {}),
+    ...(isCount(o.atgSoldLotCount) ? { atgSoldLotCount: o.atgSoldLotCount } : {}),
   };
 }
 
@@ -231,6 +234,10 @@ function isSellingPlatform(v: unknown): v is NonNullable<Sale["sellingPlatform"]
 
 function isAtgDistribution(v: unknown): v is NonNullable<Sale["atgDistribution"]> {
   return v === "private_test" || v === "public_marketplace";
+}
+
+function isCount(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0;
 }
 
 function isAtgState(v: unknown): v is "live" | "ended" {
@@ -315,6 +322,10 @@ export function parseLot(raw: unknown): Lot {
     winnerId: o.winnerId == null ? null : String(o.winnerId),
     ...(typeof o.hasWinner === "boolean" ? { hasWinner: o.hasWinner } : {}),
     ...(typeof o.atgSold === "boolean" ? { atgSold: o.atgSold } : {}),
+    ...(typeof o.atgClosed === "boolean" ? { atgClosed: o.atgClosed } : {}),
+    ...(typeof o.atgHammerPrice === "string" && o.atgHammerPrice !== ""
+      ? { atgHammerPrice: o.atgHammerPrice }
+      : {}),
     ...(isAtgState(o.atgSaleState) ? { atgSaleState: o.atgSaleState } : {}),
     createdAt: toDate(o.createdAt),
     updatedAt: toDate(o.updatedAt),

@@ -42,6 +42,15 @@ export function mergeLotQuickLookEnrichment(
   enrichment: LotQuickLookEnrichment | null,
 ): LotQuickLookVM {
   if (!enrichment) return vm;
+  // The lot read is LAX's own record of a lot run on ATG: only its pictures and facts apply.
+  if (vm.external) {
+    return {
+      ...vm,
+      ...(enrichment.medium ? { medium: enrichment.medium } : {}),
+      ...(enrichment.images?.length ? { images: enrichment.images } : {}),
+      ...(enrichment.dimensions ? { dimensions: enrichment.dimensions } : {}),
+    };
+  }
   return {
     ...vm,
     ...(enrichment.status ? { status: enrichment.status } : {}),

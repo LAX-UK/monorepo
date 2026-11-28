@@ -21,6 +21,7 @@ export function SaleroomLotQuickLookCorner({ lot, isAuthenticated }: Props) {
       loginNextPath={lot.href}
       vm={vm}
       quickLookCorner="bottomRight"
+      watchable={!lot.external}
       quickLookOptions={{
         isAuthenticated,
         watchedLotIds: lot.viewerIsWatching ? [lot.id] : [],

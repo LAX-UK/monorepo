@@ -23,12 +23,15 @@ type LotStatusBadgeProps = LotTimerInputs & {
   winnerId?: string | null | undefined;
   /** List-row sold flag when buyer id is omitted from public summaries. */
   hasWinner?: boolean;
+  /** Run on ATG: no LAX badge or clock; its card line says where it stands. */
+  external?: boolean;
 };
 
 /** Compact inline lot status — live / opens soon / API status + optional countdown. */
-export function LotStatusBadge({ winnerId, hasWinner, ...inputs }: LotStatusBadgeProps) {
+export function LotStatusBadge({ winnerId, hasWinner, external, ...inputs }: LotStatusBadgeProps) {
   const now = useNow(1000);
   const state = classifyLotTimerState(inputs, now);
+  if (external) return null;
 
   if (state.kind === "live") {
     const clock = formatRemaining(state.msLeft);

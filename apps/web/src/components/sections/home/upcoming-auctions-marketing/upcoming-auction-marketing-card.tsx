@@ -71,6 +71,7 @@ export function UpcomingAuctionMarketingCard({ tile, variant, isAuthenticated }:
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <SaleScheduleBadges
+              statusPill={tile.statusPill}
               isLive={Boolean(tile.isLive)}
               startsSoon={Boolean(tile.startsSoon)}
             />
@@ -110,6 +111,7 @@ export function UpcomingAuctionMarketingCard({ tile, variant, isAuthenticated }:
         <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-between gap-6 lg:gap-8">
           <div className="flex flex-col gap-4">
             <SaleScheduleBadges
+              statusPill={tile.statusPill}
               isLive={Boolean(tile.isLive)}
               startsSoon={Boolean(tile.startsSoon)}
             />

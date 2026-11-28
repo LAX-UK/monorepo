@@ -12,6 +12,8 @@ export type LotCardTimerProps = LotTimerInputs & {
   overlay?: boolean;
   /** `overlay` for image cards; `inline` for document-flow rows (e.g. quick look meta). */
   layout?: "overlay" | "inline";
+  /** Run on ATG: no LAX clock. */
+  external?: boolean;
 };
 
 /** Default `layout="overlay"` is for image cards only; tables/lists must use `layout="inline"` or `DashboardLotCountdown`. */
@@ -21,10 +23,12 @@ export function LotCardTimer({
   variant,
   overlay,
   layout = "overlay",
+  external,
   ...inputs
 }: LotCardTimerProps) {
   const now = useNow(1000);
   const state = classifyLotTimerState(inputs, now);
+  if (external) return null;
   const surface = pillSurfaceClassName ? { surfaceClassName: pillSurfaceClassName } : {};
   const variantProp = variant && variant !== "default" ? { variant } : {};
   const overlayProp = overlay ? { useOverlayChrome: true as const } : {};

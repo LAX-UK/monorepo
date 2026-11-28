@@ -31,6 +31,7 @@ import {
   toHomeUpcomingAuctionTileVMs,
   toPrivateSaleHighlightVMs,
 } from "@/components/sections/home/home-view-models";
+import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import type { ListLotsParams } from "@/lib/data/contracts";
 import { CATALOGUE_FETCH_POLICIES, catalogueFetch } from "@/lib/data/http/catalogue-fetch";
 import { getServerApiBase } from "@/lib/data/http/hc-server";
@@ -283,7 +284,9 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
       ? jsonLdListEntriesFromLotCardVMs(urgencySection.lots)
       : jsonLdListEntriesFromLots(upcomingAfterHero.slice(0, HOME_UPCOMING_LIMIT));
 
-  const upcomingSales = salesRows.slice(0, HOME_UPCOMING_LIMIT).map((r) => r.sale);
+  // A sale run on ATG is a LAX draft: read as upcoming or live, so the home leads with it like any
+  // other sale (its bidding stays on LAX Auctions).
+  const upcomingSales = salesRows.slice(0, HOME_UPCOMING_LIMIT).map((r) => atgDisplaySale(r.sale));
   const upcomingAuctionTiles = toHomeUpcomingAuctionTileVMs(salesRows).slice(
     0,
     HOME_UPCOMING_LIMIT,

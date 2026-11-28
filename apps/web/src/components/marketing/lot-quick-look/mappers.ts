@@ -1,6 +1,7 @@
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import type { EditorsPickLotCardVM, LotCardVM } from "@/components/sections/home/home-view-models";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { isAtgRunLot } from "@/lib/catalog/atg-lot-result";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
@@ -22,6 +23,7 @@ export function lotQuickLookFromLotCardVM(item: LotCardVM): LotQuickLookVM {
     ...(item.startTime ? { startTime: item.startTime } : {}),
     ...(item.endTime ? { endTime: item.endTime } : {}),
     lotLabel: item.lotLabel,
+    ...(item.atgSaleState ? { external: true as const } : {}),
   };
   if (rows) {
     return {
@@ -65,8 +67,13 @@ export function lotQuickLookFromRailCard(card: LotRailCardVM): LotQuickLookVM {
     status: card.status,
     ...(endTime ? { endTime } : {}),
     lotLabel: card.lotNumber != null ? `LOT ${card.lotNumber}` : null,
-    currentBidLabel: "Current bid",
-    currentBidValue: card.currentPrice,
+    ...(card.atgLine
+      ? {
+          currentBidLabel: card.atgLine.label,
+          currentBidValue: card.atgLine.value,
+          external: true as const,
+        }
+      : { currentBidLabel: "Current bid", currentBidValue: card.currentPrice }),
     ...(card.estimateLine ? { estimateLabel: "Estimate", estimateValue: card.estimateLine } : {}),
   };
 }
@@ -93,9 +100,10 @@ export function lotQuickLookFromLot(
     ...(est
       ? { estimateLabel: "Estimate", estimateValue: est }
       : { estimateLabel: price.label, estimateValue: price.value }),
-    ...(lot.status === "active"
+    ...(lot.status === "active" || isAtgRunLot(lot)
       ? { currentBidLabel: price.label, currentBidValue: price.value }
       : {}),
+    ...(isAtgRunLot(lot) ? { external: true as const } : {}),
   };
 }
 
@@ -115,6 +123,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
     ...(lot.estimateValue ? { estimateValue: lot.estimateValue } : {}),
     currentBidLabel: lot.currentBidLabel,
     currentBidValue: lot.currentBidValue,
+    ...(lot.external ? { external: true as const } : {}),
   };
 }
 

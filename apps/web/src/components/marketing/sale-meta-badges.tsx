@@ -1,6 +1,7 @@
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleScheduleBadges } from "@/components/marketing/sale-status-badge";
 import { SaleTypeBadge } from "@/components/marketing/sale-type-badge";
+import type { SalePill } from "@/lib/catalog/atg-sale-pill";
 import type { SaleFormatExplainerContext } from "@/lib/sale-format-explainer";
 import type { Sale, SaleDeliveryMode } from "@auction/types";
 import { cn } from "@auction/ui";
@@ -24,6 +25,8 @@ type Props = {
   showDate?: boolean;
   size?: "sm" | "md";
   className?: string;
+  /** Set by an ATG sale's phase: shown instead of the status badge. */
+  statusPill?: SalePill | undefined;
 };
 
 /** Shared lifecycle + format + date meta row for sale cards and hero. */
@@ -42,9 +45,11 @@ export function SaleMetaBadges({
   showDate = true,
   size = "sm",
   className,
+  statusPill,
 }: Props) {
   const showRegistryLifecycle =
-    showLifecycleBadge && (status === "active" || status === "scheduled" || status === "ended");
+    showLifecycleBadge &&
+    (statusPill != null || status === "active" || status === "scheduled" || status === "ended");
   const dateClass =
     size === "sm"
       ? "font-body text-xs font-normal uppercase leading-snug text-on-surface-variant sm:text-sm"
@@ -55,7 +60,7 @@ export function SaleMetaBadges({
       {withScheduleRow ? <SaleScheduleBadges isLive={isLive} startsSoon={startsSoon} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {!withScheduleRow && showRegistryLifecycle ? (
-          <SaleLifecycleBadge status={status} size={size} />
+          <SaleLifecycleBadge status={status} size={size} pill={statusPill} />
         ) : null}
         {!withScheduleRow && startsSoon && !isLive && status === "scheduled" ? (
           <SaleLifecycleBadge status="scheduled" label="Starts soon" size={size} />

@@ -162,6 +162,18 @@ describe("mapSaleToHeroVM", () => {
 });
 
 describe("mapSaleToOverviewVM", () => {
+  it("quotes no buyer's premium for a sale run on ATG, and does for one LAX runs", () => {
+    const atg = mapSaleToOverviewVM(
+      { ...baseSale, sellingPlatform: "atg" },
+      { categoryLabel: null },
+    );
+    expect(atg.buyerPremiumLabel).toBeNull();
+    expect(atg.buyerPremiumTiers).toBeNull();
+    expect(atg.external).toBe(true);
+    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null })).not.toHaveProperty("external");
+    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null }).buyerPremiumLabel).not.toBeNull();
+  });
+
   it("maps sale fields and category label", () => {
     const vm = mapSaleToOverviewVM(baseSale, {
       categoryLabel: "Contemporary",
@@ -328,23 +340,42 @@ describe("mapLotToCardVM", () => {
   });
 
   it("shows where to bid instead of LAX prices for lots selling on ATG", () => {
-    const vm = mapLotToCardVM(baseLot, { viewerUserId: null, now, atgState: "live" });
+    const vm = mapLotToCardVM(
+      { ...baseLot, atgSaleState: "live", atgClosed: false },
+      { viewerUserId: null, now },
+    );
     expect(vm.currentBidLabel).toBe("Bidding");
     expect(vm.currentBidValue).toBe("On LAX Auctions");
+    expect(vm.closingLabel).toBeNull();
+    expect(vm.closingShort).toBeNull();
   });
 
-  it("shows the ATG result for lots of an ended ATG sale", () => {
-    const ended = { ...baseLot, status: "ended" as const };
+  it("says Closed for an ATG lot ATG has ended, before the auction is closed", () => {
+    const vm = mapLotToCardVM(
+      { ...baseLot, status: "ended", atgSaleState: "live", atgClosed: true },
+      { viewerUserId: null, now },
+    );
+    expect([vm.currentBidLabel, vm.currentBidValue]).toEqual(["Bidding", "Closed"]);
+  });
+
+  it("shows the hammer or Not sold for lots of an ended ATG sale, never the LAX price", () => {
+    const ended = {
+      ...baseLot,
+      status: "ended" as const,
+      atgSaleState: "ended" as const,
+      marketingDetails: { estimate: { low: "5000", high: "8000", currency: "GBP" } },
+    };
     const sold = mapLotToCardVM(
-      { ...ended, hasWinner: true },
-      { viewerUserId: null, now, atgState: "ended" },
+      { ...ended, hasWinner: true, atgSold: true, atgHammerPrice: "9200.00" },
+      { viewerUserId: null, now },
     );
     const unsold = mapLotToCardVM(
-      { ...ended, hasWinner: false },
-      { viewerUserId: null, now, atgState: "ended" },
+      { ...ended, hasWinner: false, atgSold: false },
+      { viewerUserId: null, now },
     );
-    expect([sold.currentBidLabel, sold.currentBidValue]).toEqual(["Result", "Sold"]);
-    expect(unsold.currentBidValue).toBe("No sale");
+    expect([sold.currentBidLabel, sold.currentBidValue]).toEqual(["Sold", "£9,200 hammer"]);
+    expect([unsold.currentBidLabel, unsold.currentBidValue]).toEqual(["Result", "Not sold"]);
+    expect(JSON.stringify([sold, unsold])).not.toContain(baseLot.currentPrice);
   });
 });
 
@@ -361,5 +392,19 @@ describe("mapSaleToRelatedVM", () => {
   it("pluralises item count", () => {
     expect(mapSaleToRelatedVM(baseSale, 1).itemsLabel).toBe("1 lot");
     expect(mapSaleToRelatedVM(baseSale, 3).itemsLabel).toBe("3 lots");
+  });
+
+  it("flags a lot run on ATG so its card shows no status badge or clock, and a whole-unit estimate", () => {
+    const vm = mapLotToCardVM(
+      {
+        ...baseLot,
+        atgSaleState: "live",
+        marketingDetails: { estimate: { low: "6000", high: "8000", currency: "GBP" } },
+      },
+      { viewerUserId: null, now },
+    );
+    expect(vm.external).toBe(true);
+    expect(vm.estimateValue).toBe("£6,000 – £8,000");
+    expect(mapLotToCardVM(baseLot, { viewerUserId: null, now })).not.toHaveProperty("external");
   });
 });

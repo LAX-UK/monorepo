@@ -97,4 +97,30 @@ describe("SaleroomLotCard", () => {
     const artistLine = titleLink?.parentElement?.querySelector("p.min-h-4");
     expect(artistLine).toBeInTheDocument();
   });
+
+  it("leads with the hammer of a sold ATG lot and shows the estimate second, with no badge or clock", () => {
+    const { container } = render(
+      <SaleroomLotCard
+        lot={{
+          ...lot,
+          status: "ended",
+          isLive: false,
+          external: true,
+          priceEmphasis: "currentBid",
+          currentBidLabel: "Sold",
+          currentBidValue: "£9,200 hammer",
+        }}
+      />,
+    );
+    const text = container.textContent ?? "";
+    expect(text.indexOf("Sold")).toBeLessThan(text.indexOf("Estimate"));
+    expect(screen.queryByTestId("lot-status-badge")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("lot-status-timer")).not.toBeInTheDocument();
+  });
+
+  it("keeps the estimate first for an ordinary lot", () => {
+    const { container } = render(<SaleroomLotCard lot={lot} />);
+    const text = container.textContent ?? "";
+    expect(text.indexOf("Estimate")).toBeLessThan(text.indexOf("Current bid"));
+  });
 });

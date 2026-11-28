@@ -56,12 +56,14 @@ export function LaxHeroLot({ lot }: Props) {
               <div className="mt-auto flex max-w-[660px] flex-col gap-9">
                 <div className="flex flex-col gap-8">
                   <div className="fade-up flex flex-col gap-6">
-                    <LiveIndicatorRow
-                      tone="white"
-                      progressLabel="Auction in progress"
-                      saleLine={lot.saleMetaLine}
-                      announceUpdates={lot.isAuctionLive}
-                    />
+                    {lot.external ? null : (
+                      <LiveIndicatorRow
+                        tone="white"
+                        progressLabel="Auction in progress"
+                        saleLine={lot.saleMetaLine}
+                        announceUpdates={lot.isAuctionLive}
+                      />
+                    )}
                     <OverlayToneText className="font-label text-base font-medium leading-6 tracking-normal">
                       {lot.featuredHeading}
                     </OverlayToneText>
@@ -83,9 +85,13 @@ export function LaxHeroLot({ lot }: Props) {
                   </div>
                   <div className="fade-up-d2 flex flex-row flex-wrap gap-8 md:gap-12">
                     <HeroStat label={lot.priceLabel} value={lot.priceFormatted} />
-                    <HeroStat label="Current bid" value={lot.currentBidFormatted} />
-                    <HeroStat label="Bids" value={lot.bidCountDisplay} />
-                    {lot.isAuctionLive && lot.endTime ? (
+                    {lot.external ? null : (
+                      <>
+                        <HeroStat label="Current bid" value={lot.currentBidFormatted} />
+                        <HeroStat label="Bids" value={lot.bidCountDisplay} />
+                      </>
+                    )}
+                    {lot.isAuctionLive && lot.endTime && !lot.external ? (
                       <div className="flex min-w-0 flex-col gap-2 border-l-2 border-accent-brand pl-4">
                         <OverlayToneText
                           variant="muted"
@@ -101,55 +107,76 @@ export function LaxHeroLot({ lot }: Props) {
                       </div>
                     ) : null}
                   </div>
-                  <BuyersPremiumChip className="fade-up-d2" />
+                  {lot.external ? null : <BuyersPremiumChip className="fade-up-d2" />}
                 </div>
                 <div className="fade-up-d3 flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <MagneticButton strength={10}>
-                    <Button
-                      variant="cta"
-                      size="xl"
-                      className="min-h-[44px] min-w-0 sm:min-w-[218px]"
-                      asChild
-                    >
-                      <Link
-                        href="/register"
-                        className="inline-flex items-center justify-center gap-[11px]"
+                  {lot.external ? (
+                    <MagneticButton strength={10}>
+                      <Button
+                        variant="cta"
+                        size="xl"
+                        className="min-h-[44px] min-w-0 sm:min-w-[218px]"
+                        asChild
                       >
-                        Register to Bid
-                        <ArrowRight className="!size-5 shrink-0 text-cta-on" aria-hidden />
-                      </Link>
-                    </Button>
-                  </MagneticButton>
-                  {lot.isAuctionLive ? (
-                    <Button
-                      variant="liveJoin"
-                      size="xl"
-                      className="min-h-[44px] min-w-0 sm:min-w-[200px]"
-                      asChild
-                    >
-                      <Link
-                        href={liveCtaHref}
-                        className="inline-flex items-center justify-center gap-[11px]"
-                      >
-                        <LiveDot className="h-5 w-5" />
-                        Join Live Stream
-                      </Link>
-                    </Button>
+                        <Link
+                          href={artworkHref}
+                          className="inline-flex items-center justify-center gap-[11px]"
+                        >
+                          View lot
+                          <ArrowRight className="!size-5 shrink-0 text-cta-on" aria-hidden />
+                        </Link>
+                      </Button>
+                    </MagneticButton>
                   ) : (
-                    <Button
-                      variant="outline"
-                      size="xl"
-                      className="min-h-[44px] min-w-0 border-[color:var(--overlay-border)] bg-transparent text-[color:var(--overlay-fg)] shadow-none hover:bg-[color:var(--overlay-bg)] sm:min-w-[200px]"
-                      asChild
-                    >
-                      <Link
-                        href={artworkHref}
-                        className="inline-flex items-center justify-center gap-[11px]"
-                      >
-                        View lot
-                        <ArrowRight className="!size-5 shrink-0" aria-hidden />
-                      </Link>
-                    </Button>
+                    <>
+                      <MagneticButton strength={10}>
+                        <Button
+                          variant="cta"
+                          size="xl"
+                          className="min-h-[44px] min-w-0 sm:min-w-[218px]"
+                          asChild
+                        >
+                          <Link
+                            href="/register"
+                            className="inline-flex items-center justify-center gap-[11px]"
+                          >
+                            Register to Bid
+                            <ArrowRight className="!size-5 shrink-0 text-cta-on" aria-hidden />
+                          </Link>
+                        </Button>
+                      </MagneticButton>
+                      {lot.isAuctionLive ? (
+                        <Button
+                          variant="liveJoin"
+                          size="xl"
+                          className="min-h-[44px] min-w-0 sm:min-w-[200px]"
+                          asChild
+                        >
+                          <Link
+                            href={liveCtaHref}
+                            className="inline-flex items-center justify-center gap-[11px]"
+                          >
+                            <LiveDot className="h-5 w-5" />
+                            Join Live Stream
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="xl"
+                          className="min-h-[44px] min-w-0 border-[color:var(--overlay-border)] bg-transparent text-[color:var(--overlay-fg)] shadow-none hover:bg-[color:var(--overlay-bg)] sm:min-w-[200px]"
+                          asChild
+                        >
+                          <Link
+                            href={artworkHref}
+                            className="inline-flex items-center justify-center gap-[11px]"
+                          >
+                            View lot
+                            <ArrowRight className="!size-5 shrink-0" aria-hidden />
+                          </Link>
+                        </Button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

@@ -12,7 +12,7 @@ import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel
 import type { ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
-import { withSellingPlatforms } from "./sale-selling-platform.js";
+import { withAtgLotsOfSales, withSellingPlatforms } from "./sale-selling-platform.js";
 
 const PREVIEW_LOTS_PER_SALE = 4;
 
@@ -35,7 +35,10 @@ export class SaleListReadService implements ISaleListReadService {
     private readonly lotRepo: ILotRepository,
     private readonly catalogueMediaUrlResolver: MediaUrlResolver,
     private readonly mediaAssetEnricher: MediaAssetEnricher,
-    private readonly saleChannelReader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null = null,
+    private readonly saleChannelReader: Pick<
+      ISaleChannelReader,
+      "getSaleOwnerships" | "getLotResults"
+    > | null = null,
   ) {}
 
   async listForPublicApi(
@@ -66,10 +69,12 @@ export class SaleListReadService implements ISaleListReadService {
 
     const saleIds = sales.map((s) => s.id);
     const visibilityOpts = canPreview ? undefined : { publicOnly: true as const };
-    const [lotCounts, previewLots] = await Promise.all([
+    const [lotCounts, foundPreviewLots] = await Promise.all([
       this.lotRepo.countLotsBySaleIds(saleIds, visibilityOpts),
       this.lotRepo.findPreviewLotsBySaleIds(saleIds, PREVIEW_LOTS_PER_SALE, visibilityOpts),
     ]);
+    // Previews of an ATG-run sale carry the same ATG tags as its lot list.
+    const previewLots = await withAtgLotsOfSales(this.saleChannelReader, sales, foundPreviewLots);
 
     const previewsBySale = new Map<string, Lot[]>();
     for (const lot of previewLots) {

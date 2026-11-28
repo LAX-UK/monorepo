@@ -39,17 +39,19 @@ export function UrgencyLotCard({ item, isAuthenticated, watchedLotIds, loginNext
       }}
       topOverlay={<LotStatusBadge {...lotStatusBadgeProps(item)} />}
       cornerAction={
-        <div className="pointer-events-auto absolute right-3 top-3 z-10">
-          <MarketingWatchlistHeart
-            lotId={item.id}
-            lotTitle={item.title}
-            initialWatching={initialWatching}
-            isAuthenticated={isAuthenticated}
-            loginNextPath={loginNextPath}
-            layout="inline"
-            surface="onImage"
-          />
-        </div>
+        item.atgSaleState ? null : (
+          <div className="pointer-events-auto absolute right-3 top-3 z-10">
+            <MarketingWatchlistHeart
+              lotId={item.id}
+              lotTitle={item.title}
+              initialWatching={initialWatching}
+              isAuthenticated={isAuthenticated}
+              loginNextPath={loginNextPath}
+              layout="inline"
+              surface="onImage"
+            />
+          </div>
+        )
       }
       belowImage={
         <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -103,7 +105,7 @@ export function UrgencyLotCard({ item, isAuthenticated, watchedLotIds, loginNext
               href={item.href}
               className="flex h-11 flex-1 items-center justify-center rounded border border-outline-variant bg-transparent text-center text-base font-semibold leading-6 tracking-[0.05em] text-on-surface outline-offset-2 hover:bg-on-surface/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              Bid
+              {item.atgSaleState ? "View lot" : "Bid"}
             </LotViewTransitionLink>
             <LotQuickLookTrigger
               key="quick-look"

@@ -33,6 +33,7 @@ export function SaleroomHeroMetaRow({
           deliveryMode={deliveryMode}
           dateLabel={dateLabel}
           isLive={hero.isLive}
+          statusPill={hero.statusPill}
           startsSoon={startsSoon}
           showLifecycleBadge
           showDate={false}

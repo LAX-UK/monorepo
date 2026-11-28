@@ -126,6 +126,7 @@ export function LotMoreFromRail({
                             loginNextPath: c.href,
                           }}
                           inset="compact"
+                          watchable={!c.atgLine}
                           topRightAddon={
                             <OwnerBadge
                               owned={Boolean(currentUserId && c.sellerId === currentUserId)}
@@ -173,7 +174,11 @@ export function LotMoreFromRail({
                     </Link>
                     <p className="text-xs text-on-surface-variant">
                       {c.artistOrSellerName} {"\u00B7"}{" "}
-                      <span className="text-on-surface">{formatMoney(c.currentPrice)}</span>
+                      <span className="text-on-surface">
+                        {c.atgLine
+                          ? `${c.atgLine.label} ${c.atgLine.value}`
+                          : formatMoney(c.currentPrice)}
+                      </span>
                     </p>
                   </div>
                 ) : (
@@ -198,19 +203,23 @@ export function LotMoreFromRail({
                       </div>
                     ) : null}
                     <div>
-                      <p className="text-xs text-on-surface-variant">Current bid</p>
+                      <p className="text-xs text-on-surface-variant">
+                        {c.atgLine ? c.atgLine.label : "Current bid"}
+                      </p>
                       <p className="text-sm font-semibold text-on-surface">
-                        {formatMoney(c.currentPrice)}
+                        {c.atgLine ? c.atgLine.value : formatMoney(c.currentPrice)}
                       </p>
                     </div>
-                    <p className="text-sm text-on-surface-variant">
-                      <span className="text-xs">Closing: </span>
-                      <span className="font-semibold text-on-surface" suppressHydrationWarning>
-                        {closing ?? "\u00A0"}
-                      </span>
-                    </p>
+                    {c.atgLine ? null : (
+                      <p className="text-sm text-on-surface-variant">
+                        <span className="text-xs">Closing: </span>
+                        <span className="font-semibold text-on-surface" suppressHydrationWarning>
+                          {closing ?? "\u00A0"}
+                        </span>
+                      </p>
+                    )}
                     <div className="flex flex-col gap-2 pt-1 w-full">
-                      {c.deliveryMode !== "onsite" ? (
+                      {c.deliveryMode !== "onsite" && !c.atgLine ? (
                         <Button
                           variant="outline"
                           asChild
@@ -219,15 +228,17 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#bid-interactive-anchor`}>Bid</Link>
                         </Button>
                       ) : null}
-                      <div className="min-w-0 w-full">
-                        <ArtworkWatchToggle
-                          lotId={c.id}
-                          initialWatching={watchedLotIds.includes(c.id)}
-                          isAuthenticated={isAuthenticated}
-                          loginNextPath={c.href}
-                          appearance="outlined-block"
-                        />
-                      </div>
+                      {c.atgLine ? null : (
+                        <div className="min-w-0 w-full">
+                          <ArtworkWatchToggle
+                            lotId={c.id}
+                            initialWatching={watchedLotIds.includes(c.id)}
+                            isAuthenticated={isAuthenticated}
+                            loginNextPath={c.href}
+                            appearance="outlined-block"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

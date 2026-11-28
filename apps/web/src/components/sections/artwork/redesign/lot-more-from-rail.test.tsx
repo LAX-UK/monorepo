@@ -117,3 +117,37 @@ describe("LotMoreFromRail", () => {
     expect(screen.queryByRole("link", { name: /^bid$/i })).not.toBeInTheDocument();
   });
 });
+
+describe("LotMoreFromRail, a lot run on ATG", () => {
+  const atgRail: LotRelatedRailVM = {
+    ...rail,
+    cards: [
+      {
+        id: "lot-atg",
+        href: "/lot/test/lot-atg",
+        imageUrl: null,
+        lotNumber: 7,
+        title: "ATG lot",
+        artistOrSellerName: "Artist",
+        estimateLine: "£6,000 – £8,000",
+        currentPrice: "777.00",
+        atgLine: { label: "Bidding", value: "On LAX Auctions" },
+        endTime: "2026-06-01T18:00:00.000Z",
+        status: "active",
+        sellerId: "seller-1",
+      } satisfies LotRailCardVM,
+    ],
+  };
+
+  it("shows the ATG line, never the LAX bid or a closing time, and offers no Bid or Watch", () => {
+    const { container } = render(
+      <LotMoreFromRail rail={atgRail} isAuthenticated={false} watchedLotIds={[]} />,
+    );
+    expect(screen.getByText("On LAX Auctions")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("777");
+    expect(screen.queryByText(/Closing:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Bid" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /watch|follow/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("watchlist-lot-atg")).not.toBeInTheDocument();
+  });
+});

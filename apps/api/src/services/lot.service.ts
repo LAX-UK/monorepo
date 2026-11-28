@@ -60,7 +60,7 @@ import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { QrCodeService } from "./qr-code.service.js";
 import { assertLotMovableOnAtg } from "./sale-channel-guards.js";
-import { withAtgLotStates } from "./sale-selling-platform.js";
+import { withAtgLotResults, withAtgLotStates } from "./sale-selling-platform.js";
 
 const CANCELLABLE: ReadonlySet<Lot["status"]> = new Set(["draft", "scheduled", "active"]);
 
@@ -819,7 +819,7 @@ export class LotService {
     }
 
     const rows = await withAtgLotStates(
-      viewerCanSeeNonPublic ? null : this.saleChannelReader,
+      this.saleChannelReader,
       await this.lotRepo.list(queryFilter),
     );
 
@@ -830,6 +830,19 @@ export class LotService {
     return {
       data: presented.map((lotRow) => maskLotForPublicView(lotRow, viewerRole, viewerStaffRole)),
     };
+  }
+
+  /**
+   * Tags lots of a sale run on ATG with their ATG state and result, so a lot read never has to
+   * guess it from the sale: LAX holds no bids or price for them. Other lots pass through.
+   */
+  withAtgState<T extends Lot>(
+    lots: readonly T[],
+    sale: Pick<Sale, "id" | "atgAuctionState"> | null,
+  ): Promise<T[]> {
+    return sale
+      ? withAtgLotResults(this.saleChannelReader, sale, [...lots])
+      : Promise.resolve([...lots]);
   }
 
   async bulkPublishOrCancel(

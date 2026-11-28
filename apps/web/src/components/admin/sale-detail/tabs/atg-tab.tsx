@@ -4,6 +4,7 @@ import { atgLotState } from "@/components/admin/atg/atg-lot-state";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { AtgStatusBadge } from "@/components/admin/atg/atg-status-badge";
 import { CatalogDetailTabPanel } from "@/components/admin/catalog";
+import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import {
   Table,
   TableBody,
@@ -23,6 +24,7 @@ import {
   type AtgSaleSyncView,
   type AtgSyncAction,
   atgLotStatusLabel,
+  atgOpenLotCount,
   atgReadinessBlockers,
 } from "@auction/types";
 import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
@@ -40,6 +42,8 @@ type Props = {
   status: AtgIntegrationStatus;
   view: AtgSaleSyncView;
   canManage: boolean;
+  /** The server's time (ISO), for the close prompt: the check depends on it. */
+  serverNow: string;
 };
 
 const ATG_JOB_POLL_MS = 3_000;
@@ -70,6 +74,19 @@ const QUEUED_COPY: Record<AtgSyncAction, string> = {
 };
 
 type Waiting = { jobId: string; until: number; slow: boolean };
+
+type ConfirmCopy = (typeof CONFIRM_COPY)[Exclude<AtgSyncAction, "push">];
+
+/** Closing with lots still open ends them without a result, so the confirm says how many. */
+function withOpenLots(
+  copy: ConfirmCopy,
+  action: Exclude<AtgSyncAction, "push">,
+  openLots: number,
+): ConfirmCopy {
+  if (action !== "close" || openLots === 0) return copy;
+  const lots = openLots === 1 ? "1 lot is" : `${openLots} lots are`;
+  return { ...copy, body: `${lots} still open on ATG. ${copy.body}` };
+}
 
 function actionHint(view: AtgSaleSyncView): string {
   if (view.sellingPlatform === "lax") {
@@ -117,7 +134,7 @@ function lotResultText(lot: AtgLotSyncView): string | null {
   return lot.sold === false && lot.atgLotId ? "Not sold" : null;
 }
 
-export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
+export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<Exclude<AtgSyncAction, "push"> | null>(null);
@@ -227,7 +244,8 @@ export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
     });
   }
 
-  const confirmCopy = confirm ? CONFIRM_COPY[confirm] : null;
+  const openLots = atgOpenLotCount(view.lots);
+  const confirmCopy = confirm ? withOpenLots(CONFIRM_COPY[confirm], confirm, openLots) : null;
 
   return (
     <CatalogDetailTabPanel
@@ -276,6 +294,13 @@ export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
             </AlertDescription>
           </Alert>
         ) : null}
+
+        <AtgClosePrompt
+          now={new Date(serverNow)}
+          view={view}
+          busy={busy}
+          onClose={canManage && view.linked ? () => setConfirm("close") : undefined}
+        />
 
         <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Detail

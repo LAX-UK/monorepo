@@ -33,6 +33,11 @@ export type LotSummary = {
   marketingDetails: LotMarketingDetails;
   /** Present on ended list rows when the hammer sold (buyer id stays on detail only). */
   hasWinner?: boolean;
+  /** Lot of a sale run on ATG (see `Lot`): cards say where it is bid on, never a LAX price. */
+  atgSaleState?: Lot["atgSaleState"];
+  atgClosed?: Lot["atgClosed"];
+  atgSold?: Lot["atgSold"];
+  atgHammerPrice?: Lot["atgHammerPrice"];
 };
 
 /** Optional marketing / catalog enrichment (stored as JSON on `lot`). */
@@ -121,6 +126,10 @@ export type Lot = {
   hasWinner?: boolean;
   /** Public reads of a sale that ended on ATG: whether this lot sold there. */
   atgSold?: boolean;
+  /** Public reads of a lot in an ATG-run sale: ATG has reported this lot ended. */
+  atgClosed?: boolean;
+  /** Public reads of a sale that ended on ATG: the hammer of a lot that sold there ("9200.00"). */
+  atgHammerPrice?: string;
   /** Public lot lists: set when the parent sale is selling (or sold) on ATG. */
   atgSaleState?: "live" | "ended";
   /** winner's acting legal entity at win time */

@@ -3,6 +3,7 @@ import {
   type AccordionBlock,
   mapLotToAccordionBlocks,
 } from "@/components/sections/artwork/artwork-view-models";
+import { lotMarketingSection } from "@/components/sections/artwork/lot-marketing-sections";
 import { BidHistoryInAccordion } from "@/components/sections/artwork/redesign/bid-history-in-accordion";
 import { LotDetailsInline } from "@/components/sections/artwork/redesign/lot-details-inline";
 import { getMinNextBidAmount } from "@/lib/bid/lot-min-bid";
@@ -19,8 +20,13 @@ export function buildArtworkPageAccordionBlocks(args: {
   lot: Lot | PublicLotView;
   artist: PublicUser | null;
   documents?: LotDocumentPublicRow[];
+  /**
+   * A lot run on ATG: LAX holds no bids, reserve or charges for it (the real ones differ), so the
+   * fees, lot-details and bid-history blocks are left out.
+   */
+  external?: boolean;
 }): AccordionBlock[] {
-  const { lot, artist, documents = [] } = args;
+  const { lot, artist, documents = [], external = false } = args;
   const minNext = getMinNextBidAmount(lot, lot.currentPrice).toFixed(2);
   const reserveContext = resolveLotReserveContext(lot, lot.currentPrice);
   const saleEndLocal = new Date(lot.endTime).toLocaleString("en-GB", {
@@ -88,9 +94,16 @@ export function buildArtworkPageAccordionBlocks(args: {
     ),
   };
 
-  return [
-    ...mapLotToAccordionBlocks(lot, artist),
+  // The pre-sale estimate repeats the ATG panel, which already shows it.
+  const catalogueBlocks = [
+    ...mapLotToAccordionBlocks(lot, artist).filter(
+      (block) => !(external && block.id === lotMarketingSection.estimate.id),
+    ),
     ...(documentsBlock ? [documentsBlock] : []),
+  ];
+  if (external) return catalogueBlocks;
+  return [
+    ...catalogueBlocks,
     feesBlock,
     {
       id: "lot-details",

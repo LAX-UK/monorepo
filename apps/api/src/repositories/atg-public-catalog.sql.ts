@@ -3,6 +3,7 @@ import type { LotStatus, SaleStatus } from "@auction/types";
 import { PUBLIC_LOT_STATUSES, PUBLIC_SALE_STATUSES } from "@auction/validators";
 import { type SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { atgLotSoldSql } from "./atg-lot-link.sql.js";
 
 type SaleIdRef = SQL | AnyPgColumn;
 
@@ -17,7 +18,7 @@ export function saleIsLiveOnAtgSql(saleIdRef: SaleIdRef): SQL {
   )`;
 }
 
-/** Sale whose ATG auction closed with at least one lot sold. */
+/** Sale whose ATG auction closed with at least one lot sold (the shared sold rule: flag or status 4). */
 export function saleEndedOnAtgWithSalesSql(saleIdRef: SaleIdRef): SQL {
   return sql`exists (
     select 1 from ${atgAuctionLink} al
@@ -27,7 +28,7 @@ export function saleEndedOnAtgWithSalesSql(saleIdRef: SaleIdRef): SQL {
       and al.distribution = 'public_marketplace'
       and exists (
         select 1 from ${atgLotLink} ll
-        where ll.sale_id = al.sale_id and ll.sold = true
+        where ll.sale_id = al.sale_id and ${atgLotSoldSql(sql`ll.sold`, sql`ll.status`)}
       )
   )`;
 }

@@ -45,15 +45,17 @@ export function SaleroomOverviewFacts({ overview }: Props) {
         Sale overview
       </h2>
       <dl className="grid grid-cols-1 gap-0">
-        {showStarts ? (
+        {showStarts && !overview.external ? (
           <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
             <Fact label="Starts" value={overview.startLabel} />
           </div>
         ) : null}
-        <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
-          <Fact label={endFactLabel} value={overview.endLabel} />
-        </div>
-        {overview.previewLabel ? (
+        {overview.external ? null : (
+          <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
+            <Fact label={endFactLabel} value={overview.endLabel} />
+          </div>
+        )}
+        {overview.previewLabel && !overview.external ? (
           <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
             <Fact label="Preview" value={overview.previewLabel} />
           </div>
@@ -61,9 +63,11 @@ export function SaleroomOverviewFacts({ overview }: Props) {
         <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
           <Fact label="Format" value={overview.formatLabel} />
         </div>
-        <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
-          <Fact label="Buyer's premium" value={overview.buyerPremiumLabel} />
-        </div>
+        {overview.buyerPremiumLabel ? (
+          <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
+            <Fact label="Buyer's premium" value={overview.buyerPremiumLabel} />
+          </div>
+        ) : null}
         {tiers.length > 0 ? (
           <div className="border-b border-outline-variant/25 py-3">
             <LabelCaps className="mb-2 text-on-surface-variant">Premium tiers</LabelCaps>

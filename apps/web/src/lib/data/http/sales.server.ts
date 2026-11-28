@@ -1,6 +1,7 @@
 import "server-only";
 
 import { hasAuthSessionCookie } from "@/lib/auth/session-cookie";
+import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { CATALOGUE_FETCH_POLICIES, catalogueFetch } from "@/lib/data/http/catalogue-fetch";
 import { getServerApiBase, getServerHc } from "@/lib/data/http/hc-server";
@@ -70,7 +71,7 @@ export const getServerSaleShell = cache(async function getServerSaleShell(
   const body = (await res.json()) as {
     data: { sale: unknown; viewer?: { isFollowing?: boolean } };
   };
-  const sale = parseSale(body.data.sale);
+  const sale = atgPublicSale(parseSale(body.data.sale));
   return body.data.viewer
     ? { sale, viewer: { isFollowing: Boolean(body.data.viewer.isFollowing) } }
     : { sale };
@@ -87,7 +88,7 @@ export const getServerSaleWithLots = cache(async function getServerSaleWithLots(
     data: { sale: unknown; lots: unknown[]; viewer?: { isFollowing?: boolean } };
   };
   const base = {
-    sale: parseSale(body.data.sale),
+    sale: atgPublicSale(parseSale(body.data.sale)),
     lots: body.data.lots.map(parseLot),
   };
   return body.data.viewer

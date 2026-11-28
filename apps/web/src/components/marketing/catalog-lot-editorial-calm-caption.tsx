@@ -1,6 +1,7 @@
 "use client";
 
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
+import { lotRowPriceText } from "@/lib/catalog/atg-lot-line";
 import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
 import { formatMoney } from "@/lib/format-currency";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
@@ -31,7 +32,7 @@ export function CatalogLotEditorialCalmCaption({
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-4 pt-2">
         <p className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-          {formatMoney(lot.currentPrice)}
+          {lotRowPriceText(lot, formatMoney(lot.currentPrice))}
         </p>
         {estimate ? (
           <p className="font-label text-[length:var(--text-label-2)] uppercase tracking-wider text-on-surface-variant">

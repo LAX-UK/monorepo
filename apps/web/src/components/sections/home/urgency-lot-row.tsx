@@ -41,7 +41,8 @@ export function UrgencyLotRow({
   const initialWatching = watchedLotIds.includes(item.id);
   const priceLabel = rows?.estimate.label ?? item.priceLabel;
   const priceValue = rows?.estimate.value ?? item.priceFormatted;
-  const ctaLabel = variant === "liveNow" ? "Place bid" : "View lot";
+  // Bids on a lot run on ATG are placed on LAX Auctions, not from this row.
+  const ctaLabel = variant === "liveNow" && !item.atgSaleState ? "Place bid" : "View lot";
 
   const watchlistProps = {
     lotId: item.id,
@@ -83,9 +84,11 @@ export function UrgencyLotRow({
               <LotStatusTimer variant="endingSoon" {...timerProps} />
             </div>
 
-            <div className="pointer-events-auto absolute right-3 top-3 z-10 lg:hidden">
-              <MarketingWatchlistHeart {...watchlistProps} layout="inline" surface="onImage" />
-            </div>
+            {item.atgSaleState ? null : (
+              <div className="pointer-events-auto absolute right-3 top-3 z-10 lg:hidden">
+                <MarketingWatchlistHeart {...watchlistProps} layout="inline" surface="onImage" />
+              </div>
+            )}
           </AdaptiveMediaFrameContainer>
         </AdaptiveMediaFrame>
 
@@ -96,6 +99,7 @@ export function UrgencyLotRow({
               <LotStatusTimer
                 variant="default"
                 pillSurfaceClassName={INLINE_TIMER_SURFACE}
+                external={timerProps.external === true}
                 status={item.status}
                 startTime={item.startTime}
                 endTime={item.endTime}
@@ -143,9 +147,11 @@ export function UrgencyLotRow({
           </div>
 
           <div className="flex flex-row items-center justify-end gap-3 border-t border-border-hairline pt-3 lg:mt-0 lg:flex-col lg:items-end lg:justify-center lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <div className="hidden lg:block">
-              <MarketingWatchlistHeart {...watchlistProps} layout="inline" surface="inline" />
-            </div>
+            {item.atgSaleState ? null : (
+              <div className="hidden lg:block">
+                <MarketingWatchlistHeart {...watchlistProps} layout="inline" surface="inline" />
+              </div>
+            )}
             <Link
               href={item.href}
               className="inline-flex h-10 min-h-[44px] min-w-[7.5rem] flex-1 items-center justify-center rounded-md border border-outline-variant/40 bg-transparent px-4 text-center text-sm font-semibold leading-5 tracking-wide text-on-surface outline-offset-2 transition-colors hover:bg-surface-container-high/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:flex-initial lg:min-w-[9rem]"
