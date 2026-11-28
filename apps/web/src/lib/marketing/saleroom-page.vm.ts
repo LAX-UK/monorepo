@@ -259,7 +259,6 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       catalogLinkParams: lotLinkParams,
       premiumSale: bundle.sale,
       ...(treatments ? { treatments } : {}),
-      ...(atgState ? { atgState } : {}),
     });
     return atgState ? card : pendingCardVM(card);
   });

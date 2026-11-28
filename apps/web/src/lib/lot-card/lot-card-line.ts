@@ -1,3 +1,5 @@
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import type { AtgLotFacts } from "@/lib/catalog/atg-lot-result";
 import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import { soldPriceWithPremium } from "@/lib/hang/hang-label";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
@@ -28,7 +30,8 @@ export type LotCardLineSource = Pick<
   | "buyerPremiumRate"
 > &
   Partial<Pick<Lot, "checkoutPricing">> &
-  LotTimingSource & {
+  LotTimingSource &
+  AtgLotFacts & {
     hasWinner?: boolean | undefined;
     resultPending?: boolean | undefined;
   };
@@ -72,7 +75,8 @@ function estimateOf(lot: LotCardLineSource): { low: string; high: string } | nul
 
 /**
  * The one price and time line for a public card: the lot page's own headline for the lot's
- * lifecycle, so the card and the page can never disagree.
+ * lifecycle, so the card and the page can never disagree. A lot run on ATG has no LAX price or
+ * clock: its line says where it is bid on, or its ATG result.
  */
 export function lotCardLineModel(
   lot: LotCardLineSource,
@@ -84,6 +88,8 @@ export function lotCardLineModel(
     premiumSale?: BuyerPremiumSaleTerms | null;
   } = {},
 ): LotCardLineModel {
+  const atg = atgLotLine(lot);
+  if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null };
   const sale = opts.sale ?? null;
   const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
   const currency = lotChargeCurrency(lot);

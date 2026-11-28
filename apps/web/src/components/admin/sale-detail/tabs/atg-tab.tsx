@@ -29,6 +29,7 @@ import {
   type AtgSaleResultRow,
   type AtgSaleSyncView,
   type AtgSyncAction,
+  atgCloseAdvice,
   atgLotStatusLabel,
   atgReadinessBlockers,
 } from "@auction/types";
@@ -186,6 +187,7 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
   const showResults = view.linked && (published || closed);
   const showResultColumn = showResults && view.lots.some((lot) => lotResultText(lot) !== null);
   const results = showResults ? resultsSummary(view) : null;
+  const closeAdvice = atgCloseAdvice(view);
 
   const blockedReason = laxOwned
     ? "Published on lax.bid"
@@ -448,6 +450,35 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
           {waiting.slow
             ? "Refresh the page later to see the result."
             : "This page updates when ATG has finished."}
+        </Notice>
+      ) : null}
+
+      {closeAdvice ? (
+        <Notice
+          tone="warning"
+          title="Bidding has ended on ATG. Close the auction."
+          {...(canManage
+            ? {
+                actions: (
+                  <StaffButton
+                    size="sm"
+                    variant="secondary"
+                    loading={busy}
+                    onClick={() => ask("close")}
+                  >
+                    Close on ATG
+                  </StaffButton>
+                ),
+              }
+            : {})}
+        >
+          {closeAdvice.lastLotEndedAt ? (
+            <>
+              The last lot closed at <StaffDate value={closeAdvice.lastLotEndedAt} withTime />.{" "}
+            </>
+          ) : null}
+          Until you close it, lax.bid says bidding has closed and results are to follow. Closing
+          shows the results there and starts settlement. Closing can't be undone.
         </Notice>
       ) : null}
 

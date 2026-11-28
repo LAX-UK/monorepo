@@ -21,6 +21,10 @@ function isAtgDistribution(v: unknown): v is NonNullable<Sale["atgDistribution"]
   return v === "private_test" || v === "public_marketplace";
 }
 
+function isCount(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= 0;
+}
+
 function isAtgState(v: unknown): v is "live" | "ended" {
   return v === "live" || v === "ended";
 }
@@ -221,6 +225,11 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
     ...(isSellingPlatform(row.sellingPlatform) ? { sellingPlatform: row.sellingPlatform } : {}),
     ...(isAtgState(row.atgAuctionState) ? { atgAuctionState: row.atgAuctionState } : {}),
     ...(isAtgDistribution(row.atgDistribution) ? { atgDistribution: row.atgDistribution } : {}),
+    ...(typeof row.atgBiddingClosed === "boolean"
+      ? { atgBiddingClosed: row.atgBiddingClosed }
+      : {}),
+    ...(isCount(row.atgLotCount) ? { atgLotCount: row.atgLotCount } : {}),
+    ...(isCount(row.atgSoldLotCount) ? { atgSoldLotCount: row.atgSoldLotCount } : {}),
   };
 });
 

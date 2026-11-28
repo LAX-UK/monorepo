@@ -42,4 +42,20 @@ describe("lotPriceDisplay", () => {
       value: "—",
     });
   });
+
+  it("never shows a LAX price for a lot run on ATG", () => {
+    const open = lotPriceDisplay({ ...base, status: "active", atgSaleState: "live" });
+    expect(open).toEqual({ label: "Bidding", value: "On LAX Auctions" });
+    const sold = lotPriceDisplay({
+      ...base,
+      atgSaleState: "ended",
+      atgSold: true,
+      atgHammerPrice: "9200.00",
+    });
+    expect(sold).toEqual({ label: "Sold", value: "£9,200 hammer" });
+    expect(lotPriceDisplay({ ...base, atgSaleState: "ended", atgSold: false })).toEqual({
+      label: "Result",
+      value: "Not sold",
+    });
+  });
 });

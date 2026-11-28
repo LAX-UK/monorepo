@@ -334,23 +334,38 @@ describe("mapLotToCardVM", () => {
   });
 
   it("shows where to bid instead of LAX prices for lots selling on ATG", () => {
-    const vm = mapLotToCardVM(baseLot, { viewerUserId: null, now, atgState: "live" });
+    const vm = mapLotToCardVM(
+      { ...baseLot, atgSaleState: "live", atgClosed: false },
+      { viewerUserId: null, now },
+    );
     expect(vm.currentBidLabel).toBe("Bidding");
     expect(vm.currentBidValue).toBe("On LAX Auctions");
+    expect(vm.closingLabel).toBeNull();
+    expect(vm.closingShort).toBeNull();
+    expect(vm.cardLine).toMatchObject({ time: "none", startsAt: null, endsAt: null });
   });
 
-  it("shows the ATG result for lots of an ended ATG sale", () => {
-    const ended = { ...baseLot, status: "ended" as const };
+  it("says Closed for an ATG lot ATG has ended, before the auction is closed", () => {
+    const vm = mapLotToCardVM(
+      { ...baseLot, status: "ended", atgSaleState: "live", atgClosed: true },
+      { viewerUserId: null, now },
+    );
+    expect([vm.currentBidLabel, vm.currentBidValue]).toEqual(["Bidding", "Closed"]);
+  });
+
+  it("shows the hammer or Not sold for lots of an ended ATG sale, never the LAX price", () => {
+    const ended = { ...baseLot, status: "ended" as const, atgSaleState: "ended" as const };
     const sold = mapLotToCardVM(
-      { ...ended, hasWinner: true },
-      { viewerUserId: null, now, atgState: "ended" },
+      { ...ended, hasWinner: true, atgSold: true, atgHammerPrice: "9200.00" },
+      { viewerUserId: null, now },
     );
     const unsold = mapLotToCardVM(
-      { ...ended, hasWinner: false },
-      { viewerUserId: null, now, atgState: "ended" },
+      { ...ended, hasWinner: false, atgSold: false },
+      { viewerUserId: null, now },
     );
-    expect([sold.currentBidLabel, sold.currentBidValue]).toEqual(["Result", "Sold"]);
-    expect(unsold.currentBidValue).toBe("No sale");
+    expect([sold.currentBidLabel, sold.currentBidValue]).toEqual(["Sold", "£9,200 hammer"]);
+    expect([unsold.currentBidLabel, unsold.currentBidValue]).toEqual(["Result", "Not sold"]);
+    expect(JSON.stringify([sold, unsold])).not.toContain(baseLot.currentPrice);
   });
 });
 

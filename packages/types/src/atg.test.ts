@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ATG_AUCTION_TYPE_AVAILABLE,
   type AtgRemoteStatus,
+  atgCloseAdvice,
+  atgLotOutcome,
   atgLotSellingBadge,
   atgLotStatusLabel,
   atgReadinessBlockers,
@@ -11,6 +13,7 @@ import {
   canPublishSaleOnLax,
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
+  isAtgBiddingEnded,
   isLotOnAtg,
   isSaleOnAtg,
   isSaleZoneFixedByAtg,
@@ -408,5 +411,56 @@ describe("isSaleZoneFixedByAtg", () => {
       false,
     );
     expect(isSaleZoneFixedByAtg({ remoteStatus: null, sellingPlatform: "lax" })).toBe(false);
+  });
+});
+
+describe("ATG lot outcome and close advice", () => {
+  it("reads polled lots as open, sold or not sold", () => {
+    expect(atgLotOutcome({ remoteStatus: null, sold: null })).toBe("open");
+    expect(atgLotOutcome({ remoteStatus: "0", sold: false })).toBe("open");
+    expect(atgLotOutcome({ remoteStatus: "1", sold: null })).toBe("open");
+    expect(atgLotOutcome({ remoteStatus: "2", sold: false })).toBe("not_sold");
+    expect(atgLotOutcome({ remoteStatus: "4", sold: null })).toBe("sold");
+    expect(atgLotOutcome({ remoteStatus: "1", sold: true })).toBe("sold");
+  });
+
+  it("is over only when every lot has ended, and never for no lots", () => {
+    expect(isAtgBiddingEnded([])).toBe(false);
+    expect(
+      isAtgBiddingEnded([
+        { remoteStatus: "4", sold: true },
+        { remoteStatus: "1", sold: null },
+      ]),
+    ).toBe(false);
+    expect(
+      isAtgBiddingEnded([
+        { remoteStatus: "4", sold: true },
+        { remoteStatus: "2", sold: false },
+      ]),
+    ).toBe(true);
+  });
+
+  const lot = (remoteStatus: string, atgLotId: string | null = "a") =>
+    ({ remoteStatus, sold: remoteStatus === "4", atgLotId }) as never;
+  const row = (endTimeUtc: string | null) => ({ endTimeUtc }) as never;
+
+  it("asks staff to close a published auction whose lots have all ended", () => {
+    const view = {
+      remoteStatus: "published" as const,
+      lots: [lot("4"), lot("2"), lot("0", null)],
+      results: [row("2026-12-13T19:10:00Z"), row("2026-12-13T19:42:00Z"), row(null)],
+    };
+    expect(atgCloseAdvice(view)).toEqual({ lastLotEndedAt: "2026-12-13T19:42:00.000Z" });
+  });
+
+  it("gives no time when ATG sent none, and no prompt while a lot is open or the auction is closed", () => {
+    expect(atgCloseAdvice({ remoteStatus: "published", lots: [lot("2")], results: [] })).toEqual({
+      lastLotEndedAt: null,
+    });
+    expect(
+      atgCloseAdvice({ remoteStatus: "published", lots: [lot("2"), lot("1")], results: [] }),
+    ).toBeNull();
+    expect(atgCloseAdvice({ remoteStatus: "closed", lots: [lot("2")], results: [] })).toBeNull();
+    expect(atgCloseAdvice({ remoteStatus: "published", lots: [], results: [] })).toBeNull();
   });
 });

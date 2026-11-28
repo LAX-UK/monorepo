@@ -46,6 +46,7 @@ function setup(opts: {
     getSaleOwnerships: vi.fn(),
     getLotAtgState: vi.fn(),
     getSoldLotIds: vi.fn(),
+    getLotResults: vi.fn().mockResolvedValue(new Map()),
     getSaleSellingSummaries: vi.fn(),
     getLotSellingSummaries: vi.fn(),
   };

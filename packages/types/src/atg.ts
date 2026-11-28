@@ -91,6 +91,35 @@ export function atgLotStatusLabel(status: string | number | null | undefined): s
   return ATG_LOT_STATUS_LABEL[code as keyof typeof ATG_LOT_STATUSES] ?? null;
 }
 
+/** Where one ATG lot stands from the status the worker polls: still open, sold or not sold. */
+export type AtgLotOutcome = "open" | "sold" | "not_sold";
+
+/** The fields of a polled lot that say whether it has finished. */
+export type AtgLotPoll = {
+  /** GetLots `Status` stored as a decimal string; null before the first poll. */
+  remoteStatus: string | null | undefined;
+  sold: boolean | null | undefined;
+};
+
+/** GetLots statuses that mean a lot has finished: `2` not sold, `4` sold. */
+export const ATG_ENDED_LOT_STATUS_CODES = ["2", "4"] as const;
+
+/** The one rule for whether a polled lot is still open, sold or not sold. */
+export function atgLotOutcome(lot: AtgLotPoll): AtgLotOutcome {
+  if (lot.sold === true || lot.remoteStatus === "4") return "sold";
+  return lot.remoteStatus === "2" ? "not_sold" : "open";
+}
+
+/** Whether the polled lot has finished on ATG, whatever its result. */
+export function isAtgLotEnded(lot: AtgLotPoll): boolean {
+  return atgLotOutcome(lot) !== "open";
+}
+
+/** Bidding is over once every lot has ended; a sale with no lots is never over. */
+export function isAtgBiddingEnded(lots: readonly AtgLotPoll[]): boolean {
+  return lots.length > 0 && lots.every(isAtgLotEnded);
+}
+
 /** Distribution can change until the auction is published (post-publish semantics unconfirmed). */
 export function canChangeAtgDistribution(state: { remoteStatus: AtgRemoteStatus | null }): boolean {
   return state.remoteStatus !== "published" && state.remoteStatus !== "closed";
@@ -178,6 +207,16 @@ export type AtgSaleOwnershipSnapshot = {
   sellingPlatform: AtgOwnershipState;
   /** Where ATG lists the auction; only `public_marketplace` is shown on the public catalogue. */
   atgDistribution: AtgDistribution;
+  /** Lots sent to ATG, and how many of them ATG has reported ended. */
+  atgLotCount: number;
+  atgEndedLotCount: number;
+};
+
+/** What the public catalogue says about one lot of an ATG-run sale. */
+export type AtgLotPublicResult = {
+  outcome: AtgLotOutcome;
+  /** The hammer in major units ("9200.00"); null until ATG reports one. */
+  hammerPrice: string | null;
 };
 
 /** Shown beside the locked zone field in the sale form. */
@@ -267,6 +306,28 @@ export type AtgSaleSyncView = {
   results: AtgSaleResultRow[];
   lots: AtgLotSyncView[];
 };
+
+/** The prompt to staff when ATG has ended every lot of a published auction that is still open. */
+export type AtgCloseAdvice = {
+  /** When the last lot ended on ATG, from the latest results; null when ATG gave no end time. */
+  lastLotEndedAt: string | null;
+};
+
+/**
+ * Whether staff should close the auction: it is published, and ATG reports every lot ended. Until
+ * staff close it, lax.bid can only say bidding has closed and results are to follow.
+ */
+export function atgCloseAdvice(
+  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">,
+): AtgCloseAdvice | null {
+  if (view.remoteStatus !== "published") return null;
+  const sent = view.lots.filter((lot) => lot.atgLotId !== null);
+  if (!isAtgBiddingEnded(sent)) return null;
+  const ends = view.results
+    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms));
+  return { lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null };
+}
 
 /**
  * Small ownership summary for admin headers and list markers. Built by the API from the same
