@@ -58,6 +58,11 @@ export type BidCoverSaleVM = {
   lot: BidCoverLot | null;
   /** A sale set to video: the film behind "Play film". Never started before it is pressed. */
   film?: CoverFilm | null;
+  /**
+   * Run on ATG: bidding and registration happen on LAX Auctions, so the cover offers no "Register
+   * to bid", shows no live indicator and credits its lot with no LAX price.
+   */
+  external?: true;
 };
 
 const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
@@ -90,7 +95,7 @@ function factLine(sale: BidCoverSaleVM): string {
 }
 
 /** The sale facts a viewer's swap depends on. */
-export type BidViewerSale = Pick<BidCoverSaleVM, "status" | "href">;
+export type BidViewerSale = Pick<BidCoverSaleVM, "status" | "href" | "external">;
 
 type ViewerSwap = {
   status?: NonNullable<CoverSlide["status"]>;
@@ -119,6 +124,7 @@ const VIEWER_SWAPS: Record<
 
 /** A finished sale takes no bids: its link offers selling, and no registration status shows. */
 function viewerSwap(sale: BidViewerSale, viewer: BidCoverViewer, links: BidCoverLinks): ViewerSwap {
+  if (sale.external) return {};
   if (sale.status === "ended") return { link: { label: "Sell with LAX", href: links.sell } };
   return VIEWER_SWAPS[viewer](sale, links);
 }
@@ -193,7 +199,7 @@ export function toBidCoverSlide(
   return {
     id: sale.id,
     badge: BADGE[sale.status],
-    ...(sale.status === "active" ? { badgeLive: true } : {}),
+    ...(sale.status === "active" && !sale.external ? { badgeLive: true } : {}),
     ...(time ? { time: time.time } : {}),
     ...(time?.timeTick ? { timeTick: time.timeTick } : {}),
     title: sale.title,

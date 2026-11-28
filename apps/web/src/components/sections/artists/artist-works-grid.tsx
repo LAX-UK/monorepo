@@ -1,9 +1,8 @@
 import { LOT_CARD_STATUS_CORNER, LotCard } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
-import { LotCardLine } from "@/components/lot-card/lot-card-line";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
 import { lotQuickLookFromLot } from "@/components/marketing/lot-quick-look/mappers";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
@@ -96,8 +95,7 @@ function ArtistWork({
       subtitle={lotYearMedium(lot)}
       meta={
         <>
-          <LotEstimateLine value={lotEstimateLine(lot)} />
-          <LotCardLine model={line} />
+          <LotCardFigures estimate={lotEstimateLine(lot)} model={line} />
           <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
         </>
       }

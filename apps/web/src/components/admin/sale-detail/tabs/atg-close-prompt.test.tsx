@@ -10,11 +10,17 @@ const saleEndTime = new Date("2026-12-13T19:00:00Z");
 const soon = new Date("2026-12-13T19:10:00Z");
 const overdue = new Date("2026-12-13T19:45:00Z");
 
-const lot = (remoteStatus: string) =>
-  ({ remoteStatus, sold: remoteStatus === "4", atgLotId: "a" }) as never;
+const lot = (remoteStatus: string, index: number) =>
+  ({
+    remoteStatus,
+    sold: remoteStatus === "4",
+    atgLotId: "a",
+    lotNumber: index + 1,
+    title: `Work ${index + 1}`,
+  }) as never;
 const view = (statuses: string[], endTimeUtc: string | null = "2026-12-13T19:42:00Z") => ({
   remoteStatus: "published" as const,
-  lots: statuses.map(lot),
+  lots: statuses.map((status, i) => lot(status, i)),
   results: [{ endTimeUtc } as never],
 });
 
@@ -64,7 +70,7 @@ describe("AtgClosePrompt", () => {
     expect(screen.getByText("Check the lots still open on ATG")).toBeInTheDocument();
     expect(
       screen.getByText(
-        /2 lots show a status LAX doesn't recognise\. Check in Toolbox that they have ended, then close\./,
+        /Lot 2 and Lot 3 show a status LAX doesn't recognise\. Check in Toolbox that they have ended, then close\./,
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
@@ -75,7 +81,7 @@ describe("AtgClosePrompt", () => {
     render(
       <AtgClosePrompt view={view(["4", "9"])} saleEndTime={saleEndTime} busy={false} now={soon} />,
     );
-    expect(screen.getByText(/1 lot shows a status LAX doesn't recognise/)).toBeInTheDocument();
+    expect(screen.getByText(/Lot 2 shows a status LAX doesn't recognise/)).toBeInTheDocument();
   });
 
   it("names lots still open more than 30 minutes after the sale ended", () => {
@@ -89,7 +95,9 @@ describe("AtgClosePrompt", () => {
       />,
     );
     expect(
-      screen.getByText(/2 lots are still open more than 30 minutes after the sale ended\./),
+      screen.getByText(
+        /Lot 2 and Lot 3 are still open more than 30 minutes after the sale ended\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
   });

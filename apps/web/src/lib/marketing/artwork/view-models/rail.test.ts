@@ -62,4 +62,24 @@ describe("mapSiblingsToRailVM", () => {
     }
     expect(JSON.stringify(rail)).not.toMatch(/4200|2099|Current bid|Starting bid/);
   });
+
+  it("gives a lot run on ATG its line in place of any price, and whole-pound estimates", () => {
+    const current = lot("current");
+    const atg = lot("a", {
+      atgSaleState: "ended",
+      atgClosed: true,
+      atgSold: true,
+      atgHammerPrice: "9200.00",
+      marketingDetails: { estimate: { low: "4500", high: "6500", currency: "GBP" } },
+    } as Partial<Lot>);
+    const plain = lot("b", {
+      marketingDetails: { estimate: { low: "4500", high: "6500", currency: "GBP" } },
+    } as Partial<Lot>);
+    const rail = mapSiblingsToRailVM(current, SALE, [current, atg, plain], [], () => null);
+    const [atgCard, plainCard] = rail.cards;
+    expect(atgCard?.atgLine).toEqual({ label: "Sold", value: "£9,200 hammer" });
+    expect(atgCard?.estimateLine).toBe("£4,500 – £6,500");
+    expect(plainCard?.atgLine).toBeUndefined();
+    expect(plainCard?.estimateLine).toBe("£4,500.00 – £6,500.00");
+  });
 });

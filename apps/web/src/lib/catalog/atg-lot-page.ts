@@ -36,7 +36,7 @@ export function atgLotPageState(
   const phase = atgSalePhase(sale, now);
   if (!phase) return null;
   const tagged = saleLots?.find((l) => l.id === auction.id);
-  const result = atgLotResultIn(tagged ? atgLotFactsOf(tagged) : {}, phase === "ended");
+  const result = atgLotResultIn(tagged ? atgLotFactsOf(tagged) : {}, phase);
   return {
     phase,
     result,
@@ -52,26 +52,16 @@ export function atgLotPageState(
 }
 
 /**
- * The offer an ATG lot's structured data makes. While the lot is open or upcoming: its starting
- * price and whether it can be had. Once it has closed, whatever the result: no price (LAX holds
- * none), and availability only when the result is known (sold out, or discontinued).
+ * The offer an ATG lot's structured data makes: while the lot is open or upcoming, its starting
+ * price and whether it can be had. Once it has closed, whatever the result, no offer at all: LAX
+ * holds no price for it, and an offer with no price is not valid.
  */
 export function atgSchemaOffer(
   phase: AtgSalePhase,
   result: AtgLotResult,
-): { availability: string | null; startingPrice: boolean } {
-  switch (result.kind) {
-    case "sold":
-      return { availability: "https://schema.org/SoldOut", startingPrice: false };
-    case "not_sold":
-      return { availability: "https://schema.org/Discontinued", startingPrice: false };
-    case "closed":
-      return { availability: null, startingPrice: false };
-    case "open":
-      return {
-        availability:
-          phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
-        startingPrice: true,
-      };
-  }
+): { availability: string } | null {
+  if (result.kind !== "open") return null;
+  return {
+    availability: phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+  };
 }

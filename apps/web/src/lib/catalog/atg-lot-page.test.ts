@@ -52,35 +52,49 @@ describe("atgLotPageState", () => {
     expect(state?.badge.label).toBe("Closed");
   });
 
+  it("reads an untagged or open lot as Closed, not Live, once ATG has ended every lot", () => {
+    const finished = sale({ atgBiddingClosed: true });
+    for (const tagged of [[], [{ id: "l1", atgSaleState: "live", atgClosed: false } as const]]) {
+      const state = atgLotPageState(auction, finished, tagged, null, after);
+      expect(state?.phase).toBe("finished");
+      expect(state?.result).toEqual({ kind: "closed" });
+      expect(state?.badge.label).toBe("Closed");
+    }
+  });
+
+  it("reads a lot still open when the auction was closed as Closed, not Not sold", () => {
+    const state = atgLotPageState(
+      auction,
+      sale({ atgAuctionState: "ended" }),
+      [{ id: "l1", atgSaleState: "ended", atgClosed: true }],
+      null,
+      after,
+    );
+    expect(state?.result).toEqual({ kind: "closed" });
+    expect(state?.badge.label).toBe("Closed");
+  });
+
   it("is open while the sale runs and the lot has no tags", () => {
     expect(atgLotPageState(auction, sale(), null, null, during)?.result).toEqual({ kind: "open" });
   });
 });
 
 describe("atgSchemaOffer", () => {
-  it("is pre-order before opening and in stock while open, with the starting price", () => {
+  it("is pre-order before opening and in stock while open", () => {
     expect(atgSchemaOffer("before", { kind: "open" })).toEqual({
       availability: "https://schema.org/PreOrder",
-      startingPrice: true,
     });
     expect(atgSchemaOffer("live", { kind: "open" })).toEqual({
       availability: "https://schema.org/InStock",
-      startingPrice: true,
+    });
+    expect(atgSchemaOffer("closing", { kind: "open" })).toEqual({
+      availability: "https://schema.org/InStock",
     });
   });
 
-  it("gives no price once closed; availability only when the result is known", () => {
-    expect(atgSchemaOffer("finished", { kind: "closed" })).toEqual({
-      availability: null,
-      startingPrice: false,
-    });
-    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: null })).toEqual({
-      availability: "https://schema.org/SoldOut",
-      startingPrice: false,
-    });
-    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toEqual({
-      availability: "https://schema.org/Discontinued",
-      startingPrice: false,
-    });
+  it("is no offer once the lot has closed, sold or not, or awaiting its result", () => {
+    expect(atgSchemaOffer("finished", { kind: "closed" })).toBeNull();
+    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: "9200.00" })).toBeNull();
+    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toBeNull();
   });
 });

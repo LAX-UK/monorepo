@@ -234,7 +234,7 @@ export function buildLotPageViewModel(input: {
   const jsonLdText = jsonLdScript(
     lotProductJsonLd(auction, {
       catalogueOnly: true,
-      ...(atgLot ? { atgAvailability: atgSchemaOffer(atgLot.phase, atgLot.result) } : {}),
+      ...(atgLot ? { atgOffer: atgSchemaOffer(atgLot.phase, atgLot.result) } : {}),
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
     }),

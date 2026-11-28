@@ -130,6 +130,7 @@ function toSaleVM(
     cover: sale.coverSlotAssets,
     lot,
     film: coverFilmFor(sale),
+    ...(sale.sellingPlatform === "atg" ? { external: true as const } : {}),
   };
 }
 
@@ -188,7 +189,9 @@ export function buildHomeCover(input: HomeCoverInput): HomeCover {
     const vm = toSaleVM(row, status, coverLot);
     const slide = toBidCoverSlide(vm, { now, viewer: "anonymous", links: input.links });
     if (slide.credit && lot) lots.push(lot);
-    if (id === input.state.leadSaleId) leadSale = { id, status, href: vm.href };
+    if (id === input.state.leadSaleId) {
+      leadSale = { id, status, href: vm.href, ...(vm.external ? { external: true as const } : {}) };
+    }
     slides.push(slide);
   }
   return { slides, leadSale, lots };

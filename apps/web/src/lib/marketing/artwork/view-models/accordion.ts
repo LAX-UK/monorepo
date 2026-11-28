@@ -1,5 +1,5 @@
 import type { PublicUser } from "@/lib/data/contracts";
-import { formatEstimateRange } from "@/lib/format-currency";
+import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import { lotMarketingSection } from "@/lib/marketing/artwork/lot-marketing-sections";
 import type { Lot, LotMarketingDetails, PublicLotView } from "@auction/types";
 import type { ReactNode } from "react";
@@ -70,7 +70,8 @@ export function mapLotToAccordionBlocks(
 ): AccordionBlock[] {
   const md = lot.marketingDetails;
   const est = md.estimate;
-  const estimateText = est?.low != null && est?.high != null ? formatEstimateRange(est) : "";
+  const estimateText =
+    est?.low != null && est?.high != null ? formatLotEstimateRange(est, lot) : "";
   const cr = md.conditionReport;
   const crText = [cr?.summary, cr?.details, cr?.downloadUrl ? `Download: ${cr.downloadUrl}` : ""]
     .filter(Boolean)

@@ -41,15 +41,49 @@ describe("atgLotResult", () => {
 });
 
 describe("atgLotResultIn", () => {
-  it("never guesses a result for an untagged lot of a closed sale", () => {
-    expect(atgLotResultIn({}, true)).not.toMatchObject({ kind: "not_sold" });
+  it("is open while the sale runs and the lot has no tags", () => {
+    expect(atgLotResultIn({}, "before")).toEqual({ kind: "open" });
+    expect(atgLotResultIn({}, "live")).toEqual({ kind: "open" });
+    expect(atgLotResultIn({}, "closing")).toEqual({ kind: "open" });
   });
 
-  it("reads an untagged lot against its sale", () => {
-    expect(atgLotResultIn({}, false)).toEqual({ kind: "open" });
-    expect(atgLotResultIn({}, true)).toEqual({ kind: "closed" });
-    expect(atgLotResultIn({ atgSold: false }, true)).toEqual({ kind: "not_sold" });
-    expect(atgLotResultIn({ atgClosed: true }, false)).toEqual({ kind: "closed" });
+  it("follows what ATG has said of the lot while the sale runs", () => {
+    expect(atgLotResultIn({ atgClosed: true }, "closing")).toEqual({ kind: "closed" });
+    expect(atgLotResultIn({ atgSaleState: "live", atgClosed: false }, "closing")).toEqual({
+      kind: "open",
+    });
+  });
+
+  it("reads an untagged or open lot as closed, not live, once ATG has ended every lot", () => {
+    expect(atgLotResultIn({}, "finished")).toEqual({ kind: "closed" });
+    expect(atgLotResultIn({ atgSaleState: "live", atgClosed: false }, "finished")).toEqual({
+      kind: "closed",
+    });
+    expect(atgLotResultIn({ atgClosed: true }, "finished")).toEqual({ kind: "closed" });
+  });
+
+  it("never gives a result before the auction is closed", () => {
+    expect(
+      atgLotResultIn({ atgClosed: true, atgSold: true, atgHammerPrice: "1.00" }, "finished"),
+    ).toEqual({ kind: "closed" });
+  });
+
+  it("never guesses a result for an untagged lot of a closed sale", () => {
+    expect(atgLotResultIn({}, "ended")).toEqual({ kind: "closed" });
+  });
+
+  it("gives a decided lot of a closed sale its result", () => {
+    expect(atgLotResultIn({ atgSold: false }, "ended")).toEqual({ kind: "not_sold" });
+    expect(atgLotResultIn({ atgSold: true, atgHammerPrice: "9200.00" }, "ended")).toEqual({
+      kind: "sold",
+      hammerPrice: "9200.00",
+    });
+  });
+
+  it("reads a lot still open at close (no sold flag) as closed, never not sold", () => {
+    expect(atgLotResultIn({ atgSaleState: "ended", atgClosed: true }, "ended")).toEqual({
+      kind: "closed",
+    });
   });
 });
 

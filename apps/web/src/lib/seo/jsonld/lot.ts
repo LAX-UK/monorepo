@@ -17,10 +17,10 @@ export function lotProductJsonLd(
     catalogueOnly?: boolean;
     /**
      * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price
-     * only while the lot is open or upcoming, and the given availability (null says nothing),
-     * whatever the lot's own LAX status.
+     * and the given availability, whatever the lot's own LAX status. `null` leaves the offer out
+     * altogether (a closed lot: an offer with no price is not valid).
      */
-    atgOffer?: { availability: string | null; startingPrice: boolean };
+    atgOffer?: { availability: string } | null;
   } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
@@ -37,20 +37,22 @@ export function lotProductJsonLd(
           ? "https://schema.org/InStock"
           : "https://schema.org/PreOrder";
   const priceValidUntil = catalogueOnly || atg ? null : coerceToIsoString(auction.endTime);
-  return {
+  const product = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: auction.title,
     description: auction.description ?? undefined,
     image: auction.images.length ? auction.images : undefined,
     ...(opts.artistName ? { brand: { "@type": "Brand", name: opts.artistName } } : {}),
+  };
+  if (atg === null) return product;
+  return {
+    ...product,
     offers: {
       "@type": "Offer",
       url,
       priceCurrency: lotChargeCurrency(auction),
-      ...(atg && !atg.startingPrice
-        ? {}
-        : { price: catalogueOnly || atg ? auction.startingPrice : auction.currentPrice }),
+      price: catalogueOnly || atg ? auction.startingPrice : auction.currentPrice,
       ...(availability ? { availability } : {}),
       ...(priceValidUntil ? { priceValidUntil } : {}),
       ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),

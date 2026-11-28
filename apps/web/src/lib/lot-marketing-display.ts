@@ -1,4 +1,8 @@
-import { formatWholeMoney } from "@/lib/format-currency";
+import {
+  formatEstimateRange,
+  formatEstimateRangeWhole,
+  formatWholeMoney,
+} from "@/lib/format-currency";
 import type { CatalogLotVM } from "@auction/types";
 
 /** One-line pre-sale estimate for cards and rails, in whole pounds ("£4,000 – £6,000"); null when absent. */
@@ -12,4 +16,16 @@ export function lotEstimateLine(auction: Pick<CatalogLotVM, "marketingDetails">)
   } catch {
     return null;
   }
+}
+
+/**
+ * An estimate range for a page figure. A lot run on ATG shows whole pounds on every surface (the
+ * catalogue's estimate is a round figure, and its own price lines are whole pounds); any other
+ * lot keeps the pence.
+ */
+export function formatLotEstimateRange(
+  est: { low: string; high: string; currency: string },
+  lot: { atgSaleState?: unknown },
+): string {
+  return lot.atgSaleState ? formatEstimateRangeWhole(est) : formatEstimateRange(est);
 }

@@ -5,8 +5,7 @@ import {
 } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
-import { LotCardLine } from "@/components/lot-card/lot-card-line";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotListRow } from "@/components/marketing/lot-list-row";
 import { catalogLotCardExtras } from "@/components/marketing/lot-quick-look/catalog-lot-card-extras";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
@@ -158,8 +157,10 @@ function CatalogLotCard({
         subtitle={lotSubtitle(lot)}
         meta={
           <>
-            <LotEstimateLine value={lotEstimateLine(lot)} />
-            <LotCardLine model={lotCardLineModel(lot, new Date())} />
+            <LotCardFigures
+              estimate={lotEstimateLine(lot)}
+              model={lotCardLineModel(lot, new Date())}
+            />
             <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
           </>
         }
@@ -271,8 +272,7 @@ export function CatalogLotListView({
                 }
                 footer={
                   <div className="flex w-full min-w-0 flex-col gap-1.5">
-                    <LotEstimateLine value={est} />
-                    <LotCardLine model={lotCardLineModel(a, new Date())} />
+                    <LotCardFigures estimate={est} model={lotCardLineModel(a, new Date())} />
                     <LotCardBidderState
                       lotId={a.id}
                       lotHref={resolveLotHref(a, catalogLinkParams)}

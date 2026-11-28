@@ -11,17 +11,29 @@ type Props = {
   now?: Date;
 };
 
-function lotsWord(count: number): string {
-  return count === 1 ? "1 lot" : `${count} lots`;
+/** "Lot 12", "Lot 12 and Lot 14", "Lot 12, Lot 14 and 2 more": the lots the sentence is about. */
+function lotNames(names: readonly string[]): string {
+  const shown = names.slice(0, 3);
+  const more = names.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more`;
+  if (shown.length <= 2) return shown.join(" and ");
+  return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
 }
 
 function checkLine(advice: Extract<AtgCloseAdvice, { kind: "check" }>): string {
-  if (advice.unrecognisedCount > 0) {
-    const verb = advice.unrecognisedCount === 1 ? "shows" : "show";
-    return `${lotsWord(advice.unrecognisedCount)} ${verb} a status LAX doesn't recognise. Check in Toolbox that they have ended, then close.`;
+  const { unrecognisedLots: unknown, overdueLots: overdue } = advice;
+  const parts: string[] = [];
+  if (unknown.length > 0) {
+    parts.push(
+      `${lotNames(unknown)} ${unknown.length === 1 ? "shows" : "show"} a status LAX doesn't recognise.`,
+    );
   }
-  const verb = advice.openLotCount === 1 ? "is" : "are";
-  return `${lotsWord(advice.openLotCount)} ${verb} still open more than 30 minutes after the sale ended. Check in Toolbox that they have ended, then close.`;
+  if (overdue.length > 0) {
+    parts.push(
+      `${lotNames(overdue)} ${overdue.length === 1 ? "is" : "are"} still open more than 30 minutes after the sale ended.`,
+    );
+  }
+  return `${parts.join(" ")} Check in Toolbox that they have ended, then close.`;
 }
 
 function CloseAction({ busy, onClose }: { busy: boolean; onClose: () => void }) {

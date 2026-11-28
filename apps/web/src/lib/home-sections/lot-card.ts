@@ -27,7 +27,9 @@ export function homeLotCard(
     artistName: (lot.artistId ? artistNames[lot.artistId] : undefined) ?? null,
     imageUrl: lot.images[0] ?? null,
     displayStyle: lotMediaTreatment(lot, treatments).style,
-    watchable: lot.status === "active" || lot.status === "scheduled",
+    // A lot run on ATG has no LAX watch: its bids, clock and alerts are on LAX Auctions.
+    watchable:
+      lot.atgSaleState === undefined && (lot.status === "active" || lot.status === "scheduled"),
     status: lot.status,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     lotLabel: label.eyebrow,

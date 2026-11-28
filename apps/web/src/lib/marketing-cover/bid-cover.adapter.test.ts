@@ -219,3 +219,22 @@ describe("toBidCoverSlide", () => {
     expect(slides.map((s) => s.id)).toEqual(["a", "b"]);
   });
 });
+
+describe("a sale run on ATG on the home cover", () => {
+  const atg = sale({ external: true });
+
+  it("shows no live indicator", () => {
+    expect(toBidCoverSlide(atg, context).badgeLive).toBeUndefined();
+    expect(toBidCoverSlide(sale(), context).badgeLive).toBe(true);
+  });
+
+  it("offers no Register to bid, for anyone", () => {
+    expect(toBidCoverSlide(atg, context).link).toBeUndefined();
+    for (const viewer of ["approved", "pending", "declined"] as const) {
+      const slide = withBidViewer(toBidCoverSlide(atg, context), atg, viewer, links);
+      expect(slide.link).toBeUndefined();
+      expect(slide.status).toBeUndefined();
+    }
+    expect(toBidCoverSlide(sale(), context).link?.label).toBe("Register to bid");
+  });
+});

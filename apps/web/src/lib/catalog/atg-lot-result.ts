@@ -1,3 +1,4 @@
+import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import type { Lot } from "@auction/types";
 
 /** What the public API says about a lot of an ATG-run sale. */
@@ -51,9 +52,15 @@ export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
 }
 
 /**
- * A lot's result read against its sale: an ended sale gives every lot its result, a sale still
- * running only says whether ATG has ended the lot. For a lot whose own tags are missing.
+ * A lot's result read against its sale's phase, for a lot whose own tags are missing or still say
+ * open. Once the auction is closed it gives every lot its result. Once ATG has ended every lot
+ * (`finished`), a lot not yet seen as ended is closed, not live. Before that, only what ATG has
+ * said of the lot counts.
  */
-export function atgLotResultIn(lot: AtgLotFacts, saleEnded: boolean): AtgLotResult {
-  return atgLotResult({ ...lot, atgSaleState: saleEnded ? "ended" : "live" }) ?? { kind: "open" };
+export function atgLotResultIn(lot: AtgLotFacts, phase: AtgSalePhase): AtgLotResult {
+  if (phase === "ended") {
+    return atgLotResult({ ...lot, atgSaleState: "ended" }) ?? { kind: "open" };
+  }
+  const result = atgLotResult({ ...lot, atgSaleState: "live" }) ?? { kind: "open" };
+  return phase === "finished" && result.kind === "open" ? { kind: "closed" } : result;
 }

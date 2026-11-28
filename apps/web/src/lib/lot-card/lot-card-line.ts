@@ -65,6 +65,11 @@ function soldForWithPremium(
   return soldPriceWithPremium(lot, premiumSale ?? null);
 }
 
+/** A sold lot run on ATG: its hammer is the news, so the card leads with it, before the estimate. */
+export function lotCardLeadsWithResult(model: LotCardLineModel): boolean {
+  return model.external === true && model.label === "Sold";
+}
+
 /** Whether a status badge still earns its place: the line already says anything with a clock. */
 export function lotCardShowsStatusBadge(model: LotCardLineModel): boolean {
   if (model.external) return false;

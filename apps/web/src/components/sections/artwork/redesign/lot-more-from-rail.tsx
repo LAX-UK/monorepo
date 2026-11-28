@@ -118,15 +118,18 @@ export function LotMoreFromRail({
                       <OwnerBadge owned={Boolean(currentUserId && c.sellerId === currentUserId)} />
                     }
                     save={
-                      <MarketingWatchlistHeart
-                        lotId={c.id}
-                        lotTitle={c.title}
-                        initialWatching={watchedLotIds.includes(c.id)}
-                        isAuthenticated={isAuthenticated}
-                        loginNextPath={c.href}
-                        layout="inline"
-                        surface="inline"
-                      />
+                      // A lot run on ATG is watched on LAX Auctions, not here.
+                      c.atgLine ? null : (
+                        <MarketingWatchlistHeart
+                          lotId={c.id}
+                          lotTitle={c.title}
+                          initialWatching={watchedLotIds.includes(c.id)}
+                          isAuthenticated={isAuthenticated}
+                          loginNextPath={c.href}
+                          layout="inline"
+                          surface="inline"
+                        />
+                      )
                     }
                     quickLook={
                       <LotCardQuickLook
@@ -144,7 +147,9 @@ export function LotMoreFromRail({
                     subtitle={
                       <p className="m-0 text-xs text-on-surface-variant">
                         {c.artistName ? `${c.artistName} \u00B7 ` : null}
-                        {cardLive ? (
+                        {c.atgLine ? (
+                          <span className="text-on-surface">{c.atgLine.value}</span>
+                        ) : cardLive ? (
                           <span className="text-on-surface">
                             {cardLive.resultPending ? "Ended" : cardLive.currentBidValue}
                           </span>
@@ -210,7 +215,12 @@ export function LotMoreFromRail({
                         </p>
                       </div>
                     ) : null}
-                    {cardLive ? (
+                    {c.atgLine ? (
+                      <div>
+                        <p className="text-xs text-on-surface-variant">{c.atgLine.label}</p>
+                        <p className="text-sm font-semibold text-on-surface">{c.atgLine.value}</p>
+                      </div>
+                    ) : cardLive ? (
                       <div>
                         <p className="text-xs text-on-surface-variant">
                           {cardLive.resultPending ? "Result" : cardLive.currentBidLabel}
@@ -226,14 +236,16 @@ export function LotMoreFromRail({
                         <Skeleton className="mt-1 h-5 w-20" />
                       </div>
                     )}
-                    <p className="whitespace-nowrap text-sm text-on-surface-variant">
-                      <span className="text-xs">Closing: </span>
-                      <span className="font-semibold text-on-surface" suppressHydrationWarning>
-                        {closing ?? "\u00A0"}
-                      </span>
-                    </p>
+                    {c.atgLine ? null : (
+                      <p className="whitespace-nowrap text-sm text-on-surface-variant">
+                        <span className="text-xs">Closing: </span>
+                        <span className="font-semibold text-on-surface" suppressHydrationWarning>
+                          {closing ?? "\u00A0"}
+                        </span>
+                      </p>
+                    )}
                     <div className="mt-auto flex w-full flex-col gap-2 pt-1">
-                      {c.deliveryMode !== "onsite" ? (
+                      {c.deliveryMode !== "onsite" && !c.atgLine ? (
                         <Button
                           variant="secondary"
                           asChild
@@ -242,15 +254,17 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#lot-bid-entry`}>Bid</Link>
                         </Button>
                       ) : null}
-                      <div className="min-w-0 w-full">
-                        <ArtworkWatchToggle
-                          lotId={c.id}
-                          initialWatching={watchedLotIds.includes(c.id)}
-                          isAuthenticated={isAuthenticated}
-                          loginNextPath={c.href}
-                          appearance="outlined-block"
-                        />
-                      </div>
+                      {c.atgLine ? null : (
+                        <div className="min-w-0 w-full">
+                          <ArtworkWatchToggle
+                            lotId={c.id}
+                            initialWatching={watchedLotIds.includes(c.id)}
+                            isAuthenticated={isAuthenticated}
+                            loginNextPath={c.href}
+                            appearance="outlined-block"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

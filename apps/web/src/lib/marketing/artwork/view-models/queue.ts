@@ -1,4 +1,5 @@
-import { formatEstimateRange, formatMoney, lotChargeCurrency } from "@/lib/format-currency";
+import { formatMoney, lotChargeCurrency } from "@/lib/format-currency";
+import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { isLotAdvanceable } from "@/lib/saleroom/lot-run-progress";
 import {
@@ -37,8 +38,11 @@ function lotToQueueCardVM(
     title: lot.title,
     artistName,
     imageUrl: lot.images[0] ?? null,
-    estimateLine: est ? formatEstimateRange(est) : null,
-    currentBid: lot.currentPrice ? formatMoney(lot.currentPrice, lotChargeCurrency(lot)) : null,
+    estimateLine: est ? formatLotEstimateRange(est, lot) : null,
+    currentBid:
+      lot.currentPrice && !lot.atgSaleState
+        ? formatMoney(lot.currentPrice, lotChargeCurrency(lot))
+        : null,
     isCurrentLot: flags.isCurrentLot,
     isUpNext: flags.isUpNext,
   };

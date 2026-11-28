@@ -1,9 +1,8 @@
 import { LotCard } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
-import { LotCardLine } from "@/components/lot-card/lot-card-line";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
 import { lotQuickLookFromHomeLot } from "@/components/marketing/lot-quick-look/mappers";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
@@ -60,8 +59,7 @@ export function HomeLot({
       subtitle={lot.artistName}
       meta={
         <>
-          <LotEstimateLine value={lot.estimate} />
-          <LotCardLine model={lot.line} />
+          <LotCardFigures estimate={lot.estimate} model={lot.line} />
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }

@@ -1,4 +1,5 @@
-import { formatEstimateRange } from "@/lib/format-currency";
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { salePath } from "@/lib/seo/url";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
@@ -13,6 +14,11 @@ export type LotRailCardVM = {
   /** The lot's artist, or `null` when it is not known. The consignor is never shown here. */
   artistName: string | null;
   estimateLine: string | null;
+  /**
+   * A lot run on ATG: where it is bid on or its ATG result. Such a card shows this line in place
+   * of any price, and has no Bid, Watch or closing clock: those are on LAX Auctions.
+   */
+  atgLine?: { label: string; value: string };
   /**
    * The lot's sale, so the browser can read its live state (CO-7). The card carries no bid state
    * (price, label, status, close, result): the rail is built from cached reads, and the browser
@@ -32,6 +38,13 @@ export type LotRelatedRailVM = {
   premiumSale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers"> | null;
 };
 
+function atgLineOf(
+  lot: Lot,
+): { atgLine: { label: string; value: string } } | Record<string, never> {
+  const line = atgLotLine(lot);
+  return line ? { atgLine: line } : {};
+}
+
 function lotToRailCard(
   lot: Lot,
   artistName: string | null,
@@ -46,7 +59,8 @@ function lotToRailCard(
     lotNumber: lot.lotNumber,
     title: lot.title,
     artistName,
-    estimateLine: est ? formatEstimateRange(est) : null,
+    estimateLine: est ? formatLotEstimateRange(est, lot) : null,
+    ...atgLineOf(lot),
     saleId: lot.saleId ?? null,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     deliveryMode: deliveryMode ?? null,

@@ -20,34 +20,19 @@ const INSTOCK = "https://schema.org/InStock";
 
 describe("lotProductJsonLd for a lot run on ATG", () => {
   it("quotes the starting price and availability while the lot is open or upcoming", () => {
-    const o = offer({
-      catalogueOnly: true,
-      atgOffer: { availability: INSTOCK, startingPrice: true },
-    });
+    const o = offer({ catalogueOnly: true, atgOffer: { availability: INSTOCK } });
     expect(o).toMatchObject({ price: "4500.00", availability: INSTOCK });
     expect(o).not.toHaveProperty("priceValidUntil");
   });
 
-  it.each([
-    ["sold", "https://schema.org/SoldOut"],
-    ["not sold", "https://schema.org/Discontinued"],
-  ])("once closed and %s: no price, availability kept", (_n, availability) => {
-    const o = offer({ catalogueOnly: true, atgOffer: { availability, startingPrice: false } });
-    expect(o).not.toHaveProperty("price");
-    expect(o).toMatchObject({ availability });
-  });
-
-  it("once closed with no result yet: no price and no availability", () => {
-    const o = offer({
-      catalogueOnly: true,
-      atgOffer: { availability: null, startingPrice: false },
-    });
-    expect(o).not.toHaveProperty("price");
-    expect(o).not.toHaveProperty("availability");
+  it("leaves the offer out entirely once the lot has closed: an offer with no price is invalid", () => {
+    const ld = lotProductJsonLd(lot, { catalogueOnly: true, atgOffer: null });
+    expect(ld).not.toHaveProperty("offers");
+    expect(ld).toMatchObject({ "@type": "Product", name: "Screenprint in colours" });
   });
 
   it("never quotes a LAX current price or close, even outside the catalogue-only page", () => {
-    const o = offer({ atgOffer: { availability: INSTOCK, startingPrice: true } });
+    const o = offer({ atgOffer: { availability: INSTOCK } });
     expect(o.price).toBe("4500.00");
     expect(o).not.toHaveProperty("priceValidUntil");
   });
