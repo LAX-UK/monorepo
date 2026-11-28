@@ -17,11 +17,13 @@ import {
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
+import { parseWhiteLabelSaleLink, whiteLabelHost } from "@auction/validators";
 import type { IAtgLinkReader } from "../../repositories/interfaces/atg-link.reader.js";
 import type { IAtgSaleSettingsWriter } from "../../repositories/interfaces/atg-sale-settings.writer.js";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
+  AtgSaleLinkResult,
   AtgSaleSettingsInput,
   AtgSettingsResult,
   IAtgAdminService,
@@ -225,6 +227,65 @@ export class AtgAdminService implements IAtgAdminService {
       if (pushed.ok) pushJobId = pushed.jobId;
     }
     return { ok: true, settings, pushJobId };
+  }
+
+  /** The page staff paste must be on the White Label's own host; anything else is refused. */
+  async updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
+    // A link can only be set on a sale ATG runs or may run: not one LAX publishes, nor a cancelled
+    // one. Clearing is allowed in every state, so a stale link can always be removed.
+    if (link && view.saleCancelled) {
+      return {
+        ok: false,
+        error: {
+          status: 409,
+          code: "sale_cancelled",
+          message: "Cancelled sales have no LAX Auctions page.",
+        },
+      };
+    }
+    if (link && !canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
+      return {
+        ok: false,
+        error: {
+          status: 409,
+          code: "sale_on_lax",
+          message: "This sale is published on lax.bid, so it has no LAX Auctions page.",
+        },
+      };
+    }
+    const normalised = link
+      ? parseWhiteLabelSaleLink(link, whiteLabelHost(this.whiteLabelBaseUrl))
+      : null;
+    if (link && !normalised) {
+      return {
+        ok: false,
+        error: {
+          status: 422,
+          code: "invalid_white_label_url",
+          message: `Enter the sale's page address on ${whiteLabelHost(this.whiteLabelBaseUrl)} (starting with https://).`,
+        },
+      };
+    }
+    if (normalised !== view.whiteLabelUrl) {
+      await this.settingsWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
+      this.audit.info(
+        { action: "atg_sale_link_updated", saleId, actorUserId, to: normalised },
+        "atg_admin_mutation",
+      );
+    }
+    return { ok: true, whiteLabelUrl: normalised };
   }
 
   private async enqueue(

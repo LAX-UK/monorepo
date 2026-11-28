@@ -4,6 +4,7 @@ import { LotViewTransitionLink } from "@/components/marketing/lot-view-transitio
 import { MarketingLotTile } from "@/components/marketing/marketing-lot-tile";
 import type { EditorsPickLotCardVM } from "@/components/sections/home/home-view-models";
 import { HOME_LOT_TILE_SLOTS } from "@/lib/media/overlay-slot-presets";
+import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
 
 type Props = {
@@ -44,6 +45,7 @@ export function EditorsPickMarketingCard({
           lotId={lot.id}
           lotTitle={lot.title}
           initialWatching={initialWatching}
+          watchable={!lot.atgLine}
           isAuthenticated={isAuthenticated}
           loginNextPath={loginNextPath}
           vm={lotQuickLookFromEditorsPick(lot)}
@@ -72,17 +74,35 @@ export function EditorsPickMarketingCard({
             <span className="font-body text-xs font-normal leading-4 text-on-surface-variant">
               {lot.estimateLabel}
             </span>
-            <span className="line-clamp-1 font-body text-sm font-medium leading-4 text-on-surface-variant">
+            <span
+              className={cn(
+                "line-clamp-1 font-body text-sm",
+                // Matches the Upcoming lots strip; lots LAX runs keep their established weight.
+                lot.atgLine
+                  ? "font-semibold leading-6 text-on-surface"
+                  : "font-medium leading-4 text-on-surface-variant",
+              )}
+            >
               {lot.estimateValue}
             </span>
           </div>
+          {lot.atgLine ? (
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="font-body text-xs font-normal leading-4 text-on-surface-variant">
+                {lot.atgLine.label}
+              </span>
+              <span className="line-clamp-1 font-body text-sm font-medium leading-6 text-on-surface-variant">
+                {lot.atgLine.value}
+              </span>
+            </div>
+          ) : null}
           <Button
             variant="outline"
             asChild
             className="mt-auto h-11 w-full rounded border-outline-variant text-base font-semibold tracking-[0.05em] text-on-surface"
           >
             <LotViewTransitionLink lotId={lot.id} href={lot.href}>
-              View Lot
+              View lot
             </LotViewTransitionLink>
           </Button>
         </div>

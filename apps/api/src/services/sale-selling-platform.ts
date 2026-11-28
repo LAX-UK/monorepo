@@ -23,6 +23,7 @@ export async function withSellingPlatforms<T extends Sale>(
       sellingPlatform: "atg",
       atgAuctionState: state,
       atgDistribution: owned.atgDistribution,
+      ...(owned.atgWhiteLabelUrl ? { atgWhiteLabelUrl: owned.atgWhiteLabelUrl } : {}),
       atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
       atgLotCount: owned.atgLotCount,
       // Results are public only once staff have closed the auction.

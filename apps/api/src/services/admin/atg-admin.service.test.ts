@@ -26,6 +26,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    whiteLabelUrl: null,
     results: [],
     lots: [],
     ...overrides,
@@ -60,6 +61,7 @@ function setup(opts: {
   };
   const writer: IAtgSaleSettingsWriter = {
     saveSettings: vi.fn().mockResolvedValue(opts.saveSucceeds ?? true),
+    saveWhiteLabelUrl: vi.fn().mockResolvedValue(undefined),
   };
   const audit = { info: vi.fn() };
   const service = new AtgAdminService(
@@ -385,6 +387,84 @@ describe("AtgAdminService", () => {
         pushJobId: null,
       });
       expect(writer.saveSettings).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateSaleLink", () => {
+    const LINK = "https://wl.example/auctions/9846/laxc10004";
+
+    it("saves a page on the White Label host, even after the auction is published", async () => {
+      const { service, writer, audit } = setup({
+        sale: view({ linked: true, remoteStatus: "published", sellingPlatform: "atg" }),
+      });
+      await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toEqual({
+        ok: true,
+        whiteLabelUrl: LINK,
+      });
+      expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, LINK, "staff-1", NOW);
+      expect(audit.info).toHaveBeenCalledOnce();
+    });
+
+    it("refuses a link on another host, with the host in the message", async () => {
+      const { service, writer } = setup({});
+      const result = await service.updateSaleLink(SALE_ID, "https://evil.example/a/b", "staff-1");
+      expect(result).toMatchObject({
+        ok: false,
+        error: { status: 422, code: "invalid_white_label_url" },
+      });
+      expect(result.ok ? "" : result.error.message).toContain("wl.example");
+      expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+    });
+
+    it("clears the link with null or blank text", async () => {
+      const { service, writer } = setup({ sale: view({ whiteLabelUrl: LINK }) });
+      await expect(service.updateSaleLink(SALE_ID, "  ", "staff-1")).resolves.toEqual({
+        ok: true,
+        whiteLabelUrl: null,
+      });
+      expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
+    });
+
+    it("writes nothing when the link is unchanged", async () => {
+      const { service, writer } = setup({ sale: view({ whiteLabelUrl: LINK }) });
+      await service.updateSaleLink(SALE_ID, LINK, "staff-1");
+      expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+    });
+
+    it("refuses to set a link on a sale LAX runs or a cancelled one", async () => {
+      for (const [sale, code] of [
+        [view({ sellingPlatform: "lax" }), "sale_on_lax"],
+        [view({ saleCancelled: true, sellingPlatform: "cancelled" }), "sale_cancelled"],
+      ] as const) {
+        const { service, writer } = setup({ sale });
+        await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({
+          ok: false,
+          error: { status: 409, code },
+        });
+        expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      }
+    });
+
+    it("clears a link on a sale LAX runs or a cancelled one", async () => {
+      for (const sale of [
+        view({ sellingPlatform: "lax", whiteLabelUrl: LINK }),
+        view({ saleCancelled: true, sellingPlatform: "cancelled", whiteLabelUrl: LINK }),
+      ]) {
+        const { service, writer } = setup({ sale });
+        await expect(service.updateSaleLink(SALE_ID, null, "staff-1")).resolves.toEqual({
+          ok: true,
+          whiteLabelUrl: null,
+        });
+        expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
+      }
+    });
+
+    it("returns 404 for an unknown sale", async () => {
+      const { service } = setup({ sale: null });
+      await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({
+        ok: false,
+        error: { status: 404 },
+      });
     });
   });
 });

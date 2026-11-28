@@ -12,4 +12,16 @@ export interface IAtgSaleSettingsWriter {
     actorUserId: string,
     at: Date,
   ): Promise<boolean>;
+
+  /**
+   * Saves, or clears with null, the sale's page on LAX Auctions, creating the link row when
+   * missing. Unlike the settings it stays editable once the auction is published, because the
+   * page only exists then.
+   */
+  saveWhiteLabelUrl(
+    saleId: string,
+    url: string | null,
+    actorUserId: string,
+    at: Date,
+  ): Promise<void>;
 }

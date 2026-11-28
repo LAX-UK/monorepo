@@ -111,7 +111,8 @@ once closed with sales) to the sale, `atgSold` to its lots after it ends, and `a
 lots in public lot lists. Status filters include them (`scheduled`/`active` → live on ATG,
 `ended` → ended on ATG). The web shows them as upcoming, live or ended
 (`apps/web/src/lib/catalog/atg-catalog-display.ts`), hides LAX register, telephone and bid
-UI, and links to `ATG_WHITE_LABEL_BASE_URL` (default `https://auctions.lax.bid`; the web app
+UI, and links to the sale's page on LAX Auctions (the ATG tab's "LAX Auctions sale link", validated
+to the white-label host), else to `ATG_WHITE_LABEL_BASE_URL` (default `https://auctions.lax.bid`; the web app
 reads it server-side). Lot cards show "On ATG" or Sold / No sale instead of LAX prices. SQL
 helpers: `apps/api/src/repositories/atg-public-catalog.sql.ts`.
 
@@ -314,6 +315,7 @@ by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 | `ATG_TIMEZONE` | worker | `Europe/London` | IANA; must have a Windows mapping. |
 | `ATG_POLL_INTERVAL_MS` | worker | `120000` | 30000–240000 (queue readiness goes stale after 5 minutes). |
 | `ATG_WHITE_LABEL_BASE_URL` | api, web | — (web: `https://auctions.lax.bid`) | Link shown on the ATG tab and on public ATG sale and lot pages. Production: `https://auctions.lax.bid` once the hostname is live (see below). |
+| `ATG_SSO_LINKS_ENABLED` | web | `false` | When `true`, Register and Bid buttons for LAX Auctions open through the auth service's authorise address (tenant = the white-label host, landing on the sale's page) so visitors arrive signed in. Keep off until a real sign-in succeeds. Set on the web component of the app spec with `doctl apps update` until it is in Terraform. The host of `ATG_WHITE_LABEL_BASE_URL` must equal `ATG_SSO_TENANT_ID`, since the platform names that host as its tenant. |
 
 `ATG_AUCTION_TYPE`, `ATG_LISTING_PRIVATE` and `ATG_APPROVE_BEFORE_PUBLISH` are retired: the
 first two are per-sale settings now, and ATG approves auctions itself. The worker ignores them

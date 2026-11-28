@@ -184,6 +184,48 @@ describe("admin ATG routes", () => {
     });
   });
 
+  describe("PUT /sales/:id/link", () => {
+    const LINK = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const put = (app: Hono, body: unknown) =>
+      app.request(`http://test/admin/integrations/atg/sales/${SALE_ID}/link`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+    it("saves the link as the signed-in staff member", async () => {
+      const updateSaleLink = vi.fn().mockResolvedValue({ ok: true, whiteLabelUrl: LINK });
+      const res = await put(buildApp("auction_manager", { updateSaleLink }), {
+        whiteLabelUrl: LINK,
+      });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ data: { whiteLabelUrl: LINK } });
+      expect(updateSaleLink).toHaveBeenCalledWith(SALE_ID, LINK, "staff-1");
+    });
+
+    it("maps a refused link to 422 and rejects unknown fields", async () => {
+      const updateSaleLink = vi.fn().mockResolvedValue({
+        ok: false,
+        error: { status: 422, code: "invalid_white_label_url", message: "Wrong host" },
+      });
+      const app = buildApp("auction_manager", { updateSaleLink });
+      const refused = await put(app, { whiteLabelUrl: "https://evil.example/x" });
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        error: "Wrong host",
+        code: "invalid_white_label_url",
+      });
+      expect((await put(app, { whiteLabelUrl: LINK, extra: 1 })).status).toBe(400);
+    });
+
+    it("forbids staff without auction.manage", async () => {
+      const updateSaleLink = vi.fn();
+      const res = await put(buildApp("finance_ops", { updateSaleLink }), { whiteLabelUrl: null });
+      expect(res.status).toBe(403);
+      expect(updateSaleLink).not.toHaveBeenCalled();
+    });
+  });
+
   describe("PUT /sales/:id/settings", () => {
     const put = (app: Hono, body: unknown) =>
       app.request(`http://test/admin/integrations/atg/sales/${SALE_ID}/settings`, {

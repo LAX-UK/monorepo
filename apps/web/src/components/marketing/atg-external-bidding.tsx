@@ -1,3 +1,4 @@
+import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { atgHammerText } from "@/lib/catalog/atg-lot-line";
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
@@ -8,12 +9,10 @@ import {
   LAX_AUCTIONS,
   atgPanelCopy,
 } from "@/lib/catalog/atg-public-copy";
-import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { formatWholeMoney, resolveLotCurrency } from "@/lib/format-currency";
 import type { Sale } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
-import { ExternalLinkIcon } from "lucide-react";
 
 type SaleFields = Pick<
   Sale,
@@ -26,6 +25,7 @@ type SaleFields = Pick<
   | "atgSoldLotCount"
   | "startTime"
   | "endTime"
+  | "atgWhiteLabelUrl"
 >;
 
 type Props = {
@@ -36,7 +36,7 @@ type Props = {
   now?: Date;
 };
 
-function PanelAction({ copy }: { copy: AtgPanelCopy }) {
+function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
   if (!copy.button) return null;
   return (
     <Button
@@ -44,11 +44,7 @@ function PanelAction({ copy }: { copy: AtgPanelCopy }) {
       className="w-full sm:w-auto"
       variant={copy.emphasis === "primary" ? "default" : "outline"}
     >
-      <a href={atgWhiteLabelUrl().toString()} target="_blank" rel="noopener noreferrer">
-        {copy.button}
-        <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
+      <a href={href}>{copy.button}</a>
     </Button>
   );
 }
@@ -57,7 +53,7 @@ const PANEL_CLASS =
   "space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4";
 
 /** The sale page's panel. */
-function SalePanel({ copy }: { copy: AtgPanelCopy }) {
+function SalePanel({ copy, href }: { copy: AtgPanelCopy; href: string }) {
   return (
     <section className={PANEL_CLASS} aria-label={copy.ariaLabel}>
       <p className="font-label text-xs text-on-surface-variant">{copy.label}</p>
@@ -66,7 +62,7 @@ function SalePanel({ copy }: { copy: AtgPanelCopy }) {
       ) : null}
       {copy.detail ? <p className="text-sm font-medium text-on-surface">{copy.detail}</p> : null}
       <p className="text-sm text-on-surface">{copy.text}</p>
-      <PanelAction copy={copy} />
+      <PanelAction copy={copy} href={href} />
     </section>
   );
 }
@@ -112,7 +108,7 @@ function lotFigures(lot: AtgPanelLot, hammer: string | null) {
 }
 
 /** The lot page's panel: the lot's figures, then its state in words. */
-function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
+function LotPanel({ copy, lot, href }: { copy: AtgPanelCopy; lot: AtgPanelLot; href: string }) {
   const hammer = atgHammerText(lot.result, lot);
   const figures = lotFigures(lot, hammer);
   return (
@@ -126,7 +122,7 @@ function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
         <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
       ) : null}
       <p className="text-sm text-on-surface">{copy.text}</p>
-      <PanelAction copy={copy} />
+      <PanelAction copy={copy} href={href} />
     </section>
   );
 }
@@ -145,11 +141,7 @@ export function AtgNeutralLotPanel() {
         This lot is bid on at {LAX_AUCTIONS}. Sign in with your LAX account there.
       </p>
       <Button asChild className="w-full sm:w-auto">
-        <a href={atgWhiteLabelUrl().toString()} target="_blank" rel="noopener noreferrer">
-          Open {LAX_AUCTIONS}
-          <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <a href={atgBidHref()}>Open {LAX_AUCTIONS}</a>
       </Button>
     </section>
   );
@@ -167,7 +159,13 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
       ? { result: lot.result, hammerText: atgHammerText(lot.result, lot), endTime: lot.endTime }
       : undefined,
   );
-  return lot ? <LotPanel copy={copy} lot={lot} /> : <SalePanel copy={copy} />;
+  // A lot's page on LAX Auctions is not known from ATG's data, so its button opens the sale's page.
+  const href = atgBidHref(sale);
+  return lot ? (
+    <LotPanel copy={copy} lot={lot} href={href} />
+  ) : (
+    <SalePanel copy={copy} href={href} />
+  );
 }
 
 export function isAtgReadOnlyCatalogSale(

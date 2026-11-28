@@ -1,4 +1,6 @@
 import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import type { AtgLineCopy } from "@/lib/catalog/atg-public-copy";
 import { type SalePill, atgSalePill, atgSaleTimeLine } from "@/lib/catalog/atg-sale-pill";
 import { formatLotAuctionLine, formatSaleDateRange } from "@/lib/format-auction-date";
 import { formatMoney, resolveLotCurrency } from "@/lib/format-currency";
@@ -189,18 +191,8 @@ export type EditorsPickLotCardVM = {
   imageAlt: string;
   estimateLabel: string;
   estimateValue: string;
-};
-
-/** B5 — Single private-sale showcase item. Price displayed as `On request`. */
-export type PrivateSaleHighlightVM = {
-  id: string;
-  href: string;
-  title: string;
-  artistName: string;
-  imageUrl: string | null;
-  imageAlt: string;
-  /** Optional medium / period label, e.g. "Oil on canvas, 1932". */
-  caption?: string;
+  /** A lot run on ATG: where it is bid on, in place of any LAX price, heart or bid button. */
+  atgLine?: AtgLineCopy;
 };
 
 function artistLineFromLot(lot: Lot): string {
@@ -420,6 +412,7 @@ export function toHomeUpcomingAuctionTileVMs(rows: SaleListRow[]): HomeUpcomingA
 
 export function toEditorsPickLotCardVM(lot: Lot): EditorsPickLotCardVM {
   const base = toLotCardVM(lot);
+  const atgLine = atgLotLine(lot);
   return {
     id: base.id,
     href: base.href,
@@ -428,30 +421,14 @@ export function toEditorsPickLotCardVM(lot: Lot): EditorsPickLotCardVM {
     imageUrl: base.imageUrl,
     imageAlt: base.imageAlt,
     estimateLabel: "Estimate",
-    estimateValue: estimateDisplayFromLot(lot, base),
+    // A lot run on ATG has no LAX figure to fall back on; its line says where it is bid on.
+    estimateValue: atgLine
+      ? (base.estimateRange?.display ?? lotEstimateLine(lot) ?? "—")
+      : estimateDisplayFromLot(lot, base),
+    ...(atgLine ? { atgLine } : {}),
   };
 }
 
 export function toEditorsPickLotCardVMs(lots: Lot[]): EditorsPickLotCardVM[] {
   return lots.map(toEditorsPickLotCardVM);
-}
-
-export function toPrivateSaleHighlightVM(lot: Lot): PrivateSaleHighlightVM {
-  const base = toLotCardVM(lot);
-  const caption =
-    lot.medium?.trim() ||
-    (lot.description?.trim() ? lot.description.trim().slice(0, 96) : undefined);
-  return {
-    id: base.id,
-    href: base.href,
-    title: base.title,
-    artistName: base.artistName,
-    imageUrl: base.imageUrl,
-    imageAlt: base.imageAlt,
-    ...(caption ? { caption } : {}),
-  };
-}
-
-export function toPrivateSaleHighlightVMs(lots: Lot[]): PrivateSaleHighlightVM[] {
-  return lots.map(toPrivateSaleHighlightVM);
 }

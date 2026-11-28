@@ -31,4 +31,20 @@ export class DrizzleAtgSaleSettingsWriter implements IAtgSaleSettingsWriter {
       .returning({ saleId: atgAuctionLink.saleId });
     return rows.length > 0;
   }
+
+  async saveWhiteLabelUrl(
+    saleId: string,
+    url: string | null,
+    actorUserId: string,
+    at: Date,
+  ): Promise<void> {
+    const values = { whiteLabelUrl: url, settingsUpdatedAt: at, settingsUpdatedBy: actorUserId };
+    await this.db
+      .insert(atgAuctionLink)
+      .values({ saleId, ...values })
+      .onConflictDoUpdate({
+        target: atgAuctionLink.saleId,
+        set: { ...values, updatedAt: at },
+      });
+  }
 }

@@ -1,12 +1,3 @@
-/** B5 — Marketing copy for Private Sale Highlights (Figma B5 typography). */
-export const PRIVATE_SALE_COPY = {
-  heading: "Private Sale Highlights",
-  subtitle:
-    "Acquire exceptional works outside the auction calendar. Immediate purchase, total discretion.",
-  cta: "Enquire with a Specialist",
-  ctaHref: "/contact?intent=private-sale",
-} as const;
-
 /** B6 — Marketing copy for the home Consign strip. */
 export const CONSIGN_COPY = {
   kicker: "Consign with LAX",

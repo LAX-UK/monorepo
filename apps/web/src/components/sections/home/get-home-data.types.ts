@@ -3,7 +3,6 @@ import type {
   HeroStateVM,
   HomeUpcomingAuctionTileVM,
   LotCardVM,
-  PrivateSaleHighlightVM,
 } from "@/components/sections/home/home-view-models";
 import type { Sale } from "@auction/types";
 
@@ -25,7 +24,6 @@ export type HomePageData = {
   /** First N sales backing `upcomingAuctionTiles` (for Event-rich JSON-LD). */
   upcomingSales: Sale[];
   editorsPickLots: EditorsPickLotCardVM[];
-  privateSaleHighlights: PrivateSaleHighlightVM[];
   isAuthenticated: boolean;
   /** Lot IDs on the signed-in user’s watchlist (empty when logged out). */
   watchedLotIds: string[];

@@ -13,6 +13,7 @@ function toNum(amount: string): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
+/** `startTime` is read only to say when a lot run on ATG opens. */
 type LotPriceDisplaySource = Pick<
   Lot,
   | "status"
@@ -22,8 +23,7 @@ type LotPriceDisplaySource = Pick<
   | "buyNowPrice"
   | "startingPrice"
   | "marketingDetails"
-> &
-  AtgLotFacts & {
+> & { startTime?: Date | string | null | undefined } & AtgLotFacts & {
     hasWinner?: boolean;
   };
 

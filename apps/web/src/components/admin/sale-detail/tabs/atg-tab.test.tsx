@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const adminAtgSaleActionResultAction = vi.fn();
 const adminAtgJobStateAction = vi.fn();
 const adminAtgSaleSettingsAction = vi.fn();
+const adminAtgSaleLinkAction = vi.fn();
 
 vi.mock("@/lib/actions/admin-atg", () => ({
   adminAtgSaleActionResultAction: (...args: unknown[]) => adminAtgSaleActionResultAction(...args),
   adminAtgJobStateAction: (...args: unknown[]) => adminAtgJobStateAction(...args),
   adminAtgSaleSettingsAction: (...args: unknown[]) => adminAtgSaleSettingsAction(...args),
+  adminAtgSaleLinkAction: (...args: unknown[]) => adminAtgSaleLinkAction(...args),
 }));
 
 const refresh = vi.fn();
@@ -66,6 +68,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    whiteLabelUrl: null,
     results: [],
     lots: [lot()],
     ...overrides,
@@ -87,6 +90,7 @@ describe("SaleAtgTab", () => {
 
   beforeEach(() => {
     vi.mocked(notify.success).mockClear();
+    vi.mocked(notify.error).mockClear();
     refresh.mockReset();
     adminAtgSaleActionResultAction.mockReset();
     adminAtgJobStateAction.mockReset();
@@ -558,6 +562,115 @@ describe("SaleAtgTab", () => {
       );
     });
 
+    it("saves the LAX Auctions sale link, even once the auction is published", async () => {
+      const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+      adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: link } });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ linked: true, atgAuctionId: "a", remoteStatus: "published" })}
+          canManage
+        />,
+      );
+      const save = screen.getByRole("button", { name: "Save link" });
+      expect(save).toBeDisabled();
+      fireEvent.change(screen.getByRole("textbox", { name: "Sale link" }), {
+        target: { value: ` ${link} ` },
+      });
+      fireEvent.click(save);
+      await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, link));
+    });
+
+    it("shows a refused link under the field, not as a toast", async () => {
+      adminAtgSaleLinkAction.mockResolvedValue({
+        ok: false,
+        error: "Enter the sale's page address on auctions.lax.bid (starting with https://).",
+      });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
+      const input = screen.getByRole("textbox", { name: "Sale link" });
+      fireEvent.change(input, { target: { value: "https://evil.example/x" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save link" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("auctions.lax.bid");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(notify.error).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: "https://auctions.lax.bid/a/b" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows a saved link as a link when staff cannot manage, or the sale is on lax.bid", () => {
+      const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ whiteLabelUrl: link })}
+          canManage={false}
+        />,
+      );
+      expect(screen.getByRole("link", { name: new RegExp(link) })).toHaveAttribute("href", link);
+      expect(screen.queryByRole("button", { name: "Save link" })).not.toBeInTheDocument();
+    });
+
+    it("names the configured host in the hint and placeholder", () => {
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
+      expect(screen.getByText(/https:\/\/wl\.example\/auctions\/9846/)).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Sale link" })).toHaveAttribute(
+        "placeholder",
+        "https://wl.example/auctions/…",
+      );
+    });
+
+    it("lets staff clear a link on a sale LAX runs, where none can be set", async () => {
+      const link = "https://wl.example/auctions/9846/laxc10004";
+      adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: null } });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ sellingPlatform: "lax", whiteLabelUrl: link })}
+          canManage
+        />,
+      );
+      expect(screen.queryByRole("textbox", { name: "Sale link" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Clear link" }));
+      await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, null));
+    });
+
+    it("offers no Clear link when staff cannot manage or no link is saved", () => {
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ sellingPlatform: "lax" })}
+          canManage
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "Clear link" })).not.toBeInTheDocument();
+    });
+
     it("saves a changed auction type without asking", async () => {
       renderWithViewer(
         <SaleAtgTab
@@ -668,7 +781,7 @@ describe("SaleAtgTab", () => {
         />,
       );
       expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Auction type" })).not.toBeInTheDocument();
       expect(
         screen.getByText("Fixed: the auction is already published on ATG."),
       ).toBeInTheDocument();

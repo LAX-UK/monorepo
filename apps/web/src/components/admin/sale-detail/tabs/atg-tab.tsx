@@ -1,6 +1,7 @@
 "use client";
 
 import { atgLotState } from "@/components/admin/atg/atg-lot-state";
+import { AtgSaleLinkSection } from "@/components/admin/atg/atg-sale-link-section";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { AtgStatusBadge } from "@/components/admin/atg/atg-status-badge";
 import { CatalogDetailTabPanel } from "@/components/admin/catalog";
@@ -32,6 +33,7 @@ import { Button } from "@auction/ui/components/button";
 import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { EmptyState } from "@auction/ui/components/empty-state";
 import { StatusBadge } from "@auction/ui/components/status-badge";
+import { whiteLabelHost } from "@auction/validators";
 import { ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -150,6 +152,13 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
         ? "This sale is cancelled"
         : undefined;
 
+  // The link stays editable after the auction closes; only a sale LAX runs or a cancelled one has none.
+  const linkLockedReason = laxOwned
+    ? "Published on lax.bid"
+    : view.saleCancelled
+      ? "This sale is cancelled"
+      : undefined;
+
   useEffect(() => {
     if (!waiting) return;
     if (waiting.slow) return;
@@ -202,6 +211,13 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             busy={pending}
             lockedReason={settingsLockedReason}
             onSaved={() => undefined}
+          />
+          <AtgSaleLinkSection
+            saleId={saleId}
+            whiteLabelUrl={view.whiteLabelUrl}
+            canManage={canManage}
+            whiteLabelHost={whiteLabelHost(status.whiteLabelBaseUrl)}
+            lockedReason={linkLockedReason}
           />
         </div>
       </CatalogDetailTabPanel>
@@ -354,6 +370,16 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
                 });
               }
             }}
+          />
+        </div>
+
+        <div className="border-t border-border-hairline pt-6">
+          <AtgSaleLinkSection
+            saleId={saleId}
+            whiteLabelUrl={view.whiteLabelUrl}
+            canManage={canManage}
+            whiteLabelHost={whiteLabelHost(status.whiteLabelBaseUrl)}
+            lockedReason={linkLockedReason}
           />
         </div>
 

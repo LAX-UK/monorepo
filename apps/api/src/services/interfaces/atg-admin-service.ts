@@ -19,6 +19,7 @@ export type AtgAdminError = {
     | "sale_cancelled"
     | "sale_on_lax"
     | "atg_settings_locked"
+    | "invalid_white_label_url"
     | "atg_auction_type_unavailable"
     | "public_confirmation_required"
     | "queue_unavailable";
@@ -41,6 +42,10 @@ export type AtgSettingsResult =
     }
   | { ok: false; error: AtgAdminError };
 
+export type AtgSaleLinkResult =
+  | { ok: true; whiteLabelUrl: string | null }
+  | { ok: false; error: AtgAdminError };
+
 /** Staff-facing ATG operations. Writes ATG traffic only by enqueueing worker jobs. */
 export interface IAtgAdminService {
   status(): AtgIntegrationStatus;
@@ -57,4 +62,10 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
+  /** Saves, or clears with null, the sale's page on LAX Auctions. No ATG traffic. */
+  updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult>;
 }

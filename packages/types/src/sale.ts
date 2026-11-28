@@ -135,6 +135,8 @@ export type Sale = {
   atgDistribution?: AtgDistribution;
   /** With `sellingPlatform: "atg"`: ATG has reported every lot ended, whether or not staff have closed the auction. */
   atgBiddingClosed?: boolean;
+  /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have entered it. */
+  atgWhiteLabelUrl?: string;
   /** With `sellingPlatform: "atg"`: lots sent to ATG, and how many of them sold (known once ended). */
   atgLotCount?: number;
   atgSoldLotCount?: number;

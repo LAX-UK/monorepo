@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 import { mergeLotQuickLookEnrichment } from "../../components/marketing/lot-quick-look/fetch-lot-quick-look-enrichment.client";
 import { lotQuickLookEnrichmentFromLot } from "../../components/marketing/lot-quick-look/lot-quick-look-enrichment";
 
-const start = new Date("2026-11-29T18:00:00Z");
+const start = new Date("2026-11-01T18:00:00Z");
 const end = new Date("2099-12-13T19:00:00Z");
 
 function lot(over: Partial<Lot> = {}): Lot {
