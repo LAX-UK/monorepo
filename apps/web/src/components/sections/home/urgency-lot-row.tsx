@@ -41,7 +41,8 @@ export function UrgencyLotRow({
   const initialWatching = watchedLotIds.includes(item.id);
   const priceLabel = rows?.estimate.label ?? item.priceLabel;
   const priceValue = rows?.estimate.value ?? item.priceFormatted;
-  const ctaLabel = variant === "liveNow" ? "Place bid" : "View lot";
+  // Bids on a lot run on ATG are placed on LAX Auctions, not from this row.
+  const ctaLabel = variant === "liveNow" && !item.atgSaleState ? "Place bid" : "View lot";
 
   const watchlistProps = {
     lotId: item.id,
@@ -96,6 +97,7 @@ export function UrgencyLotRow({
               <LotStatusTimer
                 variant="default"
                 pillSurfaceClassName={INLINE_TIMER_SURFACE}
+                external={timerProps.external === true}
                 status={item.status}
                 startTime={item.startTime}
                 endTime={item.endTime}

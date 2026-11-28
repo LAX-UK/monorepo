@@ -22,6 +22,8 @@ export type LotQuickLookVM = {
   minNextBidLabel?: string;
   minNextBidValue?: string;
   buyersPremiumHint?: string;
+  /** Run on ATG: no LAX clock, bid, minimum or premium; the price line says where it stands. */
+  external?: true;
 };
 
 export type LotQuickLookOpenOptions = {

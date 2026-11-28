@@ -27,6 +27,8 @@ export type HeroLotVM = {
   priceFormatted: string;
   currentBidFormatted: string;
   bidCountDisplay: string;
+  /** A lot of a sale run on ATG: no LAX bid, bid count or "Closes in" clock. */
+  external?: true;
   heroImageUrl: string | null;
   /** Optional portrait crop — typically `coverImages[1]` when uploaded. */
   heroImageMobileUrl?: string | null;
@@ -143,6 +145,8 @@ export type LotCardVM = {
   estimateRange?: LotEstimateRange;
   /** Home ending-soon section: dual price stack + layout skips generic card chrome. */
   endingSoonPriceRows?: EndingSoonPriceRowsVM;
+  /** Set on lots of a sale run on ATG: no status badge or clock, and the price line says where it stands. */
+  atgSaleState?: Lot["atgSaleState"];
 } & LotCardTimingVM;
 
 /** Home marketing grid: horizontal auction tile (Figma “Upcoming Auctions”). */
@@ -286,13 +290,15 @@ export function toHeroLotVM(
     priceFormatted: primary.value,
     currentBidFormatted: formatMoney(lot.currentPrice, resolveLotCurrency(lot)),
     bidCountDisplay: "—",
+    ...(lot.atgSaleState ? { external: true as const } : {}),
     heroImageUrl: lot.images[0] ?? null,
     imageAlt: heroImageAlt(lot.title, artistName),
     auctionDateLabel: formatLotAuctionLine(lot),
     saleMetaLine,
     featuredHeading: featuredLotHeading(lot),
     lotLabel: lotLabelFromLot(lot),
-    isAuctionLive: lot.status === "active",
+    // A lot run on ATG is not live on LAX: no live stream, "Closes in" clock or live indicator.
+    isAuctionLive: lot.status === "active" && !lot.atgSaleState,
     ...(saleId ? { saleroomHref: salePath({ id: saleId, title: saleTitle ?? "sale" }) } : {}),
     ...(timing.startTime ? { startTime: timing.startTime } : {}),
     ...(timing.endTime ? { endTime: timing.endTime } : {}),
@@ -322,6 +328,7 @@ export function toLotCardVM(lot: Lot): LotCardVM {
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",
     winnerId: lot.winnerId,
     ...timing,
+    ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     priceEmphasis: priceEmphasisFromStatus(lot),
   };
 }

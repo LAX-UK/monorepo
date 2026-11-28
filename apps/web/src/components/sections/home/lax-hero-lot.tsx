@@ -83,9 +83,13 @@ export function LaxHeroLot({ lot }: Props) {
                   </div>
                   <div className="fade-up-d2 flex flex-row flex-wrap gap-8 md:gap-12">
                     <HeroStat label={lot.priceLabel} value={lot.priceFormatted} />
-                    <HeroStat label="Current bid" value={lot.currentBidFormatted} />
-                    <HeroStat label="Bids" value={lot.bidCountDisplay} />
-                    {lot.isAuctionLive && lot.endTime ? (
+                    {lot.external ? null : (
+                      <>
+                        <HeroStat label="Current bid" value={lot.currentBidFormatted} />
+                        <HeroStat label="Bids" value={lot.bidCountDisplay} />
+                      </>
+                    )}
+                    {lot.isAuctionLive && lot.endTime && !lot.external ? (
                       <div className="flex min-w-0 flex-col gap-2 border-l-2 border-accent-brand pl-4">
                         <OverlayToneText
                           variant="muted"

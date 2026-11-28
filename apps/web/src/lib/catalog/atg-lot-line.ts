@@ -20,3 +20,12 @@ export function atgLotLine(lot: AtgLineLot): AtgLineCopy | null {
   const result = atgLotResult(lot);
   return result ? atgLineCopy(result, atgHammerText(result, lot)) : null;
 }
+
+/**
+ * The price a catalogue row prints for a lot: the shared ATG line for a lot run on ATG ("Bidding
+ * On LAX Auctions", "Sold £9,200 hammer"), else the LAX figure the caller passes.
+ */
+export function lotRowPriceText(lot: AtgLineLot, laxPrice: string): string {
+  const atg = atgLotLine(lot);
+  return atg ? `${atg.label} ${atg.value}` : laxPrice;
+}

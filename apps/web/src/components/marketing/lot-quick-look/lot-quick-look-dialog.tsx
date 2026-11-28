@@ -136,7 +136,7 @@ function QuickLookStatusBand({ vm, statusId }: { vm: LotQuickLookVM; statusId: s
           {vm.lotLabel}
         </span>
       ) : null}
-      {vm.startTime && vm.endTime ? (
+      {vm.startTime && vm.endTime && !vm.external ? (
         <LotStatusTimer
           layout="inline"
           variant="endingSoon"

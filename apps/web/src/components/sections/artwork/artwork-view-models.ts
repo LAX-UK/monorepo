@@ -1,5 +1,6 @@
 import type { BidHistoryEntry } from "@/components/sections/artwork/bid-history";
 import { formatBidChannelLabel } from "@/lib/bid/bid-channel-label";
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import type { PublicUser } from "@/lib/data/contracts";
 import {
   PLATFORM_DEFAULT_CURRENCY,
@@ -55,6 +56,8 @@ export type LotRailCardVM = {
   artistOrSellerName: string;
   estimateLine: string | null;
   currentPrice: string;
+  /** A lot run on ATG: where it stands, in place of any LAX bid or closing time. */
+  atgLine?: { label: string; value: string };
   endTime: string | null;
   status: Lot["status"];
   sellerId: string;
@@ -271,6 +274,7 @@ function lotToRailCard(
   deliveryMode?: Sale["deliveryMode"] | null,
 ): LotRailCardVM {
   const est = lot.marketingDetails.estimate;
+  const atg = atgLotLine(lot);
   return {
     id: lot.id,
     href: resolveLotHref(lot, catalogLinkParams),
@@ -280,6 +284,7 @@ function lotToRailCard(
     artistOrSellerName: artistName,
     estimateLine: est ? formatEstimateRange(est) : null,
     currentPrice: lot.currentPrice,
+    ...(atg ? { atgLine: atg } : {}),
     endTime: normalizeAuctionTime(lot.endTime),
     status: lot.status,
     sellerId: lot.sellerId ?? lot.sellerLegalEntityId ?? "",

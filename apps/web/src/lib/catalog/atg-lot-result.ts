@@ -59,3 +59,8 @@ export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
 export function atgLotResultIn(lot: AtgLotFacts, saleEnded: boolean): AtgLotResult {
   return atgLotResult({ ...lot, atgSaleState: saleEnded ? "ended" : "live" }) ?? { kind: "open" };
 }
+
+/** Whether a lot is run on ATG: cards show no LAX status badge, clock or price for it. */
+export function isAtgRunLot(lot: AtgLotFacts): boolean {
+  return lot.atgSaleState !== undefined;
+}

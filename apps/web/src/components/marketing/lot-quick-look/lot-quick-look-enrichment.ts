@@ -1,4 +1,5 @@
 import { getMinNextBidAmount } from "@/lib/bid/lot-min-bid";
+import { isAtgRunLot } from "@/lib/catalog/atg-lot-result";
 import { formatMoney } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
@@ -20,6 +21,16 @@ export function lotQuickLookEnrichmentFromLot(lot: Lot | PublicLotView): LotQuic
   const price = lotPriceDisplay(lot);
   const { startTime, endTime } = toLotCardTimingVM(lot);
   const premiumHint = formatBuyerPremiumHint(lot.buyerPremiumRate);
+
+  if (isAtgRunLot(lot)) {
+    // A lot run on ATG has no LAX clock, bid, minimum or premium; only its facts and pictures.
+    return {
+      medium: lot.medium,
+      images: lot.images,
+      ...(lot.dimensions?.trim() ? { dimensions: lot.dimensions.trim() } : {}),
+      ...(est ? { estimateLabel: "Estimate", estimateValue: est } : {}),
+    };
+  }
 
   const enrichment: LotQuickLookEnrichment = {
     medium: lot.medium,
