@@ -112,7 +112,7 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     status: card.status,
     lotLabel: card.lotLabel,
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
-    ...(isAtgRunLot(card) ? { external: true as const } : {}),
+    ...(card.line.external ? { external: true as const } : {}),
   };
 }
 
