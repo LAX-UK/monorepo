@@ -17,11 +17,13 @@ import {
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
+import { ATG_DEFAULT_WHITE_LABEL_URL, parseWhiteLabelSaleLink } from "@auction/validators";
 import type { IAtgLinkReader } from "../../repositories/interfaces/atg-link.reader.js";
 import type { IAtgSaleSettingsWriter } from "../../repositories/interfaces/atg-sale-settings.writer.js";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
+  AtgSaleLinkResult,
   AtgSaleSettingsInput,
   AtgSettingsResult,
   IAtgAdminService,
@@ -225,6 +227,49 @@ export class AtgAdminService implements IAtgAdminService {
       if (pushed.ok) pushJobId = pushed.jobId;
     }
     return { ok: true, settings, pushJobId };
+  }
+
+  /** The page staff paste must be on the White Label's own host; anything else is refused. */
+  async updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
+    const normalised = link ? parseWhiteLabelSaleLink(link, this.whiteLabelHost()) : null;
+    if (link && !normalised) {
+      return {
+        ok: false,
+        error: {
+          status: 422,
+          code: "invalid_white_label_url",
+          message: `Enter the sale's page address on ${this.whiteLabelHost()} (starting with https://).`,
+        },
+      };
+    }
+    if (normalised !== view.whiteLabelUrl) {
+      await this.settingsWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
+      this.audit.info(
+        { action: "atg_sale_link_updated", saleId, actorUserId, to: normalised },
+        "atg_admin_mutation",
+      );
+    }
+    return { ok: true, whiteLabelUrl: normalised };
+  }
+
+  private whiteLabelHost(): string {
+    try {
+      return new URL(this.whiteLabelBaseUrl ?? ATG_DEFAULT_WHITE_LABEL_URL).hostname;
+    } catch {
+      return new URL(ATG_DEFAULT_WHITE_LABEL_URL).hostname;
+    }
   }
 
   private async enqueue(

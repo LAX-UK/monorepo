@@ -14,6 +14,11 @@ const settingsMigration = readFileSync(
   "utf8",
 );
 const settingsRollback = readFileSync(join(__dirname, "../drizzle/0134_rollback.sql"), "utf8");
+const linkMigration = readFileSync(
+  join(__dirname, "../drizzle/0136_atg_white_label_sale_link.sql"),
+  "utf8",
+);
+const linkRollback = readFileSync(join(__dirname, "../drizzle/0136_rollback.sql"), "utf8");
 const journal = JSON.parse(
   readFileSync(join(__dirname, "../drizzle/meta/_journal.json"), "utf8"),
 ) as { entries: { tag: string; when: number }[] };
@@ -36,9 +41,8 @@ describe("migrations 0132 and 0134 atg sync links contract", () => {
     const block = migration.split(`CREATE TABLE IF NOT EXISTS "${tableName}"`)[1]?.split(");")[0];
     expect(block).toBeDefined();
     for (const column of columnNames(table)) {
-      const added = settingsMigration.includes(
-        `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${column}"`,
-      );
+      const statement = `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${column}"`;
+      const added = settingsMigration.includes(statement) || linkMigration.includes(statement);
       expect(added || block?.includes(`"${column}"`), `${tableName}.${column}`).toBe(true);
     }
   });
@@ -53,6 +57,14 @@ describe("migrations 0132 and 0134 atg sync links contract", () => {
     for (const column of added) {
       expect(settingsRollback, column).toContain(`DROP COLUMN IF EXISTS "${column}"`);
     }
+  });
+
+  it("0136 adds one nullable column, idempotently, and its rollback drops it", () => {
+    expect(linkMigration).not.toMatch(/\bDROP\b|NOT NULL|DEFAULT/);
+    expect(
+      [...linkMigration.matchAll(/ADD COLUMN IF NOT EXISTS "(\w+)"/g)].map((m) => m[1]),
+    ).toEqual(["white_label_url"]);
+    expect(linkRollback).toContain('DROP COLUMN IF EXISTS "white_label_url"');
   });
 
   it("cascades link rows with their sale and lot", () => {

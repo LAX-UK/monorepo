@@ -36,6 +36,8 @@ const saleSettingsBodySchema = z
   })
   .strict();
 
+const saleLinkBodySchema = z.object({ whiteLabelUrl: z.string().max(2048).nullable() }).strict();
+
 /**
  * Staff-only ATG White Label controls, mounted at `/admin/integrations/atg`. ATG traffic only
  * happens through enqueued `atg-sync` jobs; the worker talks to ATG.
@@ -90,6 +92,28 @@ export function createAdminAtgRoutes(atg: IAtgAdminService) {
         );
       }
       return c.json({ data: { settings: result.settings, pushJobId: result.pushJobId } });
+    },
+  );
+
+  r.put(
+    "/sales/:id/link",
+    zValidator("param", saleIdParamSchema),
+    zValidator("json", saleLinkBodySchema),
+    async (c) => {
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.updateSaleLink(
+        c.req.valid("param").id,
+        c.req.valid("json").whiteLabelUrl,
+        userId,
+      );
+      if (!result.ok) {
+        return c.json(
+          { error: result.error.message, code: result.error.code },
+          asHttpStatus(result.error.status),
+        );
+      }
+      return c.json({ data: { whiteLabelUrl: result.whiteLabelUrl } });
     },
   );
 

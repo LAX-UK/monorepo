@@ -55,6 +55,24 @@ describe("withSellingPlatforms", () => {
     ]);
   });
 
+  it("gives the sale's LAX Auctions page when staff have set one, and nothing otherwise", async () => {
+    const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const reader = {
+      getSaleOwnerships: vi.fn().mockResolvedValue(
+        new Map([
+          ["with", { ...ownership("published", "atg"), atgWhiteLabelUrl: link }],
+          ["without", { ...ownership("published", "atg"), atgWhiteLabelUrl: null }],
+        ]),
+      ),
+    };
+    const [withLink, withoutLink] = await withSellingPlatforms(reader, [
+      draftSale("with"),
+      draftSale("without"),
+    ]);
+    expect(withLink?.atgWhiteLabelUrl).toBe(link);
+    expect(withoutLink).not.toHaveProperty("atgWhiteLabelUrl");
+  });
+
   it("sends the sold count only once the auction is closed", async () => {
     const reader = {
       getSaleOwnerships: vi

@@ -1,6 +1,7 @@
 "use client";
 
 import { atgLotState } from "@/components/admin/atg/atg-lot-state";
+import { AtgSaleLinkSection } from "@/components/admin/atg/atg-sale-link-section";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { AtgStatusBadge } from "@/components/admin/atg/atg-status-badge";
 import { CatalogDetailTabPanel } from "@/components/admin/catalog";
@@ -203,6 +204,11 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             lockedReason={settingsLockedReason}
             onSaved={() => undefined}
           />
+          <AtgSaleLinkSection
+            saleId={saleId}
+            whiteLabelUrl={view.whiteLabelUrl}
+            canManage={canManage}
+          />
         </div>
       </CatalogDetailTabPanel>
     );
@@ -354,6 +360,14 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
                 });
               }
             }}
+          />
+        </div>
+
+        <div className="border-t border-border-hairline pt-6">
+          <AtgSaleLinkSection
+            saleId={saleId}
+            whiteLabelUrl={view.whiteLabelUrl}
+            canManage={canManage}
           />
         </div>
 

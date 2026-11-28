@@ -1,12 +1,9 @@
 import { apiBaseUrl } from "@/lib/auth/api-base";
 import type { SessionUser } from "@/lib/data/contracts";
-import type { AuctionsSignInProfile } from "@auction/validators";
+import { ATG_SSO_AUTHORISE_PATH, type AuctionsSignInProfile } from "@auction/validators";
 
 /** Web page LAX Auctions sign-in returns to after LAX sign-in, or to collect missing details. */
 export const AUCTIONS_SIGN_IN_PATH = "/auctions-sign-in";
-
-/** Auth service route that issues the LAX Auctions sign-in. It re-checks every value. */
-const AUTHORISE_PATH = "/account/authorise/";
 
 const MAX_PARAM_LENGTH = 2048;
 
@@ -46,13 +43,14 @@ export function auctionsSignInPath(params: AuctionsSignInParams): string {
   return `${AUCTIONS_SIGN_IN_PATH}?${query(params)}`;
 }
 
-function authBaseUrl(): string {
+/** Origin of the auth service, without a trailing slash. */
+export function authServiceBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_AUTH_URL?.replace(/\/$/, "") ?? apiBaseUrl()).replace(/\/$/, "");
 }
 
 /** Fixed auth-service URL; only the query varies, so this page can't redirect anywhere else. */
 export function auctionsAuthoriseUrl(params: AuctionsSignInParams): string {
-  return `${authBaseUrl()}${AUTHORISE_PATH}?${query(params)}`;
+  return `${authServiceBaseUrl()}${ATG_SSO_AUTHORISE_PATH}?${query(params)}`;
 }
 
 /** LAX Auctions bidding is for personal client accounts; staff accounts are refused. */

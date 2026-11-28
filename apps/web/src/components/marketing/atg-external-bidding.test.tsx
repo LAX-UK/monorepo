@@ -300,6 +300,39 @@ describe("AtgExternalBiddingPanel link", () => {
   });
 });
 
+describe("AtgExternalBiddingPanel sale link", () => {
+  const SALE_LINK = "https://auctions.lax.bid/auctions/9846/laxc10004";
+  const withLink = { ...liveSale, atgWhiteLabelUrl: SALE_LINK };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sale panel opens the sale's own page", () => {
+    render(<AtgExternalBiddingPanel sale={withLink} now={duringSale} />);
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      SALE_LINK,
+    );
+  });
+
+  it("lot panel opens the sale's page too, as ATG's data gives no lot address", () => {
+    render(<AtgExternalBiddingPanel sale={withLink} lot={lot()} now={duringSale} />);
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      SALE_LINK,
+    );
+  });
+
+  it("goes through sign-in first when the flag is on", () => {
+    vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
+    vi.stubEnv("NEXT_PUBLIC_AUTH_URL", "https://account.lax.bid");
+    render(<AtgExternalBiddingPanel sale={withLink} now={duringSale} />);
+    const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
+    expect(new URL(href ?? "").searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
+  });
+});
+
 describe("AtgNeutralLotPanel", () => {
   it("says where the lot is bid on, with no figures and no LAX bidding, when the sale could not be read", () => {
     const { container } = render(<AtgNeutralLotPanel />);

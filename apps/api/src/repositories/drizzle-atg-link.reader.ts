@@ -29,6 +29,7 @@ const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgApprovedAt: string | null;
   atgDistribution: AtgDistribution;
+  atgWhiteLabelUrl: string | null;
   atgLotCount: number;
   atgEndedLotCount: number;
 };
@@ -95,6 +96,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
           DEFAULT_ATG_SALE_SETTINGS.distribution,
       },
       settingsUpdatedAt: iso(link?.settingsUpdatedAt ?? null),
+      whiteLabelUrl: link?.whiteLabelUrl ?? null,
       results: (link?.resultsSnapshot as AtgSaleResultRow[] | null | undefined) ?? [],
       saleEndsAt: iso(row.saleEndTime),
       lots: lotRows.map((r) => ({
@@ -129,6 +131,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgSoldLotCount: row.atgSoldLotCount,
         sellingPlatform: resolveSaleSellingPlatform(row),
         atgDistribution: row.atgDistribution,
+        atgWhiteLabelUrl: row.atgWhiteLabelUrl,
         atgLotCount: row.atgLotCount,
         atgEndedLotCount: row.atgEndedLotCount,
       });
@@ -191,6 +194,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgAuctionId: atgAuctionLink.atgAuctionId,
         approvedAt: atgAuctionLink.atgApprovedAt,
         distribution: atgAuctionLink.distribution,
+        whiteLabelUrl: atgAuctionLink.whiteLabelUrl,
       })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
@@ -230,6 +234,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgApprovedAt: iso(row.approvedAt ?? null),
         atgDistribution:
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
+        atgWhiteLabelUrl: row.whiteLabelUrl ?? null,
       });
     }
     return out;

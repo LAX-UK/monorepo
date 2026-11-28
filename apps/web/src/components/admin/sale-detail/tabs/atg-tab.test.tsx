@@ -8,11 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const adminAtgSaleActionResultAction = vi.fn();
 const adminAtgJobStateAction = vi.fn();
 const adminAtgSaleSettingsAction = vi.fn();
+const adminAtgSaleLinkAction = vi.fn();
 
 vi.mock("@/lib/actions/admin-atg", () => ({
   adminAtgSaleActionResultAction: (...args: unknown[]) => adminAtgSaleActionResultAction(...args),
   adminAtgJobStateAction: (...args: unknown[]) => adminAtgJobStateAction(...args),
   adminAtgSaleSettingsAction: (...args: unknown[]) => adminAtgSaleSettingsAction(...args),
+  adminAtgSaleLinkAction: (...args: unknown[]) => adminAtgSaleLinkAction(...args),
 }));
 
 const refresh = vi.fn();
@@ -66,6 +68,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    whiteLabelUrl: null,
     results: [],
     lots: [lot()],
     ...overrides,
@@ -558,6 +561,27 @@ describe("SaleAtgTab", () => {
       );
     });
 
+    it("saves the LAX Auctions sale link, even once the auction is published", async () => {
+      const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+      adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: link } });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ linked: true, atgAuctionId: "a", remoteStatus: "published" })}
+          canManage
+        />,
+      );
+      const save = screen.getByRole("button", { name: "Save link" });
+      expect(save).toBeDisabled();
+      fireEvent.change(screen.getByRole("textbox", { name: "Sale link" }), {
+        target: { value: ` ${link} ` },
+      });
+      fireEvent.click(save);
+      await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, link));
+    });
+
     it("saves a changed auction type without asking", async () => {
       renderWithViewer(
         <SaleAtgTab
@@ -668,7 +692,7 @@ describe("SaleAtgTab", () => {
         />,
       );
       expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Auction type" })).not.toBeInTheDocument();
       expect(
         screen.getByText("Fixed: the auction is already published on ATG."),
       ).toBeInTheDocument();

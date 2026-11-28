@@ -223,6 +223,9 @@ export function parseSale(raw: unknown): Sale {
     ...(isAtgState(o.atgAuctionState) ? { atgAuctionState: o.atgAuctionState } : {}),
     ...(isAtgDistribution(o.atgDistribution) ? { atgDistribution: o.atgDistribution } : {}),
     ...(typeof o.atgBiddingClosed === "boolean" ? { atgBiddingClosed: o.atgBiddingClosed } : {}),
+    ...(typeof o.atgWhiteLabelUrl === "string" && o.atgWhiteLabelUrl
+      ? { atgWhiteLabelUrl: o.atgWhiteLabelUrl }
+      : {}),
     ...(isCount(o.atgLotCount) ? { atgLotCount: o.atgLotCount } : {}),
     ...(isCount(o.atgSoldLotCount) ? { atgSoldLotCount: o.atgSoldLotCount } : {}),
   };
