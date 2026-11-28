@@ -133,6 +133,11 @@ export type Sale = {
   atgAuctionState?: "live" | "ended";
   /** With `sellingPlatform: "atg"`: a `private_test` auction is not shown on the public catalogue. */
   atgDistribution?: AtgDistribution;
+  /** With `sellingPlatform: "atg"`: ATG has reported every lot ended, whether or not staff have closed the auction. */
+  atgBiddingClosed?: boolean;
+  /** With `sellingPlatform: "atg"`: lots sent to ATG, and how many of them sold (known once ended). */
+  atgLotCount?: number;
+  atgSoldLotCount?: number;
   startTime: Date;
   endTime: Date;
   previewStartTime: Date | null;

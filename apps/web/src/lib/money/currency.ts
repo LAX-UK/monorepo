@@ -29,3 +29,17 @@ export function formatEstimateRange(input: {
   const currency = normalizeCurrencyCode(input.currency);
   return `${formatMoney(input.low, currency)} – ${formatMoney(input.high, currency)}`;
 }
+
+/**
+ * Money in whole units for a card's figure, where pennies add nothing ("£9,200"). Returns an
+ * em dash for an amount that is not a number.
+ */
+export function formatWholeMoney(amount: string | number, currency: string): string {
+  const n = typeof amount === "string" ? Number.parseFloat(amount) : amount;
+  if (!Number.isFinite(n)) return "—";
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: normalizeCurrencyCode(currency),
+    maximumFractionDigits: 0,
+  }).format(n);
+}

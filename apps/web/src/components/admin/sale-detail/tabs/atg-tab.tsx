@@ -4,6 +4,7 @@ import { atgLotState } from "@/components/admin/atg/atg-lot-state";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { AtgStatusBadge } from "@/components/admin/atg/atg-status-badge";
 import { CatalogDetailTabPanel } from "@/components/admin/catalog";
+import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import {
   Table,
   TableBody,
@@ -276,6 +277,12 @@ export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
             </AlertDescription>
           </Alert>
         ) : null}
+
+        <AtgClosePrompt
+          view={view}
+          busy={busy}
+          onClose={canManage && view.linked ? () => setConfirm("close") : undefined}
+        />
 
         <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Detail

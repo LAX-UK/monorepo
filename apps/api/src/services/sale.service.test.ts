@@ -1456,6 +1456,8 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       atgRemoteStatus: "published",
       atgLinked: true,
       atgSoldLotCount: 0,
+      atgLotCount: 0,
+      atgEndedLotCount: 0,
       sellingPlatform: "atg",
       atgDistribution: distribution,
     };
@@ -1464,6 +1466,7 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s-atg", ownership]])),
       getLotAtgState: vi.fn(),
       getSoldLotIds: vi.fn().mockResolvedValue(new Set()),
+      getLotResults: vi.fn().mockResolvedValue(new Map()),
     } as unknown as ISaleChannelReader;
     return new SaleService(
       saleServiceOpts({ saleRepo, lotRepo, jobScheduler: null, saleChannelReader }),
@@ -1479,6 +1482,54 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
     const svc = atgDraftDetailService("public_marketplace");
     const r = await svc.getSaleDetailForPublicApi("s-atg", undefined);
     expect(r?.data.sale.id).toBe("s-atg");
+  });
+
+  it("gives each lot of a closed ATG sale its own result, and the hammer only when it sold", async () => {
+    const sale = baseSale({ id: "s-atg", status: "draft" });
+    const lot = (id: string) =>
+      ({ id, saleId: "s-atg", status: "draft", images: [] }) as unknown as Lot;
+    const saleRepo = { findById: vi.fn().mockResolvedValue(sale) } as unknown as ISaleRepository;
+    const lotRepo = {
+      findBySaleId: vi.fn().mockResolvedValue([lot("lot-1"), lot("lot-2")]),
+    } as unknown as ILotRepository;
+    const ownership: AtgSaleOwnershipSnapshot = {
+      saleStatus: "draft",
+      atgRemoteStatus: "closed",
+      atgLinked: true,
+      atgSoldLotCount: 1,
+      atgLotCount: 2,
+      atgEndedLotCount: 2,
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+    };
+    const saleChannelReader = {
+      getSaleOwnership: vi.fn().mockResolvedValue(ownership),
+      getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s-atg", ownership]])),
+      getLotAtgState: vi.fn(),
+      getSoldLotIds: vi.fn().mockResolvedValue(new Set(["lot-1"])),
+      getLotResults: vi.fn().mockResolvedValue(
+        new Map([
+          ["lot-1", { outcome: "sold", hammerPrice: "9200.00" }],
+          ["lot-2", { outcome: "not_sold", hammerPrice: null }],
+        ]),
+      ),
+    } as unknown as ISaleChannelReader;
+    const svc = new SaleService(
+      saleServiceOpts({ saleRepo, lotRepo, jobScheduler: null, saleChannelReader }),
+    );
+
+    const detail = await svc.getSaleDetailForPublicApi("s-atg", undefined);
+
+    expect(detail?.data.sale).toMatchObject({
+      atgAuctionState: "ended",
+      atgBiddingClosed: true,
+      atgLotCount: 2,
+      atgSoldLotCount: 1,
+    });
+    expect(detail?.data.lots.map((l) => [l.id, l.atgSold, l.atgClosed, l.atgHammerPrice])).toEqual([
+      ["lot-1", true, true, "9200.00"],
+      ["lot-2", false, true, undefined],
+    ]);
   });
 });
 
@@ -2051,6 +2102,8 @@ describe("SaleService one-platform-per-sale guards", () => {
     atgRemoteStatus: "published",
     atgLinked: true,
     atgSoldLotCount: 0,
+    atgLotCount: 0,
+    atgEndedLotCount: 0,
     sellingPlatform: "atg",
     atgDistribution: "public_marketplace",
   };
@@ -2061,6 +2114,7 @@ describe("SaleService one-platform-per-sale guards", () => {
       getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s1", liveOnAtg]])),
       getLotAtgState: vi.fn().mockResolvedValue(lotState),
       getSoldLotIds: vi.fn().mockResolvedValue(new Set()),
+      getLotResults: vi.fn().mockResolvedValue(new Map()),
     };
   }
 

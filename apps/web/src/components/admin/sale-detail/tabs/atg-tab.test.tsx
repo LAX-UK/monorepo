@@ -273,6 +273,33 @@ describe("SaleAtgTab", () => {
     expect(screen.getByText(/Close the ATG auction if it is still open/)).toBeInTheDocument();
   });
 
+  it("asks staff to close once ATG has ended every lot, and opens the close confirmation", () => {
+    const ended = view({
+      linked: true,
+      atgAuctionId: "a",
+      remoteStatus: "published",
+      sellingPlatform: "atg",
+      lots: [lot({ atgLotId: "x1", remoteStatus: "4", sold: true })],
+    });
+    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={ended} canManage />);
+
+    expect(screen.getByText("Bidding has ended on ATG. Close the auction.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Close on ATG" })[0] as HTMLElement);
+    expect(screen.getByText("Close on ATG?")).toBeInTheDocument();
+  });
+
+  it("does not ask staff to close while a lot is still open", () => {
+    const open = view({
+      linked: true,
+      atgAuctionId: "a",
+      remoteStatus: "published",
+      sellingPlatform: "atg",
+      lots: [lot({ atgLotId: "x1", remoteStatus: "1" })],
+    });
+    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={open} canManage />);
+    expect(screen.queryByText("Bidding has ended on ATG. Close the auction.")).toBeNull();
+  });
+
   it("shows lot states, paddle column, and edit lot link on errors", () => {
     renderWithViewer(
       <SaleAtgTab

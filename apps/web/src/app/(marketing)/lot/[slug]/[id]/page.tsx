@@ -34,7 +34,7 @@ import { buildSaleRegistrationBidGate } from "@/lib/bid/build-sale-registration-
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { deriveInitialOutbid, deriveUserHasBid } from "@/lib/bid/derive-initial-outbid";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
-import { atgLotBadge, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { atgLotPageState } from "@/lib/catalog/atg-lot-page";
 import {
   isPublicCatalogLot,
   viewerCanSeeNonPublicCatalog,
@@ -65,6 +65,7 @@ import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerPublicUserReader } from "@/lib/data/http/users-public.server";
 import { resolveActingContext } from "@/lib/legal-entity/acting-context.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
+import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import {
   catalogLotLinkParamsFromSearchParams,
@@ -407,15 +408,23 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const isOwnLot = computeIsOwnLot(auction, session, actingCtx.acting);
   const actingLegalEntityId = actingCtx.acting?.id ?? null;
 
-  const atgReadOnlyCatalog = isAtgReadOnlyCatalogSale(saleBundle?.sale ?? null);
-  const atgPhase = atgSalePhase(saleBundle?.sale, new Date(serverNow));
-  const atgLotSold = saleLots?.find((l) => l.id === auction.id)?.atgSold;
+  const atgLotState =
+    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
+      ? atgLotPageState(
+          auction,
+          saleBundle.sale,
+          saleLots,
+          lotEstimateLine(auction),
+          new Date(serverNow),
+        )
+      : null;
+  const atgReadOnlyCatalog = atgLotState !== null;
 
   const onlineBidPanel =
-    atgReadOnlyCatalog && saleBundle ? (
+    atgLotState && saleBundle ? (
       <AtgExternalBiddingPanel
         sale={saleBundle.sale}
-        lot={{ sold: atgLotSold }}
+        lot={atgLotState.lot}
         now={new Date(serverNow)}
       />
     ) : (
@@ -568,20 +577,9 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                           <ArtworkOnlineLayout
                             auction={auction}
                             saleForLifecycle={saleLifecyclePick}
-                            showPreviewRibbon={showPreviewRibbon && !atgPhase}
-                            {...(atgPhase && saleBundle
-                              ? {
-                                  statePill: (
-                                    <LotLifecycleStatusBadge
-                                      badge={atgLotBadge(
-                                        atgPhase,
-                                        atgLotSold,
-                                        saleBundle.sale.startTime,
-                                        new Date(serverNow),
-                                      )}
-                                    />
-                                  ),
-                                }
+                            showPreviewRibbon={showPreviewRibbon && !atgLotState}
+                            {...(atgLotState
+                              ? { statePill: <LotLifecycleStatusBadge badge={atgLotState.badge} /> }
                               : {})}
                             isSaleQueueLoading={isSaleQueueLoading}
                             serverClockMs={serverNow}

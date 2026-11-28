@@ -1,25 +1,53 @@
+import type { AtgLotResult } from "@/lib/catalog/atg-lot-result";
 import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
 
-/** Where an ATG-run sale stands for a visitor: not open yet, taking bids, or finished. */
-export type AtgSalePhase = "before" | "live" | "ended";
+/**
+ * Where an ATG-run sale stands for a visitor: not open yet, taking bids, closing lot by lot, all
+ * lots ended but not closed by staff, or closed with results.
+ */
+export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
 
 /** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
 export const LAX_AUCTIONS = "LAX Auctions";
 
-/** Pill text for an ATG-run lot that is on LAX Auctions (before or while bidding). */
-export const ATG_CARD_LINE_VALUE = `On ${LAX_AUCTIONS}`;
+/** Card line for an ATG-run lot: the label, and the value that says where it stands. */
+export type AtgLineCopy = { label: string; value: string };
+
+/** What a card says in place of a price. A LAX price is never shown for an ATG-run lot. */
+export function atgLineCopy(result: AtgLotResult, hammerText: string | null): AtgLineCopy {
+  switch (result.kind) {
+    case "open":
+      return { label: "Bidding", value: `On ${LAX_AUCTIONS}` };
+    case "closed":
+      return { label: "Bidding", value: "Closed" };
+    case "sold":
+      return hammerText
+        ? { label: "Sold", value: `${hammerText} hammer` }
+        : { label: "Result", value: "Sold" };
+    case "not_sold":
+      return { label: "Result", value: "Not sold" };
+  }
+}
+
+/** The lot page's figures while the lot is open, from the LAX catalogue (never a bid). */
+export const ATG_STARTING_BID_LABEL = "Starting bid";
+export const ATG_ESTIMATE_LABEL = "Estimate";
 
 /** Pill text for an ATG-run lot that has closed without a result yet. */
 export const ATG_LOT_CLOSED_LABEL = "Closed";
 
 export type AtgSaleTimes = { startTime: Date; endTime: Date };
 
+/** The sale facts the panel copy reads: its times, and how many lots sold once it has ended. */
+export type AtgSaleFacts = AtgSaleTimes & { atgLotCount?: number; atgSoldLotCount?: number };
+
 export type AtgPanelCopy = {
   label: string;
-  /** A headline under the label, for the phases that have a date to give. */
+  /** A headline under the label, for the phases that have something to give. */
   title: string | null;
   text: string;
-  button: string;
+  /** The link's words; null when there is nothing more to do on LAX Auctions. */
+  button: string | null;
   /** Accessible name of the panel. */
   ariaLabel: string;
   /** Finished phases offer the link as a secondary action. */
@@ -27,91 +55,167 @@ export type AtgPanelCopy = {
 };
 
 const SIGN_IN_LINE = "Sign in with your LAX account.";
+const BIDDING_ARIA = `Bidding on ${LAX_AUCTIONS}`;
+const RESULTS_ARIA = `${LAX_AUCTIONS} results`;
 
-function lotResultText(sold: boolean | undefined): string {
-  if (sold === true) return `This lot sold on ${LAX_AUCTIONS}.`;
-  if (sold === false) return `This lot did not sell on ${LAX_AUCTIONS}.`;
-  return "Bidding on this lot has closed.";
+function soldLotsTitle(sale: AtgSaleFacts): string | null {
+  const { atgSoldLotCount: sold, atgLotCount: total } = sale;
+  if (sold === undefined || total === undefined || total === 0) return null;
+  return `${sold} of ${total} ${total === 1 ? "lot" : "lots"} sold`;
 }
 
-function salePanelCopy(phase: AtgSalePhase, times: AtgSaleTimes, now: Date): AtgPanelCopy {
-  if (phase === "before") {
-    return {
-      label: `On ${LAX_AUCTIONS}`,
-      title: `Bidding opens ${formatAtgMoment(times.startTime, now)}`,
-      text: `This sale runs on ${LAX_AUCTIONS}, our online saleroom. Sign in with your LAX account and register to bid before it opens.`,
-      button: `Register on ${LAX_AUCTIONS}`,
-      ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
-      emphasis: "primary",
-    };
+function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgPanelCopy {
+  switch (phase) {
+    case "before":
+      return {
+        label: `On ${LAX_AUCTIONS}`,
+        title: `Bidding opens ${formatAtgMoment(sale.startTime, now)}`,
+        text: `This sale runs on ${LAX_AUCTIONS}, our online saleroom. Sign in with your LAX account and register to bid before it opens.`,
+        button: `Register on ${LAX_AUCTIONS}`,
+        ariaLabel: BIDDING_ARIA,
+        emphasis: "primary",
+      };
+    case "live":
+      return {
+        label: `Live on ${LAX_AUCTIONS}`,
+        title: `Lots close one by one from ${formatAtgMoment(sale.endTime, now)}`,
+        text: `Bids, closing times and results are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
+        button: `Bid on ${LAX_AUCTIONS}`,
+        ariaLabel: BIDDING_ARIA,
+        emphasis: "primary",
+      };
+    case "closing":
+      return {
+        label: "Closing now",
+        title: "Lots are closing one by one",
+        text: `A late bid can extend a lot by a few minutes. Follow the closing live on ${LAX_AUCTIONS}.`,
+        button: `Watch the closing on ${LAX_AUCTIONS}`,
+        ariaLabel: BIDDING_ARIA,
+        emphasis: "primary",
+      };
+    case "finished":
+      return {
+        label: "Bidding has closed",
+        title: "Results to follow",
+        text: `Results appear here shortly. You can see them now on ${LAX_AUCTIONS}.`,
+        button: `See results on ${LAX_AUCTIONS}`,
+        ariaLabel: RESULTS_ARIA,
+        emphasis: "secondary",
+      };
+    case "ended":
+      return {
+        label: `Sale ended ${formatAtgDay(sale.endTime, now)}`,
+        title: soldLotsTitle(sale),
+        text: "Hammer prices are shown on each lot.",
+        button: `See results on ${LAX_AUCTIONS}`,
+        ariaLabel: RESULTS_ARIA,
+        emphasis: "secondary",
+      };
   }
-  if (phase === "live") {
-    return {
-      label: `Live on ${LAX_AUCTIONS}`,
-      title: `Lots close one by one from ${formatAtgMoment(times.endTime, now)}`,
-      text: `Bids, closing times and results are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
-      button: `Bid on ${LAX_AUCTIONS}`,
-      ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
-      emphasis: "primary",
-    };
-  }
-  return {
-    label: `Ended on ${LAX_AUCTIONS}`,
-    title: null,
-    text: `Bidding on this sale has closed on ${LAX_AUCTIONS}.`,
-    button: `See results on ${LAX_AUCTIONS}`,
-    ariaLabel: `${LAX_AUCTIONS} results`,
-    emphasis: "secondary",
+}
+
+/** The lot's own words once ATG has ended it; null while it is still open. */
+function lotResultCopy(
+  result: AtgLotResult,
+  sale: AtgSaleTimes,
+  hammerText: string | null,
+  now: Date,
+): AtgPanelCopy | null {
+  const seeResult = {
+    button: `See the result on ${LAX_AUCTIONS}`,
+    ariaLabel: RESULTS_ARIA,
+    emphasis: "secondary" as const,
   };
+  switch (result.kind) {
+    case "open":
+      return null;
+    case "closed":
+      return {
+        label: ATG_LOT_CLOSED_LABEL,
+        title: null,
+        text: "Bidding on this lot has closed. The result will appear here shortly.",
+        ...seeResult,
+      };
+    case "sold":
+      return {
+        label: "Sold",
+        title: hammerText ? `Hammer price ${hammerText}` : null,
+        text: hammerText
+          ? `Sold on ${LAX_AUCTIONS} on ${formatAtgDay(sale.endTime, now)}. Buyer's premium and charges were added to this price.`
+          : `This lot sold on ${LAX_AUCTIONS}.`,
+        button: null,
+        ariaLabel: RESULTS_ARIA,
+        emphasis: "secondary",
+      };
+    case "not_sold":
+      return {
+        label: "Not sold",
+        title: null,
+        text: `This lot did not sell on ${LAX_AUCTIONS}.`,
+        ...seeResult,
+      };
+  }
 }
 
 function lotPanelCopy(
   phase: AtgSalePhase,
-  times: AtgSaleTimes,
-  sold: boolean | undefined,
+  sale: AtgSaleTimes,
+  result: AtgLotResult,
+  hammerText: string | null,
   now: Date,
 ): AtgPanelCopy {
+  const done = lotResultCopy(result, sale, hammerText, now);
+  if (done) return done;
   if (phase === "before") {
     return {
       label: `On ${LAX_AUCTIONS}`,
       title: null,
-      text: `Bidding opens ${formatAtgMoment(times.startTime, now)} on ${LAX_AUCTIONS}. Sign in with your LAX account and register to bid.`,
+      text: `Bidding opens ${formatAtgMoment(sale.startTime, now)} on ${LAX_AUCTIONS}. Sign in with your LAX account and register to bid.`,
       button: `Register on ${LAX_AUCTIONS}`,
-      ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
+      ariaLabel: BIDDING_ARIA,
       emphasis: "primary",
     };
   }
-  if (phase === "live") {
+  if (phase === "closing") {
     return {
-      label: `Live on ${LAX_AUCTIONS}`,
+      label: "Closing now",
       title: null,
-      text: `Closes from ${formatAtgMoment(times.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
-      button: `Bid on ${LAX_AUCTIONS}`,
-      ariaLabel: `Bidding on ${LAX_AUCTIONS}`,
+      text: `This lot is closing now. A late bid can extend it by a few minutes. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
+      button: `Watch the closing on ${LAX_AUCTIONS}`,
+      ariaLabel: BIDDING_ARIA,
       emphasis: "primary",
     };
   }
   return {
-    label: `Ended on ${LAX_AUCTIONS}`,
+    label: `Live on ${LAX_AUCTIONS}`,
     title: null,
-    text: lotResultText(sold),
-    button: `See the result on ${LAX_AUCTIONS}`,
-    ariaLabel: `${LAX_AUCTIONS} results`,
-    emphasis: "secondary",
+    text: `Closes from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
+    button: `Bid on ${LAX_AUCTIONS}`,
+    ariaLabel: BIDDING_ARIA,
+    emphasis: "primary",
   };
 }
 
 /** All public copy of the ATG-run sale and lot panels, by phase. `lot` switches to lot wording. */
 export function atgPanelCopy(
   phase: AtgSalePhase,
-  times: AtgSaleTimes,
+  sale: AtgSaleFacts,
   now: Date,
-  lot?: { sold: boolean | undefined },
+  lot?: { result: AtgLotResult; hammerText: string | null },
 ): AtgPanelCopy {
-  return lot ? lotPanelCopy(phase, times, lot.sold, now) : salePanelCopy(phase, times, now);
+  return lot
+    ? lotPanelCopy(phase, sale, lot.result, lot.hammerText, now)
+    : salePanelCopy(phase, sale, now);
 }
 
-/** Lot pill text while the sale has not ended: when bidding opens, or that it is live. */
-export function atgLotBadgeLabel(phase: "before" | "live", startTime: Date, now: Date): string {
-  return phase === "before" ? `Opens ${formatAtgDay(startTime, now)}` : `Live on ${LAX_AUCTIONS}`;
+/** Lot pill text while the sale has not ended: when bidding opens, that it is live or closing. */
+export function atgLotBadgeLabel(
+  phase: Exclude<AtgSalePhase, "ended">,
+  startTime: Date,
+  now: Date,
+): string {
+  if (phase === "before") return `Opens ${formatAtgDay(startTime, now)}`;
+  if (phase === "closing") return "Closing now";
+  if (phase === "finished") return ATG_LOT_CLOSED_LABEL;
+  return `Live on ${LAX_AUCTIONS}`;
 }

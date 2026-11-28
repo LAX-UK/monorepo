@@ -2,9 +2,11 @@ import type { Database } from "@auction/db";
 import { lotNotDeleted, saleNotDeleted } from "@auction/db";
 import { atgAuctionLink, atgLotLink, lot, sale } from "@auction/db/schema";
 import {
+  ATG_ENDED_LOT_STATUS_CODES,
   type AtgAuctionType,
   type AtgDistribution,
   type AtgLotChannelState,
+  type AtgLotPublicResult,
   type AtgLotSellingSummary,
   type AtgRemoteStatus,
   type AtgSaleOwnershipSnapshot,
@@ -14,6 +16,7 @@ import {
   DEFAULT_ATG_SALE_SETTINGS,
   type ResolveSaleSellingPlatformInput,
   type SaleStatus,
+  atgLotOutcome,
   resolveSaleSellingPlatform,
   toAtgSaleSellingSummary,
 } from "@auction/types";
@@ -25,6 +28,8 @@ const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
 type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgApprovedAt: string | null;
   atgDistribution: AtgDistribution;
+  atgLotCount: number;
+  atgEndedLotCount: number;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -115,6 +120,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgSoldLotCount: row.atgSoldLotCount,
         sellingPlatform: resolveSaleSellingPlatform(row),
         atgDistribution: row.atgDistribution,
+        atgLotCount: row.atgLotCount,
+        atgEndedLotCount: row.atgEndedLotCount,
       });
     }
     return out;
@@ -163,7 +170,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
     return out;
   }
 
-  /** One query for the link rows plus one grouped count of sold lots, for any number of sales. */
+  /** One query for the link rows plus one grouped count of the lots, for any number of sales. */
   private async ownershipRows(saleIds: string[]): Promise<Map<string, OwnershipRow>> {
     const out = new Map<string, OwnershipRow>();
     if (saleIds.length === 0) return out;
@@ -180,21 +187,32 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
       .where(and(inArray(sale.id, saleIds), saleNotDeleted()));
     const linkedIds = rows.filter((r) => r.atgAuctionId).map((r) => r.saleId);
-    const soldRows =
+    const lotRows =
       linkedIds.length === 0
         ? []
         : await this.db
-            .select({ saleId: atgLotLink.saleId, n: count() })
+            .select({
+              saleId: atgLotLink.saleId,
+              total: count(),
+              sold: sql<number>`count(*) filter (where ${atgLotLink.sold} = true)`,
+              ended: sql<number>`count(*) filter (where ${atgLotLink.sold} = true or ${atgLotLink.status} in (${sql.join(
+                ATG_ENDED_LOT_STATUS_CODES.map((code) => sql`${code}`),
+                sql`, `,
+              )}))`,
+            })
             .from(atgLotLink)
-            .where(and(inArray(atgLotLink.saleId, linkedIds), eq(atgLotLink.sold, true)))
+            .where(inArray(atgLotLink.saleId, linkedIds))
             .groupBy(atgLotLink.saleId);
-    const soldBySale = new Map(soldRows.map((r) => [r.saleId, Number(r.n)]));
+    const counts = new Map(lotRows.map((r) => [r.saleId, r]));
     for (const row of rows) {
+      const lots = counts.get(row.saleId);
       out.set(row.saleId, {
         saleStatus: row.saleStatus as SaleStatus,
         atgRemoteStatus: (row.remoteStatus as AtgRemoteStatus | undefined) ?? null,
         atgLinked: Boolean(row.atgAuctionId),
-        atgSoldLotCount: soldBySale.get(row.saleId) ?? 0,
+        atgSoldLotCount: Number(lots?.sold ?? 0),
+        atgLotCount: Number(lots?.total ?? 0),
+        atgEndedLotCount: Number(lots?.ended ?? 0),
         atgApprovedAt: iso(row.approvedAt ?? null),
         atgDistribution:
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
@@ -221,6 +239,28 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       numberOfBids: row.numberOfBids ?? 0,
       sold: row.sold ?? false,
     };
+  }
+
+  async getLotResults(saleIds: string[]): Promise<Map<string, AtgLotPublicResult>> {
+    const out = new Map<string, AtgLotPublicResult>();
+    if (saleIds.length === 0) return out;
+    const rows = await this.db
+      .select({
+        lotId: atgLotLink.lotId,
+        remoteStatus: atgLotLink.status,
+        sold: atgLotLink.sold,
+        hammerPrice: atgLotLink.hammerPrice,
+      })
+      .from(atgLotLink)
+      .where(inArray(atgLotLink.saleId, saleIds));
+    for (const row of rows) {
+      const outcome = atgLotOutcome(row);
+      out.set(row.lotId, {
+        outcome,
+        hammerPrice: outcome === "sold" ? row.hammerPrice : null,
+      });
+    }
+    return out;
   }
 
   async getSoldLotIds(saleId: string): Promise<Set<string>> {

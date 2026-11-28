@@ -1,0 +1,54 @@
+import type { Lot } from "@auction/types";
+
+/** What the public API says about a lot of an ATG-run sale. */
+export type AtgLotFacts = Partial<
+  Pick<Lot, "atgSaleState" | "atgClosed" | "atgSold" | "atgHammerPrice">
+>;
+
+/** The lot a lot page's panel speaks for: its ATG tags, and the catalogue figures it may show. */
+export type AtgPanelLot = Pick<Lot, "id" | "startingPrice"> &
+  Partial<Pick<Lot, "marketingDetails">> &
+  AtgLotFacts & {
+    /** The estimate as the page prints it; null when there is none. */
+    estimateLine?: string | null;
+  };
+
+/**
+ * Where a lot of an ATG-run sale stands for a visitor. `closed` means ATG has ended the lot but
+ * the auction is not closed yet, so there is no result to show; `sold` and `not_sold` come once
+ * the auction is closed.
+ */
+export type AtgLotResult =
+  | { kind: "open" }
+  | { kind: "closed" }
+  | { kind: "sold"; hammerPrice: string | null }
+  | { kind: "not_sold" };
+
+/** The one place that reads a lot's ATG tags; null when the lot is not run on ATG. */
+export function atgLotResult(lot: AtgLotFacts): AtgLotResult | null {
+  if (lot.atgSaleState === "ended") {
+    return lot.atgSold === true
+      ? { kind: "sold", hammerPrice: lot.atgHammerPrice ?? null }
+      : { kind: "not_sold" };
+  }
+  if (lot.atgSaleState === "live") return { kind: lot.atgClosed === true ? "closed" : "open" };
+  return null;
+}
+
+/** The ATG tags of a lot, and nothing else of it. */
+export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
+  return {
+    ...(lot.atgSaleState !== undefined ? { atgSaleState: lot.atgSaleState } : {}),
+    ...(lot.atgClosed !== undefined ? { atgClosed: lot.atgClosed } : {}),
+    ...(lot.atgSold !== undefined ? { atgSold: lot.atgSold } : {}),
+    ...(lot.atgHammerPrice !== undefined ? { atgHammerPrice: lot.atgHammerPrice } : {}),
+  };
+}
+
+/**
+ * A lot's result read against its sale: an ended sale gives every lot its result, a sale still
+ * running only says whether ATG has ended the lot. For a lot whose own tags are missing.
+ */
+export function atgLotResultIn(lot: AtgLotFacts, saleEnded: boolean): AtgLotResult {
+  return atgLotResult({ ...lot, atgSaleState: saleEnded ? "ended" : "live" }) ?? { kind: "open" };
+}

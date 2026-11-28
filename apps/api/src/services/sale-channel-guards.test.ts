@@ -25,6 +25,8 @@ function ownership(
     atgRemoteStatus,
     atgLinked,
     atgSoldLotCount,
+    atgLotCount: 0,
+    atgEndedLotCount: 0,
     sellingPlatform: resolveSaleSellingPlatform({
       saleStatus,
       atgRemoteStatus,
@@ -44,6 +46,7 @@ function reader(
     getSaleOwnerships: async () => new Map(sale ? [["s1", sale]] : []),
     getLotAtgState: async () => lot,
     getSoldLotIds: async () => new Set(),
+    getLotResults: async () => new Map(),
   };
 }
 

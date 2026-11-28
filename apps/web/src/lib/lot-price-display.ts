@@ -1,3 +1,5 @@
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
+import type { AtgLotFacts } from "@/lib/catalog/atg-lot-result";
 import { formatMoney, resolveLotCurrency } from "@/lib/format-currency";
 import type { Lot } from "@auction/types";
 
@@ -20,9 +22,10 @@ type LotPriceDisplaySource = Pick<
   | "buyNowPrice"
   | "startingPrice"
   | "marketingDetails"
-> & {
-  hasWinner?: boolean;
-};
+> &
+  AtgLotFacts & {
+    hasWinner?: boolean;
+  };
 
 function lotWasSold(lot: LotPriceDisplaySource): boolean {
   return lot.winnerId != null || lot.hasWinner === true;
@@ -36,6 +39,8 @@ function money(amount: string, lot: LotPriceDisplaySource): string {
  * derived from lot status, auction type, and price fields (no separate estimate range on Lot).
  */
 export function lotPriceDisplay(lot: LotPriceDisplaySource): LotPriceDisplay {
+  const atg = atgLotLine(lot);
+  if (atg) return atg;
   if (lot.status === "cancelled") {
     return { label: "Withdrawn", value: "—" };
   }

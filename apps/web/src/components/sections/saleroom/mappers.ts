@@ -1,5 +1,5 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
-import { ATG_CARD_LINE_VALUE } from "@/lib/catalog/atg-public-copy";
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { formatEstimateRange, formatMoney, resolveLotCurrency } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
@@ -268,23 +268,20 @@ export function mapLotToCardVM(
     now: Date;
     initialWatching?: boolean;
     catalogLinkParams?: CatalogLinkParams;
-    /** Sale is selling on ATG: LAX prices are not the ATG bids, so show where to bid / the result. */
-    atgState?: "live" | "ended";
   },
 ): SaleLotCardVM {
   const estimate = lotEstimateLine(lot);
-  const price = opts.atgState
-    ? opts.atgState === "live"
-      ? { label: "Bidding", value: ATG_CARD_LINE_VALUE }
-      : { label: "Result", value: lot.hasWinner ? "Sold" : "No sale" }
-    : {
-        label: lot.status === "ended" ? "Final bid" : "Current bid",
-        value: formatMoney(lot.currentPrice, resolveLotCurrency(lot)),
-      };
+  // A lot run on ATG says where it is bid on or its ATG result, never a LAX price or clock.
+  const atg = atgLotLine(lot);
+  const price = atg ?? {
+    label: lot.status === "ended" ? "Final bid" : "Current bid",
+    value: formatMoney(lot.currentPrice, resolveLotCurrency(lot)),
+  };
   // Server-rendered relative phrase used as a non-ticking secondary line.
   // Important: scheduled lots count down to start (opens-in), active lots to end (closes-in).
-  const closingShort =
-    lot.status === "active"
+  const closingShort = atg
+    ? null
+    : lot.status === "active"
       ? formatRelativeShort(lot.endTime, opts.now)
       : lot.status === "scheduled"
         ? formatRelativeShort(lot.startTime, opts.now)
@@ -301,7 +298,7 @@ export function mapLotToCardVM(
     currentBidLabel: price.label,
     currentBidValue: price.value,
     bidsCountLabel: null,
-    closingLabel: lot.status === "active" ? formatLongDateTime(lot.endTime) : null,
+    closingLabel: lot.status === "active" && !atg ? formatLongDateTime(lot.endTime) : null,
     closingShort,
     isLive: lot.status === "active",
     viewerOwnsLot: opts.viewerUserId ? lot.sellerId === opts.viewerUserId : false,

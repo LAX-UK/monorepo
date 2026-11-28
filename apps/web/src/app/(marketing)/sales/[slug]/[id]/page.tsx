@@ -283,7 +283,6 @@ export default async function SaleDetailPage({ params, searchParams }: PageProps
         now,
         initialWatching: watchedLotIds.has(lot.id),
         catalogLinkParams: lotLinkParams,
-        ...(atgState ? { atgState } : {}),
       }),
     );
 

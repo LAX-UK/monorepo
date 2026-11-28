@@ -49,6 +49,25 @@ describe("ATG fields", () => {
     });
     expect(parseLot(lotRow)).not.toHaveProperty("atgSaleState");
   });
+
+  it("keeps the ATG closed flag and hammer on lots, and drops malformed ones", () => {
+    expect(parseLot({ ...lotRow, atgClosed: true, atgHammerPrice: "9200.00" })).toMatchObject({
+      atgClosed: true,
+      atgHammerPrice: "9200.00",
+    });
+    const bad = parseLot({ ...lotRow, atgClosed: "yes", atgHammerPrice: "" });
+    expect(bad).not.toHaveProperty("atgClosed");
+    expect(bad).not.toHaveProperty("atgHammerPrice");
+  });
+
+  it("keeps the ATG bidding and lot counts on sales", () => {
+    expect(
+      parseSale({ ...saleRow, atgBiddingClosed: true, atgLotCount: 151, atgSoldLotCount: 112 }),
+    ).toMatchObject({ atgBiddingClosed: true, atgLotCount: 151, atgSoldLotCount: 112 });
+    const bad = parseSale({ ...saleRow, atgBiddingClosed: "x", atgLotCount: -1 });
+    expect(bad).not.toHaveProperty("atgBiddingClosed");
+    expect(bad).not.toHaveProperty("atgLotCount");
+  });
 });
 
 describe("coerceToIsoString", () => {

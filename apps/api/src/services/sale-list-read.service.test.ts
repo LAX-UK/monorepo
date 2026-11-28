@@ -86,6 +86,8 @@ describe("SaleListReadService", () => {
               atgRemoteStatus: "published" as const,
               atgLinked: true,
               atgSoldLotCount: 0,
+              atgLotCount: 0,
+              atgEndedLotCount: 0,
               sellingPlatform: "atg" as const,
               atgDistribution: distribution,
             },
