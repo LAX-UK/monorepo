@@ -98,7 +98,8 @@ export function LotTemplate({
                     signedIn={source.signedIn}
                     lotPath={lot.path}
                   />
-                  <LotBidHistory />
+                  {/* LAX holds no bids for a lot run on ATG. */}
+                  {external ? null : <LotBidHistory />}
                   {/* The islands inside render nothing for a lot that is over, so the wrapper and its margin go with them. */}
                   {supplementary ? (
                     <div className="mt-6 grid gap-4 empty:hidden">{supplementary}</div>

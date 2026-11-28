@@ -76,7 +76,7 @@ describe("buildResultsBand", () => {
   it("shows the figures alone when fewer than four lots remain to show", () => {
     const band = buildResultsBand(input({ lots: [sold("a", "1000.00"), sold("b", "900.00")] }));
     expect(band?.lots).toEqual([]);
-    expect(band?.facts.total.value).toBe("£186,400");
+    expect(band?.facts.total?.value).toBe("£186,400");
   });
 
   it("leaves the artist out when the top lot was not read", () => {
@@ -85,5 +85,13 @@ describe("buildResultsBand", () => {
 
   it("gives sold lots no watch toggle", () => {
     expect(buildResultsBand(input())?.lots.every((lot) => !lot.watchable)).toBe(true);
+  });
+
+  it("leaves the money total and top lot out for a sale run on ATG, keeping the sold count", () => {
+    const atg = { ...final, totalWithPremium: null, topLot: null };
+    const band = buildResultsBand(input({ row: row(atg) }));
+    expect(band?.facts.total).toBeNull();
+    expect(band?.facts.topLot).toBeNull();
+    expect(band?.facts.sold.value).toBe("18 of 24");
   });
 });

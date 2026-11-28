@@ -75,7 +75,7 @@ export function atgLotBadge(
   }
   return {
     label: atgLotBadgeLabel(phase, startTime, now),
-    tone: phase === "before" ? "info" : phase === "closing" ? "warning" : "neutral",
+    tone: phase === "before" ? "info" : "neutral",
     dot: phase === "live" || phase === "closing",
   };
 }

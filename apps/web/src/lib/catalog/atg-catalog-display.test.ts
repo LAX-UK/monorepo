@@ -150,7 +150,8 @@ describe("atgLotBadge", () => {
     });
     expect(atgLotBadge("closing", open, opens, at)).toMatchObject({
       label: "Closing now",
-      tone: "warning",
+      tone: "neutral",
+      dot: true,
     });
     expect(atgLotBadge("live", { kind: "closed" }, opens, at).label).toBe("Closed");
     expect(atgLotBadge("finished", open, opens, at).label).toBe("Closed");

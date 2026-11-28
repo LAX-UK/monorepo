@@ -1,9 +1,11 @@
+import { isAtgReadOnlyCatalogSale } from "@/components/marketing/atg-external-bidding";
 import { lotViewItemPriceMinor } from "@/lib/analytics/lot-view-item-price";
 import { type BiddingAccount, resolveBiddingAccount } from "@/lib/bid/bidding-account";
 import { buildSaleRegistrationBidGate } from "@/lib/bid/build-sale-registration-bid-gate";
 import { splitBuyerMembershipsByState } from "@/lib/bid/buyer-entity-state";
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { resolveKycSurfaceFeedback } from "@/lib/bid/resolve-kyc-bid-gate";
+import { atgLotPageState, atgSchemaAvailability } from "@/lib/catalog/atg-lot-page";
 import { buildLotConditionReportViewModel } from "@/lib/condition-report/build-lot-condition-report-vm";
 import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-condition-report-session-input";
 import { artistLifespan } from "@/lib/lot-page/artist-lifespan";
@@ -216,9 +218,14 @@ export function buildLotPageViewModel(input: {
           { name: auction.title, path: lotPath(auction) },
         ],
   );
+  const atgLot =
+    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
+      ? atgLotPageState(auction, saleBundle.sale, saleLots, null, new Date(serverNow))
+      : null;
   const jsonLdText = jsonLdScript(
     lotProductJsonLd(auction, {
       catalogueOnly: true,
+      ...(atgLot ? { atgAvailability: atgSchemaAvailability(atgLot.phase, atgLot.result) } : {}),
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
     }),

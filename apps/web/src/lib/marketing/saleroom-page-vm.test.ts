@@ -362,3 +362,29 @@ describe("catalogue cards carry no bid state (CO-7)", () => {
     expect(vm.catalogueLiveReads).toEqual([{ limit: 40, offset: 0, sort: "lot" }]);
   });
 });
+
+describe("sale hero of a sale run on ATG", () => {
+  const atgSale = {
+    status: "draft",
+    sellingPlatform: "atg",
+    atgDistribution: "public_marketplace",
+    atgAuctionState: "live",
+    startTime: new Date("2026-01-10T12:00:00Z"),
+    endTime: new Date("2026-01-14T19:00:00Z"),
+  } as const;
+
+  it("keeps the closing time while lots are still to close", () => {
+    const hero = build({
+      sale: { ...atgSale, endTime: new Date("2026-01-20T19:00:00Z") },
+    }).heroVM;
+    expect(hero.endTime).not.toBeNull();
+  });
+
+  it.each([
+    ["closing", {}],
+    ["finished", { atgBiddingClosed: true }],
+  ])("shows no 'Closes in' clock once lots are %s", (_phase, extra) => {
+    const hero = build({ sale: { ...atgSale, ...extra } }).heroVM;
+    expect(hero.endTime).toBeNull();
+  });
+});

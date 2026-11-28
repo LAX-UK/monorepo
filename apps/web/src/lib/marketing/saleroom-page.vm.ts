@@ -1,4 +1,4 @@
-import { atgCatalogState, atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { atgCatalogState, atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleLotsPage, SaleShell } from "@/lib/data/http/sales.server";
 import { type SaleHangVM, buildSaleHang } from "@/lib/hang/sale-hang";
@@ -214,7 +214,8 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     : null;
   const coverBlurDataURL = bundle.sale.coverImageAssets?.[0]?.blurDataURL ?? null;
 
-  const heroVM = mapSaleToHeroVM(displaySale, {
+  const atgPhase = atgSalePhase(bundle.sale, now);
+  const heroBase = mapSaleToHeroVM(displaySale, {
     totalLots: lotsPage.total,
     shareUrl,
     now,
@@ -224,6 +225,10 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
       ? { registeredBidderCount }
       : {}),
   });
+  // Lots of an ATG sale close one by one on LAX Auctions, so once they have started closing the
+  // page shows no "Closes in" clock of its own.
+  const heroVM =
+    atgPhase === "closing" || atgPhase === "finished" ? { ...heroBase, endTime: null } : heroBase;
   const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);
   const showDayGallery = dayGalleryVM !== null;
   const pressCoverageItems = mapSaleToPressCoverageVM(bundle.sale);

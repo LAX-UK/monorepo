@@ -97,7 +97,7 @@ export function SaleroomLotCard({
               </p>
             ) : null}
             {lot.isOnBlock ? <LotLifecycleStatusBadge badge={saleroomOnBlockBadge()} /> : null}
-            {lot.pending ? null : (
+            {lot.pending || lot.cardLine.external ? null : (
               <SaleroomLotCatalogOverlay
                 lot={lot}
                 saleForLifecycle={saleForLifecycle}
@@ -158,7 +158,7 @@ export function SaleroomLotCard({
         <AdaptiveFrameImage src={lot.imageUrl} alt={lot.imageAlt} objectFit={fit} sizes={sizes} />
       }
       status={
-        lot.pending ? null : (
+        lot.pending || lot.cardLine.external ? null : (
           <SaleroomLotCatalogOverlay
             lot={lot}
             saleForLifecycle={saleForLifecycle}

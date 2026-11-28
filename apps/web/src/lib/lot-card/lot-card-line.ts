@@ -45,6 +45,8 @@ export type LotCardLineModel = {
   /** ISO instants the clock counts to or from. */
   startsAt: string | null;
   endsAt: string | null;
+  /** The lot is run on ATG: the line already says where it stands, so no status badge repeats it. */
+  external?: true;
 };
 
 /**
@@ -65,6 +67,7 @@ function soldForWithPremium(
 
 /** Whether a status badge still earns its place: the line already says anything with a clock. */
 export function lotCardShowsStatusBadge(model: LotCardLineModel): boolean {
+  if (model.external) return false;
   return model.time === "ended" || model.time === "none";
 }
 
@@ -89,7 +92,7 @@ export function lotCardLineModel(
   } = {},
 ): LotCardLineModel {
   const atg = atgLotLine(lot);
-  if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null };
+  if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null, external: true };
   const sale = opts.sale ?? null;
   const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
   const currency = lotChargeCurrency(lot);

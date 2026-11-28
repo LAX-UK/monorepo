@@ -36,14 +36,19 @@ describe("atgLotResult", () => {
         kind: "not_sold",
       },
     );
-    expect(atgLotResult({ atgSaleState: "ended" })).toEqual({ kind: "not_sold" });
+    expect(atgLotResult({ atgSaleState: "ended" })).toEqual({ kind: "closed" });
   });
 });
 
 describe("atgLotResultIn", () => {
+  it("never guesses a result for an untagged lot of a closed sale", () => {
+    expect(atgLotResultIn({}, true)).not.toMatchObject({ kind: "not_sold" });
+  });
+
   it("reads an untagged lot against its sale", () => {
     expect(atgLotResultIn({}, false)).toEqual({ kind: "open" });
-    expect(atgLotResultIn({}, true)).toEqual({ kind: "not_sold" });
+    expect(atgLotResultIn({}, true)).toEqual({ kind: "closed" });
+    expect(atgLotResultIn({ atgSold: false }, true)).toEqual({ kind: "not_sold" });
     expect(atgLotResultIn({ atgClosed: true }, false)).toEqual({ kind: "closed" });
   });
 });

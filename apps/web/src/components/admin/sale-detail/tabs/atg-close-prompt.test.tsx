@@ -30,9 +30,25 @@ describe("AtgClosePrompt", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("shows nothing while a lot is still open or once the auction is closed", () => {
-    const open = { ...ended(null), lots: [lot("4"), lot("1")] };
-    const { container, rerender } = render(<AtgClosePrompt view={open} busy={false} />);
+  it("says how many lots are still open, and still lets staff close", () => {
+    const onClose = vi.fn();
+    const partial = { ...ended(null), lots: [lot("4"), lot("1"), lot("9")] };
+    render(<AtgClosePrompt view={partial} busy={false} onClose={onClose} />);
+    expect(screen.getByText("Lots are closing on ATG.")).toBeInTheDocument();
+    expect(screen.getByText(/2 lots are still open on ATG\./)).toBeInTheDocument();
+    expect(screen.queryByText(/The last lot closed at/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says '1 lot' for one lot", () => {
+    render(<AtgClosePrompt view={{ ...ended(null), lots: [lot("4"), lot("1")] }} busy={false} />);
+    expect(screen.getByText(/1 lot is still open on ATG\./)).toBeInTheDocument();
+  });
+
+  it("shows nothing before any lot ended, or once the auction is closed", () => {
+    const none = { ...ended(null), lots: [lot("1"), lot("0")] };
+    const { container, rerender } = render(<AtgClosePrompt view={none} busy={false} />);
     expect(container).toBeEmptyDOMElement();
     rerender(
       <StaffTooltipProvider>

@@ -8,17 +8,23 @@ type Props = {
   onClose?: (() => void) | undefined;
 };
 
+function openLotsLine(count: number): string {
+  return count === 1 ? "1 lot is still open on ATG." : `${count} lots are still open on ATG.`;
+}
+
 /**
- * Shown when ATG has ended every lot of a published auction and nobody has closed it yet; nothing
+ * Shown once lots of a published auction have ended on ATG. With none open it asks staff to close;
+ * with some open it says how many, and staff can still close with the same confirm. Nothing
  * otherwise.
  */
 export function AtgClosePrompt({ view, busy, onClose }: Props) {
   const advice = atgCloseAdvice(view);
   if (!advice) return null;
+  const over = advice.openLotCount === 0;
   return (
     <Notice
       tone="warning"
-      title="Bidding has ended on ATG. Close the auction."
+      title={over ? "Bidding has ended on ATG. Close the auction." : "Lots are closing on ATG."}
       {...(onClose
         ? {
             actions: (
@@ -29,13 +35,17 @@ export function AtgClosePrompt({ view, busy, onClose }: Props) {
           }
         : {})}
     >
+      {over ? null : <>{openLotsLine(advice.openLotCount)} </>}
       {advice.lastLotEndedAt ? (
         <>
-          The last lot closed at <StaffDate value={advice.lastLotEndedAt} withTime />.{" "}
+          {over ? "The last lot closed at " : "The latest lot closed at "}
+          <StaffDate value={advice.lastLotEndedAt} withTime />.{" "}
         </>
       ) : null}
-      Until you close it, lax.bid says bidding has closed and results are to follow. Closing shows
-      the results there and starts settlement. Closing can't be undone.
+      {over
+        ? "Until you close it, lax.bid says bidding has closed and results are to follow. "
+        : "Check them in Toolbox before closing. "}
+      Closing shows the results on lax.bid and starts settlement. Closing can't be undone.
     </Notice>
   );
 }

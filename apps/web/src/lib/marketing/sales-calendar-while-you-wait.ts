@@ -25,7 +25,9 @@ function lastResultDetail(row: SaleListRow): string {
   const summary = row.resultsSummary;
   if (summary?.state === "final") {
     parts.push(`${summary.soldCount} of ${summary.lotCount} sold`);
-    parts.push(formatMoney(summary.totalWithPremium, summary.currency));
+    if (summary.totalWithPremium) {
+      parts.push(formatMoney(summary.totalWithPremium, summary.currency));
+    }
   }
   return parts.join(" · ");
 }

@@ -64,7 +64,9 @@ export function HomeResultsBandSection({
       >
         <Fact wide label="Last sale" value={facts.saleTitle} note={facts.endedLabel} />
         <Fact label="Sold" value={facts.sold.value} note={facts.sold.note} />
-        <Fact label="Total" value={facts.total.value} note={facts.total.note} />
+        {facts.total ? (
+          <Fact label="Total" value={facts.total.value} note={facts.total.note} />
+        ) : null}
         {facts.topLot ? (
           <Fact label="Top lot" value={facts.topLot.value} note={facts.topLot.note} />
         ) : null}

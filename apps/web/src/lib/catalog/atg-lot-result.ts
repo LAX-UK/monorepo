@@ -5,10 +5,13 @@ export type AtgLotFacts = Partial<
   Pick<Lot, "atgSaleState" | "atgClosed" | "atgSold" | "atgHammerPrice">
 >;
 
-/** The lot a lot page's panel speaks for: its ATG tags, and the catalogue figures it may show. */
+/** The lot a lot page's panel speaks for: its result, and the catalogue figures it keeps showing. */
 export type AtgPanelLot = Pick<Lot, "id" | "startingPrice"> &
-  Partial<Pick<Lot, "marketingDetails">> &
-  AtgLotFacts & {
+  Partial<Pick<Lot, "marketingDetails">> & {
+    /** Worked out once, from the lot's tags and its sale's phase. */
+    result: AtgLotResult;
+    /** The lot's own close, for "Sold on {day}"; the sale's end when we have none. */
+    endTime?: Date | undefined;
     /** The estimate as the page prints it; null when there is none. */
     estimateLine?: string | null;
   };
@@ -27,7 +30,9 @@ export type AtgLotResult =
 /** The one place that reads a lot's ATG tags; null when the lot is not run on ATG. */
 export function atgLotResult(lot: AtgLotFacts): AtgLotResult | null {
   if (lot.atgSaleState === "ended") {
-    return lot.atgSold === true
+    // The API gives every lot of a closed auction its result; without one, say only "closed".
+    if (lot.atgSold === undefined) return { kind: "closed" };
+    return lot.atgSold
       ? { kind: "sold", hammerPrice: lot.atgHammerPrice ?? null }
       : { kind: "not_sold" };
   }

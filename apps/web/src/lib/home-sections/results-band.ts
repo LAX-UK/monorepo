@@ -61,10 +61,12 @@ export function buildResultsBand(input: {
         value: `${summary.soldCount} of ${summary.lotCount}`,
         note: `${share}% of lots`,
       },
-      total: {
-        value: formatWholeMoney(summary.totalWithPremium, summary.currency),
-        note: "with buyer’s premium",
-      },
+      total: summary.totalWithPremium
+        ? {
+            value: formatWholeMoney(summary.totalWithPremium, summary.currency),
+            note: "with buyer’s premium",
+          }
+        : null,
       topLot: topLot
         ? {
             value: formatWholeMoney(topLot.priceWithPremium, summary.currency),

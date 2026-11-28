@@ -86,7 +86,7 @@ const resultsSummarySchema = z.discriminatedUnion("state", [
     lotCount: z.coerce.number(),
     soldCount: z.coerce.number(),
     currency: z.string(),
-    totalWithPremium: z.string(),
+    totalWithPremium: z.string().nullable(),
     topLot: z.object({ lotId: z.string(), priceWithPremium: z.string() }).nullable(),
     endedAt: z.string(),
   }),

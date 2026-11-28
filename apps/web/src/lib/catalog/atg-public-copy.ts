@@ -45,6 +45,8 @@ export type AtgPanelCopy = {
   label: string;
   /** A headline under the label, for the phases that have something to give. */
   title: string | null;
+  /** One line of fact under the title, such as how many lots sold. */
+  detail: string | null;
   text: string;
   /** The link's words; null when there is nothing more to do on LAX Auctions. */
   button: string | null;
@@ -54,11 +56,18 @@ export type AtgPanelCopy = {
   emphasis: "primary" | "secondary";
 };
 
+/** What the lot panel's words depend on: its result, the hammer as printed, its own close. */
+export type AtgLotCopyInput = {
+  result: AtgLotResult;
+  hammerText: string | null;
+  endTime?: Date | undefined;
+};
+
 const SIGN_IN_LINE = "Sign in with your LAX account.";
 const BIDDING_ARIA = `Bidding on ${LAX_AUCTIONS}`;
 const RESULTS_ARIA = `${LAX_AUCTIONS} results`;
 
-function soldLotsTitle(sale: AtgSaleFacts): string | null {
+function soldLotsLine(sale: AtgSaleFacts): string | null {
   const { atgSoldLotCount: sold, atgLotCount: total } = sale;
   if (sold === undefined || total === undefined || total === 0) return null;
   return `${sold} of ${total} ${total === 1 ? "lot" : "lots"} sold`;
@@ -70,6 +79,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       return {
         label: `On ${LAX_AUCTIONS}`,
         title: `Bidding opens ${formatAtgMoment(sale.startTime, now)}`,
+        detail: null,
         text: `This sale runs on ${LAX_AUCTIONS}, our online saleroom. Sign in with your LAX account and register to bid before it opens.`,
         button: `Register on ${LAX_AUCTIONS}`,
         ariaLabel: BIDDING_ARIA,
@@ -79,6 +89,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       return {
         label: `Live on ${LAX_AUCTIONS}`,
         title: `Lots close one by one from ${formatAtgMoment(sale.endTime, now)}`,
+        detail: null,
         text: `Bids, closing times and results are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
         button: `Bid on ${LAX_AUCTIONS}`,
         ariaLabel: BIDDING_ARIA,
@@ -88,6 +99,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       return {
         label: "Closing now",
         title: "Lots are closing one by one",
+        detail: null,
         text: `A late bid can extend a lot by a few minutes. Follow the closing live on ${LAX_AUCTIONS}.`,
         button: `Watch the closing on ${LAX_AUCTIONS}`,
         ariaLabel: BIDDING_ARIA,
@@ -97,6 +109,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       return {
         label: "Bidding has closed",
         title: "Results to follow",
+        detail: null,
         text: `Results appear here shortly. You can see them now on ${LAX_AUCTIONS}.`,
         button: `See results on ${LAX_AUCTIONS}`,
         ariaLabel: RESULTS_ARIA,
@@ -104,8 +117,9 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       };
     case "ended":
       return {
-        label: `Sale ended ${formatAtgDay(sale.endTime, now)}`,
-        title: soldLotsTitle(sale),
+        label: "Sale ended",
+        title: formatAtgDay(sale.endTime, now),
+        detail: soldLotsLine(sale),
         text: "Hammer prices are shown on each lot.",
         button: `See results on ${LAX_AUCTIONS}`,
         ariaLabel: RESULTS_ARIA,
@@ -117,7 +131,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
 /** The lot's own words once ATG has ended it; null while it is still open. */
 function lotResultCopy(
   result: AtgLotResult,
-  sale: AtgSaleTimes,
+  closedAt: Date,
   hammerText: string | null,
   now: Date,
 ): AtgPanelCopy | null {
@@ -132,16 +146,18 @@ function lotResultCopy(
     case "closed":
       return {
         label: ATG_LOT_CLOSED_LABEL,
-        title: null,
-        text: "Bidding on this lot has closed. The result will appear here shortly.",
+        title: "Bidding has closed",
+        detail: null,
+        text: "The result will appear here shortly.",
         ...seeResult,
       };
     case "sold":
       return {
         label: "Sold",
         title: hammerText ? `Hammer price ${hammerText}` : null,
+        detail: null,
         text: hammerText
-          ? `Sold on ${LAX_AUCTIONS} on ${formatAtgDay(sale.endTime, now)}. Buyer's premium and charges were added to this price.`
+          ? `Sold on ${LAX_AUCTIONS} on ${formatAtgDay(closedAt, now)}. Buyer's premium and charges were added to this price.`
           : `This lot sold on ${LAX_AUCTIONS}.`,
         button: null,
         ariaLabel: RESULTS_ARIA,
@@ -151,7 +167,8 @@ function lotResultCopy(
       return {
         label: "Not sold",
         title: null,
-        text: `This lot did not sell on ${LAX_AUCTIONS}.`,
+        detail: null,
+        text: "This lot didn't sell.",
         ...seeResult,
       };
   }
@@ -160,16 +177,17 @@ function lotResultCopy(
 function lotPanelCopy(
   phase: AtgSalePhase,
   sale: AtgSaleTimes,
-  result: AtgLotResult,
-  hammerText: string | null,
+  lot: AtgLotCopyInput,
   now: Date,
 ): AtgPanelCopy {
-  const done = lotResultCopy(result, sale, hammerText, now);
+  const { result, hammerText, endTime } = lot;
+  const done = lotResultCopy(result, endTime ?? sale.endTime, hammerText, now);
   if (done) return done;
   if (phase === "before") {
     return {
       label: `On ${LAX_AUCTIONS}`,
       title: null,
+      detail: null,
       text: `Bidding opens ${formatAtgMoment(sale.startTime, now)} on ${LAX_AUCTIONS}. Sign in with your LAX account and register to bid.`,
       button: `Register on ${LAX_AUCTIONS}`,
       ariaLabel: BIDDING_ARIA,
@@ -180,6 +198,7 @@ function lotPanelCopy(
     return {
       label: "Closing now",
       title: null,
+      detail: null,
       text: `This lot is closing now. A late bid can extend it by a few minutes. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
       button: `Watch the closing on ${LAX_AUCTIONS}`,
       ariaLabel: BIDDING_ARIA,
@@ -189,6 +208,7 @@ function lotPanelCopy(
   return {
     label: `Live on ${LAX_AUCTIONS}`,
     title: null,
+    detail: null,
     text: `Closes from ${formatAtgMoment(sale.endTime, now)}. The current bid and exact closing time are on ${LAX_AUCTIONS}.`,
     button: `Bid on ${LAX_AUCTIONS}`,
     ariaLabel: BIDDING_ARIA,
@@ -201,11 +221,9 @@ export function atgPanelCopy(
   phase: AtgSalePhase,
   sale: AtgSaleFacts,
   now: Date,
-  lot?: { result: AtgLotResult; hammerText: string | null },
+  lot?: AtgLotCopyInput,
 ): AtgPanelCopy {
-  return lot
-    ? lotPanelCopy(phase, sale, lot.result, lot.hammerText, now)
-    : salePanelCopy(phase, sale, now);
+  return lot ? lotPanelCopy(phase, sale, lot, now) : salePanelCopy(phase, sale, now);
 }
 
 /** Lot pill text while the sale has not ended: when bidding opens, that it is live or closing. */

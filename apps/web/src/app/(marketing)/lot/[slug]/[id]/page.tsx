@@ -309,7 +309,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               : {})}
                             banner={
                               <>
-                                {showPreviewRibbon ? (
+                                {showPreviewRibbon && !atgReadOnlyCatalog ? (
                                   <p className="m-0 rounded-lg bg-lax-neutral-bg px-4 py-2 text-lax-13 leading-5 text-lax-neutral-fg">
                                     Catalogue preview. Bidding opens when the sale is published.
                                   </p>
