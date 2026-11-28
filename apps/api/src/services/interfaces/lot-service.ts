@@ -1,6 +1,13 @@
 import type { PublicBidHistory } from "@auction/domain";
 import type { ArchiveEndedAggregateFilter, ListLotsFilter } from "@auction/persistence/interfaces";
-import type { CreateLotInput, Lot, PublicLotView, StaffRoles, UserRole } from "@auction/types";
+import type {
+  CreateLotInput,
+  Lot,
+  PublicLotView,
+  Sale,
+  StaffRoles,
+  UserRole,
+} from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import type { Result } from "neverthrow";
 import type { LotCancelledPayload } from "../../domain/lot-events.js";
@@ -21,6 +28,12 @@ export interface ILotReadService {
 
   /** Lots as the public reads them: one whose result is still open shows as ended, with no result. */
   presentForPublic<T extends Lot>(lots: readonly T[]): Promise<T[]>;
+
+  /** Tags the lots of a sale run on ATG with their ATG state and result; other lots pass through. */
+  withAtgState<T extends Lot>(
+    lots: readonly T[],
+    sale: Pick<Sale, "id" | "atgAuctionState"> | null,
+  ): Promise<T[]>;
 
   listBidsForPublicApi(input: {
     lotId: string;

@@ -16,7 +16,14 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { IWatchlistRepository } from "@auction/persistence/interfaces";
-import type { CreateLotInput, Lot, PublicLotView, StaffRoles, UserRole } from "@auction/types";
+import type {
+  CreateLotInput,
+  Lot,
+  PublicLotView,
+  Sale,
+  StaffRoles,
+  UserRole,
+} from "@auction/types";
 import type { UpdateLotMarketingDetailsInput } from "@auction/validators";
 import { type Result, err } from "neverthrow";
 import type { LotCancelledPayload } from "../domain/lot-events.js";
@@ -51,6 +58,7 @@ import {
   declineWithdrawalRequest,
   requestWithdrawal,
 } from "./lot/lot-withdrawal.js";
+import { withAtgLotResults } from "./sale-selling-platform.js";
 
 export type { ListBidsForPublicApiResult, LotBidPublicApiRow } from "./lot/lot-types.js";
 
@@ -200,6 +208,15 @@ export class LotService implements ILotService {
 
   presentForPublic<T extends Lot>(lots: readonly T[]): Promise<T[]> {
     return withPublicLotResults(this.deps.publicLotResults, lots);
+  }
+
+  withAtgState<T extends Lot>(
+    lots: readonly T[],
+    sale: Pick<Sale, "id" | "atgAuctionState"> | null,
+  ): Promise<T[]> {
+    return sale
+      ? withAtgLotResults(this.deps.saleChannelReader, sale, [...lots])
+      : Promise.resolve([...lots]);
   }
 
   bulkPublishOrCancel(
