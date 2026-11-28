@@ -26,7 +26,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import type { Lot, Sale, SaleDayMedia } from "@auction/types";
+import { type Lot, type Sale, type SaleDayMedia, isAtgRunLot } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {
   buildGoogleMapsEmbedUrl,
@@ -227,7 +227,7 @@ export function mapLotToCardVM(
   // Server-rendered relative phrase used as a non-ticking secondary line.
   // Important: scheduled lots count down to start (opens-in), active lots to end (closes-in).
   // An ATG-run lot has no LAX clock: its real closing time is on LAX Auctions.
-  const isAtg = lot.atgSaleState !== undefined;
+  const isAtg = isAtgRunLot(lot);
   const closingShort = isAtg
     ? null
     : lot.status === "active"

@@ -1,12 +1,12 @@
 import { hangLabelModel } from "@/lib/hang/hang-label";
 import { lotPath } from "@/lib/seo/url";
-import type { Lot, Sale } from "@auction/types";
+import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
 import type { BidCoverLot } from "./bid-cover.adapter";
 
 /** "Current bid", "Sold for" and the like, as the lower-case phrase the credit line reads. */
 function priceLine(lot: Lot, sale: Sale, now: Date): string | null {
   // A lot run on ATG has no LAX price to credit.
-  if (lot.atgSaleState) return null;
+  if (isAtgRunLot(lot)) return null;
   const { price } = hangLabelModel(lot, { sale, now });
   if (!price?.qualifier) return null;
   return `${price.qualifier.toLowerCase()} ${price.value}`;

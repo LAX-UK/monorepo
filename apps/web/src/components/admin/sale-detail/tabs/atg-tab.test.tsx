@@ -119,6 +119,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={{ enabled: false, whiteLabelBaseUrl: null }}
         view={view()}
         canManage
@@ -137,6 +138,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({ lots: [lot({ lotNumber: null, title: "Garden study" })] })}
         canManage
@@ -152,6 +154,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           linked: true,
@@ -173,6 +176,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -199,6 +203,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -216,6 +221,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -234,6 +240,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({ sellingPlatform: "lax", saleStatus: "scheduled" })}
         canManage
@@ -249,6 +256,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -261,6 +269,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({ linked: true, atgAuctionId: "atg-a", remoteStatus: "closed" })}
         canManage
@@ -276,6 +285,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({ linked: true, remoteStatus: "created", lastError: "Lot 3: Title required" })}
         canManage
@@ -294,6 +304,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -320,6 +331,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view()}
         canManage
@@ -341,6 +353,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           saleCancelled: true,
@@ -366,6 +379,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           linked: true,
@@ -428,6 +442,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           linked: true,
@@ -448,6 +463,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           linked: true,
@@ -468,6 +484,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
         canManage
@@ -483,6 +500,7 @@ describe("SaleAtgTab", () => {
       <SaleAtgTab
         saleId={SALE_ID}
         saleEndTime={SALE_END}
+        serverNow="2026-12-13T19:10:00Z"
         status={ENABLED}
         view={view({
           linked: true,
@@ -504,6 +522,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view()}
           canManage
@@ -526,6 +545,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -554,6 +574,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -578,6 +599,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view()}
           canManage
@@ -610,6 +632,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
           canManage
@@ -628,6 +651,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -647,6 +671,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
           canManage
@@ -662,6 +687,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "published" })}
           canManage
@@ -680,6 +706,7 @@ describe("SaleAtgTab", () => {
         <SaleAtgTab
           saleId={SALE_ID}
           saleEndTime={SALE_END}
+          serverNow="2026-12-13T19:10:00Z"
           status={ENABLED}
           view={view()}
           canManage={false}

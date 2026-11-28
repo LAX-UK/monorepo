@@ -99,6 +99,8 @@ describe("atgSchemaOffer", () => {
   });
 });
 
+const NOW = new Date("2026-12-13T20:00:00Z");
+
 describe("atgLotNeutralState", () => {
   const bare = { id: "l1", startingPrice: "4500.00", endTime: new Date("2026-12-13T19:00:00Z") };
 
@@ -106,6 +108,7 @@ describe("atgLotNeutralState", () => {
     const state = atgLotNeutralState(
       { ...bare, atgSaleState: "live", atgClosed: false },
       "£4,500 – £6,500",
+      NOW,
     );
     expect(state.phase).toBeNull();
     expect(state.result).toEqual({ kind: "open" });
@@ -114,9 +117,9 @@ describe("atgLotNeutralState", () => {
 
   it("keeps the lot's result when it has one, and Closed when it has none", () => {
     expect(
-      atgLotNeutralState({ ...bare, atgSaleState: "ended", atgSold: false }, null).badge.label,
+      atgLotNeutralState({ ...bare, atgSaleState: "ended", atgSold: false }, null, NOW).badge.label,
     ).toBe("Not sold");
-    expect(atgLotNeutralState({ ...bare, atgSaleState: "ended" }, null).result).toEqual({
+    expect(atgLotNeutralState({ ...bare, atgSaleState: "ended" }, null, NOW).result).toEqual({
       kind: "closed",
     });
   });

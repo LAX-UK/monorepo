@@ -1,6 +1,6 @@
 import { type LotCardBidAction, lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
 import { CardLinkCue, CardLinkRaised } from "@auction/marketing-ui/card-link";
-import type { LotStatus } from "@auction/types";
+import { type LotStatus, isAtgRunLot } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";
@@ -56,7 +56,7 @@ export function lotCardGridAction(lot: {
   href: string;
   atgSaleState?: "live" | "ended" | undefined;
 }): ReactNode {
-  if (lot.atgSaleState) return null;
+  if (isAtgRunLot(lot)) return null;
   const action = lotCardBidAction({
     lotStatus: lot.status,
     lotHref: lot.href,

@@ -3,7 +3,7 @@ import {
   formatEstimateRangeWhole,
   formatWholeMoney,
 } from "@/lib/format-currency";
-import type { CatalogLotVM } from "@auction/types";
+import { type CatalogLotVM, isAtgRunLot } from "@auction/types";
 
 /** One-line pre-sale estimate for cards and rails, in whole pounds ("£4,000 – £6,000"); null when absent. */
 export function lotEstimateLine(auction: Pick<CatalogLotVM, "marketingDetails">): string | null {
@@ -27,5 +27,5 @@ export function formatLotEstimateRange(
   est: { low: string; high: string; currency: string },
   lot: { atgSaleState?: unknown },
 ): string {
-  return lot.atgSaleState ? formatEstimateRangeWhole(est) : formatEstimateRange(est);
+  return isAtgRunLot(lot) ? formatEstimateRangeWhole(est) : formatEstimateRange(est);
 }

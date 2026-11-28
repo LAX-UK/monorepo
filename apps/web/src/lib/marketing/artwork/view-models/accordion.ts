@@ -1,7 +1,12 @@
 import type { PublicUser } from "@/lib/data/contracts";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import { lotMarketingSection } from "@/lib/marketing/artwork/lot-marketing-sections";
-import type { Lot, LotMarketingDetails, PublicLotView } from "@auction/types";
+import {
+  type Lot,
+  type LotMarketingDetails,
+  type PublicLotView,
+  isAtgRunLot,
+} from "@auction/types";
 import type { ReactNode } from "react";
 
 /** Ids for programmatic accordion items (see `buildArtworkPageAccordionBlocks`). */
@@ -87,7 +92,7 @@ export function mapLotToAccordionBlocks(
       title: lotMarketingSection.estimate.title,
       content: estimateText,
       // A lot run on ATG already shows its estimate in its panel; the accordion would repeat it.
-      hidden: estimateText.trim() === "" || lot.atgSaleState !== undefined,
+      hidden: estimateText.trim() === "" || isAtgRunLot(lot),
     },
     {
       id: lotMarketingSection.condition.id,

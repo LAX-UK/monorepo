@@ -120,6 +120,16 @@ describe("saleroom-hero-copy", () => {
     expect(stats).toEqual([["Total lots", "40 lots"]]);
   });
 
+  it("leaves the total out for a sale run on ATG, whose count is beside the pill", () => {
+    expect(
+      buildSaleroomHeroStats({
+        itemsLabel: "40 lots",
+        lotCount: 40,
+        external: { lotsLabel: "· 40 lots" },
+      }),
+    ).toEqual([]);
+  });
+
   it("states no lot count before any lot is published", () => {
     expect(buildSaleroomHeroStats({ itemsLabel: "0 lots", lotCount: 0 })).toEqual([]);
   });

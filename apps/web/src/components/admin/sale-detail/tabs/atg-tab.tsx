@@ -50,6 +50,8 @@ type Props = {
   timeZone?: string;
   /** When the sale is due to end, to judge whether lots still open are overdue. */
   saleEndTime: Date | string;
+  /** The server's time (ISO), so the close advice never reads the browser clock. */
+  serverNow: string;
   canManage: boolean;
 };
 
@@ -112,7 +114,15 @@ function lotPriceMinor(lot: AtgLotSyncView): number | null {
 }
 
 /** How a sale stands on the ATG White Label, the actions that move it along and each lot's sync. */
-export function SaleAtgTab({ saleId, status, view, saleEndTime, timeZone, canManage }: Props) {
+export function SaleAtgTab({
+  saleId,
+  status,
+  view,
+  saleEndTime,
+  serverNow,
+  timeZone,
+  canManage,
+}: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
@@ -435,6 +445,7 @@ export function SaleAtgTab({ saleId, status, view, saleEndTime, timeZone, canMan
       <AtgClosePrompt
         view={view}
         saleEndTime={new Date(saleEndTime)}
+        now={new Date(serverNow)}
         busy={busy}
         onClose={canManage ? () => ask("close") : undefined}
       />

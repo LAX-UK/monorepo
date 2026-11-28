@@ -7,7 +7,7 @@ import { lotPriceDisplay } from "@/lib/lot-price-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
-import type { CatalogLotVM } from "@auction/types";
+import { type CatalogLotVM, isAtgRunLot } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
 import type { LotQuickLookVM } from "./types";
 
@@ -95,7 +95,7 @@ export function lotQuickLookFromLot(
     ...(lot.status === "active"
       ? { currentBidLabel: price.label, currentBidValue: price.value }
       : {}),
-    ...(lot.atgSaleState ? { external: true as const } : {}),
+    ...(isAtgRunLot(lot) ? { external: true as const } : {}),
   };
 }
 
@@ -111,7 +111,7 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     status: card.status,
     lotLabel: card.lotLabel,
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
-    ...(card.atgSaleState ? { external: true as const } : {}),
+    ...(isAtgRunLot(card) ? { external: true as const } : {}),
   };
 }
 

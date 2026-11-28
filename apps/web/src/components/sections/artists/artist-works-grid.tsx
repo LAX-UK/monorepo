@@ -14,7 +14,7 @@ import { toCatalogLotVM } from "@/lib/lot/to-catalog-lot-vm";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
 import { MarketingWorkGrid } from "@auction/marketing-ui/marketing-work-card";
-import type { Lot } from "@auction/types";
+import { type Lot, isAtgRunLot } from "@auction/types";
 import { isPublicLotStatus } from "@auction/validators";
 
 /** Who is looking, for each work's save heart and quick look. */
@@ -56,8 +56,7 @@ function ArtistWork({
   const line = lotCardLineModel(lot, new Date());
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
   // A lot run on ATG is watched on LAX Auctions, not here.
-  const watchable =
-    lot.atgSaleState === undefined && (lot.status === "active" || lot.status === "scheduled");
+  const watchable = !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled");
   return (
     <LotCard
       href={href}

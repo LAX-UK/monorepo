@@ -235,6 +235,22 @@ describe("a sale run on ATG on the home cover", () => {
     expect(toBidCoverSlide(atg, context).timeTick).toBeUndefined();
   });
 
+  it("badges a closing or finished sale by its own state and drops the close-time line", () => {
+    for (const label of ["Closing now", "Bidding closed"]) {
+      const slide = toBidCoverSlide({ ...atg, externalPill: { label, closed: true } }, context);
+      expect(slide.badge).toBe(label);
+      expect(slide.badgeLive).toBeUndefined();
+      expect(slide.time).toBeUndefined();
+      expect(slide.timeTick).toBeUndefined();
+    }
+    const live = toBidCoverSlide(
+      { ...atg, externalPill: { label: "Live", closed: false } },
+      context,
+    );
+    expect(live.badge).toBe("Live");
+    expect(live.time).toMatch(/^Lots close from/);
+  });
+
   it("offers no Register to bid, for anyone", () => {
     expect(toBidCoverSlide(atg, context).link).toBeUndefined();
     for (const viewer of ["approved", "pending", "declined"] as const) {

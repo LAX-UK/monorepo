@@ -7,7 +7,7 @@ import {
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
 import type { LotBadgeCopy } from "@auction/domain";
-import type { Lot, Sale } from "@auction/types";
+import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
 type AtgSaleFields = Pick<
@@ -125,7 +125,7 @@ export function atgDisplayLot<T extends Lot>(
 ): T {
   const state = atgCatalogState(sale);
   const tagged =
-    state && lot.status === "draft" && !lot.atgSaleState ? { ...lot, atgSaleState: state } : lot;
+    state && lot.status === "draft" && !isAtgRunLot(lot) ? { ...lot, atgSaleState: state } : lot;
   return displayLotForState(tagged, now);
 }
 

@@ -41,7 +41,7 @@ import { breadcrumbJsonLd, jsonLdScript, lotProductJsonLd } from "@/lib/seo/stru
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import { entityRoleCan } from "@auction/domain";
-import type { Lot, Sale } from "@auction/types";
+import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 
 type SaleLifecyclePick =
@@ -235,8 +235,8 @@ export function buildLotPageViewModel(input: {
           lotEstimateLine(auction),
           new Date(serverNow),
         )
-      : auction.atgSaleState
-        ? atgLotNeutralState(auction, lotEstimateLine(auction))
+      : isAtgRunLot(auction)
+        ? atgLotNeutralState(auction, lotEstimateLine(auction), new Date(serverNow))
         : null;
   const jsonLdText = jsonLdScript(
     lotProductJsonLd(auction, {

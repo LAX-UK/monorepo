@@ -1,3 +1,4 @@
+import { atgSalePhase, atgSalePill } from "@/lib/catalog/atg-catalog-display";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { salePath } from "@/lib/seo/url";
 import type { HomeStateResult } from "@auction/domain";
@@ -115,8 +116,11 @@ function toSaleVM(
   row: HomeCoverSale,
   status: CoverSaleStatus,
   lot: BidCoverSaleVM["lot"],
+  now: Date,
 ): BidCoverSaleVM {
   const { sale } = row;
+  const phase = atgSalePhase(sale, now);
+  const pill = atgSalePill(sale, now);
   return {
     id: sale.id,
     href: salePath(sale),
@@ -131,6 +135,9 @@ function toSaleVM(
     lot,
     film: coverFilmFor(sale),
     ...(sale.sellingPlatform === "atg" ? { external: true as const } : {}),
+    ...(pill
+      ? { externalPill: { label: pill.label, closed: phase === "closing" || phase === "finished" } }
+      : {}),
   };
 }
 
@@ -186,7 +193,7 @@ export function buildHomeCover(input: HomeCoverInput): HomeCover {
     if (!row || !status) continue;
     const lot = leadLotOf(row.sale, lotsBySale.get(id) ?? []);
     const coverLot = lot ? toBidCoverLot(lot, row.sale, now, input.fieldFor(lot)) : null;
-    const vm = toSaleVM(row, status, coverLot);
+    const vm = toSaleVM(row, status, coverLot, now);
     const slide = toBidCoverSlide(vm, { now, viewer: "anonymous", links: input.links });
     if (slide.credit && lot) lots.push(lot);
     if (id === input.state.leadSaleId) {

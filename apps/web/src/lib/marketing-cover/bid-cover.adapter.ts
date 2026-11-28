@@ -63,6 +63,11 @@ export type BidCoverSaleVM = {
    * to bid", shows no live indicator and credits its lot with no LAX price.
    */
   external?: true;
+  /**
+   * The sale's own state words while it runs on ATG ("Closing now", "Bidding closed"). Once
+   * closing or finished the cover has no "Lots close from" line either.
+   */
+  externalPill?: { label: string; closed: boolean };
 };
 
 const DELIVERY_LABEL: Record<SaleDeliveryMode, string> = {
@@ -195,13 +200,14 @@ export function toBidCoverSlide(
     now: context.now,
     external: sale.external === true,
   });
+  const pill = sale.externalPill;
   const credit = creditFor(sale, photo);
   const swap = viewerSwap(sale, context.viewer, context.links);
   return {
     id: sale.id,
-    badge: BADGE[sale.status],
+    badge: pill?.label ?? BADGE[sale.status],
     ...(sale.status === "active" && !sale.external ? { badgeLive: true } : {}),
-    ...(time ? { time: time.time } : {}),
+    ...(time && !pill?.closed ? { time: time.time } : {}),
     ...(time?.timeTick ? { timeTick: time.timeTick } : {}),
     title: sale.title,
     fact: factLine(sale),

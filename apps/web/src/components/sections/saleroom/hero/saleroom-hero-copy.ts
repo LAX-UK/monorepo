@@ -54,12 +54,13 @@ export function resolveHeroCountdownEnd(
 export function buildSaleroomHeroStats(
   hero: Pick<
     SaleHeroVM,
-    "itemsLabel" | "lotCount" | "estimatedTotalLabel" | "registeredBidderCount"
+    "itemsLabel" | "lotCount" | "estimatedTotalLabel" | "registeredBidderCount" | "external"
   >,
 ): readonly (readonly [string, string])[] {
-  // A sale announced before its lots are online has no count worth showing.
+  // A sale announced before its lots are online has no count worth showing; a sale run on ATG
+  // already shows its count beside the state pill.
   const stats: (readonly [string, string])[] =
-    hero.lotCount > 0 ? [["Total lots", hero.itemsLabel]] : [];
+    hero.lotCount > 0 && !hero.external ? [["Total lots", hero.itemsLabel]] : [];
   if (hero.estimatedTotalLabel) {
     stats.push(["Est. total", hero.estimatedTotalLabel]);
   }

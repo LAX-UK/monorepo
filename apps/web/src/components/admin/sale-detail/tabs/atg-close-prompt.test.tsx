@@ -84,10 +84,10 @@ describe("AtgClosePrompt", () => {
     expect(screen.getByText(/Lot 2 shows a status LAX doesn't recognise/)).toBeInTheDocument();
   });
 
-  it("names lots still open more than 30 minutes after the sale ended", () => {
+  it("names the open lots when no lot has ended for 30 minutes", () => {
     render(
       <AtgClosePrompt
-        view={view(["4", "1", "0"])}
+        view={view(["4", "1", "0"], "2026-12-13T19:10:00Z")}
         saleEndTime={saleEndTime}
         busy={false}
         now={overdue}
@@ -95,9 +95,7 @@ describe("AtgClosePrompt", () => {
       />,
     );
     expect(
-      screen.getByText(
-        /Lot 2 and Lot 3 are still open more than 30 minutes after the sale ended\./,
-      ),
+      screen.getByText(/Lot 2 and Lot 3 are still open, and no lot has ended for 30 minutes\./),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
   });

@@ -7,7 +7,7 @@ import {
   isSaleroomSessionActive,
 } from "@/lib/saleroom/public-session-status";
 import { sortLotsForRunList } from "@/lib/saleroom/sort-lots-for-run-list";
-import type { Lot, PublicLotView } from "@auction/types";
+import { type Lot, type PublicLotView, isAtgRunLot } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
 /** Single lot row in the online session queue (sidebar or horizontal rail). */
@@ -40,7 +40,7 @@ function lotToQueueCardVM(
     imageUrl: lot.images[0] ?? null,
     estimateLine: est ? formatLotEstimateRange(est, lot) : null,
     currentBid:
-      lot.currentPrice && !lot.atgSaleState
+      lot.currentPrice && !isAtgRunLot(lot)
         ? formatMoney(lot.currentPrice, lotChargeCurrency(lot))
         : null,
     isCurrentLot: flags.isCurrentLot,

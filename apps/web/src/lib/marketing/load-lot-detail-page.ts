@@ -7,6 +7,7 @@ import { ensureCanonicalLotSlug } from "@/lib/marketing/lot-canonical-slug";
 import { buildLotPageViewModel } from "@/lib/marketing/lot-page-vm";
 import { loadPublicLotSecondary, loadPublicLotShell } from "@/lib/marketing/public-lot-page-data";
 import { staffPreviewLotPage } from "@/lib/marketing/staff-catalogue-preview.server";
+import { isAtgRunLot } from "@auction/types";
 import { notFound } from "next/navigation";
 
 export { ensureCanonicalLotSlug } from "@/lib/marketing/lot-canonical-slug";
@@ -26,7 +27,7 @@ export async function loadLotDetailPage(input: {
   const shell = await loadPublicLotShell(input.id);
   // A lot the public API tagged as run on ATG is public even if its sale failed to load: only
   // lots the public may see come back from that read.
-  const publicAtgLot = shell?.auction.atgSaleState !== undefined;
+  const publicAtgLot = shell !== null && isAtgRunLot(shell.auction);
   if (
     !shell ||
     !(publicAtgLot || isPublicCatalogLot(shell.auction, shell.saleBundle?.sale ?? null))

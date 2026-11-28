@@ -4,7 +4,7 @@ import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPath } from "@/lib/seo/url";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import type { Lot, Sale } from "@auction/types";
+import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
 
 export type ArtistNames = Readonly<Record<string, string>>;
 
@@ -28,8 +28,7 @@ export function homeLotCard(
     imageUrl: lot.images[0] ?? null,
     displayStyle: lotMediaTreatment(lot, treatments).style,
     // A lot run on ATG has no LAX watch: its bids, clock and alerts are on LAX Auctions.
-    watchable:
-      lot.atgSaleState === undefined && (lot.status === "active" || lot.status === "scheduled"),
+    watchable: !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled"),
     status: lot.status,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
     lotLabel: label.eyebrow,

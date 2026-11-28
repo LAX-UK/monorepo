@@ -7,8 +7,8 @@ type Props = {
   busy: boolean;
   /** Left out for staff who cannot close the auction: they still see the prompt. */
   onClose?: (() => void) | undefined;
-  /** The moment the advice is read at; tests pin it. */
-  now?: Date;
+  /** The server's moment the advice is read at: the browser clock is never used. */
+  now: Date;
 };
 
 /** "Lot 12", "Lot 12 and Lot 14", "Lot 12, Lot 14 and 2 more": the lots the sentence is about. */
@@ -30,7 +30,7 @@ function checkLine(advice: Extract<AtgCloseAdvice, { kind: "check" }>): string {
   }
   if (overdue.length > 0) {
     parts.push(
-      `${lotNames(overdue)} ${overdue.length === 1 ? "is" : "are"} still open more than 30 minutes after the sale ended.`,
+      `${lotNames(overdue)} ${overdue.length === 1 ? "is" : "are"} still open, and no lot has ended for 30 minutes.`,
     );
   }
   return `${parts.join(" ")} Check in Toolbox that they have ended, then close.`;
@@ -50,7 +50,7 @@ function CloseAction({ busy, onClose }: { busy: boolean; onClose: () => void }) 
  * on their own it is information only. It asks staff to close when every lot has ended, or when
  * the only lots left open are overdue or have a status LAX does not know (named, to check first).
  */
-export function AtgClosePrompt({ view, saleEndTime, busy, onClose, now = new Date() }: Props) {
+export function AtgClosePrompt({ view, saleEndTime, busy, onClose, now }: Props) {
   const advice = atgCloseAdvice(view, { endTime: saleEndTime, now });
   if (!advice) return null;
   if (advice.kind === "closing") {

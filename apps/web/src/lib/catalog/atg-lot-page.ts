@@ -32,15 +32,14 @@ const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral",
 export function atgLotNeutralState(
   auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotFacts,
   estimateLine: string | null,
+  now: Date,
 ): AtgLotPageState {
   const result = atgLotResult(atgLotFactsOf(auction)) ?? ({ kind: "open" } as const);
   return {
     phase: null,
     result,
     badge:
-      result.kind === "open"
-        ? NEUTRAL_BADGE
-        : atgLotBadge("ended", result, auction.endTime, new Date()),
+      result.kind === "open" ? NEUTRAL_BADGE : atgLotBadge("ended", result, auction.endTime, now),
     lot: {
       id: auction.id,
       startingPrice: auction.startingPrice,
