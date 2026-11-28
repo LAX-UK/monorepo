@@ -12,6 +12,8 @@ type AuthLayoutProps = {
   backgroundSrc?: string;
   /** `task` = under `(task)/layout` shell (no bottom browse link; header is back-to-gallery only). */
   chrome?: "standalone" | "task";
+  /** `false` puts the content on the page itself, with no bordered card (a task page only). */
+  framed?: boolean;
 };
 
 export function AuthLayout({
@@ -20,6 +22,7 @@ export function AuthLayout({
   description,
   backgroundSrc,
   chrome = "standalone",
+  framed = true,
 }: AuthLayoutProps) {
   const isTask = chrome === "task";
 
@@ -57,7 +60,7 @@ export function AuthLayout({
             </p>
           ) : null}
         </div>
-        {isTask ? (
+        {isTask && framed ? (
           <Surface variant="section" padding="md" className="w-full border-border-hairline">
             {formBody}
           </Surface>

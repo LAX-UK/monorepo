@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/image", () => ({
   default: (props: {
     alt: string;
-    crossOrigin?: string;
+    crossOrigin?: "anonymous";
     "data-testid"?: string;
-  }) => <img alt={props.alt} data-testid="next-image" data-crossorigin={props.crossOrigin ?? ""} />,
+  }) => <img alt={props.alt} data-testid="next-image" crossOrigin={props.crossOrigin} />,
 }));
 
 vi.mock("@/lib/time/use-clock", () => ({

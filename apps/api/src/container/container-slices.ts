@@ -15,6 +15,7 @@ import type {
   IXeroWebhookEventRepository,
 } from "@auction/persistence/interfaces";
 import type { Env } from "../env.js";
+import type { AuctionsBidderProfileService } from "../services/auctions-sign-in/auctions-bidder-profile.service.js";
 import type { IMyBuyerAgentAuthorisationsService } from "../services/buyer-agents/my-buyer-agent-authorisations.service.js";
 import type {
   AdminEnquiryRouteServices,
@@ -332,6 +333,11 @@ export type ContainerCronSlice = Pick<
 /** "Download my data" readers for LAX Bid. */
 export type ContainerSubjectExportSlice = { subjectExportService: SubjectExportService };
 
+/** LAX Auctions sign-in: the bidder details Identity may put in the platform's token. */
+export type ContainerAuctionsBidderProfileSlice = {
+  auctionsBidderProfile: Pick<AuctionsBidderProfileService, "read">;
+};
+
 /** Route-facing admin bag (mirrors `container.admin`). */
 export type ContainerAdminRoutesSlice = {
   admin: AdminRouteServices &
@@ -442,6 +448,7 @@ export type ContainerComposedSlices = ContainerRootSlice &
   ContainerCronSlice &
   ContainerInventoryMovesSlice &
   ContainerSubjectExportSlice &
+  ContainerAuctionsBidderProfileSlice &
   ContainerFinanceSlice &
   ContainerPlatformCronSlice &
   ContainerComplianceSlice &
@@ -630,6 +637,12 @@ export type ContainerAdminMyStaffToolsRoutesSlice = {
 export type ContainerInternalIdentityDeletionEligibilityRoutesSlice = Pick<
   Container,
   "accountDeletionEligibilityService"
+>;
+
+/** Machine-authenticated Identity LAX Auctions bidder-profile boundary. */
+export type ContainerInternalIdentityAuctionsBidderProfileRoutesSlice = Pick<
+  Container,
+  "auctionsBidderProfile"
 >;
 
 /** Machine-authenticated Identity "download my data" boundary. */

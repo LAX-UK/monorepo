@@ -130,6 +130,9 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string;
+  /** Bid's copy of the legal first and last name; absent until collected. */
+  firstName?: string;
+  lastName?: string;
   role: UserRole;
   /** The one staff role screens show for the person. Display only, never for permissions. */
   staffRole?: UserStaffRole | null;

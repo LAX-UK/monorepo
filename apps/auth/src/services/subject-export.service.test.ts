@@ -2,12 +2,14 @@ import {
   SUBJECT_EXPORT_RETENTION_DAYS,
   type SubjectExportProgress,
   subjectExportDueAt,
+  subjectExportProgressSchema,
 } from "@auction/identity-contracts";
 import { describe, expect, it, vi } from "vitest";
 import {
   SubjectExportService,
   SubjectExportStorageUnavailableError,
 } from "./subject-export.service.js";
+import { toSubjectExportView } from "./subject-export.state.js";
 import { FakeReadSigner, InMemorySubjectExportRepository } from "./subject-export.test-util.js";
 
 const SUBJECT = "11111111-1111-4111-8111-111111111111";
@@ -385,6 +387,59 @@ describe("the worker's progress", () => {
       at: NOW,
       expiresAt: new Date(NOW.getTime() + 7 * DAY),
     });
+  });
+
+  it("records a product the copy was not collected from as not included, never as done", async () => {
+    const ctx = setup();
+    const created = await ctx.service.request(SUBJECT, CONTEXT);
+    if (!created.ok || created.outcome.outcome !== "requested") throw new Error("not requested");
+    const id = created.outcome.export.id;
+    await ctx.service.applyProgress(id, {
+      event: "ready",
+      objectKey: `subject-exports/${id}/lax-data-2026-10-23.zip`,
+      fileName: "lax-data-2026-10-23.zip",
+      sizeBytes: 1234,
+      sha256: SHA,
+      products: ["account", "bid"],
+    });
+    const row = ctx.repository.rows[0];
+    expect(row?.productProgress).toEqual({ account: "done", bid: "done", shop: "not_included" });
+    if (!row) throw new Error("no row");
+    // LAX Account is never shown a product its copy does not cover.
+    expect(toSubjectExportView(row, NOW).products.map((entry) => entry.product)).toEqual([
+      "account",
+      "bid",
+    ]);
+  });
+
+  it("records what a delayed or failed copy covers, so staff never chase a product not run here", async () => {
+    for (const event of ["delayed", "failed"] as const) {
+      const ctx = setup();
+      const created = await ctx.service.request(SUBJECT, CONTEXT);
+      if (!created.ok || created.outcome.outcome !== "requested") throw new Error("not requested");
+      const id = created.outcome.export.id;
+      await ctx.service.applyProgress(
+        id,
+        event === "delayed"
+          ? {
+              event,
+              product: "bid",
+              errorCode: "product_unreachable",
+              products: ["account", "bid"],
+            }
+          : { event, errorCode: "invalid_product_response", products: ["account", "bid"] },
+      );
+      expect(ctx.repository.rows[0]?.productProgress.shop).toBe("not_included");
+    }
+  });
+
+  it("refuses a covered list without LAX Account", () => {
+    const parsed = subjectExportProgressSchema.safeParse({
+      event: "failed",
+      errorCode: "x",
+      products: ["bid"],
+    });
+    expect(parsed.success).toBe(false);
   });
 
   it("sends the ready email once, however often ready is reported", async () => {

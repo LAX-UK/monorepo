@@ -228,8 +228,11 @@ export type DataRequestSummary = z.infer<typeof dataRequestSummarySchema>;
 
 const productStepSchema = z.object({
   product: dataRequestProductSchema,
-  /** Download: the worker's state. Manual: `done` once staff mark it gathered. */
-  state: z.enum(["waiting", "collecting", "done", "retrying"]),
+  /**
+   * Download: the worker's state, and `not_included` for a product the copy was not collected
+   * from (the environment does not run it). Manual: `done` once staff mark it gathered.
+   */
+  state: z.enum(["waiting", "collecting", "done", "retrying", "not_included"]),
   gatheredAt: subjectExportDateSchema.nullable(),
   gatheredBy: z.string().nullable(),
   /** Records collected, from the audit rows; counts only. */

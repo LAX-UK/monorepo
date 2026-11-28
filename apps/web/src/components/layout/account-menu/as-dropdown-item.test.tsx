@@ -13,7 +13,7 @@ vi.mock("@/lib/navigation/switch-account", () => ({
 }));
 vi.mock("@/lib/legal-entity/acting-context.actions", () => ({ switchActingLegalEntity: vi.fn() }));
 vi.mock("@/lib/legal-entity/account-switch-channel", () => ({ announceAccountSwitch: vi.fn() }));
-vi.mock("@/lib/navigation/account-notice-cookie.client", () => ({ leaveAccountNotice: vi.fn() }));
+vi.mock("@/lib/navigation/account-notice-tab.client", () => ({ leaveTabAccountNotice: vi.fn() }));
 vi.mock("@/lib/ui/notify", () => ({ notify: { error: vi.fn() } }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (

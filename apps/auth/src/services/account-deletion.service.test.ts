@@ -15,6 +15,7 @@ function setup(
     heldAt?: Date | null;
     heldReasons?: unknown;
     sessionAgeMs?: number;
+    checkedProducts?: Array<"bid" | "shop">;
   } = {},
 ) {
   const createdAt = new Date(NOW.getTime() - (options.sessionAgeMs ?? 60_000));
@@ -65,7 +66,13 @@ function setup(
   const onProductUnavailable = vi.fn();
   const notices = { notify: vi.fn(async () => undefined) };
   const service = new AccountDeletionService(
-    { operations: operations as never, products, notices, onProductUnavailable },
+    {
+      operations: operations as never,
+      products,
+      checkedProducts: options.checkedProducts ?? ["bid", "shop"],
+      notices,
+      onProductUnavailable,
+    },
     () => NOW,
   );
   return { service, operations, products, onProductUnavailable, notices };
@@ -314,5 +321,60 @@ describe("AccountDeletionService.status hold", () => {
   it("reports no hold when none is recorded", async () => {
     const { service } = setup();
     expect((await service.status(SUBJECT))?.hold).toBeUndefined();
+  });
+});
+
+describe("AccountDeletionService checked products", () => {
+  it("does not ask a product the environment does not run", async () => {
+    const { service, products, onProductUnavailable } = setup({
+      checkedProducts: ["bid"],
+      answers: { shop: new Error("not_configured") },
+    });
+    const status = await service.status(SUBJECT);
+    expect(status?.products).toEqual([{ product: "bid", state: "clear", blockers: [] }]);
+    expect(products.check.mock.calls).toEqual([["bid", SUBJECT]]);
+    expect(onProductUnavailable).not.toHaveBeenCalled();
+  });
+
+  it("starts the grace period when the only checked product is clear", async () => {
+    const { service, operations } = setup({
+      checkedProducts: ["bid"],
+      answers: { shop: new Error("not_configured") },
+    });
+    expect(await service.requestDeletion(SUBJECT)).toEqual({
+      outcome: "requested",
+      requestedAt: NOW.toISOString(),
+    });
+    expect(operations.markDeletionRequested).toHaveBeenCalledWith(SUBJECT);
+  });
+
+  it("still refuses when a checked product cannot be reached", async () => {
+    const { service, operations } = setup({
+      checkedProducts: ["bid", "shop"],
+      answers: { shop: new Error("not_configured") },
+    });
+    expect(await service.requestDeletion(SUBJECT)).toMatchObject({ outcome: "not_eligible" });
+    expect(operations.markDeletionRequested).not.toHaveBeenCalled();
+  });
+
+  it("lets the purge erase when only an unchecked product is unreachable", async () => {
+    const { service, products } = setup({
+      checkedProducts: ["bid"],
+      answers: { shop: new Error("not_configured") },
+    });
+    expect(await service.checkPurgeEligibility(SUBJECT)).toEqual({ state: "clear" });
+    expect(products.check.mock.calls).toEqual([["bid", SUBJECT]]);
+  });
+
+  it("keeps the purge waiting when a checked product is unreachable", async () => {
+    const { service } = setup({
+      checkedProducts: ["shop"],
+      answers: { shop: new Error("timeout") },
+    });
+    expect(await service.checkPurgeEligibility(SUBJECT)).toEqual({ state: "unavailable" });
+  });
+
+  it("refuses to be built with no product to ask", () => {
+    expect(() => setup({ checkedProducts: [] })).toThrow(/at least one product/);
   });
 });

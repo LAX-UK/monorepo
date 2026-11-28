@@ -6,7 +6,7 @@ How a person's personal data copy ("Download my data") is assembled, stored, exp
 
 1. Identity records the request and writes `subject.data_export_requested` to its outbox, in one transaction.
 2. The worker's Identity outbox relay copies the event into the domain event log and, inside the same transaction, queues a `subject-data-export` job named `assemble`. The job id is `subject-data-export__{exportId}`, so relaying the same event twice queues one job. If the queue is down the relay batch rolls back and is relayed again.
-3. The job gets an OAuth token from Identity (`/internal/oauth/token`, scope `subject_export`), then for each product in turn (Account from Identity, then Bid, then Shop) reads the manifest and pages every category with the cursor. Bid and Shop take the export client pair in headers plus `x-identity-client-scope: subject_export`.
+3. The job gets an OAuth token from Identity (`/internal/oauth/token`, scope `subject_export`), then for each product in turn (Account from Identity, then Bid, then Shop, each only when `SUBJECT_EXPORT_PRODUCTS` lists it) reads the manifest and pages every category with the cursor. A product not listed is never asked and is not in the copy; the README, the summary and `manifest.json` name only the products collected. Bid and Shop take the export client pair in headers plus `x-identity-client-scope: subject_export`.
 4. Records stream into per-category JSON files on local temp disk. Signed file links found in a record are fetched to disk and the link is replaced in the JSON by the file's path in the ZIP (`{ included: true, path, sha256, ... }`).
 5. After each product the job reports `product_collected` to Identity, with category counts and schema versions only.
 6. When every product is in, the job writes the ZIP (top folder `lax-data-{date}/`): the data files, the uploaded files under `{product}/files/{category}/`, `README.txt` (generated from the contract's category and field descriptions), `Your LAX data.html` and `manifest.json` (size and SHA-256 of every file).
@@ -39,13 +39,23 @@ The purge job uses HTTP only. The worker's database role is untouched by this fe
 
 ## Configuration
 
-Set all of the worker values or none. Partly set, the worker refuses to start. With none set, the queue still exists so requests wait, but no consumer starts and nothing is collected.
+Set all of the shared worker values or none. Partly set, the worker refuses to start. With none set, the queue still exists so requests wait, but no consumer starts and nothing is collected.
+
+`SUBJECT_EXPORT_PRODUCTS` says which products each copy covers besides LAX Account: a comma list of `bid` and `shop` (shop-api answers for LAX Shop and lax.art, so there is no `art` value). Once the shared values are set, a worker outside `APP_ENV=development` refuses to start without it; on a developer machine unset means both. A product's own setting is needed only when it is listed: with `bid` alone, no Shop setting is needed. List exactly the products the environment runs. A listed product that cannot be reached holds every request in retry, and an unlisted one is left out of every copy.
+
+| Environment | `SUBJECT_EXPORT_PRODUCTS` |
+|---|---|
+| Test (runs shop-api) | `bid,shop` |
+| Production phase 1 (Account and Bid only) | `bid` |
+
+LAX Account's Download your data page lists LAX Shop and lax.art only when Account links to LAX Shop or lax.art (`LAX_SHOP_PUBLIC_URL` or `LAX_ART_PUBLIC_URL`), the same rule as its product cards. Keep the two in step: an environment that lists `shop` here should give Account those addresses, and one that does not should not.
 
 | Variable | On | Purpose |
 |---|---|---|
+| `SUBJECT_EXPORT_PRODUCTS` | worker | The products each copy is collected from besides LAX Account |
 | `IDENTITY_INTERNAL_BASE_URL` | worker | Where the worker reaches Identity |
 | `API_INTERNAL_BASE_URL` | worker | Bid (already used by cron) |
-| `SHOP_API_INTERNAL_BASE_URL` | worker | Shop |
+| `SHOP_API_INTERNAL_BASE_URL` | worker | Shop; needed only when `shop` is listed |
 | `SUBJECT_EXPORT_MACHINE_CLIENT_ID` / `_SECRET` | worker, `apps/auth` | OAuth client for the `subject_export` scope on Identity (secret at least 32 characters) |
 | `IDENTITY_SUBJECT_EXPORT_CLIENT_ID` / `_SECRET` | worker, `apps/api`, `apps/shop-api` | The pair Bid and Shop check with the scope header (secret at least 32 characters) |
 | `SUBJECT_EXPORT_BUCKET`, `SUBJECT_EXPORT_REGION`, `SUBJECT_EXPORT_ENDPOINT` (optional) | worker, `apps/auth` | The private export bucket |
@@ -62,7 +72,7 @@ Nothing here is created by the application or by this change. It is done per env
 2. **Lifecycle rule**: expire objects under prefix `subject-exports/` after **8 days**. This is the backstop behind the 7-day expiry and the purge job. Also abort incomplete multipart uploads after 1 day, so a crashed upload leaves nothing.
 3. **Credentials**: two keys limited to this one bucket. Worker: read, write and delete. Identity: read only. Never reuse the media bucket's keys.
 4. **Environment**: set the variables above per environment (DigitalOcean App Platform env on the worker, `apps/auth`, `apps/api`, `apps/shop-api`) and record them in 1Password; they are listed in `docs/security/secrets-management.md`.
-5. **Bid and Shop**: both must run the readers (`IDENTITY_SUBJECT_EXPORT_CLIENT_ID` / `_SECRET` set) before the worker is switched on, otherwise every request waits in retry.
+5. **Bid and Shop**: each product listed in `SUBJECT_EXPORT_PRODUCTS` must run the readers (`IDENTITY_SUBJECT_EXPORT_CLIENT_ID` / `_SECRET` set) before the worker is switched on, otherwise every request waits in retry.
 
 ### Terraform note
 

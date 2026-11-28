@@ -54,6 +54,8 @@ export const LEGAL_ENTITIES: Readonly<Record<LegalEntityId, LegalEntity>> = {
     tradingName: "London Auction Xchange",
     registeredIn: "England and Wales",
     registeredAddress: NEW_CAVENDISH_STREET,
+    // As filed at Companies House.
+    companyNumber: "17100397",
   },
   "london-art-exchange": {
     id: "london-art-exchange",

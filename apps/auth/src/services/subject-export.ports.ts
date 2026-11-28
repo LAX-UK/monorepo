@@ -1,6 +1,12 @@
 import type { SubjectExportProduct, SubjectExportStatus } from "@auction/identity-contracts";
 
-export type SubjectExportProductState = "waiting" | "collecting" | "done" | "retrying";
+/** `not_included`: the copy was not collected from this product, set when the copy is ready. */
+export type SubjectExportProductState =
+  | "waiting"
+  | "collecting"
+  | "done"
+  | "retrying"
+  | "not_included";
 export type SubjectExportProgressMap = Record<SubjectExportProduct, SubjectExportProductState>;
 
 /** One request as Identity stores it. The object key stays inside Identity. */

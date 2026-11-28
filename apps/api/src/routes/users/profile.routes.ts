@@ -2,6 +2,7 @@ import type { UpdateAddressInput } from "@auction/persistence/interfaces";
 import {
   accountOnboardingBodySchema,
   addressIdParamSchema,
+  auctionsSignInDetailsSchema,
   createAddressBodySchema,
   updateAddressBodySchema,
   updateProfileSchema,
@@ -44,6 +45,18 @@ export function attachUserProfileRoutes(r: UserHono, deps: UserRouteDeps): void 
     const response = await container.userRoutes.profileHttp.updateProfile({ userId, body });
     return respondUserHttpJson(c, response);
   });
+
+  r.put(
+    "/me/auctions-sign-in/details",
+    requireAuth,
+    zValidator("json", auctionsSignInDetailsSchema),
+    async (c) => {
+      const userId = c.get("userId") as string;
+      const body = c.req.valid("json");
+      const response = await container.userRoutes.auctionsSignInHttp.saveDetails({ userId, body });
+      return respondUserHttpJson(c, response);
+    },
+  );
 
   r.put("/me/time-zone", requireAuth, zValidator("json", timeZoneBodySchema), async (c) => {
     const userId = c.get("userId") as string;

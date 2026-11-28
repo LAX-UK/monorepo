@@ -23,6 +23,7 @@ const production = {
   SHOP_ORIGIN: "https://shop.example.com",
   API_INTERNAL_BASE_URL: "https://api.internal.example.com",
   AUTH_TRUSTED_PROXY_CIDRS: "10.0.0.0/8",
+  IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid",
 };
 
 describe("auth app environment contract", () => {
@@ -51,6 +52,22 @@ describe("auth app environment contract", () => {
     expect(env.IDENTITY_EMAIL_ENQUEUE_TIMEOUT_MS).toBe(2500);
     expect(env.IDENTITY_SUBJECT_USAGE_TIMEOUT_MS).toBe(1250);
     expect(env.HOSTED_AUTH_EMAIL_FIRST).toBe(true);
+  });
+
+  it("refuses the client address diagnostic in production but allows it on the test site", () => {
+    const token = "d".repeat(32);
+    expect(() => parseAuthEnv({ ...production, CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token })).toThrow(
+      /CLIENT_ADDRESS_DIAGNOSTIC_TOKEN/,
+    );
+    expect(
+      parseAuthEnv({
+        ...production,
+        LAX_ART_ORIGIN: "https://art.example.com",
+        SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+        APP_ENV: "test",
+        CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token,
+      }).CLIENT_ADDRESS_DIAGNOSTIC_TOKEN,
+    ).toBe(token);
   });
 
   it("requires trusted proxy CIDRs in production", () => {
@@ -258,5 +275,101 @@ describe("data requests environment", () => {
         }),
       ).toThrow(/must differ/);
     }
+  });
+});
+
+describe("account deletion products", () => {
+  const full = {
+    ...production,
+    LAX_ART_ORIGIN: "https://art.example.com",
+    SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+  };
+
+  it("asks every product outside production when unset", () => {
+    expect(parseAuthEnv(base).IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
+  });
+
+  it("parses a comma list, trimming and dropping repeats", () => {
+    const env = parseAuthEnv({
+      ...base,
+      IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: " bid , shop,bid",
+    });
+    expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
+  });
+
+  it("accepts a Bid-only production without a shop-api address", () => {
+    expect(parseAuthEnv(full).IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid"]);
+  });
+
+  it.each([undefined, ""])("refuses to start in production when it is %j", (value) => {
+    expect(() => parseAuthEnv({ ...full, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: value })).toThrow(
+      /IDENTITY_DELETION_ELIGIBILITY_PRODUCTS is required/,
+    );
+  });
+
+  it.each(["art", "bid,art", " , "])("rejects %j", (value) => {
+    expect(() => parseAuthEnv({ ...base, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: value })).toThrow(
+      /IDENTITY_DELETION_ELIGIBILITY_PRODUCTS/,
+    );
+  });
+
+  it("requires bid in production", () => {
+    expect(() =>
+      parseAuthEnv({
+        ...full,
+        IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "shop",
+        SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+      }),
+    ).toThrow(/must include bid/);
+  });
+
+  it("requires shop in production once the shop-api address is set", () => {
+    expect(() =>
+      parseAuthEnv({
+        ...full,
+        IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid",
+        SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+      }),
+    ).toThrow(/must list shop/);
+  });
+
+  it("needs the shop-api address in production when shop is listed", () => {
+    expect(() =>
+      parseAuthEnv({ ...full, IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid,shop" }),
+    ).toThrow(/SHOP_API_INTERNAL_BASE_URL is required/);
+    const env = parseAuthEnv({
+      ...full,
+      IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: "bid,shop",
+      SHOP_API_INTERNAL_BASE_URL: "https://shop-api.internal.example.com",
+    });
+    expect(env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS).toEqual(["bid", "shop"]);
+  });
+
+  it("keeps white-label sign-in off by default and fails fast when it is half-configured", () => {
+    expect(parseAuthEnv(base).ATG_SSO_ENABLED).toBe(false);
+    expect(() => parseAuthEnv({ ...base, ATG_SSO_ENABLED: "true" })).toThrow();
+    const env = parseAuthEnv({
+      ...base,
+      ATG_SSO_ENABLED: "true",
+      ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
+      ATG_SSO_ISSUER: "LAX2026SSO",
+      ATG_SSO_TENANT_ID: "auctions.lax.bid",
+      ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
+      ATG_SSO_RETURN_HOSTS: "auctions.lax.bid, St-Sso-Wl.atgdemo.net",
+      IDENTITY_MACHINE_CLIENT_ID: "auth-service",
+      IDENTITY_MACHINE_CLIENT_SECRET: "m".repeat(32),
+    });
+    expect(env.ATG_SSO_RETURN_HOSTS).toEqual(["auctions.lax.bid", "st-sso-wl.atgdemo.net"]);
+    // Bid can't be asked without the machine credentials: refuse to start.
+    expect(() =>
+      parseAuthEnv({
+        ...base,
+        ATG_SSO_ENABLED: "true",
+        ATG_SSO_SHARED_SECRET: "0123456789abcdef0123456789abcdef", // gitleaks:allow (test fixture)
+        ATG_SSO_ISSUER: "LAX2026SSO",
+        ATG_SSO_TENANT_ID: "auctions.lax.bid",
+        ATG_SSO_IDENTITY_URL: "https://secure-login.globalauctionplatform.com",
+      }),
+    ).toThrow(/IDENTITY_MACHINE_CLIENT_ID/);
   });
 });

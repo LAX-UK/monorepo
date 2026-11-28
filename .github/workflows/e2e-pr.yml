@@ -96,6 +96,7 @@ jobs:
               - "packages/db/src/shop-*.contract.test.ts"
               - "packages/db/src/migrations/**"
               - "packages/db/src/scripts/configure-oidc-clients.ts"
+              - "packages/db/src/scripts/oidc-client-registration.ts"
               - "scripts/ci/verify-identity-boundary.mjs"
               - "scripts/ci/verify-shop-oidc-roundtrip.mjs"
               - "scripts/ci/verify-bid-web-bff-roundtrip.mjs"

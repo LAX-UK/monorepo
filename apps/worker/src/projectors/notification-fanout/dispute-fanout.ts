@@ -1,3 +1,4 @@
+import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
 import type { IEmailService } from "@auction/email";
 import { FINANCE_ACCESS, adminRoutes } from "@auction/types";
 import type { INotificationFanoutReader } from "../../interfaces/notification-fanout.reader.js";
@@ -107,10 +108,18 @@ export async function fanoutDisputeClosed(options: {
   }
 }
 
+/** The respond-by deadline in the shared date style, e.g. "Wed 30 Dec, 23:59 GMT". */
+function formatDueBy(dueBy: string | null | undefined): string | null {
+  if (!dueBy) return null;
+  const date = new Date(dueBy);
+  if (Number.isNaN(date.getTime())) return null;
+  return formatWhen(date, LONDON_TIME_ZONE, new Date());
+}
+
 /**
  * A dispute no single invoice carries yet (a combined charge, or one that matches nothing) has
  * no seller to tell, but the card network's respond-by clock is already running, so finance is
- * alerted at once with the due date and a link. It goes through the same email as an allocated
+ * alerted at once with the due date and time and a link, and the ops inbox is always copied. It goes through the same email as an allocated
  * dispute and is sent once per recipient for the event; the event is published only when the
  * case is first recorded, never on later updates.
  */
@@ -135,29 +144,34 @@ export async function fanoutDisputeNeedsAllocation(options: {
     reason: options.payload.reason ?? null,
     supportContactEmail: options.supportContactEmail,
     needsAllocation: true,
-    dueBy: options.payload.dueBy ? options.payload.dueBy.slice(0, 10) : null,
+    dueBy: formatDueBy(options.payload.dueBy),
     reviewUrl: `${base}${adminRoutes.disputes.case(options.disputeCaseId)}`,
   };
   const staffOps = await options.staffOpsRecipientReader.listRecipients(FINANCE_ACCESS);
-  if (staffOps.length > 0) {
-    for (const s of staffOps) {
-      await options.emailService.enqueue({
-        template: "dispute-opened-notice",
-        to: s.email,
-        userId: s.id,
-        vars: { ...vars, recipientFirstName: s.firstName ?? "Team" },
-        category: "transactional",
-        idempotencyKey: `dispute-opened-notice:${options.eventId}:ops:${s.id}`,
-      });
-    }
-  } else if (options.adminEmailAddress) {
+  for (const s of staffOps) {
     await options.emailService.enqueue({
       template: "dispute-opened-notice",
-      to: options.adminEmailAddress,
+      to: s.email,
+      userId: s.id,
+      vars: { ...vars, recipientFirstName: s.firstName ?? "Team" },
+      category: "transactional",
+      idempotencyKey: `dispute-opened-notice:${options.eventId}:ops:${s.id}`,
+    });
+  }
+  // The ops inbox is always told, once: skipped only when a finance recipient already has it.
+  const opsInbox = options.adminEmailAddress;
+  if (opsInbox && !staffOps.some((s) => sameEmail(s.email, opsInbox))) {
+    await options.emailService.enqueue({
+      template: "dispute-opened-notice",
+      to: opsInbox,
       recipientResolution: "snapshot",
       vars: { ...vars, recipientFirstName: "Ops Team" },
       category: "transactional",
       idempotencyKey: `dispute-opened-notice:${options.eventId}:admin`,
     });
   }
+}
+
+function sameEmail(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }

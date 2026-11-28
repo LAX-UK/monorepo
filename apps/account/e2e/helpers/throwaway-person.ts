@@ -67,6 +67,50 @@ export async function createThrowawayPerson(label: string): Promise<ThrowawayPer
   });
 }
 
+/** A password for the journeys that change it: different from the one the person signed up with. */
+export const THROWAWAY_NEW_PASSWORD =
+  process.env.ACCOUNT_E2E_THROWAWAY_NEW_PASSWORD ?? "Throwaway-Changed-2026!";
+
+/** What the sign-in service holds about the person now (the address and whether it is verified). */
+export async function readPerson(
+  person: ThrowawayPerson,
+): Promise<{ email: string; emailVerified: boolean }> {
+  return withDb(async (db) => {
+    const row = await db.query<{ email: string; email_verified: boolean }>(
+      'select email, email_verified from public."user" where id = $1',
+      [person.id],
+    );
+    const found = row.rows[0];
+    if (!found) throw new Error(`The throwaway person ${person.id} no longer exists`);
+    return { email: found.email, emailVerified: found.email_verified };
+  });
+}
+
+/**
+ * Makes every sign-in the person has look `minutes` old, so a journey can reach the "Confirm it's
+ * you" step without waiting out the real ten-minute window.
+ */
+export async function ageSignIns(person: ThrowawayPerson, minutes: number): Promise<void> {
+  await withDb(async (db) => {
+    await db.query(
+      `update public.session
+          set created_at = created_at - make_interval(mins => $2),
+              signed_in_at = signed_in_at - make_interval(mins => $2)
+        where user_id = $1`,
+      [person.id, minutes],
+    );
+  });
+}
+
+/** Removes the queued emails a journey made for an address, so the table does not grow per run. */
+export async function removeQueuedEmails(...addresses: string[]): Promise<void> {
+  await withDb(async (db) => {
+    await db.query("delete from public.email_outbox where lower(to_snapshot) = any($1)", [
+      addresses.map((address) => address.toLowerCase()),
+    ]);
+  });
+}
+
 export async function removeThrowawayPerson(person: ThrowawayPerson): Promise<void> {
   await withDb(async (db) => {
     await db.query("begin");

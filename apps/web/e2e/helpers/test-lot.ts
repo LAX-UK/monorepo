@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import pg from "pg";
 import { ORGANISATION_JOURNEY_IDS } from "./organisation-journeys";
 
@@ -19,8 +19,20 @@ export const testLotSkipReason: string | null = process.env.DATABASE_URL
   ? null
   : "Set DATABASE_URL to the stack's database: this journey makes and removes its own lot.";
 
+export type TestLotOptions = {
+  title: string;
+  start: number;
+  increment: number;
+  /** A reserve the lot must reach to sell; none by default. */
+  reserve?: number;
+  /** Seconds until the lot closes; three hours by default. */
+  endsInSeconds?: number;
+  /** A lot that has not opened yet: it opens an hour from now and takes maximums, not bids. */
+  scheduled?: boolean;
+};
+
 export async function withTestLot<T>(
-  options: { title: string; start: number; increment: number },
+  options: TestLotOptions,
   run: (lot: TestLot) => Promise<T>,
 ): Promise<T> {
   const connectionString = process.env.DATABASE_URL;
@@ -34,13 +46,27 @@ export async function withTestLot<T>(
     await db.query("create temp table lot_copy as select * from lot where id = $1", [
       ORGANISATION_JOURNEY_IDS.lotForOwner,
     ]);
+    const endsInSeconds = options.endsInSeconds ?? 3 * 60 * 60;
     await db.query(
       `update lot_copy
           set id = $1, title = $4, current_price = $2, starting_price = $2,
-              min_bid_increment = $3, reserve_price = null, buy_now_price = null,
-              start_time = now() - interval '1 hour', end_time = now() + interval '3 hours',
-              extended_until = null, winner_id = null, lot_number = 9998, status = 'active'`,
-      [id, options.start, options.increment, options.title],
+              min_bid_increment = $3, reserve_price = $5, buy_now_price = null,
+              start_time = case when $7 then now() + interval '1 hour' else now() - interval '1 hour' end,
+              end_time = case when $7 then now() + interval '4 hours'
+                              else now() + make_interval(secs => $6) end,
+              extended_until = null, winner_id = null, lot_number = $8,
+              status = (case when $7 then 'scheduled' else 'active' end)::lot_status`,
+      [
+        id,
+        options.start,
+        options.increment,
+        options.title,
+        options.reserve ?? null,
+        endsInSeconds,
+        options.scheduled ?? false,
+        // Unique per lot: (sale_id, lot_number) is unique, and parallel workers copy into one sale.
+        100_000 + randomInt(900_000),
+      ],
     );
     await db.query("insert into lot select * from lot_copy");
     result = await run({ id, path: `/lot/e2e-test-lot/${id}`, title: options.title, db });

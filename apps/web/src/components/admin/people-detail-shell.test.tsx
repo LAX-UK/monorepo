@@ -253,4 +253,20 @@ describe("PeopleDetailShell sections", () => {
       "/admin/clients/user_1?tab=bids",
     );
   });
+
+  it("switches sections in place, without asking the server for the page again", () => {
+    const pushState = vi.spyOn(window.history, "pushState");
+    render(
+      shell({ canModerate: true, canManageRoles: true }, client(), {
+        tabs: [...tabs, { id: "bids", label: "Bids", content: <p>Bids content</p>, count: 4 }],
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "Client sections" });
+
+    fireEvent.click(within(nav).getByRole("link", { name: /Bids/ }));
+
+    expect(pushState).toHaveBeenCalledWith(null, "", "/admin/clients/user_1?tab=bids");
+    pushState.mockRestore();
+    window.history.replaceState(null, "", "/");
+  });
 });

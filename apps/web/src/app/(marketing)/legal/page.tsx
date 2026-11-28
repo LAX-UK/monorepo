@@ -1,7 +1,7 @@
 import { LegalPage, LegalUL } from "@/components/marketing/legal-page";
 import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import { legalPolicyRoutes, policyRouteLabel } from "@/components/marketing/policy-routes";
-import { SITE_SEO_NAME } from "@/lib/brand";
+import { SITE_SEO_NAME, legalOperatorSentence } from "@/lib/brand";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
@@ -31,7 +31,7 @@ export default function LegalHubPage() {
         })}
       </script>
       <LegalPage title="Legal" lastUpdated="21 April 2026" kicker={null} dividerUnderDate embedded>
-        <p>Key policies for collectors using LAX Bid by London Art Exchange.</p>
+        <p>Key policies for collectors using LAX Bid. {legalOperatorSentence("bid")}</p>
         <LegalUL>
           {policyIndex.map((item) => (
             <li key={item.href}>

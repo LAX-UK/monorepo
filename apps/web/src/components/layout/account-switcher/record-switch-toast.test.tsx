@@ -11,7 +11,6 @@ vi.mock("@/lib/legal-entity/acting-context.actions", () => ({ switchActingLegalE
 vi.mock("@/lib/legal-entity/account-switch-channel", () => ({ announceAccountSwitch: vi.fn() }));
 vi.mock("@/lib/navigation/account-notice-cookie.client", () => ({
   clearAccountNotice: vi.fn(),
-  leaveAccountNotice: vi.fn(),
 }));
 vi.mock("@/lib/navigation/switch-account", () => ({
   switchAccount: (...args: unknown[]) => switchAccount(...args),

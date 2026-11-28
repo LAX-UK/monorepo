@@ -8,7 +8,8 @@ vi.mock("@/lib/navigation/account-notice-cookie.client", () => ({
   clearAccountNotice: () => clearAccountNotice(),
 }));
 
-import { AccountNotice } from "./account-notice";
+import { renderToString } from "react-dom/server";
+import { AccountNotice, AccountNoticeLine } from "./account-notice";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -26,6 +27,15 @@ describe("AccountNotice", () => {
     expect(clearAccountNotice).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2000);
     expect(clearAccountNotice).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the live region on the page empty and fills it after mount, so it is announced", () => {
+    const firstPaint = renderToString(<AccountNoticeLine message="Switched." />);
+    expect(firstPaint).toContain('aria-live="polite"');
+    expect(firstPaint).not.toContain("Switched.");
+
+    render(<AccountNoticeLine message="Switched." />);
+    expect(screen.getByTestId("account-notice")).toHaveTextContent("Switched.");
   });
 
   it("can be dismissed", () => {

@@ -1,5 +1,5 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
-import { atgLiveBidLabel } from "@/lib/catalog/atg-white-label";
+import { ATG_CARD_LINE_VALUE } from "@/lib/catalog/atg-public-copy";
 import { formatEstimateRangeWhole } from "@/lib/format-currency";
 import { type LotCardLineModel, lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -206,7 +206,7 @@ function lotSubtitle(lot: Lot): string | null {
 function atgCardLine(state: "live" | "ended", lot: Lot): LotCardLineModel {
   const base = { time: "none", startsAt: null, endsAt: null } as const;
   return state === "live"
-    ? { ...base, label: "Bidding", value: atgLiveBidLabel() }
+    ? { ...base, label: "Bidding", value: ATG_CARD_LINE_VALUE }
     : { ...base, label: "Result", value: lot.hasWinner ? "Sold" : "No sale" };
 }
 

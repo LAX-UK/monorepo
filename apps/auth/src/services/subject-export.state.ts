@@ -106,6 +106,31 @@ function summarise(
   };
 }
 
+/**
+ * Marks every product the copy is not collected from as not included. Without a list (a worker
+ * that predates it) every product counts as covered and nothing changes.
+ */
+function withCoverage(
+  progress: SubjectExportProgressMap,
+  covered: readonly SubjectExportProduct[] | undefined,
+): SubjectExportProgressMap {
+  if (!covered) return progress;
+  const next = { ...progress };
+  for (const product of SUBJECT_EXPORT_PRODUCTS) {
+    if (!covered.includes(product)) next[product] = "not_included";
+  }
+  return next;
+}
+
+/** A ready copy: each product it was collected from is done, and every other one not included. */
+function readyProgress(
+  covered: readonly SubjectExportProduct[] | undefined,
+): SubjectExportProgressMap {
+  const progress = initialProgress();
+  for (const product of SUBJECT_EXPORT_PRODUCTS) progress[product] = "done";
+  return withCoverage(progress, covered);
+}
+
 function withProduct(
   progress: SubjectExportProgressMap,
   product: SubjectExportProduct,
@@ -153,7 +178,10 @@ export function decideProgress(
       return {
         patch: {
           status: "delayed",
-          productProgress: withProduct(row.productProgress, report.product, "retrying"),
+          productProgress: withCoverage(
+            withProduct(row.productProgress, report.product, "retrying"),
+            report.products,
+          ),
           lastErrorCode: report.errorCode,
         },
         audit: [
@@ -169,7 +197,7 @@ export function decideProgress(
       return {
         patch: {
           status: "ready",
-          productProgress: { account: "done", bid: "done", shop: "done" },
+          productProgress: readyProgress(report.products),
           readyAt: now,
           expiresAt,
           objectKey: report.objectKey,
@@ -192,7 +220,11 @@ export function decideProgress(
     }
     case "failed":
       return {
-        patch: { status: "failed", lastErrorCode: report.errorCode },
+        patch: {
+          status: "failed",
+          lastErrorCode: report.errorCode,
+          productProgress: withCoverage(row.productProgress, report.products),
+        },
         audit: [{ event: "data_export.failed", detail: { errorCode: report.errorCode } }],
       };
   }
@@ -215,12 +247,11 @@ export function toSubjectExportView(row: SubjectExportRow, now: Date): SubjectEx
     sizeBytes: downloadable ? row.sizeBytes : null,
     downloadCount: row.downloadCount,
     deletedAt: row.deletedAt?.toISOString() ?? null,
-    products: SUBJECT_EXPORT_PRODUCTS.map((product) => ({
-      product,
-      state:
-        working && row.productProgress[product] === "waiting"
-          ? "collecting"
-          : row.productProgress[product],
-    })),
+    // LAX Account lists the products it covers itself; one left out of a copy is not shown.
+    products: SUBJECT_EXPORT_PRODUCTS.flatMap((product) => {
+      const state = row.productProgress[product];
+      if (state === "not_included") return [];
+      return [{ product, state: working && state === "waiting" ? "collecting" : state }];
+    }),
   };
 }
