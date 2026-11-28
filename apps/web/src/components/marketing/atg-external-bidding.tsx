@@ -8,7 +8,7 @@ import {
   atgPanelCopy,
 } from "@/lib/catalog/atg-public-copy";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
-import { formatMoney, lotChargeCurrency } from "@/lib/format-currency";
+import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import type { Sale } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
@@ -41,7 +41,7 @@ function LotFigures({ lot, result }: { lot: AtgPanelLot; result: AtgLotResult })
     <div className="space-y-1">
       <p className="text-xs text-on-surface-variant">{ATG_STARTING_BID_LABEL}</p>
       <p className="font-display text-lg font-semibold text-on-surface">
-        {formatMoney(lot.startingPrice, lotChargeCurrency(lot))}
+        {formatWholeMoney(lot.startingPrice, lotChargeCurrency(lot))}
       </p>
       {lot.estimateLine ? (
         <p className="text-sm text-on-surface-variant">

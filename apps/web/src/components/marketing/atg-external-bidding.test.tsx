@@ -149,7 +149,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
         />,
       );
       expect(screen.getByText("Starting bid")).toBeInTheDocument();
-      expect(screen.getByText("£4,500.00")).toBeInTheDocument();
+      expect(screen.getByText("£4,500")).toBeInTheDocument();
       expect(screen.getByText("Estimate £4,500–£6,500")).toBeInTheDocument();
       expect(screen.getByText(text)).toBeInTheDocument();
       expect(screen.getByRole("link", { name: new RegExp(button) })).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.queryByText("£4,500.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("£4,500")).not.toBeInTheDocument();
   });
 
   it("sold lot with no hammer reported: says sold, shows no price", () => {
