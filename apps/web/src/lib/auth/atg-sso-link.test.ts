@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { AUCTIONS_SIGN_IN_AUTHORISE_PATH } from "@auction/identity-contracts/auctions-sign-in";
 import { describe, expect, it } from "vitest";
 // The sign-in service's own reader: a link that passes it is one the service will act on.
@@ -9,12 +10,16 @@ const TENANT = "tenant-1";
 const SALE = new URL("https://auctions.lax.bid/auctions/9846/laxc10004");
 
 /** The settings the sign-in service runs with, built from the same issuer and tenant. */
-const serviceConfig = {
+const serviceConfig: Parameters<typeof parseAuthoriseParams>[1] = {
+  signingKey: Buffer.from("test-signing-key-test-signing-key"),
+  issuer: "LAX2026SSO",
   tenantId: TENANT,
   identityUrl: new URL("https://identity.example"),
   authoriseUrl: new URL(AUCTIONS_SIGN_IN_AUTHORISE_PATH, ISSUER),
   returnHosts: new Set(["auctions.lax.bid"]),
-} as Parameters<typeof parseAuthoriseParams>[1];
+  bidOrigin: "https://lax.bid",
+  tokenLifetimeSec: 1800,
+};
 
 function queryOf(link: string): Record<string, string> {
   return Object.fromEntries(new URL(link).searchParams);
