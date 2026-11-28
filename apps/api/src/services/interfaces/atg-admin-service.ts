@@ -62,6 +62,10 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
-  /** Saves the sale's page on LAX Auctions; an empty address clears it. Allowed in every state. */
-  updateSaleLink(saleId: string, address: string, actorUserId: string): Promise<AtgSaleLinkResult>;
+  /** Saves the sale's page on LAX Auctions; null clears it. Allowed in every state. */
+  updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult>;
 }
