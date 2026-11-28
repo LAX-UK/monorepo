@@ -54,12 +54,17 @@ function atgLotFields(
   if (state === "live") {
     return { atgSaleState: state, atgClosed: result != null && result.outcome !== "open" };
   }
-  const sold = result?.outcome === "sold";
+  // A lot still open when the auction was closed (waiting, offered, an unknown status, or never
+  // polled) has no result: it reads Closed, and is neither sold nor "not sold".
+  if (result?.outcome !== "sold" && result?.outcome !== "not_sold") {
+    return { atgSaleState: state, atgClosed: true };
+  }
+  const sold = result.outcome === "sold";
   return {
     atgSaleState: state,
     atgClosed: true,
     atgSold: sold,
-    ...(sold && result?.hammerPrice ? { atgHammerPrice: result.hammerPrice } : {}),
+    ...(sold && result.hammerPrice ? { atgHammerPrice: result.hammerPrice } : {}),
   };
 }
 

@@ -335,9 +335,10 @@ export type AtgCloseAdvice =
   | { kind: "ready"; lastLotEndedAt: string | null }
   | {
       kind: "check";
-      openLotCount: number;
-      /** Open lots whose status is missing or not one ATG documented. */
-      unrecognisedCount: number;
+      /** Open lots whose status is missing or not one ATG documented, by lot ("Lot 12"). */
+      unrecognisedLots: string[];
+      /** Open lots with a documented status, still open more than 30 minutes past the sale's end. */
+      overdueLots: string[];
       lastLotEndedAt: string | null;
     };
 
@@ -346,6 +347,11 @@ function lastLotEndedAt(results: ReadonlyArray<{ endTimeUtc: string | null }>): 
     .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
     .filter((ms) => Number.isFinite(ms));
   return ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null;
+}
+
+/** How staff name a lot: "Lot 12", or its title when it has no number. */
+function atgLotName(lot: { lotNumber: number | null; title: string }): string {
+  return lot.lotNumber !== null ? `Lot ${lot.lotNumber}` : lot.title;
 }
 
 /** See {@link AtgCloseAdvice}. Null before any lot has ended and while nothing looks wrong. */
@@ -360,13 +366,14 @@ export function atgCloseAdvice(
   if (isAtgBiddingEnded(sent)) return { kind: "ready", lastLotEndedAt: endedAt };
 
   const open = sent.filter((lot) => !isAtgLotEnded(lot));
-  const unrecognised = open.filter((lot) => atgLotStatusLabel(lot.remoteStatus) === null).length;
+  const unknown = (lot: (typeof open)[number]) => atgLotStatusLabel(lot.remoteStatus) === null;
+  const unrecognised = open.filter(unknown);
   const overdue = sale.now.getTime() > sale.endTime.getTime() + ATG_LOT_OVERDUE_MS;
-  if (overdue || unrecognised === open.length) {
+  if (overdue || unrecognised.length === open.length) {
     return {
       kind: "check",
-      openLotCount: open.length,
-      unrecognisedCount: unrecognised,
+      unrecognisedLots: unrecognised.map(atgLotName),
+      overdueLots: overdue ? open.filter((lot) => !unknown(lot)).map(atgLotName) : [],
       lastLotEndedAt: endedAt,
     };
   }

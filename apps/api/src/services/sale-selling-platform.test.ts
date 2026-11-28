@@ -143,7 +143,7 @@ describe("withAtgLotStates", () => {
     expect(row).not.toHaveProperty("atgHammerPrice");
   });
 
-  it("reads a lot ATG never reported on as not sold once the auction has ended", async () => {
+  it("reads a lot ATG never reported on as closed, with no result, once the auction has ended", async () => {
     const reader = {
       getSaleOwnerships: vi
         .fn()
@@ -151,7 +151,8 @@ describe("withAtgLotStates", () => {
       getLotResults: vi.fn().mockResolvedValue(new Map()),
     };
     const [row] = await withAtgLotStates(reader, [lot("l1", "ended")]);
-    expect(row).toMatchObject({ atgClosed: true, atgSold: false });
+    expect(row).toMatchObject({ atgClosed: true });
+    expect(row).not.toHaveProperty("atgSold");
   });
 
   it("skips the lookup when no draft lot belongs to a sale", async () => {
@@ -220,6 +221,42 @@ describe("withAtgLotsOfSales", () => {
       ["a", "ended", true, "500.00"],
       ["b", "live", false, undefined],
       ["c", undefined, undefined, undefined],
+    ]);
+  });
+});
+
+describe("lots still open when the auction is closed", () => {
+  it.each([
+    ["waiting, offered or unknown", result("open")],
+    ["never polled", undefined],
+  ])("%s: closed, with no sold flag and no hammer", async (_n, outcome) => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(new Map(outcome ? [["a", outcome]] : [])),
+    };
+    const [row] = await withAtgLotResults(reader, { id: "s", atgAuctionState: "ended" }, [
+      lot("a", "s"),
+    ]);
+    expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
+    expect(row).not.toHaveProperty("atgSold");
+    expect(row).not.toHaveProperty("atgHammerPrice");
+  });
+
+  it("still gives a decided lot its result", async () => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(
+        new Map([
+          ["a", result("not_sold")],
+          ["b", result("sold", "10.00")],
+        ]),
+      ),
+    };
+    const rows = await withAtgLotResults(reader, { id: "s", atgAuctionState: "ended" }, [
+      lot("a", "s"),
+      lot("b", "s"),
+    ]);
+    expect(rows.map((r) => [r.atgSold, r.atgHammerPrice])).toEqual([
+      [false, undefined],
+      [true, "10.00"],
     ]);
   });
 });
