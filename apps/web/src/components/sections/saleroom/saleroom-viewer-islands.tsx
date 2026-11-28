@@ -104,10 +104,12 @@ export function SaleAnchorTabsIsland({
   telephoneSale,
   showGallery,
   showPress,
+  showOverview = true,
 }: {
   telephoneSale: boolean;
   showGallery: boolean;
   showPress: boolean;
+  showOverview?: boolean;
 }) {
   const viewer = useSaleViewer();
   const tabs = useMemo(
@@ -116,8 +118,9 @@ export function SaleAnchorTabsIsland({
         showTelephone: telephoneSale && viewer.canParticipateAsBuyer,
         showGallery,
         showPress,
+        showOverview,
       }),
-    [telephoneSale, viewer.canParticipateAsBuyer, showGallery, showPress],
+    [telephoneSale, viewer.canParticipateAsBuyer, showGallery, showPress, showOverview],
   );
   return <SaleAnchorTabs tabs={tabs} />;
 }

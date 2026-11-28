@@ -7,13 +7,14 @@ import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
  */
 export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
 
-/** A sale's state pill once its lots are closing; neutral, with the live dot only while closing. */
+/**
+ * A sale's state pill once its lots are open for bidding or closing: neutral, with the live dot
+ * while lots are open or closing. Before the opening the sale's own "Opens {day}" badge reads right.
+ */
 export type AtgSalePill = { label: string; dot: boolean };
 
-/** The sale page's pill, with the "· 151 lots" count that stays beside it in every phase. */
-export type AtgSaleStatePill = AtgSalePill & { lotsLabel: string | null };
-
-export const ATG_SALE_PILL: Readonly<Record<"closing" | "finished", AtgSalePill>> = {
+export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
+  live: { label: "Live", dot: true },
   closing: { label: "Closing now", dot: true },
   finished: { label: "Bidding closed", dot: false },
 };
@@ -145,6 +146,7 @@ function lotResultCopy(
   closedAt: Date,
   hammerText: string | null,
   now: Date,
+  phase: AtgSalePhase | null,
 ): AtgPanelCopy | null {
   const seeResult = {
     button: `See the result on ${LAX_AUCTIONS}`,
@@ -159,7 +161,12 @@ function lotResultCopy(
         label: ATG_LOT_CLOSED_LABEL,
         title: "Bidding has closed",
         detail: null,
-        text: "The result will appear here shortly.",
+        // Results are on their way only while the auction is still open at staff's end; once it
+        // is closed, a lot with no result simply has none to show here.
+        text:
+          phase === "ended"
+            ? `The result is on ${LAX_AUCTIONS}.`
+            : "The result will appear here shortly.",
         ...seeResult,
       };
     case "sold":
@@ -185,6 +192,24 @@ function lotResultCopy(
   }
 }
 
+/**
+ * A lot's words when its sale did not load, so its phase is not known: where it is bid on, or its
+ * result when the lot itself carries one. The page never shows LAX bidding for an ATG lot.
+ */
+export function atgNeutralLotCopy(lot: AtgLotCopyInput, now: Date): AtgPanelCopy {
+  const done = lotResultCopy(lot.result, lot.endTime ?? now, lot.hammerText, now, null);
+  if (done) return done;
+  return {
+    label: `On ${LAX_AUCTIONS}`,
+    title: `Bidding on ${LAX_AUCTIONS}`,
+    detail: null,
+    text: `Bids, closing times and results for this lot are on ${LAX_AUCTIONS}. ${SIGN_IN_LINE} No new account needed.`,
+    button: `View this lot on ${LAX_AUCTIONS}`,
+    ariaLabel: BIDDING_ARIA,
+    emphasis: "primary",
+  };
+}
+
 function lotPanelCopy(
   phase: AtgSalePhase,
   sale: AtgSaleTimes,
@@ -192,7 +217,7 @@ function lotPanelCopy(
   now: Date,
 ): AtgPanelCopy {
   const { result, hammerText, endTime } = lot;
-  const done = lotResultCopy(result, endTime ?? sale.endTime, hammerText, now);
+  const done = lotResultCopy(result, endTime ?? sale.endTime, hammerText, now, phase);
   if (done) return done;
   if (phase === "before") {
     return {

@@ -170,6 +170,29 @@ describe("AtgExternalBiddingPanel, lot", () => {
     ).toBeInTheDocument();
   });
 
+  it("closed lot in an ended sale: no result to promise, the link to see it on LAX Auctions", () => {
+    render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(closed)} now={afterEnd} />);
+    expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
+    expect(screen.getByText("The result is on LAX Auctions.")).toBeInTheDocument();
+    expect(screen.queryByText(/will appear here shortly/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("closed lot while the sale is closing or finished: the result is on its way", () => {
+    for (const [sale, now] of [
+      [liveSale, afterEnd],
+      [finishedSale, afterEnd],
+    ] as const) {
+      const { unmount } = render(
+        <AtgExternalBiddingPanel sale={sale} lot={lot(closed)} now={now} />,
+      );
+      expect(screen.getByText("The result will appear here shortly.")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("sold lot: the hammer leads, then the estimate and the starting bid, and no button", () => {
     render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(sold)} now={afterEnd} />);
     expect(screen.getByText("Hammer price")).toBeInTheDocument();
@@ -242,6 +265,30 @@ describe("AtgExternalBiddingPanel, lot", () => {
     );
     expect(container.textContent).not.toMatch(/\bATG\b/);
     expect(container.innerHTML).not.toMatch(/aria-label="[^"]*ATG/);
+  });
+});
+
+describe("AtgExternalBiddingPanel, sale not loaded", () => {
+  it("shows the neutral ATG panel for an open lot, never LAX bidding", () => {
+    render(<AtgExternalBiddingPanel lot={lot(open)} now={duringSale} />);
+    expect(screen.getByRole("region", { name: "Bidding on LAX Auctions" })).toBeInTheDocument();
+    expect(screen.getByText("Bidding on LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /View this lot on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      "https://auctions.lax.bid/",
+    );
+    expect(screen.getByText("Starting bid")).toBeInTheDocument();
+  });
+
+  it("keeps a closed lot's result", () => {
+    render(<AtgExternalBiddingPanel lot={lot(sold)} now={afterEnd} />);
+    expect(screen.getByText("Hammer price")).toBeInTheDocument();
+    expect(screen.getByText("£9,200")).toBeInTheDocument();
+  });
+
+  it("renders nothing without a sale or a lot", () => {
+    const { container } = render(<AtgExternalBiddingPanel now={duringSale} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

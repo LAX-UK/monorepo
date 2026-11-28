@@ -193,6 +193,7 @@ export function toBidCoverSlide(
     start: sale.startsAt,
     end: sale.endsAt,
     now: context.now,
+    external: sale.external === true,
   });
   const credit = creditFor(sale, photo);
   const swap = viewerSwap(sale, context.viewer, context.links);

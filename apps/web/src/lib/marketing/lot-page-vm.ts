@@ -5,7 +5,12 @@ import { splitBuyerMembershipsByState } from "@/lib/bid/buyer-entity-state";
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { resolveKycSurfaceFeedback } from "@/lib/bid/resolve-kyc-bid-gate";
 import { isAtgReadOnlyCatalogSale } from "@/lib/catalog/atg-catalog-display";
-import { type AtgLotPageState, atgLotPageState, atgSchemaOffer } from "@/lib/catalog/atg-lot-page";
+import {
+  type AtgLotPageState,
+  atgLotNeutralState,
+  atgLotPageState,
+  atgSchemaOffer,
+} from "@/lib/catalog/atg-lot-page";
 import { buildLotConditionReportViewModel } from "@/lib/condition-report/build-lot-condition-report-vm";
 import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-condition-report-session-input";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -230,11 +235,15 @@ export function buildLotPageViewModel(input: {
           lotEstimateLine(auction),
           new Date(serverNow),
         )
-      : null;
+      : auction.atgSaleState
+        ? atgLotNeutralState(auction, lotEstimateLine(auction))
+        : null;
   const jsonLdText = jsonLdScript(
     lotProductJsonLd(auction, {
       catalogueOnly: true,
-      ...(atgLot ? { atgOffer: atgSchemaOffer(atgLot.phase, atgLot.result) } : {}),
+      ...(atgLot
+        ? { atgOffer: atgLot.phase ? atgSchemaOffer(atgLot.phase, atgLot.result) : null }
+        : {}),
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
     }),

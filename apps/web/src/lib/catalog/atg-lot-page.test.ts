@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atgLotPageState, atgSchemaOffer } from "./atg-lot-page";
+import { atgLotNeutralState, atgLotPageState, atgSchemaOffer } from "./atg-lot-page";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
 const endTime = new Date("2026-12-13T19:00:00Z");
@@ -96,5 +96,28 @@ describe("atgSchemaOffer", () => {
     expect(atgSchemaOffer("finished", { kind: "closed" })).toBeNull();
     expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: "9200.00" })).toBeNull();
     expect(atgSchemaOffer("ended", { kind: "not_sold" })).toBeNull();
+  });
+});
+
+describe("atgLotNeutralState", () => {
+  const bare = { id: "l1", startingPrice: "4500.00", endTime: new Date("2026-12-13T19:00:00Z") };
+
+  it("says only where the lot is bid on while it is open", () => {
+    const state = atgLotNeutralState(
+      { ...bare, atgSaleState: "live", atgClosed: false },
+      "£4,500 – £6,500",
+    );
+    expect(state.phase).toBeNull();
+    expect(state.result).toEqual({ kind: "open" });
+    expect(state.badge).toMatchObject({ label: "On LAX Auctions", tone: "neutral", dot: false });
+  });
+
+  it("keeps the lot's result when it has one, and Closed when it has none", () => {
+    expect(
+      atgLotNeutralState({ ...bare, atgSaleState: "ended", atgSold: false }, null).badge.label,
+    ).toBe("Not sold");
+    expect(atgLotNeutralState({ ...bare, atgSaleState: "ended" }, null).result).toEqual({
+      kind: "closed",
+    });
   });
 });

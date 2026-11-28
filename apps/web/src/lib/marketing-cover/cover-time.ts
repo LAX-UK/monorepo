@@ -75,8 +75,13 @@ export function coverTimeLine(input: {
   start: Date | null;
   end: Date | null;
   now: Date;
+  /** Run elsewhere: the moment is shown, never a LAX countdown. */
+  external?: boolean;
 }): CoverTimeText | null {
-  const { status, start, end, now } = input;
+  const { status, start, end, now, external } = input;
+  if (status === "active" && end && external) {
+    return { time: `Lots close from ${coverMoment(end, now)}` };
+  }
   if (status === "active" && end) {
     return counting(`Lots close from ${coverMoment(end, now)}`, end, now, "left");
   }

@@ -77,6 +77,8 @@ type Props = {
   primaryAction?: SalePrimaryViewerAction | null;
   /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live sale". */
   statePill?: AtgSalePill | undefined;
+  /** A sale run on ATG: no LAX clock and no live count here; those are on LAX Auctions. */
+  external?: boolean;
 };
 
 export function SaleMobileSummaryBar({
@@ -95,7 +97,9 @@ export function SaleMobileSummaryBar({
   canParticipate = true,
   primaryAction = null,
   statePill,
+  external = false,
 }: Props) {
+  const noLaxClock = external || Boolean(statePill);
   const saleroomLive = useSaleroomLive();
   const heroActionsScrolledOut = useSalePhoneBarVisible();
   const reactiveLiveEndIso = useActiveSaleCountdownEndIso({
@@ -211,9 +215,9 @@ export function SaleMobileSummaryBar({
           pill={statePill}
         />
         <span className="sr-only">{saleTitle}</span>
-        {isUpcoming ? <OpensText start={start} /> : null}
-        <CountdownFadeSlot visible={showCountdown && !isUpcoming && !statePill}>
-          {showCountdown && !isUpcoming && !statePill ? (
+        {isUpcoming && !noLaxClock ? <OpensText start={start} /> : null}
+        <CountdownFadeSlot visible={showCountdown && !isUpcoming && !noLaxClock}>
+          {showCountdown && !isUpcoming && !noLaxClock ? (
             <Countdown
               end={target}
               format={closingChipText}
@@ -226,7 +230,7 @@ export function SaleMobileSummaryBar({
           <p className="m-0 text-lax-13 leading-5 text-lax-muted">
             Saleroom live · {saleroomMode.progressLabel}
           </p>
-        ) : !isUpcoming && !statePill && typeof liveLotsCount === "number" && liveLotsCount > 0 ? (
+        ) : !isUpcoming && !noLaxClock && typeof liveLotsCount === "number" && liveLotsCount > 0 ? (
           <p className="m-0 text-lax-13 leading-5 text-lax-muted">{liveLotsCount} lots active</p>
         ) : null}
       </div>

@@ -4,7 +4,6 @@ import {
   ATG_SALE_PILL,
   type AtgSalePhase,
   type AtgSalePill,
-  type AtgSaleStatePill,
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
 import type { LotBadgeCopy } from "@auction/domain";
@@ -52,28 +51,30 @@ export function atgSalePhase(
 }
 
 /**
- * The state pill of an ATG-run sale whose lots are closing or have all closed: "Closing now" or
- * "Bidding closed", never "Live" after bidding has finished. Null in every other phase, where the
- * sale's own status reads right.
+ * The state pill of an ATG-run sale once its lots are open, closing or closed: "Live", "Closing
+ * now" or "Bidding closed", never "Live" after bidding has finished. Null before the opening and
+ * after the auction is closed, where the sale's own status reads right.
  */
 export function atgSalePill(
   sale: AtgPhaseFields | null | undefined,
   now: Date = new Date(),
 ): AtgSalePill | null {
   const phase = atgSalePhase(sale, now);
-  return phase === "closing" || phase === "finished" ? ATG_SALE_PILL[phase] : null;
+  return phase === "live" || phase === "closing" || phase === "finished"
+    ? ATG_SALE_PILL[phase]
+    : null;
 }
 
-/** {@link atgSalePill} with the count of lots sent to ATG, for the sale page's hero. */
-export function atgSaleStatePill(
-  sale: (AtgPhaseFields & Pick<Sale, "atgLotCount">) | null | undefined,
-  now: Date = new Date(),
-): AtgSaleStatePill | null {
-  const pill = atgSalePill(sale, now);
-  if (!pill || !sale) return null;
+/**
+ * What the sale page's hero knows of a sale run on ATG: the count of lots sent to ATG ("· 151
+ * lots"), which stays in every phase. The hero shows no LAX clock or live count for such a sale.
+ */
+export function atgHeroFacts(
+  sale: (AtgSaleFields & Pick<Sale, "atgLotCount">) | null | undefined,
+): { lotsLabel: string | null } | null {
+  if (!sale || atgCatalogState(sale) === null) return null;
   const count = sale.atgLotCount;
-  const lotsLabel = count ? `· ${count === 1 ? "1 lot" : `${count} lots`}` : null;
-  return { ...pill, lotsLabel };
+  return { lotsLabel: count ? `· ${count === 1 ? "1 lot" : `${count} lots`}` : null };
 }
 
 function liveStatus(startTime: Date | string, now: Date): "scheduled" | "active" {

@@ -142,3 +142,64 @@ describe("buildLotPageViewModel", () => {
     expect(vm.lotTimerState.kind).toBe("closed");
   });
 });
+
+describe("buildLotPageViewModel for a lot run on ATG", () => {
+  const atgLot: Lot = {
+    ...baseLot,
+    status: "draft",
+    atgSaleState: "live",
+    atgClosed: false,
+  };
+  const atgSale = {
+    ...baseSale,
+    status: "draft",
+    sellingPlatform: "atg",
+    atgAuctionState: "live",
+    atgDistribution: "public_marketplace",
+    deliveryMode: "onsite",
+  } as Sale;
+  const build = (over: Partial<LotPageShellData>) =>
+    buildLotPageViewModel({
+      shell: { ...shell, ...over },
+      secondary,
+      searchParams: {},
+      serverNow: Date.parse("2026-06-01T19:00:00Z"),
+      marketingBlocksFor: buildArtworkPageAccordionBlocks,
+    });
+
+  it("takes its state from the sale and its phase when the sale loaded", () => {
+    const vm = build({ auction: atgLot, saleBundle: { sale: atgSale, lots: [atgLot] } });
+    expect(vm.atgLot?.phase).toBe("live");
+    expect(vm.atgLot?.result).toEqual({ kind: "open" });
+  });
+
+  it("still shows the ATG panel, never LAX bidding, when the sale did not load", () => {
+    const vm = build({ auction: atgLot, saleBundle: null });
+    expect(vm.atgLot).not.toBeNull();
+    expect(vm.atgLot?.phase).toBeNull();
+    expect(vm.atgLot?.badge.label).toBe("On LAX Auctions");
+    expect(vm.atgLot?.lot).toMatchObject({ id: "lot-1", result: { kind: "open" } });
+  });
+
+  it("keeps the result of a closed lot when the sale did not load", () => {
+    const sold: Lot = {
+      ...atgLot,
+      atgSaleState: "ended",
+      atgClosed: true,
+      atgSold: true,
+      atgHammerPrice: "9200.00",
+    };
+    const vm = build({ auction: sold, saleBundle: null });
+    expect(vm.atgLot?.result).toEqual({ kind: "sold", hammerPrice: "9200.00" });
+    expect(vm.atgLot?.badge.label).toBe("Sold");
+  });
+
+  it("makes no offer in structured data when the sale did not load", () => {
+    const vm = build({ auction: atgLot, saleBundle: null });
+    expect(vm.jsonLdText).not.toContain('"offers"');
+  });
+
+  it("is not an ATG lot without the tags and without an ATG sale", () => {
+    expect(build({}).atgLot).toBeNull();
+  });
+});

@@ -369,31 +369,42 @@ describe("sale hero of a sale run on ATG", () => {
     sellingPlatform: "atg",
     atgDistribution: "public_marketplace",
     atgAuctionState: "live",
+    atgLotCount: 151,
     startTime: new Date("2026-01-10T12:00:00Z"),
     endTime: new Date("2026-01-14T19:00:00Z"),
   } as const;
-
-  it("keeps the closing time while lots are still to close", () => {
-    const hero = build({
-      sale: { ...atgSale, endTime: new Date("2026-01-20T19:00:00Z") },
-    }).heroVM;
-    expect(hero.endTime).not.toBeNull();
-  });
+  const early = new Date("2026-01-09T12:00:00Z");
+  const open = new Date("2026-01-12T12:00:00Z");
 
   it.each([
-    ["closing", {}, "Closing now", true],
-    ["finished", { atgBiddingClosed: true }, "Bidding closed", false],
-  ])(
-    "once lots are %s: no 'Closes in' clock, the pill, and the count of lots",
-    (_phase, extra, label, dot) => {
-      const hero = build({ sale: { ...atgSale, atgLotCount: 151, ...extra } }).heroVM;
-      expect(hero.endTime).toBeNull();
-      expect(hero.statePill).toEqual({ label, dot, lotsLabel: "· 151 lots" });
-    },
-  );
+    ["before opening", early, {}, undefined],
+    ["open", open, {}, { label: "Live", dot: true }],
+    ["closing", new Date("2026-01-15T12:00:00Z"), {}, { label: "Closing now", dot: true }],
+    [
+      "finished",
+      new Date("2026-01-15T12:00:00Z"),
+      { atgBiddingClosed: true },
+      { label: "Bidding closed", dot: false },
+    ],
+  ])("%s: no LAX clock, the count of lots, and the right pill", (_phase, now, extra, pill) => {
+    const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
+    expect(hero.endTime).toBeNull();
+    expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
+    expect(hero.statePill).toEqual(pill);
+  });
 
-  it("has no pill while lots are still to close", () => {
-    const hero = build({ sale: { ...atgSale, endTime: new Date("2026-01-20T19:00:00Z") } }).heroVM;
-    expect(hero.statePill).toBeUndefined();
+  it("is not external for a sale LAX runs", () => {
+    expect(build({}).heroVM.external).toBeUndefined();
+  });
+
+  it("has no overview unless the sale has something to say", () => {
+    expect(
+      build({ sale: { ...atgSale, description: null, terms: null }, now: open }).showOverview,
+    ).toBe(false);
+    expect(
+      build({ sale: { ...atgSale, description: "Contemporary art and prints." }, now: open })
+        .showOverview,
+    ).toBe(true);
+    expect(build({}).showOverview).toBe(true);
   });
 });

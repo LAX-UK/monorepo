@@ -5,10 +5,10 @@ import {
   atgDisplayListLot,
   atgDisplayLot,
   atgDisplaySale,
+  atgHeroFacts,
   atgLotBadge,
   atgSalePhase,
   atgSalePill,
-  atgSaleStatePill,
   isAtgReadOnlyCatalogSale,
 } from "./atg-catalog-display";
 
@@ -192,29 +192,31 @@ describe("atgSalePill", () => {
     });
   });
 
-  it("is null before, during and after: the sale's own status reads right", () => {
+  it("says Live, neutral with the dot, while lots are open", () => {
+    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live", dot: true });
+  });
+
+  it("is null before the opening and after the close: the sale's own status reads right", () => {
     expect(atgSalePill(sale({ startTime: future }), now)).toBeNull();
-    expect(atgSalePill(sale({}), now)).toBeNull();
     expect(atgSalePill(sale({ atgAuctionState: "ended" }), afterEnd)).toBeNull();
     expect(atgSalePill(sale({ sellingPlatform: "free" }), afterEnd)).toBeNull();
   });
 });
 
-describe("atgSaleStatePill", () => {
-  const afterEnd = new Date("2026-10-16T12:30:00Z");
-
-  it("keeps the count of lots sent to ATG beside the pill", () => {
-    expect(atgSaleStatePill(sale({ atgLotCount: 151 }), afterEnd)).toEqual({
-      label: "Closing now",
-      dot: true,
+describe("atgHeroFacts", () => {
+  it("keeps the count of lots sent to ATG for a sale run on ATG, in every phase", () => {
+    expect(atgHeroFacts(sale({ atgLotCount: 151 }))).toEqual({ lotsLabel: "· 151 lots" });
+    expect(atgHeroFacts(sale({ atgLotCount: 1, startTime: future }))).toEqual({
+      lotsLabel: "· 1 lot",
+    });
+    expect(atgHeroFacts(sale({ atgLotCount: 151, atgAuctionState: "ended" }))).toEqual({
       lotsLabel: "· 151 lots",
     });
-    expect(
-      atgSaleStatePill(sale({ atgLotCount: 1, atgBiddingClosed: true }), afterEnd)?.lotsLabel,
-    ).toBe("· 1 lot");
   });
 
-  it("has no count when none were sent", () => {
-    expect(atgSaleStatePill(sale({}), afterEnd)?.lotsLabel).toBeNull();
+  it("has no count when none were sent, and is null for a sale LAX runs", () => {
+    expect(atgHeroFacts(sale({}))).toEqual({ lotsLabel: null });
+    expect(atgHeroFacts(sale({ sellingPlatform: "free" }))).toBeNull();
+    expect(atgHeroFacts(null)).toBeNull();
   });
 });

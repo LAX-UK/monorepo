@@ -24,7 +24,13 @@ export async function loadLotDetailPage(input: {
   serverNow: number;
 }) {
   const shell = await loadPublicLotShell(input.id);
-  if (!shell || !isPublicCatalogLot(shell.auction, shell.saleBundle?.sale ?? null)) {
+  // A lot the public API tagged as run on ATG is public even if its sale failed to load: only
+  // lots the public may see come back from that read.
+  const publicAtgLot = shell?.auction.atgSaleState !== undefined;
+  if (
+    !shell ||
+    !(publicAtgLot || isPublicCatalogLot(shell.auction, shell.saleBundle?.sale ?? null))
+  ) {
     const preview = await staffPreviewLotPage(input.id);
     if (!preview) notFound();
     ensureCanonicalLotSlug(input.slug, preview.shell.auction, input.searchParams);

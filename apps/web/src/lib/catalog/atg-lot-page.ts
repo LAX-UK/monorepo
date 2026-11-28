@@ -4,6 +4,7 @@ import {
   type AtgLotResult,
   type AtgPanelLot,
   atgLotFactsOf,
+  atgLotResult,
   atgLotResultIn,
 } from "@/lib/catalog/atg-lot-result";
 import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
@@ -14,11 +15,41 @@ type AtgPageSale = Parameters<typeof atgSalePhase>[0] & Pick<Sale, "startTime">;
 
 /** What the lot page of a lot run on ATG draws in place of the LAX price block. */
 export type AtgLotPageState = {
-  phase: AtgSalePhase;
+  /** Null when the lot's sale did not load: only the lot's own tags are known. */
+  phase: AtgSalePhase | null;
   result: AtgLotResult;
   badge: LotBadgeCopy;
   lot: AtgPanelLot;
 };
+
+const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral", dot: false };
+
+/**
+ * The same state for a lot that is run on ATG (its own tags say so) when its sale did not load.
+ * There is no phase to read, so the badge and panel say only where the lot is bid on, or its
+ * result. The lot page never falls back to LAX bidding for such a lot.
+ */
+export function atgLotNeutralState(
+  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotFacts,
+  estimateLine: string | null,
+): AtgLotPageState {
+  const result = atgLotResult(atgLotFactsOf(auction)) ?? ({ kind: "open" } as const);
+  return {
+    phase: null,
+    result,
+    badge:
+      result.kind === "open"
+        ? NEUTRAL_BADGE
+        : atgLotBadge("ended", result, auction.endTime, new Date()),
+    lot: {
+      id: auction.id,
+      startingPrice: auction.startingPrice,
+      estimateLine,
+      endTime: auction.endTime,
+      result,
+    },
+  };
+}
 
 /**
  * The state pill and panel facts of a lot page for an ATG-run lot, from the sale's phase and the

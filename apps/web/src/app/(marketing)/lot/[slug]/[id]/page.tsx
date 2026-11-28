@@ -139,8 +139,12 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const atgLotState = vm.atgLot;
   const atgReadOnlyCatalog = atgLotState !== null;
 
-  const onsiteLayout = Boolean(isOnsiteSale && saleBundle && onsiteOverviewVM);
-  const onsiteUnavailable = Boolean(auction.saleId && !saleBundle);
+  // A lot run on ATG never takes the in-person or LAX-bidding layouts, whatever its sale's format
+  // says and even when its sale did not load.
+  const onsiteLayout = Boolean(
+    !atgReadOnlyCatalog && isOnsiteSale && saleBundle && onsiteOverviewVM,
+  );
+  const onsiteUnavailable = Boolean(!atgReadOnlyCatalog && auction.saleId && !saleBundle);
   const usesLotTemplate = !onsiteLayout && !onsiteUnavailable;
 
   const templateReads = usesLotTemplate ? await loadPublicLotTemplateReads(auction.id) : null;
@@ -279,13 +283,13 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               chargesHidden: atgReadOnlyCatalog,
                             })}
                             bidEntry={bidEntry}
-                            {...(atgLotState && saleBundle
+                            {...(atgLotState
                               ? {
                                   external: {
                                     badge: atgLotState.badge,
                                     panel: (
                                       <AtgExternalBiddingPanel
-                                        sale={saleBundle.sale}
+                                        sale={saleBundle?.sale}
                                         lot={atgLotState.lot}
                                         now={new Date(serverNow)}
                                       />
@@ -300,7 +304,9 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                                     Catalogue preview. Bidding opens when the sale is published.
                                   </p>
                                 ) : null}
-                                {isHybridSale && saleroomLotRefs.length > 0 ? (
+                                {!atgReadOnlyCatalog &&
+                                isHybridSale &&
+                                saleroomLotRefs.length > 0 ? (
                                   <SaleroomLiveLotBanner
                                     lots={saleroomLotRefs}
                                     viewedLotId={auction.id}

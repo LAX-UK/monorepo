@@ -1,7 +1,8 @@
 import {
   atgCatalogState,
   atgDisplaySale,
-  atgSaleStatePill,
+  atgHeroFacts,
+  atgSalePill,
 } from "@/lib/catalog/atg-catalog-display";
 import type { KycUserFeedbackDto } from "@/lib/data/dto/dashboard-dtos";
 import type { SaleLotsPage, SaleShell } from "@/lib/data/http/sales.server";
@@ -45,6 +46,7 @@ import {
   mapSaleToOverviewVM,
   mapSaleToPressCoverageVM,
 } from "@/lib/marketing/saleroom/mappers";
+import { atgOverviewHasContent } from "@/lib/marketing/saleroom/overview-content";
 import { type ResultsBandVM, buildResultsBand } from "@/lib/marketing/saleroom/results-band";
 import {
   type CataloguePreparingVM,
@@ -111,6 +113,8 @@ export type SaleroomDetailPageVM = {
   preparing: CataloguePreparingVM | null;
   /** Sale is selling on ATG: the page is a read-only catalogue that links out to bid. */
   atgReadOnly: boolean;
+  /** The overview section and its tab; a sale run on ATG has one only when it has something to say. */
+  showOverview: boolean;
   /** Sale status for badges and timers; ATG-owned drafts read as upcoming, live or ended. */
   displayStatus: Sale["status"];
   /** Buyer actions on lax.bid; always false for ATG-owned sales. */
@@ -230,8 +234,20 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
   });
   // Lots of an ATG sale close one by one on LAX Auctions, so once they have started closing the
   // page shows no "Closes in" clock of its own.
-  const atgPill = atgSaleStatePill(bundle.sale, now);
-  const heroVM = atgPill ? { ...heroBase, endTime: null, statePill: atgPill } : heroBase;
+  const atgHero = atgHeroFacts(bundle.sale);
+  const atgPill = atgSalePill(bundle.sale, now);
+  const heroVM = atgHero
+    ? {
+        ...heroBase,
+        endTime: null,
+        // A sale run on ATG is an online timed sale whatever its LAX record says: never "In-person".
+        formatLabel: "Online",
+        placeLabel: null,
+        deliveryMode: "online" as const,
+        external: atgHero,
+        ...(atgPill ? { statePill: atgPill } : {}),
+      }
+    : heroBase;
   const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);
   const showDayGallery = dayGalleryVM !== null;
   const pressCoverageItems = mapSaleToPressCoverageVM(bundle.sale);
@@ -399,6 +415,7 @@ export function buildSaleroomPageVM(input: BuildSaleroomPageVMInput): SaleroomDe
     hang,
     preparing: pageState === "preparing" ? cataloguePreparingCopy(bundle.sale, now) : null,
     atgReadOnly: atgState != null,
+    showOverview: atgState == null || atgOverviewHasContent(overviewVM),
     displayStatus: displaySale.status,
     canParticipate: viewer.canParticipateAsBuyer && !atgState,
     liveLotsCount,

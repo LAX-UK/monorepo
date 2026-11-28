@@ -86,7 +86,8 @@ export function mapLotToAccordionBlocks(
       id: lotMarketingSection.estimate.id,
       title: lotMarketingSection.estimate.title,
       content: estimateText,
-      hidden: estimateText.trim() === "",
+      // A lot run on ATG already shows its estimate in its panel; the accordion would repeat it.
+      hidden: estimateText.trim() === "" || lot.atgSaleState !== undefined,
     },
     {
       id: lotMarketingSection.condition.id,

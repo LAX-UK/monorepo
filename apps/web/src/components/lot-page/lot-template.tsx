@@ -97,6 +97,7 @@ export function LotTemplate({
                     initialWatching={initialWatching}
                     signedIn={source.signedIn}
                     lotPath={lot.path}
+                    watchable={!external}
                   />
                   {/* LAX holds no bids for a lot run on ATG. */}
                   {external ? null : <LotBidHistory />}

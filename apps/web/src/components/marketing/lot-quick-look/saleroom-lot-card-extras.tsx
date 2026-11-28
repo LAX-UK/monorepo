@@ -7,7 +7,8 @@ import { lotQuickLookFromSaleLotCard } from "./mappers";
 /** The save heart and quick look label of a sale page lot card. */
 export function saleroomLotCardExtras(lot: SaleLotCardVM, isAuthenticated: boolean): LotCardExtras {
   return {
-    save: (
+    // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
+    save: lot.cardLine.external ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}
         lotTitle={lot.title}

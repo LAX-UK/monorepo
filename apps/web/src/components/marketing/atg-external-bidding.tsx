@@ -5,6 +5,7 @@ import {
   ATG_ESTIMATE_LABEL,
   ATG_STARTING_BID_LABEL,
   type AtgPanelCopy,
+  atgNeutralLotCopy,
   atgPanelCopy,
 } from "@/lib/catalog/atg-public-copy";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
@@ -27,7 +28,8 @@ type SaleFields = Pick<
 >;
 
 type Props = {
-  sale: SaleFields;
+  /** Absent when the lot's sale did not load: the panel then shows the lot's neutral words. */
+  sale?: SaleFields | undefined;
   /** Lot pages: shorter copy, the lot's own figures and its result. */
   lot?: AtgPanelLot;
   /** The moment the phase is read at; tests pin it. */
@@ -128,6 +130,17 @@ function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
 
 /** Read-only lax.bid catalogue: bidding and registration happen on LAX Auctions. */
 export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) {
+  if (!sale) {
+    return lot ? (
+      <LotPanel
+        lot={lot}
+        copy={atgNeutralLotCopy(
+          { result: lot.result, hammerText: atgHammerText(lot.result, lot), endTime: lot.endTime },
+          now,
+        )}
+      />
+    ) : null;
+  }
   const phase = atgSalePhase(sale, now);
   if (!phase) return null;
   const copy = atgPanelCopy(

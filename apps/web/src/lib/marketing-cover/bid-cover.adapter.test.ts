@@ -228,6 +228,13 @@ describe("a sale run on ATG on the home cover", () => {
     expect(toBidCoverSlide(sale(), context).badgeLive).toBe(true);
   });
 
+  it("shows the close moment but no LAX countdown", () => {
+    const time = toBidCoverSlide(atg, context).time ?? "";
+    expect(time).toMatch(/^Lots close from/);
+    expect(time).not.toMatch(/left/);
+    expect(toBidCoverSlide(atg, context).timeTick).toBeUndefined();
+  });
+
   it("offers no Register to bid, for anyone", () => {
     expect(toBidCoverSlide(atg, context).link).toBeUndefined();
     for (const viewer of ["approved", "pending", "declined"] as const) {

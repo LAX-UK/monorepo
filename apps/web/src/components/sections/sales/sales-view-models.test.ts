@@ -201,7 +201,7 @@ describe("ATG-owned sales on calendar cards", () => {
     expect(mapSaleToFeaturedAuctionCardVM(rows(finished)).statePill?.label).toBe("Bidding closed");
   });
 
-  it("gives a sale still taking bids no pill", () => {
+  it("gives a sale still taking bids the neutral Live pill, with no clock to follow", () => {
     const live = makeSale({
       status: "draft",
       sellingPlatform: "atg",
@@ -210,6 +210,9 @@ describe("ATG-owned sales on calendar cards", () => {
       startTime: new Date(Date.now() - 86_400_000),
       endTime: new Date(Date.now() + 86_400_000),
     });
-    expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toBeUndefined();
+    expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toEqual({
+      label: "Live",
+      dot: true,
+    });
   });
 });
