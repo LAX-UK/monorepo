@@ -189,7 +189,7 @@ describe("withAtgLotResults", () => {
     ]);
     expect(ended.map((l) => [l.atgClosed, l.atgSold, l.atgHammerPrice])).toEqual([
       [true, true, "500.00"],
-      [true, false, undefined],
+      [true, undefined, undefined],
     ]);
   });
 
