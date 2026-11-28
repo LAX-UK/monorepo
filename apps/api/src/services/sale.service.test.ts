@@ -2621,9 +2621,12 @@ describe("SaleService one-platform-per-sale guards", () => {
           getSaleOwnership: vi.fn(),
           getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s1", ended]])),
           getLotAtgState: vi.fn(),
-          getLotResults: vi
-            .fn()
-            .mockResolvedValue(new Map([["lot-1", { outcome: "sold", hammerPrice: "9200.00" }]])),
+          getLotResults: vi.fn().mockResolvedValue(
+            new Map([
+              ["lot-1", { outcome: "sold", hammerPrice: "9200.00" }],
+              ["lot-2", { outcome: "not_sold", hammerPrice: null }],
+            ]),
+          ),
         },
       }),
     );
