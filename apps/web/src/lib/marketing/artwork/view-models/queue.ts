@@ -1,3 +1,4 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { formatMoney, lotChargeCurrency } from "@/lib/format-currency";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
@@ -7,7 +8,7 @@ import {
   isSaleroomSessionActive,
 } from "@/lib/saleroom/public-session-status";
 import { sortLotsForRunList } from "@/lib/saleroom/sort-lots-for-run-list";
-import { type Lot, type PublicLotView, isAtgRunLot } from "@auction/types";
+import type { Lot, PublicLotView } from "@auction/types";
 import { resolveLotHref, sortSaleLotsForNav } from "./shared";
 
 /** Single lot row in the online session queue (sidebar or horizontal rail). */

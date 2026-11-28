@@ -1,4 +1,5 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { formatEstimateRangeWhole } from "@/lib/format-currency";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -26,7 +27,7 @@ import {
   formatWhen,
 } from "@auction/datetime";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import { type Lot, type Sale, type SaleDayMedia, isAtgRunLot } from "@auction/types";
+import type { Lot, Sale, SaleDayMedia } from "@auction/types";
 import { toLotCardTimingVM, toSaleCardTimingVM, toSaleCountdownEndIso } from "@auction/validators";
 import {
   buildGoogleMapsEmbedUrl,

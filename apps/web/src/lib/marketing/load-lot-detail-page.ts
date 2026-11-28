@@ -1,3 +1,4 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import "server-only";
 
 import { isPublicCatalogLot } from "@/lib/catalog/public-catalog-visibility";
@@ -7,7 +8,7 @@ import { ensureCanonicalLotSlug } from "@/lib/marketing/lot-canonical-slug";
 import { buildLotPageViewModel } from "@/lib/marketing/lot-page-vm";
 import { loadPublicLotSecondary, loadPublicLotShell } from "@/lib/marketing/public-lot-page-data";
 import { staffPreviewLotPage } from "@/lib/marketing/staff-catalogue-preview.server";
-import { isAtgRunLot } from "@auction/types";
+
 import { notFound } from "next/navigation";
 
 export { ensureCanonicalLotSlug } from "@/lib/marketing/lot-canonical-slug";

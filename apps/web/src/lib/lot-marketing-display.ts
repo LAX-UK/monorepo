@@ -1,9 +1,10 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import {
   formatEstimateRange,
   formatEstimateRangeWhole,
   formatWholeMoney,
 } from "@/lib/format-currency";
-import { type CatalogLotVM, isAtgRunLot } from "@auction/types";
+import type { CatalogLotVM } from "@auction/types";
 
 /** One-line pre-sale estimate for cards and rails, in whole pounds ("£4,000 – £6,000"); null when absent. */
 export function lotEstimateLine(auction: Pick<CatalogLotVM, "marketingDetails">): string | null {

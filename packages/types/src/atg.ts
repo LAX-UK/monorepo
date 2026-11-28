@@ -390,11 +390,6 @@ export function atgCloseAdvice(
   return endedCount > 0 ? { kind: "closing", endedCount, totalCount: sent.length } : null;
 }
 
-/** True for a lot tagged with the state of the ATG-run sale it belongs to: bidding is elsewhere. */
-export function isAtgRunLot(lot: { atgSaleState?: unknown }): boolean {
-  return lot.atgSaleState !== undefined;
-}
-
 /**
  * Small ownership summary for admin headers and list markers. Built by the API from the same
  * inputs as {@link resolveSaleSellingPlatform}, so it can never disagree with the server guards.

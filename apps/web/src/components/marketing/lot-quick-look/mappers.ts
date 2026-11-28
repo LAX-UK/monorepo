@@ -1,13 +1,14 @@
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import type { LotCardVM } from "@/components/sections/home/home-view-models";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import type { LiveCardFields } from "@/lib/marketing/saleroom/card-live-state";
-import { type CatalogLotVM, isAtgRunLot } from "@auction/types";
+import type { CatalogLotVM } from "@auction/types";
 import { normalizeAuctionTime } from "@auction/validators";
 import type { LotQuickLookVM } from "./types";
 

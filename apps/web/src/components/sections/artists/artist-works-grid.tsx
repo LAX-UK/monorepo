@@ -8,13 +8,14 @@ import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { toCatalogLotVM } from "@/lib/lot/to-catalog-lot-vm";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 import { lotPath } from "@/lib/seo/url";
 import { MarketingWorkGrid } from "@auction/marketing-ui/marketing-work-card";
-import { type Lot, isAtgRunLot } from "@auction/types";
+import type { Lot } from "@auction/types";
 import { isPublicLotStatus } from "@auction/validators";
 
 /** Who is looking, for each work's save heart and quick look. */

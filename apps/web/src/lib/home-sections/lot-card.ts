@@ -1,10 +1,11 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { hangLabelModel } from "@/lib/hang/hang-label";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPath } from "@/lib/seo/url";
 import { type LotMediaTreatmentIndex, lotMediaTreatment } from "@auction/domain";
-import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 
 export type ArtistNames = Readonly<Record<string, string>>;
 

@@ -1,6 +1,7 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { type LotCardBidAction, lotCardBidAction } from "@/lib/lot-card/lot-card-bid-action";
 import { CardLinkCue, CardLinkRaised } from "@auction/marketing-ui/card-link";
-import { type LotStatus, isAtgRunLot } from "@auction/types";
+import type { LotStatus } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
 import { buttonVariants } from "@auction/ui/lax/button-variants";
 import { cn } from "@auction/ui/lib/utils";

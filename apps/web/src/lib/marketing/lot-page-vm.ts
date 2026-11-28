@@ -11,6 +11,7 @@ import {
   atgLotPageState,
   atgSchemaOffer,
 } from "@/lib/catalog/atg-lot-page";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { buildLotConditionReportViewModel } from "@/lib/condition-report/build-lot-condition-report-vm";
 import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-condition-report-session-input";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -41,7 +42,7 @@ import { breadcrumbJsonLd, jsonLdScript, lotProductJsonLd } from "@/lib/seo/stru
 import { artistPath, lotPath, salePath } from "@/lib/seo/url";
 import { getSiteUrl } from "@/lib/site-url";
 import { entityRoleCan } from "@auction/domain";
-import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import { toLotCardTimingVM } from "@auction/validators";
 
 type SaleLifecyclePick =

@@ -6,8 +6,9 @@ import {
   type AtgSalePill,
   atgLotBadgeLabel,
 } from "@/lib/catalog/atg-public-copy";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { LotBadgeCopy } from "@auction/domain";
-import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
 
 type AtgSaleFields = Pick<

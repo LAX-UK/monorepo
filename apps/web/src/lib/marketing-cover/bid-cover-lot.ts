@@ -1,6 +1,7 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { hangLabelModel } from "@/lib/hang/hang-label";
 import { lotPath } from "@/lib/seo/url";
-import { type Lot, type Sale, isAtgRunLot } from "@auction/types";
+import type { Lot, Sale } from "@auction/types";
 import type { BidCoverLot } from "./bid-cover.adapter";
 
 /** "Current bid", "Sold for" and the like, as the lower-case phrase the credit line reads. */

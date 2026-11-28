@@ -1,12 +1,8 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { PublicUser } from "@/lib/data/contracts";
 import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import { lotMarketingSection } from "@/lib/marketing/artwork/lot-marketing-sections";
-import {
-  type Lot,
-  type LotMarketingDetails,
-  type PublicLotView,
-  isAtgRunLot,
-} from "@auction/types";
+import type { Lot, LotMarketingDetails, PublicLotView } from "@auction/types";
 import type { ReactNode } from "react";
 
 /** Ids for programmatic accordion items (see `buildArtworkPageAccordionBlocks`). */

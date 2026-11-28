@@ -1,7 +1,8 @@
 import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
-import { type CatalogLotVM, isAtgRunLot } from "@auction/types";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
+import type { CatalogLotVM } from "@auction/types";
 import { lotQuickLookFromLot } from "./mappers";
 
 type Viewer = {
