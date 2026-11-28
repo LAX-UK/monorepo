@@ -91,13 +91,29 @@ export type AtgLotPoll = {
   sold: boolean | null | undefined;
 };
 
-/** GetLots statuses that mean a lot has finished: `2` not sold, `4` sold. */
-export const ATG_ENDED_LOT_STATUS_CODES = ["2", "4"] as const;
+/** GetLots `Status` of a lot that sold. */
+export const ATG_SOLD_LOT_STATUS_CODE = "4";
+/** GetLots `Status` of a lot that ended without a sale. */
+export const ATG_NOT_SOLD_LOT_STATUS_CODE = "2";
+
+/** GetLots statuses that mean a lot has finished: not sold or sold. */
+export const ATG_ENDED_LOT_STATUS_CODES = [
+  ATG_NOT_SOLD_LOT_STATUS_CODE,
+  ATG_SOLD_LOT_STATUS_CODE,
+] as const;
+
+/**
+ * The one "sold" rule: the lot is flagged sold, or its status says so. The SQL counts and the
+ * admin summary use it too, through this function or {@link ATG_SOLD_LOT_STATUS_CODE}.
+ */
+export function isAtgLotSold(lot: AtgLotPoll): boolean {
+  return lot.sold === true || lot.remoteStatus === ATG_SOLD_LOT_STATUS_CODE;
+}
 
 /** The one rule for whether a polled lot is still open, sold or not sold. */
 export function atgLotOutcome(lot: AtgLotPoll): AtgLotOutcome {
-  if (lot.sold === true || lot.remoteStatus === "4") return "sold";
-  return lot.remoteStatus === "2" ? "not_sold" : "open";
+  if (isAtgLotSold(lot)) return "sold";
+  return lot.remoteStatus === ATG_NOT_SOLD_LOT_STATUS_CODE ? "not_sold" : "open";
 }
 
 /** Whether the polled lot has finished on ATG, whatever its result. */

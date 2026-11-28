@@ -819,7 +819,7 @@ export class LotService {
     }
 
     const rows = await withAtgLotStates(
-      viewerCanSeeNonPublic ? null : this.saleChannelReader,
+      this.saleChannelReader,
       await this.lotRepo.list(queryFilter),
     );
 

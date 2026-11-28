@@ -1,6 +1,6 @@
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { atgHammerText } from "@/lib/catalog/atg-lot-line";
-import { type AtgLotResult, type AtgPanelLot, atgLotResultIn } from "@/lib/catalog/atg-lot-result";
+import { type AtgPanelLot, atgLotResultIn } from "@/lib/catalog/atg-lot-result";
 import {
   ATG_ESTIMATE_LABEL,
   ATG_STARTING_BID_LABEL,
@@ -35,8 +35,8 @@ type Props = {
   now?: Date;
 };
 
-function LotFigures({ lot, result }: { lot: AtgPanelLot; result: AtgLotResult }) {
-  if (result.kind !== "open") return null;
+/** The catalogue figures stay in every lot state, as on a lot LAX runs. */
+function LotFigures({ lot }: { lot: AtgPanelLot }) {
   return (
     <div className="space-y-1">
       <p className="text-xs text-on-surface-variant">{ATG_STARTING_BID_LABEL}</p>
@@ -87,7 +87,7 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
       aria-label={copy.ariaLabel}
     >
       {lot ? null : <p className="font-label text-xs text-on-surface-variant">{copy.label}</p>}
-      {lot && result ? <LotFigures lot={lot} result={result} /> : null}
+      {lot && result ? <LotFigures lot={lot} /> : null}
       {copy.title ? (
         <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
       ) : null}

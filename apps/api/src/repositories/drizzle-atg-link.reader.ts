@@ -3,6 +3,7 @@ import { lotNotDeleted, saleNotDeleted } from "@auction/db";
 import { atgAuctionLink, atgLotLink, lot, sale } from "@auction/db/schema";
 import {
   ATG_ENDED_LOT_STATUS_CODES,
+  ATG_SOLD_LOT_STATUS_CODE,
   type AtgAuctionType,
   type AtgDistribution,
   type AtgLotChannelState,
@@ -17,6 +18,7 @@ import {
   type ResolveSaleSellingPlatformInput,
   type SaleStatus,
   atgLotOutcome,
+  isAtgLotSold,
   resolveSaleSellingPlatform,
   toAtgSaleSellingSummary,
 } from "@auction/types";
@@ -62,7 +64,9 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       saleStatus,
       atgRemoteStatus: (link?.remoteStatus as AtgRemoteStatus | undefined) ?? null,
       atgLinked: Boolean(link?.atgAuctionId),
-      atgSoldLotCount: lotRows.filter((r) => r.link?.sold === true).length,
+      atgSoldLotCount: lotRows.filter(
+        (r) => r.link != null && isAtgLotSold({ remoteStatus: r.link.status, sold: r.link.sold }),
+      ).length,
     });
     return {
       saleId: row.saleId,
@@ -161,7 +165,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
           ? {
               remoteStatus: row.remoteStatus,
               lastError: row.lastError,
-              sold: row.sold,
+              sold: isAtgLotSold(row),
               numberOfBids: row.numberOfBids,
             }
           : null,
@@ -194,7 +198,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
             .select({
               saleId: atgLotLink.saleId,
               total: count(),
-              sold: sql<number>`count(*) filter (where ${atgLotLink.sold} = true)`,
+              sold: sql<number>`count(*) filter (where ${atgLotLink.sold} = true or ${atgLotLink.status} = ${ATG_SOLD_LOT_STATUS_CODE})`,
               ended: sql<number>`count(*) filter (where ${atgLotLink.sold} = true or ${atgLotLink.status} in (${sql.join(
                 ATG_ENDED_LOT_STATUS_CODES.map((code) => sql`${code}`),
                 sql`, `,
@@ -226,6 +230,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       .select({
         atgLotId: atgLotLink.atgLotId,
         numberOfBids: atgLotLink.numberOfBids,
+        remoteStatus: atgLotLink.status,
         sold: atgLotLink.sold,
       })
       .from(atgLotLink)
@@ -237,7 +242,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
     return {
       linked: true,
       numberOfBids: row.numberOfBids ?? 0,
-      sold: row.sold ?? false,
+      sold: isAtgLotSold(row),
     };
   }
 
@@ -261,14 +266,6 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       });
     }
     return out;
-  }
-
-  async getSoldLotIds(saleId: string): Promise<Set<string>> {
-    const rows = await this.db
-      .select({ lotId: atgLotLink.lotId })
-      .from(atgLotLink)
-      .where(and(eq(atgLotLink.saleId, saleId), eq(atgLotLink.sold, true)));
-    return new Set(rows.map((r) => r.lotId));
   }
 
   async findAtgLotId(lotId: string): Promise<string | null> {

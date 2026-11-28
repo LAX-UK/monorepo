@@ -43,11 +43,11 @@ export function atgSalePhase(
   return new Date(sale.endTime).getTime() <= now.getTime() ? "closing" : "live";
 }
 
-/** Pill tone of a lot that has not ended: closing reads as a warning, not as live. */
+/** Pill tone of a lot that has not ended: closing is neutral, not live. */
 const ATG_OPEN_BADGE_TONE: Record<Exclude<AtgSalePhase, "ended">, LifecycleBadgeVM["tone"]> = {
   before: "upcoming",
   live: "live",
-  closing: "warn",
+  closing: "muted",
   finished: "ended",
 };
 

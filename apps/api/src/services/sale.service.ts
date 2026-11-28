@@ -451,9 +451,9 @@ export class SaleService {
       rows,
       this.mediaAssetEnricher,
     );
-    if (canPreview) return { data };
     const sales = await this.withSellingPlatforms(data.map(({ sale }) => sale));
     const enriched = data.map((row, i) => ({ sale: sales[i] ?? row.sale, lots: row.lots }));
+    if (canPreview) return { data: enriched };
     return {
       data: enriched
         .filter(({ sale }) => isPublicCatalogSale(sale))

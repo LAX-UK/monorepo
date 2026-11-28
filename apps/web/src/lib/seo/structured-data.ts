@@ -6,6 +6,7 @@ import {
   SITE_TAGLINE,
   SITE_TELEPHONE_SCHEMA,
 } from "@/lib/brand";
+import type { AtgLotOffer } from "@/lib/catalog/atg-lot-page";
 import { coerceToIsoString } from "@/lib/data/http/parse";
 import { resolveLotCurrency } from "@/lib/money/currency";
 import { lotPath, salePath } from "@/lib/seo/url";
@@ -15,16 +16,19 @@ import type { Lot, PublicLotView, Sale, SaleDayMedia } from "@auction/types";
 
 export function lotProductJsonLd(
   auction: Lot | PublicLotView,
-  opts: { artistName?: string; sellerName?: string } = {},
+  opts: { artistName?: string; sellerName?: string; atgOffer?: AtgLotOffer } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
   const url = `${base}${lotPath(auction)}`;
   const availability =
-    auction.status === "ended"
+    opts.atgOffer?.availability ??
+    (auction.status === "ended"
       ? "https://schema.org/SoldOut"
       : auction.status === "active"
         ? "https://schema.org/InStock"
-        : "https://schema.org/PreOrder";
+        : "https://schema.org/PreOrder");
+  // A lot run on ATG has no LAX bid: offer its starting price, or no price once it has a result.
+  const price = opts.atgOffer ? opts.atgOffer.price : auction.currentPrice;
   const priceValidUntil = coerceToIsoString(auction.endTime);
   return {
     "@context": "https://schema.org",
@@ -37,7 +41,7 @@ export function lotProductJsonLd(
       "@type": "Offer",
       url,
       priceCurrency: resolveLotCurrency(auction),
-      price: auction.currentPrice,
+      ...(price !== null ? { price } : {}),
       availability,
       ...(priceValidUntil ? { priceValidUntil } : {}),
       ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),

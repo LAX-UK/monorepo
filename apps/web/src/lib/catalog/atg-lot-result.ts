@@ -24,10 +24,14 @@ export type AtgLotResult =
   | { kind: "sold"; hammerPrice: string | null }
   | { kind: "not_sold" };
 
-/** The one place that reads a lot's ATG tags; null when the lot is not run on ATG. */
+/**
+ * The one place that reads a lot's ATG tags; null when the lot is not run on ATG. In an ended
+ * sale a lot with no sold flag has no known result, so it reads as closed, never as not sold.
+ */
 export function atgLotResult(lot: AtgLotFacts): AtgLotResult | null {
   if (lot.atgSaleState === "ended") {
-    return lot.atgSold === true
+    if (lot.atgSold === undefined) return { kind: "closed" };
+    return lot.atgSold
       ? { kind: "sold", hammerPrice: lot.atgHammerPrice ?? null }
       : { kind: "not_sold" };
   }

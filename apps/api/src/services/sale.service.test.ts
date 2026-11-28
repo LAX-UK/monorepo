@@ -1465,7 +1465,6 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       getSaleOwnership: vi.fn().mockResolvedValue(ownership),
       getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s-atg", ownership]])),
       getLotAtgState: vi.fn(),
-      getSoldLotIds: vi.fn().mockResolvedValue(new Set()),
       getLotResults: vi.fn().mockResolvedValue(new Map()),
     } as unknown as ISaleChannelReader;
     return new SaleService(
@@ -1506,7 +1505,6 @@ describe("SaleService.getSaleDetailForPublicApi", () => {
       getSaleOwnership: vi.fn().mockResolvedValue(ownership),
       getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s-atg", ownership]])),
       getLotAtgState: vi.fn(),
-      getSoldLotIds: vi.fn().mockResolvedValue(new Set(["lot-1"])),
       getLotResults: vi.fn().mockResolvedValue(
         new Map([
           ["lot-1", { outcome: "sold", hammerPrice: "9200.00" }],
@@ -2113,7 +2111,6 @@ describe("SaleService one-platform-per-sale guards", () => {
       getSaleOwnership: vi.fn().mockResolvedValue(liveOnAtg),
       getSaleOwnerships: vi.fn().mockResolvedValue(new Map([["s1", liveOnAtg]])),
       getLotAtgState: vi.fn().mockResolvedValue(lotState),
-      getSoldLotIds: vi.fn().mockResolvedValue(new Set()),
       getLotResults: vi.fn().mockResolvedValue(new Map()),
     };
   }

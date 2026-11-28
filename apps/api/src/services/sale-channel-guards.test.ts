@@ -45,7 +45,6 @@ function reader(
     getSaleOwnership: async () => sale,
     getSaleOwnerships: async () => new Map(sale ? [["s1", sale]] : []),
     getLotAtgState: async () => lot,
-    getSoldLotIds: async () => new Set(),
     getLotResults: async () => new Map(),
   };
 }

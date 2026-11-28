@@ -266,6 +266,16 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     catalogLinkParams,
   );
 
+  const atgLotState =
+    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
+      ? atgLotPageState(
+          auction,
+          saleBundle.sale,
+          saleLots,
+          lotEstimateLine(auction),
+          new Date(serverNow),
+        )
+      : null;
   const crumbs = breadcrumbJsonLd(
     parentSale
       ? [
@@ -283,6 +293,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     lotProductJsonLd(auction, {
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
+      ...(atgLotState ? { atgOffer: atgLotState.offer } : {}),
     }),
     crumbs,
   );
@@ -408,16 +419,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const isOwnLot = computeIsOwnLot(auction, session, actingCtx.acting);
   const actingLegalEntityId = actingCtx.acting?.id ?? null;
 
-  const atgLotState =
-    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
-      ? atgLotPageState(
-          auction,
-          saleBundle.sale,
-          saleLots,
-          lotEstimateLine(auction),
-          new Date(serverNow),
-        )
-      : null;
   const atgReadOnlyCatalog = atgLotState !== null;
 
   const onlineBidPanel =

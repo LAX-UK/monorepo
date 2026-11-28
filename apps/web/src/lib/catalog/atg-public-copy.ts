@@ -58,7 +58,8 @@ const SIGN_IN_LINE = "Sign in with your LAX account.";
 const BIDDING_ARIA = `Bidding on ${LAX_AUCTIONS}`;
 const RESULTS_ARIA = `${LAX_AUCTIONS} results`;
 
-function soldLotsTitle(sale: AtgSaleFacts): string | null {
+/** "112 of 151 lots sold" once the auction is closed and the counts are known. */
+function soldLotsLine(sale: AtgSaleFacts): string | null {
   const { atgSoldLotCount: sold, atgLotCount: total } = sale;
   if (sold === undefined || total === undefined || total === 0) return null;
   return `${sold} of ${total} ${total === 1 ? "lot" : "lots"} sold`;
@@ -104,9 +105,9 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
       };
     case "ended":
       return {
-        label: `Sale ended ${formatAtgDay(sale.endTime, now)}`,
-        title: soldLotsTitle(sale),
-        text: "Hammer prices are shown on each lot.",
+        label: "Sale ended",
+        title: formatAtgDay(sale.endTime, now),
+        text: soldLotsLine(sale) ?? "Results are shown on each lot.",
         button: `See results on ${LAX_AUCTIONS}`,
         ariaLabel: RESULTS_ARIA,
         emphasis: "secondary",
@@ -132,8 +133,8 @@ function lotResultCopy(
     case "closed":
       return {
         label: ATG_LOT_CLOSED_LABEL,
-        title: null,
-        text: "Bidding on this lot has closed. The result will appear here shortly.",
+        title: "Bidding has closed",
+        text: "The result will appear here shortly.",
         ...seeResult,
       };
     case "sold":
@@ -151,7 +152,7 @@ function lotResultCopy(
       return {
         label: "Not sold",
         title: null,
-        text: `This lot did not sell on ${LAX_AUCTIONS}.`,
+        text: "This lot didn't sell.",
         ...seeResult,
       };
   }

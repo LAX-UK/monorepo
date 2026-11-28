@@ -54,6 +54,19 @@ describe("withSellingPlatforms", () => {
     ]);
   });
 
+  it("sends the sold count only once the auction is closed", async () => {
+    const reader = {
+      getSaleOwnerships: vi
+        .fn()
+        .mockResolvedValue(
+          new Map([["s", ownership("published", "atg", { lots: 151, ended: 151, sold: 112 })]]),
+        ),
+    };
+    const [sale] = await withSellingPlatforms(reader, [draftSale("s")]);
+    expect(sale).toMatchObject({ atgAuctionState: "live", atgLotCount: 151 });
+    expect(sale).not.toHaveProperty("atgSoldLotCount");
+  });
+
   it("carries the lot and sold counts the ended label reads", async () => {
     const reader = {
       getSaleOwnerships: vi
@@ -129,7 +142,7 @@ describe("withAtgLotStates", () => {
     expect(row).not.toHaveProperty("atgHammerPrice");
   });
 
-  it("reads a lot ATG never reported on as not sold once the auction has ended", async () => {
+  it("reads a lot ATG never reported on as closed, never as not sold, once the auction has ended", async () => {
     const reader = {
       getSaleOwnerships: vi
         .fn()
@@ -137,7 +150,8 @@ describe("withAtgLotStates", () => {
       getLotResults: vi.fn().mockResolvedValue(new Map()),
     };
     const [row] = await withAtgLotStates(reader, [lot("l1", "ended")]);
-    expect(row).toMatchObject({ atgClosed: true, atgSold: false });
+    expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
+    expect(row).not.toHaveProperty("atgSold");
   });
 
   it("skips the lookup when no draft lot belongs to a sale", async () => {

@@ -17,19 +17,25 @@ export async function withSellingPlatforms<T extends Sale>(
     const owned = ownership.get(s.id);
     if (!owned) return s;
     if (owned.sellingPlatform !== "atg") return { ...s, sellingPlatform: owned.sellingPlatform };
+    const state = atgSaleState(owned.atgRemoteStatus);
     return {
       ...s,
       sellingPlatform: "atg",
-      atgAuctionState: owned.atgRemoteStatus === "published" ? "live" : "ended",
+      atgAuctionState: state,
       atgDistribution: owned.atgDistribution,
       atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
       atgLotCount: owned.atgLotCount,
-      atgSoldLotCount: owned.atgSoldLotCount,
+      // Results are public only once staff have closed the auction.
+      ...(state === "ended" ? { atgSoldLotCount: owned.atgSoldLotCount } : {}),
     };
   });
 }
 
 type AtgSaleState = "live" | "ended";
+
+function atgSaleState(remoteStatus: string | null): AtgSaleState {
+  return remoteStatus === "published" ? "live" : "ended";
+}
 
 /**
  * What a public read says about one lot of an ATG-run sale. Whether it has ended comes from
@@ -43,12 +49,14 @@ function atgLotFields(
   if (state === "live") {
     return { atgSaleState: state, atgClosed: result != null && result.outcome !== "open" };
   }
-  const sold = result?.outcome === "sold";
+  // No ATG record for the lot: it has closed, but nothing says how, so give no result.
+  if (!result) return { atgSaleState: state, atgClosed: true };
+  const sold = result.outcome === "sold";
   return {
     atgSaleState: state,
     atgClosed: true,
     atgSold: sold,
-    ...(sold && result?.hammerPrice ? { atgHammerPrice: result.hammerPrice } : {}),
+    ...(sold && result.hammerPrice ? { atgHammerPrice: result.hammerPrice } : {}),
   };
 }
 
@@ -69,7 +77,7 @@ export async function withAtgLotStates<T extends Lot>(
   const states = new Map<string, AtgSaleState>();
   for (const [saleId, owned] of ownership) {
     if (owned.sellingPlatform !== "atg") continue;
-    states.set(saleId, owned.atgRemoteStatus === "published" ? "live" : "ended");
+    states.set(saleId, atgSaleState(owned.atgRemoteStatus));
   }
   if (states.size === 0) return lots;
   const results = await reader.getLotResults([...states.keys()]);

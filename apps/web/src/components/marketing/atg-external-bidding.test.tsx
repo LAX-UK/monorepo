@@ -90,9 +90,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
 
   it("ended: says the sale ended and how many lots sold, never 'to follow'", () => {
     const { container } = render(<AtgExternalBiddingPanel sale={endedSale} now={afterEnd} />);
-    expect(screen.getByText("Sale ended Sun 13 Dec")).toBeInTheDocument();
+    expect(screen.getByText("Sale ended")).toBeInTheDocument();
+    expect(screen.getByText("Sun 13 Dec")).toBeInTheDocument();
     expect(screen.getByText("112 of 151 lots sold")).toBeInTheDocument();
-    expect(screen.getByText("Hammer prices are shown on each lot.")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/to follow/i);
     expect(screen.getByRole("link", { name: /See results on LAX Auctions/ })).toBeInTheDocument();
   });
@@ -100,8 +100,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
   it("ended: leaves the count out rather than guess when the API sent none", () => {
     const { atgLotCount: _l, atgSoldLotCount: _s, ...bare } = endedSale;
     render(<AtgExternalBiddingPanel sale={bare} now={afterEnd} />);
-    expect(screen.getByText("Sale ended Sun 13 Dec")).toBeInTheDocument();
+    expect(screen.getByText("Sun 13 Dec")).toBeInTheDocument();
     expect(screen.queryByText(/lots sold/)).not.toBeInTheDocument();
+    expect(screen.getByText("Results are shown on each lot.")).toBeInTheDocument();
   });
 
   it("says 'lot' for a one-lot sale", () => {
@@ -157,7 +158,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
     },
   );
 
-  it("closed lot in a running sale: closed, result to follow, no figures", () => {
+  it("closed lot in a running sale: closed, result to follow, catalogue figures stay", () => {
     render(
       <AtgExternalBiddingPanel
         sale={liveSale}
@@ -165,10 +166,9 @@ describe("AtgExternalBiddingPanel, lot", () => {
         now={afterEnd}
       />,
     );
-    expect(
-      screen.getByText("Bidding on this lot has closed. The result will appear here shortly."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Starting bid")).not.toBeInTheDocument();
+    expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
+    expect(screen.getByText("The result will appear here shortly.")).toBeInTheDocument();
+    expect(screen.getByText("Starting bid")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
     ).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.queryByText("£4,500")).not.toBeInTheDocument();
+    expect(screen.getByText("Starting bid")).toBeInTheDocument();
   });
 
   it("sold lot with no hammer reported: says sold, shows no price", () => {
@@ -209,7 +209,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(screen.queryByText(/Hammer price/)).not.toBeInTheDocument();
   });
 
-  it("not sold lot: no price at all", () => {
+  it("not sold lot: no hammer or result price, the catalogue figures stay", () => {
     const { container } = render(
       <AtgExternalBiddingPanel
         sale={endedSale}
@@ -217,13 +217,14 @@ describe("AtgExternalBiddingPanel, lot", () => {
         now={afterEnd}
       />,
     );
-    expect(screen.getByText("This lot did not sell on LAX Auctions.")).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/£/);
+    expect(screen.getByText("This lot didn't sell.")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Hammer price/);
   });
 
-  it("reads a lot with no tags against the sale: an ended sale gives it a result", () => {
+  it("reads a lot with no tags against the sale: an ended sale says closed, never not sold", () => {
     render(<AtgExternalBiddingPanel sale={endedSale} lot={lot()} now={afterEnd} />);
-    expect(screen.getByText("This lot did not sell on LAX Auctions.")).toBeInTheDocument();
+    expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
+    expect(screen.queryByText("This lot didn't sell.")).not.toBeInTheDocument();
   });
 
   it.each([
