@@ -1,6 +1,7 @@
 # LAX Bid production cutover: release → main
 
-Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25 and twice on 2026-11-26).
+Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25, twice on 2026-11-26
+and on 2026-11-28).
 Decisions D1 to D4 and D35 were approved on 2026-11-24 as recommended (section 10.1), with one
 precondition: no cutover step (production infra, release freeze, rehearsal on a production copy)
 starts until the verification loop in section 6.1 meets its exit criteria.
@@ -13,10 +14,64 @@ an **open question** (section 10).
 **Scope of the cutover: auth, LAX Account and Bid only.** Shop and lax.art stay off in
 production; their sign-in clients are registered disabled.
 
-Snapshot used: `origin/main` at `adf52c55f` (26 Nov 2026, 07:05 UTC; earlier versions used
-`4fd7baa2d`, `94e175c1` and `87515672b`), `origin/release` at `71d3ee707` (15 Nov 2026, unchanged), merge base
+Snapshot used: `origin/main` at `3a84d3781` (28 Nov 2026; earlier versions used `adf52c55f`,
+`4fd7baa2d`, `94e175c1` and `87515672b`), `origin/release` at `8778460e5` (28 Nov 2026; it was
+`71d3ee707` until 27 Nov, see "What changed (28 Nov)"). The counts below are from the
+`71d3ee707` snapshot: merge base
 `1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
 are not on main (66 of them non-merge). Main's last migration is `0419`.
+
+## What changed (28 Nov)
+
+**Release moved after the freeze.** Nine commits landed on `release` on 27 and 28 Nov. They
+cover sign-in to LAX Auctions (the white-label auction site on `auctions.lax.bid`), the
+privacy notice and the public wording. Release head is now `8778460e5`. Each change has to be
+on main before the window, or the cutover takes it away from production. Section 2.1 is the
+checklist. Checked with `git log origin/release --since=2026-11-25` and the merged PRs.
+
+- **App behaviour: carried over, with one exception.** Every release app change has a merged main counterpart:
+  #1770, #1776, #1779, #1781, #1772 and #1787. Main's sign-in is rebuilt: LAX Account's issuer
+  signs the token, and Bid supplies the bidder details over the internal identity boundary. It
+  keeps the same `ATG_SSO_*` names and routes. The staff refusal and the sign-in loop fix
+  (release #1771) are part of #1770. The return-address checks are the same code on both
+  branches, apart from an import path. The exception is the lot cards' LAX Auctions state badge
+  on the lot page. Release has it; on main it arrives with #1788.
+- **Not yet on main:** the closing, finished and result states for LAX Auctions sales (#1788,
+  open). Their release port is in progress, so they need a row in the ledger too (G6).
+- **Gap: the sign-in settings exist only on the live app (G7, blocks W1 and W2).** The seven
+  `ATG_SSO_*` settings were added straight to the live auth component, not through Terraform.
+  The GitHub `prod` environment has only the shared secret; none of the six plain variables. An
+  apply replaces the whole app spec, so any of these would turn LAX Auctions sign-in off:
+  - the W2 apply of `auction-infra#74`, because `auction-infra` main's prod layer doesn't declare
+    the settings. That is `auction-infra#78`, still open;
+  - any prod apply on the old workflow fallbacks (sign-in off, `utf8`). Production runs with
+    sign-in on and a different secret encoding. #1754 now passes every value by name only, and
+    stops an ephemeral prod plan or apply that lacks them;
+  - a Terraform apply from `release` before the window, for example to change an ATG
+    variable, because release's workflows have the same fallbacks.
+
+  The fix is P2d: create the six variables with the live values, then merge `auction-infra#78`.
+- **Gap: the LAX Auctions sign-in redirect is not on `auction-infra` main (G8, blocks W1).**
+  The Cloudflare Worker that sends the white-label authorise and logout paths to
+  `auth.lax.bid` is live. On 28 Nov, `auctions.lax.bid/account/en-gb/authorise` returned a 302 to
+  `https://auth.lax.bid/account/authorise/`. It was applied from the branch of
+  `auction-infra#79`, which is still open. The Worker script on `auction-infra` main doesn't
+  have the redirect, so the W1 persistent apply (the maintenance page) would put the old
+  script back. Merge #79 before any persistent apply from main.
+- **G3 has to run again (G3b).** `APPROVED_RELEASE_HEAD` on main still names `71d3ee707`, and
+  the parity ledger has no rows for the nine commits. Normalisation refuses any other head. Set
+  it to the final frozen head once the closing-states port lands, and freeze release again.
+  Release's `packages/db` hasn't changed since `71d3ee707`, so no migration row is needed.
+- **A LAX Auctions sale is now running.** It opens on 29 Nov and its lots close from 13 Dec,
+  19:00 GMT. W1's maintenance page covers `auth.lax.bid`, so white-label bidders couldn't sign
+  in during the window. W2's "white label off" would take `auctions.lax.bid` down. New decision
+  D14 (section 10.1).
+- **New start-up need on main:** with `ATG_SSO_ENABLED=true`, main's auth refuses to start
+  without `IDENTITY_MACHINE_CLIENT_ID` and `_SECRET`. Release has no such check. Both are
+  already in `auction-infra#74` (section 4.1).
+- **Main-only additions production gains at cutover:** #1782 to #1785. They add the refusal,
+  can't-sign-in and sign-out-failed pages, LAX Account naming LAX Auctions, the details form,
+  and back-to-exact-page. All are in the W9 smoke (section 7).
 
 ## What changed (26 Nov, afternoon)
 
@@ -323,6 +378,10 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Done, #1753** (merged 26 Nov 07:05). `APPROVED_RELEASE_HEAD` is `71d3ee707` and the nine missing ledger rows are added (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
+| G3b | Release moved after G3 (section 2.1). Add ledger rows for the release commits after `71d3ee707`, and move `APPROVED_RELEASE_HEAD` (and its test fixture) to the final frozen head | **Open.** Wait for the closing-states port (G6) so the head moves once, then freeze release again |
+| G6 | Closing, finished and result states for LAX Auctions sales on main | **Open:** #1788. The release port is in progress; record the pair in the ledger |
+| G7 | LAX Auctions sign-in settings survive every Terraform apply | **Open:** the six GitHub `prod` variables are missing; `auction-infra#78` is open; #1754 passes the values by name and checks them (P2d) |
+| G8 | The LAX Auctions sign-in redirect in the cookie-shield Worker is on `auction-infra` main | **Open:** `auction-infra#79`, applied from its branch but not merged |
 
 For G3: release's `packages/db` is unchanged since `44be9ee8`
 (`git diff --stat 44be9ee8 origin/release -- packages/db` is empty), so no new migration rows are
@@ -333,6 +392,31 @@ further release hotfix moves the approved head again.
 
 The audit fixes (section 6.1) are not gates G1–G5, but the end-to-end test cannot be signed off
 without them, so in practice they block the window too.
+
+### 2.1 Release changes after the 26 Nov freeze (carry over)
+
+Checked 28 Nov. Source: `git log origin/release --since=2026-11-25`, each merged PR, and main's
+code. A ticked box means main has the same behaviour today. An unticked box is a gap. Each
+pair also needs a ledger row (G3b).
+
+| | Release change | Release | Main counterpart | Notes |
+| --- | --- | --- | --- | --- |
+| [x] | Sign in to LAX Auctions with a LAX account (`/account/authorise/`, `/account/logout/`, HS256 token to the platform's identity host) | #1768 `5e9ded4c9` | #1770 `64bceb996` | Rebuilt for main. LAX Account signs; Bid supplies the bidder over `/internal/identity`. Same seven `ATG_SSO_*` settings; the audience, paths and token lifetime are constants on both branches |
+| [x] | Staff accounts refused; no sign-in loop after a revoked session | #1771 `dd80d3bad` | #1770 | `STAFF_MAY_USE_WHITE_LABEL = false` in `white-label-sign-in.policy.ts`. Every hand-off to Bid names its reason, and `sign_in` or `two_step` starts a fresh sign-in. Main also asks for two-step where it's required |
+| [ ] | Production Terraform for the auth settings | #1769 `32a46764c` (release's in-repo Terraform and workflows) | Workflows: #1773. Variables and auth env: `auction-infra#78` (**open**). By-name values and the settings check: #1754 | Gap G7 |
+| [ ] | The seven settings set on the live auth component, outside Terraform (27 Nov) | no PR | GitHub `prod` variables `ATG_SSO_ENABLED`, `ATG_SSO_SECRET_ENCODING`, `ATG_SSO_ISSUER`, `ATG_SSO_TENANT_ID`, `ATG_SSO_IDENTITY_URL`, `ATG_SSO_RETURN_HOSTS` | **Gap G7. Owner:** create them with the live values (P2d). The secret `ATG_SSO_SHARED_SECRET` is already there |
+| [x] | Accept the platform's relative callback path as `redirectUrl` | #1775 `389347649` | #1776 `0973290f5` | |
+| [x] | Accept a relative `returnUrl` | #1777 `fceaeb7ae` | #1776 | |
+| [x] | Refused links go to a branded page with a way back | #1778 `455b202cc` | #1779 `d35b8e4fc` | Main also has #1783 (refusal, can't-sign-in and sign-out-failed pages) |
+| [x] | Sign-out accepts a same-site path; dot segments that resolve to `//host` are refused | #1780 `5973b5ff9` | #1781 `b899ba5dd` | `resolveSameSite` is identical on both branches |
+| [x] | Privacy notice: London Auction Xchange LTD is the controller; section on LAX Auctions sales | #1774 `c6f43dbea` | #1772 `9ca858998` | Main reads the controller from `legalEntityFor("bid")` and adds the company number |
+| [x] | "LAX Auctions", not "ATG", on public sale and lot pages; before, live and ended phases | #1786 `8778460e5` | #1787 `3a84d3781` | On main, the panel component decides the phase. Release's lot page also shows a state badge on the lot cards; on main it comes with #1788 (G6) |
+| [ ] | Closing, finished and result states; no LAX price on LAX Auctions lots | port in progress (no PR yet) | #1788 (**open**) | G6. Merge on main first, then the port |
+| [ ] | Cloudflare Worker: white-label authorise and logout paths redirect to `auth.lax.bid` | `auction-infra#79` (applied from its branch, **open**) | Same PR. The Worker is in `auction-infra` only | Gap G8. Merge before any persistent apply from `auction-infra` main |
+| [ ] | `APPROVED_RELEASE_HEAD` and the ledger rows for the above | — | G3b | Normalisation stays fail-closed until done |
+
+`auction-infra#78` and `#74` both edit `terraform/ephemeral/prod/variables.tf`. Merge #78 first,
+and re-run #74's plan once #78 is on main.
 
 ## 3. Database
 
@@ -636,6 +720,11 @@ Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY
 | `SHOP_API_INTERNAL_BASE_URL` | new, optional | — | unset (deletion fails closed) |
 | `DISABLE_NEW_USER_REGISTRATION` | registration kill switch on the issuer | — | keep `false`; note it as the emergency switch (`docs/runbooks/bid-hosted-login-rollout.md`) |
 | `COOKIE_DOMAIN`, `API_PUBLIC_URL`, `EMAIL_*`, `POSTMARK_*` | **removed**; cookies are host-only, email goes through the API | — | remove after cutover |
+| `ATG_SSO_ENABLED` | LAX Auctions sign-in (release #1768, main #1770). Release production already has it, set on the live app | must match production today | the live value, from the GitHub `prod` variable (G7) |
+| `ATG_SSO_SHARED_SECRET` | the token signing key (secret: sensitive in Terraform, `SECRET` env on auth) | Fail-fast when enabled | GitHub `prod` secret (already there) |
+| `ATG_SSO_SECRET_ENCODING` | `utf8` or `hex`: how the key bytes are read | must match production today | the live value, from the GitHub `prod` variable. The old fallback, `utf8`, doesn't match |
+| `ATG_SSO_ISSUER`, `ATG_SSO_TENANT_ID`, `ATG_SSO_IDENTITY_URL`, `ATG_SSO_RETURN_HOSTS` | the platform's issuer, tenant, identity host and return hosts (the first return host is the base for same-site paths) | Fail-fast when enabled | the live values, from the GitHub `prod` variables |
+| `IDENTITY_MACHINE_CLIENT_ID` / `_SECRET` with LAX Auctions sign-in on | main's auth asks Bid for the bidder details | **Fail-fast** when `ATG_SSO_ENABLED=true` (main only) | already in `auction-infra#74` |
 
 Unchanged: `BETTER_AUTH_SECRET` (≥48), `AUTH_DEK_KEY`, `ALLOW_HTTP_COOKIES=false`.
 
@@ -952,7 +1041,9 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 - P0. The verification loop (section 6.1) meets its exit criteria. Nothing below starts before.
 - P1. G1–G5 merged to main and green on test (all done; G3 by #1753, merged 26 Nov).
   Every P0 and P1 audit fix merged (done on 2026-11-26 apart from D5, which keeps Shop transfers
-  off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen.
+  off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen. **Since 27 Nov
+  this is open again:** release moved to `8778460e5`, and the closing-states port is still to
+  come (G3b, G6).
 - P2. **[OWNER]** In this order: (1) create the new GitHub `prod` secrets and variables that
   #1754 reads; (2) merge #1754 (17 `TF_VAR_*` values in `terraform-plan-prod.yml` and
   `terraform-apply-prod.yml`); (3) merge `auction-infra#74`. **#74 is plan only before the
@@ -972,6 +1063,19 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   behind `account_enabled`) and the `account.lax.bid` record (D1 = A); auth and account health
   checks on `/health/ready`. Plan-time checks refuse a missing `CHECK_IN_TOKEN_SECRET` or
   `XERO_TOKEN_DEK_KEY`. `SILENT_SSO_ENABLED` and `WEB_ORIGINS` as on test.
+- P2d. **[OWNER]** LAX Auctions sign-in settings (G7, G8), before any prod Terraform run on
+  main:
+  1. create the GitHub `prod` variables `ATG_SSO_ENABLED`, `ATG_SSO_SECRET_ENCODING`,
+     `ATG_SSO_ISSUER`, `ATG_SSO_TENANT_ID`, `ATG_SSO_IDENTITY_URL` and `ATG_SSO_RETURN_HOSTS`.
+     Copy each value from the live auth spec (`doctl apps spec get`), so a release-branch apply
+     doesn't turn sign-in off either;
+  2. merge `auction-infra#78`. It declares the seven variables, with the secret sensitive and
+     sent as a `SECRET` env;
+  3. merge `auction-infra#79`, the Worker redirect.
+
+  **Check:** `terraform-plan-prod.yml` passes its "Check white-label sign-in settings" step, and
+  its diff shows no change to any `ATG_SSO_*` key on auth. A persistent plan shows no change to
+  the cookie-shield Worker script.
 - P2c. **[OWNER]** Add the GitHub `prod` secret `SENTRY_DSN_ACCOUNT`, copied from the Client Keys
   page of the Sentry project `lax-prod-account` (created 26 Nov in `lax-bid`, team
   `lax-engineering`). `auction-infra#74` sets account's trace and profile sample rates to 0.05,
@@ -1008,8 +1112,8 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 | Step | Action | Who | Check |
 | --- | --- | --- | --- |
-| W1 | Maintenance page on: `terraform-apply-prod.yml` with `layer=persistent` and `MAINTENANCE_ENABLED=true`, `MAINTENANCE_ALLOWED_IPS` set to the operators' IPs (the Cloudflare Worker lives in the persistent layer) | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside |
-| W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs |
+| W1 | Maintenance page on: `terraform-apply-prod.yml` with `layer=persistent` and `MAINTENANCE_ENABLED=true`, `MAINTENANCE_ALLOWED_IPS` set to the operators' IPs (the Cloudflare Worker lives in the persistent layer). Needs `auction-infra#79` merged (P2d), or this apply removes the LAX Auctions sign-in redirect | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside; the plan shows no change to the cookie-shield Worker script |
+| W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; no `ATG_SSO_*` key changes on auth (P2d); release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs. "White label off" depends on D14 |
 | W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
@@ -1038,6 +1142,11 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   on two different visitor addresses, not on web's address (#1712, R-AA2).
 - **ATG:** the admin ATG page loads; per-sale settings show; one private-test sale syncs on the
   first tick with no fee mismatch; check the sale's time zone.
+- **LAX Auctions sign-in** (main #1770 and #1776 to #1785): from `auctions.lax.bid`, sign in with
+  a production client test account. You land on the LAX sign-in, then back on the white-label
+  site, signed in. A staff account is refused with the branded page. A bad link shows the
+  invalid-link page with a way back. Sign-out returns to the white-label site. auth logs show
+  no token and no personal data.
 - **Payments:** a Stripe payment on a test invoice with a real card for a small amount, refunded;
   the webhook is received and recorded; Xero connection status is healthy; the disputes queue
   loads.
@@ -1117,6 +1226,7 @@ with no sales. Rollback adds the measured restore time.
 | R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
 | R19 | `SENTRY_DSN_ACCOUNT` not set in GitHub `prod`, so LAX Account errors are unreported | Certain until set / blind spot after launch | Project `lax-prod-account` exists; P2c: owner adds the secret from its Client Keys page before the window |
+| R22 | A Terraform apply drops or changes the LAX Auctions sign-in settings, or the persistent apply removes the Worker redirect | High if missed / no one can sign in to LAX Auctions | P2d: GitHub `prod` variables, `auction-infra#78` and `#79` merged; #1754's check step stops a plan or apply without them; W1 and W2 checks |
 | R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
@@ -1125,7 +1235,7 @@ Work that can start **now, in parallel**:
 
 | Track | Work | Who | Rough effort |
 | --- | --- | --- | --- |
-| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704); every audit fix PR merged. G3 done (#1753). Left: the verification loop (E2E batch 3, two clean runs of every P0 flow); #1756, #1757, #1758 | engineering | E2E loop: several days |
+| A. Code on main | G1, G2, G4, G5 done (#1707, #1719, #1704); every audit fix PR merged. G3 done (#1753), but open again as G3b. G6 (#1788). Left: the verification loop (E2E batch 3, two clean runs of every P0 flow); #1756, #1757, #1758 | engineering | E2E loop: several days |
 | B. Production read-only facts | Section 3.2 queries and checks; GitHub `prod` variables; `auction-infra` prod spec contents (Q1–Q4) | **[OWNER]** | half a day |
 | C. Infra | `auction-infra` additive config and secrets (P2); maintenance worker applied; account component (D1 = A) | **[OWNER]** + engineering | 2–4 days (more for account) |
 | D. Decisions | D1–D4 and D35 approved. Open: D5 Shop payout deductions and D6–D9 (section 10.1) | **[OWNER]** | one meeting |
@@ -1164,6 +1274,7 @@ week to track C. No window is chosen yet.
 | D11 | Shop and lax.art OIDC clients in production | Registered, but disabled | **Decided 26 Nov** (code PR in progress; gate before W8) |
 | D12 | Account size; `SILENT_SSO_ENABLED` and `WEB_ORIGINS` | One extra-small instance; both settings as on test | **Decided 26 Nov** (`auction-infra#74`) |
 | D13 | Sale calendar around the window | No sales for two weeks; the next sale runs through ATG | **Decided 26 Nov** |
+| D14 | The window and the running LAX Auctions sale (opens 29 Nov; lots close from 13 Dec, 19:00 GMT). W1's maintenance page covers `auth.lax.bid`, so white-label bidders can't sign in during the window. W2 turns the white label off | **A: book the window after the sale's lots have closed and the auction is closed in LAX Admin.** Keep `ATG_WHITE_LABEL_ENABLED` on in W2, because turning it off takes `auctions.lax.bid` down. B: run it during the sale, at a quiet hour, with the white label on and a notice on the white-label site. Bidders who are signed out can't sign in for the whole window | Open |
 | D35 | Staff must set up an authenticator app at next sign-in; an Administrator can switch the requirement in Bid admin › Settings › Security | Launch with it on; announce in P6 | **Approved** (24 Nov); Required on test and checked end to end (26 Nov) |
 
 ### 10.2 Open questions
@@ -1189,3 +1300,4 @@ week to track C. No window is chosen yet.
 | Q19 | How should Shop payouts treat VAT and commission before Connect transfers go on (audit P1-7: payout lines are the full VAT-inclusive price)? No PR exists and none will until this is answered. | Owner, with the accountant (VAT and commission amounts, invoice treatment) and the lawyer (what the seller terms and Connect agreement allow) (D5) |
 | Q20 | Closed: the round-2 P2 bundles merged (#1731, #1732). The unencrypted links in `email_outbox.vars` (N-P2-10) remain an owner retention decision. | — |
 | Q21 | Is `AUTH_TRUSTED_PROXY_CIDRS` the App Platform ingress range on test as well as prod, so the no-flush sign-in journey proves what production will do? | Owner / infra |
+| Q22 | Will more changes land on `release` before the window (fixes during the LAX Auctions sale)? Each one moves `APPROVED_RELEASE_HEAD` again (G3b) and needs its main pair first. | Owner |
