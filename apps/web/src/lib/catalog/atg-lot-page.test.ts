@@ -48,7 +48,7 @@ describe("atgLotPageState", () => {
       "£6,000 – £8,000",
       during,
     );
-    expect(state?.badge).toMatchObject({ label: "Live on LAX Auctions", tone: "live" });
+    expect(state?.badge).toMatchObject({ label: "Live on LAX Auctions", tone: "muted" });
     expect(state?.lot.estimateLine).toBe("£6,000 – £8,000");
     expect(state?.result).toEqual({ kind: "open" });
     expect(state?.phase).toBe("live");

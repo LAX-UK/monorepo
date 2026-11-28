@@ -365,6 +365,7 @@ export function mapSaleToOverviewVM(
     endLabel: formatLongDateTime(sale.endTime),
     previewLabel: sale.previewStartTime ? formatLongDateTime(sale.previewStartTime) : null,
     formatLabel,
+    ...(sale.sellingPlatform === "atg" ? { external: true as const } : {}),
     // A sale run on ATG is charged on LAX Auctions, so LAX quotes no premium for it.
     buyerPremiumLabel:
       sale.sellingPlatform === "atg"

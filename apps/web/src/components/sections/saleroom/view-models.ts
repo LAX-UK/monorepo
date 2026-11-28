@@ -120,6 +120,8 @@ export type SaleOverviewVM = {
   endLabel: string;
   previewLabel: string | null;
   formatLabel: string;
+  /** A sale run on ATG: LAX shows no schedule rows or visit block, its panel says it. */
+  external?: true;
   /** Null for a sale run on ATG: its real charges differ, so LAX quotes none. */
   buyerPremiumLabel: string | null;
   buyerPremiumTiers: import("@auction/types").BuyerPremiumTier[] | null;

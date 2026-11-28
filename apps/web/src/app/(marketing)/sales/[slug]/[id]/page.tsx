@@ -34,7 +34,7 @@ import {
   atgDisplaySale,
   atgSalePhase,
 } from "@/lib/catalog/atg-catalog-display";
-import { atgSalePill, withAtgPhaseHero } from "@/lib/catalog/atg-sale-pill";
+import { atgSaleBarPill, withAtgPhaseHero } from "@/lib/catalog/atg-sale-pill";
 import {
   isPublicCatalogSale,
   viewerCanSeeNonPublicCatalog,
@@ -456,7 +456,7 @@ export default async function SaleDetailPage({ params, searchParams }: PageProps
             sale={bundle.sale}
             locationLine={locationLine}
             canParticipate={viewer.canParticipateAsBuyer && !atgState}
-            statusPill={atgSalePill(atgSalePhase(bundle.sale, now)) ?? undefined}
+            statusPill={atgSaleBarPill(atgSalePhase(bundle.sale, now)) ?? undefined}
             {...(liveLotsCount > 0 ? { liveLotsCount } : {})}
             {...(isSaleroomSale ? { saleroomLotRefs } : {})}
           />

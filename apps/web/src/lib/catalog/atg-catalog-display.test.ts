@@ -6,6 +6,7 @@ import {
   atgDisplayLot,
   atgDisplaySale,
   atgLotBadge,
+  atgPublicSale,
   atgSalePhase,
 } from "./atg-catalog-display";
 
@@ -146,7 +147,7 @@ describe("atgLotBadge", () => {
     });
     expect(atgLotBadge("live", open, opens, at)).toMatchObject({
       label: "Live on LAX Auctions",
-      tone: "live",
+      tone: "muted",
       pulse: false,
     });
     expect(atgLotBadge("closing", open, opens, at)).toMatchObject({
@@ -162,5 +163,20 @@ describe("atgLotBadge", () => {
       "Sold",
     );
     expect(atgLotBadge("ended", { kind: "not_sold" }, opens, at).label).toBe("Not sold");
+  });
+});
+
+describe("atgPublicSale", () => {
+  it("makes a sale run on ATG an online sale, whatever format the LAX record carries", () => {
+    for (const deliveryMode of ["onsite", "hybrid", "online"] as const) {
+      expect(atgPublicSale({ sellingPlatform: "atg", deliveryMode }).deliveryMode).toBe("online");
+    }
+  });
+
+  it("leaves a sale LAX runs, and a free sale, exactly as it is", () => {
+    const lax = { sellingPlatform: "lax", deliveryMode: "onsite" } as const;
+    const free = { deliveryMode: "hybrid" } as const;
+    expect(atgPublicSale(lax)).toBe(lax);
+    expect(atgPublicSale(free)).toBe(free);
   });
 });

@@ -1,3 +1,4 @@
+import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { parseLot, parseSale } from "@/lib/data/http/parse";
 import type { Lot, Sale } from "@auction/types";
 
@@ -26,7 +27,7 @@ export function parseSaleListRowApiPayload(row: unknown): SaleListRow {
   const o = row as { sale: unknown; lots?: unknown[]; lotCount?: unknown };
   const lots = (o.lots ?? []).map(parseLot);
   return {
-    sale: parseSale(o.sale),
+    sale: atgPublicSale(parseSale(o.sale)),
     lots,
     lotCount: resolveSaleLotCount(o.lotCount, lots.length),
   };

@@ -25,11 +25,11 @@ export function SaleroomOverviewPanel({ overview, sale, hideDescription = false 
         </div>
       ) : null}
 
-      {sale ? <SaleroomOverviewPlanVisit sale={sale} /> : null}
+      {sale && !overview.external ? <SaleroomOverviewPlanVisit sale={sale} /> : null}
 
       <SaleroomOverviewFacts overview={overview} />
 
-      <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-7 dark:bg-surface-container-low/40">
+      <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-7 empty:hidden dark:bg-surface-container-low/40">
         <SaleroomOverviewAbout overview={overview} hideDescription={hideDescription} />
         <SaleroomOverviewVenue overview={overview} />
         <SaleroomOverviewStream overview={overview} />

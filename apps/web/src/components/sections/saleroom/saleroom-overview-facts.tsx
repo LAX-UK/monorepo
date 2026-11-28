@@ -45,15 +45,17 @@ export function SaleroomOverviewFacts({ overview }: Props) {
         Sale overview
       </h2>
       <dl className="grid grid-cols-1 gap-0">
-        {showStarts ? (
+        {showStarts && !overview.external ? (
           <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
             <Fact label="Starts" value={overview.startLabel} />
           </div>
         ) : null}
-        <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
-          <Fact label={endFactLabel} value={overview.endLabel} />
-        </div>
-        {overview.previewLabel ? (
+        {overview.external ? null : (
+          <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
+            <Fact label={endFactLabel} value={overview.endLabel} />
+          </div>
+        )}
+        {overview.previewLabel && !overview.external ? (
           <div className="flex justify-between gap-6 border-b border-outline-variant/25 py-3">
             <Fact label="Preview" value={overview.previewLabel} />
           </div>

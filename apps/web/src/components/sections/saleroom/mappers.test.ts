@@ -169,6 +169,8 @@ describe("mapSaleToOverviewVM", () => {
     );
     expect(atg.buyerPremiumLabel).toBeNull();
     expect(atg.buyerPremiumTiers).toBeNull();
+    expect(atg.external).toBe(true);
+    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null })).not.toHaveProperty("external");
     expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null }).buyerPremiumLabel).not.toBeNull();
   });
 

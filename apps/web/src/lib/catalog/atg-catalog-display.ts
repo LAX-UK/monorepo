@@ -16,6 +16,19 @@ type AtgSaleFields = Pick<
 /** What the phase reads, beyond ownership: the times and whether ATG has ended every lot. */
 type AtgPhaseFields = AtgSaleFields & Pick<Sale, "startTime" | "endTime" | "atgBiddingClosed">;
 
+/**
+ * A sale run on ATG is an online sale to every visitor: it is bid on at LAX Auctions, never in a
+ * saleroom, so LAX's in-person, preview and visit UI must not apply to it whatever format the LAX
+ * record carries. Public reads only; staff screens show the record as it is.
+ */
+export function atgPublicSale<T extends Pick<Sale, "sellingPlatform" | "deliveryMode">>(
+  sale: T,
+): T {
+  return sale.sellingPlatform === "atg" && sale.deliveryMode !== "online"
+    ? { ...sale, deliveryMode: "online" }
+    : sale;
+}
+
 /** Live/ended state of an ATG-owned sale, or null for LAX and free sales. */
 export function atgCatalogState(sale: AtgSaleFields | null | undefined): "live" | "ended" | null {
   if (!sale || !isAtgOwnedCatalogSale(sale)) return null;
@@ -43,10 +56,10 @@ export function atgSalePhase(
   return new Date(sale.endTime).getTime() <= now.getTime() ? "closing" : "live";
 }
 
-/** Pill tone of a lot that has not ended: closing is neutral, not live. */
+/** Pill tone of a lot that has not ended: neutral while open or closing, never LAX's red live. */
 const ATG_OPEN_BADGE_TONE: Record<Exclude<AtgSalePhase, "ended">, LifecycleBadgeVM["tone"]> = {
   before: "upcoming",
-  live: "live",
+  live: "muted",
   closing: "muted",
   finished: "ended",
 };

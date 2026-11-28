@@ -4,23 +4,58 @@ import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 export type SalePill = { label: string; dot: boolean };
 
 /**
- * Once an ATG-run sale has started closing, "Live" would be wrong: lots close one by one and
- * then bidding is over. Both pills are neutral; only the closing one carries the dot.
+ * The sale's state pill while an ATG-run sale is taking bids or closing. "Live" in LAX's own red
+ * would claim a LAX clock and live bidding, so every phase pill is neutral: open carries the dot,
+ * closing carries it too, and once bidding has finished it is plain.
  */
 export function atgSalePill(phase: AtgSalePhase | null): SalePill | null {
+  if (phase === "live") return { label: "Live on LAX Auctions", dot: true };
   if (phase === "closing") return { label: "Closing now", dot: true };
   if (phase === "finished") return { label: "Bidding closed", dot: false };
   return null;
 }
 
 /**
- * The sale hero of an ATG sale that has started closing: the phase pill replaces "Live", and no
- * "Closes in" clock is left, because the lots close one by one on LAX Auctions.
+ * The pill the mobile sale bar wears in every phase before the sale is over: the phase pill, or
+ * "Scheduled" before it opens, so the bar never shows a LAX "Opens in" or "Closes in" clock.
  */
-export function withAtgPhaseHero<T extends { isLive: boolean; endTime: string | null }>(
+export function atgSaleBarPill(phase: AtgSalePhase | null): SalePill | null {
+  if (phase === "before") return { label: "Scheduled", dot: false };
+  return atgSalePill(phase);
+}
+
+type HeroTiming = {
+  isLive: boolean;
+  startTime: string | null;
+  endTime: string | null;
+  registrationClosesShort: string | null;
+  biddingStartsShort: string | null;
+  leftColumnLabel: "Preview opens" | null;
+  rightColumnLabel: "Bidding starts" | null;
+  liveLotsCount?: number;
+};
+
+/**
+ * The sale hero of an ATG-run sale in any phase: no LAX clock ("Opens in", "Closes in"), no
+ * relative opening line and no live-lot count, because bidding and timing are on LAX Auctions.
+ * While it is open or closing the phase pill replaces LAX's red "Live".
+ */
+export function withAtgPhaseHero<T extends HeroTiming>(
   hero: T,
   phase: AtgSalePhase | null,
 ): T & { statusPill?: SalePill } {
+  if (phase === null) return hero;
+  const { liveLotsCount: _liveLots, ...rest } = hero;
   const pill = atgSalePill(phase);
-  return pill ? { ...hero, isLive: false, endTime: null, statusPill: pill } : hero;
+  return {
+    ...rest,
+    isLive: false,
+    startTime: null,
+    endTime: null,
+    registrationClosesShort: null,
+    biddingStartsShort: null,
+    leftColumnLabel: null,
+    rightColumnLabel: null,
+    ...(pill ? { statusPill: pill } : {}),
+  } as T & { statusPill?: SalePill };
 }
