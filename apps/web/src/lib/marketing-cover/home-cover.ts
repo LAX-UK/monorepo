@@ -1,4 +1,5 @@
-import { atgSalePhase, atgSalePill } from "@/lib/catalog/atg-catalog-display";
+import { atgPhasePill } from "@/lib/catalog/atg-catalog-display";
+import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { salePath } from "@/lib/seo/url";
 import type { HomeStateResult } from "@auction/domain";
@@ -23,7 +24,12 @@ import type { CoverSaleStatus } from "./cover-time";
 export type HomeCoverState = Pick<HomeStateResult, "state" | "leadSaleId" | "resultsBandSaleIds">;
 
 /** A sale as the home page lists it. */
-export type HomeCoverSale = { sale: Sale; lotCount: number };
+export type HomeCoverSale = {
+  sale: Sale;
+  lotCount: number;
+  /** Where a sale run on ATG stands, read before its display status replaced the draft one. */
+  atgPhase?: AtgSalePhase | null;
+};
 
 export type HomeCoverInput = {
   state: HomeCoverState;
@@ -116,11 +122,9 @@ function toSaleVM(
   row: HomeCoverSale,
   status: CoverSaleStatus,
   lot: BidCoverSaleVM["lot"],
-  now: Date,
 ): BidCoverSaleVM {
-  const { sale } = row;
-  const phase = atgSalePhase(sale, now);
-  const pill = atgSalePill(sale, now);
+  const { sale, atgPhase: phase } = row;
+  const pill = atgPhasePill(phase ?? null);
   return {
     id: sale.id,
     href: salePath(sale),
@@ -193,7 +197,7 @@ export function buildHomeCover(input: HomeCoverInput): HomeCover {
     if (!row || !status) continue;
     const lot = leadLotOf(row.sale, lotsBySale.get(id) ?? []);
     const coverLot = lot ? toBidCoverLot(lot, row.sale, now, input.fieldFor(lot)) : null;
-    const vm = toSaleVM(row, status, coverLot, now);
+    const vm = toSaleVM(row, status, coverLot);
     const slide = toBidCoverSlide(vm, { now, viewer: "anonymous", links: input.links });
     if (slide.credit && lot) lots.push(lot);
     if (id === input.state.leadSaleId) {

@@ -59,7 +59,11 @@ export function atgSalePill(
   sale: AtgPhaseFields | null | undefined,
   now: Date = new Date(),
 ): AtgSalePill | null {
-  const phase = atgSalePhase(sale, now);
+  return atgPhasePill(atgSalePhase(sale, now));
+}
+
+/** The pill for a phase already read (see {@link atgSalePill}). */
+export function atgPhasePill(phase: AtgSalePhase | null): AtgSalePill | null {
   return phase === "live" || phase === "closing" || phase === "finished"
     ? ATG_SALE_PILL[phase]
     : null;

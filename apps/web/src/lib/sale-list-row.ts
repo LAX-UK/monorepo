@@ -40,7 +40,8 @@ export function parseResultsSummary(raw: unknown): SaleResultsSummary | null {
     lotCount: Number(raw.lotCount ?? 0),
     soldCount: Number(raw.soldCount ?? 0),
     currency: typeof raw.currency === "string" ? raw.currency : "GBP",
-    totalWithPremium: String(raw.totalWithPremium ?? "0"),
+    // Null stays null: a sale run on ATG has no LAX-priced total, which is not "£0".
+    totalWithPremium: raw.totalWithPremium == null ? null : String(raw.totalWithPremium),
     topLot: top
       ? { lotId: String(top.lotId ?? ""), priceWithPremium: String(top.priceWithPremium ?? "0") }
       : null,
