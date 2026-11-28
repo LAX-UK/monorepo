@@ -327,8 +327,8 @@ export const ATG_LOT_OVERDUE_MS = 30 * 60 * 1000;
  * What staff are told about closing a published auction once lots have ended on ATG:
  * - `closing`: lots are still ending on their own; information only, nothing to do.
  * - `ready`: every lot has ended; time to close.
- * - `check`: the only lots still open are overdue (more than 30 minutes past the sale's end) or
- *   have a status LAX does not recognise; staff check them in Toolbox, then can close.
+ * - `check`: only after the sale's end time: no lot has ended for 30 minutes (from the latest end,
+ *   or from the sale's end if none has yet) or every open lot has a status LAX does not recognise; staff check them in Toolbox, then can close.
  */
 export type AtgCloseAdvice =
   | { kind: "closing"; endedCount: number; totalCount: number }
@@ -337,7 +337,7 @@ export type AtgCloseAdvice =
       kind: "check";
       /** Open lots whose status is missing or not one ATG documented, by lot ("Lot 12"). */
       unrecognisedLots: string[];
-      /** Open lots with a documented status, still open more than 30 minutes past the sale's end. */
+      /** Open lots with a documented status when nothing has ended for 30 minutes. */
       overdueLots: string[];
       lastLotEndedAt: string | null;
     };
@@ -366,19 +366,33 @@ export function atgCloseAdvice(
   if (isAtgBiddingEnded(sent)) return { kind: "ready", lastLotEndedAt: endedAt };
 
   const open = sent.filter((lot) => !isAtgLotEnded(lot));
-  const unknown = (lot: (typeof open)[number]) => atgLotStatusLabel(lot.remoteStatus) === null;
+  const endedCount = sent.length - open.length;
+  // A status not read yet (null) is not "unrecognised": it only means ATG has not been polled.
+  const unknown = (lot: (typeof open)[number]) =>
+    lot.remoteStatus !== null && atgLotStatusLabel(lot.remoteStatus) === null;
   const unrecognised = open.filter(unknown);
-  const overdue = sale.now.getTime() > sale.endTime.getTime() + ATG_LOT_OVERDUE_MS;
-  if (overdue || unrecognised.length === open.length) {
+  const pastEnd = sale.now.getTime() > sale.endTime.getTime();
+  // Stalled: lots are open and none has ended for 30 minutes, counted from the latest end so far,
+  // or from the sale's end when nothing has ended yet. A slow, steady close is never stalled.
+  const since = endedAt
+    ? Math.max(Date.parse(endedAt), sale.endTime.getTime())
+    : sale.endTime.getTime();
+  const stalled = pastEnd && sale.now.getTime() - since > ATG_LOT_OVERDUE_MS;
+  const unrecognisedOnly = unrecognised.length > 0 && unrecognised.length === open.length;
+  if (pastEnd && (stalled || unrecognisedOnly)) {
     return {
       kind: "check",
       unrecognisedLots: unrecognised.map(atgLotName),
-      overdueLots: overdue ? open.filter((lot) => !unknown(lot)).map(atgLotName) : [],
+      overdueLots: stalled ? open.filter((lot) => !unknown(lot)).map(atgLotName) : [],
       lastLotEndedAt: endedAt,
     };
   }
-  const endedCount = sent.length - open.length;
   return endedCount > 0 ? { kind: "closing", endedCount, totalCount: sent.length } : null;
+}
+
+/** True for a lot tagged with the state of the ATG-run sale it belongs to: bidding is elsewhere. */
+export function isAtgRunLot(lot: { atgSaleState?: unknown }): boolean {
+  return lot.atgSaleState !== undefined;
 }
 
 /**

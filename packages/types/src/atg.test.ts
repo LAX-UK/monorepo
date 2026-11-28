@@ -495,7 +495,40 @@ describe("ATG lot outcome and close advice", () => {
     expect(atgCloseAdvice(view, SALE)).toMatchObject({ kind: "closing" });
   });
 
-  it("names open lots more than 30 minutes past the sale's end, apart from unrecognised ones", () => {
+  it("treats a status not read yet as unknown to LAX, never as unrecognised", () => {
+    const unpolled = { remoteStatus: null, sold: null, atgLotId: "a", lotNumber: 1, title: "W" };
+    const before = {
+      endTime: new Date("2026-12-13T19:00:00Z"),
+      now: new Date("2026-12-13T18:00:00Z"),
+    };
+    expect(atgCloseAdvice(published([unpolled as never]), before)).toBeNull();
+    expect(atgCloseAdvice(published([unpolled as never]), SALE)).toBeNull();
+  });
+
+  it("stays quiet during a slow normal close, one lot ending each minute", () => {
+    const lots = Array.from({ length: 120 }, (_, i) => lot(i < 31 ? "4" : "1", i + 1));
+    const ends = Array.from({ length: 31 }, (_, i) =>
+      row(`2026-12-13T19:${String(i + 1).padStart(2, "0")}:00Z`),
+    );
+    const now = { endTime: SALE.endTime, now: new Date("2026-12-13T19:31:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), now)).toMatchObject({ kind: "closing" });
+  });
+
+  it("shows the check state when nothing has ended for 30 minutes", () => {
+    const lots = [lot("4", 1), lot("1", 2), lot("1", 3)];
+    const ends = [row("2026-12-13T19:05:00Z")];
+    const stalled = { endTime: SALE.endTime, now: new Date("2026-12-13T19:36:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), stalled)).toEqual({
+      kind: "check",
+      unrecognisedLots: [],
+      overdueLots: ["Lot 2", "Lot 3"],
+      lastLotEndedAt: "2026-12-13T19:05:00.000Z",
+    });
+    const justUnder = { endTime: SALE.endTime, now: new Date("2026-12-13T19:35:00Z") };
+    expect(atgCloseAdvice(published(lots, ends), justUnder)).toMatchObject({ kind: "closing" });
+  });
+
+  it("names open lots when nothing has ended 30 minutes after the sale's end, apart from unrecognised ones", () => {
     const view = published([lot("4", 1), lot("1", 2), lot("0", 3), lot("9", 4)]);
     expect(atgCloseAdvice(view, later)).toEqual({
       kind: "check",
