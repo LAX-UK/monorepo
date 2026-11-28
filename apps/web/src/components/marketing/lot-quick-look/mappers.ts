@@ -52,6 +52,13 @@ export function lotQuickLookFromEditorsPick(item: EditorsPickLotCardVM): LotQuic
     status: "scheduled",
     estimateLabel: item.estimateLabel,
     estimateValue: item.estimateValue,
+    ...(item.atgLine
+      ? {
+          currentBidLabel: item.atgLine.label,
+          currentBidValue: item.atgLine.value,
+          external: true as const,
+        }
+      : {}),
   };
 }
 

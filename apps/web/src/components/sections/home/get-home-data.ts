@@ -5,13 +5,11 @@ import {
   HOME_EDITORS_PICKS_LIMIT,
   HOME_ENDING_SOON_LIMIT,
   HOME_LIVE_NOW_LIMIT,
-  HOME_PRIVATE_HIGHLIGHTS_LIMIT,
   HOME_UPCOMING_LIMIT,
 } from "@/components/sections/home/get-home-data.constants";
 import {
   buildHomeCatalogLotPool,
   pickHomeLowerStripCandidates,
-  pickPrivateSaleHighlightLots,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type {
   HomeJsonLdListEntry,
@@ -29,7 +27,6 @@ import {
   toHeroLotVM,
   toHeroSaleSlideVM,
   toHomeUpcomingAuctionTileVMs,
-  toPrivateSaleHighlightVMs,
 } from "@/components/sections/home/home-view-models";
 import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
 import type { ListLotsParams } from "@/lib/data/contracts";
@@ -51,7 +48,6 @@ export {
   HOME_EDITORS_PICKS_LIMIT,
   HOME_ENDING_SOON_LIMIT,
   HOME_LIVE_NOW_LIMIT,
-  HOME_PRIVATE_HIGHLIGHTS_LIMIT,
   HOME_UPCOMING_LIMIT,
 } from "@/components/sections/home/get-home-data.constants";
 export type {
@@ -200,7 +196,7 @@ async function resolveHomeHeroState(heroVm: HeroLotVM): Promise<HeroStateVM> {
   return { kind: "fallbackLot", lot: heroVm };
 }
 
-function buildLowerStripLots(
+function buildEditorsPickLots(
   activeLots: Lot[],
   scheduledLots: Lot[],
   heroState: HeroStateVM,
@@ -213,12 +209,7 @@ function buildLowerStripLots(
     urgencySection,
   });
 
-  return {
-    editorsPickLots: toEditorsPickLotCardVMs(candidates.slice(0, HOME_EDITORS_PICKS_LIMIT)),
-    privateSaleHighlights: toPrivateSaleHighlightVMs(
-      pickPrivateSaleHighlightLots(candidates).slice(0, HOME_PRIVATE_HIGHLIGHTS_LIMIT),
-    ),
-  };
+  return toEditorsPickLotCardVMs(candidates.slice(0, HOME_EDITORS_PICKS_LIMIT));
 }
 
 export const getHomeData = cache(async (): Promise<HomePageData> => {
@@ -293,7 +284,7 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
   );
 
   const heroState = await resolveHomeHeroState(heroVm);
-  const { editorsPickLots, privateSaleHighlights } = buildLowerStripLots(
+  const editorsPickLots = buildEditorsPickLots(
     activeLots,
     scheduledLots,
     heroState,
@@ -307,7 +298,6 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     upcomingAuctionTiles,
     upcomingSales,
     editorsPickLots,
-    privateSaleHighlights,
     isAuthenticated,
     watchedLotIds,
   };

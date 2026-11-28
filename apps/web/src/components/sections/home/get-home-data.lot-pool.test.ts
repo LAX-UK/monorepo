@@ -1,7 +1,6 @@
 import {
   buildHomeCatalogLotPool,
   pickHomeLowerStripCandidates,
-  pickPrivateSaleHighlightLots,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { HomeUrgencySection } from "@/components/sections/home/get-home-data.types";
 import { toEndingSoonLotCardVMs } from "@/components/sections/home/home-view-models";
@@ -220,13 +219,47 @@ describe("pickHomeLowerStripCandidates", () => {
   });
 });
 
-describe("pickPrivateSaleHighlightLots", () => {
-  it("uses offset slice when pool is deep enough", () => {
-    const lots = Array.from({ length: 15 }, (_, i) => baseLot({ id: `lot-${i}` }));
-    expect(pickPrivateSaleHighlightLots(lots).map((l) => l.id)).toEqual([
-      "lot-12",
-      "lot-13",
-      "lot-14",
+describe("the home pool with lots run on ATG", () => {
+  const atgDraft = (overrides: Partial<Lot> = {}) =>
+    baseLot({
+      status: "draft",
+      atgSaleState: "live",
+      atgClosed: false,
+      startTime: new Date("2020-01-01T00:00:00.000Z"),
+      ...overrides,
+    });
+
+  it("fills the strips from draft lots of an ATG-run sale, read by their ATG state", () => {
+    const pool = buildHomeCatalogLotPool(
+      [atgDraft({ id: "atg-1" }), atgDraft({ id: "atg-2" })],
+      [atgDraft({ id: "atg-3", startTime: new Date("2999-01-01T00:00:00.000Z") })],
+    );
+    expect(pool.map((l) => [l.id, l.status])).toEqual([
+      ["atg-1", "active"],
+      ["atg-2", "active"],
+      ["atg-3", "scheduled"],
     ]);
+    const picked = pickHomeLowerStripCandidates({
+      pool,
+      heroState: { kind: "rotator", slides: [] },
+      urgencySection: { variant: "none", lots: [] },
+    });
+    expect(picked).toHaveLength(3);
+  });
+
+  it("leaves out lots ATG has closed or ended", () => {
+    const pool = buildHomeCatalogLotPool(
+      [
+        atgDraft({ id: "closed", atgClosed: true }),
+        atgDraft({ id: "ended", atgSaleState: "ended", atgClosed: true, atgSold: true }),
+        atgDraft({ id: "open" }),
+      ],
+      [],
+    );
+    expect(pool.map((l) => l.id)).toEqual(["open"]);
+  });
+
+  it("still leaves out plain drafts that no ATG sale owns", () => {
+    expect(buildHomeCatalogLotPool([baseLot({ id: "d", status: "draft" })], [])).toEqual([]);
   });
 });

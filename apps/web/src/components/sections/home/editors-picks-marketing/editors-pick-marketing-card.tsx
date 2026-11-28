@@ -44,6 +44,7 @@ export function EditorsPickMarketingCard({
           lotId={lot.id}
           lotTitle={lot.title}
           initialWatching={initialWatching}
+          watchable={!lot.atgLine}
           isAuthenticated={isAuthenticated}
           loginNextPath={loginNextPath}
           vm={lotQuickLookFromEditorsPick(lot)}
@@ -75,6 +76,11 @@ export function EditorsPickMarketingCard({
             <span className="line-clamp-1 font-body text-sm font-medium leading-4 text-on-surface-variant">
               {lot.estimateValue}
             </span>
+            {lot.atgLine ? (
+              <span className="line-clamp-1 font-body text-sm font-medium leading-4 text-on-surface">
+                {lot.atgLine.label} · {lot.atgLine.value}
+              </span>
+            ) : null}
           </div>
           <Button
             variant="outline"

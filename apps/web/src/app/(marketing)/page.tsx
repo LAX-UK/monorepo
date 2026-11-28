@@ -65,7 +65,6 @@ async function MarketingHomeContent({
     upcomingAuctionTiles,
     upcomingSales,
     editorsPickLots,
-    privateSaleHighlights,
     isAuthenticated,
     watchedLotIds,
   } = data;
@@ -127,7 +126,7 @@ async function MarketingHomeContent({
         watchedLotIds={watchedLotIds}
         loginNextPath="/"
       />
-      <LaxPrivateSaleHighlightsMarketing highlights={privateSaleHighlights} />
+      <LaxPrivateSaleHighlightsMarketing />
       <LaxConsignCTA />
       <HomeNewsletter />
     </>
