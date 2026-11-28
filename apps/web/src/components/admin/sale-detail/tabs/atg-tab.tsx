@@ -2,6 +2,7 @@
 
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
+import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgJobStateAction, adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
 import { adminLotEditHref } from "@/lib/admin/catalog-route-helpers";
@@ -29,7 +30,6 @@ import {
   type AtgSaleResultRow,
   type AtgSaleSyncView,
   type AtgSyncAction,
-  atgCloseAdvice,
   atgLotStatusLabel,
   atgReadinessBlockers,
 } from "@auction/types";
@@ -187,7 +187,6 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
   const showResults = view.linked && (published || closed);
   const showResultColumn = showResults && view.lots.some((lot) => lotResultText(lot) !== null);
   const results = showResults ? resultsSummary(view) : null;
-  const closeAdvice = atgCloseAdvice(view);
 
   const blockedReason = laxOwned
     ? "Published on lax.bid"
@@ -453,34 +452,11 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
         </Notice>
       ) : null}
 
-      {closeAdvice ? (
-        <Notice
-          tone="warning"
-          title="Bidding has ended on ATG. Close the auction."
-          {...(canManage
-            ? {
-                actions: (
-                  <StaffButton
-                    size="sm"
-                    variant="secondary"
-                    loading={busy}
-                    onClick={() => ask("close")}
-                  >
-                    Close on ATG
-                  </StaffButton>
-                ),
-              }
-            : {})}
-        >
-          {closeAdvice.lastLotEndedAt ? (
-            <>
-              The last lot closed at <StaffDate value={closeAdvice.lastLotEndedAt} withTime />.{" "}
-            </>
-          ) : null}
-          Until you close it, lax.bid says bidding has closed and results are to follow. Closing
-          shows the results there and starts settlement. Closing can't be undone.
-        </Notice>
-      ) : null}
+      <AtgClosePrompt
+        view={view}
+        busy={busy}
+        onClose={canManage ? () => ask("close") : undefined}
+      />
 
       <Section
         title="ATG White Label"
