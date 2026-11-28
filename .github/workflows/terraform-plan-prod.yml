@@ -106,6 +106,36 @@ jobs:
       # --- Identity ---
       TF_VAR_enable_auth_ssf_delivery: ${{ vars.AUTH_SSF_DELIVERY_ENABLED || 'false' }}
       TF_VAR_production_migration_through: ${{ vars.PRODUCTION_MIGRATION_THROUGH || '' }}
+      # --- LAX Bid, sign-in and LAX Account from main (auction-infra cutover_settings.tf). ---
+      # Terraform refuses an empty value for each, except the optional cache purge pair and the
+      # account DSN.
+      TF_VAR_identity_machine_client_secret: ${{ secrets.IDENTITY_MACHINE_CLIENT_SECRET }}
+      TF_VAR_staff_email_change_machine_client_secret: ${{ secrets.STAFF_EMAIL_CHANGE_MACHINE_CLIENT_SECRET }}
+      TF_VAR_data_requests_machine_client_secret: ${{ secrets.DATA_REQUESTS_MACHINE_CLIENT_SECRET }}
+      TF_VAR_subject_export_machine_client_secret: ${{ secrets.SUBJECT_EXPORT_MACHINE_CLIENT_SECRET }}
+      TF_VAR_subject_export_reader_client_secret: ${{ secrets.IDENTITY_SUBJECT_EXPORT_CLIENT_SECRET }}
+      # Spaces key Terraform uses for the private "Download my data" bucket; never given to an app.
+      TF_VAR_terraform_spaces_access_key_id: ${{ secrets.TF_SPACES_ACCESS_KEY_ID }}
+      TF_VAR_terraform_spaces_secret_access_key: ${{ secrets.TF_SPACES_SECRET_ACCESS_KEY }}
+      # LAX Account runtime DSN (the image build bakes the same secret into the browser bundle).
+      TF_VAR_sentry_dsn_account: ${{ secrets.SENTRY_DSN_ACCOUNT }}
+      TF_VAR_api_ssr_client_ip_token: ${{ secrets.API_SSR_CLIENT_IP_TOKEN }}
+      TF_VAR_alert_link_secret: ${{ secrets.ALERT_LINK_SECRET }}
+      TF_VAR_web_revalidate_url: ${{ vars.WEB_REVALIDATE_URL }}
+      TF_VAR_web_revalidate_secret: ${{ secrets.WEB_REVALIDATE_SECRET }}
+      TF_VAR_oidc_client_secret_lax_bid_web: ${{ secrets.OIDC_CLIENT_SECRET_LAX_BID_WEB }}
+      TF_VAR_oidc_client_secret_lax_account_web: ${{ secrets.OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB }}
+      TF_VAR_bid_bff_session_encryption_key: ${{ secrets.BID_BFF_SESSION_ENCRYPTION_KEY }}
+      TF_VAR_lax_account_session_encryption_key: ${{ secrets.LAX_ACCOUNT_SESSION_ENCRYPTION_KEY }}
+      TF_VAR_auth_trusted_proxy_cidrs: ${{ vars.AUTH_TRUSTED_PROXY_CIDRS }}
+      TF_VAR_api_trusted_proxy_cidrs: ${{ vars.API_TRUSTED_PROXY_CIDRS }}
+      TF_VAR_web_trusted_proxy_cidrs: ${{ vars.WEB_TRUSTED_PROXY_CIDRS }}
+      TF_VAR_account_trusted_proxy_cidrs: ${{ vars.ACCOUNT_TRUSTED_PROXY_CIDRS }}
+      # Window settings: today's values until W7 (web 2 instances, organisation module hidden).
+      TF_VAR_web_instance_count: ${{ vars.WEB_INSTANCE_COUNT || '2' }}
+      TF_VAR_org_module_hidden: ${{ vars.ORG_MODULE_HIDDEN || 'true' }}
+      # Adds the account component; true only once lax-prod-account exists for the deploy SHA.
+      TF_VAR_account_enabled: ${{ vars.ACCOUNT_ENABLED || 'false' }}
       # --- Per-component images: empty inherits app_image_tag, so every component pins one SHA. ---
       TF_VAR_shop_identity_image_tag: ${{ inputs.app_image_tag }}
       TF_VAR_shop_image_tag: ${{ inputs.app_image_tag }}
@@ -165,13 +195,17 @@ jobs:
       # (token needs Workers Scripts + Workers Routes edit; see docs/integrations/atg.md).
       TF_VAR_atg_white_label_enabled: ${{ vars.ATG_WHITE_LABEL_ENABLED || 'false' }}
       # --- White-label auction sign-in on the auth service (prod ephemeral). ---
-      TF_VAR_atg_sso_enabled: ${{ vars.ATG_SSO_ENABLED || 'false' }}
+      # Passed by name only, with no fallback: the live auth service already runs with these
+      # (set on the app at the white-label launch), so a run without them must stop rather than
+      # turn sign-in off or change how the shared secret is read. The shared secret reaches
+      # Terraform as a sensitive variable and the auth component as an encrypted SECRET env.
+      TF_VAR_atg_sso_enabled: ${{ vars.ATG_SSO_ENABLED }}
       TF_VAR_atg_sso_shared_secret: ${{ secrets.ATG_SSO_SHARED_SECRET }}
-      TF_VAR_atg_sso_secret_encoding: ${{ vars.ATG_SSO_SECRET_ENCODING || 'utf8' }}
-      TF_VAR_atg_sso_issuer: ${{ vars.ATG_SSO_ISSUER || 'LAX2026SSO' }}
-      TF_VAR_atg_sso_tenant_id: ${{ vars.ATG_SSO_TENANT_ID || 'auctions.lax.bid' }}
-      TF_VAR_atg_sso_identity_url: ${{ vars.ATG_SSO_IDENTITY_URL || 'https://secure-login.globalauctionplatform.com' }}
-      TF_VAR_atg_sso_return_hosts: ${{ vars.ATG_SSO_RETURN_HOSTS || 'auctions.lax.bid' }}
+      TF_VAR_atg_sso_secret_encoding: ${{ vars.ATG_SSO_SECRET_ENCODING }}
+      TF_VAR_atg_sso_issuer: ${{ vars.ATG_SSO_ISSUER }}
+      TF_VAR_atg_sso_tenant_id: ${{ vars.ATG_SSO_TENANT_ID }}
+      TF_VAR_atg_sso_identity_url: ${{ vars.ATG_SSO_IDENTITY_URL }}
+      TF_VAR_atg_sso_return_hosts: ${{ vars.ATG_SSO_RETURN_HOSTS }}
       # persistent layer: planned-maintenance page (Cloudflare Worker) and its staff allow-list,
       # as an HCL/JSON list, e.g. ["198.51.100.7","2001:db8::/48"].
       TF_VAR_maintenance_enabled: ${{ vars.MAINTENANCE_ENABLED || 'false' }}
@@ -211,6 +245,8 @@ jobs:
             fi
           done
       - uses: actions/checkout@v4
+      - name: Check white-label sign-in settings
+        run: node scripts/ci/check-prod-atg-sso-settings.mjs
       - uses: ./.github/actions/checkout-infra
         with:
           ref: ${{ inputs.infra_ref }}
