@@ -5,6 +5,7 @@ import { ActingEntityCookieReconciler } from "@/components/legal-entity/acting-e
 import { classifyLotTimerState } from "@/components/lot-timer";
 import {
   AtgExternalBiddingPanel,
+  AtgNeutralLotPanel,
   isAtgReadOnlyCatalogSale,
 } from "@/components/marketing/atg-external-bidding";
 import { LotLifecycleStatusBadge } from "@/components/marketing/lot-lifecycle-status-badge";
@@ -262,11 +263,15 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
           new Date(serverNow),
         )
       : null;
+  // The lot's own tags say it is run on ATG; if its sale did not load the page still never falls
+  // back to LAX bidding: it shows a neutral panel.
+  const atgFallback = atgLotState === null && auction.atgSaleState !== undefined;
+  const atgBacked = atgLotState !== null || atgFallback;
   const marketingBlocks = buildArtworkPageAccordionBlocks({
     lot: auction,
     artist: artistForAccordion,
     documents: lotDocuments,
-    external: atgLotState !== null,
+    external: atgBacked,
   });
   const rail = mapSiblingsToRailVM(
     auction,
@@ -294,7 +299,12 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     lotProductJsonLd(auction, {
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
-      ...(atgLotState ? { atgOffer: atgSchemaOffer(atgLotState.phase, atgLotState.result) } : {}),
+      // Without the sale's state there is no offer to quote; with it, the offer follows the phase.
+      ...(atgLotState
+        ? { atgOffer: atgSchemaOffer(atgLotState.phase, atgLotState.result) }
+        : atgFallback
+          ? { atgOffer: null }
+          : {}),
     }),
     crumbs,
   );
@@ -420,47 +430,48 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   const isOwnLot = computeIsOwnLot(auction, session, actingCtx.acting);
   const actingLegalEntityId = actingCtx.acting?.id ?? null;
 
-  const atgReadOnlyCatalog = atgLotState !== null;
+  const atgReadOnlyCatalog = atgBacked;
 
-  const onlineBidPanel =
-    atgLotState && saleBundle ? (
-      <AtgExternalBiddingPanel
-        sale={saleBundle.sale}
-        lot={atgLotState.lot}
-        now={new Date(serverNow)}
-      />
-    ) : (
-      <OnlineBidsView
-        lotId={auction.id}
-        lot={auction}
-        currentUserId={session?.id ?? null}
-        watcherCount={watcherCount > 0 ? watcherCount : null}
-        compactFeedHeader
+  const onlineBidPanel = atgFallback ? (
+    <AtgNeutralLotPanel />
+  ) : atgLotState && saleBundle ? (
+    <AtgExternalBiddingPanel
+      sale={saleBundle.sale}
+      lot={atgLotState.lot}
+      now={new Date(serverNow)}
+    />
+  ) : (
+    <OnlineBidsView
+      lotId={auction.id}
+      lot={auction}
+      currentUserId={session?.id ?? null}
+      watcherCount={watcherCount > 0 ? watcherCount : null}
+      compactFeedHeader
+      initialOutbid={initialOutbid}
+    >
+      <ArtworkBidPanel
+        auction={auction}
+        initialHistory={initialHistory}
+        initialLeadingBidderId={initialLeadingBidderId}
+        sessionUser={session}
+        summarySeed={summarySeed}
+        initialAutoBidSettings={initialAutoBidSettings}
         initialOutbid={initialOutbid}
-      >
-        <ArtworkBidPanel
-          auction={auction}
-          initialHistory={initialHistory}
-          initialLeadingBidderId={initialLeadingBidderId}
-          sessionUser={session}
-          summarySeed={summarySeed}
-          initialAutoBidSettings={initialAutoBidSettings}
-          initialOutbid={initialOutbid}
-          initialUserHasBid={initialUserHasBid}
-          initialWatching={watching}
-          loginNextPath={lotPath(auction)}
-          omitPricingHeader
-          kycSummary={kycSummary}
-          saleRegistrationBidGate={saleRegistrationBidGate}
-          saleRegistrationPath={parentSale ? salePath(parentSale) : null}
-          orgModuleEnabled={orgModuleEnabled}
-          saleForLifecycle={saleLifecyclePick}
-          isOwnLot={isOwnLot}
-          actingLegalEntityId={actingLegalEntityId}
-          strictBidEligibilityEnabled={isStrictBidEligibilityEnabled()}
-        />
-      </OnlineBidsView>
-    );
+        initialUserHasBid={initialUserHasBid}
+        initialWatching={watching}
+        loginNextPath={lotPath(auction)}
+        omitPricingHeader
+        kycSummary={kycSummary}
+        saleRegistrationBidGate={saleRegistrationBidGate}
+        saleRegistrationPath={parentSale ? salePath(parentSale) : null}
+        orgModuleEnabled={orgModuleEnabled}
+        saleForLifecycle={saleLifecyclePick}
+        isOwnLot={isOwnLot}
+        actingLegalEntityId={actingLegalEntityId}
+        strictBidEligibilityEnabled={isStrictBidEligibilityEnabled()}
+      />
+    </OnlineBidsView>
+  );
 
   const followSlot = atgReadOnlyCatalog ? null : (
     <ArtworkWatchToggle
@@ -579,7 +590,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                           <ArtworkOnlineLayout
                             auction={auction}
                             saleForLifecycle={saleLifecyclePick}
-                            showPreviewRibbon={showPreviewRibbon && !atgLotState}
+                            showPreviewRibbon={showPreviewRibbon && !atgBacked}
                             {...(atgLotState
                               ? { statePill: <LotLifecycleStatusBadge badge={atgLotState.badge} /> }
                               : {})}

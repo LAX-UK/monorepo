@@ -47,7 +47,11 @@ async function getLotDetail(lotRow: Lot, viewer: Viewer) {
   const app = new Hono();
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    lotService: { getById: vi.fn().mockResolvedValue(lotRow), listLotsForPublicApi: vi.fn() },
+    lotService: {
+      getById: vi.fn().mockResolvedValue(lotRow),
+      listLotsForPublicApi: vi.fn(),
+      withAtgState: vi.fn(async (lots: unknown[]) => [...lots]),
+    },
     saleService: {
       getByIdForPublicCatalog: vi.fn().mockResolvedValue({
         id: saleId,

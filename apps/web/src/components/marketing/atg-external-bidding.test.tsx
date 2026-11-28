@@ -1,7 +1,7 @@
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AtgExternalBiddingPanel } from "./atg-external-bidding";
+import { AtgExternalBiddingPanel, AtgNeutralLotPanel } from "./atg-external-bidding";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
 const endTime = new Date("2026-12-13T19:00:00Z");
@@ -297,5 +297,17 @@ describe("AtgExternalBiddingPanel link", () => {
       "href",
       "https://auctions.lax.bid/",
     );
+  });
+});
+
+describe("AtgNeutralLotPanel", () => {
+  it("says where the lot is bid on, with no figures and no LAX bidding, when the sale could not be read", () => {
+    const { container } = render(<AtgNeutralLotPanel />);
+    expect(screen.getByText("Bidding on LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open LAX Auctions/ })).toHaveAttribute(
+      "href",
+      "https://auctions.lax.bid/",
+    );
+    expect(container.textContent).not.toMatch(/£|\bATG\b|Place bid|Register/);
   });
 });

@@ -1,3 +1,5 @@
+import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { type SalePill, atgSalePill, atgSaleTimeLine } from "@/lib/catalog/atg-sale-pill";
 import { formatLotAuctionLine, formatSaleDateRange } from "@/lib/format-auction-date";
 import { formatMoney, resolveLotCurrency } from "@/lib/format-currency";
 import { featuredLotHeading, lotLabelFromLot } from "@/lib/lot-label";
@@ -76,6 +78,10 @@ export type HeroSaleSlideVM = {
   startIso?: string;
   /** ISO end of bidding (for live-sale countdown). */
   endIso?: string;
+  /** Run on ATG: no LAX countdown; the line below is a moment, or the badge says where it stands. */
+  external?: true;
+  /** For an ATG sale: when bidding opens or lots close, as a moment. */
+  timeLine?: string;
 };
 
 export type HeroStateVM =
@@ -168,6 +174,8 @@ export type HomeUpcomingAuctionTileVM = {
   startsSoon?: boolean;
   /** Live sale end time for `SaleCardMedia` countdown (active sales only). */
   countdownEndIso?: string;
+  /** An ATG sale that is open or closing: its phase pill, in place of "Live" and a clock. */
+  statusPill?: SalePill;
   locationLabel: string | null;
 };
 
@@ -231,7 +239,13 @@ export function heroLotCoverSources(
   });
 }
 
-export function toHeroSaleSlideVM(sale: Sale): HeroSaleSlideVM {
+export function toHeroSaleSlideVM(rawSale: Sale, now: Date = new Date()): HeroSaleSlideVM {
+  // A sale run on ATG is a LAX draft: read as upcoming or live for the cover, but it carries no LAX
+  // clock, and once lots are closing its badge is the phase.
+  const phase = atgSalePhase(rawSale, now);
+  const sale = atgDisplaySale(rawSale, now);
+  const pill = atgSalePill(phase);
+  const timeLine = atgSaleTimeLine(phase, sale, now);
   const pres = getSaleTypePresentation(sale.deliveryMode);
   const startIso = toOptionalIsoString(sale.startTime);
   const endIso = toOptionalIsoString(sale.endTime);
@@ -244,11 +258,13 @@ export function toHeroSaleSlideVM(sale: Sale): HeroSaleSlideVM {
     coverImageMobileUrl: sale.coverImages[1] ?? null,
     coverImageDesktopWideUrl: sale.coverImages[2] ?? null,
     coverImageAlt: `${sale.title} — auction cover`,
-    modeBadge: pres.label,
+    modeBadge: pill?.label ?? pres.label,
     deliveryMode: sale.deliveryMode,
     status: sale.status,
-    ...(startIso ? { startIso } : {}),
-    ...(endIso ? { endIso } : {}),
+    ...(phase !== null ? { external: true as const } : {}),
+    ...(timeLine ? { timeLine } : {}),
+    ...(startIso && phase === null ? { startIso } : {}),
+    ...(endIso && phase === null ? { endIso } : {}),
   };
 }
 
@@ -364,16 +380,20 @@ export function toEndingSoonLotCardVMs(lots: Lot[]): LotCardVM[] {
 }
 
 export function toHomeUpcomingAuctionTileVM(row: SaleListRow): HomeUpcomingAuctionTileVM {
-  const { sale, lotCount } = row;
+  const { lotCount } = row;
+  const sale = atgDisplaySale(row.sale);
   const auctionKindLabel = getSaleTypePresentation(sale.deliveryMode).title;
   const now = Date.now();
   const startMs =
     sale.startTime instanceof Date ? sale.startTime.getTime() : Date.parse(String(sale.startTime));
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-  const isLive = sale.status === "active";
+  const phase = atgSalePhase(row.sale);
+  const pill = atgSalePill(phase);
+  const isLive = sale.status === "active" && !pill;
   const startsSoon =
     !isLive && Number.isFinite(startMs) && startMs > now && startMs <= now + sevenDaysMs;
-  const countdownEndIso = toSaleCountdownEndIso(sale);
+  // An ATG sale has no LAX clock: its lots close one by one on LAX Auctions.
+  const countdownEndIso = phase !== null ? undefined : toSaleCountdownEndIso(sale);
   const locationLabel = saleMarketingLocationLabel(sale);
   return {
     id: sale.id,
@@ -388,6 +408,7 @@ export function toHomeUpcomingAuctionTileVM(row: SaleListRow): HomeUpcomingAucti
     status: sale.status,
     locationLabel,
     ...(isLive ? { isLive: true } : {}),
+    ...(pill ? { statusPill: pill } : {}),
     ...(startsSoon ? { startsSoon: true } : {}),
     ...(countdownEndIso !== undefined ? { countdownEndIso } : {}),
   };

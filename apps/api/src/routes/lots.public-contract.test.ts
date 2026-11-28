@@ -56,9 +56,10 @@ function mount(
   const app = new Hono();
   const listLotsForPublicApi = vi.fn().mockResolvedValue({ data: [] });
   const getById = vi.fn().mockResolvedValue(lot);
+  const withAtgState = vi.fn(async (lots: unknown[]) => [...lots]);
   const container = {
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    lotService: { getById, listLotsForPublicApi },
+    lotService: { getById, listLotsForPublicApi, withAtgState },
     saleService: {
       getByIdForPublicCatalog: vi.fn().mockResolvedValue(null),
       findByIds: vi.fn().mockResolvedValue([]),
@@ -113,9 +114,10 @@ describe("lots public contract", () => {
     const lot = activeLot();
     const app = new Hono();
     const getById = vi.fn().mockResolvedValue(lot);
+    const withAtgState = vi.fn(async (lots: unknown[]) => [...lots]);
     const container = {
       userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-      lotService: { getById, listLotsForPublicApi: vi.fn() },
+      lotService: { getById, listLotsForPublicApi: vi.fn(), withAtgState },
       saleService: {
         getByIdForPublicCatalog: vi.fn().mockResolvedValue({
           id: saleId,
@@ -153,6 +155,63 @@ describe("lots public contract", () => {
       reserveMet: false,
       currentPrice: "1101.00",
     });
+  });
+
+  it("tags the lot detail of a sale run on ATG with its ATG state, so the page never guesses it", async () => {
+    const saleId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const atgSale = {
+      id: saleId,
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      deliveryMode: "online",
+    };
+    const lot = { ...activeLot(), status: "draft" as const };
+    const withAtgState = vi.fn(async (lots: unknown[], sale: unknown) =>
+      sale
+        ? (lots as Lot[]).map((l) => ({ ...l, atgSaleState: "live" as const, atgClosed: false }))
+        : lots,
+    );
+    const app = new Hono();
+    const container = {
+      userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+      lotService: {
+        getById: vi.fn().mockResolvedValue(lot),
+        listLotsForPublicApi: vi.fn(),
+        withAtgState,
+      },
+      saleService: {
+        getByIdForPublicCatalog: vi.fn().mockResolvedValue(atgSale),
+        findByIds: vi.fn().mockResolvedValue([]),
+      },
+      mediaUrlResolver: {
+        resolve: vi.fn(async (url: string) => url),
+        resolveMany: vi.fn(async (urls: string[]) => urls),
+      },
+      lotSoftDeleteService: { getDeleteEligibility: vi.fn() },
+      lotLifecycleQueryService: { getSnapshotsForLots: vi.fn().mockResolvedValue(new Map()) },
+      cachedCatalogueListService: {
+        buildKey: (_route: string, query: Record<string, unknown>) => JSON.stringify(query),
+        getOrLoad: async (_key: string, load: () => Promise<unknown>) => load(),
+      },
+      redis: null,
+      env: {},
+      kycService: null,
+    } as unknown as Container;
+    app.route(
+      "/lots",
+      createLotRoutes(container, {
+        getSessionUser: vi.fn().mockResolvedValue(null),
+      } as IAuthenticator),
+    );
+
+    const res = await app.request(`http://t/lots/${lotId}`);
+
+    expect(res.status).toBe(200);
+    expect(withAtgState).toHaveBeenCalledWith([expect.objectContaining({ id: lotId })], atgSale);
+    const body = (await res.json()) as { data: Record<string, unknown> };
+    expect(body.data).toMatchObject({ atgSaleState: "live", atgClosed: false });
   });
 
   it("returns 200 for draft lot detail when catalogue staff", async () => {

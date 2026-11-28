@@ -51,6 +51,11 @@ export function HeroSlideCopy({ slide, slideIndex, slideCount }: Props) {
         >
           {slide.dateLabel}
         </OverlayToneText>
+        {slide.timeLine ? (
+          <OverlayToneText variant="muted" className="font-body text-sm font-semibold">
+            {slide.timeLine}
+          </OverlayToneText>
+        ) : null}
         {countdown ? (
           <div className="flex items-baseline gap-2">
             <OverlayToneText

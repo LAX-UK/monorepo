@@ -5,6 +5,7 @@ import {
   ATG_ESTIMATE_LABEL,
   ATG_STARTING_BID_LABEL,
   type AtgPanelCopy,
+  LAX_AUCTIONS,
   atgPanelCopy,
 } from "@/lib/catalog/atg-public-copy";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
@@ -126,6 +127,30 @@ function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
       ) : null}
       <p className="text-sm text-on-surface">{copy.text}</p>
       <PanelAction copy={copy} />
+    </section>
+  );
+}
+
+/**
+ * The panel of a lot known to be run on ATG when its sale could not be read: no figures and no
+ * phase, only where it is bid on. LAX bidding is never offered in its place.
+ */
+export function AtgNeutralLotPanel() {
+  return (
+    <section className={PANEL_CLASS} aria-label={`Bidding on ${LAX_AUCTIONS}`}>
+      <p className="font-display text-base font-semibold text-on-surface">
+        Bidding on {LAX_AUCTIONS}
+      </p>
+      <p className="text-sm text-on-surface">
+        This lot is bid on at {LAX_AUCTIONS}. Sign in with your LAX account there.
+      </p>
+      <Button asChild className="w-full sm:w-auto">
+        <a href={atgWhiteLabelUrl().toString()} target="_blank" rel="noopener noreferrer">
+          Open {LAX_AUCTIONS}
+          <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      </Button>
     </section>
   );
 }

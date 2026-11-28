@@ -42,6 +42,8 @@ type Props = {
   status: AtgIntegrationStatus;
   view: AtgSaleSyncView;
   canManage: boolean;
+  /** The server's time (ISO), for the close prompt: the check depends on it. */
+  serverNow: string;
 };
 
 const ATG_JOB_POLL_MS = 3_000;
@@ -132,7 +134,7 @@ function lotResultText(lot: AtgLotSyncView): string | null {
   return lot.sold === false && lot.atgLotId ? "Not sold" : null;
 }
 
-export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
+export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirm, setConfirm] = useState<Exclude<AtgSyncAction, "push"> | null>(null);
@@ -294,6 +296,7 @@ export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
         ) : null}
 
         <AtgClosePrompt
+          now={new Date(serverNow)}
           view={view}
           busy={busy}
           onClose={canManage && view.linked ? () => setConfirm("close") : undefined}

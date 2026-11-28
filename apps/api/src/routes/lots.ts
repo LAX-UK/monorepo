@@ -523,8 +523,11 @@ export function createLotRoutes(container: Container, authenticator: IAuthentica
     if (!canPreview && !isPublicCatalogLot(presented, sale)) {
       return c.json({ error: "Not found" }, 404);
     }
+    // A lot of a sale run on ATG carries its ATG state, so the page never has to guess it from the
+    // sale: LAX holds no bids or price for it.
+    const [tagged = presented] = await container.lotService.withAtgState([presented], sale);
     // Mask first so checkout figures are derived from the viewer-visible price only.
-    const masked = maskLotForPublicView(presented, role, staffRole);
+    const masked = maskLotForPublicView(tagged, role, staffRole);
     const withPricing = {
       ...masked,
       checkoutPricing: computeLotCheckoutPricing(masked, sale),

@@ -297,8 +297,8 @@ export type AtgSaleSyncView = {
   lots: AtgLotSyncView[];
 };
 
-/** How long after the sale's end a lot may stay open on ATG before staff are asked to look. */
-export const ATG_OPEN_LOT_GRACE_MS = 30 * 60 * 1000;
+/** How long lots may go without one ending before staff are asked to check the open ones. */
+export const ATG_STALL_MS = 30 * 60 * 1000;
 
 /** A lot named in the close prompt: its number, and its title for a lot that has none. */
 export type AtgOpenLotRef = { lotNumber: number | null; title: string };
@@ -307,30 +307,35 @@ export type AtgOpenLotRef = { lotNumber: number | null; title: string };
 export type AtgCloseAdvice = {
   /**
    * `progress`: lots are still closing; information only, no close action.
-   * `close`: nothing is open, or the only open lots look stuck; staff may close.
+   * `check`: lots are still open but the close has stalled (or their status is unrecognised); staff
+   * are asked to check them in Toolbox and may close.
+   * `ready`: nothing is open; staff may close.
    */
-  kind: "progress" | "close";
+  kind: "progress" | "check" | "ready";
   /** Lots sent to ATG, and how many of them ATG reports ended. */
   sentCount: number;
   endedCount: number;
-  /** Open lots whose status LAX does not recognise. */
+  /** Open lots whose polled status LAX does not recognise. A lot not polled yet is never here. */
   unknownStatusLots: AtgOpenLotRef[];
-  /** Open lots, with a status LAX knows, still open more than the grace period after the sale's end. */
-  overdueLots: AtgOpenLotRef[];
+  /** In `check`: the other open lots, which have ended nothing for 30 minutes (or are not read yet). */
+  stalledLots: AtgOpenLotRef[];
   /** When the last reported lot ended on ATG; null when ATG gave no end time. */
   lastLotEndedAt: string | null;
 };
 
+/** A status LAX knows nothing about. A null status is "not read yet", never unrecognised. */
 function hasUnknownStatus(lot: Pick<AtgLotSyncView, "remoteStatus">): boolean {
   return lot.remoteStatus != null && atgLotStatusLabel(lot.remoteStatus) === null;
 }
 
 /**
  * What staff are told about closing the auction. Only a published auction with at least one ended
- * lot says anything. While lots are open it is information only. Staff are offered Close once
- * nothing is open, or when the only open lots are past the grace period after the sale's end or
- * have a status LAX does not know (so a stuck lot cannot block the close for ever). Until staff
- * close it, lax.bid can only say bidding has closed and results are to follow.
+ * lot says anything. While lots are closing it is information only. Once the sale's end time has
+ * passed, staff are asked to check the open lots when every open lot has an unrecognised status, or
+ * the close has stalled, meaning none has ended in
+ * the last 30 minutes (measured from the latest lot end, or from the sale's end when none has a
+ * time). A normal close can run past 30 minutes, because ATG ends lots one by one, so the sale's
+ * end time alone never decides. With nothing open staff are told it is ready.
  */
 export function atgCloseAdvice(
   view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results" | "saleEndsAt">,
@@ -342,28 +347,33 @@ export function atgCloseAdvice(
   const endedCount = sent.length - open.length;
   if (endedCount === 0) return null;
   const endsMs = view.saleEndsAt ? Date.parse(view.saleEndsAt) : Number.NaN;
-  const overdue = (lot: AtgLotSyncView) =>
-    Number.isFinite(endsMs) &&
-    now.getTime() > endsMs + ATG_OPEN_LOT_GRACE_MS &&
-    !isAtgLotEnded(lot);
+  const lotEnds = view.results
+    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms));
+  const latestEnd = lotEnds.length > 0 ? Math.max(...lotEnds) : null;
   const ref = (lot: AtgLotSyncView): AtgOpenLotRef => ({
     lotNumber: lot.lotNumber,
     title: lot.title,
   });
-  // Each open lot is in at most one group, so the prompt never counts one twice.
-  const unknownStatusLots = open.filter(hasUnknownStatus).map(ref);
-  const overdueLots = open.filter((lot) => !hasUnknownStatus(lot) && overdue(lot)).map(ref);
-  const stuck = unknownStatusLots.length + overdueLots.length === open.length;
-  const ends = view.results
-    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
-    .filter((ms) => Number.isFinite(ms));
-  return {
-    kind: stuck ? "close" : "progress",
+  const base = {
     sentCount: sent.length,
     endedCount,
-    unknownStatusLots,
-    overdueLots,
-    lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null,
+    lastLotEndedAt: latestEnd !== null ? new Date(latestEnd).toISOString() : null,
+  };
+  if (open.length === 0) {
+    return { kind: "ready", ...base, unknownStatusLots: [], stalledLots: [] };
+  }
+  const salePassed = Number.isFinite(endsMs) && now.getTime() >= endsMs;
+  const sinceMs = latestEnd ?? (Number.isFinite(endsMs) ? endsMs : null);
+  const stalled = sinceMs !== null && now.getTime() - sinceMs > ATG_STALL_MS;
+  const unknown = open.filter(hasUnknownStatus);
+  const allUnknown = unknown.length === open.length;
+  const check = salePassed && (stalled || allUnknown);
+  return {
+    kind: check ? "check" : "progress",
+    ...base,
+    unknownStatusLots: check ? unknown.map(ref) : [],
+    stalledLots: check ? open.filter((lot) => !hasUnknownStatus(lot)).map(ref) : [],
   };
 }
 

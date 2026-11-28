@@ -1,3 +1,4 @@
+import { formatAtgMoment } from "@/lib/catalog/atg-moment";
 import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 
 /** The sale's state pill when it is set by ATG's phase, not by the LAX sale status. */
@@ -22,6 +23,21 @@ export function atgSalePill(phase: AtgSalePhase | null): SalePill | null {
 export function atgSaleBarPill(phase: AtgSalePhase | null): SalePill | null {
   if (phase === "before") return { label: "Scheduled", dot: false };
   return atgSalePill(phase);
+}
+
+/**
+ * The one time line a cover or card may show for an ATG-run sale, as a moment and never a LAX
+ * countdown: when bidding opens, or from when lots close. Once lots are closing or the sale is
+ * over there is no time to give, and the phase pill says where it stands.
+ */
+export function atgSaleTimeLine(
+  phase: AtgSalePhase | null,
+  sale: { startTime: Date | string; endTime: Date | string },
+  now: Date,
+): string | null {
+  if (phase === "before") return `Bidding opens ${formatAtgMoment(new Date(sale.startTime), now)}`;
+  if (phase === "live") return `Lots close from ${formatAtgMoment(new Date(sale.endTime), now)}`;
+  return null;
 }
 
 type HeroTiming = {

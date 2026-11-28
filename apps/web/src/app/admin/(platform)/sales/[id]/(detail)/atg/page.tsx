@@ -14,5 +14,13 @@ export default async function AdminSaleAtgPage({ params }: Props) {
   const [status, view] = await Promise.all([getAtgIntegrationStatus(), getAtgSaleSyncView(id)]);
   if (!view) notFound();
 
-  return <SaleAtgTab saleId={id} status={status} view={view} canManage />;
+  return (
+    <SaleAtgTab
+      saleId={id}
+      status={status}
+      view={view}
+      canManage
+      serverNow={new Date().toISOString()}
+    />
+  );
 }
