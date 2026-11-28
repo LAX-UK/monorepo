@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   withAtgLotResults,
   withAtgLotStates,
+  withAtgLotsOfSales,
   withSellingPlatforms,
 } from "./sale-selling-platform.js";
 
@@ -154,6 +155,42 @@ describe("withAtgLotStates", () => {
     expect(row).not.toHaveProperty("atgSold");
   });
 
+  it.each([
+    ["waiting", "0"],
+    ["offered", "1"],
+    ["an unknown status", "9"],
+    ["never polled", null],
+  ])(
+    "reads a lot ATG reports as %s as closed with no result once the auction has ended",
+    async () => {
+      const reader = {
+        getSaleOwnerships: vi
+          .fn()
+          .mockResolvedValue(new Map([["ended", ownership("closed", "atg")]])),
+        getLotResults: vi
+          .fn()
+          .mockResolvedValue(new Map([["l1", { outcome: "open", hammerPrice: "5.00" }]])),
+      };
+      const [row] = await withAtgLotStates(reader, [lot("l1", "ended")]);
+      expect(row).toMatchObject({ atgSaleState: "ended", atgClosed: true });
+      expect(row).not.toHaveProperty("atgSold");
+      expect(row).not.toHaveProperty("atgHammerPrice");
+    },
+  );
+
+  it("tags only the draft lots of the sales it is given", async () => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(new Map([["l1", result("sold", "9200.00")]])),
+    };
+    const rows = await withAtgLotsOfSales(
+      reader,
+      [{ id: "ended", atgAuctionState: "ended" }],
+      [lot("l1", "ended"), lot("l2", "ended", "active")],
+    );
+    expect(rows[0]).toMatchObject({ atgSold: true });
+    expect(rows[1]).not.toHaveProperty("atgSaleState");
+  });
+
   it("skips the lookup when no draft lot belongs to a sale", async () => {
     const reader = { getSaleOwnerships: vi.fn(), getLotResults: vi.fn() };
     const rows = [lot("l1", "s1", "active"), lot("l2", null)];
@@ -188,7 +225,7 @@ describe("withAtgLotResults", () => {
     ]);
     expect(ended.map((l) => [l.atgClosed, l.atgSold, l.atgHammerPrice])).toEqual([
       [true, true, "500.00"],
-      [true, false, undefined],
+      [true, undefined, undefined],
     ]);
   });
 

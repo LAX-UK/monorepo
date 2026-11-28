@@ -418,8 +418,18 @@ describe("ATG lot outcome and close advice", () => {
     ).toBe(true);
   });
 
-  const lot = (remoteStatus: string | null, atgLotId: string | null = "a") =>
-    ({ remoteStatus, sold: remoteStatus === "4", atgLotId }) as never;
+  const lot = (
+    remoteStatus: string | null,
+    atgLotId: string | null = "a",
+    lotNumber: number | null = null,
+  ) =>
+    ({
+      remoteStatus,
+      sold: remoteStatus === "4",
+      atgLotId,
+      lotNumber,
+      title: `Title ${remoteStatus}`,
+    }) as never;
   const row = (endTimeUtc: string | null) => ({ endTimeUtc }) as never;
   const saleEndsAt = "2026-12-13T19:00:00Z";
   const at = (iso: string) => new Date(iso);
@@ -449,17 +459,39 @@ describe("ATG lot outcome and close advice", () => {
   });
 
   it("offers Close when the only open lots are over 30 minutes past the sale end", () => {
-    const view = { ...published, lots: [lot("4"), lot("1")] };
+    const view = { ...published, lots: [lot("4"), lot("1", "a", 3)] };
     expect(atgCloseAdvice(view, at("2026-12-13T19:30:00Z"))?.kind).toBe("progress");
     expect(atgCloseAdvice(view, at("2026-12-13T19:31:00Z"))).toMatchObject({
       kind: "close",
-      overdueCount: 1,
+      overdueLots: [{ lotNumber: 3, title: "Title 1" }],
     });
   });
 
   it("offers Close for a lot with a status LAX does not know, and counts it", () => {
-    const advice = atgCloseAdvice({ ...published, lots: [lot("4"), lot("9"), lot("7")] }, during);
-    expect(advice).toMatchObject({ kind: "close", unknownStatusCount: 2 });
+    const advice = atgCloseAdvice(
+      { ...published, lots: [lot("4"), lot("9", "a", 9), lot("7", "a", 7)] },
+      during,
+    );
+    expect(advice).toMatchObject({
+      kind: "close",
+      unknownStatusLots: [
+        { lotNumber: 9, title: "Title 9" },
+        { lotNumber: 7, title: "Title 7" },
+      ],
+      overdueLots: [],
+    });
+  });
+
+  it("puts each stuck lot in one group: an unknown status is not also overdue", () => {
+    const advice = atgCloseAdvice(
+      { ...published, lots: [lot("4"), lot("9", "a", 9), lot("1", "a", 3)] },
+      at("2026-12-13T20:00:00Z"),
+    );
+    expect(advice).toMatchObject({
+      kind: "close",
+      unknownStatusLots: [{ lotNumber: 9, title: "Title 9" }],
+      overdueLots: [{ lotNumber: 3, title: "Title 1" }],
+    });
   });
 
   it("does not offer Close when a recognised open lot is still within the grace period", () => {

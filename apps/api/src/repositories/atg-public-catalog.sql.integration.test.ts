@@ -18,6 +18,8 @@ const ids = {
   soldLot: "a7c00000-0000-4000-8000-000000000021",
   unsoldLot: "a7c00000-0000-4000-8000-000000000031",
   plainLot: "a7c00000-0000-4000-8000-000000000041",
+  statusSale: "a7c00000-0000-4000-8000-000000000060",
+  statusLot: "a7c00000-0000-4000-8000-000000000061",
   privateSale: "a7c00000-0000-4000-8000-000000000050",
   privateLot: "a7c00000-0000-4000-8000-000000000051",
 } as const;
@@ -27,6 +29,7 @@ const ourSales = new Set<string>([
   ids.soldSale,
   ids.unsoldSale,
   ids.plainDraft,
+  ids.statusSale,
   ids.privateSale,
 ]);
 const ourLots = new Set<string>([
@@ -34,6 +37,7 @@ const ourLots = new Set<string>([
   ids.soldLot,
   ids.unsoldLot,
   ids.plainLot,
+  ids.statusLot,
   ids.privateLot,
 ]);
 
@@ -81,6 +85,7 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
             saleRow(ids.soldSale, "Sold on ATG"),
             saleRow(ids.unsoldSale, "Closed unsold"),
             saleRow(ids.plainDraft, "Plain draft"),
+            saleRow(ids.statusSale, "Closed, sold by status"),
             saleRow(ids.privateSale, "Private test on ATG"),
           ]);
         const lotRow = (id: string, saleId: string) => ({
@@ -102,6 +107,7 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
             lotRow(ids.soldLot, ids.soldSale),
             lotRow(ids.unsoldLot, ids.unsoldSale),
             lotRow(ids.plainLot, ids.plainDraft),
+            lotRow(ids.statusLot, ids.statusSale),
             lotRow(ids.privateLot, ids.privateSale),
           ]);
         await tx.insert(atgAuctionLink).values([
@@ -114,6 +120,12 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
           {
             saleId: ids.soldSale,
             atgAuctionId: "atg-sold",
+            remoteStatus: "closed",
+            distribution: "public_marketplace",
+          },
+          {
+            saleId: ids.statusSale,
+            atgAuctionId: "atg-status",
             remoteStatus: "closed",
             distribution: "public_marketplace",
           },
@@ -134,6 +146,8 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
           { lotId: ids.liveLot, saleId: ids.liveSale, atgLotId: "l-live", numberOfBids: 2 },
           { lotId: ids.soldLot, saleId: ids.soldSale, atgLotId: "l-sold", sold: true },
           { lotId: ids.unsoldLot, saleId: ids.unsoldSale, atgLotId: "l-unsold", sold: false },
+          // Sold on ATG by status alone: the sold flag was never set.
+          { lotId: ids.statusLot, saleId: ids.statusSale, atgLotId: "l-status", status: "4" },
         ]);
 
         const conn = tx as unknown as Database;
@@ -142,6 +156,7 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
           ids.soldSale,
           ids.unsoldSale,
           ids.plainDraft,
+          ids.statusSale,
           ids.privateSale,
         ]);
         expect(
@@ -151,10 +166,12 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
           [ids.soldSale]: "atg",
           [ids.unsoldSale]: "free",
           [ids.plainDraft]: "free",
+          [ids.statusSale]: "atg",
           [ids.privateSale]: "atg",
         });
         expect(ownership.get(ids.privateSale)?.atgDistribution).toBe("private_test");
         expect(ownership.get(ids.soldSale)?.atgSoldLotCount).toBe(1);
+        expect(ownership.get(ids.statusSale)?.atgSoldLotCount).toBe(1);
 
         const sales = new DrizzleSaleRepository(conn);
         const listed = async (statuses: ("scheduled" | "active" | "ended")[]) =>
@@ -162,9 +179,9 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
             .map((s) => s.id)
             .filter((id) => ourSales.has(id));
         expect(await listed(["scheduled", "active"])).toEqual([ids.liveSale]);
-        expect(await listed(["ended"])).toEqual([ids.soldSale]);
+        expect((await listed(["ended"])).sort()).toEqual([ids.soldSale, ids.statusSale].sort());
         expect((await listed(["scheduled", "active", "ended"])).sort()).toEqual(
-          [ids.liveSale, ids.soldSale].sort(),
+          [ids.liveSale, ids.soldSale, ids.statusSale].sort(),
         );
         const withoutFlag = await sales.list({ statuses: ["active"], limit: 500, offset: 0 });
         expect(withoutFlag.some((s) => ourSales.has(s.id))).toBe(false);
@@ -175,7 +192,7 @@ describe.skipIf(!HAS_DB)("ATG-owned drafts in public catalogue SQL (integration)
             .map((l) => l.id)
             .filter((id) => ourLots.has(id));
         expect(await searched(["scheduled", "active"])).toEqual([ids.liveLot]);
-        expect(await searched(["ended"])).toEqual([ids.soldLot]);
+        expect((await searched(["ended"])).sort()).toEqual([ids.soldLot, ids.statusLot].sort());
         throw rollback;
       });
     } catch (err) {

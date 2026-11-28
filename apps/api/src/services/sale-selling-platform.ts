@@ -49,8 +49,9 @@ function atgLotFields(
   if (state === "live") {
     return { atgSaleState: state, atgClosed: result != null && result.outcome !== "open" };
   }
-  // No ATG record for the lot: it has closed, but nothing says how, so give no result.
-  if (!result) return { atgSaleState: state, atgClosed: true };
+  // No ATG record, or a lot ATG still reports as open (waiting, offered, unknown status or never
+  // polled): the auction is closed but nothing says how this lot ended, so give no result.
+  if (!result || result.outcome === "open") return { atgSaleState: state, atgClosed: true };
   const sold = result.outcome === "sold";
   return {
     atgSaleState: state,
@@ -89,7 +90,7 @@ export async function withAtgLotStates<T extends Lot>(
 
 /**
  * Tags the lots of ATG-run sales like {@link withAtgLotStates}, for callers that already hold the
- * sales (so no second ownership lookup is needed); lots of other sales pass through.
+ * sales (so no second ownership lookup is needed); only draft lots of ATG-run sales are tagged.
  */
 export async function withAtgLotsOfSales<T extends Lot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null,
@@ -102,7 +103,7 @@ export async function withAtgLotsOfSales<T extends Lot>(
   if (!reader || states.size === 0 || lots.length === 0) return lots;
   const results = await reader.getLotResults([...states.keys()]);
   return lots.map((lot) => {
-    const state = lot.saleId ? states.get(lot.saleId) : undefined;
+    const state = lot.status === "draft" && lot.saleId ? states.get(lot.saleId) : undefined;
     return state ? { ...lot, ...atgLotFields(state, results.get(lot.id)) } : lot;
   });
 }

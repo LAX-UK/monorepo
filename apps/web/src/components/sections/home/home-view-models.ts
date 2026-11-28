@@ -329,7 +329,7 @@ export function toLotCardVM(lot: Lot): LotCardVM {
     winnerId: lot.winnerId,
     ...timing,
     ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
-    priceEmphasis: priceEmphasisFromStatus(lot),
+    priceEmphasis: lot.atgSold === true ? "currentBid" : priceEmphasisFromStatus(lot),
   };
 }
 

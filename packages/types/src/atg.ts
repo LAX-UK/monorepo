@@ -300,6 +300,9 @@ export type AtgSaleSyncView = {
 /** How long after the sale's end a lot may stay open on ATG before staff are asked to look. */
 export const ATG_OPEN_LOT_GRACE_MS = 30 * 60 * 1000;
 
+/** A lot named in the close prompt: its number, and its title for a lot that has none. */
+export type AtgOpenLotRef = { lotNumber: number | null; title: string };
+
 /** The prompt to staff once lots of a published auction have ended on ATG. */
 export type AtgCloseAdvice = {
   /**
@@ -311,9 +314,9 @@ export type AtgCloseAdvice = {
   sentCount: number;
   endedCount: number;
   /** Open lots whose status LAX does not recognise. */
-  unknownStatusCount: number;
-  /** Open lots still open more than the grace period after the sale's end. */
-  overdueCount: number;
+  unknownStatusLots: AtgOpenLotRef[];
+  /** Open lots, with a status LAX knows, still open more than the grace period after the sale's end. */
+  overdueLots: AtgOpenLotRef[];
   /** When the last reported lot ended on ATG; null when ATG gave no end time. */
   lastLotEndedAt: string | null;
 };
@@ -343,9 +346,14 @@ export function atgCloseAdvice(
     Number.isFinite(endsMs) &&
     now.getTime() > endsMs + ATG_OPEN_LOT_GRACE_MS &&
     !isAtgLotEnded(lot);
-  const unknownStatusCount = open.filter(hasUnknownStatus).length;
-  const overdueCount = open.filter(overdue).length;
-  const stuck = open.every((lot) => hasUnknownStatus(lot) || overdue(lot));
+  const ref = (lot: AtgLotSyncView): AtgOpenLotRef => ({
+    lotNumber: lot.lotNumber,
+    title: lot.title,
+  });
+  // Each open lot is in at most one group, so the prompt never counts one twice.
+  const unknownStatusLots = open.filter(hasUnknownStatus).map(ref);
+  const overdueLots = open.filter((lot) => !hasUnknownStatus(lot) && overdue(lot)).map(ref);
+  const stuck = unknownStatusLots.length + overdueLots.length === open.length;
   const ends = view.results
     .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
     .filter((ms) => Number.isFinite(ms));
@@ -353,8 +361,8 @@ export function atgCloseAdvice(
     kind: stuck ? "close" : "progress",
     sentCount: sent.length,
     endedCount,
-    unknownStatusCount,
-    overdueCount,
+    unknownStatusLots,
+    overdueLots,
     lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null,
   };
 }

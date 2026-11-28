@@ -56,9 +56,25 @@ export function SaleroomLotCard({
   priceEmphasis,
   layout = "tile",
 }: Props) {
-  const emphasis = priceEmphasis ?? (lot.isLive ? "currentBid" : "estimate");
+  const emphasis = priceEmphasis ?? lot.priceEmphasis ?? (lot.isLive ? "currentBid" : "estimate");
   const estimateStrong = emphasis === "estimate" || emphasis === "both";
   const currentStrong = emphasis === "currentBid" || emphasis === "both";
+  const estimateRow = {
+    key: "estimate",
+    label: "Estimate",
+    value: lot.estimateValue ?? "—",
+    strong: estimateStrong,
+  };
+  const currentRow = {
+    key: "current",
+    label: lot.bidsCountLabel
+      ? `${lot.currentBidLabel} · ${lot.bidsCountLabel}`
+      : lot.currentBidLabel,
+    value: lot.currentBidValue,
+    strong: currentStrong,
+  };
+  const rows =
+    lot.priceEmphasis === "currentBid" ? [currentRow, estimateRow] : [estimateRow, currentRow];
   const isRow = layout === "row";
 
   if (isRow) {
@@ -202,20 +218,10 @@ export function SaleroomLotCard({
         </div>
 
         <div className="flex flex-col gap-2 text-xs text-brand-400 dark:text-on-surface-variant">
-          <MetaStack
-            label="Estimate"
-            value={lot.estimateValue ?? "—"}
-            strongValue={estimateStrong}
-          />
-          <MetaStack
-            label={
-              lot.bidsCountLabel
-                ? `${lot.currentBidLabel} · ${lot.bidsCountLabel}`
-                : lot.currentBidLabel
-            }
-            value={lot.currentBidValue}
-            strongValue={currentStrong}
-          />
+          {/* The row that leads sits first: a sold ATG lot shows its hammer above the estimate. */}
+          {rows.map((row) => (
+            <MetaStack key={row.key} label={row.label} value={row.value} strongValue={row.strong} />
+          ))}
         </div>
 
         {actions ? <div className="mt-auto w-full min-w-0">{actions}</div> : null}

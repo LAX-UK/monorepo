@@ -53,11 +53,12 @@ export function atgLotFactsOf(lot: AtgLotFacts): AtgLotFacts {
 }
 
 /**
- * A lot's result read against its sale: an ended sale gives every lot its result, a sale still
- * running only says whether ATG has ended the lot. For a lot whose own tags are missing.
+ * A lot's result read against its sale: once the sale is over (bidding finished, or the auction
+ * closed) a lot with no tags reads as closed, never open and never guessed; a sale still running
+ * only says whether ATG has ended the lot. For a lot whose own tags are missing.
  */
-export function atgLotResultIn(lot: AtgLotFacts, saleEnded: boolean): AtgLotResult {
-  return atgLotResult({ ...lot, atgSaleState: saleEnded ? "ended" : "live" }) ?? { kind: "open" };
+export function atgLotResultIn(lot: AtgLotFacts, saleOver: boolean): AtgLotResult {
+  return atgLotResult({ ...lot, atgSaleState: saleOver ? "ended" : "live" }) ?? { kind: "open" };
 }
 
 /** Whether a lot is run on ATG: cards show no LAX status badge, clock or price for it. */

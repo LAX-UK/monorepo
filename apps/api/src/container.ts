@@ -1267,7 +1267,6 @@ export function createContainer(env: Env): Container {
     imageCleanup: imageCleanupService,
     saleFollowReader: saleFollowService,
     mediaUrlResolver,
-    catalogueMediaUrlResolver,
     mediaAssetEnricher,
     englishOnlyAuctions: env.ENGLISH_ONLY_AUCTIONS,
     db,

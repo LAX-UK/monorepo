@@ -6,8 +6,14 @@ const saleEndsAt = "2026-12-13T19:00:00Z";
 const during = new Date("2026-12-13T19:10:00Z");
 const afterGrace = new Date("2026-12-13T19:45:00Z");
 
-const lot = (remoteStatus: string | null) =>
-  ({ remoteStatus, sold: remoteStatus === "4", atgLotId: "a" }) as never;
+const lot = (remoteStatus: string | null, lotNumber: number | null = null) =>
+  ({
+    remoteStatus,
+    sold: remoteStatus === "4",
+    atgLotId: "a",
+    lotNumber,
+    title: `Title ${remoteStatus}`,
+  }) as never;
 const view = (lots: unknown[], endTimeUtc: string | null = null) => ({
   remoteStatus: "published" as const,
   saleEndsAt,
@@ -48,13 +54,15 @@ describe("AtgClosePrompt", () => {
   it("names lots with an unknown status and offers Close", () => {
     render(
       <AtgClosePrompt
-        view={view([lot("4"), lot("9"), lot("7")])}
+        view={view([lot("4"), lot("9", 12), lot("7", 14)])}
         busy={false}
         onClose={vi.fn()}
         now={during}
       />,
     );
-    expect(screen.getByText(/2 lots show a status LAX doesn't recognise\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lots 12 and 14 show a status LAX doesn't recognise\./),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Check in Toolbox that they have ended, then close\./),
     ).toBeInTheDocument();
@@ -64,14 +72,14 @@ describe("AtgClosePrompt", () => {
   it("names lots still open long after the sale end and offers Close", () => {
     render(
       <AtgClosePrompt
-        view={view([lot("4"), lot("1")])}
+        view={view([lot("4"), lot("1", 5)])}
         busy={false}
         onClose={vi.fn()}
         now={afterGrace}
       />,
     );
     expect(
-      screen.getByText(/1 lot is still open more than 30 minutes after the sale end\./),
+      screen.getByText(/Lot 5 is still open more than 30 minutes after the sale end\./),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
   });

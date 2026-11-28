@@ -218,7 +218,7 @@ export function LotMoreFromRail({
                       </p>
                     )}
                     <div className="flex flex-col gap-2 pt-1 w-full">
-                      {c.deliveryMode !== "onsite" ? (
+                      {c.deliveryMode !== "onsite" && !c.atgLine ? (
                         <Button
                           variant="outline"
                           asChild
@@ -227,15 +227,17 @@ export function LotMoreFromRail({
                           <Link href={`${c.href}#bid-interactive-anchor`}>Bid</Link>
                         </Button>
                       ) : null}
-                      <div className="min-w-0 w-full">
-                        <ArtworkWatchToggle
-                          lotId={c.id}
-                          initialWatching={watchedLotIds.includes(c.id)}
-                          isAuthenticated={isAuthenticated}
-                          loginNextPath={c.href}
-                          appearance="outlined-block"
-                        />
-                      </div>
+                      {c.atgLine ? null : (
+                        <div className="min-w-0 w-full">
+                          <ArtworkWatchToggle
+                            lotId={c.id}
+                            initialWatching={watchedLotIds.includes(c.id)}
+                            isAuthenticated={isAuthenticated}
+                            loginNextPath={c.href}
+                            appearance="outlined-block"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

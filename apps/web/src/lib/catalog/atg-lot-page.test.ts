@@ -14,33 +14,22 @@ const auction = { id: "l1", startingPrice: "4000.00", endTime: new Date("2026-12
 const during = new Date("2026-12-01T12:00:00Z");
 
 describe("atgSchemaOffer", () => {
-  const open = { kind: "open" } as const;
-
-  it("is pre-order before opening and in stock while open, quoting the starting price", () => {
-    expect(atgSchemaOffer("before", open)).toEqual({
+  it("is pre-order before opening and in stock while open", () => {
+    expect(atgSchemaOffer("before", { kind: "open" })).toEqual({
       availability: "https://schema.org/PreOrder",
-      quotePrice: true,
     });
-    expect(atgSchemaOffer("live", open).availability).toBe("https://schema.org/InStock");
-    expect(atgSchemaOffer("closing", open).availability).toBe("https://schema.org/InStock");
+    expect(atgSchemaOffer("live", { kind: "open" })).toEqual({
+      availability: "https://schema.org/InStock",
+    });
+    expect(atgSchemaOffer("closing", { kind: "open" })?.availability).toBe(
+      "https://schema.org/InStock",
+    );
   });
 
-  it("says nothing about availability while closed with no result, and quotes no price", () => {
-    expect(atgSchemaOffer("closing", { kind: "closed" })).toEqual({
-      availability: null,
-      quotePrice: false,
-    });
-  });
-
-  it("gives the outcome after close, with no price: sold out, or discontinued when not sold", () => {
-    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: "9200.00" })).toEqual({
-      availability: "https://schema.org/SoldOut",
-      quotePrice: false,
-    });
-    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toEqual({
-      availability: "https://schema.org/Discontinued",
-      quotePrice: false,
-    });
+  it("gives no offer once the lot is closed, sold or not sold", () => {
+    expect(atgSchemaOffer("closing", { kind: "closed" })).toBeNull();
+    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: "9200.00" })).toBeNull();
+    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toBeNull();
   });
 });
 
@@ -81,5 +70,16 @@ describe("atgLotPageState", () => {
     const state = atgLotPageState(auction, ended, null, null, new Date("2026-12-14T09:00:00Z"));
     expect(state?.badge.label).toBe("Closed");
     expect(state?.result).toEqual({ kind: "closed" });
+  });
+
+  it("reads an untagged or open lot as closed once bidding has finished, never as open", () => {
+    const finished = { ...sale, atgBiddingClosed: true };
+    const after = new Date("2026-12-13T20:30:00Z");
+    for (const lots of [null, [{ id: "l1", atgSaleState: "live" as const, atgClosed: false }]]) {
+      const state = atgLotPageState(auction, finished, lots, null, after);
+      expect(state?.phase).toBe("finished");
+      expect(state?.result).toEqual({ kind: "closed" });
+      expect(state?.badge.label).toBe("Closed");
+    }
   });
 });

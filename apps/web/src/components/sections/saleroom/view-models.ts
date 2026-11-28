@@ -81,6 +81,8 @@ export type SaleLotCardVM = {
   hasWinner?: boolean;
   /** Run on ATG: the card's price line says where it stands, so no status badge or clock repeats it. */
   external?: true;
+  /** Which price line leads; a sold ATG lot leads with its hammer, the estimate steps back. */
+  priceEmphasis?: "estimate" | "currentBid" | "both";
 } & LotCardTimingVM;
 
 export type RelatedSaleVM = {
@@ -118,7 +120,8 @@ export type SaleOverviewVM = {
   endLabel: string;
   previewLabel: string | null;
   formatLabel: string;
-  buyerPremiumLabel: string;
+  /** Null for a sale run on ATG: its real charges differ, so LAX quotes none. */
+  buyerPremiumLabel: string | null;
   buyerPremiumTiers: import("@auction/types").BuyerPremiumTier[] | null;
   categoryLabel: string | null;
   categoryLabels: string[];

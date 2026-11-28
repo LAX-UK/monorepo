@@ -20,11 +20,11 @@ export function lotProductJsonLd(
     artistName?: string;
     sellerName?: string;
     /**
-     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price
-     * (only while it can be bid on) and this availability (null says nothing), whatever the lot's
-     * own LAX status.
+     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price and
+     * this availability, whatever the lot's own LAX status. `null` leaves `offers` out (closed,
+     * sold or not sold).
      */
-    atgOffer?: AtgSchemaOffer;
+    atgOffer?: AtgSchemaOffer | null;
   } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
@@ -38,12 +38,17 @@ export function lotProductJsonLd(
         ? "https://schema.org/InStock"
         : "https://schema.org/PreOrder";
   // A lot run on ATG has no LAX bid: its offer is the starting price.
-  const price = opts.atgOffer
-    ? opts.atgOffer.quotePrice
-      ? auction.startingPrice
-      : null
-    : auction.currentPrice;
+  const price = atg ? auction.startingPrice : auction.currentPrice;
   const priceValidUntil = atg ? null : coerceToIsoString(auction.endTime);
+  const offer = {
+    "@type": "Offer",
+    url,
+    priceCurrency: resolveLotCurrency(auction),
+    price,
+    availability,
+    ...(priceValidUntil ? { priceValidUntil } : {}),
+    ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
+  };
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -51,15 +56,7 @@ export function lotProductJsonLd(
     description: auction.description ?? undefined,
     image: auction.images.length ? auction.images : undefined,
     ...(opts.artistName ? { brand: { "@type": "Brand", name: opts.artistName } } : {}),
-    offers: {
-      "@type": "Offer",
-      url,
-      priceCurrency: resolveLotCurrency(auction),
-      ...(price !== null ? { price } : {}),
-      ...(availability ? { availability } : {}),
-      ...(priceValidUntil ? { priceValidUntil } : {}),
-      ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
-    },
+    ...(opts.atgOffer === null ? {} : { offers: offer }),
   };
 }
 

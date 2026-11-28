@@ -162,6 +162,16 @@ describe("mapSaleToHeroVM", () => {
 });
 
 describe("mapSaleToOverviewVM", () => {
+  it("quotes no buyer's premium for a sale run on ATG, and does for one LAX runs", () => {
+    const atg = mapSaleToOverviewVM(
+      { ...baseSale, sellingPlatform: "atg" },
+      { categoryLabel: null },
+    );
+    expect(atg.buyerPremiumLabel).toBeNull();
+    expect(atg.buyerPremiumTiers).toBeNull();
+    expect(mapSaleToOverviewVM(baseSale, { categoryLabel: null }).buyerPremiumLabel).not.toBeNull();
+  });
+
   it("maps sale fields and category label", () => {
     const vm = mapSaleToOverviewVM(baseSale, {
       categoryLabel: "Contemporary",

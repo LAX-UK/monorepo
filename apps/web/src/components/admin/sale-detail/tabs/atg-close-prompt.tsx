@@ -1,5 +1,10 @@
 import { formatDateTime } from "@/lib/ui/format";
-import { type AtgCloseAdvice, type AtgSaleSyncView, atgCloseAdvice } from "@auction/types";
+import {
+  type AtgCloseAdvice,
+  type AtgOpenLotRef,
+  type AtgSaleSyncView,
+  atgCloseAdvice,
+} from "@auction/types";
 import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
 import { Button } from "@auction/ui/components/button";
 
@@ -12,26 +17,32 @@ type Props = {
   now?: Date;
 };
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const lotName = (lot: AtgOpenLotRef) => (lot.lotNumber != null ? String(lot.lotNumber) : lot.title);
+
+/** "Lot 12", "Lots 12 and 14", "Lots 12, 14 and 15": the lots a sentence is about. */
+function lotList(lots: readonly AtgOpenLotRef[]): string {
+  const names = lots.map(lotName);
+  if (names.length === 1) return `Lot ${names[0]}`;
+  const last = names[names.length - 1];
+  return `Lots ${names.slice(0, -1).join(", ")} and ${last}`;
+}
 
 /** What is wrong with the lots that are still open, when the prompt offers Close despite them. */
 function stuckLines(advice: AtgCloseAdvice): string[] {
-  const open = advice.sentCount - advice.endedCount;
-  if (open === 0) return [];
   const lines: string[] = [];
-  if (advice.unknownStatusCount > 0) {
+  if (advice.unknownStatusLots.length > 0) {
+    const many = advice.unknownStatusLots.length > 1;
     lines.push(
-      `${plural(advice.unknownStatusCount, "lot shows", "lots show")} a status LAX doesn't recognise.`,
+      `${lotList(advice.unknownStatusLots)} ${many ? "show" : "shows"} a status LAX doesn't recognise.`,
     );
   }
-  const overdueOnly =
-    advice.overdueCount - Math.min(advice.overdueCount, advice.unknownStatusCount);
-  if (overdueOnly > 0) {
+  if (advice.overdueLots.length > 0) {
+    const many = advice.overdueLots.length > 1;
     lines.push(
-      `${plural(overdueOnly, "lot is", "lots are")} still open more than 30 minutes after the sale end.`,
+      `${lotList(advice.overdueLots)} ${many ? "are" : "is"} still open more than 30 minutes after the sale end.`,
     );
   }
-  lines.push("Check in Toolbox that they have ended, then close.");
+  if (lines.length > 0) lines.push("Check in Toolbox that they have ended, then close.");
   return lines;
 }
 

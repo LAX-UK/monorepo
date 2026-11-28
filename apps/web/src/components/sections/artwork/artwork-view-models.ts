@@ -8,6 +8,7 @@ import {
   formatMoney,
   resolveLotCurrency,
 } from "@/lib/format-currency";
+import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { isLotAdvanceable } from "@/lib/saleroom/lot-run-progress";
@@ -273,7 +274,6 @@ function lotToRailCard(
   catalogLinkParams?: CatalogLinkParams,
   deliveryMode?: Sale["deliveryMode"] | null,
 ): LotRailCardVM {
-  const est = lot.marketingDetails.estimate;
   const atg = atgLotLine(lot);
   return {
     id: lot.id,
@@ -282,7 +282,7 @@ function lotToRailCard(
     lotNumber: lot.lotNumber,
     title: lot.title,
     artistOrSellerName: artistName,
-    estimateLine: est ? formatEstimateRange(est) : null,
+    estimateLine: lotEstimateLine(lot),
     currentPrice: lot.currentPrice,
     ...(atg ? { atgLine: atg } : {}),
     endTime: normalizeAuctionTime(lot.endTime),

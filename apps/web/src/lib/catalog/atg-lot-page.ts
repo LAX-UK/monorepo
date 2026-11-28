@@ -36,7 +36,10 @@ export function atgLotPageState(
   const phase = atgSalePhase(sale, now);
   if (!phase) return null;
   const tagged = saleLots?.find((l) => l.id === auction.id);
-  const result = atgLotResultIn(tagged ? atgLotFactsOf(tagged) : {}, phase === "ended");
+  const result = atgLotResultIn(
+    tagged ? atgLotFactsOf(tagged) : {},
+    phase === "ended" || phase === "finished",
+  );
   return {
     phase,
     result,
@@ -51,27 +54,17 @@ export function atgLotPageState(
   };
 }
 
-/** What search engines are told about an ATG-run lot's offer. */
-export type AtgSchemaOffer = {
-  /** schema.org availability; null says nothing (closed, no result yet). */
-  availability: string | null;
-  /** Whether the starting price is quoted: only while the lot can still be bid on. */
-  quotePrice: boolean;
-};
+/** What search engines are told about an ATG-run lot's offer while it can still be bid on. */
+export type AtgSchemaOffer = { availability: string };
 
-export function atgSchemaOffer(phase: AtgSalePhase, result: AtgLotResult): AtgSchemaOffer {
-  return { availability: atgSchemaAvailability(phase, result), quotePrice: result.kind === "open" };
-}
-
-function atgSchemaAvailability(phase: AtgSalePhase, result: AtgLotResult): string | null {
-  switch (result.kind) {
-    case "sold":
-      return "https://schema.org/SoldOut";
-    case "not_sold":
-      return "https://schema.org/Discontinued";
-    case "closed":
-      return null;
-    case "open":
-      return phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock";
-  }
+/**
+ * The structured-data offer of an ATG-run lot: the starting price with PreOrder before opening and
+ * InStock while open. Once the lot is closed, sold or not sold there is no offer at all (null):
+ * LAX holds no price for it and the outcome is on the page.
+ */
+export function atgSchemaOffer(phase: AtgSalePhase, result: AtgLotResult): AtgSchemaOffer | null {
+  if (result.kind !== "open") return null;
+  return {
+    availability: phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+  };
 }

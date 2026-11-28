@@ -1,7 +1,7 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { formatEstimateRange, formatMoney, resolveLotCurrency } from "@/lib/format-currency";
-import { lotEstimateLine, lotEstimateLineWhole } from "@/lib/lot-marketing-display";
+import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
@@ -273,7 +273,7 @@ export function mapLotToCardVM(
   // A lot run on ATG says where it is bid on or its ATG result, never a LAX price or clock; its
   // estimate is in whole units like its hammer.
   const atg = atgLotLine(lot);
-  const estimate = atg ? lotEstimateLineWhole(lot) : lotEstimateLine(lot);
+  const estimate = lotEstimateLine(lot);
   const price = atg ?? {
     label: lot.status === "ended" ? "Final bid" : "Current bid",
     value: formatMoney(lot.currentPrice, resolveLotCurrency(lot)),
@@ -308,6 +308,7 @@ export function mapLotToCardVM(
     winnerId: lot.winnerId,
     ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
     ...(atg ? { external: true as const } : {}),
+    ...(lot.atgSold === true ? { priceEmphasis: "currentBid" as const } : {}),
     ...toLotCardTimingVM(lot),
   };
 }
@@ -364,8 +365,12 @@ export function mapSaleToOverviewVM(
     endLabel: formatLongDateTime(sale.endTime),
     previewLabel: sale.previewStartTime ? formatLongDateTime(sale.previewStartTime) : null,
     formatLabel,
-    buyerPremiumLabel: formatBuyerPremiumDisplay(sale.buyerPremiumRate, sale.buyerPremiumTiers),
-    buyerPremiumTiers: sale.buyerPremiumTiers,
+    // A sale run on ATG is charged on LAX Auctions, so LAX quotes no premium for it.
+    buyerPremiumLabel:
+      sale.sellingPlatform === "atg"
+        ? null
+        : formatBuyerPremiumDisplay(sale.buyerPremiumRate, sale.buyerPremiumTiers),
+    buyerPremiumTiers: sale.sellingPlatform === "atg" ? null : sale.buyerPremiumTiers,
     categoryLabel: opts.categoryLabel,
     categoryLabels,
     tags,

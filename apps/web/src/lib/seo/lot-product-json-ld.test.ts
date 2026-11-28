@@ -21,9 +21,7 @@ describe("lotProductJsonLd", () => {
   });
 
   it("offers an ATG-run lot at its starting price while it can be bid on", () => {
-    const ld = lotProductJsonLd(lot, {
-      atgOffer: { availability: "https://schema.org/InStock", quotePrice: true },
-    });
+    const ld = lotProductJsonLd(lot, { atgOffer: { availability: "https://schema.org/InStock" } });
     expect(offer(ld)).toMatchObject({
       price: "4000.00",
       availability: "https://schema.org/InStock",
@@ -31,16 +29,7 @@ describe("lotProductJsonLd", () => {
     expect(offer(ld)).not.toHaveProperty("priceValidUntil");
   });
 
-  it("leaves the price out once the lot is closed, sold or not sold, and keeps availability", () => {
-    const ld = lotProductJsonLd(lot, {
-      atgOffer: { availability: "https://schema.org/SoldOut", quotePrice: false },
-    });
-    expect(offer(ld)).not.toHaveProperty("price");
-    expect(offer(ld).availability).toBe("https://schema.org/SoldOut");
-  });
-
-  it("says nothing about availability while an ATG lot is closed with no result", () => {
-    const ld = lotProductJsonLd(lot, { atgOffer: { availability: null, quotePrice: false } });
-    expect(offer(ld)).not.toHaveProperty("availability");
+  it("leaves offers out entirely once an ATG-run lot is closed, sold or not sold", () => {
+    expect(lotProductJsonLd(lot, { atgOffer: null })).not.toHaveProperty("offers");
   });
 });
