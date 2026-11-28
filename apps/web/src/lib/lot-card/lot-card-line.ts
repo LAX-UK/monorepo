@@ -91,7 +91,7 @@ export function lotCardLineModel(
     premiumSale?: BuyerPremiumSaleTerms | null;
   } = {},
 ): LotCardLineModel {
-  const atg = atgLotLine(lot);
+  const atg = atgLotLine(lot, now);
   if (atg) return { ...atg, time: "none", startsAt: null, endsAt: null, external: true };
   const sale = opts.sale ?? null;
   const lifecycle = classifyLotLifecycle(lot, sale, now.getTime()).kind;
