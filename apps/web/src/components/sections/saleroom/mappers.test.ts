@@ -333,10 +333,19 @@ describe("mapLotToCardVM", () => {
     expect(vm.isLive).toBe(false);
   });
 
-  it("shows where to bid instead of LAX prices for lots selling on ATG", () => {
+  it("says when bidding opens for an ATG lot whose start is still ahead", () => {
     const vm = mapLotToCardVM(
       { ...baseLot, atgSaleState: "live", atgClosed: false },
       { viewerUserId: null, now },
+    );
+    expect(vm.currentBidLabel).toBe("On LAX Auctions");
+    expect(vm.currentBidValue).toMatch(/^Opens /);
+  });
+
+  it("shows where to bid instead of LAX prices for lots selling on ATG", () => {
+    const vm = mapLotToCardVM(
+      { ...baseLot, atgSaleState: "live", atgClosed: false },
+      { viewerUserId: null, now: new Date("2026-06-02T12:00:00Z") },
     );
     expect(vm.currentBidLabel).toBe("Bidding");
     expect(vm.currentBidValue).toBe("On LAX Auctions");
