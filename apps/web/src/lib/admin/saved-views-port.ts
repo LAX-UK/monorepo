@@ -1,10 +1,10 @@
 import {
   adminCreateSavedViewAction,
   adminDeleteSavedViewAction,
-  adminListSavedViewsAction,
   adminRenameSavedViewAction,
   adminReorderSavedViewsAction,
 } from "@/lib/actions/admin/admin-saved-views";
+import { fetchSavedViews } from "@/lib/admin/saved-views/fetch-saved-views.client";
 import type { ActionResult } from "@/lib/forms/form-result";
 import {
   type SavedView,
@@ -40,11 +40,14 @@ async function call<T>(run: () => Promise<ActionResult<T>>): Promise<T | undefin
   return unwrap(result);
 }
 
-/** One Bid admin list's saved views, stored by the Bid API through server actions. */
+/**
+ * One Bid admin list's saved views, stored by the Bid API: read through a GET route, and changed
+ * through server actions, which run only when staff ask for a change.
+ */
 export function createSavedViewsPort(listKey: AdminSavedViewListKey): SavedViewsPort {
   return {
     async load() {
-      return (await call(() => adminListSavedViewsAction({ listKey }))) ?? [];
+      return (await call(() => fetchSavedViews(listKey))) ?? [];
     },
     async create({ label, query }) {
       const view = await call(() => adminCreateSavedViewAction({ listKey, label, query }));
