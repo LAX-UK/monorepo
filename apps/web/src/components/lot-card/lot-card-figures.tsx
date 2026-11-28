@@ -1,6 +1,7 @@
 import { LotCardLine } from "@/components/lot-card/lot-card-line";
 import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
-import { type LotCardLineModel, lotCardLeadsWithResult } from "@/lib/lot-card/lot-card-line";
+import { lotCardLeadsWithResult } from "@/lib/lot-card/lot-card-lead";
+import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import type { ReactNode } from "react";
 
 /**
