@@ -63,7 +63,7 @@ export function AtgSaleLinkSection({
         <h3 id={`${id}-heading`} className="font-medium text-on-surface">
           LAX Auctions sale link
         </h3>
-        <p id={hintId} className="text-sm text-on-surface-variant">
+        <p id={hintId} className="text-sm text-on-surface-variant [overflow-wrap:anywhere]">
           The sale&apos;s page on LAX Auctions, for example https://{whiteLabelHost}
           /auctions/9846/laxc10004. Register and Bid buttons open it; without it they open the LAX
           Auctions home.
