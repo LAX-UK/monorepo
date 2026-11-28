@@ -9,6 +9,7 @@ import { instrumentServerAction } from "@/lib/observability/instrument-server-ac
 import {
   ATG_AUCTION_TYPES,
   ATG_DISTRIBUTIONS,
+  ATG_SALE_LINK_MAX_LENGTH,
   type AtgSaleSettings,
   type AtgSyncAction,
   type AtgSyncJobState,
@@ -85,6 +86,50 @@ export async function adminAtgSaleSettingsAction(
     });
     const json = (await res.json().catch(() => ({}))) as {
       data?: { settings: AtgSaleSettings; pushJobId: string | null };
+      error?: unknown;
+      code?: string;
+    };
+    if (!res.ok) {
+      const code = typeof json.code === "string" ? json.code : undefined;
+      const raw = typeof json.error === "string" ? json.error : "atg_action_failed";
+      return actionFailure(humanizeAtgAdminError(code, raw), undefined, res.status, code);
+    }
+    if (!json.data) return actionFailure("invalid_response");
+    return actionSuccess(json.data);
+  });
+}
+
+const saleLinkSchema = z.object({
+  saleId: z.string().uuid(),
+  saleLink: z.string().max(ATG_SALE_LINK_MAX_LENGTH * 2),
+});
+
+/**
+ * Save the sale's page on LAX Auctions (blank clears it). The API keeps it only when it is a page
+ * on the White Label host, so the public buttons can never send visitors to another site.
+ */
+export async function adminAtgSaleLinkAction(
+  saleId: string,
+  saleLink: string,
+): Promise<ActionResult<{ saleLink: string | null }>> {
+  return instrumentServerAction("adminAtgSaleLinkAction", async () => {
+    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    if (denied) return denied;
+
+    const parsed = saleLinkSchema.safeParse({ saleId, saleLink });
+    if (!parsed.success) return actionFailure("That address is too long.");
+
+    const res = await authedServerFetch(
+      `/admin/integrations/atg/sales/${parsed.data.saleId}/link`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ saleLink: parsed.data.saleLink }),
+        skipActingLegalEntityHeader: true,
+      },
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: { saleLink: string | null };
       error?: unknown;
       code?: string;
     };

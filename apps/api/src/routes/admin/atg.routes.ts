@@ -1,4 +1,4 @@
-import { ATG_AUCTION_TYPES, ATG_DISTRIBUTIONS } from "@auction/types";
+import { ATG_AUCTION_TYPES, ATG_DISTRIBUTIONS, ATG_SALE_LINK_MAX_LENGTH } from "@auction/types";
 import { lotIdParamSchema, saleIdParamSchema } from "@auction/validators";
 import { z } from "zod";
 import { asHttpStatus } from "../../lib/http-status.js";
@@ -35,6 +35,10 @@ const saleSettingsBodySchema = z
     distribution: z.enum(ATG_DISTRIBUTIONS),
     confirmPublic: z.boolean().default(false),
   })
+  .strict();
+
+const saleLinkBodySchema = z
+  .object({ saleLink: z.string().max(ATG_SALE_LINK_MAX_LENGTH * 2) })
   .strict();
 
 /**
@@ -102,6 +106,28 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
         );
       }
       return c.json({ data: { settings: result.settings, pushJobId: result.pushJobId } });
+    },
+  );
+
+  platform.put(
+    "/integrations/atg/sales/:id/link",
+    zValidator("param", saleIdParamSchema),
+    zValidator("json", saleLinkBodySchema),
+    async (c) => {
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.updateSaleLink(
+        c.req.valid("param").id,
+        c.req.valid("json").saleLink,
+        userId,
+      );
+      if (!result.ok) {
+        return c.json(
+          { error: result.error.message, code: result.error.code },
+          asHttpStatus(result.error.status),
+        );
+      }
+      return c.json({ data: { saleLink: result.saleLink } });
     },
   );
 

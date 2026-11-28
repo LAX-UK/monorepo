@@ -21,6 +21,7 @@ export type AtgAdminError = {
     | "atg_settings_locked"
     | "atg_auction_type_unavailable"
     | "public_confirmation_required"
+    | "sale_link_refused"
     | "queue_unavailable";
   message: string;
 };
@@ -41,6 +42,10 @@ export type AtgSettingsResult =
     }
   | { ok: false; error: AtgAdminError };
 
+export type AtgSaleLinkResult =
+  | { ok: true; saleLink: string | null }
+  | { ok: false; error: AtgAdminError };
+
 /** Staff-facing ATG operations. Writes ATG traffic only by enqueueing worker jobs. */
 export interface IAtgAdminService {
   status(): AtgIntegrationStatus;
@@ -57,4 +62,6 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
+  /** Saves the sale's page on LAX Auctions; an empty address clears it. Allowed in every state. */
+  updateSaleLink(saleId: string, address: string, actorUserId: string): Promise<AtgSaleLinkResult>;
 }

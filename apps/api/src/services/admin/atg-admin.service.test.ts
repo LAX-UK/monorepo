@@ -1,4 +1,8 @@
-import type { IAtgLinkReader, IAtgSaleSettingsWriter } from "@auction/persistence/interfaces";
+import type {
+  IAtgLinkReader,
+  IAtgSaleLinkWriter,
+  IAtgSaleSettingsWriter,
+} from "@auction/persistence/interfaces";
 import type { AtgSyncQueueProducer } from "@auction/queues";
 import { ATG_LIVE_UNAVAILABLE_MESSAGE, type AtgSaleSyncView } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
@@ -24,6 +28,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    saleLink: null,
     results: [],
     lots: [],
     ...overrides,
@@ -59,16 +64,18 @@ function setup(opts: {
   const writer: IAtgSaleSettingsWriter = {
     saveSettings: vi.fn().mockResolvedValue(opts.saveSucceeds ?? true),
   };
+  const linkWriter: IAtgSaleLinkWriter = { saveSaleLink: vi.fn().mockResolvedValue(undefined) };
   const audit = { info: vi.fn() };
   const service = new AtgAdminService(
     reader,
     writer,
+    linkWriter,
     opts.enabled === false ? null : queue,
     "https://wl.example",
     audit,
     () => NOW,
   );
-  return { service, queue, writer, audit, reader };
+  return { service, queue, writer, linkWriter, audit, reader };
 }
 
 describe("AtgAdminService", () => {
@@ -383,6 +390,60 @@ describe("AtgAdminService", () => {
         pushJobId: null,
       });
       expect(writer.saveSettings).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateSaleLink", () => {
+    const SALE_PAGE = "https://wl.example/auctions/9846/laxc10004";
+
+    it("saves a page on the White Label host as the signed-in staff member, in any state", async () => {
+      const { service, linkWriter, audit } = setup({
+        sale: view({ remoteStatus: "published", linked: true }),
+      });
+
+      expect(await service.updateSaleLink(SALE_ID, ` ${SALE_PAGE}#lots `, "staff-1")).toEqual({
+        ok: true,
+        saleLink: SALE_PAGE,
+      });
+      expect(linkWriter.saveSaleLink).toHaveBeenCalledWith(SALE_ID, SALE_PAGE, "staff-1", NOW);
+      expect(audit.info).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "atg_sale_link_updated", to: SALE_PAGE }),
+        "atg_admin_mutation",
+      );
+    });
+
+    it("clears the link when the address is blank", async () => {
+      const { service, linkWriter } = setup({ sale: view({ saleLink: SALE_PAGE }) });
+      expect(await service.updateSaleLink(SALE_ID, "  ", "staff-1")).toEqual({
+        ok: true,
+        saleLink: null,
+      });
+      expect(linkWriter.saveSaleLink).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
+    });
+
+    it("writes nothing when the address is unchanged", async () => {
+      const { service, linkWriter } = setup({ sale: view({ saleLink: SALE_PAGE }) });
+      await service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1");
+      expect(linkWriter.saveSaleLink).not.toHaveBeenCalled();
+    });
+
+    it("refuses another site, plain http and a missing sale", async () => {
+      const { service, linkWriter } = setup({});
+      expect(await service.updateSaleLink(SALE_ID, "https://evil.example/a", "staff-1")).toEqual({
+        ok: false,
+        error: {
+          status: 422,
+          code: "sale_link_refused",
+          message: "The address must be a page on the LAX Auctions site.",
+        },
+      });
+      expect(
+        await service.updateSaleLink(SALE_ID, "http://wl.example/auctions/1", "staff-1"),
+      ).toMatchObject({ ok: false, error: { code: "sale_link_refused", status: 422 } });
+      expect(linkWriter.saveSaleLink).not.toHaveBeenCalled();
+      expect(
+        await setup({ sale: null }).service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1"),
+      ).toMatchObject({ ok: false, error: { status: 404 } });
     });
   });
 });

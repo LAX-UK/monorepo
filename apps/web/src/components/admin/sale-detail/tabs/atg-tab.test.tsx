@@ -13,6 +13,7 @@ vi.mock("@/lib/actions/admin-atg", () => ({
   adminAtgSaleActionResultAction: (...args: unknown[]) => adminAtgSaleActionResultAction(...args),
   adminAtgJobStateAction: (...args: unknown[]) => adminAtgJobStateAction(...args),
   adminAtgSaleSettingsAction: (...args: unknown[]) => adminAtgSaleSettingsAction(...args),
+  adminAtgSaleLinkAction: vi.fn(),
 }));
 
 const refresh = vi.fn();
@@ -70,6 +71,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    saleLink: null,
     results: [],
     lots: [lot()],
     ...overrides,
@@ -694,7 +696,9 @@ describe("SaleAtgTab", () => {
         />,
       );
       expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: /auction type|distribution/i }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByText("Fixed: the auction is already published on ATG."),
       ).toBeInTheDocument();

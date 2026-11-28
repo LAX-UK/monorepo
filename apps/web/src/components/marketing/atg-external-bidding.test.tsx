@@ -1,6 +1,8 @@
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+
 import { AtgExternalBiddingPanel } from "./atg-external-bidding";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
@@ -313,5 +315,62 @@ describe("AtgExternalBiddingPanel link", () => {
       "href",
       "https://auctions.lax.bid/",
     );
+  });
+});
+
+describe("AtgExternalBiddingPanel, links", () => {
+  const salePage = "https://auctions.lax.bid/auctions/9846/laxc10004";
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sale panel: opens the sale's own page on LAX Auctions when staff have set it", () => {
+    render(
+      <AtgExternalBiddingPanel sale={{ ...liveSale, atgSaleLink: salePage }} now={duringSale} />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      salePage,
+    );
+  });
+
+  it("lot panel: opens the lot's sale page, not the White Label home", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgSaleLink: salePage }}
+        lot={lot(open)}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      salePage,
+    );
+  });
+
+  it("ignores a saved address that is not on the White Label host", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgSaleLink: "https://evil.example/auctions/1" }}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      "https://auctions.lax.bid/",
+    );
+  });
+
+  it("goes through LAX sign-in to the sale page only when that is switched on", () => {
+    vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
+    vi.stubEnv("ATG_SSO_TENANT_ID", "tenant-1");
+    vi.stubEnv("OIDC_ISSUER_URL", "https://auth.lax.bid");
+    render(
+      <AtgExternalBiddingPanel sale={{ ...liveSale, atgSaleLink: salePage }} now={duringSale} />,
+    );
+    const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
+    expect(href).toContain("https://auth.lax.bid/account/authorise/?");
+    expect(new URL(href ?? "").searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
   });
 });

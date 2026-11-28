@@ -60,6 +60,13 @@ describe("ATG fields", () => {
     expect(bad).not.toHaveProperty("atgHammerPrice");
   });
 
+  it("keeps the sale's page on LAX Auctions when there is one", () => {
+    const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    expect(parseSale({ ...saleRow, atgSaleLink: link })).toMatchObject({ atgSaleLink: link });
+    expect(parseSale({ ...saleRow, atgSaleLink: "" })).not.toHaveProperty("atgSaleLink");
+    expect(parseSale({ ...saleRow, atgSaleLink: 5 })).not.toHaveProperty("atgSaleLink");
+  });
+
   it("keeps the ATG bidding and lot counts on sales", () => {
     expect(
       parseSale({ ...saleRow, atgBiddingClosed: true, atgLotCount: 151, atgSoldLotCount: 112 }),

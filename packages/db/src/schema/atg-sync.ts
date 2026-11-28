@@ -44,6 +44,8 @@ export const atgAuctionLink = pgTable(
     auctionType: text("auction_type").notNull().default("Timed"),
     /** `private_test` | `public_marketplace`; mapped to `AuctionListings[].Private`. */
     distribution: text("distribution").notNull().default("private_test"),
+    /** The sale's page on the White Label, set by staff (ATG's API returns no sale address). */
+    publicSaleUrl: text("public_sale_url"),
     settingsUpdatedAt: timestamp("settings_updated_at", { mode: "date", withTimezone: true }),
     settingsUpdatedBy: text("settings_updated_by"),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),

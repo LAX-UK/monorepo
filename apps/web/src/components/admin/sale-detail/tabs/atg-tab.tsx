@@ -1,5 +1,6 @@
 "use client";
 
+import { AtgSaleLinkSection } from "@/components/admin/atg/atg-sale-link-section";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
 import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
@@ -332,6 +333,12 @@ export function SaleAtgTab({
             setWaiting({ jobId: pushJobId, until: Date.now() + ATG_JOB_TIMEOUT_MS, slow: false });
           }
         }}
+      />
+      <AtgSaleLinkSection
+        key={view.saleLink ?? ""}
+        saleId={saleId}
+        saleLink={view.saleLink}
+        canManage={canManage}
       />
     </>
   );

@@ -20,6 +20,7 @@ function ownership(
     atgLotCount: counts.lots ?? 3,
     atgEndedLotCount: counts.ended ?? 0,
     atgDistribution: "public_marketplace",
+    atgSaleLink: null,
     sellingPlatform,
   } as AtgSaleOwnershipSnapshot;
 }
@@ -53,6 +54,20 @@ describe("withSellingPlatforms", () => {
       ["done", "live", true],
       ["empty", "live", false],
     ]);
+  });
+
+  it("passes on the sale's page on LAX Auctions when staff have set it", async () => {
+    const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const reader = {
+      getSaleOwnerships: vi.fn().mockResolvedValue(
+        new Map([
+          ["set", { ...ownership("published", "atg"), atgSaleLink: link }],
+          ["unset", ownership("published", "atg")],
+        ]),
+      ),
+    };
+    const sales = await withSellingPlatforms(reader, [draftSale("set"), draftSale("unset")]);
+    expect(sales.map((s) => s.atgSaleLink)).toEqual([link, undefined]);
   });
 
   it("gives no sold count while the auction is live", async () => {

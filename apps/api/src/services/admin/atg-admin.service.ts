@@ -1,4 +1,8 @@
-import type { IAtgLinkReader, IAtgSaleSettingsWriter } from "@auction/persistence/interfaces";
+import type {
+  IAtgLinkReader,
+  IAtgSaleLinkWriter,
+  IAtgSaleSettingsWriter,
+} from "@auction/persistence/interfaces";
 import {
   ATG_SYNC_JOB_NAMES,
   type AtgSyncJob,
@@ -6,7 +10,9 @@ import {
   atgSyncJobId,
 } from "@auction/queues";
 import {
+  ATG_DEFAULT_WHITE_LABEL_URL,
   ATG_LIVE_UNAVAILABLE_MESSAGE,
+  ATG_SALE_LINK_REFUSAL_MESSAGE,
   type AtgIntegrationStatus,
   type AtgLotSellingSummary,
   type AtgSaleSellingSummary,
@@ -17,10 +23,12 @@ import {
   canChangeAtgDistribution,
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
+  parseAtgSaleLink,
 } from "@auction/types";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
+  AtgSaleLinkResult,
   AtgSaleSettingsInput,
   AtgSettingsResult,
   IAtgAdminService,
@@ -119,6 +127,7 @@ export class AtgAdminService implements IAtgAdminService {
   constructor(
     private readonly reader: IAtgLinkReader,
     private readonly settingsWriter: IAtgSaleSettingsWriter,
+    private readonly saleLinkWriter: IAtgSaleLinkWriter,
     /** Null when ATG_SYNC_ENABLED is off. */
     private readonly queue: AtgSyncQueueProducer | null,
     private readonly whiteLabelBaseUrl: string | null,
@@ -224,6 +233,43 @@ export class AtgAdminService implements IAtgAdminService {
       if (pushed.ok) pushJobId = pushed.jobId;
     }
     return { ok: true, settings, pushJobId };
+  }
+
+  /** The address is kept only if it is a page on the White Label host; blank clears it. */
+  async updateSaleLink(
+    saleId: string,
+    address: string,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    const clearing = address.trim() === "";
+    const parsed = clearing
+      ? null
+      : parseAtgSaleLink(address, this.whiteLabelBaseUrl ?? ATG_DEFAULT_WHITE_LABEL_URL);
+    if (parsed && !parsed.ok) {
+      return {
+        ok: false,
+        error: {
+          status: 422,
+          code: "sale_link_refused",
+          message: ATG_SALE_LINK_REFUSAL_MESSAGE[parsed.reason],
+        },
+      };
+    }
+    const saleLink = parsed?.url ?? null;
+    if (saleLink === view.saleLink) return { ok: true, saleLink };
+    await this.saleLinkWriter.saveSaleLink(saleId, saleLink, actorUserId, this.now());
+    this.audit.info(
+      { action: "atg_sale_link_updated", saleId, actorUserId, from: view.saleLink, to: saleLink },
+      "atg_admin_mutation",
+    );
+    return { ok: true, saleLink };
   }
 
   private async enqueue(

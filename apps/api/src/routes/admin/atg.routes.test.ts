@@ -282,3 +282,43 @@ describe("admin ATG routes", () => {
     expect(enqueueLotDelete).toHaveBeenCalledWith(LOT_ID);
   });
 });
+
+describe("PUT /sales/:id/link", () => {
+  const put = (app: Hono, body: unknown) =>
+    app.request(`http://test/admin/integrations/atg/sales/${SALE_ID}/link`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("saves the address as the signed-in staff member", async () => {
+    const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const updateSaleLink = vi.fn().mockResolvedValue({ ok: true, saleLink: link });
+    const res = await put(buildApp(["sales_manager"], { updateSaleLink }), { saleLink: link });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ data: { saleLink: link } });
+    expect(updateSaleLink).toHaveBeenCalledWith(SALE_ID, link, "staff-1");
+  });
+
+  it("maps a refused address to 422 with the message, and rejects unknown fields", async () => {
+    const updateSaleLink = vi.fn().mockResolvedValue({
+      ok: false,
+      error: { status: 422, code: "sale_link_refused", message: "That isn't a web address." },
+    });
+    const app = buildApp(["sales_manager"], { updateSaleLink });
+    const refused = await put(app, { saleLink: "nope" });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toEqual({
+      error: "That isn't a web address.",
+      code: "sale_link_refused",
+    });
+    expect((await put(app, { saleLink: "x", other: 1 })).status).toBe(400);
+  });
+
+  it("is for staff who manage auctions", async () => {
+    const updateSaleLink = vi.fn();
+    const res = await put(buildApp(["finance"], { updateSaleLink }), { saleLink: "" });
+    expect(res.status).toBe(403);
+    expect(updateSaleLink).not.toHaveBeenCalled();
+  });
+});
