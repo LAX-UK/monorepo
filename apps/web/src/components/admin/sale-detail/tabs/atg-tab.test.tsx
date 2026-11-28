@@ -90,6 +90,7 @@ describe("SaleAtgTab", () => {
 
   beforeEach(() => {
     vi.mocked(notify.success).mockClear();
+    vi.mocked(notify.error).mockClear();
     refresh.mockReset();
     adminAtgSaleActionResultAction.mockReset();
     adminAtgJobStateAction.mockReset();
@@ -580,6 +581,47 @@ describe("SaleAtgTab", () => {
       });
       fireEvent.click(save);
       await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, link));
+    });
+
+    it("shows a refused link under the field, not as a toast", async () => {
+      adminAtgSaleLinkAction.mockResolvedValue({
+        ok: false,
+        error: "Enter the sale's page address on auctions.lax.bid (starting with https://).",
+      });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
+      const input = screen.getByRole("textbox", { name: "Sale link" });
+      fireEvent.change(input, { target: { value: "https://evil.example/x" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save link" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("auctions.lax.bid");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input.getAttribute("aria-describedby")).toContain(alert.id);
+      expect(notify.error).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: "https://auctions.lax.bid/a/b" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows a saved link as a link when staff cannot manage, or the sale is on lax.bid", () => {
+      const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ whiteLabelUrl: link })}
+          canManage={false}
+        />,
+      );
+      expect(screen.getByRole("link", { name: new RegExp(link) })).toHaveAttribute("href", link);
+      expect(screen.queryByRole("button", { name: "Save link" })).not.toBeInTheDocument();
     });
 
     it("saves a changed auction type without asking", async () => {

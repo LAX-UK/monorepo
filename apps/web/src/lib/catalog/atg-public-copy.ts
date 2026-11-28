@@ -13,11 +13,20 @@ export const LAX_AUCTIONS = "LAX Auctions";
 /** Card line for an ATG-run lot: the label, and the value that says where it stands. */
 export type AtgLineCopy = { label: string; value: string };
 
-/** What a card says in place of a price. A LAX price is never shown for an ATG-run lot. */
-export function atgLineCopy(result: AtgLotResult, hammerText: string | null): AtgLineCopy {
+/**
+ * What a card says in place of a price. A LAX price is never shown for an ATG-run lot. Before the
+ * sale opens (`opensOn` is its day, "Sun 29 Nov") an open lot says when, never "Bidding".
+ */
+export function atgLineCopy(
+  result: AtgLotResult,
+  hammerText: string | null,
+  opensOn: string | null = null,
+): AtgLineCopy {
   switch (result.kind) {
     case "open":
-      return { label: "Bidding", value: `On ${LAX_AUCTIONS}` };
+      return opensOn
+        ? { label: "Opens", value: opensOn }
+        : { label: "Bidding", value: `On ${LAX_AUCTIONS}` };
     case "closed":
       return { label: "Bidding", value: "Closed" };
     case "sold":

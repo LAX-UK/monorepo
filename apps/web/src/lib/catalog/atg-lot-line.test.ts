@@ -17,6 +17,22 @@ describe("atgLotLine", () => {
     });
   });
 
+  it("says when it opens, never Bidding, until the sale's start", () => {
+    const lot = {
+      atgSaleState: "live",
+      atgClosed: false,
+      startTime: new Date("2026-11-29T18:00:00Z"),
+    } as const;
+    expect(atgLotLine(lot, new Date("2026-11-28T12:00:00Z"))).toEqual({
+      label: "Opens",
+      value: "Sun 29 Nov",
+    });
+    expect(atgLotLine(lot, new Date("2026-11-29T18:00:00Z"))).toEqual({
+      label: "Bidding",
+      value: "On LAX Auctions",
+    });
+  });
+
   it("shows the hammer of a sold lot, labelled hammer", () => {
     expect(atgLotLine({ atgSaleState: "ended", atgSold: true, atgHammerPrice: "9200.00" })).toEqual(
       { label: "Sold", value: "£9,200 hammer" },

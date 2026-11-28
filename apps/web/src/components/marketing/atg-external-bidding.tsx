@@ -13,7 +13,6 @@ import { formatWholeMoney, resolveLotCurrency } from "@/lib/format-currency";
 import type { Sale } from "@auction/types";
 import { Button } from "@auction/ui/components/button";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
-import { ExternalLinkIcon } from "lucide-react";
 
 type SaleFields = Pick<
   Sale,
@@ -45,11 +44,7 @@ function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
       className="w-full sm:w-auto"
       variant={copy.emphasis === "primary" ? "default" : "outline"}
     >
-      <a href={href} target="_blank" rel="noopener noreferrer">
-        {copy.button}
-        <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-        <span className="sr-only"> (opens in a new tab)</span>
-      </a>
+      <a href={href}>{copy.button}</a>
     </Button>
   );
 }
@@ -146,11 +141,7 @@ export function AtgNeutralLotPanel() {
         This lot is bid on at {LAX_AUCTIONS}. Sign in with your LAX account there.
       </p>
       <Button asChild className="w-full sm:w-auto">
-        <a href={atgBidHref()} target="_blank" rel="noopener noreferrer">
-          Open {LAX_AUCTIONS}
-          <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <a href={atgBidHref()}>Open {LAX_AUCTIONS}</a>
       </Button>
     </section>
   );

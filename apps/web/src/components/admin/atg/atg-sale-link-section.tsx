@@ -5,6 +5,7 @@ import { notify } from "@/lib/ui/notify";
 import { Button } from "@auction/ui/components/button";
 import { Input } from "@auction/ui/components/input";
 import { Label } from "@auction/ui/components/label";
+import { ExternalLinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -13,26 +14,33 @@ type Props = {
   /** The saved link, or null when none is set. */
   whiteLabelUrl: string | null;
   canManage: boolean;
+  /** Why the sale's state keeps the link as it is (cancelled, on lax.bid); read-only then. */
+  lockedReason?: string | undefined;
 };
 
 /**
  * The sale's page on LAX Auctions. Visitors' Register and Bid buttons open it; with none set
- * they open the White Label home. Editable at any time, even after the auction is published.
+ * they open the LAX Auctions home. Editable at any time, even after the auction is published.
  */
-export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage }: Props) {
+export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedReason }: Props) {
   const router = useRouter();
   const id = useId();
   const [pending, startTransition] = useTransition();
   const [value, setValue] = useState(whiteLabelUrl ?? "");
+  const [error, setError] = useState<string | null>(null);
   const dirty = value.trim() !== (whiteLabelUrl ?? "");
+  const readOnly = !canManage || Boolean(lockedReason);
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
 
   function save() {
     startTransition(async () => {
       const result = await adminAtgSaleLinkAction(saleId, value.trim() || null);
       if (!result.ok) {
-        notify.error(result.error);
+        setError(result.error);
         return;
       }
+      setError(null);
       setValue(result.data?.whiteLabelUrl ?? "");
       notify.success(
         result.data?.whiteLabelUrl ? "LAX Auctions sale link saved" : "Sale link cleared",
@@ -47,13 +55,36 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage }: Props) 
         <h3 id={`${id}-heading`} className="font-medium text-on-surface">
           LAX Auctions sale link
         </h3>
-        <p className="text-sm text-on-surface-variant">
+        <p id={hintId} className="text-sm text-on-surface-variant">
           The sale&apos;s page on LAX Auctions, for example
           https://auctions.lax.bid/auctions/9846/laxc10004. Register and Bid buttons open it;
           without it they open the LAX Auctions home.
         </p>
       </div>
-      {canManage ? (
+      {readOnly ? (
+        <div className="space-y-1">
+          {whiteLabelUrl ? (
+            <a
+              href={whiteLabelUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 break-all text-sm text-primary underline-offset-4 hover:underline"
+            >
+              {whiteLabelUrl}
+              <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <p className="text-sm text-on-surface">Not set</p>
+          )}
+          {lockedReason ? (
+            <p className="text-xs text-on-surface-variant">
+              Fixed: {lockedReason.charAt(0).toLowerCase()}
+              {lockedReason.slice(1)}.
+            </p>
+          ) : null}
+        </div>
+      ) : (
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor={id}>Sale link</Label>
@@ -65,15 +96,23 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage }: Props) 
               placeholder="https://auctions.lax.bid/auctions/…"
               value={value}
               disabled={pending}
-              onChange={(e) => setValue(e.target.value)}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
             />
+            {error ? (
+              <p id={errorId} role="alert" className="text-sm text-error">
+                {error}
+              </p>
+            ) : null}
           </div>
           <Button type="button" variant="secondary" disabled={!dirty || pending} onClick={save}>
             Save link
           </Button>
         </div>
-      ) : (
-        <p className="text-sm text-on-surface">{whiteLabelUrl ?? "Not set"}</p>
       )}
     </section>
   );

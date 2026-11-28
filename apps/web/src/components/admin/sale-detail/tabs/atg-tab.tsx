@@ -151,6 +151,13 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
         ? "This sale is cancelled"
         : undefined;
 
+  // The link stays editable after the auction closes; only a sale LAX runs or a cancelled one has none.
+  const linkLockedReason = laxOwned
+    ? "Published on lax.bid"
+    : view.saleCancelled
+      ? "This sale is cancelled"
+      : undefined;
+
   useEffect(() => {
     if (!waiting) return;
     if (waiting.slow) return;
@@ -208,6 +215,7 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             saleId={saleId}
             whiteLabelUrl={view.whiteLabelUrl}
             canManage={canManage}
+            lockedReason={linkLockedReason}
           />
         </div>
       </CatalogDetailTabPanel>
@@ -368,6 +376,7 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             saleId={saleId}
             whiteLabelUrl={view.whiteLabelUrl}
             canManage={canManage}
+            lockedReason={linkLockedReason}
           />
         </div>
 

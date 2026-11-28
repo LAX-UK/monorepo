@@ -431,6 +431,20 @@ describe("AtgAdminService", () => {
       expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
     });
 
+    it("refuses a sale LAX runs or a cancelled one", async () => {
+      for (const [sale, code] of [
+        [view({ sellingPlatform: "lax" }), "sale_on_lax"],
+        [view({ saleCancelled: true, sellingPlatform: "cancelled" }), "sale_cancelled"],
+      ] as const) {
+        const { service, writer } = setup({ sale });
+        await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({
+          ok: false,
+          error: { status: 409, code },
+        });
+        expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      }
+    });
+
     it("returns 404 for an unknown sale", async () => {
       const { service } = setup({ sale: null });
       await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({

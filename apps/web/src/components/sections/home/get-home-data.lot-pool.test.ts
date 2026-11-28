@@ -3,7 +3,10 @@ import {
   pickHomeLowerStripCandidates,
 } from "@/components/sections/home/get-home-data.lot-pool";
 import type { HomeUrgencySection } from "@/components/sections/home/get-home-data.types";
-import { toEndingSoonLotCardVMs } from "@/components/sections/home/home-view-models";
+import {
+  type HeroStateVM,
+  toEndingSoonLotCardVMs,
+} from "@/components/sections/home/home-view-models";
 import type { Lot } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -112,7 +115,26 @@ describe("pickHomeLowerStripCandidates", () => {
       urgencySection,
     });
 
-    expect(picked.map((l) => l.id)).toEqual(["active-only", "sched-1", "sched-2"]);
+    // The upcoming strip already shows sched-1 and sched-2, so they are not repeated.
+    expect(picked.map((l) => l.id)).toEqual(["active-only"]);
+  });
+
+  it("repeats no lot of the live-now or upcoming strip, and falls back when nothing else is left", () => {
+    const lots = [baseLot({ id: "a" }), baseLot({ id: "b" }), baseLot({ id: "c" })];
+    const heroState: HeroStateVM = { kind: "rotator", slides: [] };
+    const some: HomeUrgencySection = {
+      variant: "liveNow",
+      lots: toEndingSoonLotCardVMs([lots[0] as Lot]),
+    };
+    expect(
+      pickHomeLowerStripCandidates({ pool: lots, heroState, urgencySection: some }).map(
+        (l) => l.id,
+      ),
+    ).toEqual(["b", "c"]);
+    const all: HomeUrgencySection = { variant: "upcoming", lots: toEndingSoonLotCardVMs(lots) };
+    expect(
+      pickHomeLowerStripCandidates({ pool: lots, heroState, urgencySection: all }).map((l) => l.id),
+    ).toEqual(["a", "b", "c"]);
   });
 
   it("relaxes ending-soon exclusions when a thin live catalogue would otherwise be empty", () => {

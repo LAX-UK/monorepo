@@ -34,8 +34,8 @@ export type HomeLowerStripPickInput = {
 };
 
 type PickOpts = {
-  /** When true, ignore ending-soon urgency exclusions (second pass). */
-  relaxEndingSoonExclusion?: boolean;
+  /** When true, ignore the urgency strip's exclusions (second pass). */
+  relaxUrgencyExclusion?: boolean;
 };
 
 /** Candidates for Editor's Picks — hero- and urgency-aware, with fallback. */
@@ -49,7 +49,8 @@ export function pickHomeLowerStripCandidates(
     excludeIds.add(input.heroState.lot.id);
   }
 
-  if (!opts.relaxEndingSoonExclusion && input.urgencySection.variant === "endingSoon") {
+  // Lots already in the urgency strip (ending soon, live now or upcoming) are not repeated.
+  if (!opts.relaxUrgencyExclusion) {
     for (const vm of input.urgencySection.lots) {
       excludeIds.add(vm.id);
     }
@@ -57,8 +58,8 @@ export function pickHomeLowerStripCandidates(
 
   const candidates = input.pool.filter((lot) => !excludeIds.has(lot.id));
 
-  if (candidates.length === 0 && input.pool.length > 0 && !opts.relaxEndingSoonExclusion) {
-    return pickHomeLowerStripCandidates(input, { relaxEndingSoonExclusion: true });
+  if (candidates.length === 0 && input.pool.length > 0 && !opts.relaxUrgencyExclusion) {
+    return pickHomeLowerStripCandidates(input, { relaxUrgencyExclusion: true });
   }
 
   return candidates;

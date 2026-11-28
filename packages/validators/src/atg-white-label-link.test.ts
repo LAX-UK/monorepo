@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAtgSignInFirstUrl,
   parseWhiteLabelSaleLink,
+  whiteLabelHost,
   whiteLabelReturnPath,
 } from "./atg-white-label-link.js";
 
@@ -29,10 +30,25 @@ describe("parseWhiteLabelSaleLink", () => {
     "https://auctions.lax.bid/",
     "/auctions/1/x",
     "javascript:alert(1)",
+    "https://auctions.lax.bid//evil.example/x",
+    "https://auctions.lax.bid/\\evil.example/x",
+    "https://auctions.lax.bid\\@evil.example/x",
+    "https://auctions.lax.bid@evil.example/x",
+    "https://auctions.lax.bid./auctions/1/x",
+    "https://xn--auctions-lax-bid.example/auctions/1/x",
+    "https://auctions.lax.bid:80/auctions/1/x",
     "",
     "   ",
   ])("refuses %s", (raw) => {
     expect(parseWhiteLabelSaleLink(raw, HOST)).toBeNull();
+  });
+
+  it.each([
+    ["https://AUCTIONS.LAX.BID/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+    ["https://auctions.lax.bid:443/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+    ["https://auctions%2Elax.bid/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+  ])("normalises %s", (raw, expected) => {
+    expect(parseWhiteLabelSaleLink(raw, HOST)).toBe(expected);
   });
 
   it("refuses null and over-long values", () => {
@@ -40,6 +56,15 @@ describe("parseWhiteLabelSaleLink", () => {
     expect(
       parseWhiteLabelSaleLink(`https://auctions.lax.bid/${"a".repeat(2100)}`, HOST),
     ).toBeNull();
+  });
+});
+
+describe("whiteLabelHost", () => {
+  it("reads the configured host, else the default", () => {
+    expect(whiteLabelHost("https://lax-preview.example.net/x")).toBe("lax-preview.example.net");
+    expect(whiteLabelHost(null)).toBe("auctions.lax.bid");
+    expect(whiteLabelHost("not a url")).toBe("auctions.lax.bid");
+    expect(whiteLabelHost("  ")).toBe("auctions.lax.bid");
   });
 });
 

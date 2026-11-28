@@ -15,6 +15,23 @@ export const ATG_SSO_AUTHORISE_PATH = "/account/authorise/";
 /** Where the platform asks to be sent back to after sign-in, as it sends it. */
 export const ATG_SSO_CALLBACK_PATH = "/External/Callback";
 
+/** The White Label's origin: the configured one, else the default (also when it is not a URL). */
+export function whiteLabelBaseUrl(configured: string | null | undefined): URL {
+  try {
+    return new URL(configured?.trim() || ATG_DEFAULT_WHITE_LABEL_URL);
+  } catch {
+    return new URL(ATG_DEFAULT_WHITE_LABEL_URL);
+  }
+}
+
+/**
+ * The White Label's host. It is also the tenant the platform names in its sign-in request, so
+ * links and sign-in checks read the one value.
+ */
+export function whiteLabelHost(configured: string | null | undefined): string {
+  return whiteLabelBaseUrl(configured).hostname;
+}
+
 /**
  * A sale link entered by staff, normalised, or null. It must be https on the white-label host
  * itself (no other host, port or credentials), so a link can never send anyone elsewhere.
@@ -34,6 +51,8 @@ export function parseWhiteLabelSaleLink(
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   if (url.hostname.toLowerCase() !== whiteLabelHost.toLowerCase()) return null;
   if (url.pathname === "/" && url.search === "") return null;
+  // "//host" reads as another site once handed on as a path; auth refuses it the same way.
+  if (url.pathname.startsWith("//")) return null;
   url.hash = "";
   return url.href;
 }
@@ -47,7 +66,7 @@ export function whiteLabelReturnPath(link: string): string {
 export type AtgSignInFirstLink = {
   /** Origin of the auth service, without a trailing slash. */
   authBaseUrl: string;
-  /** The white-label tenant, as the platform names it in its own sign-in request. */
+  /** The white-label tenant: the white-label host (see `whiteLabelHost`). */
   tenantId: string;
   /** A path on the white-label site, for example `/auctions/9846/laxc10004`. */
   returnPath: string;

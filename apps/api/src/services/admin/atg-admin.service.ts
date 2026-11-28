@@ -17,7 +17,7 @@ import {
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
-import { ATG_DEFAULT_WHITE_LABEL_URL, parseWhiteLabelSaleLink } from "@auction/validators";
+import { parseWhiteLabelSaleLink, whiteLabelHost } from "@auction/validators";
 import type { IAtgLinkReader } from "../../repositories/interfaces/atg-link.reader.js";
 import type { IAtgSaleSettingsWriter } from "../../repositories/interfaces/atg-sale-settings.writer.js";
 import type {
@@ -242,15 +242,38 @@ export class AtgAdminService implements IAtgAdminService {
         error: { status: 404, code: "sale_not_found", message: "Sale not found" },
       };
     }
+    // The link belongs to a sale ATG runs or may run: not one LAX publishes, nor a cancelled one.
+    if (view.saleCancelled) {
+      return {
+        ok: false,
+        error: {
+          status: 409,
+          code: "sale_cancelled",
+          message: "Cancelled sales have no LAX Auctions page.",
+        },
+      };
+    }
+    if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
+      return {
+        ok: false,
+        error: {
+          status: 409,
+          code: "sale_on_lax",
+          message: "This sale is published on lax.bid, so it has no LAX Auctions page.",
+        },
+      };
+    }
     const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
-    const normalised = link ? parseWhiteLabelSaleLink(link, this.whiteLabelHost()) : null;
+    const normalised = link
+      ? parseWhiteLabelSaleLink(link, whiteLabelHost(this.whiteLabelBaseUrl))
+      : null;
     if (link && !normalised) {
       return {
         ok: false,
         error: {
           status: 422,
           code: "invalid_white_label_url",
-          message: `Enter the sale's page address on ${this.whiteLabelHost()} (starting with https://).`,
+          message: `Enter the sale's page address on ${whiteLabelHost(this.whiteLabelBaseUrl)} (starting with https://).`,
         },
       };
     }
@@ -262,14 +285,6 @@ export class AtgAdminService implements IAtgAdminService {
       );
     }
     return { ok: true, whiteLabelUrl: normalised };
-  }
-
-  private whiteLabelHost(): string {
-    try {
-      return new URL(this.whiteLabelBaseUrl ?? ATG_DEFAULT_WHITE_LABEL_URL).hostname;
-    } catch {
-      return new URL(ATG_DEFAULT_WHITE_LABEL_URL).hostname;
-    }
   }
 
   private async enqueue(

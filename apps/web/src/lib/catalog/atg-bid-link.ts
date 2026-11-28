@@ -1,5 +1,5 @@
 import { authServiceBaseUrl } from "@/lib/auth/auctions-sign-in";
-import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
+import { atgWhiteLabelHost, atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import type { Sale } from "@auction/types";
 import {
   buildAtgSignInFirstUrl,
@@ -20,7 +20,7 @@ export function atgSignInFirstEnabled(): boolean {
 
 /** The sale's own page on LAX Auctions, or null when none is set or it is not on the site's host. */
 function saleLink(sale: AtgLinkSale | null | undefined): string | null {
-  return parseWhiteLabelSaleLink(sale?.atgWhiteLabelUrl, atgWhiteLabelUrl().hostname);
+  return parseWhiteLabelSaleLink(sale?.atgWhiteLabelUrl, atgWhiteLabelHost());
 }
 
 /**
@@ -34,7 +34,8 @@ export function atgBidHref(sale?: AtgLinkSale | null): string {
   if (!atgSignInFirstEnabled()) return link ?? home.href;
   return buildAtgSignInFirstUrl({
     authBaseUrl: authServiceBaseUrl(),
-    tenantId: home.hostname,
+    // The platform names the white-label host as its tenant.
+    tenantId: atgWhiteLabelHost(),
     returnPath: link ? whiteLabelReturnPath(link) : "/",
   });
 }

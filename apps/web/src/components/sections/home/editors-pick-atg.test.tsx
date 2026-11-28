@@ -48,7 +48,7 @@ const lot = (extra: Partial<Lot> = {}) =>
     startingPrice: "4000.00",
     currentPrice: "777.00",
     buyerPremiumRate: "0.25",
-    startTime: new Date("2026-11-29T18:00:00Z"),
+    startTime: new Date("2026-11-01T18:00:00Z"),
     endTime: new Date("2099-12-13T19:00:00Z"),
     marketingDetails: { estimate: { low: "6000", high: "8000", currency: "GBP" } },
     ...extra,
@@ -63,11 +63,22 @@ describe("an Editor's pick run on ATG", () => {
     const { container } = render(
       <EditorsPickMarketingCard lot={toEditorsPickLotCardVM(atgLot)} {...props} />,
     );
-    expect(screen.getByText("Bidding · On LAX Auctions")).toBeInTheDocument();
+    expect(screen.getByText("Bidding")).toBeInTheDocument();
+    expect(screen.getByText("On LAX Auctions")).toBeInTheDocument();
     expect(screen.getByText("£6,000 – £8,000")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /View lot/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /watch/i })).not.toBeInTheDocument();
     expect(container.textContent).not.toContain("777");
+  });
+
+  it("says when it opens, not Bidding, before the sale starts", () => {
+    const vm = toEditorsPickLotCardVM(
+      lot({ atgSaleState: "live", startTime: new Date("2999-11-29T18:00:00Z") }),
+    );
+    expect(vm.atgLine).toEqual({ label: "Opens", value: "Fri 29 Nov 2999" });
+    render(<EditorsPickMarketingCard lot={vm} {...props} />);
+    expect(screen.queryByText("Bidding")).not.toBeInTheDocument();
+    expect(screen.getByText("Opens")).toBeInTheDocument();
   });
 
   it("shows no price when it has no estimate", () => {
