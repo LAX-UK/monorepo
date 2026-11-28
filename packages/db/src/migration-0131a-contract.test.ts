@@ -19,6 +19,11 @@ const settingsMigration = readFileSync(
   "utf8",
 );
 
+const linkMigration = readFileSync(
+  join(__dirname, "../drizzle/0234a_atg_white_label_sale_link.sql"),
+  "utf8",
+);
+
 function columnNames(table: typeof atgAuctionLink | typeof atgLotLink): string[] {
   return Object.values(getTableColumns(table)).map((c) => c.name);
 }
@@ -42,14 +47,13 @@ describe("migration 0131a atg sync links contract", () => {
     ["atg_auction_link", atgAuctionLink],
     ["atg_lot_link", atgLotLink],
   ] as const)(
-    "creates or adds (0234) every %s column declared in the Drizzle schema",
+    "creates or adds (0234, 0234a) every %s column declared in the Drizzle schema",
     (tableName, table) => {
       const block = migration.split(`CREATE TABLE IF NOT EXISTS "${tableName}"`)[1]?.split(");")[0];
       expect(block).toBeDefined();
       for (const column of columnNames(table)) {
-        const added = settingsMigration.includes(
-          `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${column}"`,
-        );
+        const statement = `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${column}"`;
+        const added = settingsMigration.includes(statement) || linkMigration.includes(statement);
         expect(added || block?.includes(`"${column}"`), `${tableName}.${column}`).toBe(true);
       }
     },
@@ -77,7 +81,7 @@ describe("migration 0131a atg sync links contract", () => {
     expect(tags[at + 1]).toBe("0132_domain_event_delivery");
     expect(journal.entries[at]?.when).toBe(1788000007500);
     expect(LATE_REGISTERED_FOLDER_MILLIS.has(1788000007500)).toBe(true);
-    expect(LATE_REGISTERED_FOLDER_MILLIS.size).toBe(1);
+    expect(LATE_REGISTERED_FOLDER_MILLIS.size).toBe(2);
   });
 
   it("grants worker_app full DML on both link tables", () => {

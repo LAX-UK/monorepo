@@ -197,7 +197,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
           ["--import", "tsx", NORMALISE_CLI, `--release-head=${APPROVED_RELEASE_HEAD}`],
           { cwd: PACKAGE_ROOT, env: { ...process.env, DATABASE_URL_OWNER: databaseUrl } },
         );
-        expect(dryRun.stdout).toContain("Will archive 8 release rows");
+        expect(dryRun.stdout).toContain("Will archive 9 release rows");
         expect(dryRun.stdout).toContain("Dry run: nothing was written");
         expect(await readLedger(pool)).toEqual(atReleaseHead);
         expect(await archiveExists(pool)).toBe(false);

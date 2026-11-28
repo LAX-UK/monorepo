@@ -61,7 +61,7 @@ checklist. Checked with `git log origin/release --since=2026-11-25` and the merg
 - **G3 has to run again (G3b).** `APPROVED_RELEASE_HEAD` on main still names `71d3ee707`, and
   the parity ledger has no rows for the nine commits. Normalisation refuses any other head. Set
   it to the final frozen head once the closing-states port lands, and freeze release again.
-  Release's `packages/db` hasn't changed since `71d3ee707`, so no migration row is needed.
+  Release's `packages/db` has changed since `71d3ee707`: release #1790 adds `0136_atg_white_label_sale_link`. It is mapped as the ninth row (adopt `0234a`), so `APPROVED_RELEASE_HEAD` must also move to the head that includes it.
 - **A LAX Auctions sale is now running.** It opens on 29 Nov and its lots close from 13 Dec,
   19:00 GMT. W1's maintenance page covers `auth.lax.bid`, so white-label bidders couldn't sign
   in during the window. W2's "white label off" would take `auctions.lax.bid` down. New decision
@@ -404,6 +404,7 @@ pair also needs a ledger row (G3b).
 | [x] | Sign in to LAX Auctions with a LAX account (`/account/authorise/`, `/account/logout/`, HS256 token to the platform's identity host) | #1768 `5e9ded4c9` | #1770 `64bceb996` | Rebuilt for main. LAX Account signs; Bid supplies the bidder over `/internal/identity`. Same seven `ATG_SSO_*` settings; the audience, paths and token lifetime are constants on both branches |
 | [x] | Staff accounts refused; no sign-in loop after a revoked session | #1771 `dd80d3bad` | #1770 | `STAFF_MAY_USE_WHITE_LABEL = false` in `white-label-sign-in.policy.ts`. Every hand-off to Bid names its reason, and `sign_in` or `two_step` starts a fresh sign-in. Main also asks for two-step where it's required |
 | [ ] | Production Terraform for the auth settings | #1769 `32a46764c` (release's in-repo Terraform and workflows) | Workflows: #1773. Variables and auth env: `auction-infra#78` (**open**). By-name values and the settings check: #1754 | Gap G7 |
+| [x] | LAX Auctions sale link: staff-entered page of the sale for the Register and Bid buttons, optional sign-in first behind `ATG_SSO_LINKS_ENABLED` (off) | #1790 | This change | Same column, API, public field and link builder. Migration `0234a_atg_white_label_sale_link` is byte-identical to release `0136` and adopted. Ledger row added; `APPROVED_RELEASE_HEAD` still to move |
 | [ ] | The seven settings set on the live auth component, outside Terraform (27 Nov) | no PR | GitHub `prod` variables `ATG_SSO_ENABLED`, `ATG_SSO_SECRET_ENCODING`, `ATG_SSO_ISSUER`, `ATG_SSO_TENANT_ID`, `ATG_SSO_IDENTITY_URL`, `ATG_SSO_RETURN_HOSTS` | **Gap G7. Owner:** create them with the live values (P2d). The secret `ATG_SSO_SHARED_SECRET` is already there |
 | [x] | Accept the platform's relative callback path as `redirectUrl` | #1775 `389347649` | #1776 `0973290f5` | |
 | [x] | Accept a relative `returnUrl` | #1777 `fceaeb7ae` | #1776 | |
@@ -422,8 +423,8 @@ and re-run #74's plan once #78 is on main.
 
 ### 3.1 How production's history gets onto main's lineage
 
-Production's ledger (`drizzle.__drizzle_migrations`) holds release `0000`–`0135`. `0000`–`0127`
-are byte-identical on both branches. Release `0128`–`0135` are eight rows whose stamps collide
+Production's ledger (`drizzle.__drizzle_migrations`) holds release `0000`–`0136`. `0000`–`0127`
+are byte-identical on both branches. Release `0128`–`0136` are nine rows whose stamps collide
 with main's own (`docs/engineering/release-main-parity.md`, "Migration lineage"). Main's runner
 stops on them ("Migration history diverged at 1788000004000"; `packages/db/src/migrate-runner.ts:124-156`).
 
@@ -439,6 +440,7 @@ The mapping is already built and tested:
 | `0133_two_factor_lockout_columns` | `0222_two_factor_lockout_columns` | Adopted |
 | `0134_atg_sale_settings` | `0234_atg_sale_settings` (same stamp) | Adopted |
 | `0135_payment_refund_notify_skip_backlog` | none | Archived only; its effect is already in production data |
+| `0136_atg_white_label_sale_link` | `0234a_atg_white_label_sale_link` (same stamp) | Adopted |
 
 Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
 `release-lineage-normalisation.ts`, `release-lineage-archive.ts`, `release-lineage-adoption.ts`,
@@ -447,16 +449,16 @@ Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
 1. **Normalise, dry run:**
    `pnpm --filter @auction/db db:normalise-release-lineage --release-head=<frozen release sha>`,
    using the owner connection. It runs in a read-only transaction and always rolls back. It checks
-   that rows up to `0127` carry main's hash and that the rows above are exactly the eight approved
-   rows (by stamp and SHA-256). Expect it to list 8 rows: 7 adopt, 1 archive-only.
+   that rows up to `0127` carry main's hash and that the rows above are exactly the nine approved
+   rows (by stamp and SHA-256). Expect it to list 9 rows: 8 adopt, 1 archive-only.
 2. **Normalise, apply:** the same command with `--apply`. It sets `lock_timeout 10s`, takes an
-   ACCESS EXCLUSIVE lock on the ledger, and moves the eight rows into
+   ACCESS EXCLUSIVE lock on the ledger, and moves the nine rows into
    `drizzle.__release_lineage_archive`. Run it again: it must report "already normalised".
 3. **Migrate:** the migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`. It builds the declared
    online indexes first (`drizzle/online/0399*`, `0400*`, with `CREATE INDEX CONCURRENTLY`), then
-   runs `0128`→`0419` one transaction per migration, adopting the seven allow-listed migrations,
+   runs `0128`→`0419` one transaction per migration, adopting the eight allow-listed migrations,
    then resets application role grants (`packages/db/src/migrate-prod.ts`,
-   `migrate-roles.ts:1733-2357`). The log must show exactly seven "Adopted" lines.
+   `migrate-roles.ts:1733-2357`). The log must show exactly eight "Adopted" lines.
 
 `packages/db/src/release-to-main-upgrade.integration.test.ts` reproduces production's ledger at
 the approved head and proves this path ends with a schema equal to a fresh main build.
@@ -474,7 +476,7 @@ Read-only. Provided by the **owner** (or the person they name with production da
 Paste the output into the rehearsal record; it contains no secrets.
 
 **Read on 2026-11-26:** database size 38 MB; `drizzle.__drizzle_migrations` holds 133 rows (the
-normalise dry run in the rehearsal confirms the eight approved release rows at the top); 0
+normalise dry run in the rehearsal confirms the nine approved release rows at the top); 0
 accounts pending deletion; one healthy Xero connection with **plaintext** tokens;
 `oauth_application` is empty; `pg_trgm` is already installed, so `0169`, `0171` and `0297` need
 no `CREATE EXTENSION` rights. At 38 MB the heavy migrations in section 3.3 should take seconds,
@@ -482,7 +484,7 @@ not minutes; the rehearsal still times them. Still to read: the staff-role repor
 and `0380` checks, the auth-at-rest inventory and item 7.
 
 1. `SELECT id, hash, created_at FROM drizzle.__drizzle_migrations ORDER BY created_at;`: the
-   applied ledger. It must end at stamp `1795593660000` with the eight hashes in
+   applied ledger. It must end at stamp `1795593720000` with the nine hashes in
    `release-lineage-mapping.ts`.
 2. Row counts and on-disk sizes of the tables the heavy migrations touch: `user`, `bid`,
    `bid_user_profile` (absent before migration), `lot`, `sale`, `payment`, `payout_line`,
@@ -630,7 +632,7 @@ These are not in the promotion checklist today. Each one needs confirming in the
 1. Writes stopped and release components stopped or isolated (section 7, step W3).
 2. Restore point taken and confirmed (W4).
 3. Normalise dry run, read the plan; normalise `--apply`; re-run and expect "already normalised".
-4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 7 "Adopted" lines and a ledger
+4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 8 "Adopted" lines and a ledger
    ending at `0419`.
 5. Run the steps in section 3.4, in that order.
 6. After the window: set `PRODUCTION_MIGRATION_THROUGH` back. Once `0161` is applied, the staged
@@ -721,6 +723,7 @@ Unchanged production checks: live Stripe keys, `VERIFF_*`, `TURNSTILE_SECRET_KEY
 | `DISABLE_NEW_USER_REGISTRATION` | registration kill switch on the issuer | — | keep `false`; note it as the emergency switch (`docs/runbooks/bid-hosted-login-rollout.md`) |
 | `COOKIE_DOMAIN`, `API_PUBLIC_URL`, `EMAIL_*`, `POSTMARK_*` | **removed**; cookies are host-only, email goes through the API | — | remove after cutover |
 | `ATG_SSO_ENABLED` | LAX Auctions sign-in (release #1768, main #1770). Release production already has it, set on the live app | must match production today | the live value, from the GitHub `prod` variable (G7) |
+| `ATG_SSO_LINKS_ENABLED` | web: Register and Bid buttons on ATG-run sales and lots go through our sign-in first (main, with release #1790). Off until LAX Auctions accepts the sign-in token | Optional, default `false` | `false`. Set `true` only after a real sign-in has succeeded |
 | `ATG_SSO_SHARED_SECRET` | the token signing key (secret: sensitive in Terraform, `SECRET` env on auth) | Fail-fast when enabled | GitHub `prod` secret (already there) |
 | `ATG_SSO_SECRET_ENCODING` | `utf8` or `hex`: how the key bytes are read | must match production today | the live value, from the GitHub `prod` variable. The old fallback, `utf8`, doesn't match |
 | `ATG_SSO_ISSUER`, `ATG_SSO_TENANT_ID`, `ATG_SSO_IDENTITY_URL`, `ATG_SSO_RETURN_HOSTS` | the platform's issuer, tenant, identity host and return hosts (the first return host is the base for same-site paths) | Fail-fast when enabled | the live values, from the GitHub `prod` variables |
@@ -1118,7 +1121,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
 | W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
-| W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
+| W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 8 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
 | W8 | Section 3.4 scripts: configure OIDC clients **by hand** (no production job runs it; command in section 3.4, with only the Bid and Account secrets and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin`; `oauth_application` is empty today); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
 | W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
@@ -1163,7 +1166,7 @@ it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke c
 1. Maintenance page stays on; queues stay paused.
 2. **Database:**
    - If the failure is **before W7's Job started**, normalisation can be undone by moving the
-     eight archived rows back. Restoring the W4 point is simpler and tested.
+     nine archived rows back. Restoring the W4 point is simpler and tested.
    - If the Job **started**, restore the W4 restore point. Per-migration `_rollback.sql` files
      are not a practical way back across about 280 migrations, and some are irreversible
      (`0153`, `0155`, `0242`; `docs/runbooks/migration-rollback.md`). Reconnect the apps' roles to

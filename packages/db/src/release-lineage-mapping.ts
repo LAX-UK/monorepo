@@ -3,8 +3,8 @@
  * with each release row when main is promoted.
  *
  * Release and main share migrations 0000–0127 byte for byte (same tag, `when` and hash). Above
- * that, release wrote eight rows whose stamps collide with, or sit between, main's own
- * migrations. Ledger normalisation (`release-lineage-normalisation.ts`) moves those eight rows
+ * that, release wrote nine rows whose stamps collide with, or sit between, main's own
+ * migrations. Ledger normalisation (`release-lineage-normalisation.ts`) moves those nine rows
  * into `drizzle.__release_lineage_archive`, so the ledger ends at main 0127. The migration
  * runner then applies main from 0128 and, for each release row marked `adopt`, records main's
  * migration without running its SQL again (`release-lineage-adoption.ts`).
@@ -105,6 +105,16 @@ export const APPROVED_RELEASE_ROWS: readonly ApprovedReleaseRow[] = [
       kind: "archive-only",
       reason:
         "Moved the refund notice projector past refunds recorded while it was stalled. Main reads the same projector_state row, so the effect carries over.",
+    },
+  },
+  {
+    releaseTag: "0136_atg_white_label_sale_link",
+    releaseWhen: 1795593720000,
+    sha256: "f2015a09e70b364d822ee60e1227450e21e2932f7fa3175bd415767faac03e6f",
+    disposition: {
+      kind: "adopt",
+      mainTag: "0234a_atg_white_label_sale_link",
+      mainWhen: 1795593720000,
     },
   },
 ];
