@@ -1226,7 +1226,7 @@ with no sales. Rollback adds the measured restore time.
 | R13 | Brevo contact sync stops (removed on main) | Certain | Owner decision D4 |
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
 | R19 | `SENTRY_DSN_ACCOUNT` not set in GitHub `prod`, so LAX Account errors are unreported | Certain until set / blind spot after launch | Project `lax-prod-account` exists; P2c: owner adds the secret from its Client Keys page before the window |
-| R22 | A Terraform apply drops or changes the LAX Auctions sign-in settings, or the persistent apply removes the Worker redirect | High if missed / no one can sign in to LAX Auctions | P2d: GitHub `prod` variables, `auction-infra#78` and `#79` merged; #1754's check step stops a plan or apply without them; W1 and W2 checks |
+| R22 | A Terraform apply drops or changes the LAX Auctions sign-in settings, or the persistent apply removes the Worker redirect | High if missed / no one can sign in to LAX Auctions | P2d: GitHub `prod` variables set and `auction-infra#78` and `#79` merged (done 28 Nov); #1754's check step stops a plan or apply without them; W1 and W2 checks |
 | R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
@@ -1274,7 +1274,7 @@ week to track C. No window is chosen yet.
 | D11 | Shop and lax.art OIDC clients in production | Registered, but disabled | **Decided 26 Nov** (code PR in progress; gate before W8) |
 | D12 | Account size; `SILENT_SSO_ENABLED` and `WEB_ORIGINS` | One extra-small instance; both settings as on test | **Decided 26 Nov** (`auction-infra#74`) |
 | D13 | Sale calendar around the window | No sales for two weeks; the next sale runs through ATG | **Decided 26 Nov** |
-| D14 | The window and the running LAX Auctions sale (opens 29 Nov; lots close from 13 Dec, 19:00 GMT). W1's maintenance page covers `auth.lax.bid`, so white-label bidders can't sign in during the window. W2 turns the white label off | **A: book the window after the sale's lots have closed and the auction is closed in LAX Admin.** Keep `ATG_WHITE_LABEL_ENABLED` on in W2, because turning it off takes `auctions.lax.bid` down. B: run it during the sale, at a quiet hour, with the white label on and a notice on the white-label site. Bidders who are signed out can't sign in for the whole window | Open |
+| D14 | The window and the running LAX Auctions sale (opens 29 Nov; lots close from 13 Dec, 19:00 GMT). W1's maintenance page covers `auth.lax.bid`, so white-label bidders can't sign in during the window. W2 turns the white label off | **A: book the window after the sale's lots have closed and the auction is closed in LAX Admin.** Keep `ATG_WHITE_LABEL_ENABLED` on in W2, because turning it off takes `auctions.lax.bid` down. B: run it during the sale, at a quiet hour, with the white label on and a notice on the white-label site. Bidders who are signed out can't sign in for the whole window | Decided 28 Nov: A |
 | D35 | Staff must set up an authenticator app at next sign-in; an Administrator can switch the requirement in Bid admin › Settings › Security | Launch with it on; announce in P6 | **Approved** (24 Nov); Required on test and checked end to end (26 Nov) |
 
 ### 10.2 Open questions
