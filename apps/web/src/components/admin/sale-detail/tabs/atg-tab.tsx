@@ -33,6 +33,7 @@ import { Button } from "@auction/ui/components/button";
 import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
 import { EmptyState } from "@auction/ui/components/empty-state";
 import { StatusBadge } from "@auction/ui/components/status-badge";
+import { whiteLabelHost } from "@auction/validators";
 import { ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -215,6 +216,7 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             saleId={saleId}
             whiteLabelUrl={view.whiteLabelUrl}
             canManage={canManage}
+            whiteLabelHost={whiteLabelHost(status.whiteLabelBaseUrl)}
             lockedReason={linkLockedReason}
           />
         </div>
@@ -376,6 +378,7 @@ export function SaleAtgTab({ saleId, status, view, canManage, serverNow }: Props
             saleId={saleId}
             whiteLabelUrl={view.whiteLabelUrl}
             canManage={canManage}
+            whiteLabelHost={whiteLabelHost(status.whiteLabelBaseUrl)}
             lockedReason={linkLockedReason}
           />
         </div>

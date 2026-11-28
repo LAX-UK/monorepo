@@ -624,6 +624,53 @@ describe("SaleAtgTab", () => {
       expect(screen.queryByRole("button", { name: "Save link" })).not.toBeInTheDocument();
     });
 
+    it("names the configured host in the hint and placeholder", () => {
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
+      expect(screen.getByText(/https:\/\/wl\.example\/auctions\/9846/)).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Sale link" })).toHaveAttribute(
+        "placeholder",
+        "https://wl.example/auctions/…",
+      );
+    });
+
+    it("lets staff clear a link on a sale LAX runs, where none can be set", async () => {
+      const link = "https://wl.example/auctions/9846/laxc10004";
+      adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: null } });
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ sellingPlatform: "lax", whiteLabelUrl: link })}
+          canManage
+        />,
+      );
+      expect(screen.queryByRole("textbox", { name: "Sale link" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Clear link" }));
+      await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, null));
+    });
+
+    it("offers no Clear link when staff cannot manage or no link is saved", () => {
+      renderWithViewer(
+        <SaleAtgTab
+          serverNow={SERVER_NOW}
+          saleId={SALE_ID}
+          status={ENABLED}
+          view={view({ sellingPlatform: "lax" })}
+          canManage
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "Clear link" })).not.toBeInTheDocument();
+    });
+
     it("saves a changed auction type without asking", async () => {
       renderWithViewer(
         <SaleAtgTab

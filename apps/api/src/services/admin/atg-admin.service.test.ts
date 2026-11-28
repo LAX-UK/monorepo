@@ -431,7 +431,7 @@ describe("AtgAdminService", () => {
       expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
     });
 
-    it("refuses a sale LAX runs or a cancelled one", async () => {
+    it("refuses to set a link on a sale LAX runs or a cancelled one", async () => {
       for (const [sale, code] of [
         [view({ sellingPlatform: "lax" }), "sale_on_lax"],
         [view({ saleCancelled: true, sellingPlatform: "cancelled" }), "sale_cancelled"],
@@ -442,6 +442,20 @@ describe("AtgAdminService", () => {
           error: { status: 409, code },
         });
         expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      }
+    });
+
+    it("clears a link on a sale LAX runs or a cancelled one", async () => {
+      for (const sale of [
+        view({ sellingPlatform: "lax", whiteLabelUrl: LINK }),
+        view({ saleCancelled: true, sellingPlatform: "cancelled", whiteLabelUrl: LINK }),
+      ]) {
+        const { service, writer } = setup({ sale });
+        await expect(service.updateSaleLink(SALE_ID, null, "staff-1")).resolves.toEqual({
+          ok: true,
+          whiteLabelUrl: null,
+        });
+        expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
       }
     });
 

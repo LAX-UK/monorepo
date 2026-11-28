@@ -64,6 +64,7 @@ export function LaxUrgencySectionBody({
       {items.map((item, index) => (
         <MarketingCardReveal key={item.id} index={index} className="h-full min-w-0">
           <UrgencyLotCard
+            variant={variant}
             item={{ ...item, href: urgencyLotHref(item, layoutView) }}
             isAuthenticated={isAuthenticated}
             watchedLotIds={watchedLotIds}

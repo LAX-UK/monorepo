@@ -24,8 +24,8 @@ describe("atgLotLine", () => {
       startTime: new Date("2026-11-29T18:00:00Z"),
     } as const;
     expect(atgLotLine(lot, new Date("2026-11-28T12:00:00Z"))).toEqual({
-      label: "Opens",
-      value: "Sun 29 Nov",
+      label: "On LAX Auctions",
+      value: "Opens Sun 29 Nov",
     });
     expect(atgLotLine(lot, new Date("2026-11-29T18:00:00Z"))).toEqual({
       label: "Bidding",

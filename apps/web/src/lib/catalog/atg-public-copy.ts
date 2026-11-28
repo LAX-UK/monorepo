@@ -25,7 +25,7 @@ export function atgLineCopy(
   switch (result.kind) {
     case "open":
       return opensOn
-        ? { label: "Opens", value: opensOn }
+        ? { label: `On ${LAX_AUCTIONS}`, value: `Opens ${opensOn}` }
         : { label: "Bidding", value: `On ${LAX_AUCTIONS}` };
     case "closed":
       return { label: "Bidding", value: "Closed" };

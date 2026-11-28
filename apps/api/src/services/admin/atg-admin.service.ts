@@ -242,8 +242,10 @@ export class AtgAdminService implements IAtgAdminService {
         error: { status: 404, code: "sale_not_found", message: "Sale not found" },
       };
     }
-    // The link belongs to a sale ATG runs or may run: not one LAX publishes, nor a cancelled one.
-    if (view.saleCancelled) {
+    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
+    // A link can only be set on a sale ATG runs or may run: not one LAX publishes, nor a cancelled
+    // one. Clearing is allowed in every state, so a stale link can always be removed.
+    if (link && view.saleCancelled) {
       return {
         ok: false,
         error: {
@@ -253,7 +255,7 @@ export class AtgAdminService implements IAtgAdminService {
         },
       };
     }
-    if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
+    if (link && !canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
       return {
         ok: false,
         error: {
@@ -263,7 +265,6 @@ export class AtgAdminService implements IAtgAdminService {
         },
       };
     }
-    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
     const normalised = link
       ? parseWhiteLabelSaleLink(link, whiteLabelHost(this.whiteLabelBaseUrl))
       : null;

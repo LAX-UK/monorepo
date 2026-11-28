@@ -61,18 +61,23 @@ describe("the home urgency tile for a lot run on ATG", () => {
   const props = { isAuthenticated: false, watchedLotIds: [], loginNextPath: "/" } as const;
 
   it("offers View lot, not Bid", () => {
-    render(<UrgencyLotCard item={toEndingSoonLotCardVM(atgLot)} {...props} />);
+    render(<UrgencyLotCard variant="liveNow" item={toEndingSoonLotCardVM(atgLot)} {...props} />);
     expect(screen.getByRole("link", { name: "View lot" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Bid" })).not.toBeInTheDocument();
   });
 
-  it("still offers Bid for a lot LAX runs", () => {
-    render(<UrgencyLotCard item={toEndingSoonLotCardVM(lot())} {...props} />);
+  it("offers View lot on an upcoming strip, for a lot LAX runs too", () => {
+    render(<UrgencyLotCard variant="upcoming" item={toEndingSoonLotCardVM(lot())} {...props} />);
+    expect(screen.getByRole("link", { name: "View lot" })).toBeInTheDocument();
+  });
+
+  it("still offers Bid for a live lot LAX runs", () => {
+    render(<UrgencyLotCard variant="liveNow" item={toEndingSoonLotCardVM(lot())} {...props} />);
     expect(screen.getByRole("link", { name: "Bid" })).toBeInTheDocument();
   });
 
   it("shows the estimate in whole pounds", () => {
-    render(<UrgencyLotCard item={toEndingSoonLotCardVM(atgLot)} {...props} />);
+    render(<UrgencyLotCard variant="liveNow" item={toEndingSoonLotCardVM(atgLot)} {...props} />);
     expect(screen.getByText("£6,000 – £8,000")).toBeInTheDocument();
   });
 });

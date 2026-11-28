@@ -102,7 +102,7 @@ export function EditorsPickMarketingCard({
             className="mt-auto h-11 w-full rounded border-outline-variant text-base font-semibold tracking-[0.05em] text-on-surface"
           >
             <LotViewTransitionLink lotId={lot.id} href={lot.href}>
-              {lot.atgLine ? "View lot" : "View Lot"}
+              View lot
             </LotViewTransitionLink>
           </Button>
         </div>

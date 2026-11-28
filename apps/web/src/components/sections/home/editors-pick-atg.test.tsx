@@ -75,10 +75,10 @@ describe("an Editor's pick run on ATG", () => {
     const vm = toEditorsPickLotCardVM(
       lot({ atgSaleState: "live", startTime: new Date("2999-11-29T18:00:00Z") }),
     );
-    expect(vm.atgLine).toEqual({ label: "Opens", value: "Fri 29 Nov 2999" });
+    expect(vm.atgLine).toEqual({ label: "On LAX Auctions", value: "Opens Fri 29 Nov 2999" });
     render(<EditorsPickMarketingCard lot={vm} {...props} />);
     expect(screen.queryByText("Bidding")).not.toBeInTheDocument();
-    expect(screen.getByText("Opens")).toBeInTheDocument();
+    expect(screen.getByText("Opens Fri 29 Nov 2999")).toBeInTheDocument();
   });
 
   it("shows no price when it has no estimate", () => {

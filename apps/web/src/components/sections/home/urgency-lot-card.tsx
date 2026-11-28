@@ -5,10 +5,12 @@ import { LotViewTransitionLink } from "@/components/marketing/lot-view-transitio
 import { MarketingLotTile } from "@/components/marketing/marketing-lot-tile";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import type { LotCardVM } from "@/components/sections/home/home-view-models";
+import type { UrgencyLotRowListVariant } from "@/components/sections/home/urgency-lot-row";
 import { HOME_LOT_TILE_SLOTS } from "@/lib/media/overlay-slot-presets";
 import { lotStatusBadgeProps } from "@/lib/presenters/lot-status-badge-props";
 
 type Props = {
+  variant: UrgencyLotRowListVariant;
   item: LotCardVM;
   isAuthenticated: boolean;
   watchedLotIds: readonly string[];
@@ -16,7 +18,13 @@ type Props = {
 };
 
 /** Figma B3 lot tile: fixed 340px art, glass live tag, dual price rows, bid row. */
-export function UrgencyLotCard({ item, isAuthenticated, watchedLotIds, loginNextPath }: Props) {
+export function UrgencyLotCard({
+  variant,
+  item,
+  isAuthenticated,
+  watchedLotIds,
+  loginNextPath,
+}: Props) {
   const rows = item.endingSoonPriceRows;
   const initialWatching = watchedLotIds.includes(item.id);
 
@@ -105,7 +113,7 @@ export function UrgencyLotCard({ item, isAuthenticated, watchedLotIds, loginNext
               href={item.href}
               className="flex h-11 flex-1 items-center justify-center rounded border border-outline-variant bg-transparent text-center text-base font-semibold leading-6 tracking-[0.05em] text-on-surface outline-offset-2 hover:bg-on-surface/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
-              {item.atgSaleState ? "View lot" : "Bid"}
+              {item.atgSaleState || variant === "upcoming" ? "View lot" : "Bid"}
             </LotViewTransitionLink>
             <LotQuickLookTrigger
               key="quick-look"

@@ -131,8 +131,12 @@ export async function adminAtgSaleLinkAction(
     };
     if (!res.ok) {
       const code = typeof json.code === "string" ? json.code : undefined;
-      const raw = typeof json.error === "string" ? json.error : "atg_action_failed";
-      return actionFailure(humanizeAtgAdminError(code, raw), undefined, res.status, code);
+      // The API words its own refusals (wrong host, sale LAX runs); the push-related copy does not fit.
+      const message =
+        typeof json.error === "string" && (res.status === 409 || res.status === 422)
+          ? json.error
+          : "The sale link could not be saved. Try again.";
+      return actionFailure(message, undefined, res.status, code);
     }
     if (!json.data) return actionFailure("invalid_response");
     return actionSuccess(json.data);

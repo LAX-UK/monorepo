@@ -14,6 +14,8 @@ type Props = {
   /** The saved link, or null when none is set. */
   whiteLabelUrl: string | null;
   canManage: boolean;
+  /** The LAX Auctions host the link must be on; named in the hint and placeholder. */
+  whiteLabelHost: string;
   /** Why the sale's state keeps the link as it is (cancelled, on lax.bid); read-only then. */
   lockedReason?: string | undefined;
 };
@@ -22,7 +24,13 @@ type Props = {
  * The sale's page on LAX Auctions. Visitors' Register and Bid buttons open it; with none set
  * they open the LAX Auctions home. Editable at any time, even after the auction is published.
  */
-export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedReason }: Props) {
+export function AtgSaleLinkSection({
+  saleId,
+  whiteLabelUrl,
+  canManage,
+  whiteLabelHost,
+  lockedReason,
+}: Props) {
   const router = useRouter();
   const id = useId();
   const [pending, startTransition] = useTransition();
@@ -33,9 +41,9 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedRea
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
 
-  function save() {
+  function save(next: string | null = value.trim() || null) {
     startTransition(async () => {
-      const result = await adminAtgSaleLinkAction(saleId, value.trim() || null);
+      const result = await adminAtgSaleLinkAction(saleId, next);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -56,9 +64,9 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedRea
           LAX Auctions sale link
         </h3>
         <p id={hintId} className="text-sm text-on-surface-variant">
-          The sale&apos;s page on LAX Auctions, for example
-          https://auctions.lax.bid/auctions/9846/laxc10004. Register and Bid buttons open it;
-          without it they open the LAX Auctions home.
+          The sale&apos;s page on LAX Auctions, for example https://{whiteLabelHost}
+          /auctions/9846/laxc10004. Register and Bid buttons open it; without it they open the LAX
+          Auctions home.
         </p>
       </div>
       {readOnly ? (
@@ -83,6 +91,24 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedRea
               {lockedReason.slice(1)}.
             </p>
           ) : null}
+          {/* A stale link can always be removed, even where none can be set. */}
+          {lockedReason && canManage && whiteLabelUrl ? (
+            <div className="space-y-1.5 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => save(null)}
+              >
+                Clear link
+              </Button>
+              {error ? (
+                <p id={errorId} role="alert" className="text-sm text-error">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="space-y-3">
@@ -93,7 +119,7 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedRea
               type="url"
               inputMode="url"
               autoComplete="off"
-              placeholder="https://auctions.lax.bid/auctions/…"
+              placeholder={`https://${whiteLabelHost}/auctions/…`}
               value={value}
               disabled={pending}
               aria-invalid={error ? true : undefined}
@@ -109,7 +135,12 @@ export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage, lockedRea
               </p>
             ) : null}
           </div>
-          <Button type="button" variant="secondary" disabled={!dirty || pending} onClick={save}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!dirty || pending}
+            onClick={() => save()}
+          >
             Save link
           </Button>
         </div>

@@ -22,8 +22,7 @@ type LotPriceDisplaySource = Pick<
   | "buyNowPrice"
   | "startingPrice"
   | "marketingDetails"
-> &
-  AtgLotFacts & {
+> & { startTime?: Date | string | null | undefined } & AtgLotFacts & { // Read only to say when a lot runs on ATG opens.
     hasWinner?: boolean;
   };
 
