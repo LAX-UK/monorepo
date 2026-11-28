@@ -3,6 +3,7 @@ import {
   type AccordionBlock,
   mapLotToAccordionBlocks,
 } from "@/components/sections/artwork/artwork-view-models";
+import { lotMarketingSection } from "@/components/sections/artwork/lot-marketing-sections";
 import { BidHistoryInAccordion } from "@/components/sections/artwork/redesign/bid-history-in-accordion";
 import { LotDetailsInline } from "@/components/sections/artwork/redesign/lot-details-inline";
 import { getMinNextBidAmount } from "@/lib/bid/lot-min-bid";
@@ -93,8 +94,11 @@ export function buildArtworkPageAccordionBlocks(args: {
     ),
   };
 
+  // The pre-sale estimate repeats the ATG panel, which already shows it.
   const catalogueBlocks = [
-    ...mapLotToAccordionBlocks(lot, artist),
+    ...mapLotToAccordionBlocks(lot, artist).filter(
+      (block) => !(external && block.id === lotMarketingSection.estimate.id),
+    ),
     ...(documentsBlock ? [documentsBlock] : []),
   ];
   if (external) return catalogueBlocks;

@@ -39,17 +39,19 @@ export function UrgencyLotCard({ item, isAuthenticated, watchedLotIds, loginNext
       }}
       topOverlay={<LotStatusBadge {...lotStatusBadgeProps(item)} />}
       cornerAction={
-        <div className="pointer-events-auto absolute right-3 top-3 z-10">
-          <MarketingWatchlistHeart
-            lotId={item.id}
-            lotTitle={item.title}
-            initialWatching={initialWatching}
-            isAuthenticated={isAuthenticated}
-            loginNextPath={loginNextPath}
-            layout="inline"
-            surface="onImage"
-          />
-        </div>
+        item.atgSaleState ? null : (
+          <div className="pointer-events-auto absolute right-3 top-3 z-10">
+            <MarketingWatchlistHeart
+              lotId={item.id}
+              lotTitle={item.title}
+              initialWatching={initialWatching}
+              isAuthenticated={isAuthenticated}
+              loginNextPath={loginNextPath}
+              layout="inline"
+              surface="onImage"
+            />
+          </div>
+        )
       }
       belowImage={
         <div className="flex min-w-0 flex-1 flex-col gap-3">

@@ -130,6 +130,7 @@ function salePanelCopy(phase: AtgSalePhase, sale: AtgSaleFacts, now: Date): AtgP
 
 /** The lot's own words once ATG has ended it; null while it is still open. */
 function lotResultCopy(
+  phase: AtgSalePhase,
   result: AtgLotResult,
   closedAt: Date,
   hammerText: string | null,
@@ -144,6 +145,16 @@ function lotResultCopy(
     case "open":
       return null;
     case "closed":
+      // Once the auction is closed there is no result still to come: the line is final.
+      if (phase === "ended") {
+        return {
+          label: ATG_LOT_CLOSED_LABEL,
+          title: null,
+          detail: null,
+          text: "Bidding has closed.",
+          ...seeResult,
+        };
+      }
       return {
         label: ATG_LOT_CLOSED_LABEL,
         title: "Bidding has closed",
@@ -181,7 +192,7 @@ function lotPanelCopy(
   now: Date,
 ): AtgPanelCopy {
   const { result, hammerText, endTime } = lot;
-  const done = lotResultCopy(result, endTime ?? sale.endTime, hammerText, now);
+  const done = lotResultCopy(phase, result, endTime ?? sale.endTime, hammerText, now);
   if (done) return done;
   if (phase === "before") {
     return {

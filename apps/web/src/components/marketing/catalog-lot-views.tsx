@@ -7,6 +7,7 @@ import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
 import { lotRowPriceText } from "@/lib/catalog/atg-lot-line";
+import { isAtgRunLot } from "@/lib/catalog/atg-lot-result";
 import { isPublicLotStatus } from "@/lib/catalog/public-catalog-visibility";
 import { formatMoney, resolveLotCurrency } from "@/lib/format-currency";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -52,6 +53,8 @@ function LotWatchlistHeart({
   layout?: "overlay" | "inline";
   surface?: OverlaySurface;
 }) {
+  // Watching a lot run on ATG does nothing on LAX, so no heart is drawn for it.
+  if (isAtgRunLot(lot)) return null;
   return (
     <MarketingWatchlistHeart
       lotId={lot.id}

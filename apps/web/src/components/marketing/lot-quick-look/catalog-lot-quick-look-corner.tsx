@@ -1,5 +1,6 @@
 "use client";
 
+import { isAtgRunLot } from "@/lib/catalog/atg-lot-result";
 import type { CatalogLotVM } from "@auction/types";
 import type { ReactNode } from "react";
 import { lotQuickLookFromLot } from "./mappers";
@@ -36,6 +37,7 @@ export function CatalogLotQuickLookCorner({
         loginNextPath,
       }}
       bottomLeftAddon={bottomLeftAddon}
+      watchable={!isAtgRunLot(lot)}
     />
   );
 }

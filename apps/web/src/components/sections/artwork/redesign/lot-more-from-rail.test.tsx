@@ -148,5 +148,6 @@ describe("LotMoreFromRail, a lot run on ATG", () => {
     expect(screen.queryByText(/Closing:/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Bid" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /watch|follow/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("watchlist-lot-atg")).not.toBeInTheDocument();
   });
 });

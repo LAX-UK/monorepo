@@ -225,6 +225,21 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(container.textContent).not.toMatch(/Hammer price/);
   });
 
+  it("a closed lot of a closed auction ends on a final line, not on a result to come", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={endedSale}
+        lot={lot({ result: { kind: "closed" } })}
+        now={afterEnd}
+      />,
+    );
+    expect(screen.getByText("Bidding has closed.")).toBeInTheDocument();
+    expect(screen.queryByText("The result will appear here shortly.")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
+    ).toBeInTheDocument();
+  });
+
   it("sold on the lot's own close, falling back to the sale's end", () => {
     const sold = { kind: "sold", hammerPrice: "9200.00" } as const;
     const { rerender } = render(

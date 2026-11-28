@@ -126,6 +126,7 @@ export function LotMoreFromRail({
                             loginNextPath: c.href,
                           }}
                           inset="compact"
+                          watchable={!c.atgLine}
                           topRightAddon={
                             <OwnerBadge
                               owned={Boolean(currentUserId && c.sellerId === currentUserId)}
