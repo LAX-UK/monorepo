@@ -429,6 +429,25 @@ describe("AtgAdminService", () => {
       expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
     });
 
+    it("refuses a link for a sale bid on lax.bid or cancelled, but still clears one", async () => {
+      const { service, linkWriter } = setup({ sale: view({ sellingPlatform: "lax" }) });
+      expect(await service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1")).toMatchObject({
+        ok: false,
+        error: { status: 409, code: "sale_on_lax" },
+      });
+      const cancelled = setup({ sale: view({ saleCancelled: true }) });
+      expect(await cancelled.service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1")).toMatchObject({
+        ok: false,
+        error: { status: 409, code: "sale_cancelled" },
+      });
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      const clearing = setup({ sale: view({ sellingPlatform: "lax", whiteLabelUrl: SALE_PAGE }) });
+      expect(await clearing.service.updateSaleLink(SALE_ID, null, "staff-1")).toEqual({
+        ok: true,
+        whiteLabelUrl: null,
+      });
+    });
+
     it("refuses another site, plain http and a missing sale", async () => {
       const { service, linkWriter } = setup({});
       expect(await service.updateSaleLink(SALE_ID, "https://evil.example/a", "staff-1")).toEqual({

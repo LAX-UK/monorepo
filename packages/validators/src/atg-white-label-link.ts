@@ -9,6 +9,20 @@ const MAX_LINK_LENGTH = 2048;
 /** Where LAX Auctions lives when an environment does not name another host. */
 export const ATG_DEFAULT_WHITE_LABEL_URL = "https://auctions.lax.bid";
 
+/** The White Label's address: the configured one, or the default when it is unset or unreadable. */
+export function resolveWhiteLabelUrl(configured: string | null | undefined): URL {
+  try {
+    return new URL(configured?.trim() || ATG_DEFAULT_WHITE_LABEL_URL);
+  } catch {
+    return new URL(ATG_DEFAULT_WHITE_LABEL_URL);
+  }
+}
+
+/** The White Label's host: the one host a sale link may be on, and the sign-in tenant. */
+export function whiteLabelHost(configured: string | null | undefined): string {
+  return resolveWhiteLabelUrl(configured).hostname;
+}
+
 /** Auth service route that starts a LAX Auctions sign-in (trailing slash as the platform sends it). */
 export const ATG_SSO_AUTHORISE_PATH = "/account/authorise/";
 
@@ -34,6 +48,8 @@ export function parseWhiteLabelSaleLink(
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   if (url.hostname.toLowerCase() !== whiteLabelHost.toLowerCase()) return null;
   if (url.pathname === "/" && url.search === "") return null;
+  // "//host" reads as another site once it is used as a path.
+  if (url.pathname.startsWith("//")) return null;
   url.hash = "";
   return url.href;
 }

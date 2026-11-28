@@ -325,6 +325,7 @@ by hand ([ATG manual settlement](../runbooks/atg-manual-settlement.md)).
 | `ATG_ARTIST_PLACEMENT` | worker | `description` | Or `title_prefix`. |
 | `ATG_POLL_INTERVAL_MS` | worker | `120000` | 30000–240000 (queue readiness goes stale after 5 minutes). |
 | `ATG_WHITE_LABEL_BASE_URL` | api, web | — (web: `https://auctions.lax.bid`) | Link shown on the ATG tab and on public ATG sale and lot pages. Production: `https://auctions.lax.bid` once the hostname is live (see below). |
+| `ATG_SSO_LINKS_ENABLED` | web | `false` | `true` makes the Register and Bid buttons on LAX Auctions sales and lots open our authorise address first (tenant = the White Label host, callback `/External/Callback`, return path = the sale page), so a visitor arrives signed in. Leave off until LAX Auctions accepts our sign-in token. The sale page itself is the staff-entered "LAX Auctions sale link" on the sale's ATG tab (`white_label_url`); without it the buttons open the White Label home. |
 
 `ATG_AUCTION_TYPE`, `ATG_LISTING_PRIVATE` and `ATG_APPROVE_BEFORE_PUBLISH` are retired: the
 first two are per-sale settings now, and ATG approves auctions itself. The worker ignores them

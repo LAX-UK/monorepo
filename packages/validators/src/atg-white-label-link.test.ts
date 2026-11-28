@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAtgSignInFirstUrl,
   parseWhiteLabelSaleLink,
+  whiteLabelHost,
   whiteLabelReturnPath,
 } from "./atg-white-label-link.js";
 
@@ -27,6 +28,7 @@ describe("parseWhiteLabelSaleLink", () => {
     "https://user:pw@auctions.lax.bid/auctions/1/x",
     "https://auctions.lax.bid:8443/auctions/1/x",
     "https://auctions.lax.bid/",
+    "https://auctions.lax.bid//evil.example/x",
     "/auctions/1/x",
     "javascript:alert(1)",
     "",
@@ -40,6 +42,14 @@ describe("parseWhiteLabelSaleLink", () => {
     expect(
       parseWhiteLabelSaleLink(`https://auctions.lax.bid/${"a".repeat(2100)}`, HOST),
     ).toBeNull();
+  });
+});
+
+describe("whiteLabelHost", () => {
+  it("is the configured host, or the default one when unset or unreadable", () => {
+    expect(whiteLabelHost("https://wl.example.net")).toBe("wl.example.net");
+    expect(whiteLabelHost(undefined)).toBe("auctions.lax.bid");
+    expect(whiteLabelHost("not a url")).toBe("auctions.lax.bid");
   });
 });
 
