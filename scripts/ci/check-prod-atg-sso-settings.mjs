@@ -32,8 +32,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const missing = missingAtgSsoSettings(process.env);
   if (missing.length) {
     console.error(
-      `::error::Set these in the GitHub prod environment before a production plan or apply: ${missing.join(", ")}. ` +
-        "Use the values the live auth service runs with today.",
+      `::error::Set these in the GitHub prod environment before a production plan or apply: ${missing.join(", ")}. Use the values the live auth service runs with today.`,
     );
     process.exit(1);
   }
