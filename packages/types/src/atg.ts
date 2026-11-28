@@ -320,34 +320,58 @@ export type AtgSaleSyncView = {
   lots: AtgLotSyncView[];
 };
 
-/** The prompt to staff once lots of a published auction have ended on ATG. */
-export type AtgCloseAdvice = {
-  /** Lots sent to ATG that ATG has not reported ended; zero means bidding is over. */
-  openLotCount: number;
-  /** When the last reported lot ended on ATG; null when ATG gave no end time. */
-  lastLotEndedAt: string | null;
-};
+/** How long after the sale's end an open lot is treated as overdue. */
+export const ATG_LOT_OVERDUE_MS = 30 * 60 * 1000;
 
 /**
- * Whether staff should look at closing the auction: it is published and ATG has ended at least one
- * lot. With none open, bidding is over. With some still open (or with a status LAX does not know,
- * which counts as open) staff still see how many, and can close with the same confirm. Until staff
- * close it, lax.bid can only say bidding has closed and results are to follow.
+ * What staff are told about closing a published auction once lots have ended on ATG:
+ * - `closing`: lots are still ending on their own; information only, nothing to do.
+ * - `ready`: every lot has ended; time to close.
+ * - `check`: the only lots still open are overdue (more than 30 minutes past the sale's end) or
+ *   have a status LAX does not recognise; staff check them in Toolbox, then can close.
  */
+export type AtgCloseAdvice =
+  | { kind: "closing"; endedCount: number; totalCount: number }
+  | { kind: "ready"; lastLotEndedAt: string | null }
+  | {
+      kind: "check";
+      openLotCount: number;
+      /** Open lots whose status is missing or not one ATG documented. */
+      unrecognisedCount: number;
+      lastLotEndedAt: string | null;
+    };
+
+function lastLotEndedAt(results: ReadonlyArray<{ endTimeUtc: string | null }>): string | null {
+  const ends = results
+    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
+    .filter((ms) => Number.isFinite(ms));
+  return ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null;
+}
+
+/** See {@link AtgCloseAdvice}. Null before any lot has ended and while nothing looks wrong. */
 export function atgCloseAdvice(
   view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">,
+  sale: { endTime: Date; now: Date },
 ): AtgCloseAdvice | null {
   if (view.remoteStatus !== "published") return null;
   const sent = view.lots.filter((lot) => lot.atgLotId !== null);
-  const open = sent.filter((lot) => !isAtgLotEnded(lot)).length;
-  if (sent.length === 0 || open === sent.length) return null;
-  const ends = view.results
-    .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
-    .filter((ms) => Number.isFinite(ms));
-  return {
-    openLotCount: open,
-    lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null,
-  };
+  if (sent.length === 0) return null;
+  const endedAt = lastLotEndedAt(view.results);
+  if (isAtgBiddingEnded(sent)) return { kind: "ready", lastLotEndedAt: endedAt };
+
+  const open = sent.filter((lot) => !isAtgLotEnded(lot));
+  const unrecognised = open.filter((lot) => atgLotStatusLabel(lot.remoteStatus) === null).length;
+  const overdue = sale.now.getTime() > sale.endTime.getTime() + ATG_LOT_OVERDUE_MS;
+  if (overdue || unrecognised === open.length) {
+    return {
+      kind: "check",
+      openLotCount: open.length,
+      unrecognisedCount: unrecognised,
+      lastLotEndedAt: endedAt,
+    };
+  }
+  const endedCount = sent.length - open.length;
+  return endedCount > 0 ? { kind: "closing", endedCount, totalCount: sent.length } : null;
 }
 
 /**

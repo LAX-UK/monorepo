@@ -30,7 +30,7 @@ const row = (id: string, overrides: Partial<SaleResultLotRow> = {}): SaleResultL
 
 function service(
   rowsBySale: Record<string, SaleResultLotRow[]>,
-  sold: Set<string> = new Set(),
+  atg: Record<string, "sold" | "not_sold" | "open"> = {},
   invoiced: Record<string, InvoicedSalePrice> = {},
 ) {
   const lots = {
@@ -42,7 +42,12 @@ function service(
   const channel = {
     getLotResults: vi.fn(
       async () =>
-        new Map([...sold].map((id) => [id, { outcome: "sold" as const, hammerPrice: "9200.00" }])),
+        new Map(
+          Object.entries(atg).map(([id, outcome]) => [
+            id,
+            { outcome, hammerPrice: outcome === "sold" ? "9200.00" : null },
+          ]),
+        ),
     ),
   };
   const invoices = {
@@ -102,7 +107,7 @@ describe("SaleResultsSummaryService", () => {
         s1: [row("a", { currentPrice: "600000.00", buyerPremiumRate: null }), row("b")],
         s2: [row("c", { saleId: "s2" }), row("d", { saleId: "s2", hasWinner: false })],
       },
-      new Set(),
+      {},
       { a: { hammerPence: 60_000_000, premiumPence: 6_000_000, pricingPolicyId: "tiered:x" } },
     );
     const tiers = [
@@ -154,7 +159,7 @@ describe("SaleResultsSummaryService", () => {
           row("b", { status: "draft", hasWinner: false }),
         ],
       },
-      new Set(["a"]),
+      { a: "sold", b: "not_sold" },
     );
     const summaries = await svc.summarise([
       sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
@@ -167,7 +172,7 @@ describe("SaleResultsSummaryService", () => {
   it("gives an ATG sale no money totals, whatever LAX holds for its lots", async () => {
     const { svc } = service(
       { s1: [row("a", { status: "draft", hasWinner: false, currentPrice: "4500.00" })] },
-      new Set(["a"]),
+      { a: "sold" },
     );
     const summaries = await svc.summarise([
       sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
@@ -178,6 +183,31 @@ describe("SaleResultsSummaryService", () => {
       totalWithPremium: null,
       topLot: null,
     });
+  });
+
+  it("counts only the lots with an ATG link: withdrawn and never-sent lots are not in the result", async () => {
+    const draft = { status: "draft" as const, hasWinner: false };
+    const { svc } = service(
+      {
+        s1: [
+          row("sold", draft),
+          row("unsold", draft),
+          row("withdrawn", { status: "cancelled", hasWinner: false }),
+          row("never-sent", draft),
+        ],
+      },
+      { sold: "sold", unsold: "not_sold" },
+    );
+    const summaries = await svc.summarise([
+      sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
+    ]);
+    expect(summaries.get("s1")).toMatchObject({ state: "final", lotCount: 2, soldCount: 1 });
+  });
+
+  it("leaves a LAX sale's lots alone, linked or not", async () => {
+    const { svc } = service({ s1: [row("a"), row("b", { hasWinner: false })] });
+    const summaries = await svc.summarise([sale()]);
+    expect(summaries.get("s1")).toMatchObject({ lotCount: 2 });
   });
 
   it("reads every closed ATG sale's results in one call", async () => {
@@ -191,7 +221,10 @@ describe("SaleResultsSummaryService", () => {
   });
 
   it("is finalising while the ATG results have not landed", async () => {
-    const { svc } = service({ s1: [row("a", { status: "draft", hasWinner: false })] });
+    const { svc } = service(
+      { s1: [row("a", { status: "draft", hasWinner: false })] },
+      { a: "open" },
+    );
     const summaries = await svc.summarise([
       sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
     ]);

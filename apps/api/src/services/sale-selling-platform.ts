@@ -64,35 +64,10 @@ function atgLotFields(
 }
 
 /**
- * Public lot lists: tags draft lots whose sale is ATG-owned with `atgSaleState`, whether ATG has
- * ended each lot (`atgClosed`) and, once the auction is closed, its result (`atgSold`,
- * `atgHammerPrice`), so cards can show the ATG state instead of the LAX draft status and price.
- */
-export async function withAtgLotStates<T extends Lot>(
-  reader: Pick<ISaleChannelReader, "getSaleOwnerships" | "getLotResults"> | null | undefined,
-  lots: T[],
-): Promise<T[]> {
-  const saleIds = [
-    ...new Set(lots.flatMap((l) => (l.status === "draft" && l.saleId ? [l.saleId] : []))),
-  ];
-  if (!reader || saleIds.length === 0) return lots;
-  const ownership = await reader.getSaleOwnerships(saleIds);
-  const states = new Map<string, AtgSaleState>();
-  for (const [saleId, owned] of ownership) {
-    if (owned.sellingPlatform !== "atg") continue;
-    states.set(saleId, owned.atgRemoteStatus === "published" ? "live" : "ended");
-  }
-  if (states.size === 0) return lots;
-  const results = await reader.getLotResults([...states.keys()]);
-  return lots.map((lot) => {
-    const state = lot.status === "draft" && lot.saleId ? states.get(lot.saleId) : undefined;
-    return state ? { ...lot, ...atgLotFields(state, results.get(lot.id)) } : lot;
-  });
-}
-
-/**
- * Tags the lots of ATG-run sales like {@link withAtgLotStates}, for callers that already hold the
- * sales (so no second ownership lookup is needed); lots of other sales pass through.
+ * The one tagging rule. Draft lots of ATG-run sales get `atgSaleState`, whether ATG has ended the
+ * lot (`atgClosed`) and, once the auction is closed, its result (`atgSold`, `atgHammerPrice`), so
+ * cards can show the ATG state instead of the LAX draft status and price. Other lots, and lots of
+ * other sales, pass through. Callers that hold the sales use this directly.
  */
 export async function withAtgLotsOfSales<T extends Lot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null | undefined,
@@ -105,9 +80,29 @@ export async function withAtgLotsOfSales<T extends Lot>(
   if (!reader || states.size === 0 || lots.length === 0) return lots;
   const results = await reader.getLotResults([...states.keys()]);
   return lots.map((lot) => {
-    const state = lot.saleId ? states.get(lot.saleId) : undefined;
+    const state = lot.status === "draft" && lot.saleId ? states.get(lot.saleId) : undefined;
     return state ? { ...lot, ...atgLotFields(state, results.get(lot.id)) } : lot;
   });
+}
+
+/** Public lot lists: finds which sales of the draft lots are ATG-run, then tags them. */
+export async function withAtgLotStates<T extends Lot>(
+  reader: Pick<ISaleChannelReader, "getSaleOwnerships" | "getLotResults"> | null | undefined,
+  lots: T[],
+): Promise<T[]> {
+  const saleIds = [
+    ...new Set(lots.flatMap((l) => (l.status === "draft" && l.saleId ? [l.saleId] : []))),
+  ];
+  if (!reader || saleIds.length === 0) return lots;
+  const ownership = await reader.getSaleOwnerships(saleIds);
+  const sales = [...ownership]
+    .filter(([, owned]) => owned.sellingPlatform === "atg")
+    .map(([id, owned]) => ({
+      id,
+      atgAuctionState:
+        owned.atgRemoteStatus === "published" ? ("live" as const) : ("ended" as const),
+    }));
+  return withAtgLotsOfSales(reader, sales, lots);
 }
 
 /** Tags the lots of one ATG-run sale; other sales pass through. */
