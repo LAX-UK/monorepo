@@ -25,6 +25,7 @@ export function FeaturedAuctionCard({ vm, index = 0 }: Props) {
             status={vm.status}
             deliveryMode={vm.deliveryMode}
             isLive={isLive}
+            {...(vm.statePill ? { statePill: vm.statePill } : {})}
             linkMode="none"
             layout="featured"
             imageRoundedClassName="rounded"

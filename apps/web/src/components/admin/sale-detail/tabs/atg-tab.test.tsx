@@ -30,6 +30,7 @@ vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   recentReauthAttempt: () => false,
 }));
 
+const SALE_END = "2026-12-13T19:00:00Z";
 const SALE_ID = "11111111-1111-4111-8111-111111111111";
 const ENABLED = { enabled: true, whiteLabelBaseUrl: "https://wl.example" };
 
@@ -117,6 +118,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={{ enabled: false, whiteLabelBaseUrl: null }}
         view={view()}
         canManage
@@ -134,6 +136,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({ lots: [lot({ lotNumber: null, title: "Garden study" })] })}
         canManage
@@ -148,6 +151,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           linked: true,
@@ -165,7 +169,15 @@ describe("SaleAtgTab", () => {
   });
 
   it("asks before pushing, then queues it", async () => {
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Push to ATG" }));
     expect(adminAtgSaleActionResultAction).not.toHaveBeenCalled();
@@ -183,7 +195,15 @@ describe("SaleAtgTab", () => {
       ok: false,
       error: "This sale is published on lax.bid.",
     });
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
+    );
 
     await runAction("Push to ATG", "Push to ATG");
 
@@ -192,7 +212,15 @@ describe("SaleAtgTab", () => {
   });
 
   it("asks for confirmation before publishing", async () => {
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
+    );
 
     await runAction("Publish on ATG", "Publish");
 
@@ -205,6 +233,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({ sellingPlatform: "lax", saleStatus: "scheduled" })}
         canManage
@@ -217,7 +246,13 @@ describe("SaleAtgTab", () => {
 
   it("disables close until the sale is on ATG and everything once closed", () => {
     const { unmount } = renderWithViewer(
-      <SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />,
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
     );
     expectBlocked("Close on ATG");
     unmount();
@@ -225,6 +260,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({ linked: true, atgAuctionId: "atg-a", remoteStatus: "closed" })}
         canManage
@@ -239,6 +275,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({ linked: true, remoteStatus: "created", lastError: "Lot 3: Title required" })}
         canManage
@@ -253,7 +290,15 @@ describe("SaleAtgTab", () => {
       .mockResolvedValueOnce({ ok: true, data: { state: "active" } })
       .mockResolvedValueOnce({ ok: true, data: { state: "done" } });
 
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
+    );
 
     await runAction("Push to ATG", "Push to ATG");
 
@@ -271,7 +316,15 @@ describe("SaleAtgTab", () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     adminAtgJobStateAction.mockResolvedValue({ ok: true, data: { state: "active" } });
 
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+    renderWithViewer(
+      <SaleAtgTab
+        saleId={SALE_ID}
+        saleEndTime={SALE_END}
+        status={ENABLED}
+        view={view()}
+        canManage
+      />,
+    );
 
     await runAction("Push to ATG", "Push to ATG");
     await screen.findByText("Syncing with ATG");
@@ -287,6 +340,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           saleCancelled: true,
@@ -311,6 +365,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           linked: true,
@@ -372,6 +427,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           linked: true,
@@ -391,6 +447,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           linked: true,
@@ -410,6 +467,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
         canManage
@@ -424,6 +482,7 @@ describe("SaleAtgTab", () => {
     renderWithViewer(
       <SaleAtgTab
         saleId={SALE_ID}
+        saleEndTime={SALE_END}
         status={ENABLED}
         view={view({
           linked: true,
@@ -441,7 +500,15 @@ describe("SaleAtgTab", () => {
 
   describe("ATG settings", () => {
     it("offers Live as unavailable, with why", () => {
-      renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+      renderWithViewer(
+        <SaleAtgTab
+          saleId={SALE_ID}
+          saleEndTime={SALE_END}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
 
       const live = screen.getByRole("radio", { name: /^Live/ });
       expect(live).toBeDisabled();
@@ -458,6 +525,7 @@ describe("SaleAtgTab", () => {
       renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -485,6 +553,7 @@ describe("SaleAtgTab", () => {
       renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -505,7 +574,15 @@ describe("SaleAtgTab", () => {
     });
 
     it("asks for confirmation before listing a sale publicly", async () => {
-      renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage />);
+      renderWithViewer(
+        <SaleAtgTab
+          saleId={SALE_ID}
+          saleEndTime={SALE_END}
+          status={ENABLED}
+          view={view()}
+          canManage
+        />,
+      );
 
       choose(/^Public/);
       fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -532,6 +609,7 @@ describe("SaleAtgTab", () => {
       renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
           canManage
@@ -549,6 +627,7 @@ describe("SaleAtgTab", () => {
       renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ settings: { auctionType: "Live", distribution: "private_test" } })}
           canManage
@@ -567,6 +646,7 @@ describe("SaleAtgTab", () => {
       const { unmount } = renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "created" })}
           canManage
@@ -581,6 +661,7 @@ describe("SaleAtgTab", () => {
       renderWithViewer(
         <SaleAtgTab
           saleId={SALE_ID}
+          saleEndTime={SALE_END}
           status={ENABLED}
           view={view({ linked: true, atgAuctionId: "a", remoteStatus: "published" })}
           canManage
@@ -596,7 +677,13 @@ describe("SaleAtgTab", () => {
 
     it("is read-only without manage rights", () => {
       renderWithViewer(
-        <SaleAtgTab saleId={SALE_ID} status={ENABLED} view={view()} canManage={false} />,
+        <SaleAtgTab
+          saleId={SALE_ID}
+          saleEndTime={SALE_END}
+          status={ENABLED}
+          view={view()}
+          canManage={false}
+        />,
       );
       expect(screen.queryByRole("radio")).not.toBeInTheDocument();
       expect(screen.getByText("Private test")).toBeInTheDocument();

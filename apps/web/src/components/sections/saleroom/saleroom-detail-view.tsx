@@ -75,6 +75,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
               atgReadOnly={vm.atgReadOnly}
               registerToBidSale={vm.registerToBidSale}
               saleHref={vm.basePath}
+              {...(vm.heroVM.statePill ? { statePill: vm.heroVM.statePill } : {})}
               {...(vm.liveLotsCount > 0 ? { liveLotsCount: vm.liveLotsCount } : {})}
               {...(vm.isSaleroomSale ? { saleroomLotRefs: vm.saleroomLotRefs } : {})}
               catalogueLive={catalogueLive}
@@ -99,15 +100,18 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
               coverBlurDataURL={vm.coverBlurDataURL}
               showOnlineBiddingGatedBadge={vm.showOnlineBiddingGatedBadge}
               explainerContext={explainerContext}
+              // The ATG panel sits right under the share link, not pushed to the foot of the
+              // column, so no gap opens where the countdown used to be.
               toolbar={
                 vm.atgReadOnly ? (
-                  <SaleroomHeroToolbar shareUrl={vm.shareUrl} shareTitle={vm.sale.title} />
+                  <>
+                    <SaleroomHeroToolbar shareUrl={vm.shareUrl} shareTitle={vm.sale.title} />
+                    <AtgExternalBiddingPanel sale={vm.sale} />
+                  </>
                 ) : null
               }
               actions={
-                vm.atgReadOnly ? (
-                  <AtgExternalBiddingPanel sale={vm.sale} />
-                ) : (
+                vm.atgReadOnly ? null : (
                   <SaleroomHeroActionRowIsland
                     hero={vm.heroVM}
                     deliveryMode={vm.sale.deliveryMode}

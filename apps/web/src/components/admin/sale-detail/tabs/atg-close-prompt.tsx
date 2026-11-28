@@ -1,50 +1,73 @@
 import { Notice, StaffButton, StaffDate } from "@auction/staff-ui";
-import { type AtgSaleSyncView, atgCloseAdvice } from "@auction/types";
+import { type AtgCloseAdvice, type AtgSaleSyncView, atgCloseAdvice } from "@auction/types";
 
 type Props = {
   view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">;
+  saleEndTime: Date;
   busy: boolean;
   /** Left out for staff who cannot close the auction: they still see the prompt. */
   onClose?: (() => void) | undefined;
+  /** The moment the advice is read at; tests pin it. */
+  now?: Date;
 };
 
-function openLotsLine(count: number): string {
-  return count === 1 ? "1 lot is still open on ATG." : `${count} lots are still open on ATG.`;
+function lotsWord(count: number): string {
+  return count === 1 ? "1 lot" : `${count} lots`;
+}
+
+function checkLine(advice: Extract<AtgCloseAdvice, { kind: "check" }>): string {
+  if (advice.unrecognisedCount > 0) {
+    const verb = advice.unrecognisedCount === 1 ? "shows" : "show";
+    return `${lotsWord(advice.unrecognisedCount)} ${verb} a status LAX doesn't recognise. Check in Toolbox that they have ended, then close.`;
+  }
+  const verb = advice.openLotCount === 1 ? "is" : "are";
+  return `${lotsWord(advice.openLotCount)} ${verb} still open more than 30 minutes after the sale ended. Check in Toolbox that they have ended, then close.`;
+}
+
+function CloseAction({ busy, onClose }: { busy: boolean; onClose: () => void }) {
+  // The same look as the destructive Close on ATG button in the actions below: one style only.
+  return (
+    <StaffButton size="sm" variant="danger-secondary" loading={busy} onClick={onClose}>
+      Close on ATG
+    </StaffButton>
+  );
 }
 
 /**
- * Shown once lots of a published auction have ended on ATG. With none open it asks staff to close;
- * with some open it says how many, and staff can still close with the same confirm. Nothing
- * otherwise.
+ * What staff should know about closing, once lots have ended on ATG. While lots are still ending
+ * on their own it is information only. It asks staff to close when every lot has ended, or when
+ * the only lots left open are overdue or have a status LAX does not know (named, to check first).
  */
-export function AtgClosePrompt({ view, busy, onClose }: Props) {
-  const advice = atgCloseAdvice(view);
+export function AtgClosePrompt({ view, saleEndTime, busy, onClose, now = new Date() }: Props) {
+  const advice = atgCloseAdvice(view, { endTime: saleEndTime, now });
   if (!advice) return null;
-  const over = advice.openLotCount === 0;
+  if (advice.kind === "closing") {
+    return (
+      <Notice
+        tone="info"
+        title={`Lots are closing on ATG: ${advice.endedCount} of ${advice.totalCount} ended`}
+      >
+        Nothing to do yet. This page updates as ATG reports each lot.
+      </Notice>
+    );
+  }
+  const ready = advice.kind === "ready";
   return (
     <Notice
       tone="warning"
-      title={over ? "Bidding has ended on ATG. Close the auction." : "Lots are closing on ATG."}
-      {...(onClose
-        ? {
-            actions: (
-              <StaffButton size="sm" variant="secondary" loading={busy} onClick={onClose}>
-                Close on ATG
-              </StaffButton>
-            ),
-          }
-        : {})}
+      title={
+        ready ? "Bidding has ended on ATG. Close the auction." : "Check the lots still open on ATG"
+      }
+      {...(onClose ? { actions: <CloseAction busy={busy} onClose={onClose} /> } : {})}
     >
-      {over ? null : <>{openLotsLine(advice.openLotCount)} </>}
       {advice.lastLotEndedAt ? (
         <>
-          {over ? "The last lot closed at " : "The latest lot closed at "}
-          <StaffDate value={advice.lastLotEndedAt} withTime />.{" "}
+          The latest lot closed at <StaffDate value={advice.lastLotEndedAt} withTime />.{" "}
         </>
       ) : null}
-      {over
+      {ready
         ? "Until you close it, lax.bid says bidding has closed and results are to follow. "
-        : "Check them in Toolbox before closing. "}
+        : `${checkLine(advice)} `}
       Closing shows the results on lax.bid and starts settlement. Closing can't be undone.
     </Notice>
   );

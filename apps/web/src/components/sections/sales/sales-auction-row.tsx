@@ -44,6 +44,7 @@ export function SalesAuctionRow({ vm, index = 0 }: Props) {
               status={vm.status}
               {...(vm.deliveryMode != null ? { deliveryMode: vm.deliveryMode } : {})}
               isLive={isLive}
+              {...(vm.statePill ? { statePill: vm.statePill } : {})}
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 300px, 340px"
               className="max-h-[11rem] sm:max-h-none"
               {...(vm.endTimeIso != null ? { endTimeIso: vm.endTimeIso } : {})}

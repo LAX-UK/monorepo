@@ -13,7 +13,7 @@ export type SaleroomHeroLotRef = {
 };
 
 export function resolveSaleroomHeroLiveTrailing(
-  hero: Pick<SaleHeroVM, "isLive" | "liveLotsCount" | "itemsLabel">,
+  hero: Pick<SaleHeroVM, "isLive" | "liveLotsCount" | "itemsLabel" | "statePill">,
   opts: {
     liveSession: PublicSaleroomSessionStatus | null;
     catalogLotRefs: SaleroomHeroLotRef[];
@@ -28,6 +28,9 @@ export function resolveSaleroomHeroLiveTrailing(
     const lotNum = onBlockLot.lotNumber != null ? `Lot ${onBlockLot.lotNumber}` : onBlockLot.title;
     return `· ${lotNum} on the block · ${catalogLotRefs.length} lots`;
   }
+
+  // An ATG-run sale keeps its count of lots in every phase; the lots close on LAX Auctions.
+  if (hero.statePill) return hero.statePill.lotsLabel ?? "";
 
   if (hero.isLive && typeof hero.liveLotsCount === "number" && hero.liveLotsCount > 0) {
     return hero.liveLotsCount === 1 ? "· 1 lot" : `· ${hero.liveLotsCount} lots`;

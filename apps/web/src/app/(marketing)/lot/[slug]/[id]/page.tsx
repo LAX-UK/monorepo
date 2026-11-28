@@ -13,10 +13,7 @@ import {
 import { LotTemplate } from "@/components/lot-page/lot-template";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import { WithdrawnLotPage } from "@/components/lot-page/withdrawn-lot-page";
-import {
-  AtgExternalBiddingPanel,
-  isAtgReadOnlyCatalogSale,
-} from "@/components/marketing/atg-external-bidding";
+import { AtgExternalBiddingPanel } from "@/components/marketing/atg-external-bidding";
 import { LotPager } from "@/components/marketing/lot-pager";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
@@ -26,7 +23,6 @@ import { OnlineVideoStreamPanel } from "@/components/sections/artwork/online/onl
 import { OnsiteLotUnavailable } from "@/components/sections/artwork/onsite/onsite-lot-unavailable";
 import { SaleroomLiveLotBanner } from "@/components/sections/saleroom/saleroom-live-lot-banner";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
-import { atgLotPageState } from "@/lib/catalog/atg-lot-page";
 import { LiveConnectivityNoticeProvider } from "@/lib/connection/live-connectivity-notice";
 import { RealtimeHealthProvider } from "@/lib/connection/realtime-health-provider";
 import { LotRealtimeProvider } from "@/lib/context/lot-realtime-provider";
@@ -34,7 +30,6 @@ import { OnlineLotLifecycleProvider } from "@/lib/context/online-lot-lifecycle";
 import { MaybeSaleroomLiveProvider } from "@/lib/context/saleroom-live-provider";
 import { getLotMediaTreatments } from "@/lib/departments/lot-media-treatments.server";
 import { isEnglishOnlyAuctionsLocked } from "@/lib/feature-flags/english-only-auctions";
-import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
 import {
   getServerWithdrawnLot,
@@ -129,7 +124,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     showPreviewRibbon,
     isSaleQueueLoading,
     onsiteOverviewVM,
-    saleLots,
     breadcrumbItems,
     artist,
     lotDocuments,
@@ -142,16 +136,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   // (CO-7): price, status, close and result come from the live read and the socket.
   const catalogueAuction = withoutLiveBidState(auction);
 
-  const atgLotState =
-    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
-      ? atgLotPageState(
-          auction,
-          saleBundle.sale,
-          saleLots,
-          lotEstimateLine(auction),
-          new Date(serverNow),
-        )
-      : null;
+  const atgLotState = vm.atgLot;
   const atgReadOnlyCatalog = atgLotState !== null;
 
   const onsiteLayout = Boolean(isOnsiteSale && saleBundle && onsiteOverviewVM);
@@ -291,6 +276,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               storageTerms: templateReads.storageTerms,
                               viewer: null,
                               media: mediaTreatment,
+                              chargesHidden: atgReadOnlyCatalog,
                             })}
                             bidEntry={bidEntry}
                             {...(atgLotState && saleBundle

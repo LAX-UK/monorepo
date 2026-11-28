@@ -157,29 +157,49 @@ describe("AtgExternalBiddingPanel, lot", () => {
     },
   );
 
-  it("closed lot in a running sale: a title line, the result to follow, the figures kept", () => {
+  it("closed lot in a running sale: the estimate leads, the starting bid is a small line", () => {
     render(<AtgExternalBiddingPanel sale={liveSale} lot={lot(closed)} now={afterEnd} />);
     expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
     expect(screen.getByText("The result will appear here shortly.")).toBeInTheDocument();
-    expect(screen.getByText("Starting bid")).toBeInTheDocument();
-    expect(screen.getByText("Estimate £4,500–£6,500")).toBeInTheDocument();
+    const lead = screen.getByText("£4,500–£6,500");
+    expect(lead.className).toMatch(/text-lax-28/);
+    const small = screen.getByText("Starting bid £4,500");
+    expect(small.className).toMatch(/text-lax-13/);
     expect(
       screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
     ).toBeInTheDocument();
   });
 
-  it("sold lot: the hammer leads, labelled, the starting bid stays, and there is no button", () => {
+  it("sold lot: the hammer leads, then the estimate and the starting bid, and no button", () => {
     render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(sold)} now={afterEnd} />);
     expect(screen.getByText("Hammer price")).toBeInTheDocument();
-    expect(screen.getByText("£9,200")).toBeInTheDocument();
-    expect(screen.getByText("Starting bid £4,500")).toBeInTheDocument();
-    expect(screen.getByText("Estimate £4,500–£6,500")).toBeInTheDocument();
+    expect(screen.getByText("£9,200").className).toMatch(/text-lax-28/);
+    expect(screen.getByText("Estimate £4,500–£6,500").className).toMatch(/text-lax-13/);
+    expect(screen.getByText("Starting bid £4,500").className).toMatch(/text-lax-13/);
     expect(
       screen.getByText(
         "Sold on LAX Auctions on Sun 13 Dec. Buyer's premium and charges were added to this price.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("not sold lot: the estimate leads, the starting bid is small", () => {
+    render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(notSold)} now={afterEnd} />);
+    expect(screen.getByText("Estimate")).toBeInTheDocument();
+    expect(screen.getByText("£4,500–£6,500").className).toMatch(/text-lax-28/);
+    expect(screen.getByText("Starting bid £4,500").className).toMatch(/text-lax-13/);
+  });
+
+  it("a closed lot with no estimate is led by its starting bid", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={endedSale}
+        lot={lot(notSold, { estimateLine: null })}
+        now={afterEnd}
+      />,
+    );
+    expect(screen.getByText("£4,500").className).toMatch(/text-lax-28/);
   });
 
   it("names the lot's own close day when it has one, else the sale's", () => {
@@ -206,15 +226,6 @@ describe("AtgExternalBiddingPanel, lot", () => {
     );
     expect(screen.getByText("This lot sold on LAX Auctions.")).toBeInTheDocument();
     expect(screen.queryByText("Hammer price")).not.toBeInTheDocument();
-  });
-
-  it("not sold lot: the approved words, the catalogue figures, and a link to the result", () => {
-    render(<AtgExternalBiddingPanel sale={endedSale} lot={lot(notSold)} now={afterEnd} />);
-    expect(screen.getByText("This lot didn't sell.")).toBeInTheDocument();
-    expect(screen.getByText("Starting bid")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
-    ).toBeInTheDocument();
   });
 
   it.each([

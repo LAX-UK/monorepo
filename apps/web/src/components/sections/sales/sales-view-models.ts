@@ -1,5 +1,6 @@
 import type { SaleCardCommon } from "@/components/sections/sales/card/types";
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { atgDisplaySale, atgSalePill } from "@/lib/catalog/atg-catalog-display";
+import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { formatMoney } from "@/lib/format-currency";
 import { type SaleListRow, formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { saleVenueLabel } from "@/lib/sale-location-label";
@@ -40,7 +41,15 @@ export type SaleCalendarCardVM = {
   categoryLabel?: string;
   resultsSummary?: { hammer?: string; total?: string };
   deliveryMode: Sale["deliveryMode"];
+  /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
+  statePill?: AtgSalePill;
 };
+
+/** The pill field of a sale list row, only when the sale has one. */
+function statePillOf(row: SaleListRow): { statePill: AtgSalePill } | Record<string, never> {
+  const statePill = atgSalePill(row.sale);
+  return statePill ? { statePill } : {};
+}
 
 function mapDeliveryToAuctionTypeLabel(mode: Sale["deliveryMode"]): string {
   return getSaleTypePresentation(mode).title;
@@ -99,6 +108,7 @@ export function mapSaleToCalendarCardVM(row: SaleListRow): SaleCalendarCardVM {
     ...(countdownEndIso ? { countdownEndIso } : {}),
     ...(categoryLabel ? { categoryLabel } : {}),
     ...(resultsSummary ? { resultsSummary } : {}),
+    ...statePillOf(row),
   };
 }
 
@@ -158,6 +168,7 @@ export function mapSaleToFeaturedAuctionCardVM(row: SaleListRow): FeaturedAuctio
     deliveryMode: base.deliveryMode,
     ...(base.endTimeIso ? { endTimeIso: base.endTimeIso } : {}),
     ...(base.countdownEndIso ? { countdownEndIso: base.countdownEndIso } : {}),
+    ...(base.statePill ? { statePill: base.statePill } : {}),
   };
 }
 
@@ -179,6 +190,8 @@ export type SaleAgendaItemVM = {
   href: string;
   title: string;
   status: Sale["status"];
+  /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live". */
+  statePill?: AtgSalePill;
   /** ISO start used to group rows by month and order within a day. */
   startIso: string;
   /** London day of the month, e.g. "9". */
@@ -218,6 +231,7 @@ export function mapSaleToAgendaItemVM(row: SaleListRow): SaleAgendaItemVM {
     locationLabel: saleVenueLabel(sale),
     ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
+    ...statePillOf(row),
   };
 }
 
@@ -250,5 +264,6 @@ export function mapSaleToAuctionRowVM(
     deliveryMode: sale.deliveryMode,
     ...(endTimeIso ? { endTimeIso } : {}),
     ...(countdownEndIso ? { countdownEndIso } : {}),
+    ...statePillOf(row),
   };
 }

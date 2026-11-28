@@ -15,6 +15,23 @@ describe("saleroom-hero-copy", () => {
     ).toBe("· 1 lot");
   });
 
+  it("keeps an ATG sale's count of lots beside its pill in every phase", () => {
+    const pill = { label: "Bidding closed", dot: false };
+    const none = { liveSession: null, catalogLotRefs: [] };
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        { isLive: true, itemsLabel: "152 lots", statePill: { ...pill, lotsLabel: "· 151 lots" } },
+        none,
+      ),
+    ).toBe("· 151 lots");
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        { isLive: true, itemsLabel: "152 lots", statePill: { ...pill, lotsLabel: null } },
+        none,
+      ),
+    ).toBe("");
+  });
+
   it("pluralises live lot count", () => {
     expect(
       resolveSaleroomHeroLiveTrailing(

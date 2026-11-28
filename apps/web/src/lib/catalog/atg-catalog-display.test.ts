@@ -7,6 +7,9 @@ import {
   atgDisplaySale,
   atgLotBadge,
   atgSalePhase,
+  atgSalePill,
+  atgSaleStatePill,
+  isAtgReadOnlyCatalogSale,
 } from "./atg-catalog-display";
 
 const now = new Date("2026-10-14T12:00:00Z");
@@ -162,5 +165,56 @@ describe("atgLotBadge", () => {
       "Sold",
     );
     expect(atgLotBadge("ended", { kind: "not_sold" }, opens, at).label).toBe("Not sold");
+  });
+});
+
+describe("isAtgReadOnlyCatalogSale", () => {
+  it("is true for an ATG-owned public sale in any phase, false otherwise", () => {
+    expect(isAtgReadOnlyCatalogSale(sale({}))).toBe(true);
+    expect(isAtgReadOnlyCatalogSale(sale({ atgAuctionState: "ended" }))).toBe(true);
+    expect(isAtgReadOnlyCatalogSale(sale({ sellingPlatform: "free" }))).toBe(false);
+    expect(isAtgReadOnlyCatalogSale(sale({ atgDistribution: "private_test" }))).toBe(false);
+    expect(isAtgReadOnlyCatalogSale(null)).toBe(false);
+  });
+});
+
+describe("atgSalePill", () => {
+  const afterEnd = new Date("2026-10-16T12:30:00Z");
+
+  it("says Closing now, with the live dot, once lots are closing", () => {
+    expect(atgSalePill(sale({}), afterEnd)).toEqual({ label: "Closing now", dot: true });
+  });
+
+  it("says Bidding closed, with no dot, once ATG reports every lot ended", () => {
+    expect(atgSalePill(sale({ atgBiddingClosed: true }), afterEnd)).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
+  });
+
+  it("is null before, during and after: the sale's own status reads right", () => {
+    expect(atgSalePill(sale({ startTime: future }), now)).toBeNull();
+    expect(atgSalePill(sale({}), now)).toBeNull();
+    expect(atgSalePill(sale({ atgAuctionState: "ended" }), afterEnd)).toBeNull();
+    expect(atgSalePill(sale({ sellingPlatform: "free" }), afterEnd)).toBeNull();
+  });
+});
+
+describe("atgSaleStatePill", () => {
+  const afterEnd = new Date("2026-10-16T12:30:00Z");
+
+  it("keeps the count of lots sent to ATG beside the pill", () => {
+    expect(atgSaleStatePill(sale({ atgLotCount: 151 }), afterEnd)).toEqual({
+      label: "Closing now",
+      dot: true,
+      lotsLabel: "· 151 lots",
+    });
+    expect(
+      atgSaleStatePill(sale({ atgLotCount: 1, atgBiddingClosed: true }), afterEnd)?.lotsLabel,
+    ).toBe("· 1 lot");
+  });
+
+  it("has no count when none were sent", () => {
+    expect(atgSaleStatePill(sale({}), afterEnd)?.lotsLabel).toBeNull();
   });
 });

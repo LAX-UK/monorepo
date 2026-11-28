@@ -6,53 +6,121 @@ import { AtgClosePrompt } from "./atg-close-prompt";
 
 const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
 
+const saleEndTime = new Date("2026-12-13T19:00:00Z");
+const soon = new Date("2026-12-13T19:10:00Z");
+const overdue = new Date("2026-12-13T19:45:00Z");
+
 const lot = (remoteStatus: string) =>
   ({ remoteStatus, sold: remoteStatus === "4", atgLotId: "a" }) as never;
-const ended = (endTimeUtc: string | null) => ({
+const view = (statuses: string[], endTimeUtc: string | null = "2026-12-13T19:42:00Z") => ({
   remoteStatus: "published" as const,
-  lots: [lot("4"), lot("2")],
+  lots: statuses.map(lot),
   results: [{ endTimeUtc } as never],
 });
 
 describe("AtgClosePrompt", () => {
-  it("asks staff to close and names the last lot's time", () => {
-    const onClose = vi.fn();
-    render(<AtgClosePrompt view={ended("2026-12-13T19:42:00Z")} busy={false} onClose={onClose} />);
-    expect(screen.getByText("Bidding has ended on ATG. Close the auction.")).toBeInTheDocument();
-    expect(screen.getByText(/The last lot closed at/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves the time out when ATG gave none, and the button out for staff who cannot close", () => {
-    render(<AtgClosePrompt view={ended(null)} busy={false} />);
-    expect(screen.queryByText(/The last lot closed at/)).not.toBeInTheDocument();
+  it("is information only while lots are still ending: how many have ended, and no button", () => {
+    render(
+      <AtgClosePrompt
+        view={view(["4", "2", "1", "0"])}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={soon}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Lots are closing on ATG: 2 of 4 ended")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("says how many lots are still open, and still lets staff close", () => {
+  it("asks staff to close once every lot has ended, in the destructive style", () => {
     const onClose = vi.fn();
-    const partial = { ...ended(null), lots: [lot("4"), lot("1"), lot("9")] };
-    render(<AtgClosePrompt view={partial} busy={false} onClose={onClose} />);
-    expect(screen.getByText("Lots are closing on ATG.")).toBeInTheDocument();
-    expect(screen.getByText(/2 lots are still open on ATG\./)).toBeInTheDocument();
-    expect(screen.queryByText(/The last lot closed at/)).not.toBeInTheDocument();
+    render(
+      <AtgClosePrompt
+        view={view(["4", "2"])}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={soon}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByText("Bidding has ended on ATG. Close the auction.")).toBeInTheDocument();
+    expect(screen.getByText(/The latest lot closed at/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("says '1 lot' for one lot", () => {
-    render(<AtgClosePrompt view={{ ...ended(null), lots: [lot("4"), lot("1")] }} busy={false} />);
-    expect(screen.getByText(/1 lot is still open on ATG\./)).toBeInTheDocument();
+  it("names lots with a status LAX does not recognise, then offers to close", () => {
+    const onClose = vi.fn();
+    render(
+      <AtgClosePrompt
+        view={view(["4", "9", "7"])}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={soon}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByText("Check the lots still open on ATG")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /2 lots show a status LAX doesn't recognise\. Check in Toolbox that they have ended, then close\./,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says 'shows' for a single unrecognised lot", () => {
+    render(
+      <AtgClosePrompt view={view(["4", "9"])} saleEndTime={saleEndTime} busy={false} now={soon} />,
+    );
+    expect(screen.getByText(/1 lot shows a status LAX doesn't recognise/)).toBeInTheDocument();
+  });
+
+  it("names lots still open more than 30 minutes after the sale ended", () => {
+    render(
+      <AtgClosePrompt
+        view={view(["4", "1", "0"])}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={overdue}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(/2 lots are still open more than 30 minutes after the sale ended\./),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
+  });
+
+  it("leaves the button out for staff who cannot close, and the time out when ATG gave none", () => {
+    render(
+      <AtgClosePrompt
+        view={view(["4", "2"], null)}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={soon}
+      />,
+    );
+    expect(screen.queryByText(/The latest lot closed at/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("shows nothing before any lot ended, or once the auction is closed", () => {
-    const none = { ...ended(null), lots: [lot("1"), lot("0")] };
-    const { container, rerender } = render(<AtgClosePrompt view={none} busy={false} />);
+    const none = view(["1", "0"]);
+    const { container, rerender } = render(
+      <AtgClosePrompt view={none} saleEndTime={saleEndTime} busy={false} now={soon} />,
+    );
     expect(container).toBeEmptyDOMElement();
     rerender(
       <StaffTooltipProvider>
-        <AtgClosePrompt view={{ ...ended(null), remoteStatus: "closed" }} busy={false} />
+        <AtgClosePrompt
+          view={{ ...view(["2"]), remoteStatus: "closed" }}
+          saleEndTime={saleEndTime}
+          busy={false}
+          now={soon}
+        />
       </StaffTooltipProvider>,
     );
     expect(container).toBeEmptyDOMElement();

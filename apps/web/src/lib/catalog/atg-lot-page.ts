@@ -51,16 +51,27 @@ export function atgLotPageState(
   };
 }
 
-/** schema.org availability of an ATG lot's offer; null while it is closed with no result yet. */
-export function atgSchemaAvailability(phase: AtgSalePhase, result: AtgLotResult): string | null {
+/**
+ * The offer an ATG lot's structured data makes. While the lot is open or upcoming: its starting
+ * price and whether it can be had. Once it has closed, whatever the result: no price (LAX holds
+ * none), and availability only when the result is known (sold out, or discontinued).
+ */
+export function atgSchemaOffer(
+  phase: AtgSalePhase,
+  result: AtgLotResult,
+): { availability: string | null; startingPrice: boolean } {
   switch (result.kind) {
     case "sold":
-      return "https://schema.org/SoldOut";
+      return { availability: "https://schema.org/SoldOut", startingPrice: false };
     case "not_sold":
-      return "https://schema.org/Discontinued";
+      return { availability: "https://schema.org/Discontinued", startingPrice: false };
     case "closed":
-      return null;
+      return { availability: null, startingPrice: false };
     case "open":
-      return phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock";
+      return {
+        availability:
+          phase === "before" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
+        startingPrice: true,
+      };
   }
 }

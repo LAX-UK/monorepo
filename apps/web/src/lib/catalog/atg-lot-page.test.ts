@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atgLotPageState, atgSchemaAvailability } from "./atg-lot-page";
+import { atgLotPageState, atgSchemaOffer } from "./atg-lot-page";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
 const endTime = new Date("2026-12-13T19:00:00Z");
@@ -57,19 +57,30 @@ describe("atgLotPageState", () => {
   });
 });
 
-describe("atgSchemaAvailability", () => {
-  it("is pre-order before opening and in stock while open", () => {
-    expect(atgSchemaAvailability("before", { kind: "open" })).toBe("https://schema.org/PreOrder");
-    expect(atgSchemaAvailability("live", { kind: "open" })).toBe("https://schema.org/InStock");
+describe("atgSchemaOffer", () => {
+  it("is pre-order before opening and in stock while open, with the starting price", () => {
+    expect(atgSchemaOffer("before", { kind: "open" })).toEqual({
+      availability: "https://schema.org/PreOrder",
+      startingPrice: true,
+    });
+    expect(atgSchemaOffer("live", { kind: "open" })).toEqual({
+      availability: "https://schema.org/InStock",
+      startingPrice: true,
+    });
   });
 
-  it("says nothing while closed with no result, then sold out or discontinued", () => {
-    expect(atgSchemaAvailability("finished", { kind: "closed" })).toBeNull();
-    expect(atgSchemaAvailability("ended", { kind: "sold", hammerPrice: null })).toBe(
-      "https://schema.org/SoldOut",
-    );
-    expect(atgSchemaAvailability("ended", { kind: "not_sold" })).toBe(
-      "https://schema.org/Discontinued",
-    );
+  it("gives no price once closed; availability only when the result is known", () => {
+    expect(atgSchemaOffer("finished", { kind: "closed" })).toEqual({
+      availability: null,
+      startingPrice: false,
+    });
+    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: null })).toEqual({
+      availability: "https://schema.org/SoldOut",
+      startingPrice: false,
+    });
+    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toEqual({
+      availability: "https://schema.org/Discontinued",
+      startingPrice: false,
+    });
   });
 });

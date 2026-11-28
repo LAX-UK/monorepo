@@ -5,6 +5,7 @@ import { RelatedRecordsSection } from "@/components/admin/people/related-records
 import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgJobStateAction, adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
+import { closeConfirmBody } from "@/lib/admin/atg/close-confirm";
 import { adminLotEditHref } from "@/lib/admin/catalog-route-helpers";
 import { staffAtgAuctionStatus, staffAtgLotStatus } from "@/lib/admin/staff-kit-status";
 import { decimalToMinorUnits } from "@/lib/data/view-models/client-commerce-tab.vm";
@@ -46,6 +47,8 @@ type Props = {
   view: AtgSaleSyncView;
   /** The sale's time zone; ATG needs a matching Windows zone to show the auction in. */
   timeZone?: string;
+  /** When the sale is due to end, to judge whether lots still open are overdue. */
+  saleEndTime: Date | string;
   canManage: boolean;
 };
 
@@ -132,7 +135,7 @@ function lotPriceMinor(lot: AtgLotSyncView): number | null {
 }
 
 /** How a sale stands on the ATG White Label, the actions that move it along and each lot's sync. */
-export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props) {
+export function SaleAtgTab({ saleId, status, view, saleEndTime, timeZone, canManage }: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
@@ -202,7 +205,7 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
     queuedJob.current = null;
     confirm.ask({
       title: copy.title,
-      description: copy.body,
+      description: action === "close" ? closeConfirmBody(copy.body, view) : copy.body,
       confirmLabel: copy.label,
       tone: copy.tone,
       ...(action === "close" ? { stepUpAction: "close this auction on ATG" } : {}),
@@ -454,6 +457,7 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
 
       <AtgClosePrompt
         view={view}
+        saleEndTime={new Date(saleEndTime)}
         busy={busy}
         onClose={canManage ? () => ask("close") : undefined}
       />

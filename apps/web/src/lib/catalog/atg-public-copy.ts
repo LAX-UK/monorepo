@@ -7,6 +7,17 @@ import { formatAtgDay, formatAtgMoment } from "@/lib/catalog/atg-moment";
  */
 export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
 
+/** A sale's state pill once its lots are closing; neutral, with the live dot only while closing. */
+export type AtgSalePill = { label: string; dot: boolean };
+
+/** The sale page's pill, with the "· 151 lots" count that stays beside it in every phase. */
+export type AtgSaleStatePill = AtgSalePill & { lotsLabel: string | null };
+
+export const ATG_SALE_PILL: Readonly<Record<"closing" | "finished", AtgSalePill>> = {
+  closing: { label: "Closing now", dot: true },
+  finished: { label: "Bidding closed", dot: false },
+};
+
 /** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
 export const LAX_AUCTIONS = "LAX Auctions";
 

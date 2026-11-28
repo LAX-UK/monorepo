@@ -1,13 +1,14 @@
-import { isAtgReadOnlyCatalogSale } from "@/components/marketing/atg-external-bidding";
 import { lotViewItemPriceMinor } from "@/lib/analytics/lot-view-item-price";
 import { type BiddingAccount, resolveBiddingAccount } from "@/lib/bid/bidding-account";
 import { buildSaleRegistrationBidGate } from "@/lib/bid/build-sale-registration-bid-gate";
 import { splitBuyerMembershipsByState } from "@/lib/bid/buyer-entity-state";
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { resolveKycSurfaceFeedback } from "@/lib/bid/resolve-kyc-bid-gate";
-import { atgLotPageState, atgSchemaAvailability } from "@/lib/catalog/atg-lot-page";
+import { isAtgReadOnlyCatalogSale } from "@/lib/catalog/atg-catalog-display";
+import { type AtgLotPageState, atgLotPageState, atgSchemaOffer } from "@/lib/catalog/atg-lot-page";
 import { buildLotConditionReportViewModel } from "@/lib/condition-report/build-lot-condition-report-vm";
 import type { LotConditionReportViewModel } from "@/lib/condition-report/lot-condition-report-session-input";
+import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { artistLifespan } from "@/lib/lot-page/artist-lifespan";
 import { withoutLiveBidState } from "@/lib/lot-page/catalogue-lot";
 import { classifyLotTimerState } from "@/lib/lot/classify-lot-timer-state";
@@ -107,6 +108,8 @@ export type LotPageViewModel = {
   viewer: ReturnType<typeof resolveViewerParticipation>;
   kycApprovedForBid: boolean;
   saleLots: NonNullable<LotPageShellData["saleBundle"]>["lots"] | null;
+  /** The lot's ATG state, worked out once per request; null when LAX runs the lot. */
+  atgLot: AtgLotPageState | null;
   breadcrumbItems: Array<{ label: string; href?: string; current?: boolean }>;
   /** The registry artist the lot is attributed to, with their page; `null` when unattributed. */
   artist: { id: string; name: string; href: string; lifespan: string | null } | null;
@@ -220,12 +223,18 @@ export function buildLotPageViewModel(input: {
   );
   const atgLot =
     saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
-      ? atgLotPageState(auction, saleBundle.sale, saleLots, null, new Date(serverNow))
+      ? atgLotPageState(
+          auction,
+          saleBundle.sale,
+          saleLots,
+          lotEstimateLine(auction),
+          new Date(serverNow),
+        )
       : null;
   const jsonLdText = jsonLdScript(
     lotProductJsonLd(auction, {
       catalogueOnly: true,
-      ...(atgLot ? { atgAvailability: atgSchemaAvailability(atgLot.phase, atgLot.result) } : {}),
+      ...(atgLot ? { atgAvailability: atgSchemaOffer(atgLot.phase, atgLot.result) } : {}),
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
     }),
@@ -460,6 +469,7 @@ export function buildLotPageViewModel(input: {
     viewer,
     kycApprovedForBid,
     saleLots,
+    atgLot,
     breadcrumbItems,
   };
 }

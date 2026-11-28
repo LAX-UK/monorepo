@@ -381,10 +381,19 @@ describe("sale hero of a sale run on ATG", () => {
   });
 
   it.each([
-    ["closing", {}],
-    ["finished", { atgBiddingClosed: true }],
-  ])("shows no 'Closes in' clock once lots are %s", (_phase, extra) => {
-    const hero = build({ sale: { ...atgSale, ...extra } }).heroVM;
-    expect(hero.endTime).toBeNull();
+    ["closing", {}, "Closing now", true],
+    ["finished", { atgBiddingClosed: true }, "Bidding closed", false],
+  ])(
+    "once lots are %s: no 'Closes in' clock, the pill, and the count of lots",
+    (_phase, extra, label, dot) => {
+      const hero = build({ sale: { ...atgSale, atgLotCount: 151, ...extra } }).heroVM;
+      expect(hero.endTime).toBeNull();
+      expect(hero.statePill).toEqual({ label, dot, lotsLabel: "· 151 lots" });
+    },
+  );
+
+  it("has no pill while lots are still to close", () => {
+    const hero = build({ sale: { ...atgSale, endTime: new Date("2026-01-20T19:00:00Z") } }).heroVM;
+    expect(hero.statePill).toBeUndefined();
   });
 });

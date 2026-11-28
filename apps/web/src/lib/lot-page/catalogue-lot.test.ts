@@ -84,6 +84,35 @@ describe("toLotTemplateData", () => {
   });
 });
 
+describe("toLotTemplateData for a lot run on ATG", () => {
+  const input = {
+    auction: { ...LIVE, buyerPremiumRate: "0.25" },
+    lotPath: "/lot/a-painting/lot-1",
+    shareUrl: "https://example.test/lot/a-painting/lot-1",
+    saleLifecycle: null,
+    parentSale: null,
+    signedIn: false,
+    watching: false,
+    artist: null,
+    documents: [],
+    buyersPremium: null,
+    storageTerms: "Free storage for 14 days.",
+    viewer: null,
+  };
+
+  it("states the lot's charges for a lot LAX runs", () => {
+    const data = toLotTemplateData(input);
+    expect(data.premiumTerms).not.toBeNull();
+    expect(data.storageTerms).toBe("Free storage for 14 days.");
+  });
+
+  it("hides the premium and storage terms until the page can state ATG's charges too", () => {
+    const data = toLotTemplateData({ ...input, chargesHidden: true });
+    expect(data.premiumTerms).toBeNull();
+    expect(data.storageTerms).toBeNull();
+  });
+});
+
 describe("lotProductJsonLd on the public page", () => {
   it("quotes the opening price and says nothing of availability or the close", () => {
     const ld = lotProductJsonLd(LIVE, { catalogueOnly: true });

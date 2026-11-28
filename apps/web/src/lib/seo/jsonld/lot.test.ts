@@ -16,36 +16,44 @@ const lot = {
 const offer = (opts: Parameters<typeof lotProductJsonLd>[1]) =>
   lotProductJsonLd(lot, opts).offers as Record<string, unknown>;
 
+const INSTOCK = "https://schema.org/InStock";
+
 describe("lotProductJsonLd for a lot run on ATG", () => {
-  it("quotes the starting price only, with the availability it is given", () => {
-    const o = offer({ catalogueOnly: true, atgAvailability: "https://schema.org/InStock" });
-    expect(o).toMatchObject({ price: "4500.00", availability: "https://schema.org/InStock" });
+  it("quotes the starting price and availability while the lot is open or upcoming", () => {
+    const o = offer({
+      catalogueOnly: true,
+      atgOffer: { availability: INSTOCK, startingPrice: true },
+    });
+    expect(o).toMatchObject({ price: "4500.00", availability: INSTOCK });
     expect(o).not.toHaveProperty("priceValidUntil");
   });
 
-  it("marks the result after the auction closes", () => {
-    expect(
-      offer({ catalogueOnly: true, atgAvailability: "https://schema.org/SoldOut" }).availability,
-    ).toBe("https://schema.org/SoldOut");
-    expect(
-      offer({ catalogueOnly: true, atgAvailability: "https://schema.org/Discontinued" })
-        .availability,
-    ).toBe("https://schema.org/Discontinued");
+  it.each([
+    ["sold", "https://schema.org/SoldOut"],
+    ["not sold", "https://schema.org/Discontinued"],
+  ])("once closed and %s: no price, availability kept", (_n, availability) => {
+    const o = offer({ catalogueOnly: true, atgOffer: { availability, startingPrice: false } });
+    expect(o).not.toHaveProperty("price");
+    expect(o).toMatchObject({ availability });
   });
 
-  it("says nothing about availability while the lot is closed with no result", () => {
-    expect(offer({ catalogueOnly: true, atgAvailability: null })).not.toHaveProperty(
-      "availability",
-    );
+  it("once closed with no result yet: no price and no availability", () => {
+    const o = offer({
+      catalogueOnly: true,
+      atgOffer: { availability: null, startingPrice: false },
+    });
+    expect(o).not.toHaveProperty("price");
+    expect(o).not.toHaveProperty("availability");
   });
 
   it("never quotes a LAX current price or close, even outside the catalogue-only page", () => {
-    const o = offer({ atgAvailability: "https://schema.org/InStock" });
+    const o = offer({ atgOffer: { availability: INSTOCK, startingPrice: true } });
     expect(o.price).toBe("4500.00");
     expect(o).not.toHaveProperty("priceValidUntil");
   });
 
   it("leaves a lot LAX runs itself as it was", () => {
     expect(offer({ catalogueOnly: true })).not.toHaveProperty("availability");
+    expect(offer({ catalogueOnly: true })).toHaveProperty("price", "4500.00");
   });
 });

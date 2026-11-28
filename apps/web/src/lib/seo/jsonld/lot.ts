@@ -16,18 +16,19 @@ export function lotProductJsonLd(
      */
     catalogueOnly?: boolean;
     /**
-     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price and
-     * this availability (null says nothing), whatever the lot's own LAX status.
+     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price
+     * only while the lot is open or upcoming, and the given availability (null says nothing),
+     * whatever the lot's own LAX status.
      */
-    atgAvailability?: string | null;
+    atgOffer?: { availability: string | null; startingPrice: boolean };
   } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
   const url = `${base}${lotPath(auction)}`;
   const catalogueOnly = opts.catalogueOnly === true;
-  const atg = opts.atgAvailability !== undefined;
+  const atg = opts.atgOffer;
   const availability = atg
-    ? (opts.atgAvailability ?? null)
+    ? atg.availability
     : catalogueOnly
       ? null
       : auction.status === "ended"
@@ -47,7 +48,9 @@ export function lotProductJsonLd(
       "@type": "Offer",
       url,
       priceCurrency: lotChargeCurrency(auction),
-      price: catalogueOnly || atg ? auction.startingPrice : auction.currentPrice,
+      ...(atg && !atg.startingPrice
+        ? {}
+        : { price: catalogueOnly || atg ? auction.startingPrice : auction.currentPrice }),
       ...(availability ? { availability } : {}),
       ...(priceValidUntil ? { priceValidUntil } : {}),
       ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),

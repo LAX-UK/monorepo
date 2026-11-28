@@ -1,3 +1,4 @@
+import type { AtgSaleStatePill } from "@/lib/catalog/atg-public-copy";
 import type { LotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import type { StreamPresentation } from "@/lib/sale-stream-policy";
 import type { DepartmentDisplayStyle } from "@auction/domain";
@@ -21,6 +22,8 @@ export type SaleHeroVM = {
   /** ISO 8601 end of bidding — drives the hero "Closes in" countdown. */
   endTime: string | null;
   isLive: boolean;
+  /** An ATG-run sale whose lots are closing or closed: its pill and lot count, in place of "Live". */
+  statePill?: AtgSaleStatePill;
   shareUrl: string;
   itemsLabel: string;
   /** Lots in the sale, withdrawn included. */

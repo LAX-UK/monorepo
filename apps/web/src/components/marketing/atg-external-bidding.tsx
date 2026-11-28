@@ -11,7 +11,6 @@ import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import type { Sale } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { isAtgOwnedCatalogSale } from "@auction/validators";
 import { ExternalLinkIcon } from "lucide-react";
 
 type SaleFields = Pick<
@@ -70,34 +69,51 @@ function SalePanel({ copy }: { copy: AtgPanelCopy }) {
   );
 }
 
+type Figure = { label: string; value: string };
+
+/**
+ * The figures a lot panel shows: one leading, the rest small beneath. While the lot is open the
+ * starting bid leads. Once it has closed (sold, not sold, or awaiting its result) the estimate
+ * leads, with the starting bid as a small line; a sold lot leads with its hammer.
+ */
+function lotFigures(lot: AtgPanelLot, hammer: string | null): { lead: Figure; rest: Figure[] } {
+  const currency = lotChargeCurrency(lot);
+  const starting = {
+    label: ATG_STARTING_BID_LABEL,
+    value: formatWholeMoney(lot.startingPrice, currency),
+  };
+  const estimate = lot.estimateLine ? { label: ATG_ESTIMATE_LABEL, value: lot.estimateLine } : null;
+  if (hammer) {
+    return {
+      lead: { label: "Hammer price", value: hammer },
+      rest: [...(estimate ? [estimate] : []), starting],
+    };
+  }
+  if (lot.result.kind === "open") return { lead: starting, rest: estimate ? [estimate] : [] };
+  return estimate ? { lead: estimate, rest: [starting] } : { lead: starting, rest: [] };
+}
+
 /**
  * The lot page's panel, in the lot template's own tokens and type scale (the price block it
  * replaces). The catalogue's starting bid and estimate stay in every state; they are not bids.
  */
 function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
-  const hammer = atgHammerText(lot.result, lot);
+  const { lead, rest } = lotFigures(lot, atgHammerText(lot.result, lot));
   return (
     <section
       className="rounded-lax-card border border-lax-line bg-lax-surface p-5"
       aria-label={copy.ariaLabel}
     >
-      <span className="block text-lax-13 leading-5 text-lax-muted">
-        {hammer ? "Hammer price" : ATG_STARTING_BID_LABEL}
-      </span>
+      <span className="block text-lax-13 leading-5 text-lax-muted">{lead.label}</span>
       <span className="mt-0.5 block text-lax-28 leading-9 font-semibold tracking-tight tabular-nums text-lax-fg">
-        {hammer ?? formatWholeMoney(lot.startingPrice, lotChargeCurrency(lot))}
+        {lead.value}
       </span>
-      {hammer ? (
-        <span className="mt-0.5 block text-lax-13 leading-5 text-lax-muted">
-          {ATG_STARTING_BID_LABEL} {formatWholeMoney(lot.startingPrice, lotChargeCurrency(lot))}
+      {rest.map((figure) => (
+        <span key={figure.label} className="mt-0.5 block text-lax-13 leading-5 text-lax-muted">
+          {figure.label} {figure.value}
         </span>
-      ) : null}
-      {lot.estimateLine ? (
-        <span className="mt-0.5 block text-lax-13 leading-5 text-lax-muted">
-          {ATG_ESTIMATE_LABEL} {lot.estimateLine}
-        </span>
-      ) : null}
-      {copy.title && !hammer ? (
+      ))}
+      {copy.title && lot.result.kind !== "sold" ? (
         <p className="m-0 mt-4 text-lax-16 leading-6 font-medium text-lax-fg">{copy.title}</p>
       ) : null}
       <p className="m-0 mt-3 text-lax-14 leading-5 text-lax-fg">{copy.text}</p>
@@ -123,10 +139,4 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
       : undefined,
   );
   return lot ? <LotPanel copy={copy} lot={lot} /> : <SalePanel copy={copy} />;
-}
-
-export function isAtgReadOnlyCatalogSale(
-  sale: Pick<Sale, "status" | "sellingPlatform" | "atgDistribution"> | null | undefined,
-): boolean {
-  return sale != null && isAtgOwnedCatalogSale(sale);
 }

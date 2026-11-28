@@ -11,6 +11,8 @@ export type SaleAtgPageModel = {
   view: AtgSaleSyncView;
   /** The sale's own time zone, which ATG shows the auction in. */
   timeZone: string;
+  /** When the sale is due to end (ISO). */
+  endTime: string;
 };
 
 /** Data/composition boundary for `/admin/sales/[id]/atg`. Null when the sale has no ATG view. */
@@ -21,5 +23,12 @@ export async function loadAdminSaleAtgPage(saleId: string): Promise<SaleAtgPageM
     getAdminSaleById(saleId),
   ]);
   if (!view) return null;
-  return { saleId, status, view, timeZone: sale?.sale.timeZone ?? DEFAULT_SALE_TIME_ZONE };
+  return {
+    saleId,
+    status,
+    view,
+    timeZone: sale?.sale.timeZone ?? DEFAULT_SALE_TIME_ZONE,
+    // Without the sale there is no end to judge by: far in the future, so nothing is overdue.
+    endTime: (sale ? new Date(sale.sale.endTime) : new Date(8.64e15)).toISOString(),
+  };
 }
