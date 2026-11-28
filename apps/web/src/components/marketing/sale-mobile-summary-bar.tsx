@@ -4,6 +4,7 @@ import { MarketingStickyBidBar } from "@/components/marketing/marketing-sticky-b
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleroomMobileSummaryBar } from "@/components/marketing/saleroom-mobile-summary-bar";
 import { AddSaleToCalendarButton } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
+import type { SalePill } from "@/lib/catalog/atg-sale-pill";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";
 import { saleAllowsWebBidding } from "@/lib/sale-mode";
 import {
@@ -37,6 +38,8 @@ type Props = {
   saleroomLotRefs?: readonly SaleroomLotRef[];
   /** When false (staff viewers), suppress register/bid CTAs. Defaults to true. */
   canParticipate?: boolean;
+  /** An ATG sale that has started closing: its phase pill, in place of "Live sale" and a clock. */
+  statusPill?: SalePill | undefined;
 };
 
 export function SaleMobileSummaryBar({
@@ -52,6 +55,7 @@ export function SaleMobileSummaryBar({
   locationLine = "",
   saleroomLotRefs = [],
   canParticipate = true,
+  statusPill,
 }: Props) {
   const saleroomLive = useSaleroomLive();
   const saleroomMode =
@@ -75,6 +79,20 @@ export function SaleMobileSummaryBar({
           className="shrink-0 rounded-sm border border-outline-variant/40 px-4 py-3 font-label text-xs font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant"
         >
           View results
+        </Link>
+      </MarketingStickyBidBar>
+    );
+  }
+
+  if (statusPill) {
+    return (
+      <MarketingStickyBidBar>
+        <div className="min-w-0 flex flex-col gap-1">
+          <SaleLifecycleBadge status="active" pill={statusPill} size="sm" />
+          <span className="sr-only">{saleTitle}</span>
+        </div>
+        <Link href="#catalog" className={saleroomBidNowCtaClassName}>
+          View lots
         </Link>
       </MarketingStickyBidBar>
     );
