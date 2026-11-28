@@ -87,14 +87,31 @@ export async function withAtgLotStates<T extends Lot>(
   });
 }
 
-/** Tags the lots of one ATG-run sale like {@link withAtgLotStates}; other sales pass through. */
-export async function withAtgLotResults<T extends Lot>(
+/**
+ * Tags the lots of ATG-run sales like {@link withAtgLotStates}, for callers that already hold the
+ * sales (so no second ownership lookup is needed); lots of other sales pass through.
+ */
+export async function withAtgLotsOfSales<T extends Lot>(
+  reader: Pick<ISaleChannelReader, "getLotResults"> | null,
+  sales: ReadonlyArray<Pick<Sale, "id" | "atgAuctionState">>,
+  lots: T[],
+): Promise<T[]> {
+  const states = new Map(
+    sales.flatMap((s) => (s.atgAuctionState ? [[s.id, s.atgAuctionState] as const] : [])),
+  );
+  if (!reader || states.size === 0 || lots.length === 0) return lots;
+  const results = await reader.getLotResults([...states.keys()]);
+  return lots.map((lot) => {
+    const state = lot.saleId ? states.get(lot.saleId) : undefined;
+    return state ? { ...lot, ...atgLotFields(state, results.get(lot.id)) } : lot;
+  });
+}
+
+/** Tags the lots of one ATG-run sale; other sales pass through. */
+export function withAtgLotResults<T extends Lot>(
   reader: Pick<ISaleChannelReader, "getLotResults"> | null,
   sale: Pick<Sale, "id" | "atgAuctionState">,
   lots: T[],
 ): Promise<T[]> {
-  const state = sale.atgAuctionState;
-  if (!reader || !state || lots.length === 0) return lots;
-  const results = await reader.getLotResults([sale.id]);
-  return lots.map((lot) => ({ ...lot, ...atgLotFields(state, results.get(lot.id)) }));
+  return withAtgLotsOfSales(reader, [sale], lots);
 }

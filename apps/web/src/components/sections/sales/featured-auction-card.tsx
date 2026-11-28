@@ -38,6 +38,7 @@ export function FeaturedAuctionCard({ vm, index = 0 }: Props) {
               dateLabel={vm.dateLabel}
               isLive={isLive}
               size="sm"
+              statusPill={vm.statusPill}
             />
 
             <SaleCardTitle mode="embedded" title={vm.title} className="line-clamp-2" />

@@ -292,29 +292,78 @@ export type AtgSaleSyncView = {
   settings: AtgSaleSettings;
   settingsUpdatedAt: string | null;
   results: AtgSaleResultRow[];
+  /** The sale's own end time (ISO); lots may stay open on ATG for a while after it. */
+  saleEndsAt: string | null;
   lots: AtgLotSyncView[];
 };
 
-/** The prompt to staff when ATG has ended every lot of a published auction that is still open. */
+/** How long after the sale's end a lot may stay open on ATG before staff are asked to look. */
+export const ATG_OPEN_LOT_GRACE_MS = 30 * 60 * 1000;
+
+/** The prompt to staff once lots of a published auction have ended on ATG. */
 export type AtgCloseAdvice = {
-  /** When the last lot ended on ATG, from the latest results; null when ATG gave no end time. */
+  /**
+   * `progress`: lots are still closing; information only, no close action.
+   * `close`: nothing is open, or the only open lots look stuck; staff may close.
+   */
+  kind: "progress" | "close";
+  /** Lots sent to ATG, and how many of them ATG reports ended. */
+  sentCount: number;
+  endedCount: number;
+  /** Open lots whose status LAX does not recognise. */
+  unknownStatusCount: number;
+  /** Open lots still open more than the grace period after the sale's end. */
+  overdueCount: number;
+  /** When the last reported lot ended on ATG; null when ATG gave no end time. */
   lastLotEndedAt: string | null;
 };
 
+function hasUnknownStatus(lot: Pick<AtgLotSyncView, "remoteStatus">): boolean {
+  return lot.remoteStatus != null && atgLotStatusLabel(lot.remoteStatus) === null;
+}
+
 /**
- * Whether staff should close the auction: it is published, and ATG reports every lot ended. Until
- * staff close it, lax.bid can only say bidding has closed and results are to follow.
+ * What staff are told about closing the auction. Only a published auction with at least one ended
+ * lot says anything. While lots are open it is information only. Staff are offered Close once
+ * nothing is open, or when the only open lots are past the grace period after the sale's end or
+ * have a status LAX does not know (so a stuck lot cannot block the close for ever). Until staff
+ * close it, lax.bid can only say bidding has closed and results are to follow.
  */
 export function atgCloseAdvice(
-  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">,
+  view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results" | "saleEndsAt">,
+  now: Date,
 ): AtgCloseAdvice | null {
   if (view.remoteStatus !== "published") return null;
   const sent = view.lots.filter((lot) => lot.atgLotId !== null);
-  if (!isAtgBiddingEnded(sent)) return null;
+  const open = sent.filter((lot) => !isAtgLotEnded(lot));
+  const endedCount = sent.length - open.length;
+  if (endedCount === 0) return null;
+  const endsMs = view.saleEndsAt ? Date.parse(view.saleEndsAt) : Number.NaN;
+  const overdue = (lot: AtgLotSyncView) =>
+    Number.isFinite(endsMs) &&
+    now.getTime() > endsMs + ATG_OPEN_LOT_GRACE_MS &&
+    !isAtgLotEnded(lot);
+  const unknownStatusCount = open.filter(hasUnknownStatus).length;
+  const overdueCount = open.filter(overdue).length;
+  const stuck = open.every((lot) => hasUnknownStatus(lot) || overdue(lot));
   const ends = view.results
     .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
     .filter((ms) => Number.isFinite(ms));
-  return { lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null };
+  return {
+    kind: stuck ? "close" : "progress",
+    sentCount: sent.length,
+    endedCount,
+    unknownStatusCount,
+    overdueCount,
+    lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null,
+  };
+}
+
+/** Lots sent to ATG that ATG has not reported ended. */
+export function atgOpenLotCount(
+  lots: readonly Pick<AtgLotSyncView, "atgLotId" | "remoteStatus" | "sold">[],
+): number {
+  return lots.filter((lot) => lot.atgLotId !== null && !isAtgLotEnded(lot)).length;
 }
 
 /**

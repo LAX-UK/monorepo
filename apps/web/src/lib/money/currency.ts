@@ -30,6 +30,18 @@ export function formatEstimateRange(input: {
   return `${formatMoney(input.low, currency)} – ${formatMoney(input.high, currency)}`;
 }
 
+/** An estimate range in whole units ("£6,000 – £8,000"). */
+export function formatEstimateRangeWhole(input: {
+  low: string;
+  high: string;
+  currency: string;
+}): string {
+  const currency = normalizeCurrencyCode(input.currency);
+  const low = formatWholeMoney(input.low, currency);
+  const high = formatWholeMoney(input.high, currency);
+  return low === "—" || high === "—" ? "—" : `${low} – ${high}`;
+}
+
 /**
  * Money in whole units for a card's figure, where pennies add nothing ("£9,200"). Returns an
  * em dash for an amount that is not a number.

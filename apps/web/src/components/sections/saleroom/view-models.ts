@@ -1,3 +1,4 @@
+import type { SalePill } from "@/lib/catalog/atg-sale-pill";
 import type { StreamPresentation } from "@/lib/sale-stream-policy";
 import type { LotCardTimingVM, SaleDayMedia } from "@auction/types";
 
@@ -17,6 +18,8 @@ export type SaleHeroVM = {
   /** ISO 8601 end of bidding — drives the hero "Closes in" countdown. */
   endTime: string | null;
   isLive: boolean;
+  /** An ATG sale that has started closing: its phase pill, in place of "Live". */
+  statusPill?: SalePill;
   shareUrl: string;
   itemsLabel: string;
   /** Uppercased one-line: date range | time | location (or empty tail if unknown). */
@@ -76,6 +79,8 @@ export type SaleLotCardVM = {
   /** Drives Sold vs Unsold when status is `ended`. */
   winnerId?: string | null | undefined;
   hasWinner?: boolean;
+  /** Run on ATG: the card's price line says where it stands, so no status badge or clock repeats it. */
+  external?: true;
 } & LotCardTimingVM;
 
 export type RelatedSaleVM = {

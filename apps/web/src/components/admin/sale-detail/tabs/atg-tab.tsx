@@ -24,6 +24,7 @@ import {
   type AtgSaleSyncView,
   type AtgSyncAction,
   atgLotStatusLabel,
+  atgOpenLotCount,
   atgReadinessBlockers,
 } from "@auction/types";
 import { Alert, AlertDescription, AlertTitle } from "@auction/ui/components/alert";
@@ -71,6 +72,19 @@ const QUEUED_COPY: Record<AtgSyncAction, string> = {
 };
 
 type Waiting = { jobId: string; until: number; slow: boolean };
+
+type ConfirmCopy = (typeof CONFIRM_COPY)[Exclude<AtgSyncAction, "push">];
+
+/** Closing with lots still open ends them without a result, so the confirm says how many. */
+function withOpenLots(
+  copy: ConfirmCopy,
+  action: Exclude<AtgSyncAction, "push">,
+  openLots: number,
+): ConfirmCopy {
+  if (action !== "close" || openLots === 0) return copy;
+  const lots = openLots === 1 ? "1 lot is" : `${openLots} lots are`;
+  return { ...copy, body: `${lots} still open on ATG. ${copy.body}` };
+}
 
 function actionHint(view: AtgSaleSyncView): string {
   if (view.sellingPlatform === "lax") {
@@ -228,7 +242,8 @@ export function SaleAtgTab({ saleId, status, view, canManage }: Props) {
     });
   }
 
-  const confirmCopy = confirm ? CONFIRM_COPY[confirm] : null;
+  const openLots = atgOpenLotCount(view.lots);
+  const confirmCopy = confirm ? withOpenLots(CONFIRM_COPY[confirm], confirm, openLots) : null;
 
   return (
     <CatalogDetailTabPanel

@@ -151,9 +151,9 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader (integration)", () => {
     const leId = "a7b00000-0000-4000-8000-000000000102";
     const saleA = "a7b00000-0000-4000-8000-000000000101";
     const saleB = "a7b00000-0000-4000-8000-000000000103";
-    const lotIds = [1, 2, 3, 4, 5, 6].map(
+    const lotIds = [1, 2, 3, 4, 5, 6, 7].map(
       (n) => `a7b00000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`,
-    ) as [string, string, string, string, string, string];
+    ) as [string, string, string, string, string, string, string];
 
     try {
       await db.transaction(async (tx) => {
@@ -194,7 +194,8 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader (integration)", () => {
           lotIds.map((id, i) => ({
             ...base,
             id,
-            saleId: i < 5 ? saleA : saleB,
+            saleId: i === 5 ? saleB : saleA,
+            ...(i === 6 ? { status: "cancelled" as const } : {}),
             lotNumber: i + 1,
             title: `Lot ${i + 1}`,
           })),
@@ -245,6 +246,16 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader (integration)", () => {
           },
           // Never polled.
           { lotId: lotIds[4], saleId: saleA, atgLotId: "l5", imageNames: [] },
+          // The seventh lot is withdrawn: it keeps its ATG link but is not one of the sale's lots.
+          {
+            lotId: lotIds[6],
+            saleId: saleA,
+            atgLotId: "l7",
+            imageNames: [],
+            sold: true,
+            status: "4",
+            hammerPrice: "7.00",
+          },
           {
             lotId: lotIds[5],
             saleId: saleB,
@@ -268,6 +279,7 @@ describe.skipIf(!HAS_DB)("DrizzleAtgLinkReader (integration)", () => {
           atgSoldLotCount: 0,
         });
         expect((await reader.getSaleSellingSummaries([saleA])).get(saleA)?.soldLotCount).toBe(2);
+        expect((await reader.getSaleView(saleA))?.saleEndsAt).toBe(times.endTime.toISOString());
         expect((await reader.getSaleView(saleA))?.sellingPlatform).toBe("atg");
         expect((await reader.getLotAtgState(lotIds[1])).sold).toBe(true);
 

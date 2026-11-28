@@ -68,4 +68,27 @@ describe("mapLotToSummary", () => {
       mapLotToSummary(baseLot({ status: "active", winnerId: null })).hasWinner,
     ).toBeUndefined();
   });
+
+  it("keeps the ATG tags of a lot run on ATG, so lists never fall back to a LAX price", () => {
+    const summary = mapLotToSummary(
+      baseLot({
+        atgSaleState: "ended",
+        atgClosed: true,
+        atgSold: true,
+        atgHammerPrice: "9200.00",
+      }),
+    );
+    expect(summary).toMatchObject({
+      atgSaleState: "ended",
+      atgClosed: true,
+      atgSold: true,
+      atgHammerPrice: "9200.00",
+    });
+  });
+
+  it("leaves the ATG tags out for a lot LAX runs", () => {
+    const summary = mapLotToSummary(baseLot());
+    expect(summary).not.toHaveProperty("atgSaleState");
+    expect(summary).not.toHaveProperty("atgClosed");
+  });
 });

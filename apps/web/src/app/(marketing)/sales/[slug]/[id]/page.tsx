@@ -28,7 +28,13 @@ import { SaleroomHeroToolbar } from "@/components/sections/saleroom/saleroom-her
 import { SaleroomOverviewPanel } from "@/components/sections/saleroom/saleroom-overview-panel";
 import { SaleroomPressCoverage } from "@/components/sections/saleroom/saleroom-press-coverage";
 import { SaleroomRelatedAuctionsSection } from "@/components/sections/saleroom/saleroom-related-auctions-section";
-import { atgCatalogState, atgDisplayLot, atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import {
+  atgCatalogState,
+  atgDisplayLot,
+  atgDisplaySale,
+  atgSalePhase,
+} from "@/lib/catalog/atg-catalog-display";
+import { withAtgPhaseHero } from "@/lib/catalog/atg-sale-pill";
 import {
   isPublicCatalogSale,
   viewerCanSeeNonPublicCatalog,
@@ -230,16 +236,19 @@ export default async function SaleDetailPage({ params, searchParams }: PageProps
   const registeredBidderCount = await getServerSaleBidderCount(bundle.sale.id).catch(() => null);
   const coverBlurDataURL = bundle.sale.coverImageAssets?.[0]?.blurDataURL ?? null;
 
-  const heroVM = mapSaleToHeroVM(displaySale, {
-    totalLots: lotsPage.total,
-    shareUrl,
-    now,
-    ...(liveLotsCount > 0 ? { liveLotsCount } : {}),
-    ...(estimatedTotalLabel ? { estimatedTotalLabel } : {}),
-    ...(registeredBidderCount != null && registeredBidderCount > 0
-      ? { registeredBidderCount }
-      : {}),
-  });
+  const heroVM = withAtgPhaseHero(
+    mapSaleToHeroVM(displaySale, {
+      totalLots: lotsPage.total,
+      shareUrl,
+      now,
+      ...(liveLotsCount > 0 ? { liveLotsCount } : {}),
+      ...(estimatedTotalLabel ? { estimatedTotalLabel } : {}),
+      ...(registeredBidderCount != null && registeredBidderCount > 0
+        ? { registeredBidderCount }
+        : {}),
+    }),
+    atgSalePhase(bundle.sale, now),
+  );
   const dayGalleryVM = mapSaleToDayGalleryVM(bundle.sale);
   const showDayGallery = dayGalleryVM !== null;
   const pressCoverageItems = mapSaleToPressCoverageVM(bundle.sale);

@@ -30,6 +30,7 @@ const lot = (over: Partial<AtgPanelLot> = {}): AtgPanelLot => ({
   id: "l1",
   startingPrice: "4500.00",
   estimateLine: "£4,500–£6,500",
+  result: { kind: "open" },
   ...over,
 });
 
@@ -102,7 +103,7 @@ describe("AtgExternalBiddingPanel, sale", () => {
     render(<AtgExternalBiddingPanel sale={bare} now={afterEnd} />);
     expect(screen.getByText("Sun 13 Dec")).toBeInTheDocument();
     expect(screen.queryByText(/lots sold/)).not.toBeInTheDocument();
-    expect(screen.getByText("Results are shown on each lot.")).toBeInTheDocument();
+    expect(screen.getByText("Hammer prices are shown on each lot.")).toBeInTheDocument();
   });
 
   it("says 'lot' for a one-lot sale", () => {
@@ -142,13 +143,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
   ] as const)(
     "open lot, %s: shows the catalogue starting bid and estimate, never a bid",
     (_n, now, sale, text, button) => {
-      render(
-        <AtgExternalBiddingPanel
-          sale={sale}
-          lot={lot({ atgSaleState: "live", atgClosed: false })}
-          now={now}
-        />,
-      );
+      render(<AtgExternalBiddingPanel sale={sale} lot={lot()} now={now} />);
       expect(screen.getByText("Starting bid")).toBeInTheDocument();
       expect(screen.getByText("£4,500")).toBeInTheDocument();
       expect(screen.getByText("Estimate £4,500–£6,500")).toBeInTheDocument();
@@ -162,13 +157,13 @@ describe("AtgExternalBiddingPanel, lot", () => {
     render(
       <AtgExternalBiddingPanel
         sale={liveSale}
-        lot={lot({ atgSaleState: "live", atgClosed: true })}
+        lot={lot({ result: { kind: "closed" } })}
         now={afterEnd}
       />,
     );
     expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
     expect(screen.getByText("The result will appear here shortly.")).toBeInTheDocument();
-    expect(screen.getByText("Starting bid")).toBeInTheDocument();
+    expect(screen.getByText("Starting bid £4,500")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /See the result on LAX Auctions/ }),
     ).toBeInTheDocument();
@@ -178,30 +173,26 @@ describe("AtgExternalBiddingPanel, lot", () => {
     render(
       <AtgExternalBiddingPanel
         sale={endedSale}
-        lot={lot({
-          atgSaleState: "ended",
-          atgClosed: true,
-          atgSold: true,
-          atgHammerPrice: "9200.00",
-        })}
+        lot={lot({ result: { kind: "sold", hammerPrice: "9200.00" } })}
         now={afterEnd}
       />,
     );
-    expect(screen.getByText("Hammer price £9,200")).toBeInTheDocument();
+    expect(screen.getByText("Hammer price")).toBeInTheDocument();
+    expect(screen.getByText("£9,200")).toBeInTheDocument();
     expect(
       screen.getByText(
         "Sold on LAX Auctions on Sun 13 Dec. Buyer's premium and charges were added to this price.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.getByText("Starting bid")).toBeInTheDocument();
+    expect(screen.getByText("Starting bid £4,500")).toBeInTheDocument();
   });
 
   it("sold lot with no hammer reported: says sold, shows no price", () => {
     render(
       <AtgExternalBiddingPanel
         sale={endedSale}
-        lot={lot({ atgSaleState: "ended", atgClosed: true, atgSold: true })}
+        lot={lot({ result: { kind: "sold", hammerPrice: null } })}
         now={afterEnd}
       />,
     );
@@ -209,11 +200,24 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(screen.queryByText(/Hammer price/)).not.toBeInTheDocument();
   });
 
+  it("a closed lot leads with the estimate; the starting bid is a small line", () => {
+    const { container } = render(
+      <AtgExternalBiddingPanel
+        sale={liveSale}
+        lot={lot({ result: { kind: "closed" } })}
+        now={afterEnd}
+      />,
+    );
+    const text = container.textContent ?? "";
+    expect(text.indexOf("Estimate")).toBeLessThan(text.indexOf("Starting bid"));
+    expect(screen.getByText("Starting bid £4,500")).toBeInTheDocument();
+  });
+
   it("not sold lot: no hammer or result price, the catalogue figures stay", () => {
     const { container } = render(
       <AtgExternalBiddingPanel
         sale={endedSale}
-        lot={lot({ atgSaleState: "ended", atgClosed: true, atgSold: false })}
+        lot={lot({ result: { kind: "not_sold" } })}
         now={afterEnd}
       />,
     );
@@ -221,10 +225,24 @@ describe("AtgExternalBiddingPanel, lot", () => {
     expect(container.textContent).not.toMatch(/Hammer price/);
   });
 
-  it("reads a lot with no tags against the sale: an ended sale says closed, never not sold", () => {
-    render(<AtgExternalBiddingPanel sale={endedSale} lot={lot()} now={afterEnd} />);
-    expect(screen.getByText("Bidding has closed")).toBeInTheDocument();
-    expect(screen.queryByText("This lot didn't sell.")).not.toBeInTheDocument();
+  it("sold on the lot's own close, falling back to the sale's end", () => {
+    const sold = { kind: "sold", hammerPrice: "9200.00" } as const;
+    const { rerender } = render(
+      <AtgExternalBiddingPanel
+        sale={endedSale}
+        lot={lot({ result: sold, endTime: new Date("2026-12-13T19:42:00Z") })}
+        now={afterEnd}
+      />,
+    );
+    expect(screen.getByText(/Sold on LAX Auctions on Sun 13 Dec\./)).toBeInTheDocument();
+    rerender(
+      <AtgExternalBiddingPanel
+        sale={endedSale}
+        lot={lot({ result: sold, endTime: new Date("2026-12-14T00:30:00Z") })}
+        now={afterEnd}
+      />,
+    );
+    expect(screen.getByText(/Sold on LAX Auctions on Mon 14 Dec\./)).toBeInTheDocument();
   });
 
   it.each([
@@ -233,12 +251,7 @@ describe("AtgExternalBiddingPanel, lot", () => {
     ["closing", liveSale, afterEnd, undefined],
     ["finished", finishedSale, afterEnd, undefined],
     ["ended", endedSale, afterEnd, undefined],
-    [
-      "lot sold",
-      endedSale,
-      afterEnd,
-      lot({ atgSaleState: "ended", atgSold: true, atgHammerPrice: "1.00" }),
-    ],
+    ["lot sold", endedSale, afterEnd, lot({ result: { kind: "sold", hammerPrice: "1.00" } })],
   ] as const)("never says ATG to visitors (%s)", (_n, sale, now, atgLot) => {
     const { container } = render(
       <AtgExternalBiddingPanel sale={sale} now={now} {...(atgLot ? { lot: atgLot } : {})} />,

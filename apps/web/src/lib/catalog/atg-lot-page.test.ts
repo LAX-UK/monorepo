@@ -1,4 +1,4 @@
-import { atgLotOffer, atgLotPageState } from "@/lib/catalog/atg-lot-page";
+import { atgLotPageState, atgSchemaOffer } from "@/lib/catalog/atg-lot-page";
 import type { Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
 
@@ -10,39 +10,36 @@ const sale = {
   startTime: new Date("2026-11-29T18:00:00Z"),
   endTime: new Date("2026-12-13T19:00:00Z"),
 } as Sale;
-const auction = { id: "l1", startingPrice: "4000.00" };
+const auction = { id: "l1", startingPrice: "4000.00", endTime: new Date("2026-12-13T19:00:00Z") };
 const during = new Date("2026-12-01T12:00:00Z");
 
-describe("atgLotOffer", () => {
+describe("atgSchemaOffer", () => {
   const open = { kind: "open" } as const;
 
-  it("offers the starting price before the result: pre-order, then in stock", () => {
-    expect(atgLotOffer("before", open, "4000.00")).toEqual({
+  it("is pre-order before opening and in stock while open, quoting the starting price", () => {
+    expect(atgSchemaOffer("before", open)).toEqual({
       availability: "https://schema.org/PreOrder",
-      price: "4000.00",
+      quotePrice: true,
     });
-    expect(atgLotOffer("live", open, "4000.00").availability).toBe("https://schema.org/InStock");
-    expect(atgLotOffer("closing", open, "4000.00").availability).toBe("https://schema.org/InStock");
+    expect(atgSchemaOffer("live", open).availability).toBe("https://schema.org/InStock");
+    expect(atgSchemaOffer("closing", open).availability).toBe("https://schema.org/InStock");
   });
 
-  it("is out of stock, still with the starting price, once bidding has closed without a result", () => {
-    expect(atgLotOffer("closing", { kind: "closed" }, "4000.00")).toEqual({
-      availability: "https://schema.org/OutOfStock",
-      price: "4000.00",
+  it("says nothing about availability while closed with no result, and quotes no price", () => {
+    expect(atgSchemaOffer("closing", { kind: "closed" })).toEqual({
+      availability: null,
+      quotePrice: false,
     });
-    expect(atgLotOffer("finished", open, "4000.00").availability).toBe(
-      "https://schema.org/OutOfStock",
-    );
   });
 
-  it("gives the outcome and no price after the auction is closed", () => {
-    expect(atgLotOffer("ended", { kind: "sold", hammerPrice: "9200.00" }, "4000.00")).toEqual({
+  it("gives the outcome after close, with no price: sold out, or discontinued when not sold", () => {
+    expect(atgSchemaOffer("ended", { kind: "sold", hammerPrice: "9200.00" })).toEqual({
       availability: "https://schema.org/SoldOut",
-      price: null,
+      quotePrice: false,
     });
-    expect(atgLotOffer("ended", { kind: "not_sold" }, "4000.00")).toEqual({
-      availability: "https://schema.org/OutOfStock",
-      price: null,
+    expect(atgSchemaOffer("ended", { kind: "not_sold" })).toEqual({
+      availability: "https://schema.org/Discontinued",
+      quotePrice: false,
     });
   });
 });
@@ -64,7 +61,8 @@ describe("atgLotPageState", () => {
     );
     expect(state?.badge).toMatchObject({ label: "Live on LAX Auctions", tone: "live" });
     expect(state?.lot.estimateLine).toBe("£6,000 – £8,000");
-    expect(state?.offer.availability).toBe("https://schema.org/InStock");
+    expect(state?.result).toEqual({ kind: "open" });
+    expect(state?.phase).toBe("live");
   });
 
   it("says closed for a lot ATG has ended before the auction is closed", () => {
@@ -82,6 +80,6 @@ describe("atgLotPageState", () => {
     const ended = { ...sale, atgAuctionState: "ended" as const };
     const state = atgLotPageState(auction, ended, null, null, new Date("2026-12-14T09:00:00Z"));
     expect(state?.badge.label).toBe("Closed");
-    expect(state?.offer.price).toBe("4000.00");
+    expect(state?.result).toEqual({ kind: "closed" });
   });
 });

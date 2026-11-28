@@ -19,8 +19,13 @@ export function buildArtworkPageAccordionBlocks(args: {
   lot: Lot | PublicLotView;
   artist: PublicUser | null;
   documents?: LotDocumentPublicRow[];
+  /**
+   * A lot run on ATG: LAX holds no bids, reserve or charges for it (the real ones differ), so the
+   * fees, lot-details and bid-history blocks are left out.
+   */
+  external?: boolean;
 }): AccordionBlock[] {
-  const { lot, artist, documents = [] } = args;
+  const { lot, artist, documents = [], external = false } = args;
   const minNext = getMinNextBidAmount(lot, lot.currentPrice).toFixed(2);
   const reserveContext = resolveLotReserveContext(lot, lot.currentPrice);
   const saleEndLocal = new Date(lot.endTime).toLocaleString("en-GB", {
@@ -88,9 +93,13 @@ export function buildArtworkPageAccordionBlocks(args: {
     ),
   };
 
-  return [
+  const catalogueBlocks = [
     ...mapLotToAccordionBlocks(lot, artist),
     ...(documentsBlock ? [documentsBlock] : []),
+  ];
+  if (external) return catalogueBlocks;
+  return [
+    ...catalogueBlocks,
     feesBlock,
     {
       id: "lot-details",

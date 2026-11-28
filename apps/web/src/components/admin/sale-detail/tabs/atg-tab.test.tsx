@@ -62,6 +62,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastSyncedAt: null,
     lastPolledAt: null,
     lastError: null,
+    saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
     results: [],
@@ -288,16 +289,25 @@ describe("SaleAtgTab", () => {
     expect(screen.getByText("Close on ATG?")).toBeInTheDocument();
   });
 
-  it("does not ask staff to close while a lot is still open", () => {
-    const open = view({
+  it("only informs while lots are open, and the close confirmation says how many are open", () => {
+    const closing = view({
       linked: true,
       atgAuctionId: "a",
       remoteStatus: "published",
       sellingPlatform: "atg",
-      lots: [lot({ atgLotId: "x1", remoteStatus: "1" })],
+      lots: [
+        lot({ lotId: "a", atgLotId: "x1", remoteStatus: "4", sold: true }),
+        lot({ lotId: "b", atgLotId: "x2", remoteStatus: "1" }),
+      ],
     });
-    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={open} canManage />);
-    expect(screen.queryByText("Bidding has ended on ATG. Close the auction.")).toBeNull();
+    renderWithViewer(<SaleAtgTab saleId={SALE_ID} status={ENABLED} view={closing} canManage />);
+
+    expect(screen.getByText("Lots are closing on ATG: 1 of 2 ended")).toBeInTheDocument();
+    // The prompt has no button; the tab's own Close button is the only one.
+    const buttons = screen.getAllByRole("button", { name: "Close on ATG" });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0] as HTMLElement);
+    expect(screen.getByText(/1 lot is still open on ATG\./)).toBeInTheDocument();
   });
 
   it("shows lot states, paddle column, and edit lot link on errors", () => {

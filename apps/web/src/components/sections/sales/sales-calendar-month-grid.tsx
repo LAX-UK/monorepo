@@ -46,7 +46,7 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
           </h3>
           <ul className="flex flex-col divide-y divide-border-hairline border-y border-border-hairline">
             {month.items.map((item) => {
-              const isLive = item.status === "active";
+              const isLive = item.status === "active" && !item.statusPill;
               const isEnded = item.status === "ended";
               return (
                 <li key={item.id}>
@@ -71,6 +71,11 @@ export function SalesCalendarMonthGrid({ items }: { items: readonly SaleAgendaIt
                           <span className="inline-flex items-center gap-1 font-label text-[0.6rem] font-bold uppercase tracking-wider text-cta-bg">
                             <LiveDot className="live-dot-pulse h-1.5 w-1.5" />
                             Live
+                          </span>
+                        ) : item.statusPill ? (
+                          <span className="inline-flex items-center gap-1 font-label text-[0.6rem] font-bold uppercase tracking-wider text-on-surface-variant">
+                            {item.statusPill.dot ? <LiveDot className="h-1.5 w-1.5" /> : null}
+                            {item.statusPill.label}
                           </span>
                         ) : null}
                         <span className="truncate font-label text-[0.65rem] font-semibold uppercase tracking-wider text-on-surface-variant">

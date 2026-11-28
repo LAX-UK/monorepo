@@ -1,5 +1,6 @@
 import type { SaleCardCommon } from "@/components/sections/sales/card/types";
-import { atgDisplaySale } from "@/lib/catalog/atg-catalog-display";
+import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
+import { type SalePill, atgSalePill } from "@/lib/catalog/atg-sale-pill";
 import { formatMoney } from "@/lib/format-currency";
 import { type SaleListRow, formatSaleItemsLabel, formatSaleLotsLabel } from "@/lib/sale-list-row";
 import { saleMarketingLocationLabel } from "@/lib/sale-location-label";
@@ -28,6 +29,8 @@ export type SaleCalendarCardVM = {
   locationLabel: string | null;
   /** ISO timestamp for live sale countdown (sale end). */
   countdownEndIso?: string;
+  /** An ATG sale that has started closing: its phase pill, in place of "Live". */
+  statusPill?: SalePill;
   categoryLabel?: string;
   resultsSummary?: { hammer?: string; total?: string };
   deliveryMode: Sale["deliveryMode"];
@@ -102,7 +105,9 @@ export function mapSaleToCalendarCardVM(
   const resultsSummary = hammer ? { hammer, total: hammer } : undefined;
 
   const locationLabel = saleMarketingLocationLabel(sale);
-  const countdownEndIso = toSaleCountdownEndIso(sale);
+  const pill = atgSalePill(atgSalePhase(row.sale));
+  // An ATG sale that is closing has no LAX clock: its lots close one by one on LAX Auctions.
+  const countdownEndIso = pill ? null : toSaleCountdownEndIso(sale);
 
   return {
     id: sale.id,
@@ -119,6 +124,7 @@ export function mapSaleToCalendarCardVM(
     locationLabel,
     deliveryMode: sale.deliveryMode,
     ...(countdownEndIso ? { countdownEndIso } : {}),
+    ...(pill ? { statusPill: pill } : {}),
     ...(categoryLabel ? { categoryLabel } : {}),
     ...(resultsSummary ? { resultsSummary } : {}),
   };
@@ -132,6 +138,7 @@ export type FeaturedAuctionCardVM = SaleCardCommon & {
   dateLabel: string;
   locationLabel: string | null;
   itemsLabel: string;
+  statusPill?: SalePill;
 };
 
 /** Browse row — horizontal list on large screens, stacked mobile-first. */
@@ -215,6 +222,7 @@ export function mapSaleToFeaturedAuctionCardVM(
     status: base.status,
     deliveryMode: base.deliveryMode,
     ...(base.countdownEndIso ? { countdownEndIso: base.countdownEndIso } : {}),
+    ...(base.statusPill ? { statusPill: base.statusPill } : {}),
   };
 }
 
@@ -250,13 +258,15 @@ export type SaleAgendaItemVM = {
   locationLabel: string | null;
   /** ISO end for the live-sale countdown. */
   countdownEndIso?: string;
+  statusPill?: SalePill;
 };
 
 export function mapSaleToAgendaItemVM(row: SaleListRow, listLocale = "en-GB"): SaleAgendaItemVM {
   const { lotCount } = row;
   const sale = atgDisplaySale(row.sale);
   const start = toDisplayDate(sale.startTime);
-  const countdownEndIso = toSaleCountdownEndIso(sale);
+  const pill = atgSalePill(atgSalePhase(row.sale));
+  const countdownEndIso = pill ? null : toSaleCountdownEndIso(sale);
   const startIso = toOptionalIsoString(sale.startTime) ?? "";
   return {
     id: sale.id,
@@ -273,6 +283,7 @@ export function mapSaleToAgendaItemVM(row: SaleListRow, listLocale = "en-GB"): S
     itemsLabel: formatSaleLotsLabel(lotCount),
     locationLabel: saleMarketingLocationLabel(sale),
     ...(countdownEndIso ? { countdownEndIso } : {}),
+    ...(pill ? { statusPill: pill } : {}),
   };
 }
 
@@ -285,7 +296,7 @@ export function mapSaleToAuctionRowVM(
   const sale = atgDisplaySale(row.sale);
   const { lead, rest } = buildRowScheduleParts(sale, lots, listLocale);
   const itemsLabel = formatSaleItemsLabel(lotCount);
-  const countdownEndIso = toSaleCountdownEndIso(sale);
+  const countdownEndIso = atgSalePill(atgSalePhase(row.sale)) ? null : toSaleCountdownEndIso(sale);
 
   return {
     id: sale.id,

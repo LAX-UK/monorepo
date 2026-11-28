@@ -34,7 +34,7 @@ import { buildSaleRegistrationBidGate } from "@/lib/bid/build-sale-registration-
 import { computeIsOwnLot } from "@/lib/bid/compute-is-own-lot";
 import { deriveInitialOutbid, deriveUserHasBid } from "@/lib/bid/derive-initial-outbid";
 import { isStrictBidEligibilityEnabled } from "@/lib/bid/strict-bid-eligibility-rollout.server";
-import { atgLotPageState } from "@/lib/catalog/atg-lot-page";
+import { atgLotPageState, atgSchemaOffer } from "@/lib/catalog/atg-lot-page";
 import {
   isPublicCatalogLot,
   viewerCanSeeNonPublicCatalog,
@@ -65,7 +65,7 @@ import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerPublicUserReader } from "@/lib/data/http/users-public.server";
 import { resolveActingContext } from "@/lib/legal-entity/acting-context.server";
 import { resolveOrgModuleEnabledFromRequest } from "@/lib/legal-entity/org-module-host.server";
-import { lotEstimateLine } from "@/lib/lot-marketing-display";
+import { lotEstimateLineWhole } from "@/lib/lot-marketing-display";
 import { classifyLotLifecycle } from "@/lib/lot/lot-lifecycle";
 import {
   catalogLotLinkParamsFromSearchParams,
@@ -252,10 +252,21 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     ? artistPath({ id: catalogArtist.id, name: catalogArtist.displayName })
     : "";
   const summarySeed = mapLotToSummarySeed(auction, sellerName, sellerHref, seller?.image ?? null);
+  const atgLotState =
+    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
+      ? atgLotPageState(
+          auction,
+          saleBundle.sale,
+          saleLots,
+          lotEstimateLineWhole(auction),
+          new Date(serverNow),
+        )
+      : null;
   const marketingBlocks = buildArtworkPageAccordionBlocks({
     lot: auction,
     artist: artistForAccordion,
     documents: lotDocuments,
+    external: atgLotState !== null,
   });
   const rail = mapSiblingsToRailVM(
     auction,
@@ -266,16 +277,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     catalogLinkParams,
   );
 
-  const atgLotState =
-    saleBundle && isAtgReadOnlyCatalogSale(saleBundle.sale)
-      ? atgLotPageState(
-          auction,
-          saleBundle.sale,
-          saleLots,
-          lotEstimateLine(auction),
-          new Date(serverNow),
-        )
-      : null;
   const crumbs = breadcrumbJsonLd(
     parentSale
       ? [
@@ -293,7 +294,7 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     lotProductJsonLd(auction, {
       ...(artistForAccordion?.name ? { artistName: artistForAccordion.name } : {}),
       ...(sellerName ? { sellerName } : {}),
-      ...(atgLotState ? { atgOffer: atgLotState.offer } : {}),
+      ...(atgLotState ? { atgOffer: atgSchemaOffer(atgLotState.phase, atgLotState.result) } : {}),
     }),
     crumbs,
   );

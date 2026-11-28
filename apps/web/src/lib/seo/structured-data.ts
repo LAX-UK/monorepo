@@ -6,7 +6,7 @@ import {
   SITE_TAGLINE,
   SITE_TELEPHONE_SCHEMA,
 } from "@/lib/brand";
-import type { AtgLotOffer } from "@/lib/catalog/atg-lot-page";
+import type { AtgSchemaOffer } from "@/lib/catalog/atg-lot-page";
 import { coerceToIsoString } from "@/lib/data/http/parse";
 import { resolveLotCurrency } from "@/lib/money/currency";
 import { lotPath, salePath } from "@/lib/seo/url";
@@ -16,20 +16,34 @@ import type { Lot, PublicLotView, Sale, SaleDayMedia } from "@auction/types";
 
 export function lotProductJsonLd(
   auction: Lot | PublicLotView,
-  opts: { artistName?: string; sellerName?: string; atgOffer?: AtgLotOffer } = {},
+  opts: {
+    artistName?: string;
+    sellerName?: string;
+    /**
+     * A lot run on ATG: LAX holds no live price for it, so the offer quotes the starting price
+     * (only while it can be bid on) and this availability (null says nothing), whatever the lot's
+     * own LAX status.
+     */
+    atgOffer?: AtgSchemaOffer;
+  } = {},
 ): Record<string, unknown> {
   const base = getSiteUrl();
   const url = `${base}${lotPath(auction)}`;
-  const availability =
-    opts.atgOffer?.availability ??
-    (auction.status === "ended"
+  const atg = opts.atgOffer !== undefined;
+  const availability = opts.atgOffer
+    ? opts.atgOffer.availability
+    : auction.status === "ended"
       ? "https://schema.org/SoldOut"
       : auction.status === "active"
         ? "https://schema.org/InStock"
-        : "https://schema.org/PreOrder");
-  // A lot run on ATG has no LAX bid: offer its starting price, or no price once it has a result.
-  const price = opts.atgOffer ? opts.atgOffer.price : auction.currentPrice;
-  const priceValidUntil = coerceToIsoString(auction.endTime);
+        : "https://schema.org/PreOrder";
+  // A lot run on ATG has no LAX bid: its offer is the starting price.
+  const price = opts.atgOffer
+    ? opts.atgOffer.quotePrice
+      ? auction.startingPrice
+      : null
+    : auction.currentPrice;
+  const priceValidUntil = atg ? null : coerceToIsoString(auction.endTime);
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -42,7 +56,7 @@ export function lotProductJsonLd(
       url,
       priceCurrency: resolveLotCurrency(auction),
       ...(price !== null ? { price } : {}),
-      availability,
+      ...(availability ? { availability } : {}),
       ...(priceValidUntil ? { priceValidUntil } : {}),
       ...(opts.sellerName ? { seller: { "@type": "Organization", name: opts.sellerName } } : {}),
     },

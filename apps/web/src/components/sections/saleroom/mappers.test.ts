@@ -381,4 +381,18 @@ describe("mapSaleToRelatedVM", () => {
     expect(mapSaleToRelatedVM(baseSale, 1).itemsLabel).toBe("1 lot");
     expect(mapSaleToRelatedVM(baseSale, 3).itemsLabel).toBe("3 lots");
   });
+
+  it("flags a lot run on ATG so its card shows no status badge or clock, and a whole-unit estimate", () => {
+    const vm = mapLotToCardVM(
+      {
+        ...baseLot,
+        atgSaleState: "live",
+        marketingDetails: { estimate: { low: "6000", high: "8000", currency: "GBP" } },
+      },
+      { viewerUserId: null, now },
+    );
+    expect(vm.external).toBe(true);
+    expect(vm.estimateValue).toBe("£6,000 – £8,000");
+    expect(mapLotToCardVM(baseLot, { viewerUserId: null, now })).not.toHaveProperty("external");
+  });
 });

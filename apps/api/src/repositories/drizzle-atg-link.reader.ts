@@ -2,8 +2,6 @@ import type { Database } from "@auction/db";
 import { lotNotDeleted, saleNotDeleted } from "@auction/db";
 import { atgAuctionLink, atgLotLink, lot, sale } from "@auction/db/schema";
 import {
-  ATG_ENDED_LOT_STATUS_CODES,
-  ATG_SOLD_LOT_STATUS_CODE,
   type AtgAuctionType,
   type AtgDistribution,
   type AtgLotChannelState,
@@ -23,6 +21,7 @@ import {
   toAtgSaleSellingSummary,
 } from "@auction/types";
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { atgLotEndedSql, atgLotSoldSql } from "./atg-lot-link.sql.js";
 import type { IAtgLinkReader } from "./interfaces/atg-link.reader.js";
 
 const iso = (value: Date | null): string | null => value?.toISOString() ?? null;
@@ -39,7 +38,12 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
 
   async getSaleView(saleId: string): Promise<AtgSaleSyncView | null> {
     const [row] = await this.db
-      .select({ saleId: sale.id, saleStatus: sale.status, link: atgAuctionLink })
+      .select({
+        saleId: sale.id,
+        saleStatus: sale.status,
+        saleEndTime: sale.endTime,
+        link: atgAuctionLink,
+      })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
       .where(and(eq(sale.id, saleId), saleNotDeleted()))
@@ -92,6 +96,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       },
       settingsUpdatedAt: iso(link?.settingsUpdatedAt ?? null),
       results: (link?.resultsSnapshot as AtgSaleResultRow[] | null | undefined) ?? [],
+      saleEndsAt: iso(row.saleEndTime),
       lots: lotRows.map((r) => ({
         lotId: r.lotId,
         lotNumber: r.lotNumber,
@@ -198,14 +203,19 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
             .select({
               saleId: atgLotLink.saleId,
               total: count(),
-              sold: sql<number>`count(*) filter (where ${atgLotLink.sold} = true or ${atgLotLink.status} = ${ATG_SOLD_LOT_STATUS_CODE})`,
-              ended: sql<number>`count(*) filter (where ${atgLotLink.sold} = true or ${atgLotLink.status} in (${sql.join(
-                ATG_ENDED_LOT_STATUS_CODES.map((code) => sql`${code}`),
-                sql`, `,
-              )}))`,
+              sold: sql<number>`count(*) filter (where ${atgLotSoldSql(atgLotLink.sold, atgLotLink.status)})`,
+              ended: sql<number>`count(*) filter (where ${atgLotEndedSql(atgLotLink.sold, atgLotLink.status)})`,
             })
             .from(atgLotLink)
-            .where(inArray(atgLotLink.saleId, linkedIds))
+            // Withdrawn and deleted lots are not part of the sale's lots, so they are not counted.
+            .innerJoin(lot, eq(lot.id, atgLotLink.lotId))
+            .where(
+              and(
+                inArray(atgLotLink.saleId, linkedIds),
+                lotNotDeleted(),
+                ne(lot.status, "cancelled"),
+              ),
+            )
             .groupBy(atgLotLink.saleId);
     const counts = new Map(lotRows.map((r) => [r.saleId, r]));
     for (const row of rows) {

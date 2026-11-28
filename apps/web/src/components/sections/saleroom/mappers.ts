@@ -1,7 +1,7 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
 import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { formatEstimateRange, formatMoney, resolveLotCurrency } from "@/lib/format-currency";
-import { lotEstimateLine } from "@/lib/lot-marketing-display";
+import { lotEstimateLine, lotEstimateLineWhole } from "@/lib/lot-marketing-display";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
 import { lotCatalogHref } from "@/lib/marketing/catalog-links";
 import { resolveMediaSrc } from "@/lib/media/resolve-media-src";
@@ -270,9 +270,10 @@ export function mapLotToCardVM(
     catalogLinkParams?: CatalogLinkParams;
   },
 ): SaleLotCardVM {
-  const estimate = lotEstimateLine(lot);
-  // A lot run on ATG says where it is bid on or its ATG result, never a LAX price or clock.
+  // A lot run on ATG says where it is bid on or its ATG result, never a LAX price or clock; its
+  // estimate is in whole units like its hammer.
   const atg = atgLotLine(lot);
+  const estimate = atg ? lotEstimateLineWhole(lot) : lotEstimateLine(lot);
   const price = atg ?? {
     label: lot.status === "ended" ? "Final bid" : "Current bid",
     value: formatMoney(lot.currentPrice, resolveLotCurrency(lot)),
@@ -306,6 +307,7 @@ export function mapLotToCardVM(
     viewerIsWatching: Boolean(opts.initialWatching),
     winnerId: lot.winnerId,
     ...(lot.hasWinner !== undefined ? { hasWinner: lot.hasWinner } : {}),
+    ...(atg ? { external: true as const } : {}),
     ...toLotCardTimingVM(lot),
   };
 }

@@ -103,7 +103,12 @@ describe("SaleListReadService", () => {
         buildGalleryImages: vi.fn(async () => []),
         buildGalleryImagesWithLookup: vi.fn(async () => []),
       } as never,
-      { getSaleOwnerships },
+      {
+        getSaleOwnerships,
+        getLotResults: vi.fn(
+          async () => new Map([["l-atg", { outcome: "sold" as const, hammerPrice: "9200.00" }]]),
+        ),
+      },
     );
     return { svc, saleRepo, getSaleOwnerships };
   }
@@ -125,6 +130,17 @@ describe("SaleListReadService", () => {
     expect(data.map((row) => row.sale.id)).toEqual(["s1", "s-atg"]);
     expect(data[1]?.sale.sellingPlatform).toBe("atg");
     expect(data[1]?.previewLots.map((l) => l.id)).toEqual(["l-atg"]);
+  });
+
+  it("tags the preview lots of an ATG-run sale like its lot list, with no result before close", async () => {
+    const { svc } = atgListService("public_marketplace");
+
+    const { data } = await svc.listForPublicApi({ limit: 20, offset: 0 });
+
+    const preview = data[1]?.previewLots[0];
+    expect(preview).toMatchObject({ atgSaleState: "live", atgClosed: true });
+    expect(preview).not.toHaveProperty("atgSold");
+    expect(preview).not.toHaveProperty("atgHammerPrice");
   });
 
   it("excludes draft sales, including private-test ATG drafts, from the public list", async () => {

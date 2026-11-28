@@ -1,6 +1,6 @@
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { atgHammerText } from "@/lib/catalog/atg-lot-line";
-import { type AtgPanelLot, atgLotResultIn } from "@/lib/catalog/atg-lot-result";
+import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import {
   ATG_ESTIMATE_LABEL,
   ATG_STARTING_BID_LABEL,
@@ -29,28 +29,11 @@ type SaleFields = Pick<
 
 type Props = {
   sale: SaleFields;
-  /** Lot pages: shorter copy, the lot's own figures and its result once bidding has ended. */
+  /** Lot pages: shorter copy, the lot's own figures and its result. */
   lot?: AtgPanelLot;
   /** The moment the phase is read at; tests pin it. */
   now?: Date;
 };
-
-/** The catalogue figures stay in every lot state, as on a lot LAX runs. */
-function LotFigures({ lot }: { lot: AtgPanelLot }) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs text-on-surface-variant">{ATG_STARTING_BID_LABEL}</p>
-      <p className="font-display text-lg font-semibold text-on-surface">
-        {formatWholeMoney(lot.startingPrice, resolveLotCurrency(lot))}
-      </p>
-      {lot.estimateLine ? (
-        <p className="text-sm text-on-surface-variant">
-          {ATG_ESTIMATE_LABEL} {lot.estimateLine}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 function PanelAction({ copy }: { copy: AtgPanelCopy }) {
   if (!copy.button) return null;
@@ -69,32 +52,97 @@ function PanelAction({ copy }: { copy: AtgPanelCopy }) {
   );
 }
 
-/** Read-only lax.bid catalogue: bidding and registration happen on LAX Auctions. */
-export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) {
-  const phase = atgSalePhase(sale, now);
-  if (!phase) return null;
-  const result = lot ? atgLotResultIn(lot, phase === "ended") : null;
-  const copy = atgPanelCopy(
-    phase,
-    sale,
-    now,
-    lot && result ? { result, hammerText: atgHammerText(result, lot) } : undefined,
-  );
+const PANEL_CLASS =
+  "space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4";
 
+/** The sale page's panel. */
+function SalePanel({ copy }: { copy: AtgPanelCopy }) {
   return (
-    <section
-      className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4"
-      aria-label={copy.ariaLabel}
-    >
-      {lot ? null : <p className="font-label text-xs text-on-surface-variant">{copy.label}</p>}
-      {lot && result ? <LotFigures lot={lot} /> : null}
+    <section className={PANEL_CLASS} aria-label={copy.ariaLabel}>
+      <p className="font-label text-xs text-on-surface-variant">{copy.label}</p>
       {copy.title ? (
+        <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
+      ) : null}
+      {copy.detail ? <p className="text-sm font-medium text-on-surface">{copy.detail}</p> : null}
+      <p className="text-sm text-on-surface">{copy.text}</p>
+      <PanelAction copy={copy} />
+    </section>
+  );
+}
+
+/** One catalogue figure: a headline, or a small secondary line. */
+function Figure({
+  label,
+  value,
+  lead,
+}: {
+  label: string;
+  value: string;
+  lead: boolean;
+}) {
+  return lead ? (
+    <>
+      <p className="text-xs text-on-surface-variant">{label}</p>
+      <p className="font-display text-lg font-semibold text-on-surface">{value}</p>
+    </>
+  ) : (
+    <p className="text-sm text-on-surface-variant">
+      {label} {value}
+    </p>
+  );
+}
+
+/**
+ * The catalogue figures of a lot, in the order they lead. They are not bids, so they stay in every
+ * state: while the lot is open the starting bid leads; once it is closed, sold or not sold the
+ * estimate leads and the starting bid steps back to a small line. A sold lot leads with its hammer.
+ */
+function lotFigures(lot: AtgPanelLot, hammer: string | null) {
+  const startingBid = formatWholeMoney(lot.startingPrice, resolveLotCurrency(lot));
+  const figures: { key: string; label: string; value: string }[] = [];
+  const finished = lot.result.kind !== "open";
+  if (hammer) figures.push({ key: "hammer", label: "Hammer price", value: hammer });
+  if (!finished) figures.push({ key: "start", label: ATG_STARTING_BID_LABEL, value: startingBid });
+  if (lot.estimateLine) {
+    figures.push({ key: "estimate", label: ATG_ESTIMATE_LABEL, value: lot.estimateLine });
+  }
+  if (finished) figures.push({ key: "start", label: ATG_STARTING_BID_LABEL, value: startingBid });
+  return figures;
+}
+
+/** The lot page's panel: the lot's figures, then its state in words. */
+function LotPanel({ copy, lot }: { copy: AtgPanelCopy; lot: AtgPanelLot }) {
+  const hammer = atgHammerText(lot.result, lot);
+  const figures = lotFigures(lot, hammer);
+  return (
+    <section className={PANEL_CLASS} aria-label={copy.ariaLabel}>
+      <div className="space-y-1">
+        {figures.map((f, i) => (
+          <Figure key={f.key} label={f.label} value={f.value} lead={i === 0} />
+        ))}
+      </div>
+      {copy.title && !hammer ? (
         <p className="font-display text-base font-semibold text-on-surface">{copy.title}</p>
       ) : null}
       <p className="text-sm text-on-surface">{copy.text}</p>
       <PanelAction copy={copy} />
     </section>
   );
+}
+
+/** Read-only lax.bid catalogue: bidding and registration happen on LAX Auctions. */
+export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) {
+  const phase = atgSalePhase(sale, now);
+  if (!phase) return null;
+  const copy = atgPanelCopy(
+    phase,
+    sale,
+    now,
+    lot
+      ? { result: lot.result, hammerText: atgHammerText(lot.result, lot), endTime: lot.endTime }
+      : undefined,
+  );
+  return lot ? <LotPanel copy={copy} lot={lot} /> : <SalePanel copy={copy} />;
 }
 
 export function isAtgReadOnlyCatalogSale(

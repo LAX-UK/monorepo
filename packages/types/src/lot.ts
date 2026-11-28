@@ -33,6 +33,11 @@ export type LotSummary = {
   marketingDetails: LotMarketingDetails;
   /** Present on ended list rows when the hammer sold (buyer id stays on detail only). */
   hasWinner?: boolean;
+  /** Lot of a sale run on ATG (see `Lot`): cards say where it is bid on, never a LAX price. */
+  atgSaleState?: Lot["atgSaleState"];
+  atgClosed?: Lot["atgClosed"];
+  atgSold?: Lot["atgSold"];
+  atgHammerPrice?: Lot["atgHammerPrice"];
 };
 
 /** Optional marketing / catalog enrichment (stored as JSON on `lot`). */

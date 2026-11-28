@@ -92,7 +92,7 @@ export function SaleroomLotCard({
               </p>
             ) : null}
             {lot.isOnBlock ? <LotLifecycleStatusBadge badge={saleroomOnBlockBadge()} /> : null}
-            <LotStatusBadge {...lotStatusBadgeProps(lot)} />
+            {lot.external ? null : <LotStatusBadge {...lotStatusBadgeProps(lot)} />}
           </div>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
@@ -165,12 +165,14 @@ export function SaleroomLotCard({
               imgClassName="transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
             />
           </AdaptiveMediaFrameContainer>
-          <LotStatusTimer
-            overlay
-            status={lot.status}
-            startTime={lot.startTime}
-            endTime={lot.endTime}
-          />
+          {lot.external ? null : (
+            <LotStatusTimer
+              overlay
+              status={lot.status}
+              startTime={lot.startTime}
+              endTime={lot.endTime}
+            />
+          )}
         </Link>
         {cornerAction ? <Fragment key={`${lot.id}-corner-action`}>{cornerAction}</Fragment> : null}
       </div>
