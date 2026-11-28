@@ -20,7 +20,7 @@ function ownership(
     atgLotCount: counts.lots ?? 3,
     atgEndedLotCount: counts.ended ?? 0,
     atgDistribution: "public_marketplace",
-    atgSaleLink: null,
+    atgWhiteLabelUrl: null,
     sellingPlatform,
   } as AtgSaleOwnershipSnapshot;
 }
@@ -61,13 +61,13 @@ describe("withSellingPlatforms", () => {
     const reader = {
       getSaleOwnerships: vi.fn().mockResolvedValue(
         new Map([
-          ["set", { ...ownership("published", "atg"), atgSaleLink: link }],
+          ["set", { ...ownership("published", "atg"), atgWhiteLabelUrl: link }],
           ["unset", ownership("published", "atg")],
         ]),
       ),
     };
     const sales = await withSellingPlatforms(reader, [draftSale("set"), draftSale("unset")]);
-    expect(sales.map((s) => s.atgSaleLink)).toEqual([link, undefined]);
+    expect(sales.map((s) => s.atgWhiteLabelUrl)).toEqual([link, undefined]);
   });
 
   it("gives no sold count while the auction is live", async () => {

@@ -9,7 +9,6 @@ import { instrumentServerAction } from "@/lib/observability/instrument-server-ac
 import {
   ATG_AUCTION_TYPES,
   ATG_DISTRIBUTIONS,
-  ATG_SALE_LINK_MAX_LENGTH,
   type AtgSaleSettings,
   type AtgSyncAction,
   type AtgSyncJobState,
@@ -101,35 +100,32 @@ export async function adminAtgSaleSettingsAction(
 
 const saleLinkSchema = z.object({
   saleId: z.string().uuid(),
-  saleLink: z.string().max(ATG_SALE_LINK_MAX_LENGTH * 2),
+  whiteLabelUrl: z.string().max(2048).nullable(),
 });
 
-/**
- * Save the sale's page on LAX Auctions (blank clears it). The API keeps it only when it is a page
- * on the White Label host, so the public buttons can never send visitors to another site.
- */
+/** Save, or clear with null, the sale's page on LAX Auctions. The API checks the host. */
 export async function adminAtgSaleLinkAction(
   saleId: string,
-  saleLink: string,
-): Promise<ActionResult<{ saleLink: string | null }>> {
+  whiteLabelUrl: string | null,
+): Promise<ActionResult<{ whiteLabelUrl: string | null }>> {
   return instrumentServerAction("adminAtgSaleLinkAction", async () => {
     const denied = await denyUnlessAdminCapability(SALES_ACCESS);
     if (denied) return denied;
 
-    const parsed = saleLinkSchema.safeParse({ saleId, saleLink });
-    if (!parsed.success) return actionFailure("That address is too long.");
+    const parsed = saleLinkSchema.safeParse({ saleId, whiteLabelUrl });
+    if (!parsed.success) return actionFailure("Invalid sale link");
 
     const res = await authedServerFetch(
       `/admin/integrations/atg/sales/${parsed.data.saleId}/link`,
       {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ saleLink: parsed.data.saleLink }),
+        body: JSON.stringify({ whiteLabelUrl: parsed.data.whiteLabelUrl }),
         skipActingLegalEntityHeader: true,
       },
     );
     const json = (await res.json().catch(() => ({}))) as {
-      data?: { saleLink: string | null };
+      data?: { whiteLabelUrl: string | null };
       error?: unknown;
       code?: string;
     };

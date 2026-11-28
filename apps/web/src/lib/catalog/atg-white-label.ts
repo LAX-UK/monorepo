@@ -1,4 +1,4 @@
-import { ATG_DEFAULT_WHITE_LABEL_URL } from "@auction/types";
+import { ATG_DEFAULT_WHITE_LABEL_URL } from "@auction/validators";
 
 /** Where bidding on ATG-run sales takes place. Configurable per environment. */
 export function atgWhiteLabelUrl(): URL {

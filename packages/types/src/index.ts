@@ -53,7 +53,6 @@ export * from "./purchase-invoice-card.js";
 export * from "./admin-dispute-desk.js";
 export * from "./press.js";
 export * from "./atg.js";
-export * from "./atg-sale-link.js";
 export * from "./sale-cover.js";
 export * from "./collection-booking.js";
 export * from "./collection-desk.js";

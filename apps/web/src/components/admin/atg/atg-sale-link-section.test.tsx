@@ -16,14 +16,16 @@ vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() }
 const SALE_ID = "11111111-1111-4111-8111-111111111111";
 const PAGE = "https://auctions.lax.bid/auctions/9846/laxc10004";
 
-const show = (saleLink: string | null, canManage = true) =>
+const show = (whiteLabelUrl: string | null, canManage = true) =>
   renderWithViewer(
-    <AtgSaleLinkSection saleId={SALE_ID} saleLink={saleLink} canManage={canManage} />,
+    <AtgSaleLinkSection saleId={SALE_ID} whiteLabelUrl={whiteLabelUrl} canManage={canManage} />,
   );
 
 describe("AtgSaleLinkSection", () => {
   beforeEach(() => {
-    adminAtgSaleLinkAction.mockReset().mockResolvedValue({ ok: true, data: { saleLink: PAGE } });
+    adminAtgSaleLinkAction
+      .mockReset()
+      .mockResolvedValue({ ok: true, data: { whiteLabelUrl: PAGE } });
     refresh.mockReset();
     vi.mocked(notify.success).mockClear();
   });
@@ -44,11 +46,11 @@ describe("AtgSaleLinkSection", () => {
   });
 
   it("clears the link when the field is emptied", async () => {
-    adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { saleLink: null } });
+    adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: null } });
     show(PAGE);
     fireEvent.change(screen.getByLabelText(/^Address/), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Clear link" }));
-    await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, ""));
+    await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, null));
     expect(notify.success).toHaveBeenCalledWith("Sale link cleared");
   });
 

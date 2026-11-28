@@ -327,7 +327,10 @@ describe("AtgExternalBiddingPanel, links", () => {
 
   it("sale panel: opens the sale's own page on LAX Auctions when staff have set it", () => {
     render(
-      <AtgExternalBiddingPanel sale={{ ...liveSale, atgSaleLink: salePage }} now={duringSale} />,
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
+        now={duringSale}
+      />,
     );
     expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
       "href",
@@ -338,7 +341,7 @@ describe("AtgExternalBiddingPanel, links", () => {
   it("lot panel: opens the lot's sale page, not the White Label home", () => {
     render(
       <AtgExternalBiddingPanel
-        sale={{ ...liveSale, atgSaleLink: salePage }}
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
         lot={lot(open)}
         now={duringSale}
       />,
@@ -352,7 +355,7 @@ describe("AtgExternalBiddingPanel, links", () => {
   it("ignores a saved address that is not on the White Label host", () => {
     render(
       <AtgExternalBiddingPanel
-        sale={{ ...liveSale, atgSaleLink: "https://evil.example/auctions/1" }}
+        sale={{ ...liveSale, atgWhiteLabelUrl: "https://evil.example/auctions/1" }}
         now={duringSale}
       />,
     );
@@ -364,10 +367,12 @@ describe("AtgExternalBiddingPanel, links", () => {
 
   it("goes through LAX sign-in to the sale page only when that is switched on", () => {
     vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
-    vi.stubEnv("ATG_SSO_TENANT_ID", "tenant-1");
     vi.stubEnv("OIDC_ISSUER_URL", "https://auth.lax.bid");
     render(
-      <AtgExternalBiddingPanel sale={{ ...liveSale, atgSaleLink: salePage }} now={duringSale} />,
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
+        now={duringSale}
+      />,
     );
     const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
     expect(href).toContain("https://auth.lax.bid/account/authorise/?");

@@ -71,7 +71,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
-    saleLink: null,
+    whiteLabelUrl: null,
     results: [],
     lots: [lot()],
     ...overrides,

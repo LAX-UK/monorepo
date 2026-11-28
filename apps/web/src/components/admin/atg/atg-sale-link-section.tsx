@@ -11,14 +11,13 @@ import {
   TextInput,
   UnsavedChangesGuard,
 } from "@auction/staff-ui";
-import { ATG_SALE_LINK_MAX_LENGTH } from "@auction/types";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 type Props = {
   saleId: string;
   /** The saved address, or null when none is set. */
-  saleLink: string | null;
+  whiteLabelUrl: string | null;
   canManage: boolean;
 };
 
@@ -32,22 +31,22 @@ const HINT =
  * Staff enter the sale's page on LAX Auctions, because ATG's API gives no address for it. It can
  * be set in every state, since it matters most once the auction is live.
  */
-export function AtgSaleLinkSection({ saleId, saleLink, canManage }: Props) {
+export function AtgSaleLinkSection({ saleId, whiteLabelUrl, canManage }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [value, setValue] = useState(saleLink ?? "");
+  const [value, setValue] = useState(whiteLabelUrl ?? "");
   const [failure, setFailure] = useState<string | null>(null);
-  const dirty = value.trim() !== (saleLink ?? "");
+  const dirty = value.trim() !== (whiteLabelUrl ?? "");
 
   function save() {
     setFailure(null);
     startTransition(async () => {
-      const result = await adminAtgSaleLinkAction(saleId, value);
+      const result = await adminAtgSaleLinkAction(saleId, value.trim() || null);
       if (!result.ok) {
         setFailure(result.error);
         return;
       }
-      notify.success(result.data?.saleLink ? "Sale link saved" : "Sale link cleared");
+      notify.success(result.data?.whiteLabelUrl ? "Sale link saved" : "Sale link cleared");
       router.refresh();
     });
   }
@@ -56,7 +55,9 @@ export function AtgSaleLinkSection({ saleId, saleLink, canManage }: Props) {
     return (
       <Section title={TITLE} description={DESCRIPTION}>
         <KeyValueList
-          items={[{ label: "Address", value: saleLink ?? "Not set: buttons open the home page" }]}
+          items={[
+            { label: "Address", value: whiteLabelUrl ?? "Not set: buttons open the home page" },
+          ]}
           columns={1}
         />
       </Section>
@@ -77,7 +78,7 @@ export function AtgSaleLinkSection({ saleId, saleLink, canManage }: Props) {
             type="url"
             inputMode="url"
             autoComplete="off"
-            maxLength={ATG_SALE_LINK_MAX_LENGTH * 2}
+            maxLength={2048}
             placeholder="https://auctions.lax.bid/auctions/…"
             value={value}
             disabled={pending}

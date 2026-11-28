@@ -166,8 +166,8 @@ export type Sale = {
   /** With `sellingPlatform: "atg"`: lots sent to ATG, and how many of them sold (known once ended). */
   atgLotCount?: number;
   atgSoldLotCount?: number;
-  /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have set it. */
-  atgSaleLink?: string;
+  /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have entered it. */
+  atgWhiteLabelUrl?: string;
   startTime: Date;
   endTime: Date;
   previewStartTime: Date | null;

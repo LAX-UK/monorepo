@@ -28,7 +28,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
-    saleLink: null,
+    whiteLabelUrl: null,
     results: [],
     lots: [],
     ...overrides,
@@ -64,7 +64,9 @@ function setup(opts: {
   const writer: IAtgSaleSettingsWriter = {
     saveSettings: vi.fn().mockResolvedValue(opts.saveSucceeds ?? true),
   };
-  const linkWriter: IAtgSaleLinkWriter = { saveSaleLink: vi.fn().mockResolvedValue(undefined) };
+  const linkWriter: IAtgSaleLinkWriter = {
+    saveWhiteLabelUrl: vi.fn().mockResolvedValue(undefined),
+  };
   const audit = { info: vi.fn() };
   const service = new AtgAdminService(
     reader,
@@ -403,9 +405,9 @@ describe("AtgAdminService", () => {
 
       expect(await service.updateSaleLink(SALE_ID, ` ${SALE_PAGE}#lots `, "staff-1")).toEqual({
         ok: true,
-        saleLink: SALE_PAGE,
+        whiteLabelUrl: SALE_PAGE,
       });
-      expect(linkWriter.saveSaleLink).toHaveBeenCalledWith(SALE_ID, SALE_PAGE, "staff-1", NOW);
+      expect(linkWriter.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, SALE_PAGE, "staff-1", NOW);
       expect(audit.info).toHaveBeenCalledWith(
         expect.objectContaining({ action: "atg_sale_link_updated", to: SALE_PAGE }),
         "atg_admin_mutation",
@@ -413,18 +415,18 @@ describe("AtgAdminService", () => {
     });
 
     it("clears the link when the address is blank", async () => {
-      const { service, linkWriter } = setup({ sale: view({ saleLink: SALE_PAGE }) });
-      expect(await service.updateSaleLink(SALE_ID, "  ", "staff-1")).toEqual({
+      const { service, linkWriter } = setup({ sale: view({ whiteLabelUrl: SALE_PAGE }) });
+      expect(await service.updateSaleLink(SALE_ID, null, "staff-1")).toEqual({
         ok: true,
-        saleLink: null,
+        whiteLabelUrl: null,
       });
-      expect(linkWriter.saveSaleLink).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
+      expect(linkWriter.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
     });
 
     it("writes nothing when the address is unchanged", async () => {
-      const { service, linkWriter } = setup({ sale: view({ saleLink: SALE_PAGE }) });
+      const { service, linkWriter } = setup({ sale: view({ whiteLabelUrl: SALE_PAGE }) });
       await service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1");
-      expect(linkWriter.saveSaleLink).not.toHaveBeenCalled();
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
     });
 
     it("refuses another site, plain http and a missing sale", async () => {
@@ -433,14 +435,14 @@ describe("AtgAdminService", () => {
         ok: false,
         error: {
           status: 422,
-          code: "sale_link_refused",
-          message: "The address must be a page on the LAX Auctions site.",
+          code: "invalid_white_label_url",
+          message: "Enter the sale's page address on wl.example (starting with https://).",
         },
       });
       expect(
         await service.updateSaleLink(SALE_ID, "http://wl.example/auctions/1", "staff-1"),
-      ).toMatchObject({ ok: false, error: { code: "sale_link_refused", status: 422 } });
-      expect(linkWriter.saveSaleLink).not.toHaveBeenCalled();
+      ).toMatchObject({ ok: false, error: { code: "invalid_white_label_url", status: 422 } });
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
       expect(
         await setup({ sale: null }).service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1"),
       ).toMatchObject({ ok: false, error: { status: 404 } });

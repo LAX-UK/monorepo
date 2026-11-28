@@ -5,13 +5,13 @@ import type { IAtgSaleLinkWriter } from "../interfaces/index.js";
 export class DrizzleAtgSaleLinkWriter implements IAtgSaleLinkWriter {
   constructor(private readonly db: Database) {}
 
-  async saveSaleLink(
+  async saveWhiteLabelUrl(
     saleId: string,
     url: string | null,
     actorUserId: string,
     at: Date,
   ): Promise<void> {
-    const values = { publicSaleUrl: url, settingsUpdatedAt: at, settingsUpdatedBy: actorUserId };
+    const values = { whiteLabelUrl: url, settingsUpdatedAt: at, settingsUpdatedBy: actorUserId };
     await this.db
       .insert(atgAuctionLink)
       .values({ saleId, ...values })

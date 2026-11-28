@@ -335,9 +335,9 @@ export function SaleAtgTab({
         }}
       />
       <AtgSaleLinkSection
-        key={view.saleLink ?? ""}
+        key={view.whiteLabelUrl ?? ""}
         saleId={saleId}
-        saleLink={view.saleLink}
+        whiteLabelUrl={view.whiteLabelUrl}
         canManage={canManage}
       />
     </>

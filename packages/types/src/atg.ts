@@ -223,8 +223,8 @@ export type AtgSaleOwnershipSnapshot = {
   /** Lots sent to ATG, and how many of them ATG has reported ended. */
   atgLotCount: number;
   atgEndedLotCount: number;
-  /** The sale's page on the White Label, set by staff; absent or null until then. */
-  atgSaleLink?: string | null;
+  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  atgWhiteLabelUrl?: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -318,8 +318,8 @@ export type AtgSaleSyncView = {
   lastError: string | null;
   settings: AtgSaleSettings;
   settingsUpdatedAt: string | null;
-  /** The sale's page on LAX Auctions, set by staff; null until then. */
-  saleLink: string | null;
+  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  whiteLabelUrl: string | null;
   results: AtgSaleResultRow[];
   lots: AtgLotSyncView[];
 };

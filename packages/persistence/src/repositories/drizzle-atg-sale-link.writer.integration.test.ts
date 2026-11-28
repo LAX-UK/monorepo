@@ -52,11 +52,11 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSaleLinkWriter (integration)", () => {
         const reader = new DrizzleAtgLinkReader(txDb);
         const page = "https://auctions.lax.bid/auctions/9846/laxc10004";
 
-        expect((await reader.getSaleView(saleId))?.saleLink).toBeNull();
+        expect((await reader.getSaleView(saleId))?.whiteLabelUrl).toBeNull();
 
-        await writer.saveSaleLink(saleId, page, "staff-1", at);
-        expect(await reader.getSaleView(saleId)).toMatchObject({ saleLink: page });
-        expect((await reader.getSaleOwnership(saleId))?.atgSaleLink).toBe(page);
+        await writer.saveWhiteLabelUrl(saleId, page, "staff-1", at);
+        expect(await reader.getSaleView(saleId)).toMatchObject({ whiteLabelUrl: page });
+        expect((await reader.getSaleOwnership(saleId))?.atgWhiteLabelUrl).toBe(page);
 
         // Still allowed once the auction is published.
         await tx
@@ -64,11 +64,11 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSaleLinkWriter (integration)", () => {
           .set({ atgAuctionId: "atg-a", remoteStatus: "published" })
           .where(eq(atgAuctionLink.saleId, saleId));
         const other = `${page}-b`;
-        await writer.saveSaleLink(saleId, other, "staff-2", at);
-        expect((await reader.getSaleView(saleId))?.saleLink).toBe(other);
+        await writer.saveWhiteLabelUrl(saleId, other, "staff-2", at);
+        expect((await reader.getSaleView(saleId))?.whiteLabelUrl).toBe(other);
 
-        await writer.saveSaleLink(saleId, null, "staff-2", at);
-        expect((await reader.getSaleView(saleId))?.saleLink).toBeNull();
+        await writer.saveWhiteLabelUrl(saleId, null, "staff-2", at);
+        expect((await reader.getSaleView(saleId))?.whiteLabelUrl).toBeNull();
         throw rollback;
       });
     } catch (err) {

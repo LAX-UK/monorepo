@@ -230,8 +230,8 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
       : {}),
     ...(isCount(row.atgLotCount) ? { atgLotCount: row.atgLotCount } : {}),
     ...(isCount(row.atgSoldLotCount) ? { atgSoldLotCount: row.atgSoldLotCount } : {}),
-    ...(typeof row.atgSaleLink === "string" && row.atgSaleLink !== ""
-      ? { atgSaleLink: row.atgSaleLink }
+    ...(typeof row.atgWhiteLabelUrl === "string" && row.atgWhiteLabelUrl !== ""
+      ? { atgWhiteLabelUrl: row.atgWhiteLabelUrl }
       : {}),
   };
 });

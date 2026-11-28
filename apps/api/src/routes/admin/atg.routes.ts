@@ -1,4 +1,4 @@
-import { ATG_AUCTION_TYPES, ATG_DISTRIBUTIONS, ATG_SALE_LINK_MAX_LENGTH } from "@auction/types";
+import { ATG_AUCTION_TYPES, ATG_DISTRIBUTIONS } from "@auction/types";
 import { lotIdParamSchema, saleIdParamSchema } from "@auction/validators";
 import { z } from "zod";
 import { asHttpStatus } from "../../lib/http-status.js";
@@ -37,9 +37,7 @@ const saleSettingsBodySchema = z
   })
   .strict();
 
-const saleLinkBodySchema = z
-  .object({ saleLink: z.string().max(ATG_SALE_LINK_MAX_LENGTH * 2) })
-  .strict();
+const saleLinkBodySchema = z.object({ whiteLabelUrl: z.string().max(2048).nullable() }).strict();
 
 /**
  * Staff-only ATG White Label controls under `/admin/integrations/atg`, gated on
@@ -118,7 +116,7 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
       if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
       const result = await atg.updateSaleLink(
         c.req.valid("param").id,
-        c.req.valid("json").saleLink,
+        c.req.valid("json").whiteLabelUrl,
         userId,
       );
       if (!result.ok) {
@@ -127,7 +125,7 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
           asHttpStatus(result.error.status),
         );
       }
-      return c.json({ data: { saleLink: result.saleLink } });
+      return c.json({ data: { whiteLabelUrl: result.whiteLabelUrl } });
     },
   );
 

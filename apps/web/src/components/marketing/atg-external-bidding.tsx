@@ -1,5 +1,5 @@
+import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
-import { atgSaleHref } from "@/lib/catalog/atg-link-target";
 import { atgHammerText } from "@/lib/catalog/atg-lot-line";
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import {
@@ -25,8 +25,11 @@ type SaleFields = Pick<
   | "atgSoldLotCount"
   | "startTime"
   | "endTime"
-  | "atgSaleLink"
+  | "atgWhiteLabelUrl"
 >;
+
+/** What the buttons need of the sale: the page staff entered for it on LAX Auctions. */
+type LinkSale = Pick<Sale, "atgWhiteLabelUrl">;
 
 type Props = {
   /** Absent when the lot's sale did not load: the panel then shows the lot's neutral words. */
@@ -37,13 +40,13 @@ type Props = {
   now?: Date;
 };
 
-function PanelAction({ copy, saleLink }: { copy: AtgPanelCopy; saleLink: string | undefined }) {
+function PanelAction({ copy, linkSale }: { copy: AtgPanelCopy; linkSale: LinkSale | undefined }) {
   if (!copy.button) return null;
   return (
     <ButtonLink
       className="w-full sm:w-auto"
       variant={copy.emphasis === "primary" ? "primary" : "secondary"}
-      href={atgSaleHref(saleLink)}
+      href={atgBidHref(linkSale)}
       target="_blank"
       rel="noopener noreferrer"
     >
@@ -55,7 +58,7 @@ function PanelAction({ copy, saleLink }: { copy: AtgPanelCopy; saleLink: string 
 }
 
 /** The sale page's panel, in the marketing page's own tokens. */
-function SalePanel({ copy, saleLink }: { copy: AtgPanelCopy; saleLink: string | undefined }) {
+function SalePanel({ copy, linkSale }: { copy: AtgPanelCopy; linkSale: LinkSale | undefined }) {
   return (
     <section
       className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low px-4 py-4"
@@ -67,7 +70,7 @@ function SalePanel({ copy, saleLink }: { copy: AtgPanelCopy; saleLink: string | 
       ) : null}
       {copy.detail ? <p className="text-sm font-medium text-on-surface">{copy.detail}</p> : null}
       <p className="text-sm text-on-surface">{copy.text}</p>
-      <PanelAction copy={copy} saleLink={saleLink} />
+      <PanelAction copy={copy} linkSale={linkSale} />
     </section>
   );
 }
@@ -103,11 +106,11 @@ function lotFigures(lot: AtgPanelLot, hammer: string | null): { lead: Figure; re
 function LotPanel({
   copy,
   lot,
-  saleLink,
+  linkSale,
 }: {
   copy: AtgPanelCopy;
   lot: AtgPanelLot;
-  saleLink: string | undefined;
+  linkSale: LinkSale | undefined;
 }) {
   const { lead, rest } = lotFigures(lot, atgHammerText(lot.result, lot));
   return (
@@ -130,7 +133,7 @@ function LotPanel({
       <p className="m-0 mt-3 text-lax-14 leading-5 text-lax-fg">{copy.text}</p>
       {copy.button ? (
         <div className="mt-4">
-          <PanelAction copy={copy} saleLink={saleLink} />
+          <PanelAction copy={copy} linkSale={linkSale} />
         </div>
       ) : null}
     </section>
@@ -143,7 +146,7 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
     return lot ? (
       <LotPanel
         lot={lot}
-        saleLink={undefined}
+        linkSale={undefined}
         copy={atgNeutralLotCopy(
           { result: lot.result, hammerText: atgHammerText(lot.result, lot), endTime: lot.endTime },
           now,
@@ -162,8 +165,8 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
       : undefined,
   );
   return lot ? (
-    <LotPanel copy={copy} lot={lot} saleLink={sale.atgSaleLink} />
+    <LotPanel copy={copy} lot={lot} linkSale={sale} />
   ) : (
-    <SalePanel copy={copy} saleLink={sale.atgSaleLink} />
+    <SalePanel copy={copy} linkSale={sale} />
   );
 }

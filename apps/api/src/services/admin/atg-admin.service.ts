@@ -10,9 +10,7 @@ import {
   atgSyncJobId,
 } from "@auction/queues";
 import {
-  ATG_DEFAULT_WHITE_LABEL_URL,
   ATG_LIVE_UNAVAILABLE_MESSAGE,
-  ATG_SALE_LINK_REFUSAL_MESSAGE,
   type AtgIntegrationStatus,
   type AtgLotSellingSummary,
   type AtgSaleSellingSummary,
@@ -23,8 +21,8 @@ import {
   canChangeAtgDistribution,
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
-  parseAtgSaleLink,
 } from "@auction/types";
+import { ATG_DEFAULT_WHITE_LABEL_URL, parseWhiteLabelSaleLink } from "@auction/validators";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
@@ -235,10 +233,10 @@ export class AtgAdminService implements IAtgAdminService {
     return { ok: true, settings, pushJobId };
   }
 
-  /** The address is kept only if it is a page on the White Label host; blank clears it. */
+  /** The page staff paste must be on the White Label's own host; anything else is refused. */
   async updateSaleLink(
     saleId: string,
-    address: string,
+    whiteLabelUrl: string | null,
     actorUserId: string,
   ): Promise<AtgSaleLinkResult> {
     const view = await this.reader.getSaleView(saleId);
@@ -248,28 +246,34 @@ export class AtgAdminService implements IAtgAdminService {
         error: { status: 404, code: "sale_not_found", message: "Sale not found" },
       };
     }
-    const clearing = address.trim() === "";
-    const parsed = clearing
-      ? null
-      : parseAtgSaleLink(address, this.whiteLabelBaseUrl ?? ATG_DEFAULT_WHITE_LABEL_URL);
-    if (parsed && !parsed.ok) {
+    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
+    const normalised = link ? parseWhiteLabelSaleLink(link, this.whiteLabelHost()) : null;
+    if (link && !normalised) {
       return {
         ok: false,
         error: {
           status: 422,
-          code: "sale_link_refused",
-          message: ATG_SALE_LINK_REFUSAL_MESSAGE[parsed.reason],
+          code: "invalid_white_label_url",
+          message: `Enter the sale's page address on ${this.whiteLabelHost()} (starting with https://).`,
         },
       };
     }
-    const saleLink = parsed?.url ?? null;
-    if (saleLink === view.saleLink) return { ok: true, saleLink };
-    await this.saleLinkWriter.saveSaleLink(saleId, saleLink, actorUserId, this.now());
-    this.audit.info(
-      { action: "atg_sale_link_updated", saleId, actorUserId, from: view.saleLink, to: saleLink },
-      "atg_admin_mutation",
-    );
-    return { ok: true, saleLink };
+    if (normalised !== view.whiteLabelUrl) {
+      await this.saleLinkWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
+      this.audit.info(
+        { action: "atg_sale_link_updated", saleId, actorUserId, to: normalised },
+        "atg_admin_mutation",
+      );
+    }
+    return { ok: true, whiteLabelUrl: normalised };
+  }
+
+  private whiteLabelHost(): string {
+    try {
+      return new URL(this.whiteLabelBaseUrl ?? ATG_DEFAULT_WHITE_LABEL_URL).hostname;
+    } catch {
+      return new URL(ATG_DEFAULT_WHITE_LABEL_URL).hostname;
+    }
   }
 
   private async enqueue(

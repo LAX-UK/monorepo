@@ -293,31 +293,31 @@ describe("PUT /sales/:id/link", () => {
 
   it("saves the address as the signed-in staff member", async () => {
     const link = "https://auctions.lax.bid/auctions/9846/laxc10004";
-    const updateSaleLink = vi.fn().mockResolvedValue({ ok: true, saleLink: link });
-    const res = await put(buildApp(["sales_manager"], { updateSaleLink }), { saleLink: link });
+    const updateSaleLink = vi.fn().mockResolvedValue({ ok: true, whiteLabelUrl: link });
+    const res = await put(buildApp(["sales_manager"], { updateSaleLink }), { whiteLabelUrl: link });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ data: { saleLink: link } });
+    expect(await res.json()).toEqual({ data: { whiteLabelUrl: link } });
     expect(updateSaleLink).toHaveBeenCalledWith(SALE_ID, link, "staff-1");
   });
 
   it("maps a refused address to 422 with the message, and rejects unknown fields", async () => {
     const updateSaleLink = vi.fn().mockResolvedValue({
       ok: false,
-      error: { status: 422, code: "sale_link_refused", message: "That isn't a web address." },
+      error: { status: 422, code: "invalid_white_label_url", message: "That isn't a web address." },
     });
     const app = buildApp(["sales_manager"], { updateSaleLink });
-    const refused = await put(app, { saleLink: "nope" });
+    const refused = await put(app, { whiteLabelUrl: "nope" });
     expect(refused.status).toBe(422);
     expect(await refused.json()).toEqual({
       error: "That isn't a web address.",
-      code: "sale_link_refused",
+      code: "invalid_white_label_url",
     });
-    expect((await put(app, { saleLink: "x", other: 1 })).status).toBe(400);
+    expect((await put(app, { whiteLabelUrl: "x", other: 1 })).status).toBe(400);
   });
 
   it("is for staff who manage auctions", async () => {
     const updateSaleLink = vi.fn();
-    const res = await put(buildApp(["finance"], { updateSaleLink }), { saleLink: "" });
+    const res = await put(buildApp(["finance"], { updateSaleLink }), { whiteLabelUrl: null });
     expect(res.status).toBe(403);
     expect(updateSaleLink).not.toHaveBeenCalled();
   });
