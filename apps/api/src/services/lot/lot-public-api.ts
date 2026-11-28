@@ -52,7 +52,8 @@ export async function listLotsForPublicApi(
 
   const listed = await deps.lotRepo.list(queryFilter);
   const rows = await withAtgLotStates(
-    viewerCanSeeNonPublic ? null : deps.saleChannelReader,
+    // Staff read the same ATG tags as everyone: LAX holds no price for these lots.
+    deps.saleChannelReader,
     // Staff see the real buyer and price; everyone else sees an open result as "ended".
     viewerCanSeeNonPublic ? listed : await withPublicLotResults(deps.publicLotResults, listed),
   );

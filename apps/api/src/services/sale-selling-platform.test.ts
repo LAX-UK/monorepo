@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   withAtgLotResults,
   withAtgLotStates,
+  withAtgLotsOfSales,
   withSellingPlatforms,
 } from "./sale-selling-platform.js";
 
@@ -52,6 +53,19 @@ describe("withSellingPlatforms", () => {
       ["done", "live", true],
       ["empty", "live", false],
     ]);
+  });
+
+  it("gives no sold count while the auction is live", async () => {
+    const reader = {
+      getSaleOwnerships: vi
+        .fn()
+        .mockResolvedValue(
+          new Map([["s", ownership("published", "atg", { lots: 10, ended: 4, sold: 3 })]]),
+        ),
+    };
+    const [sale] = await withSellingPlatforms(reader, [draftSale("s")]);
+    expect(sale).toMatchObject({ atgAuctionState: "live", atgLotCount: 10 });
+    expect(sale).not.toHaveProperty("atgSoldLotCount");
   });
 
   it("carries the lot and sold counts the ended label reads", async () => {
@@ -183,5 +197,29 @@ describe("withAtgLotResults", () => {
     const lots = [lot("a", "s")];
     expect(await withAtgLotResults(reader, { id: "s" }, lots)).toBe(lots);
     expect(reader.getLotResults).not.toHaveBeenCalled();
+  });
+});
+
+describe("withAtgLotsOfSales", () => {
+  it("tags the lots of every ATG sale in one read, each by its own sale's state", async () => {
+    const reader = {
+      getLotResults: vi.fn().mockResolvedValue(new Map([["a", result("sold", "500.00")]])),
+    };
+    const rows = await withAtgLotsOfSales(
+      reader,
+      [
+        { id: "live", atgAuctionState: "live" },
+        { id: "ended", atgAuctionState: "ended" },
+        { id: "lax" },
+      ],
+      [lot("a", "ended"), lot("b", "live"), lot("c", "lax")],
+    );
+    expect(reader.getLotResults).toHaveBeenCalledTimes(1);
+    expect(reader.getLotResults).toHaveBeenCalledWith(["live", "ended"]);
+    expect(rows.map((r) => [r.id, r.atgSaleState, r.atgClosed, r.atgHammerPrice])).toEqual([
+      ["a", "ended", true, "500.00"],
+      ["b", "live", false, undefined],
+      ["c", undefined, undefined, undefined],
+    ]);
   });
 });

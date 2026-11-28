@@ -160,8 +160,14 @@ describe("summariseSaleResults for an externally run sale", () => {
       state: "final",
       lotCount: 2,
       soldCount: 1,
-      totalWithPremium: "120.00",
+      totalWithPremium: null,
+      topLot: null,
     });
+  });
+
+  it("never adds LAX prices into a total or a top lot, however many lots sold", () => {
+    const result = summarise([external("a", true), external("b", true)], closed);
+    expect(result).toMatchObject({ soldCount: 2, totalWithPremium: null, topLot: null });
   });
 
   it("is finalising while the auction is still live on ATG", () => {

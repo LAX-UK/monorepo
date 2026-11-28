@@ -57,6 +57,11 @@ export type LotSummary = {
   resultPending?: boolean;
   /** Present on sold list rows: hammer, buyer's premium and total, computed on the server. */
   checkoutPricing?: Lot["checkoutPricing"];
+  /** Lot of a sale run on ATG (see `Lot`): cards say where it is bid on, never a LAX price. */
+  atgSaleState?: Lot["atgSaleState"];
+  atgClosed?: Lot["atgClosed"];
+  atgSold?: Lot["atgSold"];
+  atgHammerPrice?: Lot["atgHammerPrice"];
 };
 
 /** Optional marketing / catalog enrichment (stored as JSON on `lot`). */

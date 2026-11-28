@@ -450,15 +450,24 @@ describe("ATG lot outcome and close advice", () => {
       lots: [lot("4"), lot("2"), lot("0", null)],
       results: [row("2026-12-13T19:10:00Z"), row("2026-12-13T19:42:00Z"), row(null)],
     };
-    expect(atgCloseAdvice(view)).toEqual({ lastLotEndedAt: "2026-12-13T19:42:00.000Z" });
+    expect(atgCloseAdvice(view)).toEqual({
+      openLotCount: 0,
+      lastLotEndedAt: "2026-12-13T19:42:00.000Z",
+    });
   });
 
-  it("gives no time when ATG sent none, and no prompt while a lot is open or the auction is closed", () => {
-    expect(atgCloseAdvice({ remoteStatus: "published", lots: [lot("2")], results: [] })).toEqual({
-      lastLotEndedAt: null,
-    });
+  it("counts lots still open, a status LAX does not know among them, so staff can still close", () => {
+    const view = {
+      remoteStatus: "published" as const,
+      lots: [lot("4"), lot("1"), lot("9")],
+      results: [],
+    };
+    expect(atgCloseAdvice(view)).toEqual({ openLotCount: 2, lastLotEndedAt: null });
+  });
+
+  it("gives no prompt before any lot has ended, once closed, or with no lots", () => {
     expect(
-      atgCloseAdvice({ remoteStatus: "published", lots: [lot("2"), lot("1")], results: [] }),
+      atgCloseAdvice({ remoteStatus: "published", lots: [lot("1"), lot("0")], results: [] }),
     ).toBeNull();
     expect(atgCloseAdvice({ remoteStatus: "closed", lots: [lot("2")], results: [] })).toBeNull();
     expect(atgCloseAdvice({ remoteStatus: "published", lots: [], results: [] })).toBeNull();

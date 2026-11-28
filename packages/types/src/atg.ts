@@ -101,13 +101,26 @@ export type AtgLotPoll = {
   sold: boolean | null | undefined;
 };
 
-/** GetLots statuses that mean a lot has finished: `2` not sold, `4` sold. */
-export const ATG_ENDED_LOT_STATUS_CODES = ["2", "4"] as const;
+/** GetLots status of a lot ATG sold. */
+export const ATG_SOLD_LOT_STATUS_CODE = "4";
+/** GetLots status of a lot ATG offered and did not sell. */
+export const ATG_NOT_SOLD_LOT_STATUS_CODE = "2";
+/**
+ * GetLots statuses that mean a lot has finished. Any other status (waiting, offered, or one ATG
+ * has not documented) leaves the lot open.
+ */
+export const ATG_ENDED_LOT_STATUS_CODES = [
+  ATG_NOT_SOLD_LOT_STATUS_CODE,
+  ATG_SOLD_LOT_STATUS_CODE,
+] as const;
 
-/** The one rule for whether a polled lot is still open, sold or not sold. */
+/**
+ * The one rule for whether a polled lot is still open, sold or not sold. The SQL twin is
+ * `atgLotSoldSql` / `atgLotEndedSql` in the persistence package; keep them together.
+ */
 export function atgLotOutcome(lot: AtgLotPoll): AtgLotOutcome {
-  if (lot.sold === true || lot.remoteStatus === "4") return "sold";
-  return lot.remoteStatus === "2" ? "not_sold" : "open";
+  if (lot.sold === true || lot.remoteStatus === ATG_SOLD_LOT_STATUS_CODE) return "sold";
+  return lot.remoteStatus === ATG_NOT_SOLD_LOT_STATUS_CODE ? "not_sold" : "open";
 }
 
 /** Whether the polled lot has finished on ATG, whatever its result. */
@@ -307,26 +320,34 @@ export type AtgSaleSyncView = {
   lots: AtgLotSyncView[];
 };
 
-/** The prompt to staff when ATG has ended every lot of a published auction that is still open. */
+/** The prompt to staff once lots of a published auction have ended on ATG. */
 export type AtgCloseAdvice = {
-  /** When the last lot ended on ATG, from the latest results; null when ATG gave no end time. */
+  /** Lots sent to ATG that ATG has not reported ended; zero means bidding is over. */
+  openLotCount: number;
+  /** When the last reported lot ended on ATG; null when ATG gave no end time. */
   lastLotEndedAt: string | null;
 };
 
 /**
- * Whether staff should close the auction: it is published, and ATG reports every lot ended. Until
- * staff close it, lax.bid can only say bidding has closed and results are to follow.
+ * Whether staff should look at closing the auction: it is published and ATG has ended at least one
+ * lot. With none open, bidding is over. With some still open (or with a status LAX does not know,
+ * which counts as open) staff still see how many, and can close with the same confirm. Until staff
+ * close it, lax.bid can only say bidding has closed and results are to follow.
  */
 export function atgCloseAdvice(
   view: Pick<AtgSaleSyncView, "remoteStatus" | "lots" | "results">,
 ): AtgCloseAdvice | null {
   if (view.remoteStatus !== "published") return null;
   const sent = view.lots.filter((lot) => lot.atgLotId !== null);
-  if (!isAtgBiddingEnded(sent)) return null;
+  const open = sent.filter((lot) => !isAtgLotEnded(lot)).length;
+  if (sent.length === 0 || open === sent.length) return null;
   const ends = view.results
     .map((row) => (row.endTimeUtc ? Date.parse(row.endTimeUtc) : Number.NaN))
     .filter((ms) => Number.isFinite(ms));
-  return { lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null };
+  return {
+    openLotCount: open,
+    lastLotEndedAt: ends.length > 0 ? new Date(Math.max(...ends)).toISOString() : null,
+  };
 }
 
 /**

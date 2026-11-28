@@ -21,7 +21,7 @@ import { withPublicLotResults } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
 import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
-import { withSellingPlatforms } from "./sale-selling-platform.js";
+import { withAtgLotsOfSales, withSellingPlatforms } from "./sale-selling-platform.js";
 
 const PREVIEW_LOTS_PER_SALE = 4;
 
@@ -46,7 +46,10 @@ export class SaleListReadService implements ISaleListReadService {
     private readonly lotRepo: ILotRepository,
     private readonly catalogueMediaUrlResolver: MediaUrlResolver,
     private readonly mediaAssetEnricher: MediaAssetEnricher,
-    private readonly saleChannelReader: Pick<ISaleChannelReader, "getSaleOwnerships"> | null = null,
+    private readonly saleChannelReader: Pick<
+      ISaleChannelReader,
+      "getSaleOwnerships" | "getLotResults"
+    > | null = null,
     private readonly resultsSummaries: ISaleResultsSummaryService | null = null,
     /** Lots whose result is still open; the public preview shows only that they ended. */
     private readonly publicLotResults: IPublicLotResultReader | null = null,
@@ -88,12 +91,16 @@ export class SaleListReadService implements ISaleListReadService {
     ]);
     // Staff see the real buyer and price; everyone else sees an open result as "ended".
     const saleById = new Map(sales.map((s) => [s.id, s]));
-    const previewLots = await withInvoicedSalePrices(
-      this.invoicedSalePrices,
-      canPreview
-        ? foundPreviewLots
-        : await withPublicLotResults(this.publicLotResults, foundPreviewLots),
-      (lot) => (lot.saleId ? (saleById.get(lot.saleId) ?? null) : null),
+    const previewLots = await withAtgLotsOfSales(
+      this.saleChannelReader,
+      sales,
+      await withInvoicedSalePrices(
+        this.invoicedSalePrices,
+        canPreview
+          ? foundPreviewLots
+          : await withPublicLotResults(this.publicLotResults, foundPreviewLots),
+        (lot) => (lot.saleId ? (saleById.get(lot.saleId) ?? null) : null),
+      ),
     );
 
     const previewsBySale = new Map<string, Lot[]>();

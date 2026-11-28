@@ -12,6 +12,4 @@ export interface ISaleChannelReader {
   getLotAtgState(lotId: string): Promise<AtgLotChannelState>;
   /** Where each lot of the given sales stands on ATG, by LAX lot id; lots never sent are absent. */
   getLotResults(saleIds: string[]): Promise<Map<string, AtgLotPublicResult>>;
-  /** LAX lot ids that sold on ATG for the sale's auction. */
-  getSoldLotIds(saleId: string): Promise<Set<string>>;
 }

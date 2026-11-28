@@ -146,7 +146,7 @@ describe("SaleListReadService ATG-owned drafts", () => {
         buildGalleryImages: vi.fn(async () => []),
         buildGalleryImagesWithLookup: vi.fn(async () => []),
       } as never,
-      { getSaleOwnerships },
+      { getSaleOwnerships, getLotResults: vi.fn(async () => new Map()) },
     );
     return { svc, saleRepo, getSaleOwnerships };
   }

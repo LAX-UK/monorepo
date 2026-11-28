@@ -39,7 +39,12 @@ function service(
         new Map(ids.filter((id) => rowsBySale[id]).map((id) => [id, rowsBySale[id] ?? []])),
     ),
   };
-  const channel = { getSoldLotIds: vi.fn(async () => sold) };
+  const channel = {
+    getLotResults: vi.fn(
+      async () =>
+        new Map([...sold].map((id) => [id, { outcome: "sold" as const, hammerPrice: "9200.00" }])),
+    ),
+  };
   const invoices = {
     findInvoicedSalePrices: vi.fn(
       async (ids: readonly string[]) =>
@@ -154,8 +159,35 @@ describe("SaleResultsSummaryService", () => {
     const summaries = await svc.summarise([
       sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
     ]);
-    expect(channel.getSoldLotIds).toHaveBeenCalledWith("s1");
+    expect(channel.getLotResults).toHaveBeenCalledTimes(1);
+    expect(channel.getLotResults).toHaveBeenCalledWith(["s1"]);
     expect(summaries.get("s1")).toMatchObject({ state: "final", lotCount: 2, soldCount: 1 });
+  });
+
+  it("gives an ATG sale no money totals, whatever LAX holds for its lots", async () => {
+    const { svc } = service(
+      { s1: [row("a", { status: "draft", hasWinner: false, currentPrice: "4500.00" })] },
+      new Set(["a"]),
+    );
+    const summaries = await svc.summarise([
+      sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }),
+    ]);
+    expect(summaries.get("s1")).toMatchObject({
+      state: "final",
+      soldCount: 1,
+      totalWithPremium: null,
+      topLot: null,
+    });
+  });
+
+  it("reads every closed ATG sale's results in one call", async () => {
+    const { svc, channel } = service({ s1: [row("a")], s2: [row("b")] });
+    await svc.summarise([
+      { ...sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }), id: "s1" },
+      { ...sale({ status: "draft", sellingPlatform: "atg", atgAuctionState: "ended" }), id: "s2" },
+    ]);
+    expect(channel.getLotResults).toHaveBeenCalledTimes(1);
+    expect(channel.getLotResults).toHaveBeenCalledWith(["s1", "s2"]);
   });
 
   it("is finalising while the ATG results have not landed", async () => {

@@ -53,9 +53,12 @@ export type SaleResultsSummary =
       lotCount: number;
       soldCount: number;
       currency: string;
-      /** Hammer plus buyer's premium over every sold lot. */
-      totalWithPremium: string;
-      /** The sold lot with the highest price including premium. */
+      /**
+       * Hammer plus buyer's premium over every sold lot. Null for a sale run on ATG: LAX holds
+       * no price for those lots, so no money total is made up.
+       */
+      totalWithPremium: string | null;
+      /** The sold lot with the highest price including premium; null for a sale run on ATG. */
       topLot: { lotId: string; priceWithPremium: string } | null;
       /** When the last lot closed. */
       endedAt: string;
@@ -132,6 +135,7 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
       continue;
     }
     sold += 1;
+    if (lot.external) continue;
     const priceMinor = parseMoneyToMinorUnits(input.withPremium(lot));
     totalMinor += priceMinor;
     if (priceMinor > topMinor) {
@@ -146,7 +150,7 @@ export function summariseSaleResults<L extends SaleResultLot>(input: {
     lotCount: sold + unsold,
     soldCount: sold,
     currency: RESULTS_CURRENCY,
-    totalWithPremium: minorUnitsToMoneyString(totalMinor),
+    totalWithPremium: sale.externalState ? null : minorUnitsToMoneyString(totalMinor),
     topLot: top,
     endedAt: (endedAt ?? sale.endTime).toISOString(),
   };

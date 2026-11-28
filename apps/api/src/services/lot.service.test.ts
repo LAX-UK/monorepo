@@ -175,7 +175,6 @@ describe("LotService.update", () => {
         }),
         getSaleOwnerships: vi.fn(),
         getLotAtgState: vi.fn().mockResolvedValue({ linked: true, numberOfBids: 1, sold: false }),
-        getSoldLotIds: vi.fn(),
         getLotResults: vi.fn().mockResolvedValue(new Map()),
       },
     });
@@ -719,7 +718,6 @@ describe("LotService.cancel", () => {
         }),
         getSaleOwnerships: vi.fn(),
         getLotAtgState: vi.fn().mockResolvedValue({ linked: true, numberOfBids: 4, sold: false }),
-        getSoldLotIds: vi.fn(),
         getLotResults: vi.fn().mockResolvedValue(new Map()),
       },
     });

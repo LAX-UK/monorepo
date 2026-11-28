@@ -67,7 +67,7 @@ function toResultLot(
 export class SaleResultsSummaryService implements ISaleResultsSummaryService {
   constructor(
     private readonly lots: ISaleResultLotsReader,
-    private readonly channel: Pick<ISaleChannelReader, "getSoldLotIds"> | null,
+    private readonly channel: Pick<ISaleChannelReader, "getLotResults"> | null,
     private readonly invoicedPrices: IInvoicedSalePriceReader | null = null,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -82,31 +82,34 @@ export class SaleResultsSummaryService implements ISaleResultsSummaryService {
     const rowsBySale = await this.lots.listBySaleIds(due.map((s) => s.id));
     const invoiced = await this.invoicedPricesOf([...rowsBySale.values()].flat());
     const now = this.now();
-    await Promise.all(
-      due.map(async (sale) => {
-        const state = externalState(sale);
-        const sold =
-          state === "ended" && this.channel
-            ? await this.channel.getSoldLotIds(sale.id)
-            : new Set<string>();
-        const lots = (rowsBySale.get(sale.id) ?? []).map((row) =>
-          toResultLot(row, state !== null, sold),
-        );
-        const summary = summariseSaleResults({
-          sale: {
-            status: sale.status,
-            endTime: sale.endTime,
-            externalState: state,
-            externalResultsLanded: sold.size > 0,
-          },
-          lots,
-          now,
-          withPremium: withPremiumFor(sale, invoiced),
-        });
-        if (summary) out.set(sale.id, summary);
-      }),
-    );
+    const sold = await this.soldExternally(due);
+    for (const sale of due) {
+      const state = externalState(sale);
+      const lots = (rowsBySale.get(sale.id) ?? []).map((row) =>
+        toResultLot(row, state !== null, sold),
+      );
+      const summary = summariseSaleResults({
+        sale: {
+          status: sale.status,
+          endTime: sale.endTime,
+          externalState: state,
+          externalResultsLanded: lots.some((lot) => lot.externalSold),
+        },
+        lots,
+        now,
+        withPremium: withPremiumFor(sale, invoiced),
+      });
+      if (summary) out.set(sale.id, summary);
+    }
     return out;
+  }
+
+  /** Lots that sold on ATG, across the closed ATG sales, in one read. */
+  private async soldExternally(sales: readonly Sale[]): Promise<ReadonlySet<string>> {
+    const ended = sales.filter((s) => externalState(s) === "ended").map((s) => s.id);
+    if (!this.channel || ended.length === 0) return new Set();
+    const results = await this.channel.getLotResults(ended);
+    return new Set([...results].filter(([, r]) => r.outcome === "sold").map(([id]) => id));
   }
 
   /** The invoices of every sold lot across the sales, in one read. */
