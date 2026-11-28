@@ -9,11 +9,3 @@ export function atgWhiteLabelUrl(): URL {
     return new URL(DEFAULT_WHITE_LABEL_URL);
   }
 }
-
-/** Visitor-facing line for a lot that is live on the ATG-run site: "Live · bid on auctions.lax.bid". */
-export function atgLiveBidLabel(): string {
-  return `Live · bid on ${atgWhiteLabelUrl().host}`;
-}
-
-/** Visitor-facing line for an ATG-run lot whose result is not yet known. */
-export const ATG_RESULT_PENDING_LABEL = "Result to follow";

@@ -12,6 +12,8 @@ function baseProfile(over: Partial<ProfileMeRow> = {}): ProfileMeRow {
     id: "u1",
     email: "a@b.com",
     name: "A",
+    firstName: null,
+    lastName: null,
     mobile: null,
     mobileCountry: null,
     phoneNumber: null,

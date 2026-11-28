@@ -17,7 +17,7 @@ export const PRODUCT_DISCLOSURES: Readonly<Record<SubjectExportProduct, ProductD
       "To record the terms and choices you accepted.",
     ],
     recipients: [
-      "The LAX products you use (LAX Bid, LAX Shop and lax.art) receive your name, email address and the details you choose to share with them.",
+      "The other LAX products you use receive your name, email address and the details you choose to share with them.",
       "Our email delivery provider sends the emails about your account.",
     ],
     retention: [

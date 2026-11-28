@@ -90,6 +90,7 @@ import type { AuthRouteServicesSlice } from "./auth-container-slices.js";
 import type { AuthRequestHandler } from "./create-auth-request-handler.js";
 import type { BrowserSignIns } from "./create-browser-sign-ins.js";
 import { createIdentityAddressService } from "./create-identity-address-service.js";
+import { mountWhiteLabelSignIn } from "./mount-white-label-sign-in.js";
 
 type Counter = { inc(labels: Record<string, string>): void };
 
@@ -531,6 +532,17 @@ export function mountOidcRoutes(app: Hono, options: OidcRouteMountOptions): void
       onOutcome: (outcome) => options.metrics.tokenExchangeOutcomes.inc({ outcome }),
     }),
   );
+  mountWhiteLabelSignIn(app, {
+    env,
+    db: options.db,
+    auth: options.auth,
+    authHandler: options.authHandler,
+    signOut: options.browserSignIns.signOut,
+    readTwoFactorRequirement: options.readTwoFactorRequirement,
+    isStaff: (subjectId) => hasStaffMarker(options.socialSubjectPorts, subjectId),
+    rateLimit: createAuthIssuerRateLimitMiddleware(rateLimitStore, options.clientIp),
+    log: options.log,
+  });
   app.route(
     "/api/auth",
     createRpInitiatedLogoutRoutes({

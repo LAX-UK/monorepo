@@ -23,7 +23,8 @@ export function AccountArea({ subNav, banner, children, className }: AccountArea
         id="main-content"
         className={cn(MARKETING_PAGE_SHELL, "pt-6 pb-16 md:pt-10 md:pb-22", className)}
       >
-        {banner ? <div className="mb-6 flex flex-col gap-3">{banner}</div> : null}
+        {/* A banner may render nothing until it has something to say: the gap goes with it. */}
+        {banner ? <div className="mb-6 flex flex-col gap-3 empty:hidden">{banner}</div> : null}
         {children}
       </main>
     </>

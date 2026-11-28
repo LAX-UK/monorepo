@@ -1,5 +1,8 @@
 export type ProfileUpdateInput = {
   name?: string | undefined;
+  /** Bid's own copy of the person's legal first and last name (auction registration). */
+  firstName?: string | undefined;
+  lastName?: string | undefined;
   image?: string | null | undefined;
   mobile?: string | null | undefined;
   mobileCountry?: string | null | undefined;
@@ -40,6 +43,8 @@ export type ProfileMeRow = {
   id: string;
   email: string;
   name: string;
+  firstName: string | null;
+  lastName: string | null;
   mobile: string | null;
   mobileCountry: string | null;
   phoneNumber: string | null;

@@ -21,6 +21,11 @@ export async function requireAuthenticatedUser(opts: {
   shell: AuthenticatedShell;
   /** `next` query value for unauthenticated redirect to `/login`. */
   loginNext: string;
+  /**
+   * Let staff stay on a client page that has its own answer for them (a page that explains why a
+   * staff account can't be used), instead of sending them to their admin area.
+   */
+  staffStay?: boolean;
 }): Promise<SessionUser> {
   const h = await headers();
   const fromAuthEdge = h.get("x-lax-auth-edge") === "1";
@@ -63,7 +68,7 @@ export async function requireAuthenticatedUser(opts: {
 
   // Staff never use Bid as a client, including the submission form: specialists work on a
   // client's consignment from admin. Support may view an account as its client, read-only.
-  if (opts.shell === "client") {
+  if (opts.shell === "client" && !opts.staffStay) {
     const staffDestination = clientAreaRedirectFor(user, opts.loginNext, {
       viewingAsClient: await isViewingAsClient(user.role, user.staffRoles),
     });

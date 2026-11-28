@@ -24,6 +24,7 @@ export const HOSTED_COPY = {
   contextLines: {
     bid: { before: "to bid at", after: "" },
     bidSell: { before: "to send your work to", after: "specialists" },
+    auctions: { before: "to bid on", after: "" },
     shop: { before: "to buy at", after: "" },
     art: { before: "to enquire and follow artists on", after: "" },
   },
@@ -56,6 +57,8 @@ export const HOSTED_COPY = {
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   products: {
     bid: "LAX Bid",
+    /** The white-label auction site: Bid's family, so it wears Bid's colour. */
+    auctions: "LAX Auctions",
     shop: "LAX Shop",
     shopAdmin: "LAX Shop Admin",
     art: "lax.art",

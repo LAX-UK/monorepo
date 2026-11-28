@@ -37,6 +37,44 @@ describe("PhoneNumberField error", () => {
     expect(input).toHaveAttribute("aria-describedby", "phone-hint phone-error");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("uses the lax kit's error row when asked, still linked to the input", () => {
+    const { container } = render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        value={value}
+        onChange={() => {}}
+        error="Enter your mobile number"
+        announceError={false}
+        appearance="lax"
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Phone number (optional)" });
+    expect(input).toHaveAccessibleDescription("Enter your mobile number");
+    const row = container.querySelector("#phone-error");
+    expect(row?.querySelector("svg")).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("PhoneNumberField lax appearance", () => {
+  it("uses the shared field box at 44px, like a lax TextInput", () => {
+    const { container } = render(
+      <PhoneNumberField
+        id="phone"
+        defaultCountry="GB"
+        value={value}
+        onChange={() => {}}
+        appearance="lax"
+      />,
+    );
+    const box = container.querySelector("input")?.parentElement?.parentElement;
+    const classes = (box?.className ?? "").split(/\s+/);
+    expect(classes).toContain("h-lax-control-lg");
+    expect(classes).toContain("border-lax-control-edge");
+    expect(classes).not.toContain("min-h-11");
+  });
 });
 
 describe("PhoneNumberField text size", () => {

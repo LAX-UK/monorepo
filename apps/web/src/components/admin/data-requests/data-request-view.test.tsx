@@ -185,6 +185,25 @@ describe("DataRequestView: erase enquiries", () => {
   });
 });
 
+describe("DataRequestView: products a download did not cover", () => {
+  it("shows a product the copy was not collected from as not included, not done", () => {
+    const bidOnly: DataRequestRecord = {
+      ...downloadRecord,
+      request: { ...downloadRecord.request, productsDone: { done: 2, total: 2 } },
+      steps: downloadRecord.steps.map((step) =>
+        step.product === "shop" ? { ...step, state: "not_included" as const } : step,
+      ),
+    };
+    renderView(bidOnly);
+    const shop = screen.getByText("LAX Shop and lax.art").closest("li");
+    if (!shop) throw new Error("no Shop row");
+    expect(within(shop).getByText("Not included")).toBeInTheDocument();
+    expect(within(shop).getByText(/Not included in this copy/)).toBeInTheDocument();
+    expect(within(shop).queryByText("Done")).not.toBeInTheDocument();
+    expect(screen.getByText("2 of 2 done · 1 not included")).toBeInTheDocument();
+  });
+});
+
 describe("DataRequestView: notes", () => {
   it("keeps the typed text and offers a reload when the request changed under the editor", async () => {
     patch.mockResolvedValue({

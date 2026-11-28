@@ -5,6 +5,7 @@ import {
   type SubjectExportProduct,
   type SubjectExportView,
 } from "@auction/identity-contracts";
+import type { LaxAccountConfig } from "../config";
 
 export const DEFAULT_DATA_EXPORT_SUBTITLE = "A copy of the information LAX holds about you";
 
@@ -68,9 +69,25 @@ const PROGRESS_LABEL: Record<DataExportProductVm["state"], string> = {
   retrying: "Trying again",
 };
 
-/** All three products, in a fixed order, whether or not Identity has reported on each yet. */
-function productProgress(view: SubjectExportView): DataExportProductVm[] {
-  return SUBJECT_EXPORT_PRODUCTS.map((product) => {
+/**
+ * The products a copy covers in this environment: LAX Account and LAX Bid always, and LAX Shop
+ * and lax.art when Account links to either (one Shop API answers for both). It is the rule the
+ * product cards use, so the page never lists a product the environment does not run. The
+ * worker's SUBJECT_EXPORT_PRODUCTS must name the same products.
+ */
+export function coveredDataExportProducts(
+  config: Pick<LaxAccountConfig, "shopPublicUrl" | "laxArtPublicUrl">,
+): SubjectExportProduct[] {
+  const runsShop = Boolean(config.shopPublicUrl || config.laxArtPublicUrl);
+  return SUBJECT_EXPORT_PRODUCTS.filter((product) => product !== "shop" || runsShop);
+}
+
+/** Each covered product, in a fixed order, whether or not Identity has reported on it yet. */
+function productProgress(
+  view: SubjectExportView,
+  covered: readonly SubjectExportProduct[],
+): DataExportProductVm[] {
+  return covered.map((product) => {
     const state = view.products.find((entry) => entry.product === product)?.state ?? "waiting";
     return {
       product,
@@ -92,7 +109,12 @@ function productProgress(view: SubjectExportView): DataExportProductVm[] {
  */
 export type DataExportPageVm =
   | { kind: "unavailable" }
-  | { kind: "ready_to_request"; limited: string | null }
+  | {
+      kind: "ready_to_request";
+      limited: string | null;
+      /** The products a new copy would cover, for "What's included". */
+      included: SubjectExportProduct[];
+    }
   | {
       kind: "preparing";
       requestedAt: string;
@@ -128,21 +150,26 @@ function limitedMessage(retryAfter: string | null | undefined, now: Date): strin
   return buildRateLimitedMessage(retryAfter);
 }
 
+/**
+ * `covered` is what a copy includes here (see coveredDataExportProducts). A product outside it is
+ * never listed, so progress cannot wait on a product that is not collected.
+ */
 export function buildDataExportPageVm(
   read: DataExportRead,
   now: Date,
   email: string | null = null,
+  covered: readonly SubjectExportProduct[] = SUBJECT_EXPORT_PRODUCTS,
 ): DataExportPageVm {
   if (read.status === "unavailable") return { kind: "unavailable" };
   const view = read.view;
   const limited = limitedMessage(read.retryAfter, now);
-  if (!view) return { kind: "ready_to_request", limited };
+  if (!view) return { kind: "ready_to_request", limited, included: [...covered] };
   const status = effectiveStatus(view, now);
   switch (status) {
     case "requested":
     case "collecting": {
       const requested = new Date(view.requestedAt);
-      const products = productProgress(view);
+      const products = productProgress(view, covered);
       return {
         kind: "preparing",
         requestedAt: isSameLondonDay(requested, now)
@@ -159,7 +186,7 @@ export function buildDataExportPageVm(
         kind: "delayed",
         dueOn: formatDate(view.dueAt),
         email,
-        products: productProgress(view),
+        products: productProgress(view, covered),
       };
     case "ready": {
       if (!view.fileName || view.sizeBytes === null || !view.readyAt || !view.expiresAt) {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseHostedAuthFlow } from "./flow-context.js";
-import { EMPTY_HOSTED_AUTH_CAPABILITIES, buildHostedAuthPageConfig } from "./view.js";
+import {
+  EMPTY_HOSTED_AUTH_CAPABILITIES,
+  buildHostedAuthPageConfig,
+  hostedAuthViewFromSearch,
+  resolveHostedProductBackLink,
+} from "./view.js";
 
 describe("buildHostedAuthPageConfig", () => {
   it("uses the art origin restart URL for lax-art-web", () => {
@@ -57,5 +62,32 @@ describe("two-factor path", () => {
     const config = buildHostedAuthPageConfig(flow, EMPTY_HOSTED_AUTH_CAPABILITIES);
     expect(config.twoFactorPath).toMatch(/^\/two-factor\?client_id=lax-shop-web&/);
     expect(config.twoFactorPath).toContain("state=abc");
+  });
+});
+
+describe("resolveHostedProductBackLink", () => {
+  const bid =
+    "response_type=code&client_id=lax-bid-web&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauth%2Fcallback%2Flax-bid-web&state=s&code_challenge=c&code_challenge_method=S256";
+  const link = (query: string, auctionsOrigin?: string) =>
+    resolveHostedProductBackLink(
+      hostedAuthViewFromSearch(query, {
+        ...EMPTY_HOSTED_AUTH_CAPABILITIES,
+        ...(auctionsOrigin ? { auctionsOrigin } : {}),
+      }),
+    );
+
+  it("goes back to LAX Bid by default", () => {
+    expect(link(bid)).toEqual({ href: "http://localhost:3000", label: "Back to LAX Bid" });
+  });
+
+  it("goes back to LAX Auctions when the person came from it", () => {
+    expect(link(`${bid}&hosted_context=auctions`, "https://auctions.lax.bid/")).toEqual({
+      href: "https://auctions.lax.bid",
+      label: "Back to LAX Auctions",
+    });
+  });
+
+  it("offers no way back to LAX Auctions when it is not connected", () => {
+    expect(link(`${bid}&hosted_context=auctions`)).toBeNull();
   });
 });

@@ -13,8 +13,11 @@ export function buildAuthorizeUrl(input: {
   maxAge?: number;
   /** OIDC `login_hint`: an email the relying party already knows, prefilled at sign-in. */
   loginHint?: string;
-  /** Why the person is here, so the hosted page can say so ("sell"); it changes wording only. */
-  hostedContext?: "sell";
+  /**
+   * Why the person is here (a word from the issuer's `HOSTED_CONTEXTS`), so the hosted page can
+   * say so. It changes wording only, and the issuer ignores any word it doesn't know.
+   */
+  hostedContext?: string;
   /**
    * Why a fresh sign-in is asked for (a word from the issuer's fixed list, see
    * `ACCOUNT_STEP_UP_REASONS`), so the hosted page can say so. It changes wording only.

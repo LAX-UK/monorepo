@@ -17,7 +17,7 @@ import { Field } from "@auction/ui/lax/field";
 import { TextArea } from "@auction/ui/lax/input";
 import { Notice } from "@auction/ui/lax/notice";
 import { PresetCards } from "@auction/ui/lax/preset-cards";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 type Lot = {
   lotId: string;
@@ -50,11 +50,14 @@ export function LotReminderDialog({
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, start] = useTransition();
+  // The same clock as the options below, read when the dialog opens rather than on every render.
+  const clock = useRef(now);
+  clock.current = now;
 
   // Each opening starts from the saved reminder, or the first time still to come.
   useEffect(() => {
     if (!lot) return;
-    setKind(lot.reminder?.kind ?? defaultReminderKind(reminderOptions(lot, new Date())));
+    setKind(lot.reminder?.kind ?? defaultReminderKind(reminderOptions(lot, clock.current)));
     setNote(lot.reminder?.note ?? "");
     setFailure(null);
   }, [lot]);

@@ -31,6 +31,7 @@ import {
   ACCOUNT_NOTICE_COOKIE,
   accountNoticeMessage,
   decodeAccountNotice,
+  isTabAccountNotice,
   noticeBelongsToAccount,
   notificationSwitchToast,
 } from "@/lib/navigation/account-notice";
@@ -127,14 +128,19 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
     pendingInvitations: pendingInvites.length,
   });
 
-  // A notice is shown only when it is true of the account in use, and "chose" is greeted by the
-  // root toast, which reaches public pages too.
+  // A notice is shown only when it is true of the account in use. A tab's notice about its own
+  // switch never comes from the shared cookie: "chose" is greeted by the root toast, which reaches
+  // public pages too, and a tab that followed another tab's switch says so itself.
   const rawNotice = decodeAccountNotice(jar.get(ACCOUNT_NOTICE_COOKIE)?.value);
   const notice =
-    rawNotice?.kind !== "chose" && noticeBelongsToAccount(rawNotice, account.current.id)
+    !isTabAccountNotice(rawNotice) && noticeBelongsToAccount(rawNotice, account.current.id)
       ? rawNotice
       : null;
   const optionOf = (id: string) => account.switcher?.options.find((o) => o.id === id) ?? null;
+  const renderedAccountId = safeActing?.id ?? null;
+  const followedMessage = renderedAccountId
+    ? accountNoticeMessage({ kind: "switched_elsewhere", accountId: renderedAccountId }, optionOf)
+    : null;
   // Opening a notification for another account says so in a toast that offers the way back.
   const switchToast =
     notice?.kind === "opened_notification" ? notificationSwitchToast(notice, optionOf) : null;
@@ -145,6 +151,17 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
     ...(switchToast ? [<NotificationSwitchToast key="switch-toast" {...switchToast} />] : []),
     ...(recordToast ? [<RecordSwitchToast key="record-toast" {...recordToast} />] : []),
     ...(noticeMessage ? [<AccountNotice key={noticeMessage} message={noticeMessage} />] : []),
+    // Renders nothing until this tab follows a switch made in another one; the banner area
+    // collapses while it is empty.
+    ...(viewingAs
+      ? []
+      : [
+          <AccountChangedElsewhere
+            key="changed-elsewhere"
+            renderedAccountId={renderedAccountId}
+            followedMessage={followedMessage}
+          />,
+        ]),
     ...layoutWarnings.map((w) => (
       <DashboardFetchWarningBanner key={w.title} title={w.title} message={w.message} />
     )),
@@ -153,10 +170,7 @@ export default async function ClientAreaLayout({ children }: { children: ReactNo
   const page = viewingAs ? (
     <ReadOnlyBoundary reasonId={READ_ONLY_REASON_ID}>{children}</ReadOnlyBoundary>
   ) : (
-    <>
-      <AccountChangedElsewhere renderedAccountId={safeActing?.id ?? null} />
-      {children}
-    </>
+    children
   );
   const banner = banners.length > 0 ? <>{banners}</> : undefined;
 

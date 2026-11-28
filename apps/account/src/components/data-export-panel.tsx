@@ -1,7 +1,10 @@
 import { Button } from "@/components/account-button";
 import type { DataExportProblem } from "@/server/domain/data-export-routes";
 import type { DataExportPageVm, DataExportProductVm } from "@/server/domain/data-export.vm";
-import { SUBJECT_EXPORT_PRODUCT_INFO } from "@auction/identity-contracts";
+import {
+  SUBJECT_EXPORT_PRODUCT_INFO,
+  type SubjectExportProduct,
+} from "@auction/identity-contracts";
 import { cn } from "@auction/ui";
 import { Alert, AlertDescription } from "@auction/ui/components/alert";
 import {
@@ -18,14 +21,11 @@ import { RequestDataExportButton } from "./data-export-request-button.client";
 import { RefreshOnFocus } from "./refresh-on-focus.client";
 
 /** What each product's file holds, in the person's words (the wireframe's "What's included"). */
-const INCLUDED: ReadonlyArray<{ product: "account" | "bid" | "shop"; contents: string }> = [
-  { product: "account", contents: "Profile, contact, addresses, sign-ins, consents" },
-  {
-    product: "bid",
-    contents: "Registrations, bids, purchases, invoices, consignments, messages, watched lots",
-  },
-  { product: "shop", contents: "Orders, invoices, enquiries, saved works" },
-];
+const INCLUDED: Readonly<Record<SubjectExportProduct, string>> = {
+  account: "Profile, contact, addresses, sign-ins, consents",
+  bid: "Registrations, bids, purchases, invoices, consignments, messages, watched lots",
+  shop: "Orders, invoices, enquiries, saved works",
+};
 
 const PROBLEM_COPY: Record<DataExportProblem, { title: string; body: string }> = {
   download_unavailable: {
@@ -173,11 +173,11 @@ export function DataExportPanel({
               What's included
             </h2>
             <ListCard>
-              {INCLUDED.map((entry) => (
+              {vm.included.map((product) => (
                 <ListCardRow
-                  key={entry.product}
-                  title={SUBJECT_EXPORT_PRODUCT_INFO[entry.product].name}
-                  subtitle={entry.contents}
+                  key={product}
+                  title={SUBJECT_EXPORT_PRODUCT_INFO[product].name}
+                  subtitle={INCLUDED[product]}
                 />
               ))}
             </ListCard>

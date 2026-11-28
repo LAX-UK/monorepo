@@ -197,6 +197,7 @@ const accountDeletion = new AccountDeletionService({
   operations: identityOperations,
   notices: securityNotices,
   products: infra.productDeletionEligibility,
+  checkedProducts: env.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS,
   onProductUnavailable: (product, error) =>
     log.warn({ err: error, product }, "account_deletion_product_unavailable"),
 });

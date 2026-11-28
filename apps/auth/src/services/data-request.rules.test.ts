@@ -404,6 +404,20 @@ describe("planContinue", () => {
     expect(decision.plan.exportAudit.event).toBe("data_export.continued_manually");
   });
 
+  it("asks staff to gather only the products the download covers", () => {
+    const decision = ok(
+      planContinue(
+        downloadRow({
+          productProgress: { account: "done", bid: "retrying", shop: "not_included" },
+        }),
+        false,
+        STAFF,
+        NOV_2,
+      ),
+    );
+    expect(decision.plan.request.products).toEqual(["account", "bid"]);
+  });
+
   it("works for a failed download too, and only for delayed or failed ones", () => {
     expect(planContinue(downloadRow({ status: "failed" }), false, STAFF, NOV_2).ok).toBe(true);
     for (const status of ["requested", "collecting", "ready", "expired", "deleted"] as const) {

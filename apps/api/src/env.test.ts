@@ -424,3 +424,29 @@ describe("api Zoho notice settings", () => {
     expect(parse({ ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: "many" }).success).toBe(false);
   });
 });
+
+describe("envSchema client address diagnostic", () => {
+  const token = "d".repeat(32);
+  const issuePaths = (overrides: Record<string, unknown>) => {
+    const parsed = envSchema.safeParse(productionEnvBase(overrides));
+    return parsed.success ? [] : parsed.error.issues.map((issue) => issue.path.join("."));
+  };
+
+  it("is refused in production", () => {
+    expect(issuePaths({ CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token })).toContain(
+      "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN",
+    );
+  });
+
+  it("is allowed on the test site, which also runs NODE_ENV=production", () => {
+    expect(issuePaths({ APP_ENV: "test", CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: token })).not.toContain(
+      "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN",
+    );
+  });
+
+  it("needs at least 32 characters", () => {
+    expect(issuePaths({ APP_ENV: "test", CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: "short" })).toContain(
+      "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN",
+    );
+  });
+});

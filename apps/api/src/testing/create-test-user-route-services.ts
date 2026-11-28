@@ -22,6 +22,7 @@ export function createTestUserRouteServicesInput(
     paymentEligibility: { check: vi.fn(async () => ({ kind: "payable" as const })) },
     sourceOfFundsRepository: { findPendingForUser: vi.fn(async () => null) },
     settlementCompliance: null,
+    auctionsSignInDetails: { save: vi.fn(async () => undefined) },
     categoryInterestsEligibilityReader: {
       getProfile: vi.fn(),
     } as never,

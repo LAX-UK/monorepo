@@ -26,7 +26,7 @@ export type ClientIpSettings = {
   serverClientIpToken?: string | undefined;
 };
 
-function tokensMatch(expected: string, presented: string | undefined): boolean {
+export function tokensMatch(expected: string, presented: string | undefined): boolean {
   if (!presented) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(presented);

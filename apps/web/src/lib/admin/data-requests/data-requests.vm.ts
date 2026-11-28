@@ -13,6 +13,7 @@ import {
   type DataRequestOutcome,
   type DataRequestProduct,
   type DataRequestReason,
+  type DataRequestRecord,
   type DataRequestSummary,
   type DataRequestView,
   type DueState,
@@ -275,6 +276,16 @@ export type ProductDot = "done" | "wait" | "retry";
 /** "2 of 3", and a dot per product in scope (the list shows the count; the dots follow it). */
 export function productsDoneText(request: DataRequestView): string {
   return `${request.productsDone.done} of ${request.productsDone.total}`;
+}
+
+/**
+ * The Products section's count on a record: "2 of 2 done", plus how many products the copy did
+ * not cover, so the rows and the count agree ("2 of 2 done · 1 not included").
+ */
+export function recordProductsText(record: DataRequestRecord): string {
+  const notIncluded = record.steps.filter((step) => step.state === "not_included").length;
+  const done = `${productsDoneText(record.request)} done`;
+  return notIncluded > 0 ? `${done} · ${notIncluded} not included` : done;
 }
 
 export function productDots(request: DataRequestView): ProductDot[] {

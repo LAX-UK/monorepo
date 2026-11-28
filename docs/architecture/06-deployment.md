@@ -397,7 +397,9 @@ CI job install/build dominates PR feedback. Deploy latency was dominated by dupl
 Application Dockerfiles live next to their source, including
 [`apps/shop-identity/Dockerfile`](../../apps/shop-identity/Dockerfile).
 
-The production migration runner is [packages/db/src/migrate-prod.ts](../../packages/db/src/migrate-prod.ts), invoked by `pnpm db:migrate:prod`. Role grants are applied by [packages/db/src/migrate-roles.ts](../../packages/db/src/migrate-roles.ts) (`pnpm db:roles`).
+The production migration runner is [packages/db/src/migrate-prod.ts](../../packages/db/src/migrate-prod.ts), invoked by `pnpm db:migrate:prod`. Role grants are applied by [packages/db/src/migrate-roles.ts](../../packages/db/src/migrate-roles.ts) (`pnpm db:roles`). The runner logs one line per migration (tag, start time, duration in ms) and ends with a summary of the total time and the ten slowest migrations, so a deploy window can record them.
+
+Run `pnpm --filter @auction/db db:backfill-identity-addresses -- --dry-run` before the apply form of the same command. The dry run writes nothing and prints counts only (would copy, unreadable country, purged account); the apply prints the same counts. Neither prints address ids or country text.
 
 Health check endpoints are mounted in each app's main entrypoint, including the
 The Shop boundary's `/health/live` and `/health/ready`.

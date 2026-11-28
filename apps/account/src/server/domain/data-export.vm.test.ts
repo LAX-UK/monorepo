@@ -9,6 +9,7 @@ import {
   buildDataExportPageVm,
   buildDataExportRowSubtitle,
   buildRateLimitedMessage,
+  coveredDataExportProducts,
   formatDataExportSize,
 } from "./data-export.vm";
 
@@ -82,7 +83,36 @@ describe("buildDataExportPageVm", () => {
     expect(buildDataExportPageVm({ status: "ok", view: null }, NOW)).toEqual({
       kind: "ready_to_request",
       limited: null,
+      included: ["account", "bid", "shop"],
     });
+  });
+
+  it("offers only the products a copy covers here", () => {
+    expect(
+      buildDataExportPageVm({ status: "ok", view: null }, NOW, null, ["account", "bid"]),
+    ).toMatchObject({ kind: "ready_to_request", included: ["account", "bid"] });
+  });
+
+  it("follows only the covered products, so a Bid-only copy is put together without Shop", () => {
+    const vm = buildDataExportPageVm(
+      {
+        status: "ok",
+        view: view({
+          status: "collecting",
+          products: [
+            { product: "account", state: "done" },
+            { product: "bid", state: "done" },
+            { product: "shop", state: "collecting" },
+          ],
+        }),
+      },
+      NOW,
+      null,
+      ["account", "bid"],
+    );
+    if (vm.kind !== "preparing") throw new Error("expected preparing");
+    expect(vm.products.map((p) => p.product)).toEqual(["account", "bid"]);
+    expect(vm.assembling).toBe(true);
   });
 
   it("shows the date up front when the person is at the limit and nothing is open", () => {
@@ -107,7 +137,7 @@ describe("buildDataExportPageVm", () => {
         { status: "ok", view: null, retryAfter: "2026-11-01T00:00:00.000Z" },
         NOW,
       ),
-    ).toEqual({ kind: "ready_to_request", limited: null });
+    ).toMatchObject({ kind: "ready_to_request", limited: null });
   });
 
   it("never offers a request while one is open, whatever retryAfter says", () => {
@@ -258,6 +288,19 @@ describe("buildDataExportPageVm", () => {
       kind: "expired",
       message: expect.stringContaining("You deleted your last copy"),
     });
+  });
+});
+
+describe("coveredDataExportProducts", () => {
+  it("covers Account and Bid only where Account links to neither LAX Shop nor lax.art", () => {
+    expect(coveredDataExportProducts({})).toEqual(["account", "bid"]);
+  });
+
+  it.each([
+    { shopPublicUrl: "https://shop.example.com" },
+    { laxArtPublicUrl: "https://art.example.com" },
+  ])("covers Shop when Account links to it (%o)", (config) => {
+    expect(coveredDataExportProducts(config)).toEqual(["account", "bid", "shop"]);
   });
 });
 

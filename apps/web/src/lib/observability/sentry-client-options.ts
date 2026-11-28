@@ -30,6 +30,7 @@ export const BROWSER_TRACED_SEGMENTS: ReadonlySet<string> = new Set([
   "verify-identity",
   "watching",
   // (task)
+  "auctions-sign-in",
   "auth",
   "forgot-password",
   "invitations",

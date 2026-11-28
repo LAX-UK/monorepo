@@ -1,8 +1,9 @@
 import {
-  ATG_RESULT_PENDING_LABEL,
-  atgLiveBidLabel,
-  atgWhiteLabelUrl,
-} from "@/lib/catalog/atg-white-label";
+  ATG_LOT_CLOSED_LABEL,
+  type AtgSalePhase,
+  atgLotBadgeLabel,
+} from "@/lib/catalog/atg-public-copy";
+import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import type { LifecycleBadgeVM } from "@/lib/lot/lot-lifecycle";
 import type { Lot, Sale } from "@auction/types";
 import { isAtgOwnedCatalogSale } from "@auction/validators";
@@ -16,6 +17,21 @@ type AtgSaleFields = Pick<
 export function atgCatalogState(sale: AtgSaleFields | null | undefined): "live" | "ended" | null {
   if (!sale || !isAtgOwnedCatalogSale(sale)) return null;
   return sale.atgAuctionState === "ended" ? "ended" : "live";
+}
+
+/**
+ * Where an ATG-run sale stands for a visitor: before it opens, taking bids, or ended. Null for
+ * LAX and free sales. The single place that decides the phase; every public surface reads it.
+ */
+export function atgSalePhase(
+  sale: (AtgSaleFields & Pick<Sale, "startTime">) | null | undefined,
+  now: Date = new Date(),
+): AtgSalePhase | null {
+  if (!sale) return null;
+  const state = atgCatalogState(sale);
+  if (!state) return null;
+  if (state === "ended") return "ended";
+  return liveStatus(sale.startTime, now) === "scheduled" ? "before" : "live";
 }
 
 function liveStatus(startTime: Date | string, now: Date): "scheduled" | "active" {
@@ -37,18 +53,23 @@ export function atgDisplaySale<T extends AtgSaleFields & Pick<Sale, "startTime">
 }
 
 /** Lot state pill for ATG-owned sales; LAX lifecycle would read the draft lot as "Preview". */
-export function atgLotBadge(state: "live" | "ended", sold: boolean | undefined): LifecycleBadgeVM {
-  if (state === "live") {
+export function atgLotBadge(
+  phase: AtgSalePhase,
+  sold: boolean | undefined,
+  startTime: Date,
+  now: Date = new Date(),
+): LifecycleBadgeVM {
+  if (phase !== "ended") {
     return {
-      label: atgLiveBidLabel(),
-      tone: "live",
+      label: atgLotBadgeLabel(phase, startTime, now),
+      tone: phase === "live" ? "live" : "upcoming",
       pulse: false,
       href: atgWhiteLabelUrl().toString(),
     };
   }
   if (sold === true) return { label: "Sold", tone: "ended", pulse: false };
   if (sold === false) return { label: "No sale", tone: "ended", pulse: false };
-  return { label: ATG_RESULT_PENDING_LABEL, tone: "ended", pulse: false };
+  return { label: ATG_LOT_CLOSED_LABEL, tone: "ended", pulse: false };
 }
 
 /** Display copy of a lot in an ATG-owned sale, with Sold/Unsold from the ATG result. */

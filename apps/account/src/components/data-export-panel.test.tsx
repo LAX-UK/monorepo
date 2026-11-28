@@ -1,4 +1,5 @@
 import { textOf as rawTextOf } from "@/test/text-of";
+import type { SubjectExportProduct } from "@auction/identity-contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DataExportPanel } from "./data-export-panel";
@@ -12,6 +13,7 @@ vi.mock("@/server/application/data-export-actions.server", () => ({
 const textOf = (html: string) => rawTextOf(html).replaceAll("&#x27;", "'");
 
 const FULL = "https://test.lax.bid/contact?intent=data-copy";
+const ALL_PRODUCTS: SubjectExportProduct[] = ["account", "bid", "shop"];
 const PRODUCTS = [
   { product: "account", name: "LAX Account", state: "done", label: "Done" },
   { product: "bid", name: "LAX Bid", state: "retrying", label: "Trying again" },
@@ -35,7 +37,7 @@ const render = (
 
 describe("DataExportPanel", () => {
   it("A offers one request and the always-present full-copy link", () => {
-    const html = render({ kind: "ready_to_request", limited: null });
+    const html = render({ kind: "ready_to_request", limited: null, included: ALL_PRODUCTS });
     const text = textOf(html);
     expect(text).toContain("LAX Account");
     expect(text).toContain("Request your data");
@@ -43,8 +45,20 @@ describe("DataExportPanel", () => {
     expect(text).toContain("Request a full copy");
   });
 
+  it("A lists only the products a copy covers here", () => {
+    const text = textOf(
+      render({ kind: "ready_to_request", limited: null, included: ["account", "bid"] }),
+    );
+    expect(text).toContain("LAX Account");
+    expect(text).toContain("LAX Bid");
+    expect(text).not.toContain("LAX Shop");
+    expect(text).not.toContain("saved works");
+  });
+
   it("names Bid's watched lots as Bid does, not as a watchlist (CSW-110)", () => {
-    const text = textOf(render({ kind: "ready_to_request", limited: null }));
+    const text = textOf(
+      render({ kind: "ready_to_request", limited: null, included: ALL_PRODUCTS }),
+    );
     expect(text).toContain("watched lots");
     expect(text).not.toMatch(/watchlist/i);
   });
@@ -141,7 +155,7 @@ describe("DataExportPanel", () => {
       "You've asked for the most copies we can prepare in 30 days. You can ask again from Fri 20 Nov 2026.";
     for (const vm of [
       { kind: "expired", message: "Your last copy expired.", limited },
-      { kind: "ready_to_request", limited },
+      { kind: "ready_to_request", limited, included: ALL_PRODUCTS },
     ] as const) {
       const text = textOf(render(vm));
       expect(text).toContain("You can ask again from Fri 20 Nov 2026.");
@@ -159,7 +173,7 @@ describe("DataExportPanel", () => {
 
   it("never uses an em dash", () => {
     for (const vm of [
-      { kind: "ready_to_request", limited: null },
+      { kind: "ready_to_request", limited: null, included: ALL_PRODUCTS },
       { kind: "expired", message: "x", limited: null },
       { kind: "unavailable" },
     ] as const) {

@@ -1,9 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import {
-  clearAccountNotice,
-  leaveAccountNotice,
-  readAccountNotice,
-} from "./account-notice-cookie.client";
+import { describe, expect, it } from "vitest";
+import { clearAccountNotice } from "./account-notice-cookie.client";
 
 function readCookie(): string | undefined {
   return document.cookie
@@ -12,21 +8,9 @@ function readCookie(): string | undefined {
     ?.slice("lax_account_notice=".length);
 }
 
-const NOTICE = {
-  kind: "chose",
-  accountId: "org-1",
-} as const;
-
-afterEach(() => clearAccountNotice());
-
 describe("account notice cookie", () => {
-  it("leaves a notice the layout can read once", () => {
-    leaveAccountNotice(NOTICE);
-    expect(readAccountNotice()).toEqual(NOTICE);
-  });
-
-  it("clears it once shown", () => {
-    leaveAccountNotice(NOTICE);
+  it("clears the server's notice once shown", () => {
+    document.cookie = "lax_account_notice=x; path=/";
     clearAccountNotice();
     expect(readCookie()).toBeUndefined();
   });

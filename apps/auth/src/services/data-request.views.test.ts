@@ -193,6 +193,7 @@ describe("toRecord", () => {
           sizeBytes: 1024,
           sha256: "a".repeat(64),
           objectKey: "secret/key",
+          readyAt: new Date("2026-11-02T09:00:00.000Z"),
           expiresAt: new Date("2026-11-09T09:00:00.000Z"),
         }),
         collectedRecords: { account: 12 },
@@ -203,6 +204,19 @@ describe("toRecord", () => {
     expect(record.steps[0]).toMatchObject({ product: "account", records: 12 });
     expect(record.file).toMatchObject({ fileName: "lax-data.zip", sizeBytes: 1024 });
     expect(JSON.stringify(record)).not.toContain("secret/key");
+  });
+
+  it("has no file facts until the copy is built, so the record says it is not built yet", () => {
+    const record = toRecord(
+      source({
+        summary: row({ kind: "download", reference: "DL-7F3C1A", reason: null, channel: null }),
+        manual: null,
+        download: downloadRow({ status: "delayed" }),
+      }),
+      STAFF,
+      "2026-11-02",
+    );
+    expect(record.file).toBeNull();
   });
 
   it("reports an extension with the original and the new date", () => {

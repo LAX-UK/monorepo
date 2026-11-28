@@ -3,13 +3,16 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let pathname = "/login";
+let search = "";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(search),
 }));
 
 afterEach(() => {
   pathname = "/login";
+  search = "";
   cleanup();
 });
 
@@ -39,5 +42,23 @@ describe("TaskLayout", () => {
     expect(screen.queryByRole("link", { name: "Back to gallery" })).not.toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     expect(screen.getByText("Onboarding content")).toBeInTheDocument();
+  });
+
+  it("sends the LAX Auctions sign-in page's back link to the exact page it came from", () => {
+    pathname = "/auctions-sign-in";
+    search = "returnUrl=/lot/9";
+
+    render(
+      <TaskLayout>
+        <p>Sign-in content</p>
+      </TaskLayout>,
+    );
+
+    const links = screen.getAllByRole("link", { name: "Back to LAX Auctions", hidden: true });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(new URL(link.getAttribute("href") ?? "").pathname).toBe("/lot/9");
+    }
+    expect(screen.queryByRole("link", { name: "Back to gallery" })).not.toBeInTheDocument();
   });
 });

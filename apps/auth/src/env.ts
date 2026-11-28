@@ -1,5 +1,10 @@
 import { Buffer } from "node:buffer";
+import { DELETION_ELIGIBILITY_PRODUCTS } from "@auction/identity-contracts";
 import { z } from "zod";
+import {
+  atgSsoEnvShape,
+  refineAtgSsoEnv,
+} from "./services/white-label-sign-in/white-label-sign-in.env.js";
 
 function emptyToUndefined(val: unknown): unknown {
   return val === "" || val === null ? undefined : val;
@@ -31,10 +36,28 @@ const envSchema = z
     IDENTITY_PRODUCT_USAGE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     IDENTITY_EMAIL_ENQUEUE_TIMEOUT_MS: z.coerce.number().int().min(250).max(10_000).default(3_000),
     /**
-     * Internal base URL of shop-api. Account deletion asks it what the person has in flight; with
-     * none set, deletion is blocked (an unreachable product never counts as "nothing in the way").
+     * Internal base URL of shop-api. Account deletion asks it what the person has in flight when
+     * `shop` is in IDENTITY_DELETION_ELIGIBILITY_PRODUCTS; with none set, deletion is then blocked
+     * (an unreachable product never counts as "nothing in the way").
      */
     SHOP_API_INTERNAL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    /**
+     * The products account deletion asks before it starts or completes, as a comma list of
+     * `bid` and `shop` (shop-api answers for LAX Shop and lax.art). A product not listed is not
+     * asked; a listed product that cannot be reached blocks deletion. Required in production, so
+     * an environment always states which products it runs. Unset elsewhere: every product.
+     */
+    IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: z.preprocess((val) => {
+      if (val === undefined || val === null || val === "") return undefined;
+      if (typeof val !== "string") return val;
+      return val
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+    }, z
+      .array(z.enum(DELETION_ELIGIBILITY_PRODUCTS))
+      .min(1, "must name at least one product")
+      .optional()),
     IDENTITY_DELETION_ELIGIBILITY_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -118,6 +141,13 @@ const envSchema = z
     AUTH_CLIENT_IP_DIAGNOSTICS: z
       .preprocess((value) => value === "true" || value === true, z.boolean())
       .default(false),
+    /**
+     * TEMPORARY. When set, `GET /__diagnostics/client-address` reports which address ranges
+     * requests arrive from (callers present this value in `x-lax-diagnostic-token`). Refused in
+     * production. Remove once the trusted ranges are settled.
+     */
+    CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    ...atgSsoEnvShape,
     JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     AUTH_DEK_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     METRICS_TOKEN: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
@@ -243,7 +273,31 @@ const envSchema = z
     TWILIO_API_KEY_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
     TWILIO_AUTH_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
   })
+  .superRefine(refineAtgSsoEnv)
   .superRefine((e, ctx) => {
+    // White-label sign-in asks Bid for the bidder details with the machine credentials; without
+    // them every sign-in would fail at runtime, so refuse to start instead.
+    if (!e.ATG_SSO_ENABLED) return;
+    for (const key of ["IDENTITY_MACHINE_CLIENT_ID", "IDENTITY_MACHINE_CLIENT_SECRET"] as const) {
+      if (!e[key]?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${key} is required when ATG_SSO_ENABLED=true`,
+          path: [key],
+        });
+      }
+    }
+  })
+  .superRefine((e, ctx) => {
+    // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
+    if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN must not be set unless APP_ENV=test or NODE_ENV is not production",
+        path: ["CLIENT_ADDRESS_DIAGNOSTIC_TOKEN"],
+      });
+    }
     if (e.NODE_ENV === "production") {
       if (e.AUTH_TRUSTED_PROXY_CIDRS.length === 0) {
         ctx.addIssue({
@@ -345,6 +399,41 @@ const envSchema = z
             "IDENTITY_MACHINE_CLIENT_ID and IDENTITY_MACHINE_CLIENT_SECRET are required in production",
           path: ["IDENTITY_MACHINE_CLIENT_ID"],
         });
+      }
+      if (!e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS is required in NODE_ENV=production: list the products this environment runs (${DELETION_ELIGIBILITY_PRODUCTS.join(", ")}), so account deletion asks exactly those`,
+          path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+        });
+      } else {
+        const products = e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS;
+        if (!products.includes("bid")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must include bid in NODE_ENV=production: every environment runs LAX Bid",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
+        if (products.includes("shop") && !e.SHOP_API_INTERNAL_BASE_URL) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "SHOP_API_INTERNAL_BASE_URL is required in NODE_ENV=production when IDENTITY_DELETION_ELIGIBILITY_PRODUCTS lists shop; without it every deletion is refused",
+            path: ["SHOP_API_INTERNAL_BASE_URL"],
+          });
+        }
+        // An environment that reaches shop-api runs Shop: leaving it unasked would let the purge
+        // erase someone with an open Shop order.
+        if (e.SHOP_API_INTERNAL_BASE_URL && !products.includes("shop")) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              "IDENTITY_DELETION_ELIGIBILITY_PRODUCTS must list shop in NODE_ENV=production when SHOP_API_INTERNAL_BASE_URL is set",
+            path: ["IDENTITY_DELETION_ELIGIBILITY_PRODUCTS"],
+          });
+        }
       }
     }
     if (
@@ -456,6 +545,9 @@ const envSchema = z
   })
   .transform((e) => ({
     ...e,
+    IDENTITY_DELETION_ELIGIBILITY_PRODUCTS: [
+      ...new Set(e.IDENTITY_DELETION_ELIGIBILITY_PRODUCTS ?? DELETION_ELIGIBILITY_PRODUCTS),
+    ],
     AUTH_TRUSTED_PROXY_HOPS: Number.isNaN(e.AUTH_TRUSTED_PROXY_HOPS)
       ? 1
       : e.AUTH_TRUSTED_PROXY_HOPS,

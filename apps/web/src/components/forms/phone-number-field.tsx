@@ -1,6 +1,8 @@
 "use client";
 
 import { Combobox } from "@auction/ui/components/combobox";
+import { FieldError } from "@auction/ui/lax/field";
+import { fieldBox } from "@auction/ui/lax/styles";
 import { cn } from "@auction/ui/lib/utils";
 import { getPhoneCountryOptions } from "@auction/validators";
 import type { PhoneInputValues } from "@auction/validators";
@@ -33,6 +35,11 @@ export type PhoneNumberFieldProps = {
    * error summary, which is then the only alert; the error stays linked to the input.
    */
   announceError?: boolean;
+  /**
+   * `lax`: looks like the lax kit's `Field` with a 44px `TextInput` (label, hint, box, text and
+   * error row), for forms built from `Field`. Opt-in, so existing forms keep their look.
+   */
+  appearance?: "default" | "lax";
 };
 
 export function PhoneNumberField({
@@ -48,6 +55,7 @@ export function PhoneNumberField({
   variant = "default",
   "aria-describedby": ariaDescribedBy,
   announceError = true,
+  appearance = "default",
 }: PhoneNumberFieldProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
@@ -62,6 +70,7 @@ export function PhoneNumberField({
   ]
     .filter(Boolean)
     .join(" ");
+  const lax = appearance === "lax";
   const errorRole = announceError ? ("alert" as const) : undefined;
   const countryId = `${numberId}-country`;
   // Auth row always shows the dial-code picker — keep the label shrunken above the row
@@ -146,13 +155,16 @@ export function PhoneNumberField({
       {...(displayError ? { "aria-invalid": true as const } : {})}
       {...(describedBy ? { "aria-describedby": describedBy } : {})}
       className={cn(
-        "min-w-0 flex-1 border-0 bg-transparent outline-none placeholder:text-on-surface-variant/60 focus-visible:outline-none disabled:cursor-not-allowed",
+        "min-w-0 flex-1 border-0 bg-transparent outline-none focus-visible:outline-none disabled:cursor-not-allowed",
+        !lax && "placeholder:text-on-surface-variant/60",
         variant === "auth"
           ? cn(
               "pb-1 font-footer-links text-base leading-6 tracking-[0.5px] text-on-surface",
               !floatLabel && "placeholder:text-transparent",
             )
-          : "py-2 font-body text-base text-on-surface md:text-sm",
+          : lax
+            ? "h-full text-lax-field placeholder:text-lax-subtle"
+            : "py-2 font-body text-base text-on-surface md:text-sm",
       )}
     />
   );
@@ -198,27 +210,47 @@ export function PhoneNumberField({
   }
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={numberId} className="font-label text-sm font-medium text-on-surface">
+    <div className={lax ? "flex min-w-0 flex-col gap-1.5" : "space-y-2"}>
+      <label
+        htmlFor={numberId}
+        className={
+          lax
+            ? "text-lax-ui font-medium text-lax-fg"
+            : "font-label text-sm font-medium text-on-surface"
+        }
+      >
         {label}
       </label>
       {description ? (
-        <p id={`${numberId}-hint`} className="font-body text-sm text-on-surface-variant">
+        <p
+          id={`${numberId}-hint`}
+          className={
+            lax ? "-mt-1 text-lax-12 text-lax-muted" : "font-body text-sm text-on-surface-variant"
+          }
+        >
           {description}
         </p>
       ) : null}
       <div
-        className={cn(
-          "flex min-h-11 items-center rounded-md border bg-surface-container-lowest px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
-          displayError
-            ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
-            : "border-outline-variant/30",
-          disabled ? "opacity-60" : "",
-        )}
+        className={
+          lax
+            ? cn(fieldBox, "h-lax-control-lg lax-target")
+            : cn(
+                "flex min-h-11 items-center rounded-md border bg-surface-container-lowest px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
+                displayError
+                  ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+                  : "border-outline-variant/30",
+                disabled ? "opacity-60" : "",
+              )
+        }
       >
         {phoneRow}
       </div>
-      {displayError ? (
+      {displayError && lax ? (
+        <FieldError id={errorId} announce={announceError}>
+          {displayError}
+        </FieldError>
+      ) : displayError ? (
         <p id={errorId} className="font-body text-sm text-destructive" role={errorRole}>
           {displayError}
         </p>

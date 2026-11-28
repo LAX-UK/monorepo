@@ -20,6 +20,7 @@ import type { AddressService } from "../services/address.service.js";
 import type { ISettlementComplianceAssessor } from "../services/aml/settlement-compliance.policy.js";
 import { AmountsOwedService } from "../services/amounts-owed/amounts-owed.service.js";
 import type { ArtistWatchlistService } from "../services/artist-watchlist.service.js";
+import type { AuctionsSignInDetailsWriter } from "../services/auctions-sign-in/auctions-sign-in.ports.js";
 import type { IAuthAuditPublisher } from "../services/interfaces/auth-audit-publisher.js";
 import type { IConditionReportService } from "../services/interfaces/condition-report.js";
 import type { ILotViewerStateService } from "../services/interfaces/lot-viewer-state.js";
@@ -42,6 +43,7 @@ import type { UiPreferenceService } from "../services/ui-preference.service.js";
 import type { UserDashboardReadService } from "../services/user-dashboard-read.service.js";
 import type { UserService } from "../services/user.service.js";
 import { UserAccountOnboardingHttpApplicationService } from "../services/user/user-account-onboarding-http-application.service.js";
+import { UserAuctionsSignInHttpApplicationService } from "../services/user/user-auctions-sign-in-http-application.service.js";
 import { UserCategoryInterestsHttpApplicationService } from "../services/user/user-category-interests-http-application.service.js";
 import { UserDashboardHttpApplicationService } from "../services/user/user-dashboard-http-application.service.js";
 import { UserLotStatesHttpApplicationService } from "../services/user/user-lot-states-http-application.service.js";
@@ -102,6 +104,8 @@ export type CreateUserRouteServicesInput = {
   paymentEligibility: IPaymentEligibilityGate;
   sourceOfFundsRepository: Pick<ISourceOfFundsRepository, "findPendingForUser">;
   settlementCompliance: ISettlementComplianceAssessor | null;
+  /** Saves the name and mobile LAX Auctions sign-in needs (built once in the container). */
+  auctionsSignInDetails: AuctionsSignInDetailsWriter;
 };
 
 export function createUserRouteServices(input: CreateUserRouteServicesInput): UserRouteServices {
@@ -182,6 +186,7 @@ export function createUserRouteServices(input: CreateUserRouteServicesInput): Us
       mediaUrlResolver: input.mediaUrlResolver,
       identityTimeZone: input.identityTimeZone,
     }),
+    auctionsSignInHttp: new UserAuctionsSignInHttpApplicationService(input.auctionsSignInDetails),
     accountOnboardingHttp: new UserAccountOnboardingHttpApplicationService({
       onboarding: input.accountOnboardingService,
       onboardingGate: input.accountOnboardingGate,

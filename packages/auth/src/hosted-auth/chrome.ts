@@ -75,15 +75,29 @@ export function contextLine(chip: HostedProductChip | null, context: HostedConte
   if (!chip || chip.label === HOSTED_COPY.products.shopAdmin) return "";
   const words = contextWords(chip.product, context);
   if (!words) return "";
-  const name = productName(chip.product, chip.label);
+  const name = productName(chip.product, contextProductLabel(chip, context));
   const after = words.after ? ` ${escapeHostedHtml(words.after)}` : "";
   return `<p class="destination">${escapeHostedHtml(words.before)} ${name}${after}</p>`;
 }
 
 function contextWords(product: HostedNamedProduct, context: HostedContext | null) {
   const lines = HOSTED_COPY.contextLines;
-  if (product === "bid") return context === "sell" ? lines.bidSell : lines.bid;
+  if (product === "bid") return BID_CONTEXT_LINES[context ?? "default"];
   return lines[product];
+}
+
+/** Bid's line for each reason the person came; one table, so a new context is one new row. */
+const BID_CONTEXT_LINES = {
+  default: HOSTED_COPY.contextLines.bid,
+  sell: HOSTED_COPY.contextLines.bidSell,
+  auctions: HOSTED_COPY.contextLines.auctions,
+} as const;
+
+/** LAX Auctions keeps Bid's colour but names itself. */
+function contextProductLabel(chip: HostedProductChip, context: HostedContext | null): string {
+  return chip.product === "bid" && context === "auctions"
+    ? HOSTED_COPY.products.auctions
+    : chip.label;
 }
 
 /** "to continue to LAX Bid", under the heading, when the person came from a product. */

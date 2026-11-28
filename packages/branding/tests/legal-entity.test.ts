@@ -60,9 +60,9 @@ describe("LAX legal entities", () => {
     }
   });
 
-  it("shows a named placeholder for unconfirmed registration details", () => {
+  it("shows London Auction Xchange LTD's company number and a placeholder for its VAT number", () => {
     const facts = legalEntityFacts(legalEntityFor("bid"));
-    expect(facts.companyNumber).toBe("[TO CONFIRM: London Auction Xchange LTD company number]");
+    expect(facts.companyNumber).toBe("17100397");
     expect(facts.vatNumber).toBe(
       "[TO CONFIRM: London Auction Xchange LTD VAT registration number]",
     );

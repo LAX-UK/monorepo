@@ -28,9 +28,9 @@
     "@auction/ui": "workspace:*",
     "@sentry/nextjs": "10.51.0",
     "zod": "^3.24.1",
-    "next": "15.5.9",
+    "next": "15.5.29",
     "server-only": "^0.0.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.5",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },

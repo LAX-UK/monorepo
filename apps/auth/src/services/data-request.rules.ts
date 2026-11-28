@@ -301,8 +301,13 @@ export function planContinue(
   const reference = downloadReference(download.id);
   const receivedOn = londonCalendarDate(download.requestedAt);
   const dueOn = londonCalendarDate(download.dueAt);
+  // Only the products the download covers: staff are never asked to gather from a product the
+  // environment does not run.
+  const products = DATA_REQUEST_PRODUCTS.filter(
+    (product) => download.productProgress[product] !== "not_included",
+  );
   const gathered: ManualRequestRow["productGathered"] = {};
-  for (const product of DATA_REQUEST_PRODUCTS) {
+  for (const product of products) {
     if (download.productProgress[product] === "done") {
       gathered[product] = { at: ctx.now.toISOString(), by: "system" };
     }
@@ -316,7 +321,7 @@ export function planContinue(
         contactDetail: null,
         reason: "full_copy",
         channel: "other",
-        products: [...DATA_REQUEST_PRODUCTS],
+        products,
         productGathered: gathered,
         receivedOn,
         clockStartedOn: receivedOn,

@@ -14,7 +14,7 @@ import {
   parseDataExportProblem,
   parseDataExportResume,
 } from "@/server/domain/data-export-routes";
-import { buildDataExportPageVm } from "@/server/domain/data-export.vm";
+import { buildDataExportPageVm, coveredDataExportProducts } from "@/server/domain/data-export.vm";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -38,8 +38,14 @@ export default async function DownloadYourDataPage({
 
   const params = await searchParams;
   const read = await loadDataExport();
-  const vm = buildDataExportPageVm(read, new Date(), session.overview.email);
-  const links = buildDataExportContactLinks(buildAccountLinks(getLaxAccountContainer().config));
+  const { config } = getLaxAccountContainer();
+  const vm = buildDataExportPageVm(
+    read,
+    new Date(),
+    session.overview.email,
+    coveredDataExportProducts(config),
+  );
+  const links = buildDataExportContactLinks(buildAccountLinks(config));
 
   return (
     <AccountShell>
