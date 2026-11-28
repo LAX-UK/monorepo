@@ -12,15 +12,22 @@ type Props = {
   sale?: Sale;
   /** When true, omit the “About this sale” copy (moved to hero). */
   hideDescription?: boolean;
+  /** A sale run on ATG: no plan-a-visit or facts card (its times and premium are not LAX's to state). */
+  external?: boolean;
 };
 
 /** Read-only marketing overview: composes facts, about, venue, stream, and terms. */
-export function SaleroomOverviewPanel({ overview, sale, hideDescription = false }: Props) {
+export function SaleroomOverviewPanel({
+  overview,
+  sale,
+  hideDescription = false,
+  external = false,
+}: Props) {
   return (
     <div className="mx-auto grid w-full max-w-[var(--container-max,1440px)] grid-cols-1 gap-6 lg:grid-cols-2">
-      {sale ? <SaleroomOverviewPlanVisit sale={sale} /> : null}
+      {sale && !external ? <SaleroomOverviewPlanVisit sale={sale} /> : null}
 
-      <SaleroomOverviewFacts overview={overview} />
+      {external ? null : <SaleroomOverviewFacts overview={overview} />}
 
       <div className="rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-7 dark:bg-surface-container-low/40">
         <SaleroomOverviewAbout overview={overview} hideDescription={hideDescription} />

@@ -129,6 +129,8 @@ describe("SaleListReadService ATG-owned drafts", () => {
               atgRemoteStatus: "published" as const,
               atgLinked: true,
               atgSoldLotCount: 0,
+              atgLotCount: 0,
+              atgEndedLotCount: 0,
               sellingPlatform: "atg" as const,
               atgDistribution: distribution,
             },
@@ -144,7 +146,7 @@ describe("SaleListReadService ATG-owned drafts", () => {
         buildGalleryImages: vi.fn(async () => []),
         buildGalleryImagesWithLookup: vi.fn(async () => []),
       } as never,
-      { getSaleOwnerships },
+      { getSaleOwnerships, getLotResults: vi.fn(async () => new Map()) },
     );
     return { svc, saleRepo, getSaleOwnerships };
   }

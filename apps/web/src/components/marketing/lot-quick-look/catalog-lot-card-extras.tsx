@@ -1,6 +1,7 @@
 import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { CatalogLotVM } from "@auction/types";
 import { lotQuickLookFromLot } from "./mappers";
 
@@ -13,7 +14,8 @@ type Viewer = {
 /** The save heart and quick look label of a search (catalogue grid) lot card. */
 export function catalogLotCardExtras(lot: CatalogLotVM, viewer: Viewer): LotCardExtras {
   return {
-    save: (
+    // Watching a lot run on ATG does nothing here: its clock and bids are on LAX Auctions.
+    save: isAtgRunLot(lot) ? null : (
       <MarketingWatchlistHeart
         lotId={lot.id}
         lotTitle={lot.title}

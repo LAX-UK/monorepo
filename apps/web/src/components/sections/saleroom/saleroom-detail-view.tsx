@@ -51,7 +51,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
     <SaleViewerProvider saleId={vm.sale.id} signedOut={vm.viewer}>
       <SaleLayoutPreference routeKey="sales-lot" />
       <SaleroomCatalogLiveShell
-        saleId={vm.isSaleroomSale ? vm.sale.id : null}
+        saleId={vm.isSaleroomSale && !vm.atgReadOnly ? vm.sale.id : null}
         initial={vm.initialSaleroomStatus}
       >
         <MarketingDetailShell
@@ -75,6 +75,8 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
               atgReadOnly={vm.atgReadOnly}
               registerToBidSale={vm.registerToBidSale}
               saleHref={vm.basePath}
+              {...(vm.heroVM.statePill ? { statePill: vm.heroVM.statePill } : {})}
+              external={vm.atgReadOnly}
               {...(vm.liveLotsCount > 0 ? { liveLotsCount: vm.liveLotsCount } : {})}
               {...(vm.isSaleroomSale ? { saleroomLotRefs: vm.saleroomLotRefs } : {})}
               catalogueLive={catalogueLive}
@@ -93,21 +95,24 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
             <SaleroomHero
               hero={vm.heroVM}
               backHref={vm.calendarBackHref}
-              deliveryMode={vm.sale.deliveryMode}
+              deliveryMode={vm.atgReadOnly ? "online" : vm.sale.deliveryMode}
               catalogLotRefs={vm.catalogLotRefs}
               saleroomSession={vm.isSaleroomSale ? vm.initialSaleroomStatus : null}
               coverBlurDataURL={vm.coverBlurDataURL}
               showOnlineBiddingGatedBadge={vm.showOnlineBiddingGatedBadge}
               explainerContext={explainerContext}
+              // The ATG panel sits right under the share link, not pushed to the foot of the
+              // column, so no gap opens where the countdown used to be.
               toolbar={
                 vm.atgReadOnly ? (
-                  <SaleroomHeroToolbar shareUrl={vm.shareUrl} shareTitle={vm.sale.title} />
+                  <>
+                    <SaleroomHeroToolbar shareUrl={vm.shareUrl} shareTitle={vm.sale.title} />
+                    <AtgExternalBiddingPanel sale={vm.sale} />
+                  </>
                 ) : null
               }
               actions={
-                vm.atgReadOnly ? (
-                  <AtgExternalBiddingPanel sale={vm.sale} />
-                ) : (
+                vm.atgReadOnly ? null : (
                   <SaleroomHeroActionRowIsland
                     hero={vm.heroVM}
                     deliveryMode={vm.sale.deliveryMode}
@@ -133,6 +138,7 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
             telephoneSale={vm.telephoneSale}
             showGallery={vm.showDayGallery}
             showPress={vm.showPressSection}
+            showOverview={vm.showOverview}
           />
 
           <section
@@ -234,17 +240,23 @@ export function SaleroomDetailView({ vm, jsonLdText, explainerContext }: Saleroo
             loginNextPath={vm.basePath}
           />
 
-          <section
-            id="overview"
-            className={cn(
-              MARKETING_PAGE_SHELL,
-              SALE_SECTION_SCROLL_MT,
-              "pb-0 pt-[var(--section-spacing)]",
-            )}
-            aria-label="Additional sale information"
-          >
-            <SaleroomOverviewPanel overview={vm.overviewVM} sale={vm.sale} />
-          </section>
+          {vm.showOverview ? (
+            <section
+              id="overview"
+              className={cn(
+                MARKETING_PAGE_SHELL,
+                SALE_SECTION_SCROLL_MT,
+                "pb-0 pt-[var(--section-spacing)]",
+              )}
+              aria-label="Additional sale information"
+            >
+              <SaleroomOverviewPanel
+                overview={vm.overviewVM}
+                sale={vm.sale}
+                external={vm.atgReadOnly}
+              />
+            </section>
+          ) : null}
 
           <SaleroomRelatedAuctionsSection relatedSales={vm.relatedSales} />
         </MarketingDetailShell>

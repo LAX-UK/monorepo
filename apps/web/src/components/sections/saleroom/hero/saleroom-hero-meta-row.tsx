@@ -48,6 +48,7 @@ export function SaleroomHeroMetaRow({
             status={liveNow ? "active" : hero.status}
             opensAt={hero.startTime}
             label={liveNow ? SALEROOM_HERO_LIVE_BADGE_LABEL : undefined}
+            pill={hero.statePill}
           />
         ) : null}
         {showOnlineBiddingGatedBadge ? (

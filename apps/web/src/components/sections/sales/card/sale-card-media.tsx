@@ -69,6 +69,7 @@ function MediaShell({
   status,
   deliveryMode,
   endTimeIso,
+  statePill,
   isLive,
   sizes,
   className,
@@ -97,6 +98,7 @@ function MediaShell({
           {...(deliveryMode != null ? { deliveryMode } : {})}
           {...(endTimeIso != null ? { endTime: endTimeIso } : {})}
           {...(countdownEndIso != null ? { countdownEndIso } : {})}
+          {...(statePill ? { pill: statePill } : {})}
         />
       ) : null}
     </>

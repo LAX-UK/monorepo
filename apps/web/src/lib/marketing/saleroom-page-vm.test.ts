@@ -362,3 +362,49 @@ describe("catalogue cards carry no bid state (CO-7)", () => {
     expect(vm.catalogueLiveReads).toEqual([{ limit: 40, offset: 0, sort: "lot" }]);
   });
 });
+
+describe("sale hero of a sale run on ATG", () => {
+  const atgSale = {
+    status: "draft",
+    sellingPlatform: "atg",
+    atgDistribution: "public_marketplace",
+    atgAuctionState: "live",
+    atgLotCount: 151,
+    startTime: new Date("2026-01-10T12:00:00Z"),
+    endTime: new Date("2026-01-14T19:00:00Z"),
+  } as const;
+  const early = new Date("2026-01-09T12:00:00Z");
+  const open = new Date("2026-01-12T12:00:00Z");
+
+  it.each([
+    ["before opening", early, {}, undefined],
+    ["open", open, {}, { label: "Live", dot: true }],
+    ["closing", new Date("2026-01-15T12:00:00Z"), {}, { label: "Closing now", dot: true }],
+    [
+      "finished",
+      new Date("2026-01-15T12:00:00Z"),
+      { atgBiddingClosed: true },
+      { label: "Bidding closed", dot: false },
+    ],
+  ])("%s: no LAX clock, the count of lots, and the right pill", (_phase, now, extra, pill) => {
+    const hero = build({ sale: { ...atgSale, ...extra }, now }).heroVM;
+    expect(hero.endTime).toBeNull();
+    expect(hero.external).toEqual({ lotsLabel: "· 151 lots" });
+    expect(hero.statePill).toEqual(pill);
+  });
+
+  it("is not external for a sale LAX runs", () => {
+    expect(build({}).heroVM.external).toBeUndefined();
+  });
+
+  it("has no overview unless the sale has something to say", () => {
+    expect(
+      build({ sale: { ...atgSale, description: null, terms: null }, now: open }).showOverview,
+    ).toBe(false);
+    expect(
+      build({ sale: { ...atgSale, description: "Contemporary art and prints." }, now: open })
+        .showOverview,
+    ).toBe(true);
+    expect(build({}).showOverview).toBe(true);
+  });
+});

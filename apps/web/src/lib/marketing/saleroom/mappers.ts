@@ -1,7 +1,7 @@
 import { mapPressRefToVM } from "@/components/sections/press/mappers";
-import { ATG_CARD_LINE_VALUE } from "@/lib/catalog/atg-public-copy";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { formatEstimateRangeWhole } from "@/lib/format-currency";
-import { type LotCardLineModel, lotCardLineModel } from "@/lib/lot-card/lot-card-line";
+import { lotCardLineModel } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { saleBuyerPremiumCopy } from "@/lib/lot/buyer-premium-copy";
 import type { CatalogLinkParams } from "@/lib/marketing/catalog-links";
@@ -202,14 +202,6 @@ function lotSubtitle(lot: Lot): string | null {
   return null;
 }
 
-/** The words a card says in place of the price for a sale that is selling on ATG. */
-function atgCardLine(state: "live" | "ended", lot: Lot): LotCardLineModel {
-  const base = { time: "none", startsAt: null, endsAt: null } as const;
-  return state === "live"
-    ? { ...base, label: "Bidding", value: ATG_CARD_LINE_VALUE }
-    : { ...base, label: "Result", value: lot.hasWinner ? "Sold" : "No sale" };
-}
-
 export function mapLotToCardVM(
   lot: Lot,
   opts: {
@@ -217,8 +209,6 @@ export function mapLotToCardVM(
     now: Date;
     initialWatching?: boolean;
     catalogLinkParams?: CatalogLinkParams;
-    /** Sale is selling on ATG: LAX prices are not the ATG bids, so show where to bid or the result. */
-    atgState?: "live" | "ended";
     /** The sale's premium, so a sold lot reads the buyer's price like the lot page. */
     premiumSale?: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers">;
     /** How each department shows its lots; left out, every lot is a wall work. */
@@ -226,11 +216,10 @@ export function mapLotToCardVM(
   },
 ): SaleLotCardVM {
   const estimate = lotEstimateLine(lot);
-  const cardLine = opts.atgState
-    ? atgCardLine(opts.atgState, lot)
-    : lotCardLineModel(lot, opts.now, {
-        ...(opts.premiumSale !== undefined ? { premiumSale: opts.premiumSale } : {}),
-      });
+  // A lot run on ATG says where it is bid on or its ATG result (the shared card line decides).
+  const cardLine = lotCardLineModel(lot, opts.now, {
+    ...(opts.premiumSale !== undefined ? { premiumSale: opts.premiumSale } : {}),
+  });
   // Quick look and the image overlay read a label and a value: a lot with no price says its
   // outcome as the value.
   const price = cardLine.value
@@ -238,8 +227,11 @@ export function mapLotToCardVM(
     : { label: "Result", value: cardLine.label };
   // Server-rendered relative phrase used as a non-ticking secondary line.
   // Important: scheduled lots count down to start (opens-in), active lots to end (closes-in).
-  const closingShort =
-    lot.status === "active"
+  // An ATG-run lot has no LAX clock: its real closing time is on LAX Auctions.
+  const isAtg = isAtgRunLot(lot);
+  const closingShort = isAtg
+    ? null
+    : lot.status === "active"
       ? formatRelativeShort(lot.endTime, opts.now)
       : lot.status === "scheduled"
         ? formatRelativeShort(lot.startTime, opts.now)
@@ -258,7 +250,7 @@ export function mapLotToCardVM(
     currentBidValue: price.value,
     cardLine,
     bidsCountLabel: null,
-    closingLabel: lot.status === "active" ? formatLongDateTime(lot.endTime) : null,
+    closingLabel: lot.status === "active" && !isAtg ? formatLongDateTime(lot.endTime) : null,
     closingShort,
     isLive: lot.status === "active",
     viewerOwnsLot: opts.viewerUserId ? lot.sellerId === opts.viewerUserId : false,

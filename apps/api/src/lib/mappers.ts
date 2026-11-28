@@ -48,6 +48,10 @@ export function mapLotToSummary(lot: WithSaleZone<Lot | PublicLotView>): LotSumm
     marketingDetails: summaryMarketingDetails(lot),
     ...(lot.status === "ended" ? { hasWinner: lot.winnerId != null } : {}),
     ...(lot.status === "ended" && lot.resultPending ? { resultPending: true } : {}),
+    ...(lot.atgSaleState ? { atgSaleState: lot.atgSaleState } : {}),
+    ...(lot.atgClosed !== undefined ? { atgClosed: lot.atgClosed } : {}),
+    ...(lot.atgSold !== undefined ? { atgSold: lot.atgSold } : {}),
+    ...(lot.atgHammerPrice ? { atgHammerPrice: lot.atgHammerPrice } : {}),
     // A sold lot's price with the buyer's premium, so a result is shown as the buyer paid it.
     ...(lot.status === "ended" && lot.winnerId != null && lot.checkoutPricing
       ? { checkoutPricing: lot.checkoutPricing }

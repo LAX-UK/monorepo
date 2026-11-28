@@ -56,6 +56,11 @@ export type LotTemplateInput = {
   viewer: LotViewerView | null;
   /** Left out, the lot is shown as a wall work. */
   media?: LotMediaTreatment;
+  /**
+   * A lot run on ATG: LAX shows none of its charges (premium, storage) until the page can state
+   * them with ATG's own surcharge, so they never disagree with what LAX Auctions charges.
+   */
+  chargesHidden?: boolean;
 };
 
 const NOT_FOR_SALE: ReadonlySet<Lot["status"]> = new Set(["voided", "cancelled"]);
@@ -117,10 +122,12 @@ export function toLotTemplateData(input: LotTemplateInput): LotTemplateData {
       marketingDetails: auction.marketingDetails,
       documents: input.documents,
     }),
-    premiumTerms: NOT_FOR_SALE.has(auction.status)
-      ? null
-      : premiumTermsOf(auction, input.buyersPremium),
-    storageTerms: NOT_FOR_SALE.has(auction.status) ? null : (input.storageTerms ?? null),
+    premiumTerms:
+      NOT_FOR_SALE.has(auction.status) || input.chargesHidden
+        ? null
+        : premiumTermsOf(auction, input.buyersPremium),
+    storageTerms:
+      NOT_FOR_SALE.has(auction.status) || input.chargesHidden ? null : (input.storageTerms ?? null),
     sale: input.parentSale
       ? { href: salePath(input.parentSale), label: "Back to the sale" }
       : { href: "/search", label: "Search lots" },

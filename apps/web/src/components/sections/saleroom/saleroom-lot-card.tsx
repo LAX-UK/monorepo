@@ -3,8 +3,8 @@
 import { LotCard } from "@/components/lot-card/lot-card";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
 import type { LotCardExtras } from "@/components/lot-card/lot-card-extras";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardLine } from "@/components/lot-card/lot-card-line";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
 import { LotLifecycleStatusBadge } from "@/components/marketing/lot-lifecycle-status-badge";
 import { SaleroomLotCatalogOverlay } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
 import type { SaleroomSaleForLifecycle } from "@/components/sections/saleroom/saleroom-lot-catalog-overlay";
@@ -97,7 +97,7 @@ export function SaleroomLotCard({
               </p>
             ) : null}
             {lot.isOnBlock ? <LotLifecycleStatusBadge badge={saleroomOnBlockBadge()} /> : null}
-            {lot.pending ? null : (
+            {lot.pending || lot.cardLine.external ? null : (
               <SaleroomLotCatalogOverlay
                 lot={lot}
                 saleForLifecycle={saleForLifecycle}
@@ -127,8 +127,11 @@ export function SaleroomLotCard({
           </div>
 
           <div className="mt-auto flex flex-col gap-1">
-            <LotEstimateLine value={lot.estimateValue} />
-            <CardPriceLine lot={lot} />
+            <LotCardFigures
+              estimate={lot.estimateValue}
+              model={lot.cardLine}
+              line={<CardPriceLine lot={lot} />}
+            />
             <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
           </div>
 
@@ -158,7 +161,7 @@ export function SaleroomLotCard({
         <AdaptiveFrameImage src={lot.imageUrl} alt={lot.imageAlt} objectFit={fit} sizes={sizes} />
       }
       status={
-        lot.pending ? null : (
+        lot.pending || lot.cardLine.external ? null : (
           <SaleroomLotCatalogOverlay
             lot={lot}
             saleForLifecycle={saleForLifecycle}
@@ -179,8 +182,11 @@ export function SaleroomLotCard({
       subtitle={lot.artistOrMedium}
       meta={
         <>
-          <LotEstimateLine value={lot.estimateValue} />
-          <CardPriceLine lot={lot} />
+          <LotCardFigures
+            estimate={lot.estimateValue}
+            model={lot.cardLine}
+            line={<CardPriceLine lot={lot} />}
+          />
           <LotCardBidderState lotId={lot.id} lotHref={lot.href} lotTitle={lot.title} />
         </>
       }

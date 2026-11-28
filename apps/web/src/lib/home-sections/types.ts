@@ -83,7 +83,8 @@ export type HomeResultsFacts = {
   /** "Ended Thu 15 Oct · online". */
   endedLabel: string;
   sold: { value: string; note: string };
-  total: { value: string; note: string };
+  /** Null for a sale run on ATG: no money total is shown. */
+  total: { value: string; note: string } | null;
   topLot: { value: string; note: string | null } | null;
 };
 

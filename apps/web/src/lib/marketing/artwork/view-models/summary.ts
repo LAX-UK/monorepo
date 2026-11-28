@@ -1,4 +1,4 @@
-import { formatEstimateRange } from "@/lib/format-currency";
+import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import type { Lot, PublicLotView } from "@auction/types";
 
 export type LotSummarySeedVM = {
@@ -20,7 +20,7 @@ export function mapLotToSummarySeed(
   sellerImageUrl: string | null = null,
 ): LotSummarySeedVM {
   const est = lot.marketingDetails.estimate;
-  const estimateLine = est ? formatEstimateRange(est) : null;
+  const estimateLine = est ? formatLotEstimateRange(est, lot) : null;
   return {
     title: lot.title,
     kicker: null,

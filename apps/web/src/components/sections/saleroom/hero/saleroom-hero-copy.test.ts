@@ -15,6 +15,27 @@ describe("saleroom-hero-copy", () => {
     ).toBe("· 1 lot");
   });
 
+  it("shows an ATG sale's count of lots, never a live count, in every phase", () => {
+    const none = { liveSession: null, catalogLotRefs: [] };
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        {
+          isLive: true,
+          liveLotsCount: 2,
+          itemsLabel: "152 lots",
+          external: { lotsLabel: "· 151 lots" },
+        },
+        none,
+      ),
+    ).toBe("· 151 lots");
+    expect(
+      resolveSaleroomHeroLiveTrailing(
+        { isLive: false, itemsLabel: "152 lots", external: { lotsLabel: null } },
+        none,
+      ),
+    ).toBe("");
+  });
+
   it("pluralises live lot count", () => {
     expect(
       resolveSaleroomHeroLiveTrailing(
@@ -97,6 +118,16 @@ describe("saleroom-hero-copy", () => {
       lotCount: 40,
     });
     expect(stats).toEqual([["Total lots", "40 lots"]]);
+  });
+
+  it("leaves the total out for a sale run on ATG, whose count is beside the pill", () => {
+    expect(
+      buildSaleroomHeroStats({
+        itemsLabel: "40 lots",
+        lotCount: 40,
+        external: { lotsLabel: "· 40 lots" },
+      }),
+    ).toEqual([]);
   });
 
   it("states no lot count before any lot is published", () => {

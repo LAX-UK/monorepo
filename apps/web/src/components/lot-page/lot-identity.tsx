@@ -1,4 +1,5 @@
 import { LotEyebrow } from "@/components/lot-page/lot-eyebrow";
+import type { LotBadgeCopy } from "@auction/domain";
 import Link from "next/link";
 
 type Props = {
@@ -7,6 +8,8 @@ type Props = {
   artist: { name: string; href: string; lifespan: string | null } | null;
   /** "Oil on canvas · 90 × 120 cm". */
   factsLine: string | null;
+  /** The state the lot wears when LAX does not run it. */
+  badgeOverride?: LotBadgeCopy;
 };
 
 /**
@@ -14,10 +17,10 @@ type Props = {
  * page), the title as the largest type on the page, and the catalogue line. Long titles wrap
  * in full.
  */
-export function LotIdentity({ lotNumber, title, artist, factsLine }: Props) {
+export function LotIdentity({ lotNumber, title, artist, factsLine, badgeOverride }: Props) {
   return (
     <header>
-      <LotEyebrow lotNumber={lotNumber} />
+      <LotEyebrow lotNumber={lotNumber} {...(badgeOverride ? { badgeOverride } : {})} />
       {artist ? (
         <p className="m-0 mt-4 mb-1 text-lax-16 leading-6 font-medium">
           <Link

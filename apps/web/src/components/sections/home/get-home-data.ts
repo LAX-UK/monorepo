@@ -17,6 +17,7 @@ import {
   fetchHomeSales,
   fetchHomeSellingStaffImage,
 } from "@/components/sections/home/home-fetchers";
+import { atgDisplaySale, atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { cachedResolveArtistNames } from "@/lib/data/artist-names.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
 import { getServerWatchedLotIdSet } from "@/lib/data/http/watchlist.server";
@@ -105,7 +106,14 @@ export const getHomeData = cache(async (): Promise<HomePageData> => {
     console.error("[getHomeData] ended sales load failed", err);
   }
 
-  const rows = [...salesRows, ...endedRows];
+  // A sale run on ATG is a LAX draft: read as upcoming, live or ended, so the home state and cover
+  // lead with it like any other sale (bidding itself stays on LAX Auctions).
+  const phaseNow = new Date();
+  const rows = [...salesRows, ...endedRows].map((row) => ({
+    ...row,
+    sale: atgDisplaySale(row.sale, phaseNow),
+    atgPhase: atgSalePhase(row.sale, phaseNow),
+  }));
   const allSales = rows.map((row) => row.sale);
   const homeState = resolveHomeState({
     sales: rows.map(homeSaleFacts),

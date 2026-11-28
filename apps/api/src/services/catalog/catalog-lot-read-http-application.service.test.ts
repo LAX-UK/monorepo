@@ -306,4 +306,64 @@ describe("storage terms on the public lot read", () => {
     findTermsInForce.mockRejectedValue(new Error("db down"));
     expect((await detail("venue-1")).data.storageTerms).toBeNull();
   });
+
+  describe("lot detail of a lot run on ATG", () => {
+    const atgSale = {
+      id: "s1",
+      status: "draft",
+      sellingPlatform: "atg",
+      atgAuctionState: "live",
+      atgDistribution: "public_marketplace",
+      isTest: false,
+      buyerPremiumTiers: null,
+    };
+    const draftLot = {
+      id: "lot-1",
+      saleId: "s1",
+      lotNumber: 3,
+      title: "Harbour lights",
+      description: null,
+      medium: "Oil",
+      dimensions: null,
+      images: [],
+      categoryId: "c1",
+      auctionType: "english",
+      status: "draft",
+      startingPrice: "100.00",
+      reservePrice: null,
+      currentPrice: "100.00",
+      buyerPremiumRate: "0.25",
+      minBidIncrement: "10.00",
+      winnerId: null,
+      startTime: new Date("2026-10-01T10:00:00Z"),
+      endTime: new Date("2026-10-31T10:00:00Z"),
+      marketingDetails: {},
+    };
+
+    it("carries its ATG tags, so the page never has to guess them from the sale", async () => {
+      const withAtgState = vi.fn(async (lots: readonly object[]) =>
+        lots.map((l) => ({ ...l, atgSaleState: "live", atgClosed: false })),
+      );
+      const lotReadHttp = createCatalogLotReadHttpFixture({
+        lotService: {
+          listLotsForPublicApi: vi.fn(),
+          getById: vi.fn().mockResolvedValue(draftLot),
+          withAtgState: withAtgState as never,
+        },
+        saleService: { getByIdForPublicCatalog: vi.fn().mockResolvedValue(atgSale) } as never,
+        cachedCatalogueListService: new CachedCatalogueListService(createMemoryCache(), 60),
+        now: () => new Date("2026-11-01T12:00:00Z"),
+      });
+      const res = await lotReadHttp.getLotDetail({ lotId: "lot-1", viewer: {} });
+      expect(res.status).toBe(200);
+      expect((res.body as { data: Record<string, unknown> }).data).toMatchObject({
+        atgSaleState: "live",
+        atgClosed: false,
+      });
+      expect(withAtgState).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: "lot-1" })],
+        atgSale,
+      );
+    });
+  });
 });

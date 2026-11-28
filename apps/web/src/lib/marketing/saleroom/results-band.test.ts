@@ -59,4 +59,8 @@ describe("buildResultsBand", () => {
     if (band?.state !== "final") throw new Error("expected final");
     expect(band.stats).toEqual([{ label: "Lots sold", value: "0 of 64" }]);
   });
+
+  it("has no band for a sale run on ATG: LAX holds no prices, and the panel says the count", () => {
+    expect(buildResultsBand(final({ totalWithPremium: null, topLot: null }), lots)).toBeNull();
+  });
 });

@@ -47,6 +47,7 @@ export function SalesCalendarGridCard({ vm, index = 0 }: Props) {
             status={vm.status}
             deliveryMode={vm.deliveryMode}
             isLive={isLive}
+            {...(vm.statePill ? { statePill: vm.statePill } : {})}
             linkMode="area"
             layout="featured"
             imageRoundedClassName="rounded"

@@ -1,8 +1,7 @@
 import { LOT_CARD_STATUS_CORNER, LotCard } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
-import { LotCardLine } from "@/components/lot-card/lot-card-line";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { MediaImage } from "@/components/ui/media-image";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
@@ -52,8 +51,7 @@ export function DepartmentWorkCard({ lot, displayStyle = "wall" }: Props) {
       subtitle={lot.medium?.trim() || null}
       meta={
         <>
-          <LotEstimateLine value={lotEstimateLine(lot)} />
-          <LotCardLine model={line} />
+          <LotCardFigures estimate={lotEstimateLine(lot)} model={line} />
           <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
         </>
       }

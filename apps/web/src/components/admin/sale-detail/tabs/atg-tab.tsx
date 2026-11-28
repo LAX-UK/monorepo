@@ -2,8 +2,11 @@
 
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
+import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgJobStateAction, adminAtgSaleActionResultAction } from "@/lib/actions/admin-atg";
+import { actionHint } from "@/lib/admin/atg/action-hint";
+import { closeConfirmBody } from "@/lib/admin/atg/close-confirm";
 import { adminLotEditHref } from "@/lib/admin/catalog-route-helpers";
 import { staffAtgAuctionStatus, staffAtgLotStatus } from "@/lib/admin/staff-kit-status";
 import { decimalToMinorUnits } from "@/lib/data/view-models/client-commerce-tab.vm";
@@ -45,6 +48,10 @@ type Props = {
   view: AtgSaleSyncView;
   /** The sale's time zone; ATG needs a matching Windows zone to show the auction in. */
   timeZone?: string;
+  /** When the sale is due to end, to judge whether lots still open are overdue. */
+  saleEndTime: Date | string;
+  /** The server's time (ISO), so the close advice never reads the browser clock. */
+  serverNow: string;
   canManage: boolean;
 };
 
@@ -80,30 +87,6 @@ const CONFIRM_COPY: Record<
 
 type Waiting = { jobId: string; until: number; slow: boolean };
 
-function actionHint(view: AtgSaleSyncView): string {
-  if (view.sellingPlatform === "lax") {
-    return "Published on lax.bid. Unpublish it on the sale overview to move bidding to ATG.";
-  }
-  if (view.remoteStatus === "closed") {
-    return "The ATG auction is closed, so nothing more can be sent. Results keep updating for 7 days after closing.";
-  }
-  if (view.saleCancelled) {
-    return view.linked
-      ? "This sale is cancelled in LAX, so it can't be pushed or published. Close the ATG auction if it is still open."
-      : "This sale is cancelled in LAX, so it can't be sent to ATG.";
-  }
-  if (!view.linked) {
-    return "Pushing creates the auction on ATG as a draft. Bidders only see it after you publish.";
-  }
-  if (view.remoteStatus === "published") {
-    return "Live on ATG. Catalogue changes in LAX re-sync automatically within a few minutes. Once a lot has bids, ATG won't accept changes to its description, reserve, estimates or opening price.";
-  }
-  if (view.approvedAt) {
-    return "On ATG as a draft, approved by ATG staff. Publish when you are ready. Changes in LAX re-sync automatically.";
-  }
-  return "On ATG as a draft, awaiting ATG approval. Ask ATG staff to approve it in Toolbox, then publish. Changes in LAX re-sync automatically.";
-}
-
 function resultsSummary(view: AtgSaleSyncView): { sold: number; total: number; hammer: number } {
   const linked = view.lots.filter((lot) => lot.atgLotId);
   const sold = linked.filter((lot) => lot.sold);
@@ -131,7 +114,15 @@ function lotPriceMinor(lot: AtgLotSyncView): number | null {
 }
 
 /** How a sale stands on the ATG White Label, the actions that move it along and each lot's sync. */
-export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props) {
+export function SaleAtgTab({
+  saleId,
+  status,
+  view,
+  saleEndTime,
+  serverNow,
+  timeZone,
+  canManage,
+}: Props) {
   const router = useRouter();
   const confirm = useStaffConfirm();
   const [waiting, setWaiting] = useState<Waiting | null>(null);
@@ -201,7 +192,7 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
     queuedJob.current = null;
     confirm.ask({
       title: copy.title,
-      description: copy.body,
+      description: action === "close" ? closeConfirmBody(copy.body, view) : copy.body,
       confirmLabel: copy.label,
       tone: copy.tone,
       ...(action === "close" ? { stepUpAction: "close this auction on ATG" } : {}),
@@ -450,6 +441,14 @@ export function SaleAtgTab({ saleId, status, view, timeZone, canManage }: Props)
             : "This page updates when ATG has finished."}
         </Notice>
       ) : null}
+
+      <AtgClosePrompt
+        view={view}
+        saleEndTime={new Date(saleEndTime)}
+        now={new Date(serverNow)}
+        busy={busy}
+        onClose={canManage ? () => ask("close") : undefined}
+      />
 
       <Section
         title="ATG White Label"

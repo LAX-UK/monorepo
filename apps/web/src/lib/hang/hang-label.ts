@@ -1,3 +1,4 @@
+import { atgLotLine } from "@/lib/catalog/atg-lot-line";
 import { lotChargeCurrency } from "@/lib/format-currency";
 import { formatHangMoney } from "@/lib/hang/hang-money";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
@@ -102,14 +103,22 @@ function biddingLabel(lot: Lot, ctx: HangLabelContext, currency: string): PriceA
   };
 }
 
+function atgState(lot: Lot): PriceAndNotes | null {
+  const line = atgLotLine(lot);
+  if (!line) return null;
+  return { price: { qualifier: line.label, value: line.value }, notes: [], live: undefined };
+}
+
 /**
  * The wall label for a lot: lot number, title, the figure that matters in its state (current bid,
- * opening bid or estimate, sold price with the buyer's premium) and when it closes or opens.
+ * opening bid or estimate, sold price with the buyer's premium) and when it closes or opens. A lot
+ * run on ATG says where it is bid on or its ATG result, never a LAX price.
  */
 export function hangLabelModel(lot: Lot, ctx: HangLabelContext): HangLabelModel {
   const currency = lotChargeCurrency(lot);
   const state =
-    lot.status === "ended" ? endedLabel(lot, ctx, currency) : biddingLabel(lot, ctx, currency);
+    atgState(lot) ??
+    (lot.status === "ended" ? endedLabel(lot, ctx, currency) : biddingLabel(lot, ctx, currency));
   return {
     eyebrow: lotEyebrow(lot),
     title: lot.title,

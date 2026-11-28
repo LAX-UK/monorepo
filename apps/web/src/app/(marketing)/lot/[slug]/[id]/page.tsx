@@ -13,10 +13,7 @@ import {
 import { LotTemplate } from "@/components/lot-page/lot-template";
 import { LotWayfinding } from "@/components/lot-page/lot-wayfinding";
 import { WithdrawnLotPage } from "@/components/lot-page/withdrawn-lot-page";
-import {
-  AtgExternalBiddingPanel,
-  isAtgReadOnlyCatalogSale,
-} from "@/components/marketing/atg-external-bidding";
+import { AtgExternalBiddingPanel } from "@/components/marketing/atg-external-bidding";
 import { LotPager } from "@/components/marketing/lot-pager";
 import { MarketingDetailShell } from "@/components/marketing/marketing-detail-shell";
 import { MarketingDetailWayfinding } from "@/components/marketing/marketing-detail-wayfinding";
@@ -127,7 +124,6 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     showPreviewRibbon,
     isSaleQueueLoading,
     onsiteOverviewVM,
-    saleLots,
     breadcrumbItems,
     artist,
     lotDocuments,
@@ -140,11 +136,15 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
   // (CO-7): price, status, close and result come from the live read and the socket.
   const catalogueAuction = withoutLiveBidState(auction);
 
-  const atgReadOnlyCatalog = isAtgReadOnlyCatalogSale(saleBundle?.sale ?? null);
-  const atgLotSold = saleLots?.find((l) => l.id === auction.id)?.atgSold;
+  const atgLotState = vm.atgLot;
+  const atgReadOnlyCatalog = atgLotState !== null;
 
-  const onsiteLayout = Boolean(isOnsiteSale && saleBundle && onsiteOverviewVM);
-  const onsiteUnavailable = Boolean(auction.saleId && !saleBundle);
+  // A lot run on ATG never takes the in-person or LAX-bidding layouts, whatever its sale's format
+  // says and even when its sale did not load.
+  const onsiteLayout = Boolean(
+    !atgReadOnlyCatalog && isOnsiteSale && saleBundle && onsiteOverviewVM,
+  );
+  const onsiteUnavailable = Boolean(!atgReadOnlyCatalog && auction.saleId && !saleBundle);
   const usesLotTemplate = !onsiteLayout && !onsiteUnavailable;
 
   const templateReads = usesLotTemplate ? await loadPublicLotTemplateReads(auction.id) : null;
@@ -152,25 +152,22 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
     ? lotMediaTreatment(auction, await getLotMediaTreatments())
     : DEFAULT_LOT_MEDIA_TREATMENT;
 
-  const bidEntry =
-    atgReadOnlyCatalog && saleBundle ? (
-      <AtgExternalBiddingPanel sale={saleBundle.sale} lot={{ sold: atgLotSold }} />
-    ) : (
-      <LotBidEntryIsland
-        auction={catalogueAuction}
-        artistName={artist?.name ?? null}
-        buyersPremium={templateReads?.buyersPremium ?? null}
-        gate={{
-          loginNextPath: lotPath(auction),
-          strictBidEligibilityEnabled: isStrictBidEligibilityEnabled(),
-          saleRegistrationPath: parentSale ? salePath(parentSale) : null,
-          unsupportedAuctionMode:
-            isEnglishOnlyAuctionsLocked() &&
-            auction.auctionType !== "english" &&
-            auction.auctionType !== "buy_it_now",
-        }}
-      />
-    );
+  const bidEntry = (
+    <LotBidEntryIsland
+      auction={catalogueAuction}
+      artistName={artist?.name ?? null}
+      buyersPremium={templateReads?.buyersPremium ?? null}
+      gate={{
+        loginNextPath: lotPath(auction),
+        strictBidEligibilityEnabled: isStrictBidEligibilityEnabled(),
+        saleRegistrationPath: parentSale ? salePath(parentSale) : null,
+        unsupportedAuctionMode:
+          isEnglishOnlyAuctionsLocked() &&
+          auction.auctionType !== "english" &&
+          auction.auctionType !== "buy_it_now",
+      }}
+    />
+  );
 
   const followSlot = atgReadOnlyCatalog ? null : (
     <LotWatchToggleIsland
@@ -283,16 +280,33 @@ export default async function ArtworkPage({ params, searchParams }: PageProps) {
                               storageTerms: templateReads.storageTerms,
                               viewer: null,
                               media: mediaTreatment,
+                              chargesHidden: atgReadOnlyCatalog,
                             })}
                             bidEntry={bidEntry}
+                            {...(atgLotState
+                              ? {
+                                  external: {
+                                    badge: atgLotState.badge,
+                                    panel: (
+                                      <AtgExternalBiddingPanel
+                                        sale={saleBundle?.sale}
+                                        lot={atgLotState.lot}
+                                        now={new Date(serverNow)}
+                                      />
+                                    ),
+                                  },
+                                }
+                              : {})}
                             banner={
                               <>
-                                {showPreviewRibbon ? (
+                                {showPreviewRibbon && !atgReadOnlyCatalog ? (
                                   <p className="m-0 rounded-lg bg-lax-neutral-bg px-4 py-2 text-lax-13 leading-5 text-lax-neutral-fg">
                                     Catalogue preview. Bidding opens when the sale is published.
                                   </p>
                                 ) : null}
-                                {isHybridSale && saleroomLotRefs.length > 0 ? (
+                                {!atgReadOnlyCatalog &&
+                                isHybridSale &&
+                                saleroomLotRefs.length > 0 ? (
                                   <SaleroomLiveLotBanner
                                     lots={saleroomLotRefs}
                                     viewedLotId={auction.id}

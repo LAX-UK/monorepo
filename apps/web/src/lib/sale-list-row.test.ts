@@ -96,6 +96,21 @@ describe("saleListRowSchema", () => {
   });
 });
 
+describe("parseResultsSummary for a sale run on ATG", () => {
+  it("keeps a missing total null, never £0", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 6,
+      soldCount: 3,
+      currency: "GBP",
+      totalWithPremium: null,
+      topLot: null,
+      endedAt: "2026-11-25T08:43:39.256Z",
+    });
+    expect(summary).toMatchObject({ state: "final", totalWithPremium: null, topLot: null });
+  });
+});
+
 describe("parseResultsSummary", () => {
   it("reads a finalising sale", () => {
     expect(parseResultsSummary({ state: "finalising", pendingLotCount: 3 })).toEqual({

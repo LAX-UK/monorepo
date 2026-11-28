@@ -37,6 +37,31 @@ function baseLot(overrides: Partial<Lot> = {}): Lot {
 }
 
 describe("mapLotToSummary", () => {
+  it("keeps the ATG tags a list card needs to say where the lot is bid on", () => {
+    const summary = mapLotToSummary(
+      baseLot({
+        status: "ended",
+        atgSaleState: "ended",
+        atgClosed: true,
+        atgSold: true,
+        atgHammerPrice: "9200.00",
+      }),
+    );
+    expect(summary).toMatchObject({
+      atgSaleState: "ended",
+      atgClosed: true,
+      atgSold: true,
+      atgHammerPrice: "9200.00",
+    });
+  });
+
+  it("leaves the ATG tags off a lot LAX runs itself", () => {
+    const summary = mapLotToSummary(baseLot());
+    expect(summary).not.toHaveProperty("atgSaleState");
+    expect(summary).not.toHaveProperty("atgClosed");
+    expect(summary).not.toHaveProperty("atgSold");
+  });
+
   it("includes catalogue card fields needed for marketing estimates", () => {
     const summary = mapLotToSummary(
       baseLot({

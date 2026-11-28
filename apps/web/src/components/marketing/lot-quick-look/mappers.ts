@@ -1,6 +1,7 @@
 import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
 import type { LotCardVM } from "@/components/sections/home/home-view-models";
 import type { SaleLotCardVM } from "@/components/sections/saleroom/view-models";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { HomeLotCard } from "@/lib/home-sections/types";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { lotPriceDisplay } from "@/lib/lot-price-display";
@@ -54,12 +55,18 @@ export function lotQuickLookFromRailCard(
     subtitle: card.artistName ?? "",
     imageUrl: card.imageUrl,
     imageAlt: card.title,
-    status: live?.status ?? "scheduled",
-    ...(endTime ? { endTime } : {}),
+    status: card.atgLine ? "ended" : (live?.status ?? "scheduled"),
+    ...(endTime && !card.atgLine ? { endTime } : {}),
     lotLabel: card.lotNumber != null ? `Lot ${card.lotNumber}` : null,
-    ...(live
-      ? { currentBidLabel: live.currentBidLabel, currentBidValue: live.currentBidValue }
-      : {}),
+    ...(card.atgLine
+      ? {
+          currentBidLabel: card.atgLine.label,
+          currentBidValue: card.atgLine.value,
+          external: true as const,
+        }
+      : live
+        ? { currentBidLabel: live.currentBidLabel, currentBidValue: live.currentBidValue }
+        : {}),
     ...(card.estimateLine ? { estimateLabel: "Estimate", estimateValue: card.estimateLine } : {}),
   };
 }
@@ -89,6 +96,7 @@ export function lotQuickLookFromLot(
     ...(lot.status === "active"
       ? { currentBidLabel: price.label, currentBidValue: price.value }
       : {}),
+    ...(isAtgRunLot(lot) ? { external: true as const } : {}),
   };
 }
 
@@ -104,6 +112,7 @@ export function lotQuickLookFromHomeLot(card: HomeLotCard): LotQuickLookVM {
     status: card.status,
     lotLabel: card.lotLabel,
     ...(card.estimate ? { estimateLabel: "Estimate", estimateValue: card.estimate } : {}),
+    ...(isAtgRunLot(card) ? { external: true as const } : {}),
   };
 }
 
@@ -123,6 +132,7 @@ export function lotQuickLookFromSaleLotCard(lot: SaleLotCardVM): LotQuickLookVM 
     ...(lot.estimateValue ? { estimateValue: lot.estimateValue } : {}),
     currentBidLabel: lot.currentBidLabel,
     currentBidValue: lot.currentBidValue,
+    ...(lot.cardLine.external ? { external: true as const } : {}),
   };
 }
 

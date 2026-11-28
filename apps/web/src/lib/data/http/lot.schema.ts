@@ -150,6 +150,10 @@ const lotRowSchema = z
       ...(typeof row.hasWinner === "boolean" ? { hasWinner: row.hasWinner } : {}),
       ...(row.resultPending === true ? { resultPending: true } : {}),
       ...(typeof row.atgSold === "boolean" ? { atgSold: row.atgSold } : {}),
+      ...(typeof row.atgClosed === "boolean" ? { atgClosed: row.atgClosed } : {}),
+      ...(typeof row.atgHammerPrice === "string" && row.atgHammerPrice !== ""
+        ? { atgHammerPrice: row.atgHammerPrice }
+        : {}),
       ...(row.atgSaleState === "live" || row.atgSaleState === "ended"
         ? { atgSaleState: row.atgSaleState }
         : {}),

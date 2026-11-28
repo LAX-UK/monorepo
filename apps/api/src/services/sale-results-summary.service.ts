@@ -13,7 +13,7 @@ import type {
   InvoicedSalePrice,
   SaleResultLotRow,
 } from "@auction/persistence/interfaces";
-import type { Sale } from "@auction/types";
+import type { AtgLotPublicResult, Sale } from "@auction/types";
 import { resolveBuyerPremium } from "@auction/validators";
 
 /** What list and detail reads need to attach results to sales. */
@@ -67,7 +67,7 @@ function toResultLot(
 export class SaleResultsSummaryService implements ISaleResultsSummaryService {
   constructor(
     private readonly lots: ISaleResultLotsReader,
-    private readonly channel: Pick<ISaleChannelReader, "getSoldLotIds"> | null,
+    private readonly channel: Pick<ISaleChannelReader, "getLotResults"> | null,
     private readonly invoicedPrices: IInvoicedSalePriceReader | null = null,
     private readonly now: () => Date = () => new Date(),
   ) {}
@@ -82,31 +82,40 @@ export class SaleResultsSummaryService implements ISaleResultsSummaryService {
     const rowsBySale = await this.lots.listBySaleIds(due.map((s) => s.id));
     const invoiced = await this.invoicedPricesOf([...rowsBySale.values()].flat());
     const now = this.now();
-    await Promise.all(
-      due.map(async (sale) => {
-        const state = externalState(sale);
-        const sold =
-          state === "ended" && this.channel
-            ? await this.channel.getSoldLotIds(sale.id)
-            : new Set<string>();
-        const lots = (rowsBySale.get(sale.id) ?? []).map((row) =>
-          toResultLot(row, state !== null, sold),
-        );
-        const summary = summariseSaleResults({
-          sale: {
-            status: sale.status,
-            endTime: sale.endTime,
-            externalState: state,
-            externalResultsLanded: sold.size > 0,
-          },
-          lots,
-          now,
-          withPremium: withPremiumFor(sale, invoiced),
-        });
-        if (summary) out.set(sale.id, summary);
-      }),
-    );
+    const atg = await this.atgResults(due);
+    const sold = new Set([...atg].filter(([, r]) => r.outcome === "sold").map(([id]) => id));
+    for (const sale of due) {
+      const state = externalState(sale);
+      // A sale run on ATG counts only the lots with an ATG link: the same lots the sale's own
+      // `atgLotCount` and `atgSoldLotCount` count, so every page agrees. Withdrawn lots and lots
+      // never sent to ATG are not part of its result.
+      const rows = (rowsBySale.get(sale.id) ?? []).filter(
+        (row) => state === null || atg.has(row.id),
+      );
+      const lots = rows.map((row) => toResultLot(row, state !== null, sold));
+      const summary = summariseSaleResults({
+        sale: {
+          status: sale.status,
+          endTime: sale.endTime,
+          externalState: state,
+          externalResultsLanded: lots.some((lot) => lot.externalSold),
+        },
+        lots,
+        now,
+        withPremium: withPremiumFor(sale, invoiced),
+      });
+      if (summary) out.set(sale.id, summary);
+    }
     return out;
+  }
+
+  /** Where each lot of the closed ATG sales stands on ATG, in one read; lots never sent are absent. */
+  private async atgResults(
+    sales: readonly Sale[],
+  ): Promise<ReadonlyMap<string, AtgLotPublicResult>> {
+    const ended = sales.filter((s) => externalState(s) === "ended").map((s) => s.id);
+    if (!this.channel || ended.length === 0) return new Map();
+    return this.channel.getLotResults(ended);
   }
 
   /** The invoices of every sold lot across the sales, in one read. */

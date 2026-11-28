@@ -32,7 +32,8 @@ function topLotDetail(lot: TopLotSource | undefined): ResultsStat["detail"] | un
 /**
  * The results of an ended sale as the server computed them. A sale still closing its lots or
  * waiting for an external result carries no figures, and none are made up here: a partial catalogue
- * never produces a total. With nothing sold only the count is shown, never a lone zero total.
+ * never produces a total. With nothing sold only the count is shown, never a lone zero total. A
+ * sale run on ATG has no LAX prices, so it has no band: its sold count is in the sale panel.
  */
 export function buildResultsBand(
   summary: SaleResultsSummary | null,
@@ -42,6 +43,8 @@ export function buildResultsBand(
   if (summary.state === "finalising") {
     return { state: "finalising", title: FINALISING_TITLE, detail: FINALISING_DETAIL };
   }
+
+  if (summary.totalWithPremium === null) return null;
 
   const stats: ResultsStat[] = [
     { label: "Lots sold", value: `${summary.soldCount} of ${summary.lotCount}` },

@@ -231,10 +231,13 @@ export class CatalogLotReadHttpApplicationService implements ICatalogLotReadHttp
       input.viewer.role ?? undefined,
       input.viewer.staffRoles,
     );
+    // A lot of a sale run on ATG carries its ATG state, so the page never has to guess it from the
+    // sale: LAX holds no bids or price for it.
+    const [tagged] = await this.lotService.withAtgState([withImages], sale);
     // Staff see the real buyer and price; everyone else sees an open result as "ended".
     const [presented] = canPreview
-      ? [withImages]
-      : await this.lotService.presentForPublic([withImages]);
+      ? [tagged]
+      : await this.lotService.presentForPublic([tagged as typeof withImages]);
     if (!presented) return { status: 404, body: { error: "Not found" } };
     if (!canPreview && !isPublicCatalogueLot(presented, sale)) {
       return { status: 404, body: { error: "Not found" } };

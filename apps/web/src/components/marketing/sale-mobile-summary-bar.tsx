@@ -6,6 +6,7 @@ import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge"
 import { SaleroomMobileSummaryBar } from "@/components/marketing/saleroom-mobile-summary-bar";
 import { AddSaleToCalendarButton } from "@/components/sections/artwork/onsite/onsite-calendar-actions";
 import { useSalePhoneBarVisible } from "@/hooks/use-sale-phone-bar-visible";
+import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";
 import {
   type SaleCatalogueLiveInput,
@@ -74,6 +75,10 @@ type Props = {
    * exactly what the hero did. Absent or null: nothing to ask, and the bar offers the lots.
    */
   primaryAction?: SalePrimaryViewerAction | null;
+  /** An ATG-run sale whose lots are closing or closed: its pill, in place of "Live sale". */
+  statePill?: AtgSalePill | undefined;
+  /** A sale run on ATG: no LAX clock and no live count here; those are on LAX Auctions. */
+  external?: boolean;
 };
 
 export function SaleMobileSummaryBar({
@@ -91,7 +96,10 @@ export function SaleMobileSummaryBar({
   catalogueLive = null,
   canParticipate = true,
   primaryAction = null,
+  statePill,
+  external = false,
 }: Props) {
+  const noLaxClock = external || Boolean(statePill);
   const saleroomLive = useSaleroomLive();
   const heroActionsScrolledOut = useSalePhoneBarVisible();
   const reactiveLiveEndIso = useActiveSaleCountdownEndIso({
@@ -204,11 +212,12 @@ export function SaleMobileSummaryBar({
         <SaleLifecycleBadge
           status={isUpcoming ? "scheduled" : "active"}
           {...(isUpcoming ? { opensAt: start } : { label: kicker })}
+          pill={statePill}
         />
         <span className="sr-only">{saleTitle}</span>
-        {isUpcoming ? <OpensText start={start} /> : null}
-        <CountdownFadeSlot visible={showCountdown && !isUpcoming}>
-          {showCountdown && !isUpcoming ? (
+        {isUpcoming && !noLaxClock ? <OpensText start={start} /> : null}
+        <CountdownFadeSlot visible={showCountdown && !isUpcoming && !noLaxClock}>
+          {showCountdown && !isUpcoming && !noLaxClock ? (
             <Countdown
               end={target}
               format={closingChipText}
@@ -221,7 +230,7 @@ export function SaleMobileSummaryBar({
           <p className="m-0 text-lax-13 leading-5 text-lax-muted">
             Saleroom live · {saleroomMode.progressLabel}
           </p>
-        ) : !isUpcoming && typeof liveLotsCount === "number" && liveLotsCount > 0 ? (
+        ) : !isUpcoming && !noLaxClock && typeof liveLotsCount === "number" && liveLotsCount > 0 ? (
           <p className="m-0 text-lax-13 leading-5 text-lax-muted">{liveLotsCount} lots active</p>
         ) : null}
       </div>

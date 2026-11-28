@@ -16,6 +16,8 @@ type Props = {
   initialWatching: boolean;
   signedIn: boolean;
   lotPath: string;
+  /** False for a lot run on ATG: the Watch button is left out. */
+  watchable?: boolean;
 };
 
 function WatchButton({
@@ -83,7 +85,10 @@ function ShareButton({ url, title }: { url: string; title: string }) {
   );
 }
 
-/** Watch and share, side by side with full labels. Hidden where the lot is no longer in a sale. */
+/**
+ * Watch and share, side by side with full labels. Hidden where the lot is no longer in a sale.
+ * A lot run on ATG is not watched here (its clock and bids are on LAX Auctions): Share alone.
+ */
 export function LotSecondaryActions({
   lotId,
   title,
@@ -91,19 +96,22 @@ export function LotSecondaryActions({
   initialWatching,
   signedIn,
   lotPath,
+  watchable = true,
 }: Props) {
   const { sections } = useLotPageViewContext().view;
   // The cached page is drawn signed out; the person looking comes from `/api/lots/:id/me`.
   const viewer = useLotPageViewerOptional();
   if (!sections.watchShare) return null;
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2">
-      <WatchButton
-        lotId={lotId}
-        initialWatching={viewer ? viewer.watching : initialWatching}
-        signedIn={viewer ? viewer.isAuthenticated : signedIn}
-        lotPath={lotPath}
-      />
+    <div className={watchable ? "mt-3 grid grid-cols-2 gap-2" : "mt-3 grid grid-cols-1 gap-2"}>
+      {watchable ? (
+        <WatchButton
+          lotId={lotId}
+          initialWatching={viewer ? viewer.watching : initialWatching}
+          signedIn={viewer ? viewer.isAuthenticated : signedIn}
+          lotPath={lotPath}
+        />
+      ) : null}
       <ShareButton url={shareUrl} title={title} />
     </div>
   );

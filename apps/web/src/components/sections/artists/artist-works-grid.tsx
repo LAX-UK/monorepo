@@ -1,14 +1,14 @@
 import { LOT_CARD_STATUS_CORNER, LotCard } from "@/components/lot-card/lot-card";
 import { lotCardGridAction } from "@/components/lot-card/lot-card-action";
 import { LotCardBidderState } from "@/components/lot-card/lot-card-bidder-state";
-import { LotCardLine } from "@/components/lot-card/lot-card-line";
+import { LotCardFigures } from "@/components/lot-card/lot-card-figures";
 import { LotCardQuickLook } from "@/components/lot-card/lot-card-quick-look";
-import { LotEstimateLine } from "@/components/lot-card/lot-estimate-line";
 import { lotQuickLookFromLot } from "@/components/marketing/lot-quick-look/mappers";
 import { LotStatusBadge } from "@/components/marketing/lot-status-badge";
 import { OwnerBadge } from "@/components/marketing/owner-badge";
 import { MarketingWatchlistHeart } from "@/components/marketing/watchlist-heart-button";
 import { MediaImage } from "@/components/ui/media-image";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import { lotCardLineModel, lotCardShowsStatusBadge } from "@/lib/lot-card/lot-card-line";
 import { lotEstimateLine } from "@/lib/lot-marketing-display";
 import { toCatalogLotVM } from "@/lib/lot/to-catalog-lot-vm";
@@ -56,7 +56,8 @@ function ArtistWork({
   const href = lotPath(lot);
   const line = lotCardLineModel(lot, new Date());
   const owned = Boolean(currentUserId && lot.sellerId === currentUserId);
-  const watchable = lot.status === "active" || lot.status === "scheduled";
+  // A lot run on ATG is watched on LAX Auctions, not here.
+  const watchable = !isAtgRunLot(lot) && (lot.status === "active" || lot.status === "scheduled");
   return (
     <LotCard
       href={href}
@@ -96,8 +97,7 @@ function ArtistWork({
       subtitle={lotYearMedium(lot)}
       meta={
         <>
-          <LotEstimateLine value={lotEstimateLine(lot)} />
-          <LotCardLine model={line} />
+          <LotCardFigures estimate={lotEstimateLine(lot)} model={line} />
           <LotCardBidderState lotId={lot.id} lotHref={href} lotTitle={lot.title} />
         </>
       }

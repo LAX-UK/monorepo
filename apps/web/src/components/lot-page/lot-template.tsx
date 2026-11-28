@@ -9,14 +9,20 @@ import { LotPriceBlock } from "@/components/lot-page/lot-price-block";
 import { LotSecondaryActions } from "@/components/lot-page/lot-secondary-actions";
 import { LotTimeEffects } from "@/components/lot-page/lot-time-effects.lazy";
 import type { LotTemplateData } from "@/lib/lot-page/lot-template-props";
+import type { LotBadgeCopy } from "@auction/domain";
 import { LaxDensityProvider } from "@auction/ui/lax/density";
 import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
 import { TooltipProvider } from "@auction/ui/lax/tooltip";
 import type { ReactNode } from "react";
 
+/** A lot sold on another platform: its own state badge and its panel, in place of the price block. */
+export type ExternalLotSlot = { badge: LotBadgeCopy; panel: ReactNode };
+
 export type LotTemplateProps = LotTemplateData & {
   /** The bid area of the price block: the bid button and the dialog it opens. */
   bidEntry: LotActionContext["bidEntry"];
+  /** Set for a lot run on ATG: LAX shows no price, bid or clock for it. */
+  external?: ExternalLotSlot;
   /** A notice above the work: a catalogue preview, or a sale on the floor now. */
   banner?: ReactNode;
   /** Under the history: the live stream and the condition report request. */
@@ -39,6 +45,7 @@ export function LotTemplate({
   premiumTerms,
   storageTerms,
   bidEntry,
+  external,
   sale,
   initialWatching,
   media,
@@ -76,8 +83,13 @@ export function LotTemplate({
                     title={lot.title}
                     artist={artist}
                     factsLine={factsLine}
+                    {...(external ? { badgeOverride: external.badge } : {})}
                   />
-                  <LotPriceBlock actions={actions} />
+                  {external ? (
+                    <div className="mt-6">{external.panel}</div>
+                  ) : (
+                    <LotPriceBlock actions={actions} />
+                  )}
                   <LotSecondaryActions
                     lotId={lot.id}
                     title={lot.title}
@@ -85,8 +97,10 @@ export function LotTemplate({
                     initialWatching={initialWatching}
                     signedIn={source.signedIn}
                     lotPath={lot.path}
+                    watchable={!external}
                   />
-                  <LotBidHistory />
+                  {/* LAX holds no bids for a lot run on ATG. */}
+                  {external ? null : <LotBidHistory />}
                   {/* The islands inside render nothing for a lot that is over, so the wrapper and its margin go with them. */}
                   {supplementary ? (
                     <div className="mt-6 grid gap-4 empty:hidden">{supplementary}</div>

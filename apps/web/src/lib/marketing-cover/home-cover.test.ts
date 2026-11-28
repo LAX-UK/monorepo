@@ -71,6 +71,37 @@ function build(sales: Sale[], lots: Record<string, Lot[]> = {}) {
   return { state, cover, input };
 }
 
+describe("home cover for a sale run on ATG", () => {
+  const atgSale = sale("a", { sellingPlatform: "atg" } as Partial<Sale>);
+
+  it.each([
+    ["closing", "Closing now"],
+    ["finished", "Bidding closed"],
+  ] as const)(
+    "badges the %s phase by its own words and drops the close time",
+    (atgPhase, badge) => {
+      const state = resolveHomeState({
+        sales: [{ id: "a", status: "active", startTime: hours(-48), endTime: hours(-1) }],
+        now,
+        pinnedSaleIds: [],
+      });
+      const cover = buildHomeCover({
+        state,
+        sales: [{ ...row(atgSale), atgPhase }],
+        lotsBySale: new Map(),
+        now,
+        fieldFor: () => "#1a1f26",
+        links: HOME_COVER_LINKS,
+        notifyAction: "/api/alerts/notify",
+        betweenSeasons: { title: "Between", fact: "Join the list." },
+      });
+      expect(cover.slides[0]?.badge).toBe(badge);
+      expect(cover.slides[0]?.badgeLive).toBeUndefined();
+      expect(cover.slides[0]?.time).toBeUndefined();
+    },
+  );
+});
+
 describe("home cover by state", () => {
   it("live: leads with the live sale, plate of its top lot, credited", () => {
     const { cover } = build([sale("a")], { a: [lot("l1"), lot("l2", { currentPrice: "9000" })] });

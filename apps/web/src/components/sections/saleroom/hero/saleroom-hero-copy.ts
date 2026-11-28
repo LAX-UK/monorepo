@@ -13,7 +13,7 @@ export type SaleroomHeroLotRef = {
 };
 
 export function resolveSaleroomHeroLiveTrailing(
-  hero: Pick<SaleHeroVM, "isLive" | "liveLotsCount" | "itemsLabel">,
+  hero: Pick<SaleHeroVM, "isLive" | "liveLotsCount" | "itemsLabel" | "external">,
   opts: {
     liveSession: PublicSaleroomSessionStatus | null;
     catalogLotRefs: SaleroomHeroLotRef[];
@@ -28,6 +28,9 @@ export function resolveSaleroomHeroLiveTrailing(
     const lotNum = onBlockLot.lotNumber != null ? `Lot ${onBlockLot.lotNumber}` : onBlockLot.title;
     return `· ${lotNum} on the block · ${catalogLotRefs.length} lots`;
   }
+
+  // An ATG-run sale keeps its count of lots in every phase; the lots close on LAX Auctions.
+  if (hero.external) return hero.external.lotsLabel ?? "";
 
   if (hero.isLive && typeof hero.liveLotsCount === "number" && hero.liveLotsCount > 0) {
     return hero.liveLotsCount === 1 ? "· 1 lot" : `· ${hero.liveLotsCount} lots`;
@@ -51,12 +54,13 @@ export function resolveHeroCountdownEnd(
 export function buildSaleroomHeroStats(
   hero: Pick<
     SaleHeroVM,
-    "itemsLabel" | "lotCount" | "estimatedTotalLabel" | "registeredBidderCount"
+    "itemsLabel" | "lotCount" | "estimatedTotalLabel" | "registeredBidderCount" | "external"
   >,
 ): readonly (readonly [string, string])[] {
-  // A sale announced before its lots are online has no count worth showing.
+  // A sale announced before its lots are online has no count worth showing; a sale run on ATG
+  // already shows its count beside the state pill.
   const stats: (readonly [string, string])[] =
-    hero.lotCount > 0 ? [["Total lots", hero.itemsLabel]] : [];
+    hero.lotCount > 0 && !hero.external ? [["Total lots", hero.itemsLabel]] : [];
   if (hero.estimatedTotalLabel) {
     stats.push(["Est. total", hero.estimatedTotalLabel]);
   }

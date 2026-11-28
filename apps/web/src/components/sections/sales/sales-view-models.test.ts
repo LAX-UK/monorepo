@@ -175,4 +175,44 @@ describe("ATG-owned sales on calendar cards", () => {
     expect(mapSaleToAgendaItemVM(row).status).toBe("active");
     expect(mapSaleToFeaturedAuctionCardVM(saleListRow(ended, [])).status).toBe("ended");
   });
+
+  it("gives sales whose lots are closing or closed their pill, in every view", () => {
+    const closing = makeSale({
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      startTime: new Date(Date.now() - 10 * 86_400_000),
+      endTime: new Date(Date.now() - 3_600_000),
+    });
+    const finished = { ...closing, atgBiddingClosed: true };
+    const rows = (sale: typeof closing) => saleListRow(sale, []);
+    expect(
+      mapSaleToCalendarGridCardVM(rows(closing), { showRegisterButton: false }).statePill,
+    ).toEqual({
+      label: "Closing now",
+      dot: true,
+    });
+    expect(mapSaleToAuctionRowVM(rows(finished), { showRegisterButton: false }).statePill).toEqual({
+      label: "Bidding closed",
+      dot: false,
+    });
+    expect(mapSaleToAgendaItemVM(rows(closing)).statePill?.label).toBe("Closing now");
+    expect(mapSaleToFeaturedAuctionCardVM(rows(finished)).statePill?.label).toBe("Bidding closed");
+  });
+
+  it("gives a sale still taking bids the neutral Live pill, with no clock to follow", () => {
+    const live = makeSale({
+      status: "draft",
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+      atgAuctionState: "live",
+      startTime: new Date(Date.now() - 86_400_000),
+      endTime: new Date(Date.now() + 86_400_000),
+    });
+    expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toEqual({
+      label: "Live",
+      dot: true,
+    });
+  });
 });

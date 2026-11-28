@@ -16,4 +16,10 @@ describe("SaleStatusBadge", () => {
     expect(badge?.className).not.toMatch(/\[&_span\]:bg-/);
     expect(badge?.querySelector("[data-shape='dot']")).not.toBeNull();
   });
+
+  it("says Closing now for an ATG sale whose lots are closing, never Live, with no clock", () => {
+    render(<SaleStatusBadge status="active" pill={{ label: "Closing now", dot: true }} />);
+    expect(screen.getByText("Closing now")).toBeInTheDocument();
+    expect(screen.queryByText("Live")).not.toBeInTheDocument();
+  });
 });

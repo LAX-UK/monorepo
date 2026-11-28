@@ -17,7 +17,7 @@ type Props = {
 
 export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }: Props) {
   const loginNextPath = options.loginNextPath ?? vm.href;
-  const showBid = isLotQuickLookBiddable(vm.status);
+  const showBid = !vm.external && isLotQuickLookBiddable(vm.status);
   const bidHref = `${vm.href}#lot-bid-entry`;
   const shareBase = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const shareUrl = vm.href.startsWith("http")
@@ -42,17 +42,19 @@ export function QuickLookFooter({ vm, options, onCtaNavigate, onSignInNavigate }
               }
         }
       >
-        <span data-quick-look-sign-in className="contents">
-          <MarketingWatchlistHeart
-            lotId={vm.id}
-            lotTitle={vm.title}
-            initialWatching={options.watchedLotIds.includes(vm.id)}
-            isAuthenticated={options.isAuthenticated}
-            loginNextPath={loginNextPath}
-            layout="inline"
-            surface="inline"
-          />
-        </span>
+        {vm.external ? null : (
+          <span data-quick-look-sign-in className="contents">
+            <MarketingWatchlistHeart
+              lotId={vm.id}
+              lotTitle={vm.title}
+              initialWatching={options.watchedLotIds.includes(vm.id)}
+              isAuthenticated={options.isAuthenticated}
+              loginNextPath={loginNextPath}
+              layout="inline"
+              surface="inline"
+            />
+          </span>
+        )}
         <ShareButton url={shareUrl} title={vm.title} className="min-h-10" />
       </div>
       {showBid ? (
@@ -84,7 +86,7 @@ export function QuickLookViewLotLink({ vm, onCtaNavigate }: Pick<Props, "vm" | "
   return (
     <ButtonLink
       Link={Link}
-      variant={isLotQuickLookBiddable(vm.status) ? "secondary" : "primary"}
+      variant={!vm.external && isLotQuickLookBiddable(vm.status) ? "secondary" : "primary"}
       size="sm"
       href={vm.href}
       replace

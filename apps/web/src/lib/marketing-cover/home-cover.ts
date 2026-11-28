@@ -1,3 +1,5 @@
+import { atgPhasePill } from "@/lib/catalog/atg-catalog-display";
+import type { AtgSalePhase } from "@/lib/catalog/atg-public-copy";
 import { lotWasSold } from "@/lib/lot/lot-outcome";
 import { salePath } from "@/lib/seo/url";
 import type { HomeStateResult } from "@auction/domain";
@@ -22,7 +24,12 @@ import type { CoverSaleStatus } from "./cover-time";
 export type HomeCoverState = Pick<HomeStateResult, "state" | "leadSaleId" | "resultsBandSaleIds">;
 
 /** A sale as the home page lists it. */
-export type HomeCoverSale = { sale: Sale; lotCount: number };
+export type HomeCoverSale = {
+  sale: Sale;
+  lotCount: number;
+  /** Where a sale run on ATG stands, read before its display status replaced the draft one. */
+  atgPhase?: AtgSalePhase | null;
+};
 
 export type HomeCoverInput = {
   state: HomeCoverState;
@@ -116,7 +123,8 @@ function toSaleVM(
   status: CoverSaleStatus,
   lot: BidCoverSaleVM["lot"],
 ): BidCoverSaleVM {
-  const { sale } = row;
+  const { sale, atgPhase: phase } = row;
+  const pill = atgPhasePill(phase ?? null);
   return {
     id: sale.id,
     href: salePath(sale),
@@ -130,6 +138,10 @@ function toSaleVM(
     cover: sale.coverSlotAssets,
     lot,
     film: coverFilmFor(sale),
+    ...(sale.sellingPlatform === "atg" ? { external: true as const } : {}),
+    ...(pill
+      ? { externalPill: { label: pill.label, closed: phase === "closing" || phase === "finished" } }
+      : {}),
   };
 }
 
@@ -188,7 +200,9 @@ export function buildHomeCover(input: HomeCoverInput): HomeCover {
     const vm = toSaleVM(row, status, coverLot);
     const slide = toBidCoverSlide(vm, { now, viewer: "anonymous", links: input.links });
     if (slide.credit && lot) lots.push(lot);
-    if (id === input.state.leadSaleId) leadSale = { id, status, href: vm.href };
+    if (id === input.state.leadSaleId) {
+      leadSale = { id, status, href: vm.href, ...(vm.external ? { external: true as const } : {}) };
+    }
     slides.push(slide);
   }
   return { slides, leadSale, lots };

@@ -20,6 +20,8 @@ export default async function AdminSaleAtgPage({ params }: Props) {
       status={page.status}
       view={page.view}
       timeZone={page.timeZone}
+      saleEndTime={page.endTime}
+      serverNow={new Date().toISOString()}
       canManage
     />
   );

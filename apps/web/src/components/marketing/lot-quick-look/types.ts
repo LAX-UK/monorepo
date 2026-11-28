@@ -22,6 +22,8 @@ export type LotQuickLookVM = {
   minNextBidLabel?: string;
   minNextBidValue?: string;
   buyersPremiumHint?: string;
+  /** A lot run on ATG: no Bid and no Watch here; those are on LAX Auctions. */
+  external?: true;
 };
 
 export type LotQuickLookOpenOptions = {

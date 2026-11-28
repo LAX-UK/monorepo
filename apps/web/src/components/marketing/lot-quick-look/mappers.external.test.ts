@@ -1,0 +1,59 @@
+import type { LotRailCardVM } from "@/components/sections/artwork/artwork-view-models";
+import type { HomeLotCard } from "@/lib/home-sections/types";
+import type { CatalogLotVM } from "@auction/types";
+import { describe, expect, it } from "vitest";
+import { lotQuickLookFromHomeLot, lotQuickLookFromLot, lotQuickLookFromRailCard } from "./mappers";
+
+describe("quick look of a lot run on ATG", () => {
+  it("says where it is bid on, and offers no Bid or Watch (external)", () => {
+    const rail = {
+      id: "l1",
+      href: "/lot/x/l1",
+      imageUrl: null,
+      lotNumber: 1,
+      title: "Screenprint",
+      artistName: null,
+      estimateLine: "£4,500 – £6,500",
+      saleId: "s",
+      sellerId: "u",
+      deliveryMode: "online",
+      atgLine: { label: "Bidding", value: "On LAX Auctions" },
+    } as LotRailCardVM;
+    const vm = lotQuickLookFromRailCard(rail, { status: "active" } as never);
+    expect(vm).toMatchObject({
+      external: true,
+      status: "ended",
+      currentBidLabel: "Bidding",
+      currentBidValue: "On LAX Auctions",
+    });
+    expect(vm.endTime).toBeUndefined();
+  });
+
+  it("marks the home and catalogue forms too, and leaves other lots alone", () => {
+    const home = {
+      id: "l",
+      href: "/",
+      title: "t",
+      artistName: null,
+      status: "active",
+      lotLabel: "Lot 1",
+      estimate: null,
+      imageUrl: null,
+    } as unknown as HomeLotCard;
+    expect(lotQuickLookFromHomeLot({ ...home, atgSaleState: "live" }).external).toBe(true);
+    expect(lotQuickLookFromHomeLot(home).external).toBeUndefined();
+    const lot = {
+      id: "l",
+      title: "t",
+      images: [],
+      status: "active",
+      currentPrice: "1",
+      startingPrice: "1",
+      auctionType: "english",
+      marketingDetails: {},
+      medium: null,
+    } as unknown as CatalogLotVM;
+    expect(lotQuickLookFromLot({ ...lot, atgSaleState: "live" }).external).toBe(true);
+    expect(lotQuickLookFromLot(lot).external).toBeUndefined();
+  });
+});

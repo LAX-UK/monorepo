@@ -1,5 +1,6 @@
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
 import type { PublicUser } from "@/lib/data/contracts";
-import { formatEstimateRange } from "@/lib/format-currency";
+import { formatLotEstimateRange } from "@/lib/lot-marketing-display";
 import { lotMarketingSection } from "@/lib/marketing/artwork/lot-marketing-sections";
 import type { Lot, LotMarketingDetails, PublicLotView } from "@auction/types";
 import type { ReactNode } from "react";
@@ -70,7 +71,8 @@ export function mapLotToAccordionBlocks(
 ): AccordionBlock[] {
   const md = lot.marketingDetails;
   const est = md.estimate;
-  const estimateText = est?.low != null && est?.high != null ? formatEstimateRange(est) : "";
+  const estimateText =
+    est?.low != null && est?.high != null ? formatLotEstimateRange(est, lot) : "";
   const cr = md.conditionReport;
   const crText = [cr?.summary, cr?.details, cr?.downloadUrl ? `Download: ${cr.downloadUrl}` : ""]
     .filter(Boolean)
@@ -85,7 +87,8 @@ export function mapLotToAccordionBlocks(
       id: lotMarketingSection.estimate.id,
       title: lotMarketingSection.estimate.title,
       content: estimateText,
-      hidden: estimateText.trim() === "",
+      // A lot run on ATG already shows its estimate in its panel; the accordion would repeat it.
+      hidden: estimateText.trim() === "" || isAtgRunLot(lot),
     },
     {
       id: lotMarketingSection.condition.id,
