@@ -62,7 +62,11 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
-  /** Saves the sale's page on LAX Auctions; null clears it. Allowed in every state. */
+  /**
+   * Saves the sale's page on LAX Auctions; null clears it. Setting a link is refused for a sale
+   * lax.bid runs and for a cancelled sale (409); clearing is allowed in every state. An address
+   * off the White Label host is refused (422).
+   */
   updateSaleLink(
     saleId: string,
     whiteLabelUrl: string | null,

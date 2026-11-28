@@ -5,7 +5,8 @@ import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import type { Lot } from "@auction/types";
 
 /** What reads a lot's ATG tags, and the currency it is charged in. */
-type AtgLineLot = AtgLotFacts & Partial<Pick<Lot, "marketingDetails" | "status" | "startTime">>;
+type AtgLineLot = AtgLotFacts &
+  Partial<Pick<Lot, "marketingDetails">> & { startTime?: string | Date | null | undefined };
 
 /** The hammer as a card prints it ("£9,200"); null when ATG has not reported one. */
 export function atgHammerText(result: AtgLotResult, lot: AtgLineLot): string | null {
@@ -15,13 +16,14 @@ export function atgHammerText(result: AtgLotResult, lot: AtgLineLot): string | n
 
 /**
  * What a card or price row says for a lot run on ATG, in place of any LAX price: where to bid,
- * "Closed", the hammer of a sold lot or "Not sold". A lot that has not opened yet (read as
- * scheduled) says when bidding opens, never "Bidding". Null for lots LAX runs itself.
+ * "Closed", the hammer of a sold lot or "Not sold". A lot whose start is still ahead, whatever its
+ * status, says when bidding opens, never "Bidding". Null for lots LAX runs itself.
  */
 export function atgLotLine(lot: AtgLineLot, now: Date = new Date()): AtgLineCopy | null {
   const result = atgLotResult(lot);
   if (!result) return null;
-  const notOpenYet = result.kind === "open" && lot.status === "scheduled" && lot.startTime;
-  const opensOn = notOpenYet && lot.startTime ? formatAtgDay(new Date(lot.startTime), now) : null;
+  const start = lot.startTime ? new Date(lot.startTime) : null;
+  const notOpenYet = result.kind === "open" && start !== null && start.getTime() > now.getTime();
+  const opensOn = notOpenYet && start ? formatAtgDay(start, now) : null;
   return atgLineCopy(result, atgHammerText(result, lot), opensOn);
 }

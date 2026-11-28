@@ -58,8 +58,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
     expect(link).toHaveAttribute("href", "https://auctions.lax.bid/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).not.toHaveAttribute("target");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link).not.toHaveTextContent("new tab");
   });
 
   it("live: names the first close and sends bidders to LAX Auctions", () => {

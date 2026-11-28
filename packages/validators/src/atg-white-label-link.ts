@@ -39,6 +39,8 @@ export function parseWhiteLabelSaleLink(
 ): string | null {
   const trimmed = raw?.trim();
   if (!trimmed || trimmed.length > MAX_LINK_LENGTH) return null;
+  // A backslash reads as a slash to some parsers and as userinfo to others: refuse it outright.
+  if (trimmed.includes("\\")) return null;
   let url: URL;
   try {
     url = new URL(trimmed);

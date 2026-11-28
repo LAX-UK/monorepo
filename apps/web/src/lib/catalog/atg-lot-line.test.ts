@@ -23,15 +23,32 @@ describe("atgLotLine", () => {
       {
         atgSaleState: "live",
         atgClosed: false,
-        status: "scheduled",
         startTime: new Date("2026-11-29T18:00:00Z"),
       },
       now,
     );
     expect(line).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
     expect(
-      atgLotLine({ atgSaleState: "live", atgClosed: false, status: "active" }, now)?.label,
+      atgLotLine(
+        { atgSaleState: "live", atgClosed: false, startTime: new Date("2026-11-27T09:00:00Z") },
+        now,
+      )?.label,
     ).toBe("Bidding");
+  });
+
+  it("reads opening from the start time alone, so a raw draft lot still says when it opens", () => {
+    const now = new Date("2026-11-27T12:00:00Z");
+    expect(
+      atgLotLine(
+        {
+          atgSaleState: "live",
+          atgClosed: false,
+          status: "draft",
+          startTime: new Date("2026-11-29T18:00:00Z"),
+        } as Parameters<typeof atgLotLine>[0],
+        now,
+      ),
+    ).toEqual({ label: "On LAX Auctions", value: "Opens Sun 29 Nov" });
   });
 
   it("shows the hammer of a sold lot, labelled hammer", () => {

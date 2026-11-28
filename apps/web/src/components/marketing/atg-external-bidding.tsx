@@ -12,7 +12,6 @@ import {
 import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import type { Sale } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { ExternalLinkIcon } from "lucide-react";
 
 type SaleFields = Pick<
   Sale,
@@ -47,12 +46,8 @@ function PanelAction({ copy, linkSale }: { copy: AtgPanelCopy; linkSale: LinkSal
       className="w-full sm:w-auto"
       variant={copy.emphasis === "primary" ? "primary" : "secondary"}
       href={atgBidHref(linkSale)}
-      target="_blank"
-      rel="noopener noreferrer"
     >
       {copy.button}
-      <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-      <span className="sr-only"> (opens in a new tab)</span>
     </ButtonLink>
   );
 }

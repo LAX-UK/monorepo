@@ -132,7 +132,11 @@ export async function adminAtgSaleLinkAction(
     if (!res.ok) {
       const code = typeof json.code === "string" ? json.code : undefined;
       const raw = typeof json.error === "string" ? json.error : "atg_action_failed";
-      return actionFailure(humanizeAtgAdminError(code, raw), undefined, res.status, code);
+      // The link's refusals (422 not a page on the site, 409 not a LAX Auctions sale) carry their
+      // own wording; the push copy for the same codes would describe another action.
+      const ownMessage = res.status === 422 || res.status === 409;
+      const message = ownMessage ? raw : humanizeAtgAdminError(code, raw);
+      return actionFailure(message, undefined, res.status, code);
     }
     if (!json.data) return actionFailure("invalid_response");
     return actionSuccess(json.data);

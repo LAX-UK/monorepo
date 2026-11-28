@@ -9,8 +9,8 @@
  * hold later rows and the runner would otherwise stop with "missing ... before
  * applied timestamp".
  *
- * `0234a_atg_white_label_sale_link` is release migration `0136_atg_white_label_sale_link`, applied
- * in production at `1795593720000`, registered the same way.
+ * `0234a_atg_white_label_sale_link` is release migration `0136_atg_white_label_sale_link`, which will be
+ * applied in production at `1795593720000`, registered the same way.
  *
  * Only additive, idempotent SQL (`IF NOT EXISTS`) may be listed here: the runner
  * applies it in place and records its ledger row instead of failing. A row that

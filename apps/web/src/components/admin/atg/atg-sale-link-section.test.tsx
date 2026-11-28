@@ -16,9 +16,17 @@ vi.mock("@/lib/ui/notify", () => ({ notify: { success: vi.fn(), error: vi.fn() }
 const SALE_ID = "11111111-1111-4111-8111-111111111111";
 const PAGE = "https://auctions.lax.bid/auctions/9846/laxc10004";
 
-const show = (whiteLabelUrl: string | null, canManage = true) =>
+const show = (
+  whiteLabelUrl: string | null,
+  canManage = true,
+  state: { sellingPlatform?: "atg" | "lax" | "cancelled"; saleCancelled?: boolean } = {},
+) =>
   renderWithViewer(
-    <AtgSaleLinkSection saleId={SALE_ID} whiteLabelUrl={whiteLabelUrl} canManage={canManage} />,
+    <AtgSaleLinkSection
+      saleId={SALE_ID}
+      view={{ whiteLabelUrl, sellingPlatform: "atg", saleCancelled: false, ...state }}
+      canManage={canManage}
+    />,
   );
 
 describe("AtgSaleLinkSection", () => {
@@ -73,7 +81,31 @@ describe("AtgSaleLinkSection", () => {
 
   it("is read-only for staff who cannot manage auctions", () => {
     show(PAGE, false);
-    expect(screen.getByText(PAGE)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: PAGE })).toHaveAttribute("href", PAGE);
     expect(screen.queryByLabelText(/^Address/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear link" })).not.toBeInTheDocument();
+  });
+
+  describe("on a sale lax.bid runs, or a cancelled one", () => {
+    it("locks the field, shows the saved link as a link and says why", () => {
+      show(PAGE, true, { sellingPlatform: "lax" });
+      expect(screen.queryByLabelText(/^Address/)).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: PAGE })).toHaveAttribute("href", PAGE);
+      expect(screen.getByText(/bid on lax\.bid/)).toBeInTheDocument();
+    });
+
+    it("offers no Clear when no link is saved", () => {
+      show(null, true, { saleCancelled: true });
+      expect(screen.getByText(/cancelled sale/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Clear link" })).not.toBeInTheDocument();
+    });
+
+    it("still clears a saved link", async () => {
+      adminAtgSaleLinkAction.mockResolvedValue({ ok: true, data: { whiteLabelUrl: null } });
+      show(PAGE, true, { saleCancelled: true });
+      fireEvent.click(screen.getByRole("button", { name: "Clear link" }));
+      await waitFor(() => expect(adminAtgSaleLinkAction).toHaveBeenCalledWith(SALE_ID, null));
+      expect(notify.success).toHaveBeenCalledWith("Sale link cleared");
+    });
   });
 });
