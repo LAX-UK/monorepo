@@ -13,8 +13,14 @@ const TEXT_LINK: Record<PanelLook, string> = {
   lot: LOT_TEXT_LINK,
 };
 
+/** The terms link sits inside the small note, so it takes the note's size and never breaks. */
+const NOTE_LINK: Record<PanelLook, string> = {
+  sale: `whitespace-nowrap text-xs ${MARKETING_PROSE_LINK}`,
+  lot: `whitespace-nowrap ${LOT_TEXT_LINK}`,
+};
+
 const MUTED_TEXT: Record<PanelLook, string> = {
-  sale: "m-0 text-xs leading-5 text-on-surface-variant",
+  sale: "text-xs leading-5 text-on-surface-variant",
   lot: "m-0 text-lax-13 leading-5 text-lax-muted",
 };
 
@@ -23,7 +29,7 @@ export function PanelChargesNote({ note, look }: { note: AtgChargesNote; look: P
   return (
     <p className={MUTED_TEXT[look]}>
       {note.text}{" "}
-      <Link href={note.termsHref} className={TEXT_LINK[look]}>
+      <Link href={note.termsHref} className={NOTE_LINK[look]}>
         {note.termsLabel}
       </Link>
     </p>
