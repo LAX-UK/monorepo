@@ -1,9 +1,10 @@
 import type { Database } from "@auction/db";
 import { payment, paymentExternalRef, paymentRefundReconcile } from "@auction/db/schema";
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import {
   type IPaymentRefundReconcileRepository,
   PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+  type PaymentRefundReconcileInput,
   type PaymentRefundReconcilePayload,
   type PaymentRefundReconcileRow,
 } from "../interfaces/payment-refund-reconcile.repository.js";
@@ -11,33 +12,55 @@ import {
 export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundReconcileRepository {
   constructor(private readonly db: Database) {}
 
-  async enqueue(input: {
-    paymentId: string;
-    stripeRefundId: string | null;
-    adminUserId: string | null;
-    payload: PaymentRefundReconcilePayload;
-  }): Promise<void> {
+  async enqueue(input: PaymentRefundReconcileInput): Promise<void> {
+    await this.upsert(input, { lastError: null });
+  }
+
+  async flagStopped(input: PaymentRefundReconcileInput & { error: string }): Promise<void> {
+    await this.upsert(input, {
+      reconciledAt: null,
+      attempts: PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+      lastError: input.error,
+    });
+  }
+
+  /**
+   * One statement: inserts the row, or updates the one this payment and Stripe refund already
+   * have (a refund with an id is keyed by payment and id, one without by payment alone). `state`
+   * is what the row holds beyond the refund itself, on insert and on update alike.
+   */
+  private async upsert(
+    input: PaymentRefundReconcileInput,
+    state: Partial<
+      Pick<typeof paymentRefundReconcile.$inferInsert, "reconciledAt" | "attempts" | "lastError">
+    >,
+  ): Promise<void> {
     const now = new Date();
-    await this.db
-      .insert(paymentRefundReconcile)
-      .values({
-        paymentId: input.paymentId,
-        stripeRefundId: input.stripeRefundId,
-        adminUserId: input.adminUserId,
-        payload: input.payload,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: paymentRefundReconcile.paymentId,
-        set: {
-          stripeRefundId: input.stripeRefundId,
-          adminUserId: input.adminUserId,
-          payload: input.payload,
-          lastError: null,
-          updatedAt: now,
-        },
+    const refund = {
+      adminUserId: input.adminUserId,
+      payload: input.payload,
+      updatedAt: now,
+      ...state,
+    };
+    const insert = this.db.insert(paymentRefundReconcile).values({
+      paymentId: input.paymentId,
+      stripeRefundId: input.stripeRefundId,
+      createdAt: now,
+      ...refund,
+    });
+    if (input.stripeRefundId === null) {
+      await insert.onConflictDoUpdate({
+        target: [paymentRefundReconcile.paymentId],
+        targetWhere: isNull(paymentRefundReconcile.stripeRefundId),
+        set: refund,
       });
+      return;
+    }
+    await insert.onConflictDoUpdate({
+      target: [paymentRefundReconcile.paymentId, paymentRefundReconcile.stripeRefundId],
+      targetWhere: isNotNull(paymentRefundReconcile.stripeRefundId),
+      set: refund,
+    });
   }
 
   async listPending(limit: number): Promise<PaymentRefundReconcileRow[]> {
@@ -66,14 +89,14 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
     }));
   }
 
-  async markReconciled(paymentId: string): Promise<void> {
+  async markReconciled(id: string): Promise<void> {
     await this.db
       .update(paymentRefundReconcile)
       .set({ reconciledAt: new Date(), updatedAt: new Date(), lastError: null })
-      .where(eq(paymentRefundReconcile.paymentId, paymentId));
+      .where(eq(paymentRefundReconcile.id, id));
   }
 
-  async markFailed(paymentId: string, error: string, attempts: number): Promise<void> {
+  async markFailed(id: string, error: string, attempts: number): Promise<void> {
     await this.db
       .update(paymentRefundReconcile)
       .set({
@@ -81,7 +104,7 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
         lastError: error,
         updatedAt: new Date(),
       })
-      .where(eq(paymentRefundReconcile.paymentId, paymentId));
+      .where(eq(paymentRefundReconcile.id, id));
   }
 
   async listPendingStripeCaptureSync(limit: number) {

@@ -343,4 +343,95 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
     expect(pending.map((p) => p.paymentId)).not.toContain(row.id);
     expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([9_000]);
   });
+
+  const retryPayload = (refundId: string | null, amount = "100.00") => ({
+    sellerLegalEntityId: sellerEntityId,
+    amount,
+    stripeRefundId: refundId,
+    via: "admin_manual" as const,
+  });
+  const queue = (paymentId: string, refundId: string | null, amount = "100.00") =>
+    reconcileRepo.enqueue({
+      paymentId,
+      stripeRefundId: refundId,
+      adminUserId: buyerId,
+      payload: retryPayload(refundId, amount),
+    });
+
+  it("a flag for a refund whose row was already reconciled is shown to finance again, not hidden", async () => {
+    const row = await seedPayment();
+    await queue(row.id, "re_staff");
+    await cardEventRecords(row.id, 10_000, "card_webhook");
+    await reconcile.replayPending(50);
+    expect((await queued(row.id))[0]?.reconciledAt).not.toBeNull();
+
+    await reconcile.flagNotRecordable({
+      paymentId: row.id,
+      stripeRefundId: "re_staff",
+      adminUserId: buyerId,
+      payload: retryPayload("re_staff"),
+      kind: "exceeds_payment",
+    });
+
+    const [flagged] = await queued(row.id);
+    expect(await queued(row.id)).toHaveLength(1);
+    expect(flagged?.reconciledAt).toBeNull();
+    expect(flagged?.attempts).toBe(PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS);
+    expect(flagged?.lastError).toBe("refund_not_recordable:exceeds_payment");
+  });
+
+  it("a flag for one refund leaves another refund's waiting retry as it was", async () => {
+    const row = await seedPayment();
+    await queue(row.id, "re_waiting");
+
+    await reconcile.flagNotRecordable({
+      paymentId: row.id,
+      stripeRefundId: "re_flagged",
+      adminUserId: buyerId,
+      payload: retryPayload("re_flagged"),
+      kind: "exceeds_payment",
+    });
+
+    const rows = await queued(row.id);
+    expect(rows.map((r) => r.stripeRefundId).sort()).toEqual(["re_flagged", "re_waiting"]);
+    const waiting = rows.find((r) => r.stripeRefundId === "re_waiting");
+    expect(waiting?.attempts).toBe(0);
+    expect(waiting?.lastError).toBeNull();
+    expect(waiting?.reconciledAt).toBeNull();
+    const pending = await reconcileRepo.listPending(200);
+    expect(pending.filter((p) => p.paymentId === row.id).map((p) => p.stripeRefundId)).toEqual([
+      "re_waiting",
+    ]);
+  });
+
+  it("two waiting retries of one payment are both kept and each worked through", async () => {
+    const row = await seedPayment();
+    await queue(row.id, "re_one", "40.00");
+    await queue(row.id, "re_two", "30.00");
+
+    await reconcile.replayPending(50);
+
+    const rows = await queued(row.id);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.reconciledAt !== null)).toBe(true);
+    // The first records its refund; the second finds the payment already refunded.
+    expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([4_000]);
+  });
+
+  it("a refund without a Stripe id still has one row per payment", async () => {
+    const row = await seedPayment();
+    await queue(row.id, null);
+    await queue(row.id, null);
+    await reconcile.flagNotRecordable({
+      paymentId: row.id,
+      stripeRefundId: null,
+      adminUserId: buyerId,
+      payload: retryPayload(null),
+      kind: "not_refundable",
+    });
+
+    const rows = await queued(row.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.lastError).toBe("refund_not_recordable:not_refundable");
+  });
 });

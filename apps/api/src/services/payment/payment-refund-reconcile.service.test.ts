@@ -21,6 +21,7 @@ describe("PaymentRefundReconcileService", () => {
     const repo = {
       listPending: vi.fn().mockResolvedValue([
         {
+          id: "row-1",
           paymentId: "pay-1",
           stripeRefundId: "re_1",
           adminUserId: "admin-1",
@@ -50,11 +51,11 @@ describe("PaymentRefundReconcileService", () => {
 
     const result = await svc.replayPending(5);
     expect(result).toEqual({ attempted: 1, reconciled: 1 });
-    expect(repo.markReconciled).toHaveBeenCalledWith("pay-1");
+    expect(repo.markReconciled).toHaveBeenCalledWith("row-1");
     expect(paymentRefunds.entries).toEqual([
       {
         paymentId: "pay-1",
-        idempotencyKey: "admin_refund_reconcile:pay-1",
+        idempotencyKey: "admin_refund_reconcile:pay-1:re_1",
         stripeRefundId: "re_1",
         amountPence: 10_000,
         currency: "GBP",
@@ -115,6 +116,7 @@ describe("PaymentRefundReconcileService", () => {
       {
         listPending: vi.fn().mockResolvedValue([
           {
+            id: "row-1",
             paymentId: "pay-1",
             stripeRefundId: null,
             adminUserId: "admin-1",
@@ -144,6 +146,7 @@ describe("PaymentRefundReconcileService", () => {
     const repo = {
       listPending: vi.fn().mockResolvedValue([
         {
+          id: "row-1",
           paymentId: "pay-1",
           stripeRefundId: "re_1",
           adminUserId: "admin-1",
@@ -179,6 +182,7 @@ describe("PaymentRefundReconcileService", () => {
 
   describe("a queued refund the record no longer takes", () => {
     const row = {
+      id: "row-1",
       paymentId: "pay-1",
       stripeRefundId: "re_1",
       adminUserId: "admin-1",
@@ -225,7 +229,7 @@ describe("PaymentRefundReconcileService", () => {
 
       expect(await svc.replayPending(5)).toEqual({ attempted: 1, reconciled: 1 });
 
-      expect(repo.markReconciled).toHaveBeenCalledWith("pay-1");
+      expect(repo.markReconciled).toHaveBeenCalledWith("row-1");
       expect(addLine).not.toHaveBeenCalled();
       expect(paymentRefunds.entries).toHaveLength(1);
     });
@@ -237,7 +241,7 @@ describe("PaymentRefundReconcileService", () => {
 
       expect(repo.markReconciled).not.toHaveBeenCalled();
       expect(repo.markFailed).toHaveBeenCalledWith(
-        "pay-1",
+        "row-1",
         "refund_not_recordable:exceeds_payment",
         PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
       );
@@ -248,8 +252,7 @@ describe("PaymentRefundReconcileService", () => {
 
   it("flags a refund that cannot be recorded as already stopped, with its reason", async () => {
     const repo = {
-      enqueue: vi.fn(),
-      markFailed: vi.fn(),
+      flagStopped: vi.fn(),
     } as unknown as IPaymentRefundReconcileRepository;
     const svc = new PaymentRefundReconcileService(
       transactionRunnerFromDb({} as unknown as Database),
@@ -274,16 +277,12 @@ describe("PaymentRefundReconcileService", () => {
       kind: "other_currency",
     });
 
-    expect(repo.enqueue).toHaveBeenCalledWith({
+    expect(repo.flagStopped).toHaveBeenCalledWith({
       paymentId: "pay-1",
       stripeRefundId: "re_1",
       adminUserId: "admin-1",
       payload,
+      error: "refund_not_recordable:other_currency",
     });
-    expect(repo.markFailed).toHaveBeenCalledWith(
-      "pay-1",
-      "refund_not_recordable:other_currency",
-      PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
-    );
   });
 });

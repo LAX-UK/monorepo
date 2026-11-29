@@ -24,20 +24,30 @@ export type PaymentRefundReconcileRow = {
   updatedAt: Date;
 };
 
+export type PaymentRefundReconcileInput = {
+  paymentId: string;
+  stripeRefundId: string | null;
+  adminUserId: string | null;
+  payload: PaymentRefundReconcilePayload;
+};
+
 export interface IPaymentRefundReconcileRepository {
-  enqueue(input: {
-    paymentId: string;
-    stripeRefundId: string | null;
-    adminUserId: string | null;
-    payload: PaymentRefundReconcilePayload;
-  }): Promise<void>;
+  /** Queues a refund to replay. One row per payment and Stripe refund; queuing it again updates it. */
+  enqueue(input: PaymentRefundReconcileInput): Promise<void>;
+
+  /**
+   * Writes a refund that cannot be recorded as one already stopped (pending no more, attempts at
+   * their limit, `error` kept) in a single statement, so it is never left hidden as reconciled or
+   * queued as pending. It touches only the row of this payment and Stripe refund.
+   */
+  flagStopped(input: PaymentRefundReconcileInput & { error: string }): Promise<void>;
 
   /** Rows still to replay: not reconciled, and below `PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS`. */
   listPending(limit: number): Promise<PaymentRefundReconcileRow[]>;
 
-  markReconciled(paymentId: string): Promise<void>;
+  markReconciled(id: string): Promise<void>;
 
-  markFailed(paymentId: string, error: string, attempts: number): Promise<void>;
+  markFailed(id: string, error: string, attempts: number): Promise<void>;
 
   listPendingStripeCaptureSync(
     limit: number,
