@@ -59,8 +59,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
     expect(link).toHaveAttribute("href", "https://auctions.lax.bid/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).not.toHaveAttribute("target");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link).not.toHaveTextContent("new tab");
   });
 
   it("live: names the first close and sends bidders to LAX Auctions", () => {
@@ -525,5 +526,23 @@ describe("AtgExternalBiddingPanel, links", () => {
     const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
     expect(href).toContain("https://auth.lax.bid/account/authorise/?");
     expect(new URL(href ?? "").searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
+  });
+});
+
+describe("AtgExternalBiddingPanel both links", () => {
+  it("sends the main button to the sale's LAX Auctions page and adds the-saleroom beneath", () => {
+    const page = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const saleroom = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: page, atgSaleroomUrl: saleroom }}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute("href", page);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toHaveAttribute(
+      "href",
+      saleroom,
+    );
   });
 });
