@@ -16,7 +16,7 @@ import {
   DrizzlePaymentRefundRepository,
   DrizzlePaymentRepository,
 } from "@auction/persistence/repositories";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
 import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
@@ -76,12 +76,7 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
   const paymentIds: string[] = [];
   let groupId: string;
 
-  // The follow-up migration drops the old one-row-per-payment key; these tests are about a payment
-  // with several queued refunds, so they run as that migration leaves the table.
   beforeAll(async () => {
-    await db.execute(
-      sql`ALTER TABLE payment_refund_reconcile DROP CONSTRAINT IF EXISTS payment_refund_reconcile_payment_id_unique`,
-    );
     const now = new Date();
     await seedIdentityUserFixtures(db, [
       { id: buyerId, name: buyerId, email: `${buyerId}@integration.test` },
@@ -120,11 +115,6 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
     await db.delete(legalEntity).where(inArray(legalEntity.id, [sellerEntityId, buyerEntityId]));
     await db.delete(bidUserProfile).where(eq(bidUserProfile.userId, buyerId));
     await deleteIdentityUserFixtures(db, [buyerId]);
-    await db.execute(sql`DO $$ BEGIN
-      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'payment_refund_reconcile_payment_id_unique') THEN
-        ALTER TABLE payment_refund_reconcile ADD CONSTRAINT payment_refund_reconcile_payment_id_unique UNIQUE (payment_id);
-      END IF;
-    END $$`);
   });
 
   async function seedPayment(

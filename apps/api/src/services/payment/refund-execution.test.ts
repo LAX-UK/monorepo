@@ -1,8 +1,4 @@
-import {
-  type IPaymentWriteRepository,
-  type PaymentRecord,
-  ReconcileQueueOccupied,
-} from "@auction/persistence/interfaces";
+import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import { InMemoryPaymentRefunds } from "../../test/in-memory-payment-refunds.js";
@@ -274,7 +270,7 @@ describe("executePaymentRefundLedger", () => {
       });
       const enqueue = vi.fn(async () => {
         calls.push("enqueue");
-        throw new ReconcileQueueOccupied("pay-1", "re_2");
+        throw new Error("queue unavailable");
       });
       const deps = baseDeps({
         transactionRunner: {
@@ -297,12 +293,7 @@ describe("executePaymentRefundLedger", () => {
         expect(calls[0]).toContain(field);
       }
       expect(calls[1]).toBe("enqueue");
-      expect(
-        calls.some(
-          (c) =>
-            c.includes('"msg":"refund_reconcile_queue_failed"') && c.includes('"occupied":true'),
-        ),
-      ).toBe(true);
+      expect(calls.some((c) => c.includes('"msg":"refund_reconcile_queue_failed"'))).toBe(true);
       consoleSpy.mockRestore();
     });
 
