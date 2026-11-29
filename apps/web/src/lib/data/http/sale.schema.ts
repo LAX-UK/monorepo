@@ -2,6 +2,7 @@ import { parseGalleryImages } from "@/lib/data/http/gallery-image.schema";
 import { isIndexableObject, toObjectRecord } from "@/lib/data/http/object-guards";
 import { parseSaleCoverSlotAssets } from "@/lib/data/http/sale-cover-assets.schema";
 import { zCoerceDate, zStringArrayFromUnknown } from "@/lib/data/http/schema-coerce";
+import { isAtgPremiumRate } from "@auction/types";
 import type {
   BuyerPremiumTier,
   Sale,
@@ -237,6 +238,10 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
     ...(isCount(row.atgLotCount) ? { atgLotCount: row.atgLotCount } : {}),
     ...(isCount(row.atgSoldLotCount) ? { atgSoldLotCount: row.atgSoldLotCount } : {}),
     ...saleroomLinkField(row.atgSaleroomUrl),
+    // Strict, with no default: a sale that sent no usable rate prints no charges.
+    ...(isAtgPremiumRate(row.atgBuyerPremiumRate)
+      ? { atgBuyerPremiumRate: row.atgBuyerPremiumRate }
+      : {}),
   };
 });
 

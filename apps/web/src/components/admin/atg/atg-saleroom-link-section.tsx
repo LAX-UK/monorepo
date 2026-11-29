@@ -59,7 +59,7 @@ export function AtgSaleroomLinkSection({ saleId, saleroomUrl, canManage }: Props
       }
       const saved = result.data?.saleroomUrl ?? null;
       setValue(saved ?? "");
-      notify.success(saved ? "the-saleroom link saved" : "the-saleroom link removed");
+      notify.success(saved ? "Link to the-saleroom saved" : "Link to the-saleroom removed");
       router.refresh();
     });
   }

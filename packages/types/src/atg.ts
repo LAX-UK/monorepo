@@ -225,6 +225,8 @@ export type AtgSaleOwnershipSnapshot = {
   atgEndedLotCount: number;
   /** The sale's page on the-saleroom, added by staff; null when none. */
   atgSaleroomUrl?: string | null;
+  /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
+  atgHasSyncError?: boolean;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */

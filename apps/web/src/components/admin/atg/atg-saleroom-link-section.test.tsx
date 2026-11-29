@@ -44,7 +44,7 @@ describe("AtgSaleroomLinkSection", () => {
     fireEvent.change(box(), { target: { value: LINK } });
     fireEvent.click(screen.getByRole("button", { name: "Save link" }));
     await waitFor(() => expect(saveLink).toHaveBeenCalledWith(SALE_ID, LINK));
-    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("the-saleroom link saved"));
+    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("Link to the-saleroom saved"));
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -63,7 +63,9 @@ describe("AtgSaleroomLinkSection", () => {
     fireEvent.change(box(), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove link" }));
     await waitFor(() => expect(saveLink).toHaveBeenCalledWith(SALE_ID, ""));
-    await waitFor(() => expect(notify.success).toHaveBeenCalledWith("the-saleroom link removed"));
+    await waitFor(() =>
+      expect(notify.success).toHaveBeenCalledWith("Link to the-saleroom removed"),
+    );
   });
 
   it("shows a server refusal and keeps what was typed", async () => {

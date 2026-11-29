@@ -14,7 +14,7 @@ export const THE_SALEROOM_LINK_MAX_LENGTH = 500;
 export function parseTheSaleroomLink(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const text = value.trim();
-  if (text === "" || text.length > THE_SALEROOM_LINK_MAX_LENGTH) return null;
+  if (text === "") return null;
   let url: URL;
   try {
     url = new URL(text);
@@ -27,7 +27,8 @@ export function parseTheSaleroomLink(value: unknown): string | null {
     url.port === "" &&
     url.username === "" &&
     url.password === "";
-  return allowed ? url.href : null;
+  // The stored address is the normalised one, so its length is checked after parsing.
+  return allowed && url.href.length <= THE_SALEROOM_LINK_MAX_LENGTH ? url.href : null;
 }
 
 export const THE_SALEROOM_LINK_ERROR = `Use a link that starts with https://${THE_SALEROOM_HOST}/`;

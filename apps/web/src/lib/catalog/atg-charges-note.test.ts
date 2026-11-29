@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atgChargesNote } from "./atg-charges-note";
 
-const flat = (rate: string) => ({ buyerPremiumRate: rate, buyerPremiumTiers: null });
+const flat = (rate: string) => ({ atgBuyerPremiumRate: rate });
 
 describe("atgChargesNote", () => {
   it("says what a winner pays on top of the hammer, with the total", () => {
@@ -34,12 +34,14 @@ describe("atgChargesNote", () => {
     expect(atgChargesNote(flat("0.10"), "live", { kind: "not_sold" })).toBeNull();
   });
 
-  it("is hidden when the sale has bands or the rate is unknown", () => {
-    const tiers = [{ upToHammer: "1000", rate: "0.2" }] as never;
-    expect(
-      atgChargesNote({ buyerPremiumRate: "0.10", buyerPremiumTiers: tiers }, "live"),
-    ).toBeNull();
+  it("still shows the surcharge when the sale charges no premium", () => {
+    expect(atgChargesNote(flat("0"), "live")?.text).toBe(
+      "Charges: a 3% internet surcharge + VAT, on the hammer price. 3.6% in total.",
+    );
+  });
+
+  it("is hidden when the API sent no usable rate", () => {
     expect(atgChargesNote({}, "live")).toBeNull();
-    expect(atgChargesNote({ buyerPremiumRate: "n/a" }, "live")).toBeNull();
+    expect(atgChargesNote({ atgBuyerPremiumRate: "n/a" }, "live")).toBeNull();
   });
 });

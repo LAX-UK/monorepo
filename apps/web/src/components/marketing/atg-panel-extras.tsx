@@ -1,21 +1,27 @@
 import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
 import type { AtgChargesNote } from "@/lib/catalog/atg-charges-note";
 import { ATG_SALEROOM_LINK_LABEL } from "@/lib/catalog/atg-public-copy";
-import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
+import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 
 /** Which page's tokens the panel is drawn in: the sale page's, or the lot template's. */
 export type PanelLook = "sale" | "lot";
 
+/**
+ * The sale panel's links use the panel's own text colour, underlined: the blue prose-link colour
+ * does not reach 4.5:1 on the panel's dark surface.
+ */
+const SALE_LINK = `rounded-sm text-on-surface underline decoration-1 underline-offset-4 hover:decoration-2 ${FOCUS_RING}`;
+
 const TEXT_LINK: Record<PanelLook, string> = {
-  sale: `text-sm ${MARKETING_PROSE_LINK}`,
+  sale: `text-sm ${SALE_LINK}`,
   lot: LOT_TEXT_LINK,
 };
 
 /** The terms link sits inside the small note, so it takes the note's size and never breaks. */
 const NOTE_LINK: Record<PanelLook, string> = {
-  sale: `whitespace-nowrap text-xs ${MARKETING_PROSE_LINK}`,
+  sale: `whitespace-nowrap text-xs ${SALE_LINK}`,
   lot: `whitespace-nowrap ${LOT_TEXT_LINK}`,
 };
 

@@ -38,6 +38,12 @@ describe("parseEnquiryAbout", () => {
     const href = new URL(buyEnquiryHref(about), "https://lax.bid");
     expect(parseEnquiryAbout(href.searchParams.get("about"))).toBe(about);
   });
+  it("folds control characters and counts whole characters, never splitting one", () => {
+    expect(parseEnquiryAbout("Lot 1\n\t:\u0000 Blue   Horizon")).toBe("Lot 1 : Blue Horizon");
+    const emoji = parseEnquiryAbout("🙂".repeat(300));
+    expect([...emoji]).toHaveLength(ENQUIRY_ABOUT_MAX_LENGTH);
+    expect(emoji).not.toMatch(/\uFFFD/);
+  });
   it("trims, caps and ignores anything that is not text", () => {
     expect(parseEnquiryAbout("  x  ")).toBe("x");
     expect(parseEnquiryAbout("a".repeat(500))).toHaveLength(ENQUIRY_ABOUT_MAX_LENGTH);

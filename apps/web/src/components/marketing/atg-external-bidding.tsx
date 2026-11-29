@@ -35,7 +35,7 @@ type SaleFields = Pick<
   | "startTime"
   | "endTime"
 > &
-  Partial<Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers" | "atgSaleroomUrl">>;
+  Partial<Pick<Sale, "atgBuyerPremiumRate" | "atgSaleroomUrl">>;
 
 /** What sits around the main button: the charges, and the other places to go. */
 type PanelExtras = {
@@ -86,6 +86,10 @@ function PanelActions({
   extras,
   look,
 }: { copy: AtgPanelCopy; extras: PanelExtras; look: PanelLook }) {
+  if (!copy.button && !copy.enquiryButton) return null;
+  const saleroom = extras.saleroomUrl ? (
+    <PanelSaleroomLink href={extras.saleroomUrl} look={look} />
+  ) : null;
   if (copy.enquiryButton && extras.enquiryHref) {
     return (
       <div className="flex flex-col items-start gap-3">
@@ -104,6 +108,7 @@ function PanelActions({
             look={look}
           />
         ) : null}
+        {saleroom}
       </div>
     );
   }
@@ -111,7 +116,7 @@ function PanelActions({
   return (
     <div className="flex flex-col items-start gap-3">
       <PanelAction copy={copy} />
-      {extras.saleroomUrl ? <PanelSaleroomLink href={extras.saleroomUrl} look={look} /> : null}
+      {saleroom}
     </div>
   );
 }

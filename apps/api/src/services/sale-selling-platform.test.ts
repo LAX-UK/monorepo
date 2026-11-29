@@ -86,6 +86,47 @@ describe("withSellingPlatforms", () => {
     expect(withoutLink).not.toHaveProperty("atgSaleroomUrl");
   });
 
+  describe("the premium rate a public page may print", () => {
+    const rateOf = async (
+      sale: Partial<Sale>,
+      owned: Partial<AtgSaleOwnershipSnapshot> = {},
+    ): Promise<unknown> => {
+      const reader = {
+        getSaleOwnerships: vi
+          .fn()
+          .mockResolvedValue(new Map([["s", { ...ownership("published", "atg"), ...owned }]])),
+      };
+      const [out] = await withSellingPlatforms(reader, [{ ...draftSale("s"), ...sale } as Sale]);
+      return (out as Sale).atgBuyerPremiumRate;
+    };
+
+    it("is the sale's flat rate", async () => {
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: null })).toBe("0.10");
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: [] })).toBe("0.10");
+    });
+
+    it("is left out when the sale has bands, whether or not they can be read", async () => {
+      const bands = [{ hammerThresholdMinor: 0, rate: "0.2" }];
+      expect(await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: bands })).toBeUndefined();
+      expect(
+        await rateOf({ buyerPremiumRate: "0.10", buyerPremiumTiers: "oops" as never }),
+      ).toBeUndefined();
+    });
+
+    it("is left out while the last sync or fee check left an error", async () => {
+      expect(
+        await rateOf(
+          { buyerPremiumRate: "0.10", buyerPremiumTiers: null },
+          { atgHasSyncError: true },
+        ),
+      ).toBeUndefined();
+    });
+
+    it("is left out when the sale has no rate", async () => {
+      expect(await rateOf({ buyerPremiumTiers: null })).toBeUndefined();
+    });
+  });
+
   it("carries the lot and sold counts the ended label reads", async () => {
     const reader = {
       getSaleOwnerships: vi

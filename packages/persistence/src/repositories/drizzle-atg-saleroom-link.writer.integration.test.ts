@@ -1,5 +1,6 @@
 import { type Database, createDb } from "@auction/db";
-import { legalEntity, sale, user } from "@auction/db/schema";
+import { atgAuctionLink, legalEntity, sale, user } from "@auction/db/schema";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzleAtgLinkReader } from "./drizzle-atg-link.reader.js";
 import { DrizzleAtgSaleroomLinkWriter } from "./drizzle-atg-saleroom-link.writer.js";
@@ -56,6 +57,13 @@ describe.skipIf(!HAS_DB)("DrizzleAtgSaleroomLinkWriter (integration)", () => {
         await writer.saveSaleroomUrl(saleId, LINK, at);
         expect((await reader.getSaleView(saleId))?.saleroomUrl).toBe(LINK);
         expect((await reader.getSaleOwnership(saleId))?.atgSaleroomUrl).toBe(LINK);
+
+        expect((await reader.getSaleOwnership(saleId))?.atgHasSyncError).toBe(false);
+        await txDb
+          .update(atgAuctionLink)
+          .set({ lastError: "ATG holds different fees from LAX: Buyer's premium" })
+          .where(eq(atgAuctionLink.saleId, saleId));
+        expect((await reader.getSaleOwnership(saleId))?.atgHasSyncError).toBe(true);
 
         await writer.saveSaleroomUrl(saleId, null, at);
         expect((await reader.getSaleView(saleId))?.saleroomUrl).toBeNull();

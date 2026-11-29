@@ -1,4 +1,5 @@
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
+import { parseSale } from "@/lib/data/http/parse";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AtgExternalBiddingPanel } from "./atg-external-bidding";
@@ -317,7 +318,7 @@ describe("AtgExternalBiddingPanel link", () => {
 });
 
 const SALEROOM = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
-const charged = { buyerPremiumRate: "0.10", buyerPremiumTiers: null } as const;
+const charged = { atgBuyerPremiumRate: "0.10" } as const;
 
 describe("AtgExternalBiddingPanel charges", () => {
   it("sale panel: says what a winner pays on top of the hammer, with a link to the terms", () => {
@@ -336,7 +337,7 @@ describe("AtgExternalBiddingPanel charges", () => {
   it("lot panel: shows the same line for an open lot", () => {
     render(
       <AtgExternalBiddingPanel
-        sale={{ ...liveSale, buyerPremiumRate: "0.25", buyerPremiumTiers: null }}
+        sale={{ ...liveSale, atgBuyerPremiumRate: "0.25" }}
         lot={lot(open)}
         now={duringSale}
       />,
@@ -344,18 +345,18 @@ describe("AtgExternalBiddingPanel charges", () => {
     expect(screen.getByText(/25% buyer's premium.*33\.6% in total/)).toBeInTheDocument();
   });
 
-  it("is left out when the sale has bands, an unknown rate, or has ended", () => {
-    const banded = {
-      ...liveSale,
-      buyerPremiumRate: "0.10",
-      buyerPremiumTiers: [{ fromAmount: "0", toAmount: null, rate: "0.2" }],
-    } as never;
-    const { rerender } = render(<AtgExternalBiddingPanel sale={banded} now={duringSale} />);
-    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
-    rerender(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+  it("is left out when the API sent no rate, or the sale has ended", () => {
+    const { rerender } = render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
     expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
     rerender(<AtgExternalBiddingPanel sale={{ ...endedSale, ...charged }} now={afterEnd} />);
     expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
+  });
+
+  it("shows the surcharge alone when the sale charges no premium", () => {
+    render(
+      <AtgExternalBiddingPanel sale={{ ...liveSale, atgBuyerPremiumRate: "0" }} now={duringSale} />,
+    );
+    expect(screen.getByText(/a 3% internet surcharge \+ VAT.*3\.6% in total/)).toBeInTheDocument();
   });
 
   it("is left out of a lot that has its result", () => {
@@ -385,6 +386,16 @@ describe("AtgExternalBiddingPanel the-saleroom link", () => {
       "href",
       SALEROOM,
     );
+  });
+
+  it("shows wherever the main LAX Auctions link shows: ended and unsold panels too", () => {
+    const sale = { ...endedSale, atgSaleroomUrl: SALEROOM };
+    const { rerender } = render(<AtgExternalBiddingPanel sale={sale} now={afterEnd} />);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={sale} lot={lot(notSold)} now={afterEnd} />);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={sale} lot={lot(sold)} now={afterEnd} />);
+    expect(screen.queryByRole("link", { name: /the-saleroom/ })).not.toBeInTheDocument();
   });
 
   it("is shown only when the address is set", () => {
@@ -431,5 +442,24 @@ describe("AtgExternalBiddingPanel unsold lot", () => {
     expect(screen.queryByRole("link", { name: "Make an enquiry" })).not.toBeInTheDocument();
     rerender(<AtgExternalBiddingPanel sale={liveSale} lot={lot(open)} now={duringSale} />);
     expect(screen.queryByRole("link", { name: "Make an enquiry" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AtgExternalBiddingPanel charges from a parsed sale", () => {
+  it("shows no charges for a sale row that sent no premium rate", () => {
+    const sale = parseSale({
+      id: "s1",
+      title: "Sale",
+      status: "draft",
+      sellingPlatform: "atg",
+      atgAuctionState: "live",
+      atgDistribution: "public_marketplace",
+      startTime: "2026-11-29T18:00:00.000Z",
+      endTime: "2026-12-13T19:00:00.000Z",
+    });
+    expect(sale.atgBuyerPremiumRate).toBeUndefined();
+    render(<AtgExternalBiddingPanel sale={sale} now={duringSale} />);
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
   });
 });

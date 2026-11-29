@@ -36,7 +36,7 @@ function basisPointsToPercentText(basisPoints: number): string {
 
 /** What a winning bidder pays on top of the hammer on an ATG-run timed auction, as percentages. */
 export type AtgBuyerCharges = {
-  /** The sale's buyer's premium, before VAT ("10"). */
+  /** The sale's buyer's premium, before VAT ("10"); "0" when the sale charges none. */
   premiumPercent: string;
   /** ATG's internet surcharge, before VAT ("3"). */
   surchargePercent: string;
@@ -45,21 +45,23 @@ export type AtgBuyerCharges = {
   vatPercent: string;
 };
 
-type ChargeSale = {
-  buyerPremiumRate?: string | null | undefined;
-  buyerPremiumTiers?: readonly unknown[] | null | undefined;
-};
+/** Whether a premium rate is a plain fraction ("0.10", "0.125", "0") the sums can use. */
+export function isAtgPremiumRate(value: unknown): value is string {
+  return typeof value === "string" && rateToBasisPoints(value) !== null;
+}
 
 /**
- * The charges to print for an ATG-run timed sale, or null when they cannot be said honestly:
- * the sale has premium bands (ATG needs one flat rate), or its rate is missing or not a positive
- * decimal. The total is worked out in whole basis points, so 10% gives 15.6% and 25% gives 33.6%.
+ * The charges to print for an ATG-run timed sale, or null when the flat premium rate is missing
+ * or not a plain decimal. Callers pass the rate only for a sale that has one flat rate. The total
+ * is worked out in whole basis points, so 10% gives 15.6%, 25% gives 33.6% and 0% gives 3.6%.
+ *
+ * Only the Timed surcharge is used: the worker refuses to send a Live auction until ATG confirms
+ * a live surcharge (`ATG_AUCTION_TYPE_AVAILABLE`), so no Live sale is on ATG to print charges for.
  */
-export function atgBuyerCharges(sale: ChargeSale): AtgBuyerCharges | null {
-  if (sale.buyerPremiumTiers && sale.buyerPremiumTiers.length > 0) return null;
-  const premium = sale.buyerPremiumRate ? rateToBasisPoints(sale.buyerPremiumRate) : null;
+export function atgBuyerCharges(premiumRate: string | null | undefined): AtgBuyerCharges | null {
+  const premium = premiumRate ? rateToBasisPoints(premiumRate) : null;
+  if (premium === null) return null;
   const surchargePercent = ATG_INTERNET_SURCHARGE_PERCENT.Timed;
-  if (premium === null || premium <= 0) return null;
   const subtotal = premium + surchargePercent * BASIS_POINTS_PER_PERCENT;
   const total = Math.round((subtotal * (100 + ATG_VAT_RATE_PERCENT)) / 100);
   return {

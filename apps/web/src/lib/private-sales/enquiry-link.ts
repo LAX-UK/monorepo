@@ -13,10 +13,17 @@ export function lotEnquiryAbout(lot: {
   return lot.lotNumber == null ? title : `Lot ${lot.lotNumber}: ${title}`;
 }
 
-/** The "I'm looking for" box's starting text from the address: trimmed, capped, or empty. */
+/**
+ * The "I'm looking for" box's starting text from the address: control characters and runs of
+ * space folded to one space, trimmed, capped at 200 characters (whole code points), or empty.
+ */
 export function parseEnquiryAbout(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.trim().slice(0, ENQUIRY_ABOUT_MAX_LENGTH);
+  const text = value
+    .replace(/\p{Cc}/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return [...text].slice(0, ENQUIRY_ABOUT_MAX_LENGTH).join("").trim();
 }
 
 /**

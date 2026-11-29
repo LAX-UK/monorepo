@@ -29,6 +29,7 @@ describe("parseTheSaleroomLink", () => {
     ["not an address", "the-saleroom"],
     ["empty", "  "],
     ["too long", `https://www.the-saleroom.com/${"a".repeat(500)}`],
+    ["too long once normalised", `https://www.the-saleroom.com/${"é".repeat(100)}`],
   ])("refuses %s", (_name, value) => {
     expect(parseTheSaleroomLink(value)).toBeNull();
   });
