@@ -3,6 +3,7 @@
 import { LoadingButton } from "@/components/account-button";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
+import { focusForResume } from "@/lib/focus-for-resume";
 import { requestDataExportAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_ROUTE, dataExportReturnTo } from "@/server/domain/data-export-routes";
 import { useRouter } from "next/navigation";
@@ -75,7 +76,7 @@ export function RequestDataExportButton({
     if (!resume || started.current) return;
     started.current = true;
     window.history.replaceState(null, "", DATA_EXPORT_ROUTE);
-    buttonRef.current?.focus();
+    focusForResume(buttonRef.current);
   }, [resume]);
 
   return (

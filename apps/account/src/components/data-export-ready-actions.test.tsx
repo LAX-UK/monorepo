@@ -34,10 +34,13 @@ describe("DataExportReadyActions", () => {
   });
 
   it("on return from signing in, waits for the person to press Download", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     const { container } = render(<DataExportReadyActions exportId="exp_1" resume />);
     expect(container.querySelector('input[name="resumed"]')?.getAttribute("value")).toBe("1");
     expect(HTMLFormElement.prototype.requestSubmit).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Download" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "auto" });
     expect(screen.getByText(/Press Download/)).toBeTruthy();
   });
 

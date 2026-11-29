@@ -3,6 +3,7 @@
 import { Button, LoadingButton } from "@/components/account-button";
 import { StepUpDialog } from "@/components/step-up-dialog.client";
 import { useStepUp } from "@/components/use-step-up.client";
+import { focusForResume } from "@/lib/focus-for-resume";
 import { deleteDataExportCopyAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_FILE_ROUTE, DATA_EXPORT_ROUTE } from "@/server/domain/data-export-routes";
 import { Input } from "@auction/ui/components/input";
@@ -35,7 +36,7 @@ export function DataExportReadyActions({
     if (!resume || started.current) return;
     started.current = true;
     window.history.replaceState(null, "", DATA_EXPORT_ROUTE);
-    downloadRef.current?.focus();
+    focusForResume(downloadRef.current);
   }, [resume]);
 
   function deleteCopy() {

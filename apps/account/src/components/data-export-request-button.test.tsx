@@ -45,11 +45,14 @@ describe("RequestDataExportButton", () => {
   });
 
   it("on return, only prompts and focuses the button: nothing is requested by opening the link", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     render(<RequestDataExportButton resume />);
     await settle();
     expect(requestDataExportAction).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Request your data" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "auto" });
     expect(
       screen.getByText("Confirmed. Press Request your data to send your request."),
     ).toBeTruthy();
