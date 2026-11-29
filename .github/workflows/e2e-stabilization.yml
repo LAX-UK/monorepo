@@ -117,6 +117,10 @@ jobs:
             OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
             pnpm --filter @auction/db db:configure-oidc-clients
       - name: Build web, API, auth issuer, and realtime sidecar
+        env:
+          # Same heap as the CI build job: the Bid app's Next build (type check and Sentry plugin)
+          # needs more than Node's default.
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm turbo run build --filter=@auction/api --filter=@auction/auth-app --filter=@auction/web --filter=@auction/ws
       - name: Start stack
         run: |
