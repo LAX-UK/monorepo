@@ -55,8 +55,8 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
     const now = new Date();
     const refund = { adminUserId: input.adminUserId, payload: input.payload, updatedAt: now };
     await this.db.transaction(async (tx) => {
-      // One writer per payment at a time, so the lookup below cannot go stale before the insert.
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.paymentId}))`);
+      // So the lookup below cannot go stale before the insert.
+      await this.lockPayment(tx, input.paymentId);
       if (input.stripeRefundId !== null) await this.adoptRowWithoutRefundId(tx, input, now);
       const updated = await tx
         .update(paymentRefundReconcile)
@@ -127,21 +127,40 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
   }
 
   async markReconciled(id: string): Promise<void> {
-    await this.db
-      .update(paymentRefundReconcile)
-      .set({ reconciledAt: new Date(), updatedAt: new Date(), lastError: null })
-      .where(eq(paymentRefundReconcile.id, id));
+    await this.updateUnderPaymentLock(id, {
+      reconciledAt: new Date(),
+      updatedAt: new Date(),
+      lastError: null,
+    });
   }
 
   async markFailed(id: string, error: string, attempts: number): Promise<void> {
-    await this.db
-      .update(paymentRefundReconcile)
-      .set({
-        attempts,
-        lastError: error,
-        updatedAt: new Date(),
-      })
-      .where(eq(paymentRefundReconcile.id, id));
+    await this.updateUnderPaymentLock(id, { attempts, lastError: error, updatedAt: new Date() });
+  }
+
+  /**
+   * Updates one queue row under the same per-payment lock the writers take, so a replay result
+   * and a flag on the same payment apply one after the other and cannot overwrite each other.
+   */
+  private async updateUnderPaymentLock(
+    id: string,
+    set: Partial<typeof paymentRefundReconcile.$inferInsert>,
+  ): Promise<void> {
+    const [row] = await this.db
+      .select({ paymentId: paymentRefundReconcile.paymentId })
+      .from(paymentRefundReconcile)
+      .where(eq(paymentRefundReconcile.id, id))
+      .limit(1);
+    if (!row) return;
+    await this.db.transaction(async (tx) => {
+      await this.lockPayment(tx, row.paymentId);
+      await tx.update(paymentRefundReconcile).set(set).where(eq(paymentRefundReconcile.id, id));
+    });
+  }
+
+  /** One writer per payment at a time. Released when the transaction ends. */
+  private async lockPayment(tx: Pick<Database, "execute">, paymentId: string): Promise<void> {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${paymentId}))`);
   }
 
   async listPendingStripeCaptureSync(limit: number) {

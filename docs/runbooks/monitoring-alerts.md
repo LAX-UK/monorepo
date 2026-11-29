@@ -29,6 +29,8 @@ Emitted from `apps/api/src/middleware/metrics.ts` via `recordMoneyPathEvent`. La
 | `stripe_checkout_revoke_failed` | Closing an open Stripe checkout failed (also reported to Sentry as `stripe_checkout_revoke_failed`) |
 | `blocked_capture_reinstate_failed` | Finance reinstated a blocked capture and recording the payment failed; it was put back as cancelled |
 | `refund_db_persist_failed` | Stripe refund succeeded but local DB txn failed; row enqueued in `payment_refund_reconcile` |
+| `refund_reconcile_queue_occupied` | Log message (not a counter), only until migration `0422` ships: a refund could not be queued because another refund still held the payment's single queue row; nothing was overwritten |
+| `refund_reconcile_queue_failed` | Stripe refunded, but the refund could not be written to `payment_refund_reconcile` (database error); the full refund details are in the log line just before it |
 | `xero_payment_record_failed` | Stripe capture OK but Xero bank payment sync failed |
 | `xero_refund_credit_note_failed` | Admin refund OK locally but Xero credit note failed |
 | `staff_bid_refusal_audit_failed` | A staff-placed bid was refused at a limit and the `bid.staff_bid_refused_at_limit` audit row could not be written (the clerk was still told the limit) |
@@ -49,6 +51,10 @@ sum(increase(auction_api_money_path_events_total{event="payout_clawback_required
 
 ```promql
 sum(increase(auction_api_money_path_events_total{event="refund_db_persist_failed"}[1h])) > 0
+```
+
+```promql
+sum(increase(auction_api_money_path_events_total{event="refund_reconcile_queue_failed"}[1h])) > 0
 ```
 
 ```promql
@@ -121,6 +127,7 @@ Wire each to PagerDuty / email per your observability stack.
 | **Transfer failures** | `stripe_connect_transfer_failed` | Stripe reported transfer failure | Correlate `transfer.id` with payout; reconcile job. |
 | **Dispute clawback** | `payout_clawback_required` | Manual money movement needed | Finance war room; [dispute-clawback](./dispute-clawback.md). |
 | **Refund DB persist failed** | `refund_db_persist_failed` | Stripe refunded but ledger not updated | Check `payment_refund_reconcile` table; run `POST /internal/jobs/retry-refund-reconciles`. |
+| **Refund queue could not take a refund** | `refund_reconcile_queue_failed` (any, 1h); until `0422` ships also the log message `refund_reconcile_queue_occupied` | Stripe refunded but the refund is on no finance list: the record failed and so did the queue (occupied = another refund of the same payment holds the one queue row; failed = database error). Nothing was overwritten | Finance: take payment id, Stripe refund id, amount and who from the `refund_db_persist_failed` or `refund_not_recordable` log line just before it, and settle by hand as in [staff-refund-reconcile](./staff-refund-reconcile.md). Ops: for `occupied`, no action beyond that; it stops once `0422` is applied. For `failed`, check database health and Sentry. |
 | **Xero capture sync failed** | `xero_payment_record_failed` | Invoice exists but Xero payment not recorded | Run `POST /internal/jobs/retry-xero-stripe-capture-sync`; check `payment_external_ref.last_error`. |
 | **Money taken on a closed payment** | `stripe_succeeded_for_terminal_payment` (any, 15m) | The buyer was charged for a payment we had cancelled or refunded; the capture was blocked and nothing reached the purchase | Open the item in the admin work inbox (Finance, "Payment taken on a closed payment"). Choose **Reinstate payment** so the purchase goes ahead, or **Refund** to return the money. If the payment was already `refunded`, check the charge in Stripe by hand. |
 | **Checkout revoke failed** | `stripe_checkout_revoke_failed` | A cancelled payment's Stripe intent could not be closed, so the buyer may still be able to pay it | Check the intent in Stripe; cancel it, or let finance handle a later blocked capture as above. |

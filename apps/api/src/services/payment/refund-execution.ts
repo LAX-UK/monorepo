@@ -392,9 +392,9 @@ export async function executePaymentRefundLedger(
 
 /**
  * Puts a refund Stripe made but the record could not take on finance's list. The caller has
- * already logged it in full, so when the queue cannot take it (the write fails) the money trail is in that log, an alert is raised, and
- * the staff request still gets its own "recorded nothing, finance will review" answer instead of
- * a bare server error.
+ * already logged it in full, so when the queue cannot take it (the write fails) the money trail
+ * is in that log and an alert is raised. The staff request still gets its own "recorded nothing,
+ * finance will review" answer instead of a bare server error.
  */
 async function queueForFinance(
   write: () => Promise<void> | undefined,
