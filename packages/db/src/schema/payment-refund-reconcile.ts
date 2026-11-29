@@ -20,8 +20,11 @@ export const paymentRefundReconcile = pgTable(
   "payment_refund_reconcile",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    // The old one-row-per-payment key stays until the migration after 0421 drops it (the running
+    // release still needs it); the two partial unique indexes below are the key going forward.
     paymentId: uuid("payment_id")
       .notNull()
+      .unique()
       .references(() => payment.id, { onDelete: "cascade" }),
     stripeRefundId: text("stripe_refund_id"),
     adminUserId: text("admin_user_id"),

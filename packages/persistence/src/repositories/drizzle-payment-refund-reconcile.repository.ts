@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { payment, paymentExternalRef, paymentRefundReconcile } from "@auction/db/schema";
-import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { type SQL, and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import {
   type IPaymentRefundReconcileRepository,
   PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
@@ -13,54 +13,91 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
   constructor(private readonly db: Database) {}
 
   async enqueue(input: PaymentRefundReconcileInput): Promise<void> {
-    await this.upsert(input, { lastError: null });
+    await this.upsert(input, {
+      onInsert: {},
+      // A queued row is retried afresh and its last error cleared, but a row that has stopped
+      // (out of attempts) keeps the reason finance reads.
+      onUpdate: {
+        lastError: sql`CASE WHEN ${paymentRefundReconcile.attempts} >= ${PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS} THEN ${paymentRefundReconcile.lastError} ELSE NULL END`,
+      },
+    });
   }
 
   async flagStopped(input: PaymentRefundReconcileInput & { error: string }): Promise<void> {
-    await this.upsert(input, {
+    const stopped = {
       reconciledAt: null,
       attempts: PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
       lastError: input.error,
-    });
+    };
+    await this.upsert(input, { onInsert: stopped, onUpdate: stopped });
   }
 
   /**
-   * One statement: inserts the row, or updates the one this payment and Stripe refund already
-   * have (a refund with an id is keyed by payment and id, one without by payment alone). `state`
-   * is what the row holds beyond the refund itself, on insert and on update alike.
+   * Writes the row of this payment and Stripe refund: inserts it, or updates the one already
+   * there (a refund with an id is keyed by payment and id, one without by payment alone). A
+   * refund that was queued with no id and now has one takes over that row, so it is one row and
+   * not two. `onInsert` and `onUpdate` are what the row holds beyond the refund itself.
    */
   private async upsert(
     input: PaymentRefundReconcileInput,
-    state: Partial<
-      Pick<typeof paymentRefundReconcile.$inferInsert, "reconciledAt" | "attempts" | "lastError">
-    >,
+    state: {
+      onInsert: Partial<
+        Pick<typeof paymentRefundReconcile.$inferInsert, "reconciledAt" | "attempts" | "lastError">
+      >;
+      onUpdate: Partial<
+        Pick<typeof paymentRefundReconcile.$inferInsert, "reconciledAt" | "attempts"> & {
+          lastError: SQL | string | null;
+        }
+      >;
+    },
   ): Promise<void> {
     const now = new Date();
-    const refund = {
-      adminUserId: input.adminUserId,
-      payload: input.payload,
-      updatedAt: now,
-      ...state,
-    };
-    const insert = this.db.insert(paymentRefundReconcile).values({
-      paymentId: input.paymentId,
-      stripeRefundId: input.stripeRefundId,
-      createdAt: now,
-      ...refund,
-    });
-    if (input.stripeRefundId === null) {
-      await insert.onConflictDoUpdate({
-        target: [paymentRefundReconcile.paymentId],
-        targetWhere: isNull(paymentRefundReconcile.stripeRefundId),
-        set: refund,
+    const refund = { adminUserId: input.adminUserId, payload: input.payload, updatedAt: now };
+    await this.db.transaction(async (tx) => {
+      if (input.stripeRefundId !== null) await this.adoptRowWithoutRefundId(tx, input, now);
+      const insert = tx.insert(paymentRefundReconcile).values({
+        paymentId: input.paymentId,
+        stripeRefundId: input.stripeRefundId,
+        createdAt: now,
+        ...refund,
+        ...state.onInsert,
       });
-      return;
-    }
-    await insert.onConflictDoUpdate({
-      target: [paymentRefundReconcile.paymentId, paymentRefundReconcile.stripeRefundId],
-      targetWhere: isNotNull(paymentRefundReconcile.stripeRefundId),
-      set: refund,
+      const set = { ...refund, ...state.onUpdate };
+      if (input.stripeRefundId === null) {
+        await insert.onConflictDoUpdate({
+          target: [paymentRefundReconcile.paymentId],
+          targetWhere: isNull(paymentRefundReconcile.stripeRefundId),
+          set,
+        });
+        return;
+      }
+      await insert.onConflictDoUpdate({
+        target: [paymentRefundReconcile.paymentId, paymentRefundReconcile.stripeRefundId],
+        targetWhere: isNotNull(paymentRefundReconcile.stripeRefundId),
+        set,
+      });
     });
+  }
+
+  /** Gives the payment's row that has no refund id the id of this refund, unless another row has it. */
+  private async adoptRowWithoutRefundId(
+    tx: Pick<Database, "update">,
+    input: PaymentRefundReconcileInput,
+    now: Date,
+  ): Promise<void> {
+    await tx
+      .update(paymentRefundReconcile)
+      .set({ stripeRefundId: input.stripeRefundId, updatedAt: now })
+      .where(
+        and(
+          eq(paymentRefundReconcile.paymentId, input.paymentId),
+          isNull(paymentRefundReconcile.stripeRefundId),
+          sql`NOT EXISTS (
+            SELECT 1 FROM ${paymentRefundReconcile} other
+            WHERE other.payment_id = ${input.paymentId} AND other.stripe_refund_id = ${input.stripeRefundId}
+          )`,
+        ),
+      );
   }
 
   async listPending(limit: number): Promise<PaymentRefundReconcileRow[]> {

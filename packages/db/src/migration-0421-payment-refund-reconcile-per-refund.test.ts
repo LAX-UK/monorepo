@@ -25,11 +25,9 @@ describe("migration 0421 payment refund reconcile per refund", () => {
     );
   });
 
-  it("replaces the one-row-per-payment key with one per payment and refund, and changes no row", () => {
+  it("only adds the two per-refund indexes: the old one-row-per-payment key stays for the running release", () => {
     const statements = migration.replace(/--.*$/gm, "");
-    expect(statements).toMatch(
-      /DROP CONSTRAINT IF EXISTS "payment_refund_reconcile_payment_id_unique"/,
-    );
+    expect(statements).not.toMatch(/\bDROP\b/);
     expect(statements).toMatch(
       /CREATE UNIQUE INDEX IF NOT EXISTS "payment_refund_reconcile_payment_refund_uidx"[^;]*\("payment_id","stripe_refund_id"\) WHERE "stripe_refund_id" IS NOT NULL/,
     );
@@ -39,12 +37,20 @@ describe("migration 0421 payment refund reconcile per refund", () => {
     expect(statements).not.toMatch(/\bUPDATE\b|\bDELETE\b|\bDROP TABLE\b/);
   });
 
-  it("rolls back by keeping the newest row per payment before the old key returns", () => {
-    const dedupe = rollback.indexOf('DELETE FROM "payment_refund_reconcile"');
+  it("waits at most 5s for the table lock", () => {
+    expect(migration).toMatch(/^SET LOCAL lock_timeout = '5s';$/m);
+  });
+
+  it("rolls back by copying the rows it removes first, and keeps the unreconciled one", () => {
+    const backup = rollback.indexOf('INSERT INTO "payment_refund_reconcile_0421_removed"');
     const dropIndexes = rollback.indexOf("DROP INDEX IF EXISTS");
     const restore = rollback.indexOf("ADD CONSTRAINT");
-    expect(dedupe).toBeGreaterThan(-1);
-    expect(dropIndexes).toBeGreaterThan(dedupe);
+    expect(backup).toBeGreaterThan(-1);
+    expect(dropIndexes).toBeGreaterThan(backup);
     expect(restore).toBeGreaterThan(dropIndexes);
+    expect(rollback).toMatch(
+      /ORDER BY \("reconciled_at" IS NULL\) DESC, "updated_at" DESC, "id" DESC/,
+    );
+    expect(rollback).toMatch(/SET LOCAL lock_timeout = '5s'/);
   });
 });
