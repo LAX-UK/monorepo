@@ -4,6 +4,7 @@ import type {
   DisputeAllocationSource,
   DisputeAllocationState,
   DisputeCandidate,
+  DisputeInvoice,
   DisputeLineClawback,
 } from "@auction/domain";
 
@@ -140,10 +141,24 @@ export interface IDisputePaymentReader {
     tx: Database,
     refs: { chargeId: string; paymentIntentId: string | null },
   ): Promise<DisputeCandidate[]>;
-  findByIdsInTransaction(tx: Database, paymentIds: readonly string[]): Promise<DisputeCandidate[]>;
+  findByIdsInTransaction(tx: Database, paymentIds: readonly string[]): Promise<DisputeInvoice[]>;
   /**
    * What the payment events already published for this dispute put on the ledger: the invoices
    * it was opened on, and whether each was clawed back or reversed.
    */
   legacyLinesInTransaction(tx: Database, stripeDisputeId: string): Promise<LegacyDisputeLine[]>;
+}
+
+/** Who paid a disputed charge, from what Bid recorded about it. */
+export interface IDisputePayerReader {
+  /** The account that paid a "Pay several" charge, found by the charge or PaymentIntent. */
+  buyerOfGroupChargeInTransaction(
+    tx: Database,
+    refs: { chargeId: string; paymentIntentId: string | null },
+  ): Promise<string | null>;
+  /** The account a Stripe customer belongs to, when exactly one does. */
+  legalEntityOfStripeCustomerInTransaction(
+    tx: Database,
+    stripeCustomerId: string,
+  ): Promise<string | null>;
 }

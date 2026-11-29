@@ -1,6 +1,6 @@
+import { invoiceHoldsMoney } from "@auction/domain";
 import { type StaffRoles, type UserRole, roleHasCapability } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
-import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
 import { paymentProviderErrorFromUnknown } from "./payment-service-errors.js";
 import { type PaymentServiceDeps, REFUND_BLOCKED_STATUSES } from "./payment-service-types.js";
@@ -8,6 +8,8 @@ import {
   type StaffRefundContext,
   deferUnlessRefundSucceeded,
   executePaymentRefundLedger,
+  staffRefundBlocked,
+  staffRefundablePence,
 } from "./refund-execution.js";
 
 /**
@@ -59,13 +61,23 @@ export async function refundPayment(
     return err(new PaymentProviderError("Payment refund persistence is not configured", 500));
   }
 
+  // A full refund returns what is left: never more than the payment captured less what was
+  // already refunded (one of several invoices paid together may have been refunded before).
+  const refundable = await staffRefundablePence(
+    { paymentRefunds: deps.paymentRefunds, transactionRunner: deps.transactionRunner },
+    p,
+  );
+  const blocked = staffRefundBlocked(refundable);
+  if (blocked) return err(blocked);
+  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
+
   let refundOutcome: Awaited<
     ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
   >;
   try {
     refundOutcome = await deps.stripePayments.createRefund({
       chargeId: p.stripeChargeId,
-      amount: gbpAmountToPence(p.amount),
+      amount: refundablePence,
       reason: "requested_by_customer",
       ...groupedRefundRef(p),
     });
@@ -100,7 +112,7 @@ export async function refundPayment(
       paymentRefundReconcile: deps.paymentRefundReconcile,
       xeroPaymentRecorder: deps.xeroPaymentRecorder,
     },
-    { ...context, payment: p, stripeRefundId },
+    { ...context, payment: p, stripeRefundId, amountPence: refundablePence },
   );
 }
 
@@ -136,29 +148,57 @@ export async function refundManualReviewPayment(
     clawbackNote: `Manual review refund: ${paymentId}`,
     logViaField: true,
   };
-  let stripeRefundId: string | null = null;
-  if (p.stripeChargeId && deps.stripePayments?.isConfigured()) {
-    let refundOutcome: Awaited<
-      ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
-    >;
-    try {
-      refundOutcome = await deps.stripePayments.createRefund({
-        chargeId: p.stripeChargeId,
-        amount: gbpAmountToPence(p.amount),
-        reason: "requested_by_customer",
-        ...groupedRefundRef(p),
-      });
-    } catch (e) {
-      return err(paymentProviderErrorFromUnknown(e));
-    }
-    const deferred = await deferUnlessRefundSucceeded(deps.refundWatch ?? null, {
-      chargeId: p.stripeChargeId,
-      outcome: refundOutcome,
-      context,
-    });
-    if (deferred) return deferred;
-    stripeRefundId = refundOutcome.kind === "created" ? refundOutcome.refundId : null;
+  // Money in review is refunded through its charge, or, when a bank transfer delivered it, through
+  // the PaymentIntent it was sent to. A PaymentIntent alone is not money (a checkout writes one
+  // before the buyer pays), so with no money held, or no way to reach Stripe, nothing is refunded
+  // and nothing is recorded as refunded.
+  const refundSource = !invoiceHoldsMoney({
+    stripeChargeId: p.stripeChargeId,
+    transferReceivedPence: p.transferReceivedPence ?? 0,
+  })
+    ? null
+    : p.stripeChargeId
+      ? { chargeId: p.stripeChargeId }
+      : p.stripePaymentIntentId
+        ? { paymentIntentId: p.stripePaymentIntentId }
+        : null;
+  if (!refundSource) {
+    return err(
+      new PaymentProviderError("Cannot refund: no payment was taken for this invoice", 409),
+    );
   }
+  if (!deps.stripePayments?.isConfigured()) {
+    return err(
+      new PaymentProviderError("Stripe is not configured for this environment", 503, undefined),
+    );
+  }
+  const refundable = await staffRefundablePence(
+    { paymentRefunds: deps.paymentRefunds, transactionRunner: deps.transactionRunner },
+    p,
+  );
+  const blocked = staffRefundBlocked(refundable);
+  if (blocked) return err(blocked);
+  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
+  let refundOutcome: Awaited<
+    ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
+  >;
+  try {
+    refundOutcome = await deps.stripePayments.createRefund({
+      ...refundSource,
+      amount: refundablePence,
+      reason: "requested_by_customer",
+      ...groupedRefundRef(p),
+    });
+  } catch (e) {
+    return err(paymentProviderErrorFromUnknown(e));
+  }
+  const deferred = await deferUnlessRefundSucceeded(deps.refundWatch ?? null, {
+    chargeId: p.stripeChargeId ?? null,
+    outcome: refundOutcome,
+    context,
+  });
+  if (deferred) return deferred;
+  const stripeRefundId = refundOutcome.kind === "created" ? refundOutcome.refundId : null;
 
   return executePaymentRefundLedger(
     {
@@ -170,7 +210,7 @@ export async function refundManualReviewPayment(
       paymentRefundReconcile: deps.paymentRefundReconcile,
       xeroPaymentRecorder: deps.xeroPaymentRecorder,
     },
-    { ...context, payment: p, stripeRefundId },
+    { ...context, payment: p, stripeRefundId, amountPence: refundablePence },
   );
 }
 

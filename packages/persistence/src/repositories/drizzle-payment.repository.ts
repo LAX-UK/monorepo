@@ -20,6 +20,7 @@ import type {
   IPaymentWriteRepository,
   ListPaymentsAdminTableFilter,
   ListPaymentsExportFilter,
+  OpenPaymentStatus,
   PaymentRecord,
 } from "../interfaces/payment-write.repository.js";
 import { containsPattern } from "../lib/like-pattern.js";
@@ -91,6 +92,7 @@ export function mapPaymentRow(
     stripePaymentIntentId: row.stripePaymentIntentId,
     stripeChargeId: row.stripeChargeId,
     stripeRefundId: row.stripeRefundId,
+    transferReceivedPence: row.transferReceivedPence,
     status: row.status,
     createdAt: row.createdAt,
     paymentGroupId: row.paymentGroupId,
@@ -306,12 +308,23 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     return rows.length > 0;
   }
 
-  async applyCancelledInTransaction(tx: Database, id: string): Promise<boolean> {
+  async applyCancelledInTransaction(
+    tx: Database,
+    id: string,
+    options: { from?: readonly OpenPaymentStatus[]; requireUngrouped?: boolean } = {},
+  ): Promise<boolean> {
+    const from = options.from ?? ["pending", "authorized"];
     const rows = await tx
       .update(payment)
       // A cancelled attempt's transfer figure is not the next attempt's.
       .set({ status: "cancelled", transferReceivedPence: 0, transferReceivedPaymentIntentId: null })
-      .where(and(eq(payment.id, id), inArray(payment.status, ["pending", "authorized"])))
+      .where(
+        and(
+          eq(payment.id, id),
+          inArray(payment.status, [...from]),
+          options.requireUngrouped ? isNull(payment.paymentGroupId) : undefined,
+        ),
+      )
       .returning({ id: payment.id });
     return rows.length > 0;
   }

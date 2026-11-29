@@ -38,6 +38,13 @@ export {
 export { assertXeroApiWritesAllowed, XeroApiWritesDisabledError } from "./xero-api-writes-guard.js";
 export { AccountingReplayCronService } from "@auction/finance-cron-app";
 export { PaymentRefundReconcileService } from "./payment-refund-reconcile.service.js";
+export {
+  type StaffRefundSettlement,
+  type StaffRefundSettlementDeps,
+  type StaffRefundSettlementInput,
+  refundablePenceInTransaction,
+  settleStaffRefundInTransaction,
+} from "./staff-refund-settlement.js";
 export { ensureXeroInvoiceForPayment } from "./ensure-xero-invoice.js";
 export type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 export {

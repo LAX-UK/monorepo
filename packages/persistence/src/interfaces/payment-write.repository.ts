@@ -27,6 +27,8 @@ export type PaymentRecord = {
   stripePaymentIntentId: string | null;
   stripeChargeId: string | null;
   stripeRefundId: string | null;
+  /** What the invoice's own bank transfer has delivered so far, in pence. */
+  transferReceivedPence?: number;
   status:
     | "pending"
     | "authorized"
@@ -155,6 +157,9 @@ export interface IPaymentMutationRepository {
   updateStripePaymentIntentId(id: string, stripePaymentIntentId: string): Promise<void>;
 }
 
+/** The statuses of an invoice that is still open: nothing has been captured on it. */
+export type OpenPaymentStatus = "pending" | "authorized";
+
 export interface IPaymentLifecycleRepository {
   /** Pending rows created at least `hours` ago (admin SLA). */
   countPendingOlderThanHours(hours: number): Promise<number>;
@@ -187,8 +192,17 @@ export interface IPaymentLifecycleRepository {
     receivedPence: number,
     paymentIntentId: string,
   ): Promise<boolean>;
-  /** Atomically cancel an open payment (pending or authorized). */
-  applyCancelledInTransaction(tx: Database, id: string): Promise<boolean>;
+  /**
+   * Atomically cancel an open payment, only while it is still in one of the `from` statuses
+   * (pending or authorized by default). False when it has moved on, such as to captured.
+   * `requireUngrouped` also refuses an invoice that has since joined a "Pay several" group,
+   * whose payment is then the group's to settle.
+   */
+  applyCancelledInTransaction(
+    tx: Database,
+    id: string,
+    options?: { from?: readonly OpenPaymentStatus[]; requireUngrouped?: boolean },
+  ): Promise<boolean>;
   /**
    * Money arrived for an invoice its account cannot pay yet (held): the invoice goes to
    * manual review with the money recorded on it, never captured. Only while still unpaid; an

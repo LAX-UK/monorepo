@@ -1,4 +1,4 @@
-import type { DisputeCandidate } from "@auction/domain";
+import type { DisputeInvoice } from "@auction/domain";
 import type {
   DisputeAllocationRecord,
   DisputeCaseRecord,
@@ -19,7 +19,7 @@ class FakeDisputeStore implements IDisputeCaseRepository, IDisputePaymentReader 
   cases = new Map<string, DisputeCaseRecord>();
   candidates = new Map<string, string[]>();
   allocations: DisputeAllocationRecord[] = [];
-  payments: DisputeCandidate[] = [];
+  payments: DisputeInvoice[] = [];
   charges = new Map<string, string[]>();
   legacy: LegacyDisputeLine[] = [];
   private seq = 0;
@@ -140,15 +140,15 @@ class FakeDisputeStore implements IDisputeCaseRepository, IDisputePaymentReader 
   }
 }
 
-const invoice = (
-  paymentId: string,
-  amountPence: number,
-  platformFeePence = 0,
-): DisputeCandidate => ({
+const invoice = (paymentId: string, amountPence: number, platformFeePence = 0): DisputeInvoice => ({
   paymentId,
   sellerLegalEntityId: `seller-${paymentId}`,
   amountPence,
   platformFeePence,
+  status: "captured",
+  stripeChargeId: null,
+  transferReceivedPence: 0,
+  buyerLegalEntityId: "buyer-1",
 });
 
 function setup() {
@@ -184,10 +184,12 @@ function setup() {
     events,
     now: () => new Date("2026-11-01T12:00:00Z"),
   });
+  const chargePayers = { legalEntityIdOf: vi.fn(async () => "buyer-1" as string | null) };
   const allocation = new DisputeAllocationService({
     transactionRunner,
     cases: store,
     payments: store,
+    chargePayers,
     effects,
     events,
   });
@@ -195,7 +197,17 @@ function setup() {
   const event = (type: string, created = 1_798_000_000 + n) =>
     ({ id: `evt_${++n}`, type, created }) as unknown as Stripe.Event;
   const eventTypes = () => publish.mock.calls.map(([e]) => e.eventType);
-  return { store, publish, addLine, lockPayouts, recorder, allocation, event, eventTypes };
+  return {
+    store,
+    publish,
+    addLine,
+    lockPayouts,
+    recorder,
+    allocation,
+    chargePayers,
+    event,
+    eventTypes,
+  };
 }
 
 const dispute = (over: Partial<Stripe.Dispute> = {}) =>
@@ -584,5 +596,63 @@ describe("DisputeAllocationService", () => {
         await t.allocation.allocate({ caseId: "nope", expectedVersion: 1, actorUserId: "s", lines })
       )._unsafeUnwrapErr(),
     ).toBe("not_found");
+  });
+
+  describe("allocating a dispute whose charge matched no invoice", () => {
+    let t: ReturnType<typeof setup>;
+    beforeEach(() => {
+      t = setup();
+    });
+    const caseOf = (store: FakeDisputeStore) => [...store.cases.values()][0] as DisputeCaseRecord;
+    const allocateUnmatched = async (
+      payer: (() => Promise<string | null>) | null,
+      buyer = "buyer-1",
+    ) => {
+      t.store.payments = [{ ...invoice("z", 50_000), buyerLegalEntityId: buyer }];
+      await t.recorder.record("created", t.event("charge.dispute.created"), dispute());
+      if (payer) t.chargePayers.legalEntityIdOf.mockImplementation(payer);
+      const record = caseOf(t.store);
+      return t.allocation.allocate({
+        caseId: record.id,
+        expectedVersion: 1,
+        actorUserId: "staff-1",
+        lines: [{ paymentId: "z", amountPence: 20_000 }],
+      });
+    };
+
+    it("allocates to an invoice billed to the account that paid the charge", async () => {
+      expect((await allocateUnmatched(null)).isOk()).toBe(true);
+      expect(t.chargePayers.legalEntityIdOf).toHaveBeenCalledWith(expect.anything(), {
+        chargeId: "ch_fixture",
+        paymentIntentId: "pi_fixture",
+      });
+    });
+
+    it("refuses an invoice billed to a different account", async () => {
+      const result = await allocateUnmatched(async () => "buyer-2");
+      expect(result._unsafeUnwrapErr()).toBe("different_payers");
+    });
+
+    it("refuses when the charge names no payer or its payer cannot be read", async () => {
+      expect((await allocateUnmatched(async () => null))._unsafeUnwrapErr()).toBe(
+        "payer_unconfirmed",
+      );
+    });
+
+    it("does not ask who paid when the charge matched an invoice", async () => {
+      t.store.payments = [invoice("a", 10_000), invoice("b", 10_000)];
+      t.store.charges.set("ch_fixture", ["a", "b"]);
+      await t.recorder.record("created", t.event("charge.dispute.created"), dispute());
+      await t.allocation.allocate({
+        caseId: caseOf(t.store).id,
+        expectedVersion: 1,
+        actorUserId: "staff-1",
+        lines: [
+          { paymentId: "a", amountPence: 10_000 },
+          { paymentId: "b", amountPence: 10_000 },
+        ],
+      });
+      expect(t.chargePayers.legalEntityIdOf).not.toHaveBeenCalled();
+    });
   });
 });

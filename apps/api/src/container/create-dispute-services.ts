@@ -3,6 +3,7 @@ import type { ITransactionRunner } from "@auction/persistence/interfaces";
 import {
   DrizzleAdminDisputeDeskReader,
   DrizzleDisputeCaseRepository,
+  DrizzleDisputePayerReader,
   DrizzleDisputePaymentReader,
 } from "@auction/persistence/repositories";
 import { tryClaimProcessedStripeEvent } from "../lib/stripe-processed-event.js";
@@ -13,16 +14,23 @@ import {
 import { DisputeAllocationService } from "../services/disputes/dispute-allocation.service.js";
 import { DisputeCaseRecorder } from "../services/disputes/dispute-case-recorder.js";
 import { DisputeLineEffects } from "../services/disputes/dispute-line-effects.js";
+import { DisputedChargePayerResolver } from "../services/disputes/disputed-charge-payer.js";
 import type { IDomainEventSink } from "../services/domain-event-sink.js";
 import type { IAdminDisputeDeskService } from "../services/interfaces/admin-routes/admin-compliance-routes.js";
 import type { IPayoutAdjustmentService } from "../services/interfaces/payout-adjustment.js";
 import { PAYMENT_WEBHOOK_EVENT_SOURCE } from "../services/stripe-webhook/payment-webhook-types.js";
+import type { IChargeRefundsReader } from "../services/stripe/stripe-charge-refunds.js";
 
 export type CreateDisputeServicesInput = {
   db: Database;
   transactionRunner: ITransactionRunner;
   payoutAdjustments: IPayoutAdjustmentService;
   events: IDomainEventSink;
+};
+
+export type CreateDisputeAllocationInput = CreateDisputeServicesInput & {
+  /** Reads the disputed charge from Stripe, to learn who paid it. */
+  charges: Pick<IChargeRefundsReader, "retrieveCharge">;
 };
 
 function createDisputeLineEffects(input: CreateDisputeServicesInput) {
@@ -51,12 +59,13 @@ export function createDisputeCaseRecorder(input: CreateDisputeServicesInput): Di
 
 /** The finance team's allocation of a dispute across the invoices it falls on. */
 export function createDisputeAllocationService(
-  input: CreateDisputeServicesInput,
+  input: CreateDisputeAllocationInput,
 ): DisputeAllocationService {
   return new DisputeAllocationService({
     transactionRunner: input.transactionRunner,
     cases: new DrizzleDisputeCaseRepository(input.db),
     payments: new DrizzleDisputePaymentReader(),
+    chargePayers: new DisputedChargePayerResolver(new DrizzleDisputePayerReader(), input.charges),
     effects: createDisputeLineEffects(input),
     events: input.events,
   });

@@ -1,10 +1,11 @@
 import type { Database } from "@auction/db";
 import { payment, paymentExternalRef, paymentRefundReconcile } from "@auction/db/schema";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type {
-  IPaymentRefundReconcileRepository,
-  PaymentRefundReconcilePayload,
-  PaymentRefundReconcileRow,
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import {
+  type IPaymentRefundReconcileRepository,
+  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+  type PaymentRefundReconcilePayload,
+  type PaymentRefundReconcileRow,
 } from "../interfaces/payment-refund-reconcile.repository.js";
 
 export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundReconcileRepository {
@@ -43,7 +44,12 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
     const rows = await this.db
       .select()
       .from(paymentRefundReconcile)
-      .where(isNull(paymentRefundReconcile.reconciledAt))
+      .where(
+        and(
+          isNull(paymentRefundReconcile.reconciledAt),
+          lt(paymentRefundReconcile.attempts, PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS),
+        ),
+      )
       .orderBy(paymentRefundReconcile.createdAt)
       .limit(limit);
     return rows.map((row) => ({

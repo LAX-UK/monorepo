@@ -404,6 +404,35 @@ describe.skipIf(!HAS_DB)(
       await deleteIdentityUserFixtures(db, [buyerId]);
     });
 
+    it("records each succeeded refund under its Stripe refund id, so a staff refund of it is matched by id", async () => {
+      const first = `re_sr_${run}_${randomUUID()}`;
+      const second = `re_sr_${run}_${randomUUID()}`;
+      stripe.add({ id: first, chargeId: ch, amountPence: 4_000, status: "succeeded" });
+      stripe.add({ id: second, chargeId: ch, amountPence: 6_000, status: "succeeded" });
+
+      await webhooks.handleChargeRefunded(
+        eventOf("charge.refunded", chargeObject()),
+        chargeObject(),
+      );
+
+      const rows = await db
+        .select({ id: paymentRefund.stripeRefundId, amount: paymentRefund.amountPence })
+        .from(paymentRefund)
+        .where(eq(paymentRefund.paymentId, paymentId));
+      expect(rows.sort((a, b) => a.amount - b.amount)).toEqual([
+        { id: first, amount: 4_000 },
+        { id: second, amount: 6_000 },
+      ]);
+      expect(await statusOf()).toBe("refunded");
+      for (const id of [first, second]) {
+        expect(
+          await runner.runInTransaction((tx) =>
+            refundRecords.hasStripeRefundInTransaction(tx, paymentId, id),
+          ),
+        ).toBe(true);
+      }
+    });
+
     it("pending, then succeeded with no charge.refund.updated: the job counts it once", async () => {
       const re = `re_sr_${run}_${randomUUID()}`;
       stripe.add({ id: re, chargeId: ch, amountPence: 2_500, status: "pending" });

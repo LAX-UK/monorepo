@@ -1,3 +1,8 @@
+import {
+  type StaffRefundSettlement,
+  refundablePenceInTransaction,
+  settleStaffRefundInTransaction,
+} from "@auction/finance-runtime";
 import type {
   IPaymentRefundLedger,
   IPaymentWriteRepository,
@@ -5,7 +10,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IStripeRefundWatchRepository } from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
-import { gbpAmountToPence } from "../../lib/decimal-money.js";
+import { gbpAmountToPence, gbpPenceToMajorString } from "../../lib/decimal-money.js";
 import { PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
@@ -55,7 +60,60 @@ export type StaffRefundContext = {
 export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
   payment: PaymentRecord;
   stripeRefundId: string | null;
+  /**
+   * What was refunded, in pence. It may not exceed what is still refundable once the lock is held.
+   * Left out, the whole of what is still refundable is recorded.
+   */
+  amountPence?: number;
 };
+
+/** What a staff refund of a payment may still return, or why nothing can be measured. */
+export type StaffRefundable =
+  | { kind: "refundable"; pence: number }
+  /** A refund in another currency is on the record, so what is left cannot be measured. */
+  | { kind: "other_currency" };
+
+/**
+ * What a staff refund of the payment may still return, in pence: the one rule for "full refund",
+ * so a payment already partly refunded (one of several invoices paid together, for instance) is
+ * never refunded for more than is left. This is only a pre-check before Stripe is asked: the
+ * refund is measured again when it is recorded, under the payment's lock. Taking that lock also
+ * copies refunds that exist only as payout lines into the buyer's record (idempotent, and needed
+ * for the sum to be right), so this runs in a short transaction of its own; it records no refund.
+ */
+export async function staffRefundablePence(
+  deps: Pick<RefundLedgerDeps, "paymentRefunds" | "transactionRunner">,
+  payment: PaymentRecord,
+): Promise<StaffRefundable> {
+  return deps.transactionRunner.runInTransaction(async (tx) => {
+    await deps.paymentRefunds.lockPaymentInTransaction(tx, payment.id);
+    const { refundablePence, otherCurrencies } = await refundablePenceInTransaction(
+      deps,
+      tx,
+      payment,
+    );
+    return otherCurrencies.length > 0
+      ? { kind: "other_currency" }
+      : { kind: "refundable", pence: refundablePence };
+  });
+}
+
+/** Why a refund in another currency on the record stops a staff refund being recorded. */
+const OTHER_CURRENCY_REASON =
+  "another refund in a different currency is already on its record, so what is left cannot be measured";
+
+/** The error for a refund staff asked for before Stripe was asked, when nothing can be refunded. */
+export function staffRefundBlocked(refundable: StaffRefundable): PaymentProviderError | null {
+  if (refundable.kind === "other_currency") {
+    return new PaymentProviderError(
+      `Cannot refund: ${OTHER_CURRENCY_REASON}. Nothing was refunded; finance needs to review it.`,
+      409,
+    );
+  }
+  return refundable.pence <= 0
+    ? new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409)
+    : null;
+}
 
 /**
  * A staff refund is recorded, announced and clawed back only once Stripe says it succeeded.
@@ -69,7 +127,8 @@ export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
 export async function deferUnlessRefundSucceeded(
   refundWatch: Pick<IStripeRefundWatchRepository, "watch"> | null,
   input: {
-    chargeId: string;
+    /** The charge refunded; for a refund made by PaymentIntent, left to the refund's own. */
+    chargeId: string | null;
     outcome: StripeRefundGatewayResult;
     context: StaffRefundContext;
   },
@@ -86,11 +145,23 @@ export async function deferUnlessRefundSucceeded(
     recordMoneyPathEvent("staff_refund_not_made");
     return err(new PaymentProviderError(`Stripe did not make the refund (${outcome.status})`, 502));
   }
+  const chargeId = input.chargeId ?? outcome.chargeId ?? null;
+  if (!chargeId) {
+    // A refund still pending that cannot be tied to a charge cannot be watched, so it would never
+    // be recorded: staff are told rather than shown a success.
+    recordMoneyPathEvent("staff_refund_pending_untracked");
+    return err(
+      new PaymentProviderError(
+        "Stripe has not finished the refund and it could not be tracked. Check it in Stripe before refunding again.",
+        502,
+      ),
+    );
+  }
   recordMoneyPathEvent("staff_refund_pending_at_provider");
   await refundWatch?.watch([
     {
       stripeRefundId: outcome.refundId,
-      stripeChargeId: input.chargeId,
+      stripeChargeId: chargeId,
       status: outcome.status,
       amountPence: outcome.amountPence,
       paymentId: context.paymentId,
@@ -143,36 +214,34 @@ export async function executePaymentRefundLedger(
   const { payment, adminUserId, stripeRefundId, via, sourceEventId, clawbackNote, logViaField } =
     input;
   const paymentId = payment.id;
+  /** What a retry would record if the transaction below fails. */
+  const intendedPence = input.amountPence ?? gbpAmountToPence(payment.amount);
 
+  let settled: StaffRefundSettlement;
   try {
-    await deps.transactionRunner.runInTransaction(async (tx) => {
-      // The same row a card refund event locks, so the two never record side by side.
-      await deps.paymentRefunds.lockPaymentInTransaction(tx, paymentId);
-      const refunded = await deps.payments.applyRefundedInTransaction(
+    settled = await deps.transactionRunner.runInTransaction(async (tx) => {
+      // The same row a card refund event locks, so the two never record side by side. When a card
+      // refund event recorded this refund first, there is nothing left to record.
+      const outcome = await settleStaffRefundInTransaction(
+        { payments: deps.payments, paymentRefunds: deps.paymentRefunds },
         tx,
-        paymentId,
-        stripeRefundId,
+        {
+          paymentId,
+          stripeRefundId,
+          // The key of the payout line below, so a backfill from payout lines knows this refund.
+          idempotencyKey: sourceEventId,
+          requestedPence: input.amountPence ?? null,
+        },
       );
-      if (!refunded) {
-        return;
-      }
+      if (outcome.kind !== "recorded") return outcome;
+      const { refundPence } = outcome;
       // The buyer's record does not depend on the seller: a payment with no payout line to
       // reverse (no seller, or no adjustment service) was still refunded.
-      await deps.paymentRefunds.recordInTransaction(tx, {
-        paymentId,
-        // The key of the payout line below, so a backfill from payout lines knows this refund.
-        idempotencyKey: sourceEventId,
-        stripeRefundId,
-        amountPence: gbpAmountToPence(payment.amount),
-        currency: "GBP",
-        source: "staff",
-      });
       if (deps.payoutAdjustments && payment.sellerLegalEntityId) {
-        const negativeAmount = (-gbpAmountToPence(payment.amount) / 100).toFixed(2);
         await deps.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
           legalEntityId: payment.sellerLegalEntityId,
           paymentId,
-          amount: negativeAmount,
+          amount: `-${gbpPenceToMajorString(refundPence)}`,
           kind: "refund",
           sourceEventId,
           note: clawbackNote,
@@ -188,7 +257,7 @@ export async function executePaymentRefundLedger(
         reason?: "seller_archived";
         staffReason?: string;
       } = {
-        amount: payment.amount,
+        amount: gbpPenceToMajorString(refundPence),
         currency: "GBP",
         sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
         via,
@@ -208,6 +277,7 @@ export async function executePaymentRefundLedger(
         actorUserId: adminUserId,
         actingLegalEntityId: payment.sellerLegalEntityId ?? null,
       });
+      return outcome;
     });
   } catch (persistErr) {
     recordMoneyPathEvent("refund_db_persist_failed");
@@ -218,7 +288,7 @@ export async function executePaymentRefundLedger(
         adminUserId,
         payload: {
           sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
-          amount: payment.amount,
+          amount: gbpPenceToMajorString(intendedPence),
           stripeRefundId,
           via,
         },
@@ -248,11 +318,61 @@ export async function executePaymentRefundLedger(
     );
   }
 
+  if (settled.kind === "already_recorded") {
+    // A card refund event recorded this refund first, or an earlier attempt did: it is done.
+    recordMoneyPathEvent("refund_already_recorded");
+    return ok(undefined);
+  }
+  if (settled.kind !== "recorded") {
+    // Stripe has refunded, but the record cannot take it. Retrying cannot change that, so the row
+    // finance works from is written already stopped, with the reason: it settles it by hand.
+    await deps.paymentRefundReconcile?.flagNotRecordable({
+      paymentId,
+      stripeRefundId,
+      adminUserId,
+      payload: {
+        sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
+        amount: gbpPenceToMajorString(intendedPence),
+        stripeRefundId,
+        via,
+      },
+      kind: settled.kind,
+    });
+    recordMoneyPathEvent(
+      settled.kind === "exceeds_payment" ? "refund_exceeds_payment" : "refund_not_recordable",
+    );
+    console.error(
+      JSON.stringify({
+        msg: "refund_not_recordable",
+        reason: settled.kind,
+        paymentId,
+        stripeRefundId,
+        ...(settled.kind === "exceeds_payment"
+          ? { requestedPence: settled.requestedPence, refundablePence: settled.refundablePence }
+          : {}),
+      }),
+    );
+    return err(new PaymentProviderError(notRecordableMessage(settled), 409));
+  }
+
   await recordXeroRefundCreditNote(
     deps.xeroPaymentRecorder,
     paymentId,
-    payment.amount,
+    gbpPenceToMajorString(settled.refundPence),
     sourceEventId,
   );
   return ok(undefined);
+}
+
+function notRecordableMessage(
+  settled: Exclude<StaffRefundSettlement, { kind: "recorded" | "already_recorded" }>,
+): string {
+  switch (settled.kind) {
+    case "exceeds_payment":
+      return "Stripe refunded this payment, but recording it would take the refunds above what the payment captured. Nothing was recorded; finance needs to review it.";
+    case "other_currency":
+      return `Stripe refunded this payment, but ${OTHER_CURRENCY_REASON}, so this one was not recorded. Finance needs to review it.`;
+    case "not_refundable":
+      return "Stripe refunded this payment, but it is no longer in a state a refund can be recorded against. Nothing was recorded; finance needs to review it.";
+  }
 }

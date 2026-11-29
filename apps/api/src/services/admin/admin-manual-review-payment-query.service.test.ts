@@ -20,6 +20,10 @@ describe("AdminManualReviewPaymentQueryService.listManualReviewPayments", () => 
         sellerStatus: "active",
         sellerArchivedAt: null,
         amount: "5000.00",
+        stripeChargeId: "ch_1",
+        transferReceivedPence: 0,
+        refundedPence: "125000",
+        refundedOtherCurrency: false,
         createdAt: new Date("2026-01-01T00:00:00Z"),
       },
     ];
@@ -70,6 +74,8 @@ describe("AdminManualReviewPaymentQueryService.listManualReviewPayments", () => 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.manualReviewReason).toBe("source_of_funds_required");
     expect(rows[0]?.sourceOfFundsCaseId).toBe("sof-pending-1");
+    expect(rows[0]?.moneyHeld).toBe(true);
+    expect(rows[0]?.refundableAmount).toBe("3750.00");
     expect(select).toHaveBeenCalledTimes(4);
   });
 });

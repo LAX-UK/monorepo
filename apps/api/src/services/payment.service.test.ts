@@ -182,9 +182,7 @@ function makeDelegatingPaymentCapture(
 function makeTxAndDb() {
   const tx = { insert: vi.fn(), update: vi.fn() } as unknown as Database;
   const db = {
-    transaction: vi.fn(async (fn: (t: Database) => Promise<void>) => {
-      await fn(tx);
-    }),
+    transaction: vi.fn(async <T>(fn: (t: Database) => Promise<T>) => fn(tx)),
   } as unknown as Database;
   return { tx, db };
 }
@@ -423,7 +421,6 @@ describe("PaymentService", () => {
       expect(e).toBeInstanceOf(PaymentProviderError);
       expect((e as PaymentProviderError).stripeCode).toBe("payment_intent_unusable");
     }
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyCapturedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
@@ -455,6 +452,7 @@ describe("PaymentService", () => {
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
+      findByIdInTransaction: vi.fn().mockResolvedValue(pay),
       applyRefundedInTransaction: vi.fn().mockImplementation(async () => {
         order.push("db_refund");
         return true;
@@ -592,7 +590,6 @@ describe("PaymentService", () => {
 
     const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isErr()).toBe(true);
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
@@ -657,7 +654,6 @@ describe("PaymentService", () => {
 
     const result = await service.refundPayment("admin-1", "staff", pay.id, ["administrator"]);
     expect(result.isOk()).toBe(true);
-    expect(db.transaction).not.toHaveBeenCalled();
     expect(payments.applyRefundedInTransaction).not.toHaveBeenCalled();
     expect(publisher.publish).not.toHaveBeenCalled();
   });
@@ -1130,7 +1126,16 @@ describe("PaymentService", () => {
       transaction: vi.fn(async (fn: (t: never) => Promise<void>) => fn(tx)),
     };
     const payments: IPaymentWriteRepository = {
-      findById: vi.fn().mockResolvedValue({ ...payment, status: "requires_manual_review" }),
+      findById: vi.fn().mockResolvedValue({
+        ...payment,
+        status: "requires_manual_review",
+        stripeChargeId: "ch_review",
+      }),
+      findByIdInTransaction: vi.fn().mockResolvedValue({
+        ...payment,
+        status: "requires_manual_review",
+        stripeChargeId: "ch_review",
+      }),
       applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const publisher = mockDomainEventSink(vi.fn().mockResolvedValue(undefined));
@@ -1145,7 +1150,15 @@ describe("PaymentService", () => {
       undefined,
       transactionRunnerFromDb(db as never),
       publisher as never,
-      undefined,
+      {
+        isConfigured: () => true,
+        createRefund: vi.fn().mockResolvedValue({
+          kind: "created",
+          refundId: "re_review",
+          status: "succeeded",
+          amountPence: 12_500,
+        }),
+      } as unknown as IStripePaymentGateway,
       undefined,
       undefined,
       undefined,
@@ -1175,7 +1188,7 @@ describe("PaymentService", () => {
     ]);
 
     expect(result.isOk()).toBe(true);
-    expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, payment.id, null);
+    expect(payments.applyRefundedInTransaction).toHaveBeenCalledWith(tx, payment.id, "re_review");
     expect(publisher.publish).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: "payment.refunded",
@@ -1923,7 +1936,7 @@ describe("PaymentService", () => {
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pendingPay),
-      updateStatus: vi.fn().mockResolvedValue(undefined),
+      applyCancelledInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository;
     const stripe = mockRevokableStripe();
     const service = new PaymentService(
@@ -1935,7 +1948,7 @@ describe("PaymentService", () => {
       mockAccounting(),
       defaultTierPolicy,
       undefined,
-      undefined,
+      transactionRunnerFromDb(makeTxAndDb().db),
       undefined,
       stripe,
       undefined,
@@ -1965,8 +1978,67 @@ describe("PaymentService", () => {
     const result = await service.cancelPendingAsBuyer("buyer-1", pendingPay.id);
 
     expect(result.isOk()).toBe(true);
-    expect(payments.updateStatus).toHaveBeenCalledWith(pendingPay.id, "cancelled");
+    expect(payments.applyCancelledInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      pendingPay.id,
+      { from: ["pending"], requireUngrouped: true },
+    );
     expect(stripe.revokeOpenCheckoutForPayment).toHaveBeenCalledWith(pendingPay.id, "pi_cancel");
+  });
+
+  it("leaves a payment captured meanwhile alone when the buyer cancels it, and says so", async () => {
+    const pendingPay: PaymentRecord = {
+      ...payment,
+      paidByUserId: "buyer-1",
+      stripePaymentIntentId: "pi_cancel",
+      status: "pending",
+    };
+    const payments = {
+      findById: vi.fn().mockResolvedValue(pendingPay),
+      applyCancelledInTransaction: vi.fn().mockResolvedValue(false),
+    } as unknown as IPaymentWriteRepository;
+    const stripe = mockRevokableStripe();
+    const service = new PaymentService(
+      {} as ILotRepository,
+      payments,
+      null,
+      new NotificationFactory(),
+      {} as IUserRepository,
+      mockAccounting(),
+      defaultTierPolicy,
+      undefined,
+      transactionRunnerFromDb(makeTxAndDb().db),
+      undefined,
+      stripe,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      winnerPaysForTests,
+      undefined,
+      eligibleForPaymentInTests,
+      undefined,
+      undefined,
+      invoicesFor(payments),
+      undefined,
+      new InMemoryPaymentRefunds(),
+    );
+
+    const result = await service.cancelPendingAsBuyer("buyer-1", pendingPay.id);
+
+    expect(result.isErr()).toBe(true);
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(stripe.revokeOpenCheckoutForPayment).not.toHaveBeenCalled();
   });
 
   it("backfills a missing Xero invoice for a settleable payment", async () => {

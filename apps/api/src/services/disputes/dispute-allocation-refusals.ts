@@ -18,6 +18,20 @@ export const DISPUTE_ALLOCATION_REFUSALS: Record<
     status: 422,
     message: "One of the invoices was not paid by the disputed charge.",
   },
+  invoice_not_paid: {
+    status: 422,
+    message: "A dispute can only be allocated to an invoice that has been paid.",
+  },
+  payer_unconfirmed: {
+    status: 422,
+    message:
+      "The account that paid the disputed charge, or the one an invoice was billed to, could not be confirmed. Allocate nothing yet: check the charge and the invoice's billing account in Stripe and the invoice record, and allocate once both name the same account.",
+  },
+  different_payers: {
+    status: 422,
+    message:
+      "One of the invoices was billed to a different account than the one that paid the disputed charge.",
+  },
   amount_not_positive: { status: 422, message: "Each share must be more than zero." },
   exceeds_invoice: { status: 422, message: "A share cannot be more than its invoice total." },
   total_mismatch: {

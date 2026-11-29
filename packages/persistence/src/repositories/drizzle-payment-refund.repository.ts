@@ -38,6 +38,24 @@ export class DrizzlePaymentRefundRepository
     return this.sum(tx, paymentId);
   }
 
+  async hasStripeRefundInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeRefundId: string,
+  ): Promise<boolean> {
+    const rows = await tx
+      .select({ id: paymentRefund.id })
+      .from(paymentRefund)
+      .where(
+        and(
+          eq(paymentRefund.paymentId, paymentId),
+          eq(paymentRefund.stripeRefundId, stripeRefundId),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async recordInTransaction(tx: Database, entry: PaymentRefundEntry): Promise<boolean> {
     const reversal = entry.source === "refund_reversal";
     if (

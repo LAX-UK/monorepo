@@ -1,7 +1,7 @@
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useManualReviewActions } from "./manual-review-actions";
+import { NOTHING_TO_REFUND, useManualReviewActions } from "./manual-review-actions";
 
 const refresh = vi.fn();
 const refundAction = vi.fn();
@@ -34,6 +34,8 @@ const held: ManualReviewStaffRow = {
   amount: "£4,140.00",
   reason: "High value",
   compliance: false,
+  refundable: true,
+  refundAmount: "£4,140.00",
   source: {} as ManualReviewStaffRow["source"],
 };
 
@@ -93,6 +95,15 @@ describe("useManualReviewActions", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
+  it("names what is left to refund, not the invoice amount, when part was refunded already", () => {
+    render(<Harness row={{ ...held, refundAmount: "£1,000.00" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Refund £1,000.00" }));
+    expect(
+      screen.getByRole("heading", { name: "Refund £1,000.00 to ada@example.test?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refund £4,140.00" })).not.toBeInTheDocument();
+  });
+
   it("releases a finance hold through its own confirm", async () => {
     releaseAction.mockResolvedValue({ ok: true });
     render(<Harness row={held} />);
@@ -109,6 +120,12 @@ describe("useManualReviewActions", () => {
   it("never releases a compliance hold", () => {
     render(<Harness row={{ ...held, compliance: true, reason: "AML hold" }} />);
     expect(screen.getByRole("button", { name: "Release for checkout" })).toBeDisabled();
+  });
+
+  it("does not offer a refund for a hold no money was taken for", () => {
+    render(<Harness row={{ ...held, refundable: false }} />);
+    expect(screen.getByRole("button", { name: "Refund £4,140.00" })).toBeDisabled();
+    expect(NOTHING_TO_REFUND).toMatch(/nothing to refund/);
   });
 
   it("asks for a fresh sign-in when the API requires one", async () => {

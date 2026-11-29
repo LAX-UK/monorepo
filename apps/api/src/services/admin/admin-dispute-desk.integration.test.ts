@@ -52,6 +52,8 @@ describe.skipIf(!HAS_DB)(
         transactionRunner: runner,
         cases,
         payments: new DrizzleDisputePaymentReader(),
+        // The disputed charge was paid by the buyer.
+        chargePayers: { legalEntityIdOf: async () => buyerEntityId },
         effects: new DisputeLineEffects({ cases, payoutAdjustments, events }),
         events,
       }),

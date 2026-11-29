@@ -53,7 +53,11 @@ function setup(pay: Pay, outcome: StripeRefundGatewayResult) {
   const createRefund = vi.fn().mockResolvedValue(outcome);
   const service = new PaymentService(
     { findById: vi.fn() } as never,
-    { findById: vi.fn(async () => ({ ...row })), applyRefundedInTransaction } as never,
+    {
+      findById: vi.fn(async () => ({ ...row })),
+      findByIdInTransaction: vi.fn(async () => ({ ...row })),
+      applyRefundedInTransaction,
+    } as never,
     null,
     { createPaymentReceived: vi.fn(), createSellerPaymentReceived: vi.fn() } as never,
     {} as never,

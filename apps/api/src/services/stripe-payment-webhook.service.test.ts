@@ -552,13 +552,14 @@ describe("StripePaymentWebhookService.handleChargeRefunded — the buyer's refun
     }) as Stripe.Charge;
   const event = (id: string) => ({ id, type: "charge.refunded" }) as Stripe.Event;
 
-  it("records the refund by event id, in the currency of the charge", async () => {
+  it("records the refund by event id and Stripe refund id, in the currency of the charge", async () => {
     const { svc, paymentRefunds } = createWebhookService({ db: mockDbWithPayment(row) });
     await svc.handleChargeRefunded(event("evt_1"), charge(4000));
     expect(paymentRefunds.entries).toEqual([
       {
         paymentId: "pay_1",
         idempotencyKey: "evt_1",
+        stripeRefundId: "re_1",
         amountPence: 4000,
         currency: "GBP",
         source: "card_webhook",

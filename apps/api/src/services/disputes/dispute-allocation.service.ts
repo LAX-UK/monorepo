@@ -11,6 +11,7 @@ import type {
 import { type Result, err, ok } from "neverthrow";
 import type { IDomainEventSink } from "../domain-event-sink.js";
 import type { DisputeLineEffects } from "./dispute-line-effects.js";
+import type { IDisputedChargePayerResolver } from "./disputed-charge-payer.js";
 
 export type DisputeAllocationInput = {
   caseId: string;
@@ -32,6 +33,8 @@ export type DisputeAllocationServiceDeps = {
   transactionRunner: ITransactionRunner;
   cases: IDisputeCaseRepository;
   payments: Pick<IDisputePaymentReader, "findByIdsInTransaction">;
+  /** Who paid the disputed charge; asked only when the charge matched no invoice. */
+  chargePayers: IDisputedChargePayerResolver;
   effects: DisputeLineEffects;
   events: IDomainEventSink;
 };
@@ -63,10 +66,21 @@ export class DisputeAllocationService {
         tx,
         input.lines.map((l) => l.paymentId),
       );
+      // A charge that paid none of the invoices is checked against its payer. One that did needs
+      // no lookup: the invoices it paid are its payer's.
+      const chargePayerLegalEntityId =
+        candidatePaymentIds.length === 0
+          ? await this.deps.chargePayers.legalEntityIdOf(tx, {
+              chargeId: record.stripeChargeId,
+              paymentIntentId: record.stripePaymentIntentId,
+            })
+          : null;
       const decision = decideDisputeAllocation({
         disputedPence: record.amountPence,
         candidatePaymentIds,
         invoices,
+        chargeId: record.stripeChargeId,
+        chargePayerLegalEntityId,
         lines: input.lines,
       });
       if (!decision.ok) return err(decision.reason);

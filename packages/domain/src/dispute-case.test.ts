@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type DisputeCandidate,
   type DisputeFunds,
+  type DisputeInvoice,
   decideDisputeAllocation,
   disputeFundsAfter,
   disputeLineEffect,
@@ -10,6 +11,7 @@ import {
   isNewerDisputeSnapshot,
   isTerminalDisputeStatus,
   planAutomaticDisputeAllocation,
+  refundableAfterRefunds,
 } from "./dispute-case.js";
 
 const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =>
@@ -18,7 +20,11 @@ const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =
     sellerLegalEntityId: `seller-${paymentId}`,
     amountPence,
     platformFeePence,
-  }) satisfies DisputeCandidate;
+    status: "captured",
+    stripeChargeId: null,
+    transferReceivedPence: 0,
+    buyerLegalEntityId: "buyer-1",
+  }) satisfies DisputeInvoice & DisputeCandidate;
 
 describe("planAutomaticDisputeAllocation", () => {
   it("puts the whole disputed amount on the only invoice; the seller carries their net share", () => {
@@ -39,6 +45,8 @@ describe("planAutomaticDisputeAllocation", () => {
       disputedPence: 10_000,
       candidatePaymentIds: ["a"],
       invoices: [only],
+      chargeId: "ch_disputed",
+      chargePayerLegalEntityId: null,
       lines: [{ paymentId: "a", amountPence: 10_000 }],
     });
     expect(staff.ok).toBe(true);
@@ -175,6 +183,8 @@ describe("decideDisputeAllocation", () => {
       disputedPence: 15_000,
       candidatePaymentIds: ["a", "b"],
       invoices,
+      chargeId: "ch_disputed",
+      chargePayerLegalEntityId: "buyer-1",
       lines,
       ...over,
     });
@@ -230,7 +240,91 @@ describe("decideDisputeAllocation", () => {
     ).toEqual({ ok: false, reason: "not_a_candidate" });
   });
 
-  it("accepts any known invoice when the charge matched none", () => {
+  it("refuses an invoice that was never paid when the charge matched none", () => {
+    for (const status of ["pending", "authorized", "cancelled"]) {
+      expect(
+        decide([{ paymentId: "b", amountPence: 15_000 }], {
+          candidatePaymentIds: [],
+          invoices: [{ ...invoice("b", 20_000), status }],
+        }),
+      ).toEqual({ ok: false, reason: "invoice_not_paid" });
+    }
+  });
+
+  it("does not look at the status of an invoice the charge itself matched", () => {
+    const decision = decide([{ paymentId: "b", amountPence: 15_000 }], {
+      candidatePaymentIds: ["b"],
+      invoices: [{ ...invoice("b", 20_000), status: "authorized" }],
+      chargePayerLegalEntityId: null,
+    });
+    expect(decision.ok).toBe(true);
+  });
+
+  it("accepts money held in review when a charge or a received transfer is behind it", () => {
+    const held = (extra: object) => [
+      { ...invoice("b", 20_000), status: "requires_manual_review", ...extra },
+    ];
+    for (const extra of [{ stripeChargeId: "ch_disputed" }, { transferReceivedPence: 5_000 }]) {
+      expect(
+        decide([{ paymentId: "b", amountPence: 15_000 }], {
+          candidatePaymentIds: [],
+          invoices: held(extra),
+        }).ok,
+      ).toBe(true);
+    }
+  });
+
+  it("does not treat a review invoice that only had a checkout opened as money taken", () => {
+    // A checkout writes the PaymentIntent before the buyer pays: no charge, nothing received.
+    for (const extra of [{}, { stripeChargeId: "" }]) {
+      expect(
+        decide([{ paymentId: "b", amountPence: 15_000 }], {
+          candidatePaymentIds: [],
+          invoices: [{ ...invoice("b", 20_000), status: "requires_manual_review", ...extra }],
+        }),
+      ).toEqual({ ok: false, reason: "invoice_not_paid" });
+    }
+  });
+
+  it("computes what a refund may still return, never below zero", () => {
+    expect(refundableAfterRefunds(10_000, 4_000)).toBe(6_000);
+    expect(refundableAfterRefunds(10_000, 12_000)).toBe(0);
+  });
+
+  it("refuses, for a charge that matched none, an invoice recorded against another charge", () => {
+    expect(
+      decide([{ paymentId: "b", amountPence: 15_000 }], {
+        candidatePaymentIds: [],
+        invoices: [{ ...invoice("b", 20_000), stripeChargeId: "ch_other" }],
+      }),
+    ).toEqual({ ok: false, reason: "not_a_candidate" });
+  });
+
+  it("refuses, for a charge that matched none, an invoice billed to another payer than the charge", () => {
+    expect(
+      decide([{ paymentId: "b", amountPence: 15_000 }], {
+        candidatePaymentIds: [],
+        invoices: [{ ...invoice("b", 20_000), buyerLegalEntityId: "buyer-2" }],
+      }),
+    ).toEqual({ ok: false, reason: "different_payers" });
+  });
+
+  it("refuses when the payer of the charge or of the invoice is unknown", () => {
+    expect(
+      decide([{ paymentId: "b", amountPence: 15_000 }], {
+        candidatePaymentIds: [],
+        chargePayerLegalEntityId: null,
+      }),
+    ).toEqual({ ok: false, reason: "payer_unconfirmed" });
+    expect(
+      decide([{ paymentId: "b", amountPence: 15_000 }], {
+        candidatePaymentIds: [],
+        invoices: [{ ...invoice("b", 20_000), buyerLegalEntityId: null }],
+      }),
+    ).toEqual({ ok: false, reason: "payer_unconfirmed" });
+  });
+
+  it("accepts a paid invoice of the charge's payer when the charge matched none", () => {
     expect(decide([{ paymentId: "b", amountPence: 15_000 }], { candidatePaymentIds: [] }).ok).toBe(
       true,
     );
