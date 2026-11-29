@@ -90,6 +90,11 @@ export class AdminUserService {
     return this.reader.list(filter);
   }
 
+  /** Which of these accounts hold a LAX Admin role now, for the staff-target rule in the UI. */
+  holdingLaxAdminRole(ids: string[]): Promise<ReadonlySet<string>> {
+    return this.laxAdminRoles.holdingAnyCurrent(ids, new Date());
+  }
+
   ensureDirectoryAccess(actorRole: string, actorStaffRoles: StaffRoles | undefined): void {
     assertAdminAccess(actorRole, actorStaffRoles, USERS_DIRECTORY_ACCESS);
   }

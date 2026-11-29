@@ -2,6 +2,7 @@
 
 import {
   type PersonActionTarget,
+  mayModerateTarget,
   usePersonActions,
 } from "@/components/admin/people/use-person-actions";
 import { StaffBulkOperations } from "@/components/admin/staff/staff-bulk-operations";
@@ -42,6 +43,7 @@ export type ClientsStaffListProps = {
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
   canModerate: boolean;
+  canModerateStaff: boolean;
   canManageRoles: boolean;
   exportFilters: Record<string, unknown>;
   loadError: string | null;
@@ -58,8 +60,10 @@ export function clientActionTarget(row: ClientsStaffRow): PersonActionTarget {
     name: row.name,
     role: row.role,
     staffRole: row.staffRole,
+    staffRoles: row.staffRoles,
     suspended: row.suspended,
     twoFactorEnabled: row.twoFactor,
+    holdsLaxAdminRole: row.holdsLaxAdminRole,
   };
 }
 
@@ -92,6 +96,7 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const person = usePersonActions({
     canModerate: props.canModerate,
+    canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
   const port = useMemo(() => createSavedViewsPort("bid-admin.clients"), []);
@@ -313,6 +318,9 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
           sort: clientsSort.state(str(search.sort)),
           onSortChange: (sort) => navigate(clientsSortHref(search, sort)),
           rowHref: (row) => row.href,
+          // The API refuses a whole batch that includes staff, so leave them out of the selection.
+          isRowSelectable: (row) =>
+            mayModerateTarget(props.canModerateStaff, clientActionTarget(row)),
           ...(operations.length > 0
             ? {
                 selectedIds: selected,

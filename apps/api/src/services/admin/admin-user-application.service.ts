@@ -25,7 +25,7 @@ export class AdminUserApplicationService implements IAdminUserApplicationService
     private readonly profiles: ProfileService,
     adminUserReader: IAdminUserBrowseReader,
   ) {
-    this.listQuery = new AdminUserListQueryService(adminUserReader);
+    this.listQuery = new AdminUserListQueryService(adminUserReader, adminUsers);
   }
 
   getPage(
