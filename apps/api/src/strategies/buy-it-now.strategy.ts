@@ -1,4 +1,4 @@
-import { amountRefusedError } from "@auction/bidding-runtime";
+import { amountRefusedError, leadingRefusalForBid } from "@auction/bidding-runtime";
 import { hasConfiguredReserve } from "@auction/domain";
 import type { Bid, Lot, NewBid } from "@auction/types";
 import { moneyGte } from "@auction/validators";
@@ -15,7 +15,6 @@ import type {
   ILotStrategy,
   ValidateBidContext,
 } from "../services/interfaces/auction-strategy.js";
-import { isOperatorPlacement } from "../services/interfaces/auction-strategy.js";
 import { determineHighestBid } from "./highest-bid-winner.js";
 
 export class BuyItNowAuctionStrategy implements ILotStrategy {
@@ -31,11 +30,8 @@ export class BuyItNowAuctionStrategy implements ILotStrategy {
     if (buyNow && moneyGte(String(bid.amount), buyNow)) {
       return ok(undefined);
     }
-    const winnerId = ctx?.currentWinnerId;
-    const bidderKey = bid.placedByUserId ?? bid.bidderId;
-    if (!isOperatorPlacement(ctx?.placedVia) && winnerId && bidderKey && winnerId === bidderKey) {
-      return err(new BidError("You are already the highest bidder", 400, "already_leading"));
-    }
+    const leading = leadingRefusalForBid(bid, ctx);
+    if (leading) return err(new BidError(leading.message, 400, leading.code));
     const inc = lotMinIncrementMoney(lot);
     if (bidAmountBelowMinimum(bid.amount, lot.currentPrice, inc)) {
       return err(

@@ -24,6 +24,17 @@ describe("processLotLifecycleJob", () => {
     expect(executor.lotLifecycleService.processEndJob).toHaveBeenCalledWith("lot-2");
   });
 
+  it("hands an end job's deferral back to the consumer", async () => {
+    const deferUntil = new Date("2026-12-01T10:00:00Z");
+    executor.lotLifecycleService.processEndJob.mockResolvedValueOnce({ deferUntil });
+    const outcome = await processLotLifecycleJob({
+      jobName: "end",
+      lotId: "lot-2",
+      executor: executor as never,
+    });
+    expect(outcome).toEqual({ deferUntil });
+  });
+
   it("rejects unknown job names", async () => {
     await expect(
       processLotLifecycleJob({ jobName: "nope", lotId: "lot-3", executor: executor as never }),

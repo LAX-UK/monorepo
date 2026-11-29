@@ -1,3 +1,11 @@
+import type { IBidPlacementLimitGuard } from "@auction/bidding-runtime";
+import {
+  LEADING_FOR_OTHER_ACCOUNT_CODE,
+  LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
+  bidLeadership,
+  bidParty,
+  isLeadingAs,
+} from "@auction/domain";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
@@ -38,6 +46,8 @@ export type AutoBidServiceOptions = {
   bidEligibility: IBidEligibility | null;
   legalEntityRepository: ILegalEntityRepository;
   notifications?: NotificationService | null;
+  /** The locked bidding-limit check a bid runs; wire the one the bid placer uses. */
+  limitGuard?: IBidPlacementLimitGuard | null;
 };
 
 export class AutoBidService {
@@ -117,12 +127,17 @@ export class AutoBidService {
     }
 
     const winning = await this.opts.repos.root.bid.findWinningBid(input.lotId);
-    const winnerUserId = winning?.placedByUserId ?? winning?.bidderId ?? null;
     const maxStr = numberToMoneyString(input.maxAutoBidAmount);
     const stepStr = numberToMoneyString(input.autoBidStepAmount);
     const minNext = Number.parseFloat(minNextMoney);
 
-    if (winnerUserId === input.placedByUserId) {
+    const actor = { userId: input.placedByUserId, legalEntityId: input.buyerLegalEntityId };
+    if (bidLeadership(bidParty(winning), actor) === "other_account") {
+      return err(
+        new BidError(LEADING_FOR_OTHER_ACCOUNT_MESSAGE, 400, LEADING_FOR_OTHER_ACCOUNT_CODE),
+      );
+    }
+    if (isLeadingAs(bidParty(winning), actor)) {
       // A raised maximum that now reaches the reserve lifts the price to it. That is a price
       // change like any other, so it goes through the bid pipeline (events, anti-snipe, early
       // close, notifications and the broadcast); only a settings change stays out of it.
@@ -157,23 +172,36 @@ export class AutoBidService {
         // lot lock, so only the settings are left to save.
       }
       if (settingsOnly) {
-        const updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }) => {
-          const lotRow = await lots.findByIdForUpdate(input.lotId);
-          if (!lotRow || lotRow.status !== "active") {
-            throw new BidError("Lot is not accepting bids", 400);
-          }
-          const winningInside = await bids.findWinningBid(input.lotId);
-          const stillWinningUserId =
-            winningInside?.placedByUserId ?? winningInside?.bidderId ?? null;
-          if (stillWinningUserId !== input.placedByUserId) {
-            return null;
-          }
-          await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
-            maxAutoBidAmount: maxStr,
-            autoBidStepAmount: stepStr,
+        let updated: AutoBidSettings | null;
+        try {
+          updated = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }, tx) => {
+            const lotRow = await lots.findByIdForUpdate(input.lotId);
+            if (!lotRow || lotRow.status !== "active") {
+              throw new BidError("Lot is not accepting bids", 400);
+            }
+            if (!isLeadingAs(bidParty(await bids.findWinningBid(input.lotId)), actor)) {
+              return null;
+            }
+            // A higher maximum commits the organisation to more: the same locked limit check
+            // a bid runs, taken after the lot lock like the bid transaction.
+            await this.opts.limitGuard?.assertInTransaction(tx, {
+              placedByUserId: input.placedByUserId,
+              buyerLegalEntityId: input.buyerLegalEntityId,
+              lotId: input.lotId,
+              saleId: lotRow.saleId ?? null,
+              amount: Number.parseFloat(lotRow.currentPrice),
+              maxAutoBidAmount: input.maxAutoBidAmount,
+            });
+            await bids.updateProxySettingsForBidderOnLot(input.lotId, input.placedByUserId, {
+              maxAutoBidAmount: maxStr,
+              autoBidStepAmount: stepStr,
+            });
+            return { maxAutoBidAmount: maxStr, autoBidStepAmount: stepStr, isActive: true };
           });
-          return { maxAutoBidAmount: maxStr, autoBidStepAmount: stepStr, isActive: true };
-        });
+        } catch (e) {
+          if (e instanceof BidError) return err(e);
+          throw e;
+        }
         if (updated) {
           return ok(updated);
         }
@@ -217,10 +245,11 @@ export class AutoBidService {
   }): Promise<Result<{ cleared: number }, BidError>> {
     const lot = await this.opts.repos.root.lot.findById(input.lotId);
     if (!lot) return err(new BidError("Lot not found", 404));
-    const cleared = await this.opts.repos.root.bid.clearProxyAutoBidForBidderOnLot(
-      input.lotId,
-      input.placedByUserId,
-    );
+    // The lot lock orders this against an in-flight bid, which resolves proxies under the same lock.
+    const cleared = await this.opts.repos.runInTransaction(async ({ lot: lots, bid: bids }) => {
+      await lots.findByIdForUpdate(input.lotId);
+      return bids.clearProxyAutoBidForBidderOnLot(input.lotId, input.placedByUserId);
+    });
     if (cleared > 0 && this.opts.notifications) {
       void this.opts.notifications.notifyProxyCancelled(
         input.lotId,

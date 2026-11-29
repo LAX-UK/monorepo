@@ -157,6 +157,27 @@ describe("EnglishAuctionStrategy", () => {
     if (r.isErr()) expect(r.error.code).toBe("already_leading");
   });
 
+  it("tells a member who leads for another account to use that account", () => {
+    const a = mkLot({ currentPrice: "150.00" });
+    const r = strategy.validateBid(
+      a,
+      { bidderId: "u1", placedByUserId: "u1", buyerLegalEntityId: "org-a", amount: 160 },
+      { currentWinnerId: "u1", currentWinnerLegalEntityId: "org-b" },
+    );
+    expect(r.isErr() && r.error.code).toBe("leading_for_other_account");
+    expect(r.isErr() && r.error.message).toBe("You already lead this lot for another account.");
+  });
+
+  it("still rejects a leader bidding again for the same account", () => {
+    const a = mkLot({ currentPrice: "150.00" });
+    const r = strategy.validateBid(
+      a,
+      { bidderId: "u1", placedByUserId: "u1", buyerLegalEntityId: "org-a", amount: 160 },
+      { currentWinnerId: "u1", currentWinnerLegalEntityId: "org-a" },
+    );
+    expect(r.isErr() && r.error.code).toBe("already_leading");
+  });
+
   it("allows operator telephone bid when buyer is already leading", () => {
     const a = mkLot({ currentPrice: "150.00" });
     const r = strategy.validateBid(

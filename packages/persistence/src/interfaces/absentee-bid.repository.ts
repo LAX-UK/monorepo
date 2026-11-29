@@ -1,15 +1,27 @@
+import type { Database } from "@auction/db";
 import type { absenteeBid } from "@auction/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
 
 export type AbsenteeBidRow = InferSelectModel<typeof absenteeBid>;
 
 export interface IAbsenteeBidRepository {
-  insertScheduled(input: {
-    lotId: string;
-    userId: string;
-    buyerLegalEntityId: string;
-    maxAmount: string;
-  }): Promise<{ id: string } | null>;
+  /**
+   * Locks a lot that has not opened (`FOR UPDATE`) in the caller's transaction, so the opening
+   * cannot start while a maximum is booked. `false` when the lot has opened or is gone. Callers
+   * that also take an organisation lock take this one first: the bid pipeline orders them the
+   * same way (lot, then organisation).
+   */
+  lockScheduledLot(lotId: string, conn: Database): Promise<boolean>;
+  /** `conn` books the maximum inside a caller's transaction (for example after a locked limit check). */
+  insertScheduled(
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+    },
+    conn?: Database,
+  ): Promise<{ id: string } | null>;
   expireStaleExecutingLeases(cutoff: Date): Promise<void>;
   /** Executing rows whose lease expired (for durable-key reconciliation). */
   listStaleExecuting(cutoff: Date): Promise<AbsenteeBidRow[]>;
@@ -28,14 +40,19 @@ export interface IAbsenteeBidRepository {
   /**
    * Replaces the caller's still-scheduled maximum on a lot: the old one is closed as `voided`
    * with reason "replaced" and a new one is booked, in one transaction. Only while the lot has
-   * not opened; `null` when the lot has opened or none is waiting.
+   * not opened; `null` when the lot has opened or none is waiting. With `conn` the caller's
+   * transaction is used and its `lockScheduledLot` lock is relied on; without it the method opens
+   * a transaction and takes that lock itself.
    */
-  replaceScheduledAmount(input: {
-    lotId: string;
-    userId: string;
-    buyerLegalEntityId: string;
-    maxAmount: string;
-  }): Promise<{ id: string } | null>;
+  replaceScheduledAmount(
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+    },
+    conn?: Database,
+  ): Promise<{ id: string } | null>;
   markVoided(id: string, cancellationReason: string): Promise<void>;
   /**
    * Settles a maximum as lost. By default a waiting or executing one; a caller that has not

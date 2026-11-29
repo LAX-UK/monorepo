@@ -4,6 +4,9 @@ import type { Lot } from "@auction/types";
 import type { ClerkLotOutcomeService } from "./clerk-lot-outcome.service.js";
 import type { ILotLifecycleNotifications, ILotLifecycleTransitionRecorder } from "./ports.js";
 
+/** What a lot-end job leaves for its consumer: `deferUntil` when the lot has not reached its end. */
+export type EndJobOutcome = { deferUntil?: Date };
+
 /** Scheduled status transitions (scheduled→active, active→ended), Dutch price decrements, and single-lot job hooks. */
 export class TimedLotTransitionRunner {
   constructor(
@@ -98,13 +101,20 @@ export class TimedLotTransitionRunner {
     await this.onLotActivated?.(a.id);
   }
 
-  /** Idempotent end for delayed jobs. */
-  async processEndJob(lotId: string, now: Date = new Date()): Promise<void> {
+  /**
+   * Idempotent end for delayed jobs. Extensions made at the same moment share one job id, so the
+   * job that fires can be an earlier one than the lot's latest end: the lot's stored end time
+   * decides. A lot that does not end yet answers `deferUntil`, and whichever consumer ran the job
+   * puts it back to wait for that time.
+   */
+  async processEndJob(lotId: string, now: Date = new Date()): Promise<EndJobOutcome> {
     const lots = this.repos.root.lot;
     const a = await lots.findById(lotId);
-    if (!a || a.status !== "active" || a.endTime > now) return;
-    if (await this.shouldSkipTimedCloseForLot(lotId)) return;
+    if (!a || a.status !== "active") return {};
+    if (a.endTime > now) return { deferUntil: a.endTime };
+    if (await this.shouldSkipTimedCloseForLot(lotId)) return {};
     await this.finalizeLotEnding(a, now);
+    return {};
   }
 
   private async finalizeLotEnding(a: Lot, now: Date): Promise<void> {

@@ -1,5 +1,5 @@
 import type { Database } from "@auction/db";
-import { isBiddingClosedStatus, nextBidAmount } from "@auction/domain";
+import { bidParty, isBiddingClosedStatus, isLeadingAs, nextBidAmount } from "@auction/domain";
 import { formatMoneyMajor } from "@auction/email";
 import type {
   IAntiShillingGuard,
@@ -119,7 +119,7 @@ export function applyStrategyBidValidation(
   deps: PlaceBidPipelineDeps,
   input: PlaceBidInTransactionInput,
   lotRow: Lot,
-  prevWinnerId: string | null,
+  prevWinningBid: Bid | null,
 ): {
   strategy: ReturnType<ILotStrategyFactory["create"]>;
   nextPrice: number;
@@ -150,7 +150,8 @@ export function applyStrategyBidValidation(
         bidderId: placedByUserId,
       },
       {
-        currentWinnerId: prevWinnerId,
+        currentWinnerId: prevWinningBid?.placedByUserId ?? prevWinningBid?.bidderId ?? null,
+        currentWinnerLegalEntityId: prevWinningBid?.buyerLegalEntityId ?? null,
         placedVia: bidPlacement?.placedVia ?? null,
         seenNextBid: input.seenNextBid ?? null,
       },
@@ -217,9 +218,14 @@ async function prepareOwnMaximumRaise(
   rawInput: PlaceBidInTransactionInput,
   lotRow: Lot,
   bids: IBidRepository,
-  prevWinnerId: string | null,
+  prevWinningBid: Bid | null,
 ): Promise<PlaceBidInTransactionInput> {
-  if (prevWinnerId !== rawInput.placedByUserId) {
+  if (
+    !isLeadingAs(bidParty(prevWinningBid), {
+      userId: rawInput.placedByUserId,
+      legalEntityId: rawInput.buyerLegalEntityId,
+    })
+  ) {
     throw new BidError("Another bid was placed; please retry", 409, "leader_changed");
   }
   // The caller decided to lift from a lot read outside the lock. Recompute the lift from the
@@ -413,7 +419,7 @@ export async function runPlaceBidInTransaction(
   const { lotRow, prevWinnerId, prevWinningBid } = validated;
   const openingInput = rawInput.openingMaximum ? withOpeningBid(rawInput, lotRow) : rawInput;
   const input = openingInput.raiseOwnMaximum
-    ? await prepareOwnMaximumRaise(openingInput, lotRow, bids, prevWinnerId)
+    ? await prepareOwnMaximumRaise(openingInput, lotRow, bids, prevWinningBid)
     : openingInput;
   await deps.limitGuard?.assertInTransaction(tx, {
     placedByUserId: input.placedByUserId,
@@ -429,7 +435,7 @@ export async function runPlaceBidInTransaction(
     deps,
     input,
     lotRow,
-    prevWinnerId,
+    prevWinningBid,
   );
 
   let lastBid = await createInitialBid(bids, input, amountStr, maxStr, stepStr, hasMax);

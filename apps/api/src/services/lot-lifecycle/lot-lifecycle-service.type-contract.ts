@@ -31,7 +31,7 @@ type _ActivateJob = AssertAssignable<
 >;
 type _EndJob = AssertAssignable<
   (typeof facade)["processEndJob"],
-  (lotId: string, now?: Date) => Promise<void>
+  (lotId: string, now?: Date) => Promise<{ deferUntil?: Date }>
 >;
 
 type _FacadeContract = [
