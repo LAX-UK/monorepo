@@ -309,6 +309,12 @@ export const ADMIN_HOME_ACCESS: CapabilityRequirement = STAFF_OVERVIEW_ACCESS;
 /** Full platform administration (clients, staff, impersonation). */
 export const PLATFORM_ADMIN_ACCESS: CapabilityRequirement = "platform.admin.full";
 
+/**
+ * Put marketing events (conversion signals sent to ad platforms) back on the outbox queue. Replay
+ * re-sends them, so it is an administrator action; `admin.read` may look at the stats only.
+ */
+export const MARKETING_EVENTS_REPLAY_ACCESS: CapabilityRequirement = PLATFORM_ADMIN_ACCESS;
+
 /** Redacted domain-event audit feeds (PII still gated per-request). */
 export const AUDIT_DOMAIN_EVENTS_ACCESS: CapabilityRequirement = ADMIN_DASHBOARD_ACCESS;
 

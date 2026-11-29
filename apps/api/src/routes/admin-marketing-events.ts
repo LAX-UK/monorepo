@@ -7,6 +7,7 @@ import type { Hono } from "hono";
 import type { ContainerAdminMarketingEventsRoutesSlice } from "../container.js";
 import { isMarketingEventsEnabled } from "../lib/marketing-events-enabled.js";
 import { zValidator } from "../lib/z-validator.js";
+import { requireMarketingEventsReplay } from "../middleware/require-capability.js";
 
 export function attachAdminMarketingEventsRoutes(
   platform: Hono<{
@@ -16,6 +17,7 @@ export function attachAdminMarketingEventsRoutes(
 ) {
   platform.post(
     "/marketing-events/replay",
+    requireMarketingEventsReplay,
     zValidator("json", adminMarketingEventsReplayBodySchema),
     async (c) => {
       if (!isMarketingEventsEnabled(container.env)) {
