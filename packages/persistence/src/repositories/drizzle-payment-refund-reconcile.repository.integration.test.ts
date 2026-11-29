@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
   type PaymentRefundReconcileInput,
+  ReconcileQueueOccupied,
 } from "../interfaces/payment-refund-reconcile.repository.js";
 import { DrizzlePaymentRefundReconcileRepository } from "./drizzle-payment-refund-reconcile.repository.js";
 
@@ -165,6 +166,36 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
       expect(rows[0]?.attempts).toBe(PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS);
     });
 
+    it("refuses a second refund with an id loudly, and leaves the first refund's row as it was", async () => {
+      const paymentId = await payment();
+      await repo.enqueue(input(paymentId, "re_a", "40.00"));
+
+      await expect(repo.enqueue(input(paymentId, "re_b", "60.00"))).rejects.toBeInstanceOf(
+        ReconcileQueueOccupied,
+      );
+      await expect(
+        repo.flagStopped({ ...input(paymentId, "re_b"), error: "refund_not_recordable:x" }),
+      ).rejects.toBeInstanceOf(ReconcileQueueOccupied);
+
+      const rows = await rowsOf(db, paymentId);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.stripeRefundId).toBe("re_a");
+      expect(rows[0]?.payload.amount).toBe("40.00");
+      expect(rows[0]?.attempts).toBe(0);
+    });
+
+    it("never writes a refund with no id over another refund's row", async () => {
+      const paymentId = await payment();
+      await repo.enqueue(input(paymentId, "re_a", "40.00"));
+
+      await expect(repo.enqueue(input(paymentId, null, "60.00"))).rejects.toBeInstanceOf(
+        ReconcileQueueOccupied,
+      );
+
+      const rows = await rowsOf(db, paymentId);
+      expect(rows.map((r) => [r.stripeRefundId, r.payload.amount])).toEqual([["re_a", "40.00"]]);
+    });
+
     it("keeps the previous release's own statement working on rows the new code wrote", async () => {
       const paymentId = await payment();
       await repo.enqueue(input(paymentId, "re_a", "40.00"));
@@ -193,6 +224,20 @@ describe.skipIf(!HAS_DB)("payment refund reconcile queue (integration)", () => {
         const waiting = rows.find((r) => r.stripeRefundId === "re_waiting");
         expect(waiting?.attempts).toBe(0);
         expect(waiting?.lastError).toBeNull();
+      });
+    });
+
+    it("keeps a refund with no id beside another refund's row, and never overwrites it", async () => {
+      await withOldKeyDropped(async (queue, tx) => {
+        const paymentId = await payment();
+        await queue.enqueue(input(paymentId, "re_a", "40.00"));
+        await queue.enqueue(input(paymentId, null, "60.00"));
+        await queue.enqueue(input(paymentId, null, "70.00"));
+        const rows = await rowsOf(tx, paymentId);
+        expect(rows.map((r) => [r.stripeRefundId, r.payload.amount]).sort()).toEqual([
+          [null, "70.00"],
+          ["re_a", "40.00"],
+        ]);
       });
     });
 

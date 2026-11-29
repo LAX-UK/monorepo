@@ -62,3 +62,20 @@ export interface IPaymentRefundReconcileRepository {
     }>
   >;
 }
+
+/**
+ * The payment's queue row belongs to a different refund and, until the old one-row-per-payment key
+ * is dropped, a payment has room for one. Nothing is written: another refund's row is never
+ * overwritten. The caller logs the refund so finance can settle it from the log.
+ */
+export class ReconcileQueueOccupied extends Error {
+  constructor(
+    readonly paymentId: string,
+    readonly stripeRefundId: string | null,
+  ) {
+    super(
+      `The refund queue of payment ${paymentId} already holds a different refund (${stripeRefundId ?? "no refund id"} was not queued)`,
+    );
+    this.name = "ReconcileQueueOccupied";
+  }
+}

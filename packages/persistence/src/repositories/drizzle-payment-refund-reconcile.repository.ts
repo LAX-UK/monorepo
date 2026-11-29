@@ -1,13 +1,25 @@
 import type { Database } from "@auction/db";
 import { payment, paymentExternalRef, paymentRefundReconcile } from "@auction/db/schema";
-import { type SQL, and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { type SQL, and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   type IPaymentRefundReconcileRepository,
   PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
   type PaymentRefundReconcileInput,
   type PaymentRefundReconcilePayload,
   type PaymentRefundReconcileRow,
+  ReconcileQueueOccupied,
 } from "../interfaces/payment-refund-reconcile.repository.js";
+
+const OLD_KEY = "payment_refund_reconcile_payment_id_unique";
+
+/** Whether the error is the old one-row-per-payment key refusing a second row (code 23505). */
+function isOldKeyViolation(error: unknown): boolean {
+  for (let e: unknown = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    const { code, constraint } = e as { code?: string; constraint?: string };
+    if (code === "23505" && constraint === OLD_KEY) return true;
+  }
+  return false;
+}
 
 export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundReconcileRepository {
   constructor(private readonly db: Database) {}
@@ -33,10 +45,14 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
   }
 
   /**
-   * Writes the row of this payment and Stripe refund: inserts it, or updates the one already
-   * there (a refund with an id is keyed by payment and id, one without by payment alone). A
-   * refund that was queued with no id and now has one takes over that row, so it is one row and
-   * not two. `onInsert` and `onUpdate` are what the row holds beyond the refund itself.
+   * Writes the row of this payment and Stripe refund: updates the one already there, or inserts
+   * it. A refund queued with no id and now named takes over that row, so it is one row and not
+   * two. It is a lookup, then an update, then an insert, under a lock on the payment, so it does
+   * not depend on which unique key the table has: the same code runs with the old
+   * one-row-per-payment key present and after it is dropped. While the old key exists, a refund
+   * that finds a different refund's row cannot have a row of its own; that is refused loudly
+   * (`ReconcileQueueOccupied`) and never written over the other refund's row.
+   * `onInsert` and `onUpdate` are what the row holds beyond the refund itself.
    */
   private async upsert(
     input: PaymentRefundReconcileInput,
@@ -54,28 +70,34 @@ export class DrizzlePaymentRefundReconcileRepository implements IPaymentRefundRe
     const now = new Date();
     const refund = { adminUserId: input.adminUserId, payload: input.payload, updatedAt: now };
     await this.db.transaction(async (tx) => {
+      // One writer per payment at a time, so the lookup below cannot go stale before the insert.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.paymentId}))`);
       if (input.stripeRefundId !== null) await this.adoptRowWithoutRefundId(tx, input, now);
-      const insert = tx.insert(paymentRefundReconcile).values({
-        paymentId: input.paymentId,
-        stripeRefundId: input.stripeRefundId,
-        createdAt: now,
-        ...refund,
-        ...state.onInsert,
-      });
-      const set = { ...refund, ...state.onUpdate };
-      if (input.stripeRefundId === null) {
-        await insert.onConflictDoUpdate({
-          target: [paymentRefundReconcile.paymentId],
-          targetWhere: isNull(paymentRefundReconcile.stripeRefundId),
-          set,
+      const updated = await tx
+        .update(paymentRefundReconcile)
+        .set({ ...refund, ...state.onUpdate })
+        .where(
+          and(
+            eq(paymentRefundReconcile.paymentId, input.paymentId),
+            sql`${paymentRefundReconcile.stripeRefundId} IS NOT DISTINCT FROM ${input.stripeRefundId}`,
+          ),
+        )
+        .returning({ id: paymentRefundReconcile.id });
+      if (updated.length > 0) return;
+      try {
+        await tx.insert(paymentRefundReconcile).values({
+          paymentId: input.paymentId,
+          stripeRefundId: input.stripeRefundId,
+          createdAt: now,
+          ...refund,
+          ...state.onInsert,
         });
-        return;
+      } catch (e) {
+        if (isOldKeyViolation(e)) {
+          throw new ReconcileQueueOccupied(input.paymentId, input.stripeRefundId);
+        }
+        throw e;
       }
-      await insert.onConflictDoUpdate({
-        target: [paymentRefundReconcile.paymentId, paymentRefundReconcile.stripeRefundId],
-        targetWhere: isNotNull(paymentRefundReconcile.stripeRefundId),
-        set,
-      });
     });
   }
 

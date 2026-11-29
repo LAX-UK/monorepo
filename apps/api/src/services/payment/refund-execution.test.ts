@@ -1,4 +1,8 @@
-import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
+import {
+  type IPaymentWriteRepository,
+  type PaymentRecord,
+  ReconcileQueueOccupied,
+} from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
 import { InMemoryPaymentRefunds } from "../../test/in-memory-payment-refunds.js";
@@ -249,6 +253,85 @@ describe("executePaymentRefundLedger", () => {
     );
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('"via":"admin_manual_review"'));
     consoleSpy.mockRestore();
+  });
+
+  describe("when finance's queue cannot take the refund", () => {
+    const input = {
+      payment,
+      adminUserId: "admin-1",
+      stripeRefundId: "re_2",
+      via: "admin_manual" as const,
+      sourceEventId: "admin_refund:pay-1",
+      clawbackNote: "n",
+      logViaField: false,
+      amountPence: 4_000,
+    };
+
+    it("logs the whole refund before it queues, raises an alert, and answers the staff request without a bare error", async () => {
+      const calls: string[] = [];
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation((line) => {
+        calls.push(`log:${String(line)}`);
+      });
+      const enqueue = vi.fn(async () => {
+        calls.push("enqueue");
+        throw new ReconcileQueueOccupied("pay-1", "re_2");
+      });
+      const deps = baseDeps({
+        transactionRunner: {
+          runInTransaction: vi.fn().mockRejectedValue(new Error("tx failed")),
+        } as never,
+        paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService,
+      });
+
+      const result = await executePaymentRefundLedger(deps, input);
+
+      expect(result._unsafeUnwrapErr().message).toMatch(/manual reconciliation required/);
+      expect(calls[0]).toContain('"msg":"refund_db_persist_failed"');
+      for (const field of [
+        '"paymentId":"pay-1"',
+        '"stripeRefundId":"re_2"',
+        '"amountPence":4000',
+        '"via":"admin_manual"',
+        '"sellerLegalEntityId":"le-seller"',
+      ]) {
+        expect(calls[0]).toContain(field);
+      }
+      expect(calls[1]).toBe("enqueue");
+      expect(
+        calls.some(
+          (c) =>
+            c.includes('"msg":"refund_reconcile_queue_failed"') && c.includes('"occupied":true'),
+        ),
+      ).toBe(true);
+      consoleSpy.mockRestore();
+    });
+
+    it("logs the refund and still says finance will review it when the flag cannot be written", async () => {
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const flagNotRecordable = vi.fn().mockRejectedValue(new Error("db down"));
+      const deps = baseDeps({
+        paymentRefundReconcile: { flagNotRecordable } as unknown as PaymentRefundReconcileService,
+      });
+      // Nothing left to refund: the refund cannot be recorded.
+      await refundsOf(deps).recordInTransaction({} as never, {
+        paymentId: "pay-1",
+        idempotencyKey: "earlier",
+        amountPence: 10_000,
+        currency: "GBP",
+        source: "card_webhook",
+      });
+
+      const result = await executePaymentRefundLedger(deps, input);
+
+      const error = result._unsafeUnwrapErr();
+      expect(error.status).toBe(409);
+      expect(error.message).toMatch(/finance needs to review/i);
+      const lines = consoleSpy.mock.calls.map(([line]) => String(line));
+      expect(lines[0]).toContain('"msg":"refund_not_recordable"');
+      expect(lines[0]).toContain('"amountPence":4000');
+      expect(lines.some((l) => l.includes('"msg":"refund_reconcile_queue_failed"'))).toBe(true);
+      consoleSpy.mockRestore();
+    });
   });
 
   it("no-ops inside transaction when payment already refunded", async () => {
