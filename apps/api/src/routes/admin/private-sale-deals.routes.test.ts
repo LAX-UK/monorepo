@@ -5,7 +5,10 @@ import { attachAdminPrivateSaleDealRoutes } from "./private-sale-deals.routes.js
 
 const RECORD = { reference: "PS-0012", stage: "offer", version: 3 };
 
-function createApp(staffRoles: StaffRoles | undefined) {
+function createApp(
+  staffRoles: StaffRoles | undefined,
+  overrides: { idempotent?: (scope: string) => unknown } = {},
+) {
   const privateSaleDeals = {
     list: vi.fn().mockResolvedValue({ items: [], nextCursor: null, counts: {} }),
     detail: vi.fn().mockResolvedValue(RECORD),
@@ -39,10 +42,12 @@ function createApp(staffRoles: StaffRoles | undefined) {
     { admin: { privateSaleDeals, dealArtworks } } as never,
     {
       requireStepUp: stepUp as never,
-      idempotent: (scope: string) => {
-        idempotentScopes.push(scope);
-        return async (_c: unknown, next: () => Promise<void>) => next();
-      },
+      idempotent:
+        overrides.idempotent ??
+        ((scope: string) => {
+          idempotentScopes.push(scope);
+          return async (_c: unknown, next: () => Promise<void>) => next();
+        }),
     } as never,
   );
   return { app, privateSaleDeals, dealArtworks, stepUp, idempotentScopes };
@@ -346,6 +351,20 @@ describe("POST /private-sales/:ref/actions/:action", () => {
       send("POST", { version: 4 }),
     );
     expect(stepUp).not.toHaveBeenCalled();
+  });
+
+  it("answers a replayed money move with the stored response and does not repeat it", async () => {
+    const { app, privateSaleDeals } = createApp(["administrator"], {
+      idempotent: () => async (c: { json: (b: unknown, s: number) => Response }) =>
+        c.json({ data: { replayed: true } }, 201) as never,
+    });
+    const res = await app.request(
+      "http://test/private-sales/PS-0012/actions/refund",
+      send("POST", { version: 4 }),
+    );
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ data: { replayed: true } });
+    expect(privateSaleDeals.act).not.toHaveBeenCalled();
   });
 
   it("does not make a money move when the recent sign-in check refuses", async () => {

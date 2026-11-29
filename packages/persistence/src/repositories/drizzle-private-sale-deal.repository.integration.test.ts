@@ -451,6 +451,21 @@ describe.skipIf(!HAS_DB)("private sale deals (integration)", () => {
     });
   });
 
+  it("keeps the old terms when the event written with them fails", async () => {
+    await inRollback(async (db, submissionId) => {
+      const repo = new DrizzlePrivateSaleDealRepository(db);
+      const deal = await repo.create(newDeal(submissionId));
+      await expect(
+        repo.updateTerms(deal.id, deal.version, { costsMinor: 99 }, async () => {
+          throw new Error("event_failed");
+        }),
+      ).rejects.toThrow("event_failed");
+      const after = await repo.findById(deal.id);
+      expect(after?.version).toBe(deal.version);
+      expect(after?.costsMinor).toBe(deal.costsMinor);
+    });
+  });
+
   it("changes terms under optimistic concurrency", async () => {
     await inRollback(async (db, submissionId) => {
       const repo = new DrizzlePrivateSaleDealRepository(db);
