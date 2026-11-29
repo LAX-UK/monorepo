@@ -11,7 +11,7 @@
  */
 
 /** The `release` commit production runs; normalisation refuses any other head. */
-export const APPROVED_RELEASE_HEAD = "71d3ee707abf0c58024f09666ef6d885ec0c181d";
+export const APPROVED_RELEASE_HEAD = "9cfeb33599b8f9baec016a680a27adcdcc4ef922";
 
 /** Last migration release and main share. The normalised ledger ends here. */
 export const RELEASE_LINEAGE_BASELINE = {
