@@ -1,0 +1,29 @@
+import { saleShellDataSchema, saleWithLotsDataSchema } from "@/lib/data/http/sales.schema";
+import { describe, expect, it } from "vitest";
+
+const sale = (extra: Record<string, unknown>) => ({
+  id: "s1",
+  title: "Sale",
+  status: "draft",
+  deliveryMode: "hybrid",
+  startTime: "2026-11-29T18:00:00.000Z",
+  endTime: "2026-12-13T19:00:00.000Z",
+  ...extra,
+});
+
+describe("public sale reads of an ATG-run sale", () => {
+  it("show a hybrid sale as online on the sale page and its lots", () => {
+    const shell = saleShellDataSchema.parse({ sale: sale({ sellingPlatform: "atg" }) });
+    const bundle = saleWithLotsDataSchema.parse({
+      sale: sale({ sellingPlatform: "atg" }),
+      lots: [],
+    });
+    expect(shell.sale.deliveryMode).toBe("online");
+    expect(bundle.sale.deliveryMode).toBe("online");
+  });
+
+  it("leave a LAX sale's format alone", () => {
+    const shell = saleShellDataSchema.parse({ sale: sale({ sellingPlatform: "lax" }) });
+    expect(shell.sale.deliveryMode).toBe("hybrid");
+  });
+});

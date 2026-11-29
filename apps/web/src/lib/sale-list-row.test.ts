@@ -139,3 +139,31 @@ describe("parseResultsSummary", () => {
     expect(parseResultsSummary({ state: "something-else" })).toBeNull();
   });
 });
+
+describe("public sale rows of ATG-run sales", () => {
+  const row = (extra: Record<string, unknown>) => ({
+    sale: {
+      id: "s1",
+      title: "Sale",
+      status: "draft",
+      deliveryMode: "hybrid",
+      startTime: "2026-11-29T18:00:00.000Z",
+      endTime: "2026-12-13T19:00:00.000Z",
+      ...extra,
+    },
+    lots: [],
+  });
+
+  it("reads a hybrid or onsite ATG-run sale as online, and a LAX sale as it is", () => {
+    expect(parseSaleListRowApiPayload(row({ sellingPlatform: "atg" })).sale.deliveryMode).toBe(
+      "online",
+    );
+    expect(
+      parseSaleListRowApiPayload(row({ sellingPlatform: "atg", deliveryMode: "onsite" })).sale
+        .deliveryMode,
+    ).toBe("online");
+    expect(parseSaleListRowApiPayload(row({ sellingPlatform: "lax" })).sale.deliveryMode).toBe(
+      "hybrid",
+    );
+  });
+});
