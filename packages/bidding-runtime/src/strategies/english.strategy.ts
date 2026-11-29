@@ -1,4 +1,3 @@
-import { isOperatorPlacement } from "@auction/domain";
 import type { Bid, Lot, NewBid } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { amountRefusedError } from "../bid-amount-refusal.js";
@@ -7,6 +6,7 @@ import { bidAmountBelowMinimum, lotMinIncrementMoney, minBidAmountMoney } from "
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { ILotStrategy, ValidateBidContext } from "../ports.js";
 import { determineHighestBid } from "./highest-bid-winner.js";
+import { leadingRefusalForBid } from "./leading-refusal.js";
 
 export class EnglishAuctionStrategy implements ILotStrategy {
   validateBid(lot: Lot, bid: NewBid, ctx?: ValidateBidContext): Result<void, BidError> {
@@ -20,11 +20,8 @@ export class EnglishAuctionStrategy implements ILotStrategy {
         ),
       );
     }
-    const winnerId = ctx?.currentWinnerId;
-    const bidderKey = bid.placedByUserId ?? bid.bidderId;
-    if (!isOperatorPlacement(ctx?.placedVia) && winnerId && bidderKey && winnerId === bidderKey) {
-      return err(new BidError("You are already the highest bidder", 400, "already_leading"));
-    }
+    const leading = leadingRefusalForBid(bid, ctx);
+    if (leading) return err(new BidError(leading.message, 400, leading.code));
     if (
       bid.buyerLegalEntityId && lot.sellerLegalEntityId
         ? bid.buyerLegalEntityId === lot.sellerLegalEntityId

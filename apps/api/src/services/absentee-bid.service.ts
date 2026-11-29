@@ -6,7 +6,7 @@ import type {
   IBiddingLimitGate,
   SaleRegistrationBidGate,
 } from "@auction/bidding-runtime";
-import type { IAbsenteeBidRepository } from "@auction/persistence/interfaces";
+import type { IAbsenteeBidRepository, ITransactionRunner } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IBidRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
@@ -46,6 +46,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     biddingLimitGate?: IBiddingLimitGate,
     saleRegistrationGate: Pick<SaleRegistrationBidGate, "assertCanBid"> | null = null,
     suspensionGate: IBidderSuspensionGate | null = null,
+    transactionRunner: ITransactionRunner | null = null,
   ) {
     this.inner = new RuntimeAbsenteeBidService(
       absenteeBidRepo,
@@ -58,6 +59,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       biddingLimitGate,
       saleRegistrationGate,
       suspensionGate,
+      transactionRunner,
     );
   }
 

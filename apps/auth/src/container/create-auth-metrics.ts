@@ -32,6 +32,11 @@ export function createAuthMetrics() {
       "RFC 8693 token exchange outcomes.",
       ["outcome"],
     ),
+    tokenExchangeSessionlessTokens: counter(
+      "auction_auth_token_exchange_sessionless_tokens_total",
+      "Token exchanges accepted for a subject token that carries no sign-in.",
+      ["client_id"],
+    ),
     ssfDeliveryOutcomes: counter(
       "auction_auth_ssf_delivery_outcomes_total",
       "First-party SSF push delivery outcomes.",

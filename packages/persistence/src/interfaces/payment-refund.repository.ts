@@ -55,6 +55,12 @@ export interface IPaymentRefundLedger {
    */
   lockPaymentInTransaction(tx: Database, paymentId: string): Promise<boolean>;
   sumRefundedPenceInTransaction(tx: Database, paymentId: string): Promise<PaymentRefundTotal>;
+  /** Whether a refund with this Stripe id is already on the payment's record. */
+  hasStripeRefundInTransaction(
+    tx: Database,
+    paymentId: string,
+    stripeRefundId: string,
+  ): Promise<boolean>;
 }
 
 /**

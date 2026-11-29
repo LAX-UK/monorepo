@@ -4,13 +4,16 @@ import {
   disputeCase,
   disputeCaseCandidate,
   domainEvent,
+  legalEntity,
   payment,
+  paymentGroup,
 } from "@auction/db/schema";
 import {
   DISPUTE_STATUSES_WITHOUT_LOSS,
   type DisputeAllocationSource,
   type DisputeAllocationState,
   type DisputeCandidate,
+  type DisputeInvoice,
   type DisputeLineClawback,
 } from "@auction/domain";
 import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
@@ -20,6 +23,7 @@ import type {
   DisputeStripeSnapshot,
   IDisputeAllocationQueueReader,
   IDisputeCaseRepository,
+  IDisputePayerReader,
   IDisputePaymentReader,
   LegacyDisputeLine,
   NewDisputeAllocation,
@@ -312,10 +316,19 @@ export class DrizzleDisputePaymentReader implements IDisputePaymentReader {
   async findByIdsInTransaction(
     tx: Database,
     paymentIds: readonly string[],
-  ): Promise<DisputeCandidate[]> {
+  ): Promise<DisputeInvoice[]> {
     const ids = [...new Set(paymentIds)];
     if (ids.length === 0) return [];
-    return tx.select(CANDIDATE_COLUMNS).from(payment).where(inArray(payment.id, ids));
+    return tx
+      .select({
+        ...CANDIDATE_COLUMNS,
+        status: payment.status,
+        stripeChargeId: payment.stripeChargeId,
+        transferReceivedPence: payment.transferReceivedPence,
+        buyerLegalEntityId: payment.buyerLegalEntityId,
+      })
+      .from(payment)
+      .where(inArray(payment.id, ids));
   }
 
   async legacyLinesInTransaction(
@@ -361,5 +374,38 @@ export class DrizzleDisputePaymentReader implements IDisputePaymentReader {
         ...line,
         clawback: wonClosed && line.clawback === "withdrawn" ? "reversed" : line.clawback,
       }));
+  }
+}
+
+export class DrizzleDisputePayerReader implements IDisputePayerReader {
+  async buyerOfGroupChargeInTransaction(
+    tx: Database,
+    refs: { chargeId: string; paymentIntentId: string | null },
+  ): Promise<string | null> {
+    const [byCharge] = await tx
+      .select({ buyer: paymentGroup.buyerLegalEntityId })
+      .from(paymentGroup)
+      .where(eq(paymentGroup.stripeChargeId, refs.chargeId))
+      .limit(1);
+    if (byCharge) return byCharge.buyer;
+    if (!refs.paymentIntentId) return null;
+    const [byIntent] = await tx
+      .select({ buyer: paymentGroup.buyerLegalEntityId })
+      .from(paymentGroup)
+      .where(eq(paymentGroup.stripePaymentIntentId, refs.paymentIntentId))
+      .limit(1);
+    return byIntent?.buyer ?? null;
+  }
+
+  async legalEntityOfStripeCustomerInTransaction(
+    tx: Database,
+    stripeCustomerId: string,
+  ): Promise<string | null> {
+    const [row] = await tx
+      .select({ id: legalEntity.id })
+      .from(legalEntity)
+      .where(eq(legalEntity.stripeCustomerId, stripeCustomerId))
+      .limit(1);
+    return row?.id ?? null;
   }
 }

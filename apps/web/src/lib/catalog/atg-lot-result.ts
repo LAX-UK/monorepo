@@ -8,7 +8,7 @@ export type AtgLotFacts = Partial<
 
 /** The lot a lot page's panel speaks for: its result, and the catalogue figures it keeps showing. */
 export type AtgPanelLot = Pick<Lot, "id" | "startingPrice"> &
-  Partial<Pick<Lot, "marketingDetails">> & {
+  Partial<Pick<Lot, "marketingDetails" | "title" | "lotNumber">> & {
     /** Worked out once, from the lot's tags and its sale's phase. */
     result: AtgLotResult;
     /** The lot's own close, for "Sold on {day}"; the sale's end when we have none. */

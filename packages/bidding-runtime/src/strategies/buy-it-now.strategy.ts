@@ -1,5 +1,4 @@
 import { hasConfiguredReserve } from "@auction/domain";
-import { isOperatorPlacement } from "@auction/domain";
 import type { Bid, Lot, NewBid } from "@auction/types";
 import { moneyGte } from "@auction/validators";
 import { type Result, err, ok } from "neverthrow";
@@ -9,6 +8,7 @@ import { bidAmountBelowMinimum, lotMinIncrementMoney, minBidAmountMoney } from "
 import type { BidPolicyConfig } from "../bid-policy.js";
 import type { EarlyCloseResolution, ILotStrategy, ValidateBidContext } from "../ports.js";
 import { determineHighestBid } from "./highest-bid-winner.js";
+import { leadingRefusalForBid } from "./leading-refusal.js";
 
 export class BuyItNowAuctionStrategy implements ILotStrategy {
   validateBid(lot: Lot, bid: NewBid, ctx?: ValidateBidContext): Result<void, BidError> {
@@ -23,11 +23,8 @@ export class BuyItNowAuctionStrategy implements ILotStrategy {
     if (buyNow && moneyGte(String(bid.amount), buyNow)) {
       return ok(undefined);
     }
-    const winnerId = ctx?.currentWinnerId;
-    const bidderKey = bid.placedByUserId ?? bid.bidderId;
-    if (!isOperatorPlacement(ctx?.placedVia) && winnerId && bidderKey && winnerId === bidderKey) {
-      return err(new BidError("You are already the highest bidder", 400, "already_leading"));
-    }
+    const leading = leadingRefusalForBid(bid, ctx);
+    if (leading) return err(new BidError(leading.message, 400, leading.code));
     const inc = lotMinIncrementMoney(lot);
     if (bidAmountBelowMinimum(bid.amount, lot.currentPrice, inc)) {
       return err(

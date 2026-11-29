@@ -438,6 +438,7 @@ export const EXCEPTION_PATHS: Record<string, Set<string>> = {
   "auth.reauth_success": new Set(),
   "auth.session_revoked": new Set(["sessionId"]),
   "auth.sessions_revoked_all_except_current": new Set(),
+  "auth.two_factor_policy_change_requested": new Set(["scope", "required", "legalEntityId"]),
   "auth.two_factor_policy_changed": new Set(["scope", "required", "legalEntityId"]),
   /** The reason is a staff-typed operational note; the person is the aggregate, not a field. */
   "auth.two_factor_reset_by_staff": new Set(["reason"]),

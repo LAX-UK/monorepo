@@ -97,6 +97,17 @@ export {
 } from "./bid-money.js";
 export { minPositiveCap, parseMoneyCap } from "./bid-cap.js";
 export { isOperatorPlacement } from "./operator-placement.js";
+export {
+  LEADING_FOR_OTHER_ACCOUNT_CODE,
+  LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
+  bidLeadership,
+  bidParty,
+  isLeadingAs,
+  leadingRefusal,
+  type BidLeadership,
+  type BidParty,
+  type LeadingRefusal,
+} from "./bid-leadership.js";
 export { determineHighestBid } from "./highest-bid-winner.js";
 export {
   majorGbpToPence,
@@ -830,10 +841,19 @@ export {
   type DisputeAllocationSource,
   type DisputeAllocationState,
   type DisputeCandidate,
+  type DisputeInvoice,
+  invoiceMoneyWasTaken,
   type DisputeFunds,
   type DisputeLineClawback,
   type DisputeStage,
 } from "./dispute-case.js";
+export {
+  type HeldMoneyInvoice,
+  heldMoneyRefundablePence,
+  invoiceHoldsMoney,
+  paymentRefundLeftPence,
+  refundableAfterRefunds,
+} from "./held-money.js";
 export {
   DISPUTE_CLOSED_STATUSES,
   DISPUTE_UNDER_REVIEW_STATUSES,

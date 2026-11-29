@@ -91,7 +91,7 @@ describe("AuctionsSignInDetailsForm", () => {
     const note = screen.getByRole("alert");
     expect(note).toHaveAttribute("data-tone", "danger");
     expect(note).toHaveTextContent("You've been signed out");
-    expect(note).toHaveFocus();
+    await waitFor(() => expect(note).toHaveFocus());
     expect(
       screen.getByText("Sign in again to save your details. We'll bring you back here."),
     ).toBeVisible();

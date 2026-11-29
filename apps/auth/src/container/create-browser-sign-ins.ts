@@ -75,8 +75,7 @@ export function createBrowserSignIns(options: {
     }),
     tokenBinding: new OAuthTokenSignInBinding(
       new DrizzleOAuthTokenSignInStore(options.db),
-      async (sid, subjectId) =>
-        (await sessions.findLiveIdentitySession(sid, now()))?.subjectId === subjectId,
+      (sid, subjectId) => sessions.isIdentitySessionLiveFor({ sid, subjectId }, now()),
     ),
     expirySweep: new SessionExpirySweep(
       new DrizzleSessionExpiryStore(options.db),

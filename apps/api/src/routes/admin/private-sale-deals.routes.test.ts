@@ -173,6 +173,59 @@ describe("PATCH /private-sales/:ref", () => {
   });
 
   it.each([
+    ["priceMinor", { priceMinor: 4_800_000 }],
+    ["buyerFeeBps", { buyerFeeBps: 1000 }],
+    ["sellerCommissionBps", { sellerCommissionBps: 500 }],
+    ["costsMinor", { costsMinor: 2_000 }],
+    ["vatTreatment", { vatTreatment: "margin" }],
+  ])("asks for a recent sign-in before a change to %s", async (_name, terms) => {
+    const { app, stepUp, privateSaleDeals } = createApp(["administrator"]);
+    await app.request("http://test/private-sales/PS-0012", send("PATCH", { version: 3, terms }));
+    expect(stepUp).toHaveBeenCalledTimes(1);
+    expect(privateSaleDeals.updateTerms).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask for a recent sign-in for terms that move no money", async () => {
+    const { app, stepUp, privateSaleDeals } = createApp(["administrator"]);
+    await app.request(
+      "http://test/private-sales/PS-0012",
+      send("PATCH", {
+        version: 3,
+        terms: { partiesDisclosed: true, offerExpiresAt: null },
+      }),
+    );
+    expect(stepUp).not.toHaveBeenCalled();
+    expect(privateSaleDeals.updateTerms).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the desk refuse a term the person may not change without asking them to sign in", async () => {
+    const { app, stepUp, privateSaleDeals } = createApp(["specialist"]);
+    await app.request(
+      "http://test/private-sales/PS-0012",
+      send("PATCH", { version: 3, terms: { buyerFeeBps: 1000 } }),
+    );
+    expect(stepUp).not.toHaveBeenCalled();
+    expect(privateSaleDeals.updateTerms).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes nothing when the recent sign-in check refuses", async () => {
+    const { app, stepUp, privateSaleDeals } = createApp(["administrator"]);
+    stepUp.mockImplementationOnce(
+      async (c: unknown) =>
+        (c as { json: (b: unknown, s: number) => Response }).json(
+          { error: "step_up_required" },
+          403,
+        ) as never,
+    );
+    const res = await app.request(
+      "http://test/private-sales/PS-0012",
+      send("PATCH", { version: 3, terms: { priceMinor: 1 } }),
+    );
+    expect(res.status).toBe(403);
+    expect(privateSaleDeals.updateTerms).not.toHaveBeenCalled();
+  });
+
+  it.each([
     [{ version: 3, terms: {} }],
     [{ terms: { priceMinor: 1 } }],
     [{ version: 3, terms: { priceMinor: -5 } }],

@@ -45,6 +45,7 @@ export {
 } from "./bid/public-bid-projection.js";
 export { resolvePaddleEndings, type PaddleEndings } from "./bid/bidder-paddle-endings.js";
 export { amountRefusedError } from "./bid-amount-refusal.js";
+export { leadingRefusalForBid, type LeaderContext } from "./strategies/leading-refusal.js";
 export { BidService, type BidServiceOptions } from "./bid.service.js";
 export { createBidPlacer, type CreateBidPlacerDeps } from "./create-bid-placer.js";
 export { AmlBidGate, NoOpAmlBidGate, type IAmlBidGate } from "./bid/aml-bid.gate.js";

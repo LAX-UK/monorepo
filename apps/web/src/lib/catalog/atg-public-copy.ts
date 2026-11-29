@@ -13,14 +13,14 @@ export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
  */
 export type AtgSalePill = { label: string; dot: boolean };
 
+/** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
+export const LAX_AUCTIONS = "LAX Auctions";
+
 export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
-  live: { label: "Live", dot: true },
+  live: { label: `Live on ${LAX_AUCTIONS}`, dot: true },
   closing: { label: "Closing now", dot: true },
   finished: { label: "Bidding closed", dot: false },
 };
-
-/** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
-export const LAX_AUCTIONS = "LAX Auctions";
 
 /** Card line for an ATG-run lot: the label, and the value that says where it stands. */
 export type AtgLineCopy = { label: string; value: string };
@@ -75,7 +75,13 @@ export type AtgPanelCopy = {
   ariaLabel: string;
   /** Finished phases offer the link as a secondary action. */
   emphasis: "primary" | "secondary";
+  /** A lot that did not sell offers a private enquiry first; the link above stays as a second way. */
+  enquiryButton?: string;
 };
+
+/** The secondary link under the main button: the same sale on the other site that lists it. */
+export const ATG_SALEROOM_LINK_LABEL = "Also on the-saleroom";
+export const ATG_ENQUIRY_BUTTON = "Make an enquiry";
 
 /** What the lot panel's words depend on: its result, the hammer as printed, its own close. */
 export type AtgLotCopyInput = {
@@ -195,7 +201,8 @@ function lotResultCopy(
         label: "Not sold",
         title: null,
         detail: null,
-        text: "This lot didn't sell.",
+        text: "This lot didn't sell. You can ask us about buying it privately.",
+        enquiryButton: ATG_ENQUIRY_BUTTON,
         ...seeResult,
       };
   }

@@ -1,21 +1,25 @@
 import { randomUUID } from "node:crypto";
+import type { Database } from "@auction/db";
 import {
+  type BidAuthorityDecision,
   buyerEntityCanBid,
   isBiddingClosedStatus,
   organisationBidRefusalMessage,
 } from "@auction/domain";
-import type { IAbsenteeBidRepository } from "@auction/persistence/interfaces";
+import type { IAbsenteeBidRepository, ITransactionRunner } from "@auction/persistence/interfaces";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { ILotRepository } from "@auction/persistence/interfaces";
 import type { IBidRepository } from "@auction/persistence/interfaces";
 import type { Bid, LegalEntityMemberRole, Lot } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
+import { BidError } from "./bid-error.js";
 import { bidAuthorityError } from "./bid/bid-authority-error.js";
 import type { IBidAuthority } from "./bid/bid-authority.service.js";
 import type { IBidderSuspensionGate } from "./bid/bidder-suspension.gate.js";
 import { type IBiddingLimitGate, PerLotBiddingLimitGate } from "./bid/bidding-limit.gate.js";
 import type { IBidIdentityEligibilityGate } from "./bid/identity-bid-eligibility.gate.js";
 import type { SaleRegistrationBidGate } from "./bid/sale-registration-bid.gate.js";
+import { isPgUniqueViolation } from "./pg-unique-violation.js";
 import type {
   AbsenteeBidServiceError,
   IAbsenteeBidService,
@@ -30,9 +34,12 @@ function minIncrementAmount(lot: Lot): number {
   return Number.isFinite(n) && n > 0 ? n : 0.01;
 }
 
-function isUniqueViolation(e: unknown): boolean {
-  return typeof e === "object" && e !== null && (e as { code?: unknown }).code === "23505";
+function bidErrorToServiceError(error: BidError): AbsenteeBidServiceError {
+  const { message, status, code, details } = error;
+  return { message, status, ...(code ? { code } : {}), ...(details ? { details } : {}) };
 }
+
+const LOT_OPENED = Symbol("lot_opened");
 
 export function absenteePlacementKey(absenteeBidId: string): string {
   return `absentee:${absenteeBidId}`;
@@ -55,7 +62,56 @@ export class AbsenteeBidService implements IAbsenteeBidService {
     > | null = null,
     /** Refuses a suspended account up front, on staff-entered and member-entered maximums alike. */
     private readonly suspensionGate: IBidderSuspensionGate | null = null,
+    /** When set, the limit check that decides a booking runs locked, in the booking's transaction. */
+    private readonly transactionRunner: ITransactionRunner | null = null,
   ) {}
+
+  /**
+   * Books a maximum on a lot that has not opened. The booking transaction takes the lot lock
+   * first, then the organisation's limit lock, the same order the bid pipeline uses, so a booking
+   * and a bid replayed at opening cannot wait on each other. The limits are checked again once
+   * both are held, so two maximums booked together cannot both pass and together go past a limit.
+   * Without a runner only the earlier check applies. `lot_opened` means the lot opened before the
+   * lock was taken: nothing is booked and the caller places the maximum on the open lot instead.
+   */
+  private async bookWithinLimits<T>(
+    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
+    saleId: string | null,
+    authority: BidAuthorityDecision,
+    book: (conn?: Database) => Promise<T>,
+  ): Promise<Result<T | typeof LOT_OPENED, AbsenteeBidServiceError>> {
+    const runner = this.transactionRunner;
+    if (!runner) return ok(await book());
+    try {
+      return ok(await this.lockAndBook(runner, input, saleId, authority, book));
+    } catch (e) {
+      if (e instanceof BidError) return err(bidErrorToServiceError(e));
+      throw e;
+    }
+  }
+
+  private lockAndBook<T>(
+    runner: ITransactionRunner,
+    input: { userId: string; lotId: string; buyerLegalEntityId: string; maxAmount: number },
+    saleId: string | null,
+    authority: BidAuthorityDecision,
+    book: (conn?: Database) => Promise<T>,
+  ): Promise<T | typeof LOT_OPENED> {
+    return runner.runInTransaction(async (tx) => {
+      const conn = tx as unknown as Database;
+      if (!(await this.absenteeBidRepo.lockScheduledLot(input.lotId, conn))) return LOT_OPENED;
+      const limits = await this.biddingLimitGate.checkInTransaction(conn, {
+        legalEntityId: input.buyerLegalEntityId,
+        placedByUserId: input.userId,
+        lotId: input.lotId,
+        saleId,
+        amount: input.maxAmount,
+        authority,
+      });
+      if (limits.isErr()) throw limits.error;
+      return book(conn);
+    });
+  }
 
   private async reconcileStaleExecutingLeases(cutoff: Date): Promise<void> {
     if (!this.bidRepo) {
@@ -177,10 +233,7 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       amount: input.maxAmount,
       authority,
     });
-    if (limits.isErr()) {
-      const { message, status, code, details } = limits.error;
-      return err({ message, status, ...(code ? { code } : {}), ...(details ? { details } : {}) });
-    }
+    if (limits.isErr()) return err(bidErrorToServiceError(limits.error));
 
     // A lot that is already open has no opening to wait for, and replay only runs at opening: a
     // first maximum is placed now, as a live maximum through the normal bid pipeline (which
@@ -189,13 +242,20 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       return this.placeOnOpenLot(input);
     }
 
+    const booking = {
+      lotId: input.lotId,
+      userId: input.userId,
+      buyerLegalEntityId: input.buyerLegalEntityId,
+      maxAmount: input.maxAmount.toFixed(2),
+    };
+    const saleId = lotRow.saleId ?? null;
     try {
-      const row = await this.absenteeBidRepo.insertScheduled({
-        lotId: input.lotId,
-        userId: input.userId,
-        buyerLegalEntityId: input.buyerLegalEntityId,
-        maxAmount: input.maxAmount.toFixed(2),
-      });
+      const booked = await this.bookWithinLimits(input, saleId, authority, (conn) =>
+        this.absenteeBidRepo.insertScheduled(booking, conn),
+      );
+      if (booked.isErr()) return err(booked.error);
+      if (booked.value === LOT_OPENED) return this.placeOnOpenLot(input);
+      const row = booked.value;
       if (!row) {
         return err({
           message: "Could not schedule absentee bid",
@@ -209,19 +269,17 @@ export class AbsenteeBidService implements IAbsenteeBidService {
       if (after?.status === "active") await this.replayScheduledForLot(input.lotId);
       return ok({ id: row.id });
     } catch (e) {
-      if (isUniqueViolation(e)) {
+      if (isPgUniqueViolation(e)) {
         // A second maximum on the same lot from the same account replaces the first, while the
         // lot has not opened. Once it is live (or opens meanwhile) the saleroom owns the maximum,
         // so it stays a refusal. The old amount is never edited: replay can only bid a row it
         // claims, and a replaced one is closed.
         if (lotRow.status === "scheduled") {
-          const replaced = await this.absenteeBidRepo.replaceScheduledAmount({
-            lotId: input.lotId,
-            userId: input.userId,
-            buyerLegalEntityId: input.buyerLegalEntityId,
-            maxAmount: input.maxAmount.toFixed(2),
-          });
-          if (replaced) return ok({ id: replaced.id });
+          const replaced = await this.bookWithinLimits(input, saleId, authority, (conn) =>
+            this.absenteeBidRepo.replaceScheduledAmount(booking, conn),
+          );
+          if (replaced.isErr()) return err(replaced.error);
+          if (replaced.value !== LOT_OPENED && replaced.value) return ok({ id: replaced.value.id });
         }
         return err({
           message: "An absentee bid is already scheduled for this lot",

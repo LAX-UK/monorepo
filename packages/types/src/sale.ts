@@ -168,6 +168,13 @@ export type Sale = {
   atgSoldLotCount?: number;
   /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have entered it. */
   atgWhiteLabelUrl?: string;
+  /** With `sellingPlatform: "atg"`: the sale's page on the-saleroom, when staff have added it. */
+  atgSaleroomUrl?: string;
+  /**
+   * With `sellingPlatform: "atg"`: the flat buyer's premium ("0.10") the sale's charges line may
+   * print. Left out when the sale has bands, or while ATG may not hold the current rate.
+   */
+  atgBuyerPremiumRate?: string;
   startTime: Date;
   endTime: Date;
   previewStartTime: Date | null;

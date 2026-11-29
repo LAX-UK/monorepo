@@ -1,4 +1,5 @@
 import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
+import { parseSale } from "@/lib/data/http/parse";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
@@ -58,9 +59,8 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
     expect(link).toHaveAttribute("href", "https://auctions.lax.bid/");
-    expect(link).not.toHaveAttribute("target");
-    expect(link).not.toHaveAttribute("rel");
-    expect(link).not.toHaveTextContent("new tab");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("live: names the first close and sends bidders to LAX Auctions", () => {
@@ -316,6 +316,153 @@ describe("AtgExternalBiddingPanel link", () => {
       "href",
       "https://auctions.lax.bid/",
     );
+  });
+});
+
+const SALEROOM = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+const charged = { atgBuyerPremiumRate: "0.10" } as const;
+
+describe("AtgExternalBiddingPanel charges", () => {
+  it("sale panel: says what a winner pays on top of the hammer, with a link to the terms", () => {
+    render(<AtgExternalBiddingPanel sale={{ ...liveSale, ...charged }} now={duringSale} />);
+    expect(
+      screen.getByText(
+        /Charges: 10% buyer's premium \+ VAT, and a 3% internet surcharge \+ VAT, on the hammer price\. 15\.6% in total\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See full terms" })).toHaveAttribute(
+      "href",
+      "/terms#charges",
+    );
+  });
+
+  it("lot panel: shows the same line for an open lot", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgBuyerPremiumRate: "0.25" }}
+        lot={lot(open)}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByText(/25% buyer's premium.*33\.6% in total/)).toBeInTheDocument();
+  });
+
+  it("is left out when the API sent no rate, or the sale has ended", () => {
+    const { rerender } = render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={{ ...endedSale, ...charged }} now={afterEnd} />);
+    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
+  });
+
+  it("shows the surcharge alone when the sale charges no premium", () => {
+    render(
+      <AtgExternalBiddingPanel sale={{ ...liveSale, atgBuyerPremiumRate: "0" }} now={duringSale} />,
+    );
+    expect(screen.getByText(/a 3% internet surcharge \+ VAT.*3\.6% in total/)).toBeInTheDocument();
+  });
+
+  it("is left out of a lot that has its result", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...endedSale, ...charged }}
+        lot={lot(sold)}
+        now={afterEnd}
+      />,
+    );
+    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("AtgExternalBiddingPanel the-saleroom link", () => {
+  it("sale and lot panels: a secondary link under the main button, in the same tab", () => {
+    const sale = { ...liveSale, atgSaleroomUrl: SALEROOM };
+    const { unmount } = render(<AtgExternalBiddingPanel sale={sale} now={duringSale} />);
+    const link = screen.getByRole("link", { name: "Also on the-saleroom" });
+    expect(link).toHaveAttribute("href", SALEROOM);
+    expect(link).not.toHaveAttribute("target");
+    const main = screen.getByRole("link", { name: /Bid on LAX Auctions/ });
+    expect(main.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    render(<AtgExternalBiddingPanel sale={sale} lot={lot(open)} now={duringSale} />);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toHaveAttribute(
+      "href",
+      SALEROOM,
+    );
+  });
+
+  it("shows wherever the main LAX Auctions link shows: ended and unsold panels too", () => {
+    const sale = { ...endedSale, atgSaleroomUrl: SALEROOM };
+    const { rerender } = render(<AtgExternalBiddingPanel sale={sale} now={afterEnd} />);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={sale} lot={lot(notSold)} now={afterEnd} />);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={sale} lot={lot(sold)} now={afterEnd} />);
+    expect(screen.queryByRole("link", { name: /the-saleroom/ })).not.toBeInTheDocument();
+  });
+
+  it("is shown only when the address is set", () => {
+    render(<AtgExternalBiddingPanel sale={liveSale} now={duringSale} />);
+    expect(screen.queryByRole("link", { name: /the-saleroom/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("AtgExternalBiddingPanel unsold lot", () => {
+  it("offers a private enquiry with the lot named, and keeps the result as a text link", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={endedSale}
+        lot={lot(notSold, { title: "Blue Horizon", lotNumber: 12 })}
+        now={afterEnd}
+      />,
+    );
+    expect(
+      screen.getByText("This lot didn't sell. You can ask us about buying it privately."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Make an enquiry" })).toHaveAttribute(
+      "href",
+      "/sell/private-sales?path=buy&about=Lot+12%3A+Blue+Horizon",
+    );
+    const result = screen.getByRole("link", { name: /See the result on LAX Auctions/ });
+    expect(result).toHaveAttribute("href", "https://auctions.lax.bid/");
+    expect(result.className).not.toMatch(/bg-lax-ink|border/);
+  });
+
+  it("does the same when the sale did not load", () => {
+    render(
+      <AtgExternalBiddingPanel lot={lot(notSold, { title: "Blue Horizon" })} now={afterEnd} />,
+    );
+    expect(screen.getByRole("link", { name: "Make an enquiry" })).toHaveAttribute(
+      "href",
+      "/sell/private-sales?path=buy&about=Blue+Horizon",
+    );
+  });
+
+  it("offers no enquiry for a sold lot or an open one", () => {
+    const { rerender } = render(
+      <AtgExternalBiddingPanel sale={endedSale} lot={lot(sold)} now={afterEnd} />,
+    );
+    expect(screen.queryByRole("link", { name: "Make an enquiry" })).not.toBeInTheDocument();
+    rerender(<AtgExternalBiddingPanel sale={liveSale} lot={lot(open)} now={duringSale} />);
+    expect(screen.queryByRole("link", { name: "Make an enquiry" })).not.toBeInTheDocument();
+  });
+});
+
+describe("AtgExternalBiddingPanel charges from a parsed sale", () => {
+  it("shows no charges for a sale row that sent no premium rate", () => {
+    const sale = parseSale({
+      id: "s1",
+      title: "Sale",
+      status: "draft",
+      sellingPlatform: "atg",
+      atgAuctionState: "live",
+      atgDistribution: "public_marketplace",
+      startTime: "2026-11-29T18:00:00.000Z",
+      endTime: "2026-12-13T19:00:00.000Z",
+    });
+    expect(sale.atgBuyerPremiumRate).toBeUndefined();
+    render(<AtgExternalBiddingPanel sale={sale} now={duringSale} />);
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
   });
 });
 

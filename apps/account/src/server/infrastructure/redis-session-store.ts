@@ -16,6 +16,23 @@ redis.call('set', KEYS[1], 'revoked', 'EX', ARGV[1])
 return previous
 `;
 
+/**
+ * Rewrites a session and its indexes only while the session key still exists.
+ *
+ * Redis Cluster: the session, subject-index and sid-index keys hash to different slots, so this
+ * script fails with CROSSSLOT on a cluster. It is correct on the single primary this runs on; if
+ * the store moves to a cluster, give the three keys one hash tag (for example
+ * `{session-id}`) before using it.
+ */
+const REPLACE_IF_LIVE_SCRIPT = `
+if redis.call('exists', KEYS[1]) == 0 then return 0 end
+redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2])
+redis.call('sadd', KEYS[2], ARGV[3])
+redis.call('expire', KEYS[2], ARGV[2])
+if KEYS[3] then redis.call('set', KEYS[3], ARGV[3], 'EX', ARGV[2]) end
+return 1
+`;
+
 const SETTLED_PREFIX = "session:";
 
 function deriveKey(raw: string): Buffer {
@@ -103,6 +120,31 @@ export function createRedisSessionStore(input: {
         .expire(subjectKey, ttlSeconds);
       if (record.sid) write.set(`${idxSidPrefix}${record.sid}`, sessionId, "EX", ttlSeconds);
       await write.exec();
+    },
+    async replaceIfLive(sessionId, record, ttlSeconds) {
+      const sessionKey = `${keyPrefix}${sessionId}`;
+      const previous = readRecord(await redis.get(sessionKey));
+      if (!previous) return false;
+      const keys = [sessionKey, `${idxSubPrefix}${record.subject}`];
+      if (record.sid) keys.push(`${idxSidPrefix}${record.sid}`);
+      const replaced = await redis.eval(
+        REPLACE_IF_LIVE_SCRIPT,
+        keys.length,
+        ...keys,
+        encryptJson(cryptoKey, record),
+        String(ttlSeconds),
+        sessionId,
+      );
+      if (replaced !== 1) return false;
+      // Drop index entries the new record no longer owns (after the write, so a sign-out that
+      // lands in between still finds them).
+      if (previous.sid !== record.sid || previous.subject !== record.subject) {
+        await unindex(sessionId, previous);
+        await redis.sadd(`${idxSubPrefix}${record.subject}`, sessionId);
+        if (record.sid)
+          await redis.set(`${idxSidPrefix}${record.sid}`, sessionId, "EX", ttlSeconds);
+      }
+      return true;
     },
     async delete(sessionId) {
       await deleteSession(sessionId);

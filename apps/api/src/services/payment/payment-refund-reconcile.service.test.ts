@@ -1,5 +1,8 @@
 import type { Database } from "@auction/db";
-import type { IPaymentRefundReconcileRepository } from "@auction/persistence/interfaces";
+import {
+  type IPaymentRefundReconcileRepository,
+  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+} from "@auction/persistence/interfaces";
 import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
 import { describe, expect, it, vi } from "vitest";
 import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
@@ -11,11 +14,14 @@ describe("PaymentRefundReconcileService", () => {
   it("marks reconciled only when payment status becomes refunded", async () => {
     const payments = {
       applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
-      findById: vi.fn().mockResolvedValue({ id: "pay-1", status: "refunded" }),
+      findByIdInTransaction: vi
+        .fn()
+        .mockResolvedValue({ id: "pay-1", amount: "100.00", status: "captured" }),
     } as unknown as IPaymentWriteRepository;
     const repo = {
       listPending: vi.fn().mockResolvedValue([
         {
+          id: "row-1",
           paymentId: "pay-1",
           stripeRefundId: "re_1",
           adminUserId: "admin-1",
@@ -45,11 +51,11 @@ describe("PaymentRefundReconcileService", () => {
 
     const result = await svc.replayPending(5);
     expect(result).toEqual({ attempted: 1, reconciled: 1 });
-    expect(repo.markReconciled).toHaveBeenCalledWith("pay-1");
+    expect(repo.markReconciled).toHaveBeenCalledWith("row-1");
     expect(paymentRefunds.entries).toEqual([
       {
         paymentId: "pay-1",
-        idempotencyKey: "admin_refund_reconcile:pay-1",
+        idempotencyKey: "admin_refund_reconcile:pay-1:re_1",
         stripeRefundId: "re_1",
         amountPence: 10_000,
         currency: "GBP",
@@ -66,7 +72,9 @@ describe("PaymentRefundReconcileService", () => {
       } as unknown as Database),
       {
         applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
-        findById: vi.fn().mockResolvedValue({ id: "pay-1", status: "refunded" }),
+        findByIdInTransaction: vi
+          .fn()
+          .mockResolvedValue({ id: "pay-1", amount: "10.00", status: "captured" }),
       } as unknown as IPaymentWriteRepository,
       null,
       mockDomainEventSink(vi.fn()),
@@ -86,7 +94,7 @@ describe("PaymentRefundReconcileService", () => {
       paymentRefunds,
     );
     await svc.replayPending(5);
-    expect(paymentRefunds.calls).toEqual(["lock:pay-1", "record:pay-1"]);
+    expect(paymentRefunds.calls).toEqual(["lock:pay-1", "sum:pay-1", "record:pay-1"]);
     expect(paymentRefunds.entries[0]).toMatchObject({ stripeRefundId: "re_9" });
   });
 
@@ -99,13 +107,16 @@ describe("PaymentRefundReconcileService", () => {
       } as unknown as Database),
       {
         applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
-        findById: vi.fn().mockResolvedValue({ id: "pay-1", status: "refunded" }),
+        findByIdInTransaction: vi
+          .fn()
+          .mockResolvedValue({ id: "pay-1", amount: "100.00", status: "captured" }),
       } as unknown as IPaymentWriteRepository,
       { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
       mockDomainEventSink(vi.fn()),
       {
         listPending: vi.fn().mockResolvedValue([
           {
+            id: "row-1",
             paymentId: "pay-1",
             stripeRefundId: null,
             adminUserId: "admin-1",
@@ -125,14 +136,17 @@ describe("PaymentRefundReconcileService", () => {
     ]);
   });
 
-  it("does not mark reconciled when applyRefundedInTransaction no-ops", async () => {
+  it("does not mark reconciled when the payment is not in a state a refund applies to", async () => {
     const payments = {
       applyRefundedInTransaction: vi.fn().mockResolvedValue(false),
-      findById: vi.fn().mockResolvedValue({ id: "pay-1", status: "pending" }),
+      findByIdInTransaction: vi
+        .fn()
+        .mockResolvedValue({ id: "pay-1", amount: "100.00", status: "pending" }),
     } as unknown as IPaymentWriteRepository;
     const repo = {
       listPending: vi.fn().mockResolvedValue([
         {
+          id: "row-1",
           paymentId: "pay-1",
           stripeRefundId: "re_1",
           adminUserId: "admin-1",
@@ -164,5 +178,111 @@ describe("PaymentRefundReconcileService", () => {
     expect(result).toEqual({ attempted: 1, reconciled: 0 });
     expect(repo.markReconciled).not.toHaveBeenCalled();
     expect(paymentRefunds.entries).toEqual([]);
+  });
+
+  describe("a queued refund the record no longer takes", () => {
+    const row = {
+      id: "row-1",
+      paymentId: "pay-1",
+      stripeRefundId: "re_1",
+      adminUserId: "admin-1",
+      attempts: 3,
+      payload: { sellerLegalEntityId: "le-1", amount: "100.00", via: "admin_manual" },
+    };
+    const setup = (status: string, earlier?: { amountPence: number; source?: string }) => {
+      const paymentRefunds = new InMemoryPaymentRefunds();
+      if (earlier) {
+        paymentRefunds.entries.push({
+          paymentId: "pay-1",
+          idempotencyKey: "evt_card",
+          amountPence: earlier.amountPence,
+          currency: "GBP",
+          source: "card_webhook",
+        });
+      }
+      const repo = {
+        listPending: vi.fn().mockResolvedValue([row]),
+        markReconciled: vi.fn(),
+        markFailed: vi.fn(),
+      };
+      const addLine = vi.fn();
+      const svc = new PaymentRefundReconcileService(
+        transactionRunnerFromDb({
+          transaction: vi.fn(async (fn: (tx: Database) => Promise<void>) => fn({} as Database)),
+        } as unknown as Database),
+        {
+          applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
+          findByIdInTransaction: vi
+            .fn()
+            .mockResolvedValue({ id: "pay-1", amount: "100.00", status }),
+        } as unknown as IPaymentWriteRepository,
+        { addPaymentLineToOpenPayoutOrCreateClawback: addLine },
+        mockDomainEventSink(vi.fn()),
+        repo as unknown as IPaymentRefundReconcileRepository,
+        paymentRefunds,
+      );
+      return { svc, repo, paymentRefunds, addLine };
+    };
+
+    it("is done, without a second payout line, when a card refund event recorded it first", async () => {
+      const { svc, repo, paymentRefunds, addLine } = setup("refunded", { amountPence: 10_000 });
+
+      expect(await svc.replayPending(5)).toEqual({ attempted: 1, reconciled: 1 });
+
+      expect(repo.markReconciled).toHaveBeenCalledWith("row-1");
+      expect(addLine).not.toHaveBeenCalled();
+      expect(paymentRefunds.entries).toHaveLength(1);
+    });
+
+    it("stops retrying, and keeps the reason, when it would take refunds above what was captured", async () => {
+      const { svc, repo, paymentRefunds, addLine } = setup("captured", { amountPence: 9_000 });
+
+      expect(await svc.replayPending(5)).toEqual({ attempted: 1, reconciled: 0 });
+
+      expect(repo.markReconciled).not.toHaveBeenCalled();
+      expect(repo.markFailed).toHaveBeenCalledWith(
+        "row-1",
+        "refund_not_recordable:exceeds_payment",
+        PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+      );
+      expect(addLine).not.toHaveBeenCalled();
+      expect(paymentRefunds.entries).toHaveLength(1);
+    });
+  });
+
+  it("flags a refund that cannot be recorded as already stopped, with its reason", async () => {
+    const repo = {
+      flagStopped: vi.fn(),
+    } as unknown as IPaymentRefundReconcileRepository;
+    const svc = new PaymentRefundReconcileService(
+      transactionRunnerFromDb({} as unknown as Database),
+      {} as unknown as IPaymentWriteRepository,
+      null,
+      mockDomainEventSink(vi.fn()),
+      repo,
+      new InMemoryPaymentRefunds(),
+    );
+    const payload = {
+      sellerLegalEntityId: "le-1",
+      amount: "20.00",
+      stripeRefundId: "re_1",
+      via: "admin_manual" as const,
+    };
+
+    await svc.flagNotRecordable({
+      paymentId: "pay-1",
+      stripeRefundId: "re_1",
+      adminUserId: "admin-1",
+      payload,
+      kind: "other_currency",
+    });
+
+    expect(repo.flagStopped).toHaveBeenCalledWith({
+      paymentId: "pay-1",
+      stripeRefundId: "re_1",
+      adminUserId: "admin-1",
+      payload,
+      error: "refund_not_recordable:other_currency",
+    });
   });
 });

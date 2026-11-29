@@ -10,8 +10,22 @@ import type {
   CreateCheckoutSessionResult,
 } from "./stripe-checkout-session.types.js";
 
-export type StripeRefundInput = {
-  chargeId: string;
+/**
+ * What a refund is made against: the charge, or, for money that arrived without a recorded charge
+ * (held money), the PaymentIntent that took it.
+ */
+export type StripeRefundSource =
+  | { chargeId: string; paymentIntentId?: undefined }
+  | { paymentIntentId: string; chargeId?: undefined };
+
+/** The Stripe parameter that names what is refunded: the charge, else the PaymentIntent. */
+function refundTarget(source: StripeRefundSource): { charge: string } | { payment_intent: string } {
+  return source.chargeId !== undefined
+    ? { charge: source.chargeId }
+    : { payment_intent: source.paymentIntentId };
+}
+
+export type StripeRefundInput = StripeRefundSource & {
   /** Amount in smallest currency unit (e.g. pence). Omit for full refund. */
   amount?: number;
   reason?: Stripe.RefundCreateParams["reason"];
@@ -48,6 +62,8 @@ export type StripeRefundGatewayResult =
       /** Stripe's status for the refund: only `succeeded` has returned the money yet. */
       status: string;
       amountPence: number;
+      /** The charge the refund went against; known when the refund was made by PaymentIntent. */
+      chargeId?: string | null;
     }
   | { kind: "already_refunded" };
 
@@ -153,17 +169,19 @@ export class StripePaymentGateway implements IStripePaymentGateway {
       throw new Error("StripePaymentGateway: refund called while not configured");
     }
     const step = input.sequence === undefined ? "" : `:${input.sequence}`;
+    // The charge when there is one; a PaymentIntent keeps its own prefix so the two never collide.
+    const source = input.chargeId ?? `pi:${input.paymentIntentId}`;
     const idempotencyKey = input.deliveryRefundId
-      ? `refund:${input.chargeId}:delivery-refund:${input.deliveryRefundId}`
+      ? `refund:${source}:delivery-refund:${input.deliveryRefundId}`
       : input.deliveryQuoteId
-        ? `refund:${input.chargeId}:delivery:${input.deliveryQuoteId}:${input.amount ?? "full"}${step}`
+        ? `refund:${source}:delivery:${input.deliveryQuoteId}:${input.amount ?? "full"}${step}`
         : input.paymentId
-          ? `refund:${input.chargeId}:${input.paymentId}:${input.amount ?? "full"}${step}`
-          : `refund:${input.chargeId}:${input.amount ?? "full"}${step}`;
+          ? `refund:${source}:${input.paymentId}:${input.amount ?? "full"}${step}`
+          : `refund:${source}:${input.amount ?? "full"}${step}`;
     return executeWithStripeRetries(async () => {
       try {
         const params: Stripe.RefundCreateParams = {
-          charge: input.chargeId,
+          ...refundTarget(input),
           reason: input.reason ?? "requested_by_customer",
         };
         if (input.amount !== undefined) {
@@ -182,6 +200,7 @@ export class StripePaymentGateway implements IStripePaymentGateway {
           refundId: refund.id,
           status: refund.status ?? "",
           amountPence: refund.amount,
+          chargeId: typeof refund.charge === "string" ? refund.charge : (refund.charge?.id ?? null),
         };
       } catch (err) {
         if (err instanceof Stripe.errors.StripeError && err.code === "charge_already_refunded") {

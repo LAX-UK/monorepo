@@ -1,6 +1,6 @@
 import type { ClerkLotOutcomeService } from "./clerk-lot-outcome.service.js";
 import type { ClerkOutcomeOptions } from "./ports.js";
-import type { TimedLotTransitionRunner } from "./timed-lot-transition-runner.js";
+import type { EndJobOutcome, TimedLotTransitionRunner } from "./timed-lot-transition-runner.js";
 
 /** Scheduled status transitions (scheduled→active, active→ended + winner),
  * Dutch price decrements, and single-lot job hooks for BullMQ.
@@ -45,7 +45,7 @@ export class LotLifecycleService {
     return this.timedRunner.processActivateJob(lotId, now);
   }
 
-  async processEndJob(lotId: string, now: Date = new Date()): Promise<void> {
+  async processEndJob(lotId: string, now: Date = new Date()): Promise<EndJobOutcome> {
     return this.timedRunner.processEndJob(lotId, now);
   }
 }

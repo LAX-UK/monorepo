@@ -225,6 +225,10 @@ export type AtgSaleOwnershipSnapshot = {
   atgEndedLotCount: number;
   /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
   atgWhiteLabelUrl?: string | null;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  atgSaleroomUrl?: string | null;
+  /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
+  atgHasSyncError?: boolean;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -320,6 +324,8 @@ export type AtgSaleSyncView = {
   settingsUpdatedAt: string | null;
   /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
   whiteLabelUrl: string | null;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  saleroomUrl: string | null;
   results: AtgSaleResultRow[];
   lots: AtgLotSyncView[];
 };

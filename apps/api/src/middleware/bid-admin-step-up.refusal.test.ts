@@ -11,7 +11,8 @@ import { DANGEROUS_STAFF_ACTIONS } from "./dangerous-staff-actions.js";
  * the action never runs. Every dependency is an inert stand-in except the step-up guard (stale)
  * and the suspension check (not suspended).
  */
-const isRecent = vi.fn(async () => false);
+let signInIsRecent = false;
+const isRecent = vi.fn(async () => signInIsRecent);
 
 function inert(): never {
   const target = function inertTarget() {};
@@ -49,6 +50,13 @@ const app = createApp(
   env as never,
   { getSessionUser: async () => administrator } as never,
 );
+
+/**
+ * What each action is sent. Most ask for a recent sign-in whatever the body; a private sale's terms
+ * ask only when the change touches the price, a fee, the commission or the costs.
+ */
+const bodyFor = (id: string) =>
+  id === "private-sale.terms" ? JSON.stringify({ version: 1, terms: { priceMinor: 100 } }) : "{}";
 
 /** One registry entry per action group the Bid admin step-up dialog now covers. */
 const GROUPS: Record<string, readonly string[]> = {
@@ -88,6 +96,15 @@ const GROUPS: Record<string, readonly string[]> = {
     "collection.storage.cancel",
     "collection.storage.waive",
   ],
+  "storage extensions": ["collection.storage.extend"],
+  "accounting books: connect, disconnect, try again, release": [
+    "xero.oauth-complete",
+    "xero.disconnect",
+    "accounting.try-again",
+    "accounting.release",
+  ],
+  "blocked payout resolution": ["payout.resolve-blocked"],
+  "private sale price and fee changes": ["private-sale.terms"],
   "collection desk": [
     "collection.hand-over",
     "collection.hand-over-undo",
@@ -110,7 +127,7 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
         const res = await app.request(action.path.replace(/:[A-Za-z]+/g, "x1"), {
           method: action.method,
           headers: { "content-type": "application/json", "idempotency-key": "k-1" },
-          body: "{}",
+          body: bodyFor(id),
         });
         expect(res.status, id).toBe(403);
         expect(((await res.json()) as { code?: string }).code, id).toBe(STAFF_STEP_UP_REQUIRED);
@@ -122,6 +139,30 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
     });
   }
 
+  it("asks for a recent sign-in before sending a person to Xero to connect", async () => {
+    isRecent.mockClear();
+    const res = await app.request("/admin/integrations/xero/oauth/consent-url", {
+      headers: { "content-type": "application/json" },
+    });
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code?: string }).code).toBe(STAFF_STEP_UP_REQUIRED);
+    expect(isRecent).toHaveBeenCalledWith({ subjectId: "staff-1", sessionId: "sid-stale" });
+  });
+
+  it("lets a private sale's VAT, disclosure and expiry change without a recent sign-in", async () => {
+    isRecent.mockClear();
+    const res = await app.request("/admin/private-sales/PS-1", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ version: 1, terms: { partiesDisclosed: true } }),
+    });
+    expect(isRecent).not.toHaveBeenCalled();
+    const code = res.headers.get("content-type")?.includes("json")
+      ? ((await res.json().catch(() => ({}))) as { code?: string }).code
+      : undefined;
+    expect(code).not.toBe(STAFF_STEP_UP_REQUIRED);
+  });
+
   it("refuses a private-sale money move (issue the invoice) the same way", async () => {
     const res = await app.request("/admin/private-sales/PS-1/actions/issue_invoice", {
       method: "POST",
@@ -130,5 +171,36 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
     });
     expect(res.status).toBe(403);
     expect(((await res.json()) as { code?: string }).code).toBe(STAFF_STEP_UP_REQUIRED);
+  });
+
+  it("lets the same actions through the step-up check once the sign-in is recent", async () => {
+    signInIsRecent = true;
+    try {
+      for (const id of [
+        "collection.storage.extend",
+        "xero.oauth-complete",
+        "xero.disconnect",
+        "accounting.try-again",
+        "accounting.release",
+        "payout.resolve-blocked",
+        "private-sale.terms",
+      ]) {
+        const action = byId.get(id);
+        if (!action) throw new Error(`${id} is not in the registry`);
+        isRecent.mockClear();
+        const res = await app.request(action.path.replace(/:[A-Za-z]+/g, "x1"), {
+          method: action.method,
+          headers: { "content-type": "application/json", "idempotency-key": "k-1" },
+          body: bodyFor(id),
+        });
+        expect(isRecent, `${id} asked Identity`).toHaveBeenCalled();
+        const code = res.headers.get("content-type")?.includes("json")
+          ? ((await res.json().catch(() => ({}))) as { code?: string }).code
+          : undefined;
+        expect(code, id).not.toBe(STAFF_STEP_UP_REQUIRED);
+      }
+    } finally {
+      signInIsRecent = false;
+    }
   });
 });

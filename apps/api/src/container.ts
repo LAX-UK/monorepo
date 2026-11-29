@@ -389,6 +389,7 @@ export function createContainer(env: Env): Container {
     identity: identityIssuer,
     members: repos.legalEntityMemberRepository,
     audit: platform.authAuditPublisher,
+    log: createAppLogger(env),
   });
   const twoFactorReset = new AdminTwoFactorResetService({
     identity: identityIssuer,
@@ -606,6 +607,7 @@ export function createContainer(env: Env): Container {
     repos.atgLinkReader,
     repos.atgSaleSettingsWriter,
     repos.atgSaleLinkWriter,
+    repos.atgSaleroomLinkWriter,
     infra.atgSyncQueue,
     env.ATG_WHITE_LABEL_BASE_URL ?? null,
     appLog,

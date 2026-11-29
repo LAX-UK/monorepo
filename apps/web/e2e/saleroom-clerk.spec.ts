@@ -13,12 +13,18 @@ const sessionControls = (page: Page) => page.getByRole("region", { name: /sessio
 
 type SessionStatus = "none" | "pending" | "live" | "paused" | "ended";
 
-/** The room's state as the API has it, read through the same-origin BFF the console uses. */
-async function serverSessionStatus(page: Page): Promise<SessionStatus | null> {
+type ServerSaleroomStatus = { status?: SessionStatus; currentLotId?: string | null };
+
+/** The room as the API has it, read through the same-origin BFF the console uses. */
+async function serverSaleroomStatus(page: Page): Promise<ServerSaleroomStatus | null> {
   const res = await page.request.get(`/api/bff/sales/${seededHybridSaleId}/saleroom/status`);
   if (!res.ok()) return null;
-  const body = (await res.json().catch(() => null)) as { data?: { status?: SessionStatus } } | null;
-  return body?.data?.status ?? null;
+  const body = (await res.json().catch(() => null)) as { data?: ServerSaleroomStatus } | null;
+  return body?.data ?? null;
+}
+
+async function serverSessionStatus(page: Page): Promise<SessionStatus | null> {
+  return (await serverSaleroomStatus(page))?.status ?? null;
 }
 
 /**
@@ -282,9 +288,13 @@ test.describe("hybrid saleroom clerk @journey", () => {
     const otherControls = otherPage.getByRole("region", { name: /session controls/i });
     try {
       sidecarReachable = false;
-      for (const socket of sockets.splice(0)) await socket.close();
-      await expect(connection).not.toContainText("Connected · Listening");
-      await expect(connection).toContainText(/reconnecting|connection lost/i);
+      // Cut every live socket, again if one opened meanwhile, until the console says it lost the
+      // feed. Cutting once can leave a console that has not yet registered its listeners saying
+      // "Connected" for good.
+      await expect(async () => {
+        for (const socket of sockets.splice(0)) await socket.close();
+        await expect(connection).toContainText(/reconnecting|connection lost/i, { timeout: 3_000 });
+      }).toPass({ timeout: 20_000 });
 
       await clerkConsole(otherPage);
       // A click before the page has hydrated does nothing: press Pause again until it takes.
@@ -340,7 +350,15 @@ test.describe("hybrid saleroom clerk @journey", () => {
 
     await opsPage.goto(`/admin/sales/${seededHybridSaleId}/operations`);
     await expect(opsPage.getByRole("heading", { name: /saleroom operations/i })).toBeVisible();
-    await expect(opsPage.getByText(/meridian drift/i).first()).toBeVisible();
+    const onTheBlock = opsPage
+      .getByRole("heading", { name: /^on the block$/i, level: 3 })
+      .locator("xpath=..");
+    const lotLabel = /\d+ · \S/;
+    await expect(onTheBlock).toContainText(lotLabel);
+    // The lot on the block now, whichever earlier test or attempt left it there.
+    const before = (await onTheBlock.innerText()).match(/\d+ · [^\n]+/)?.[0] ?? "";
+    expect(before).not.toBe("");
+    const lotBefore = (await serverSaleroomStatus(opsPage))?.currentLotId;
     const loadMarker = await opsPage.evaluate(() => {
       const marker = `ops-${Math.random()}`;
       (window as unknown as { __opsLoad: string }).__opsLoad = marker;
@@ -348,14 +366,20 @@ test.describe("hybrid saleroom clerk @journey", () => {
     });
 
     await clerkConsole(clerkPage);
-    // Retry the click until the console has moved on, in case it lands before the page is ready.
+    // A click before the console has hydrated does nothing, and the button's own label names the
+    // next lot, so the page cannot tell whether it worked. Press again only while the server has
+    // not moved the block on.
     await expect(async () => {
-      await clerkPage.getByRole("button", { name: /^advance next/i }).click();
-      await expect(clerkPage.getByText(/glass horizon/i).first()).toBeVisible({ timeout: 3_000 });
+      if ((await serverSaleroomStatus(clerkPage))?.currentLotId === lotBefore) {
+        const advance = clerkPage.getByRole("button", { name: /^advance next/i });
+        if (await advance.isEnabled().catch(() => false)) await advance.click();
+      }
+      expect((await serverSaleroomStatus(clerkPage))?.currentLotId).not.toBe(lotBefore);
     }).toPass({ timeout: 20_000 });
 
     // The sidecar pushes the move to the open operations tab; the page is never reloaded.
-    await expect(opsPage.getByText(/glass horizon/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(onTheBlock).not.toContainText(before, { timeout: 15_000 });
+    await expect(onTheBlock).toContainText(lotLabel);
     await expect
       .poll(() => opsPage.evaluate(() => (window as unknown as { __opsLoad?: string }).__opsLoad), {
         timeout: 15_000,

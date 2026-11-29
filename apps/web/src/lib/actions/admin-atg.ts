@@ -13,6 +13,7 @@ import {
   type AtgSyncAction,
   type AtgSyncJobState,
 } from "@auction/types";
+import { THE_SALEROOM_LINK_ERROR, theSaleroomLinkInputSchema } from "@auction/validators";
 import { z } from "zod";
 
 const saleActionSchema = z.object({
@@ -137,6 +138,48 @@ export async function adminAtgSaleLinkAction(
       const ownMessage = res.status === 422 || res.status === 409;
       const message = ownMessage ? raw : humanizeAtgAdminError(code, raw);
       return actionFailure(message, undefined, res.status, code);
+    }
+    if (!json.data) return actionFailure("invalid_response");
+    return actionSuccess(json.data);
+  });
+}
+
+const saleroomLinkSchema = z.object({
+  saleId: z.string().uuid(),
+  url: theSaleroomLinkInputSchema,
+});
+
+/** Save the sale's the-saleroom page, or clear it with a blank. Works in any ATG state. */
+export async function adminAtgSaleroomLinkAction(
+  saleId: string,
+  url: string,
+): Promise<ActionResult<{ saleroomUrl: string | null }>> {
+  return instrumentServerAction("adminAtgSaleroomLinkAction", async () => {
+    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    if (denied) return denied;
+
+    const parsed = saleroomLinkSchema.safeParse({ saleId, url });
+    if (!parsed.success) {
+      return actionFailure(parsed.error.issues[0]?.message ?? THE_SALEROOM_LINK_ERROR);
+    }
+    const res = await authedServerFetch(
+      `/admin/integrations/atg/sales/${parsed.data.saleId}/saleroom-link`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: parsed.data.url }),
+        skipActingLegalEntityHeader: true,
+      },
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: { saleroomUrl: string | null };
+      error?: unknown;
+      code?: string;
+    };
+    if (!res.ok) {
+      const code = typeof json.code === "string" ? json.code : undefined;
+      const raw = typeof json.error === "string" ? json.error : "atg_action_failed";
+      return actionFailure(humanizeAtgAdminError(code, raw), undefined, res.status, code);
     }
     if (!json.data) return actionFailure("invalid_response");
     return actionSuccess(json.data);

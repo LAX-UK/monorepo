@@ -360,12 +360,15 @@ describe("AbsenteeBidService", () => {
       });
       const outcome = await result;
       expect(outcome.isOk() && outcome.value).toEqual({ id: "abs-1" });
-      expect(replaceScheduledAmount).toHaveBeenCalledWith({
-        lotId: "lot-1",
-        userId: "u1",
-        buyerLegalEntityId: "le-1",
-        maxAmount: "750.00",
-      });
+      expect(replaceScheduledAmount).toHaveBeenCalledWith(
+        {
+          lotId: "lot-1",
+          userId: "u1",
+          buyerLegalEntityId: "le-1",
+          maxAmount: "750.00",
+        },
+        undefined,
+      );
     });
 
     it("stays a 409 when nothing is waiting to replace", async () => {

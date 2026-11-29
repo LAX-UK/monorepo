@@ -22,6 +22,7 @@ import {
 import type { IdentityJwtSigner } from "./identity-jwt-signer.ports.js";
 import { isIdentitySubjectActive } from "./identity-subject-status.js";
 import type { JwksProvider } from "./jwks-provider.js";
+import type { DrizzleOidcRpSessionRepository } from "./oidc-session-adapters.js";
 
 export type { JwksProvider, StoredSigningJwk } from "./jwks-provider.js";
 
@@ -90,7 +91,12 @@ export function createTokenExchangePorts(options: {
   issuer: string;
   jwks: JwksProvider;
   signer: IdentityJwtSigner;
+  /** The sign-in records; the same liveness rule browser sign-ins use. */
+  sessions: Pick<DrizzleOidcRpSessionRepository, "isIdentitySessionLiveFor">;
+  now?: () => Date;
 }): TokenExchangePorts {
+  const { sessions } = options;
+  const now = options.now ?? (() => new Date());
   const issuer = options.issuer.replace(/\/+$/, "");
   return {
     async verifySubjectToken({ token, tokenType, expectedAudience }) {
@@ -130,6 +136,8 @@ export function createTokenExchangePorts(options: {
       }
     },
     isSubjectActive: (subject) => isIdentitySubjectActive(options.db, subject),
+    isSessionLive: ({ sid, subject }) =>
+      sessions.isIdentitySessionLiveFor({ sid, subjectId: subject }, now()),
     async signAccessToken({ subject, sid, audience, scopes, acr, authTime }) {
       const { token } = await options.signer.sign({
         typ: "at+jwt",

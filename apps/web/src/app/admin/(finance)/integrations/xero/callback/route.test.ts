@@ -35,6 +35,31 @@ describe("GET /admin/integrations/xero/callback", () => {
     expect(location.href).not.toContain("invalid_grant");
   });
 
+  it("tells a person whose sign-in has grown old to confirm it's them, not that they are not allowed", async () => {
+    authedServerFetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: "Recent sign-in required", code: "step_up_required" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const { GET } = await import("./route");
+
+    const res = await GET(callback());
+
+    expect(new URL(res.headers.get("location") ?? "").search).toBe("?error=step_up_required");
+  });
+
+  it("still calls any other refusal for a 403 'not allowed'", async () => {
+    authedServerFetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }),
+    );
+    const { GET } = await import("./route");
+
+    const res = await GET(callback());
+
+    expect(new URL(res.headers.get("location") ?? "").search).toBe("?error=not_authorised");
+  });
+
   it("logs the detail on the server", async () => {
     authedServerFetch.mockResolvedValue(new Response(SECRET_DETAIL, { status: 502 }));
     const { GET } = await import("./route");

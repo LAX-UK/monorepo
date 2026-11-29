@@ -21,6 +21,7 @@ import type {
 } from "../services/interfaces/identity-issuer-client.js";
 import { InvitationConsumptionService } from "../services/invitation-consumption.service.js";
 import { InvitationService } from "../services/invitation.service.js";
+import { InviterAuthority } from "../services/inviter-authority.js";
 import type { EnsurePersonalLegalEntityService } from "../services/legal-entity/ensure-personal-legal-entity.service.js";
 import { PersonalLegalEntityResolver } from "../services/legal-entity/personal-legal-entity-resolver.service.js";
 import { ProfileService } from "../services/profile.service.js";
@@ -168,17 +169,19 @@ export function createUserProfileServices(
   );
   const addressService = new AddressService(addressRepo);
 
+  const inviterAuthority = new InviterAuthority(userRepo, staffRoster);
   const invitationService = new InvitationService(
     invitationRepository,
     userRepo,
     emailService,
     env.WEB_ORIGIN,
-    staffRoster,
+    inviterAuthority,
   );
   const staffRoleAssignments = new StaffRoleAssignmentService(staffRoster);
   const invitationConsumptionService = new InvitationConsumptionService(
     invitationRepository,
     new DrizzleInvitationAcceptanceUnitOfWork(db),
+    inviterAuthority,
   );
   const staffInvitationAccept = new StaffInvitationAcceptService(
     userRepo,

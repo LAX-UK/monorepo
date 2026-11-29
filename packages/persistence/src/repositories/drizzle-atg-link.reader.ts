@@ -31,6 +31,8 @@ type OwnershipRow = ResolveSaleSellingPlatformInput & {
   atgLotCount: number;
   atgEndedLotCount: number;
   atgWhiteLabelUrl: string | null;
+  atgSaleroomUrl: string | null;
+  atgHasSyncError: boolean;
 };
 
 export class DrizzleAtgLinkReader implements IAtgLinkReader {
@@ -92,6 +94,7 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
       },
       settingsUpdatedAt: iso(link?.settingsUpdatedAt ?? null),
       whiteLabelUrl: link?.whiteLabelUrl ?? null,
+      saleroomUrl: link?.saleroomUrl ?? null,
       results: (link?.resultsSnapshot as AtgSaleResultRow[] | null | undefined) ?? [],
       lots: lotRows.map((r) => ({
         lotId: r.lotId,
@@ -128,6 +131,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgLotCount: row.atgLotCount,
         atgEndedLotCount: row.atgEndedLotCount,
         atgWhiteLabelUrl: row.atgWhiteLabelUrl,
+        atgSaleroomUrl: row.atgSaleroomUrl,
+        atgHasSyncError: row.atgHasSyncError,
       });
     }
     return out;
@@ -189,6 +194,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         approvedAt: atgAuctionLink.atgApprovedAt,
         distribution: atgAuctionLink.distribution,
         whiteLabelUrl: atgAuctionLink.whiteLabelUrl,
+        saleroomUrl: atgAuctionLink.saleroomUrl,
+        lastError: atgAuctionLink.lastError,
       })
       .from(sale)
       .leftJoin(atgAuctionLink, eq(atgAuctionLink.saleId, sale.id))
@@ -221,6 +228,8 @@ export class DrizzleAtgLinkReader implements IAtgLinkReader {
         atgWhiteLabelUrl: row.whiteLabelUrl ?? null,
         atgDistribution:
           (row.distribution as AtgDistribution | null) ?? DEFAULT_ATG_SALE_SETTINGS.distribution,
+        atgSaleroomUrl: row.saleroomUrl ?? null,
+        atgHasSyncError: Boolean(row.lastError),
       });
     }
     return out;

@@ -138,6 +138,7 @@ function setup(
           id: `re_${i}`,
           chargeId: "ch_group",
           paymentId: null,
+          createdSeconds: i + 1,
           ...r,
         })),
       ),

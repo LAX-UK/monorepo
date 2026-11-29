@@ -12,7 +12,7 @@ const VIEW: IdentityTwoFactorPolicyView = {
   coverage: { members: 3, enrolled: 2 },
 };
 
-function setup() {
+function setup(log?: { error: ReturnType<typeof vi.fn> }) {
   const identity = {
     readTwoFactorRequirement: vi.fn().mockResolvedValue({ required: true, sources: [] }),
     readTwoFactorPolicy: vi.fn().mockResolvedValue(VIEW),
@@ -33,6 +33,7 @@ function setup() {
     identity,
     members: members as never,
     audit,
+    ...(log ? { log } : {}),
   });
   return { service, identity, members, audit };
 }
@@ -56,6 +57,62 @@ describe("TwoFactorPolicyService", () => {
       actorUserId: "usr_admin",
       payload: { scope: "staff", required: false },
     });
+  });
+
+  it("records the request before asking Identity, then the applied change", async () => {
+    const { service, identity, audit } = setup();
+    const order: string[] = [];
+    audit.publish.mockImplementation(async (event: { eventType: string }) => {
+      order.push(event.eventType);
+    });
+    identity.writeTwoFactorPolicy.mockImplementation(async () => {
+      order.push("identity");
+      return VIEW;
+    });
+    await service.setStaffPolicy("usr_admin", true);
+    expect(order).toEqual([
+      "auth.two_factor_policy_change_requested",
+      "identity",
+      "auth.two_factor_policy_changed",
+    ]);
+    expect(audit.publish).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        aggregateType: "platform",
+        actorUserId: "usr_admin",
+        payload: { scope: "staff", required: true },
+      }),
+    );
+  });
+
+  it("does not change the policy when the request cannot be recorded", async () => {
+    const { service, identity, audit } = setup();
+    audit.publish.mockRejectedValueOnce(new Error("audit down"));
+    await expect(service.setStaffPolicy("usr_admin", true)).rejects.toThrow("audit down");
+    expect(identity.writeTwoFactorPolicy).not.toHaveBeenCalled();
+  });
+
+  it("leaves the request on record, without an applied entry, when Identity fails", async () => {
+    const { service, identity, audit } = setup();
+    identity.writeTwoFactorPolicy.mockRejectedValueOnce(new Error("identity down"));
+    await expect(service.setStaffPolicy("usr_admin", true)).rejects.toThrow("identity down");
+    expect(audit.publish).toHaveBeenCalledTimes(1);
+    expect(audit.publish).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: "auth.two_factor_policy_change_requested" }),
+    );
+  });
+
+  it("logs and returns the applied policy when the applied entry cannot be written", async () => {
+    const log = { error: vi.fn() };
+    const { service, identity, audit } = setup(log);
+    audit.publish.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("audit down"));
+    await expect(service.setStaffPolicy("usr_admin", true)).resolves.toEqual(VIEW);
+    expect(identity.writeTwoFactorPolicy).toHaveBeenCalledTimes(1);
+    expect(audit.publish).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ eventType: "auth.two_factor_policy_change_requested" }),
+    );
+    expect(log.error).toHaveBeenCalledTimes(1);
   });
 
   it("lets an org owner change the org policy", async () => {

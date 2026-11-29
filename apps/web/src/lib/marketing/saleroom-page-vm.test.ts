@@ -378,7 +378,7 @@ describe("sale hero of a sale run on ATG", () => {
 
   it.each([
     ["before opening", early, {}, undefined],
-    ["open", open, {}, { label: "Live", dot: true }],
+    ["open", open, {}, { label: "Live on LAX Auctions", dot: true }],
     ["closing", new Date("2026-01-15T12:00:00Z"), {}, { label: "Closing now", dot: true }],
     [
       "finished",

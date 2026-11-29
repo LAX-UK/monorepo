@@ -1,3 +1,4 @@
+import { LOT_TEXT_LINK } from "@/components/lot-page/lot-text-link";
 import type { LotDetailsView } from "@/lib/lot-page/lot-details";
 import {
   BUYER_PREMIUM_CONDITIONS_HREF,
@@ -6,9 +7,6 @@ import {
 import { LOT_STORAGE_COPY } from "@/lib/lot/storage-copy";
 import { FactList } from "@auction/ui/lax/fact-list";
 import Link from "next/link";
-
-const TEXT_LINK =
-  "lax-focus rounded-sm text-lax-13 leading-5 font-medium text-lax-fg underline decoration-lax-line-strong underline-offset-4 hover:decoration-current";
 
 type Props = {
   details: LotDetailsView;
@@ -52,7 +50,7 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
                       <a
                         key={link.href}
                         href={link.href}
-                        className={TEXT_LINK}
+                        className={LOT_TEXT_LINK}
                         target="_blank"
                         rel="noreferrer"
                       >
@@ -87,13 +85,13 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
                 quoted when you pay.
               </p>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
-                <Link href={BUYER_PREMIUM_CONDITIONS_HREF} className={TEXT_LINK}>
+                <Link href={BUYER_PREMIUM_CONDITIONS_HREF} className={LOT_TEXT_LINK}>
                   {CONDITIONS_OF_SALE_LABEL}
                 </Link>
-                <Link href="/faq" className={TEXT_LINK}>
+                <Link href="/faq" className={LOT_TEXT_LINK}>
                   How bidding works
                 </Link>
-                <Link href="/shipping" className={TEXT_LINK}>
+                <Link href="/shipping" className={LOT_TEXT_LINK}>
                   Delivery
                 </Link>
               </div>
@@ -111,7 +109,7 @@ export function LotDetails({ details, premiumTerms, storageTerms }: Props) {
                 {LOT_STORAGE_COPY.heading}
               </h2>
               <p className="m-0 mb-3 text-lax-13 leading-5 text-lax-muted">{storageTerms}</p>
-              <Link href={LOT_STORAGE_COPY.policyHref} className={TEXT_LINK}>
+              <Link href={LOT_STORAGE_COPY.policyHref} className={LOT_TEXT_LINK}>
                 {LOT_STORAGE_COPY.policyLink}
               </Link>
             </aside>

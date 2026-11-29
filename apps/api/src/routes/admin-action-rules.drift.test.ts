@@ -13,6 +13,7 @@ import {
   FAILED_JOBS_READ_ACCESS,
   FAILED_JOB_SOURCE_ACCESS,
   type FailedJobSource,
+  MARKETING_EVENTS_REPLAY_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
   PAYMENT_WRITE_ACCESS,
   SALES_ACCESS,
@@ -153,6 +154,14 @@ const ACTIONS: AdminAction[] = [
     rule: DELIVERY_REPLAY_ACCESS,
     method: "POST",
     path: "/admin/system/delivery/42/replay",
+    expectedRoles: ["administrator"],
+  },
+  {
+    name: "put marketing events back on the outbox queue",
+    rule: MARKETING_EVENTS_REPLAY_ACCESS,
+    method: "POST",
+    path: "/admin/marketing-events/replay",
+    body: { from: "2026-01-01T00:00:00.000Z", to: "2026-01-02T00:00:00.000Z" },
     expectedRoles: ["administrator"],
   },
   {

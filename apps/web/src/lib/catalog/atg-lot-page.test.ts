@@ -79,6 +79,27 @@ describe("atgLotPageState", () => {
   });
 });
 
+describe("lot naming for a private enquiry", () => {
+  const named = { ...(auction as object), title: "Blue Horizon", lotNumber: 12 } as never;
+
+  it("hands the lot's title and number to the panel, with or without its sale", () => {
+    expect(atgLotPageState(named, sale(), null, null, during)?.lot).toMatchObject({
+      title: "Blue Horizon",
+      lotNumber: 12,
+    });
+    expect(atgLotNeutralState(named, null, during).lot).toMatchObject({
+      title: "Blue Horizon",
+      lotNumber: 12,
+    });
+  });
+
+  it("leaves them out when the lot gave none", () => {
+    const lot = atgLotPageState(auction, sale(), null, null, during)?.lot;
+    expect(lot).not.toHaveProperty("title");
+    expect(lot).not.toHaveProperty("lotNumber");
+  });
+});
+
 describe("atgSchemaOffer", () => {
   it("is pre-order before opening and in stock while open", () => {
     expect(atgSchemaOffer("before", { kind: "open" })).toEqual({

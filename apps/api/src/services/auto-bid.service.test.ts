@@ -3,6 +3,7 @@ import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { ok } from "neverthrow";
 import { describe, expect, it, vi } from "vitest";
+import { BidError } from "../lib/errors.js";
 import { AutoBidService } from "./auto-bid.service.js";
 import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { IBidPlacer } from "./interfaces/place-bid.js";
@@ -136,12 +137,14 @@ describe("AutoBidService", () => {
         id: "b1",
         placedByUserId: "u1",
         bidderId: "u1",
+        buyerLegalEntityId: "u1",
         amount: "110.00",
       })
       .mockResolvedValueOnce({
         id: "b1",
         placedByUserId: "u1",
         bidderId: "u1",
+        buyerLegalEntityId: "u1",
         amount: "110.00",
       });
     const service = new AutoBidService({
@@ -289,6 +292,118 @@ describe("AutoBidService", () => {
     expect(result.isOk()).toBe(true);
     expect(clear).toHaveBeenCalledWith("lot-1", "u1");
     expect(notifyProxyCancelled).toHaveBeenCalledWith("lot-1", "u1", "user_cleared");
+  });
+
+  describe("raising a maximum while leading", () => {
+    const leading = (buyerLegalEntityId: string) => ({
+      id: "b1",
+      placedByUserId: "u1",
+      bidderId: "u1",
+      buyerLegalEntityId,
+      amount: "110.00",
+    });
+    const raise = (service: AutoBidService) =>
+      service.setAutoBid({
+        lotId: "lot-1",
+        placedByUserId: "u1",
+        buyerLegalEntityId: "org-a",
+        maxAutoBidAmount: 300,
+        autoBidStepAmount: 20,
+      });
+    const build = (opts: {
+      winning: unknown;
+      limitGuard?: { assertInTransaction: ReturnType<typeof vi.fn> };
+      placeBid?: ReturnType<typeof vi.fn>;
+      update?: ReturnType<typeof vi.fn>;
+    }) =>
+      new AutoBidService({
+        repos: repos({
+          lot: { findByIdForUpdate: vi.fn().mockResolvedValue(lot()) },
+          bid: {
+            findWinningBid: vi.fn().mockResolvedValue(opts.winning),
+            updateProxySettingsForBidderOnLot: opts.update ?? vi.fn(),
+          },
+        }),
+        bidPlacer: { placeBid: opts.placeBid ?? vi.fn().mockResolvedValue(ok({ id: "new" })) },
+        bidEligibility: null,
+        legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+        limitGuard: opts.limitGuard ?? null,
+      });
+
+    it("runs the locked limit check with the new ceiling before saving", async () => {
+      const order: string[] = [];
+      const assertInTransaction = vi.fn(async () => {
+        order.push("limit");
+      });
+      const update = vi.fn(async () => {
+        order.push("update");
+      });
+      const result = await raise(
+        build({ winning: leading("org-a"), limitGuard: { assertInTransaction }, update }),
+      );
+      expect(result.isOk()).toBe(true);
+      expect(assertInTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          buyerLegalEntityId: "org-a",
+          lotId: "lot-1",
+          maxAutoBidAmount: 300,
+        }),
+      );
+      expect(order).toEqual(["limit", "update"]);
+    });
+
+    it("refuses and saves nothing when the limit check refuses", async () => {
+      const update = vi.fn();
+      const assertInTransaction = vi
+        .fn()
+        .mockRejectedValue(new BidError("over the limit", 403, "organisation_limit"));
+      const result = await raise(
+        build({ winning: leading("org-a"), limitGuard: { assertInTransaction }, update }),
+      );
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr().code).toBe("organisation_limit");
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("refuses when the member already leads the lot for another organisation", async () => {
+      const update = vi.fn();
+      const placeBid = vi.fn();
+      const result = await raise(build({ winning: leading("org-b"), update, placeBid }));
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toMatchObject({
+        status: 400,
+        code: "leading_for_other_account",
+        message: "You already lead this lot for another account.",
+      });
+      expect(update).not.toHaveBeenCalled();
+      expect(placeBid).not.toHaveBeenCalled();
+    });
+  });
+
+  it("clearAutoBid takes the lot lock before clearing", async () => {
+    const order: string[] = [];
+    const service = new AutoBidService({
+      repos: repos({
+        lot: {
+          findByIdForUpdate: vi.fn(async () => {
+            order.push("lock");
+            return lot();
+          }),
+        },
+        bid: {
+          clearProxyAutoBidForBidderOnLot: vi.fn(async () => {
+            order.push("clear");
+            return 0;
+          }),
+        },
+      }),
+      bidPlacer: { placeBid: vi.fn() },
+      bidEligibility: null,
+      legalEntityRepository: { ensurePersonalEntity: vi.fn() } as never,
+    });
+    await service.clearAutoBid({ lotId: "lot-1", placedByUserId: "u1" });
+    expect(order).toEqual(["lock", "clear"]);
   });
 
   it("rejects when lot auto-bid disabled", async () => {

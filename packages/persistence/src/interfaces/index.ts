@@ -21,6 +21,7 @@ export type { ISaleRepository } from "./sale.repository.js";
 export type { IAtgLinkReader } from "./atg-link.reader.js";
 export type { IAtgSaleLinkWriter } from "./atg-sale-link.writer.js";
 export type { IAtgSaleSettingsWriter } from "./atg-sale-settings.writer.js";
+export type { IAtgSaleroomLinkWriter } from "./atg-saleroom-link.writer.js";
 export type { ISaleChannelReader } from "./sale-channel.reader.js";
 
 export type { CreateBidRow, IBidRepository } from "./bid.repository.js";
@@ -405,7 +406,12 @@ export type {
 export type {
   IPaymentRefundReconcileRepository,
   PaymentRefundReconcilePayload,
+  PaymentRefundReconcileInput,
   PaymentRefundReconcileRow,
+} from "./payment-refund-reconcile.repository.js";
+export {
+  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+  ReconcileQueueOccupied,
 } from "./payment-refund-reconcile.repository.js";
 
 export type {
@@ -642,6 +648,7 @@ export type {
   NewLaxAdminRoleGrant,
   NewLaxAdminRoleRemoval,
 } from "./lax-admin-roles.repository.js";
+export { LaxLastAdministratorRefused } from "./lax-admin-roles.repository.js";
 
 export {
   BidInvoiceLotMovedError,
@@ -673,6 +680,7 @@ export type {
   IPaymentWriteRepository,
   ListPaymentsAdminTableFilter,
   ListPaymentsExportFilter,
+  OpenPaymentStatus,
   PaymentRecord,
 } from "./payment-write.repository.js";
 
@@ -1354,6 +1362,7 @@ export type {
   DisputeStripeSnapshot,
   IDisputeAllocationQueueReader,
   IDisputeCaseRepository,
+  IDisputePayerReader,
   IDisputePaymentReader,
   LegacyDisputeLine,
   NewDisputeAllocation,

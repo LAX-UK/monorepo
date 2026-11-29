@@ -2,6 +2,7 @@ import { parseGalleryImages } from "@/lib/data/http/gallery-image.schema";
 import { isIndexableObject, toObjectRecord } from "@/lib/data/http/object-guards";
 import { parseSaleCoverSlotAssets } from "@/lib/data/http/sale-cover-assets.schema";
 import { zCoerceDate, zStringArrayFromUnknown } from "@/lib/data/http/schema-coerce";
+import { isAtgPremiumRate } from "@auction/types";
 import type {
   BuyerPremiumTier,
   Sale,
@@ -10,7 +11,7 @@ import type {
   SalePressMentionType,
   SalePressRef,
 } from "@auction/types";
-import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
+import { DEFAULT_SALE_TIME_ZONE, parseTheSaleroomLink } from "@auction/validators";
 import { z } from "zod";
 
 function isSellingPlatform(v: unknown): v is NonNullable<Sale["sellingPlatform"]> {
@@ -23,6 +24,12 @@ function isAtgDistribution(v: unknown): v is NonNullable<Sale["atgDistribution"]
 
 function isCount(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0;
+}
+
+/** Read again here, so an address that is not the-saleroom's can never become a link. */
+function saleroomLinkField(raw: unknown): Pick<Sale, "atgSaleroomUrl"> {
+  const link = parseTheSaleroomLink(raw);
+  return link ? { atgSaleroomUrl: link } : {};
 }
 
 function isAtgState(v: unknown): v is "live" | "ended" {
@@ -232,6 +239,11 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
     ...(isCount(row.atgSoldLotCount) ? { atgSoldLotCount: row.atgSoldLotCount } : {}),
     ...(typeof row.atgWhiteLabelUrl === "string" && row.atgWhiteLabelUrl !== ""
       ? { atgWhiteLabelUrl: row.atgWhiteLabelUrl }
+      : {}),
+    ...saleroomLinkField(row.atgSaleroomUrl),
+    // Strict, with no default: a sale that sent no usable rate prints no charges.
+    ...(isAtgPremiumRate(row.atgBuyerPremiumRate)
+      ? { atgBuyerPremiumRate: row.atgBuyerPremiumRate }
       : {}),
   };
 });

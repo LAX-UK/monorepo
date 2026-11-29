@@ -301,4 +301,51 @@ describe("TimedLotTransitionRunner", () => {
     expect(lots.updateStatus).not.toHaveBeenCalled();
     expect(saleroomSessionLookup.isLotUnderLiveClerkSession).toHaveBeenCalledWith("a1");
   });
+
+  describe("processEndJob", () => {
+    const stack = (lot: ReturnType<typeof baseLot> | null) => {
+      const lots = {
+        findById: vi.fn().mockResolvedValue(lot),
+        findByIdForUpdate: vi.fn().mockResolvedValue(lot),
+        updateStatus: vi.fn(),
+        setWinner: vi.fn(),
+      } as unknown as ILotRepository;
+      const bids = {
+        listForLotSettlement: vi.fn().mockResolvedValue([]),
+        findEligibleBidsForLotClose: vi.fn(),
+        listDistinctBidderIds: vi.fn().mockResolvedValue([]),
+        listDistinctBidderAccounts: vi.fn().mockResolvedValue([]),
+      } as unknown as IBidRepository;
+      return { lots, ...createTimedRunnerStack({ repos: createFactory(lots, bids) }) };
+    };
+
+    it("answers the later end time, and ends nothing, when an extension moved the end", async () => {
+      const now = new Date("2026-12-01T10:00:00Z");
+      const laterEnd = new Date(now.getTime() + 120_000);
+      const { lots, timedRunner } = stack(baseLot({ status: "active", endTime: laterEnd }));
+
+      const outcome = await timedRunner.processEndJob("a1", now);
+
+      expect(outcome).toEqual({ deferUntil: laterEnd });
+      expect(lots.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it("ends a lot whose stored end time has passed, with nothing to defer", async () => {
+      const now = new Date("2026-12-01T10:00:00Z");
+      const { lots, timedRunner } = stack(
+        baseLot({ status: "active", endTime: new Date(now.getTime() - 1_000) }),
+      );
+
+      expect(await timedRunner.processEndJob("a1", now)).toEqual({});
+      expect(lots.updateStatus).toHaveBeenCalledWith("a1", "ended");
+    });
+
+    it("leaves a lot that is gone or no longer active alone", async () => {
+      const now = new Date("2026-12-01T10:00:00Z");
+      expect(await stack(null).timedRunner.processEndJob("a1", now)).toEqual({});
+      const ended = stack(baseLot({ status: "ended" }));
+      expect(await ended.timedRunner.processEndJob("a1", now)).toEqual({});
+      expect(ended.lots.updateStatus).not.toHaveBeenCalled();
+    });
+  });
 });

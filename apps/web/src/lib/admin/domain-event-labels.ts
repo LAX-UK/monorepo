@@ -30,6 +30,7 @@ const LABELS: Record<string, string> = {
   "auth.reauth_success": "Identity re-confirmed",
   "auth.session_revoked": "Session signed out",
   "auth.sessions_revoked_all_except_current": "Other sessions signed out",
+  "auth.two_factor_policy_change_requested": "Two-step verification policy change requested",
   "auth.two_factor_policy_changed": "Two-step verification policy changed",
   "auth.two_factor_reset_by_staff": "Two-step verification reset by staff",
   "auth.email_change_requested_by_staff": "Email change started by staff",

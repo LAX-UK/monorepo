@@ -14,14 +14,14 @@ const TAG = "0131a_atg_sync_links";
 const migrationBytes = readFileSync(join(__dirname, `../drizzle/${TAG}.sql`));
 const migration = migrationBytes.toString("utf8");
 const rollback = readFileSync(join(__dirname, "../drizzle/0131a_rollback.sql"), "utf8");
-const settingsMigration = readFileSync(
-  join(__dirname, "../drizzle/0234_atg_sale_settings.sql"),
-  "utf8",
-);
-
-const linkMigration = readFileSync(
-  join(__dirname, "../drizzle/0234a_atg_white_label_sale_link.sql"),
-  "utf8",
+// Later migrations that add columns to the link tables. List the next one here.
+const COLUMN_ADDING_MIGRATIONS = [
+  "0234_atg_sale_settings",
+  "0234a_atg_white_label_sale_link",
+  "0420_atg_saleroom_link",
+];
+const laterMigrations = COLUMN_ADDING_MIGRATIONS.map((tag) =>
+  readFileSync(join(__dirname, `../drizzle/${tag}.sql`), "utf8"),
 );
 
 function columnNames(table: typeof atgAuctionLink | typeof atgLotLink): string[] {
@@ -47,13 +47,13 @@ describe("migration 0131a atg sync links contract", () => {
     ["atg_auction_link", atgAuctionLink],
     ["atg_lot_link", atgLotLink],
   ] as const)(
-    "creates or adds (0234, 0234a) every %s column declared in the Drizzle schema",
+    "creates or adds (later migrations) every %s column declared in the Drizzle schema",
     (tableName, table) => {
       const block = migration.split(`CREATE TABLE IF NOT EXISTS "${tableName}"`)[1]?.split(");")[0];
       expect(block).toBeDefined();
       for (const column of columnNames(table)) {
         const statement = `ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${column}"`;
-        const added = settingsMigration.includes(statement) || linkMigration.includes(statement);
+        const added = laterMigrations.some((sql) => sql.includes(statement));
         expect(added || block?.includes(`"${column}"`), `${tableName}.${column}`).toBe(true);
       }
     },

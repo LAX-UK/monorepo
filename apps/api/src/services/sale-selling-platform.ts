@@ -1,5 +1,24 @@
 import type { ISaleChannelReader } from "@auction/persistence/interfaces";
-import type { AtgLotPublicResult, Lot, Sale } from "@auction/types";
+import type { AtgLotPublicResult, AtgSaleOwnershipSnapshot, Lot, Sale } from "@auction/types";
+
+/**
+ * The flat buyer's premium a public page may print as ATG's charge, or undefined. ATG takes one
+ * flat rate, so a sale with bands (or bands that cannot be read) has none to show. While the last
+ * sync or fee check left an error, ATG may not hold LAX's current rate, so none is shown either.
+ */
+function publicPremiumRate(
+  sale: Pick<Sale, "buyerPremiumRate" | "buyerPremiumTiers">,
+  owned: Pick<AtgSaleOwnershipSnapshot, "atgHasSyncError">,
+): string | undefined {
+  if (owned.atgHasSyncError) return undefined;
+  if (sale.buyerPremiumTiers != null && !isEmptyList(sale.buyerPremiumTiers)) return undefined;
+  const rate = sale.buyerPremiumRate;
+  return typeof rate === "string" && rate !== "" ? rate : undefined;
+}
+
+function isEmptyList(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 0;
+}
 
 /**
  * Sets `sellingPlatform` (and `atgAuctionState` for ATG-owned sales) on draft sales, the only
@@ -18,6 +37,7 @@ export async function withSellingPlatforms<T extends Sale>(
     if (!owned) return s;
     if (owned.sellingPlatform !== "atg") return { ...s, sellingPlatform: owned.sellingPlatform };
     const ended = owned.atgRemoteStatus !== "published";
+    const premiumRate = publicPremiumRate(s, owned);
     return {
       ...s,
       sellingPlatform: "atg",
@@ -26,6 +46,8 @@ export async function withSellingPlatforms<T extends Sale>(
       atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
       atgLotCount: owned.atgLotCount,
       ...(owned.atgWhiteLabelUrl ? { atgWhiteLabelUrl: owned.atgWhiteLabelUrl } : {}),
+      ...(owned.atgSaleroomUrl ? { atgSaleroomUrl: owned.atgSaleroomUrl } : {}),
+      ...(premiumRate ? { atgBuyerPremiumRate: premiumRate } : {}),
       // Results are public only once the auction is closed.
       ...(ended ? { atgSoldLotCount: owned.atgSoldLotCount } : {}),
     };

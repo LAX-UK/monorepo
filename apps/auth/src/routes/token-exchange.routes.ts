@@ -35,6 +35,9 @@ function parseBasicAuthorization(header: string | undefined): {
   }
 }
 
+/** A refusal because the sign-in ended is counted apart from other refusals. */
+export type TokenExchangeOutcome = "issued" | "rejected" | "rejected_session_ended";
+
 function oauthError(error: string, description: string) {
   return { error, error_description: description };
 }
@@ -42,7 +45,7 @@ function oauthError(error: string, description: string) {
 export function createTokenExchangeRoutes(options: {
   clients: ConfidentialClientAuthenticator;
   service: TokenExchangeService;
-  onOutcome?: (outcome: "issued" | "rejected") => void;
+  onOutcome?: (outcome: TokenExchangeOutcome) => void;
 }) {
   const app = new Hono();
   app.post("/oauth2/token", async (c, next) => {
@@ -147,7 +150,11 @@ export function createTokenExchangeRoutes(options: {
       options.onOutcome?.("issued");
       return c.json(result);
     } catch (error) {
-      options.onOutcome?.("rejected");
+      options.onOutcome?.(
+        error instanceof TokenExchangeError && error.reason === "session_ended"
+          ? "rejected_session_ended"
+          : "rejected",
+      );
       if (error instanceof TokenExchangeError) {
         const status =
           error.code === "invalid_client" ? 401 : error.code === "server_error" ? 500 : 400;

@@ -2,6 +2,7 @@ import type {
   IAtgLinkReader,
   IAtgSaleLinkWriter,
   IAtgSaleSettingsWriter,
+  IAtgSaleroomLinkWriter,
 } from "@auction/persistence/interfaces";
 import type { AtgSyncQueueProducer } from "@auction/queues";
 import { ATG_LIVE_UNAVAILABLE_MESSAGE, type AtgSaleSyncView } from "@auction/types";
@@ -29,6 +30,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
     whiteLabelUrl: null,
+    saleroomUrl: null,
     results: [],
     lots: [],
     ...overrides,
@@ -67,17 +69,21 @@ function setup(opts: {
   const linkWriter: IAtgSaleLinkWriter = {
     saveWhiteLabelUrl: vi.fn().mockResolvedValue(undefined),
   };
+  const saleroomWriter: IAtgSaleroomLinkWriter = {
+    saveSaleroomUrl: vi.fn().mockResolvedValue(undefined),
+  };
   const audit = { info: vi.fn() };
   const service = new AtgAdminService(
     reader,
     writer,
     linkWriter,
+    saleroomWriter,
     opts.enabled === false ? null : queue,
     "https://wl.example",
     audit,
     () => NOW,
   );
-  return { service, queue, writer, linkWriter, audit, reader };
+  return { service, queue, writer, linkWriter, saleroomWriter, audit, reader };
 }
 
 describe("AtgAdminService", () => {
@@ -465,6 +471,57 @@ describe("AtgAdminService", () => {
       expect(
         await setup({ sale: null }).service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1"),
       ).toMatchObject({ ok: false, error: { status: 404 } });
+    });
+  });
+
+  describe("updateSaleroomLink", () => {
+    const URL_A = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+
+    it("saves and audits the link, in any ATG state, without pushing anything", async () => {
+      const { service, saleroomWriter, audit, queue } = setup({
+        sale: view({ linked: true, remoteStatus: "closed" }),
+      });
+
+      expect(await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1")).toEqual({
+        ok: true,
+        saleroomUrl: URL_A,
+      });
+      expect(saleroomWriter.saveSaleroomUrl).toHaveBeenCalledWith(SALE_ID, URL_A, NOW);
+      expect(audit.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "atg_saleroom_link_updated",
+          actorUserId: "staff-1",
+          from: null,
+          to: URL_A,
+        }),
+        "atg_admin_mutation",
+      );
+      expect(queue.add).not.toHaveBeenCalled();
+    });
+
+    it("clears the link with null", async () => {
+      const { service, saleroomWriter } = setup({ sale: view({ saleroomUrl: URL_A }) });
+      expect(await service.updateSaleroomLink(SALE_ID, null, "staff-1")).toEqual({
+        ok: true,
+        saleroomUrl: null,
+      });
+      expect(saleroomWriter.saveSaleroomUrl).toHaveBeenCalledWith(SALE_ID, null, NOW);
+    });
+
+    it("writes and audits nothing when the link did not change", async () => {
+      const { service, saleroomWriter, audit } = setup({ sale: view({ saleroomUrl: URL_A }) });
+      await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1");
+      expect(saleroomWriter.saveSaleroomUrl).not.toHaveBeenCalled();
+      expect(audit.info).not.toHaveBeenCalled();
+    });
+
+    it("404s for an unknown sale", async () => {
+      const { service, saleroomWriter } = setup({ sale: null });
+      expect(await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1")).toMatchObject({
+        ok: false,
+        error: { status: 404, code: "sale_not_found" },
+      });
+      expect(saleroomWriter.saveSaleroomUrl).not.toHaveBeenCalled();
     });
   });
 });

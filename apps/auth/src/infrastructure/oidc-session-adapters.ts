@@ -89,6 +89,11 @@ export class DrizzleOidcRpSessionRepository implements OidcRpSessionRepository {
     return row ?? null;
   }
 
+  /** The one rule for "this sign-in is still live and belongs to this person". */
+  async isIdentitySessionLiveFor(input: { sid: string; subjectId: string }, now: Date) {
+    return (await this.findLiveIdentitySession(input.sid, now))?.subjectId === input.subjectId;
+  }
+
   async upsertRpSession(input: {
     clientId: string;
     subjectId: string;

@@ -15,7 +15,14 @@ import { MarketingPageShell } from "@auction/marketing-ui/marketing-page-shell";
  * Buy or sell a work privately: what a private sale is, on the left, and the enquiry beside it.
  * On a phone the form comes first and the explanation folds under the title.
  */
-export function PrivateSalesPage({ initialPath }: { initialPath: EnquiryPath }) {
+export function PrivateSalesPage({
+  initialPath,
+  initialAbout = "",
+}: {
+  initialPath: EnquiryPath;
+  /** The work the buying enquiry starts out about, from a link on a lot page. */
+  initialAbout?: string;
+}) {
   return (
     <div className="bg-page-bg pt-[var(--header-height)] dark:bg-background">
       <MarketingPageShell variant="inner" className="pt-6 pb-12 lg:pt-10 lg:pb-20">
@@ -56,7 +63,7 @@ export function PrivateSalesPage({ initialPath }: { initialPath: EnquiryPath }) 
             <PrivateSalesContactLines className="hidden lg:flex" />
           </div>
           <div className="flex flex-col gap-6">
-            <EnquiryHost initialPath={initialPath} />
+            <EnquiryHost initialPath={initialPath} initialAbout={initialAbout} />
             <PrivateSalesContactLines className="lg:hidden" />
           </div>
         </div>

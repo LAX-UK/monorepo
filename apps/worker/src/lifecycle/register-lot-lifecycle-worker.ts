@@ -1,4 +1,4 @@
-import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions } from "@auction/queues";
+import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions, deferJobUntil } from "@auction/queues";
 import type { QueueName } from "@auction/queues";
 import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import type pino from "pino";
@@ -24,13 +24,13 @@ export function registerWorkerLotLifecycleConsumer(opts: {
   const queue = new Queue<LotJobData>(LOT_LIFECYCLE_QUEUE_NAME, queueOpts());
   const worker = new Worker<LotJobData>(
     LOT_LIFECYCLE_QUEUE_NAME,
-    async (job: Job<LotJobData>) => {
-      const lotId = job.data.lotId;
-      await processLotLifecycleJob({
+    async (job: Job<LotJobData>, token?: string) => {
+      const { deferUntil } = await processLotLifecycleJob({
         jobName: job.name,
-        lotId,
+        lotId: job.data.lotId,
         executor: opts.executor,
       });
+      if (deferUntil) await deferJobUntil(job, token, deferUntil);
     },
     queueOpts(),
   );

@@ -542,8 +542,8 @@ export function createPaymentsServices(
         refunds: chargeRefunds,
         settleCharge: (event, charge) =>
           stripePaymentWebhookService.handleChargeRefunded(event, charge),
-        completeStaffRefund: (context, stripeRefundId) =>
-          paymentService.completeDeferredStaffRefund(context, stripeRefundId),
+        completeStaffRefund: (context, refund) =>
+          paymentService.completeDeferredStaffRefund(context, refund),
         log: console,
       })
     : null;
@@ -593,6 +593,7 @@ export function createPaymentsServices(
       transactionRunner: platform.transactionRunner,
       payoutAdjustments: payoutAdjustmentService,
       events: domainEventSink,
+      charges: chargeRefunds,
     }),
     paymentTierPolicy,
     settlementCompliancePolicy,

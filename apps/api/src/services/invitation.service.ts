@@ -5,7 +5,7 @@ import type {
   InvitationAdminListFilters,
   InvitationAdminListRow,
 } from "@auction/persistence/interfaces";
-import type { IStaffRoleAssignmentReader, IUserRepository } from "@auction/persistence/interfaces";
+import type { IUserRepository } from "@auction/persistence/interfaces";
 import {
   LAX_ADMIN_ROLE_RULES,
   LAX_STAFF_PLATFORMS,
@@ -18,10 +18,10 @@ import {
   laxStaffRoleOption,
   normalizeLaxStaffGrants,
   primaryStaffRole,
-  roleHasCapability,
   staffRoleRefusalMessage,
 } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
+import type { InviterAuthority } from "./inviter-authority.js";
 
 export type InvitationError = { message: string; status: number };
 
@@ -133,7 +133,7 @@ export class InvitationService {
     private readonly users: IUserRepository,
     private readonly email: IEmailService,
     private readonly webOrigin: string,
-    private readonly staffRoles: Pick<IStaffRoleAssignmentReader, "listActiveRoles">,
+    private readonly inviters: Pick<InviterAuthority, "standing">,
   ) {}
 
   private inviteLink(token: string, grants: readonly LaxStaffGrant[], existingAccount: boolean) {
@@ -148,14 +148,9 @@ export class InvitationService {
   private async requireInviteCapability(
     actorUserId: string,
   ): Promise<Result<{ name: string | null }, InvitationError>> {
-    const actor = await this.users.findById(actorUserId);
-    const actorRole = (actor?.role ?? "client") as UserRole;
-    const actorStaff =
-      actorRole === "staff" ? await this.staffRoles.listActiveRoles(actorUserId, new Date()) : [];
-    if (!roleHasCapability(actorRole, "user.invite", actorStaff)) {
-      return err({ message: "Forbidden", status: 403 });
-    }
-    return ok({ name: actor?.name ?? null });
+    const standing = await this.inviters.standing(actorUserId);
+    if (!standing.mayInvite) return err({ message: "Forbidden", status: 403 });
+    return ok({ name: standing.name });
   }
 
   /** Best-effort invite email: a queue outage must not lose the created invitation
@@ -346,9 +341,12 @@ export class InvitationService {
 
     const token = randomBytes(32).toString("base64url");
     const expiresAt = addDays(new Date(), 7);
+    // The resender's authority was just checked, so the invitation now carries theirs: the
+    // standing check on acceptance reads it from the person who last sent it.
     const patch: Parameters<IUserInvitationRepository["updateStatus"]>[1] = {
       tokenHash: hashToken(token),
       expiresAt,
+      createdByUserId: input.actorUserId,
     };
     if (row.status === "expired") {
       patch.status = "pending";
