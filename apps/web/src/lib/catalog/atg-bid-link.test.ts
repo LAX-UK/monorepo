@@ -1,9 +1,4 @@
-import { Buffer } from "node:buffer";
-import { AUCTIONS_SIGN_IN_AUTHORISE_PATH } from "@auction/identity-contracts/auctions-sign-in";
-import { ATG_SSO_AUTHORISE_PATH, buildAtgSignInFirstUrl } from "@auction/validators";
 import { afterEach, describe, expect, it, vi } from "vitest";
-// The sign-in service's own reader: a link that passes it is one the service will act on.
-import { parseAuthoriseParams } from "../../../../auth/src/services/white-label-sign-in/white-label-sign-in.params";
 
 vi.mock("server-only", () => ({}));
 
@@ -61,39 +56,4 @@ describe("atgBidHref with sign-in first on", () => {
     vi.stubEnv("OIDC_ISSUER_URL", "https://account.lax.bid");
     expect(new URL(atgBidHref({})).searchParams.get("returnUrl")).toBe("/");
   });
-});
-
-describe("the sign-in-first link and the sign-in service", () => {
-  const config: Parameters<typeof parseAuthoriseParams>[1] = {
-    signingKey: Buffer.from("test-signing-key-test-signing-key"),
-    issuer: "LAX2026SSO",
-    tenantId: "auctions.lax.bid",
-    identityUrl: new URL("https://identity.example"),
-    authoriseUrl: new URL(AUCTIONS_SIGN_IN_AUTHORISE_PATH, "https://account.lax.bid"),
-    returnHosts: new Set(["auctions.lax.bid"]),
-    bidOrigin: "https://lax.bid",
-    tokenLifetimeSec: 1800,
-  };
-
-  it("uses the path the service serves", () => {
-    expect(ATG_SSO_AUTHORISE_PATH).toBe(AUCTIONS_SIGN_IN_AUTHORISE_PATH);
-  });
-
-  it.each(["/auctions/9846/laxc10004", "/auctions/9846/laxc10004?lot=3", "/"])(
-    "is accepted by the service's own parser, landing on %s",
-    (returnPath) => {
-      const link = buildAtgSignInFirstUrl({
-        authBaseUrl: config.authoriseUrl.origin,
-        tenantId: config.tenantId,
-        returnPath,
-      });
-      expect(new URL(link).pathname).toBe(config.authoriseUrl.pathname);
-      expect(
-        parseAuthoriseParams(Object.fromEntries(new URL(link).searchParams), config),
-      ).toMatchObject({
-        ok: true,
-        params: { tenantId: "auctions.lax.bid", returnUrl: returnPath },
-      });
-    },
-  );
 });

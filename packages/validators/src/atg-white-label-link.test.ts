@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildAtgSignInFirstUrl,
   parseWhiteLabelSaleLink,
   whiteLabelHost,
   whiteLabelReturnPath,
@@ -72,23 +71,5 @@ describe("whiteLabelReturnPath", () => {
     expect(whiteLabelReturnPath("https://auctions.lax.bid/auctions/9846/laxc10004?x=1")).toBe(
       "/auctions/9846/laxc10004?x=1",
     );
-  });
-});
-
-describe("buildAtgSignInFirstUrl", () => {
-  it("carries the tenant, the callback path and the landing path", () => {
-    const url = new URL(
-      buildAtgSignInFirstUrl({
-        authBaseUrl: "https://account.lax.bid",
-        tenantId: HOST,
-        returnPath: "/auctions/9846/laxc10004",
-      }),
-    );
-    expect(url.origin + url.pathname).toBe("https://account.lax.bid/account/authorise/");
-    expect(url.searchParams.get("tenantId")).toBe(HOST);
-    expect(url.searchParams.get("redirectUrl")).toBe(
-      "/External/Callback?tenantId=auctions.lax.bid",
-    );
-    expect(url.searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
   });
 });

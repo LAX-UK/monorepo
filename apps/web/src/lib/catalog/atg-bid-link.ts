@@ -2,12 +2,9 @@ import "server-only";
 
 import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
+import { buildAuctionsSignInFirstUrl } from "@auction/identity-contracts/auctions-sign-in";
 import type { Sale } from "@auction/types";
-import {
-  buildAtgSignInFirstUrl,
-  parseWhiteLabelSaleLink,
-  whiteLabelReturnPath,
-} from "@auction/validators";
+import { parseWhiteLabelSaleLink, whiteLabelReturnPath } from "@auction/validators";
 
 /** What the link reads from a sale: the page staff entered for it on LAX Auctions, if any. */
 type AtgLinkSale = Pick<Sale, "atgWhiteLabelUrl">;
@@ -34,7 +31,7 @@ export function atgBidHref(sale?: AtgLinkSale | null): string {
   const home = atgWhiteLabelUrl();
   const link = saleLink(sale);
   if (!atgSignInFirstEnabled()) return link ?? home.href;
-  return buildAtgSignInFirstUrl({
+  return buildAuctionsSignInFirstUrl({
     authBaseUrl: auctionsSignInIssuer(),
     tenantId: home.hostname,
     returnPath: link ? whiteLabelReturnPath(link) : "/",

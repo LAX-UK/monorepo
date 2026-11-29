@@ -3,6 +3,7 @@ import {
   AUCTIONS_SIGN_IN_REASONS,
   auctionsBidderProfilePath,
   auctionsBidderProfileSchema,
+  buildAuctionsSignInFirstUrl,
   isAuctionsPlatformEmail,
   isAuctionsPlatformName,
   isAuctionsPlatformPhone,
@@ -67,5 +68,23 @@ describe("auctions bidder profile contract", () => {
     { countryCode: "gb" },
   ])("refuses a ready answer the platform would refuse: %j", (change) => {
     expect(auctionsBidderProfileSchema.safeParse({ ...ready, ...change }).success).toBe(false);
+  });
+});
+
+describe("buildAuctionsSignInFirstUrl", () => {
+  it("carries the tenant, the callback path and the landing path", () => {
+    const url = new URL(
+      buildAuctionsSignInFirstUrl({
+        authBaseUrl: "https://account.lax.bid",
+        tenantId: "auctions.lax.bid",
+        returnPath: "/auctions/9846/laxc10004",
+      }),
+    );
+    expect(url.origin + url.pathname).toBe("https://account.lax.bid/account/authorise/");
+    expect(url.searchParams.get("tenantId")).toBe("auctions.lax.bid");
+    expect(url.searchParams.get("redirectUrl")).toBe(
+      "/External/Callback?tenantId=auctions.lax.bid",
+    );
+    expect(url.searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
   });
 });
