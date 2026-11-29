@@ -153,6 +153,8 @@ function composeRegistrationAndBidding(
     bidAuthority,
   });
 
+  // One guard for every path that commits an organisation to a bid or a maximum.
+  const bidPlacementLimitGuard = new BidPlacementLimitGuard(bidAuthority, biddingLimitGate);
   const bidIdempotencyStore = new RedisIdempotencyStore(redis);
   const saleroomOnBlockPolicy = new SaleroomOnBlockPolicy(repos.saleroomOnBlockReader);
   const bidService = createBidPlacer({
@@ -179,7 +181,7 @@ function composeRegistrationAndBidding(
     },
     notificationOutbox: notificationOutboxService,
     notificationFactory,
-    limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
+    limitGuard: bidPlacementLimitGuard,
     saleRepo,
     lotEndedSellerNotice: new LotEndedSellerNoticeStager(
       new DrizzleLotSellerNoticeRecipientReader(db),
@@ -211,7 +213,7 @@ function composeRegistrationAndBidding(
     bidEligibility: bidEligibilityService,
     legalEntityRepository,
     notifications: notificationService,
-    limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
+    limitGuard: bidPlacementLimitGuard,
   });
   lotLifecycleHooks.onLotActivated = (lotId) => absenteeBidService.replayScheduledForLot(lotId);
 

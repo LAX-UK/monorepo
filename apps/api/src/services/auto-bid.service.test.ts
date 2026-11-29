@@ -366,15 +366,18 @@ describe("AutoBidService", () => {
       expect(update).not.toHaveBeenCalled();
     });
 
-    it("does not treat a lead held for another organisation as the acting one's", async () => {
+    it("refuses when the member already leads the lot for another organisation", async () => {
       const update = vi.fn();
-      const placeBid = vi.fn().mockResolvedValue(ok({ id: "new" }));
+      const placeBid = vi.fn();
       const result = await raise(build({ winning: leading("org-b"), update, placeBid }));
-      expect(result.isOk()).toBe(true);
+      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toMatchObject({
+        status: 400,
+        code: "leading_for_other_account",
+        message: "You already lead this lot for another account.",
+      });
       expect(update).not.toHaveBeenCalled();
-      expect(placeBid).toHaveBeenCalledWith(
-        expect.objectContaining({ buyerLegalEntityId: "org-a" }),
-      );
+      expect(placeBid).not.toHaveBeenCalled();
     });
   });
 

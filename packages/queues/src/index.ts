@@ -15,4 +15,5 @@ export * from "./failed-jobs/index.js";
 export * from "./dlq.js";
 export * from "./mutation-policy.js";
 export * from "./queue-options.js";
+export * from "./defer-job.js";
 export * from "./exports.js";

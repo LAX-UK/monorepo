@@ -44,36 +44,30 @@ describe("LotJobScheduler queue name", () => {
 });
 
 describe("LotJobScheduler end job", () => {
-  async function runEnd(storedEnd: Date | null, token: string | undefined = "tok") {
-    const onEnd = vi.fn(async () => {});
-    const scheduler = new LotJobScheduler(
-      {} as never,
-      vi.fn(),
-      onEnd,
-      async () => storedEnd,
-    ) as unknown as {
-      runEnd(job: unknown, lotId: string, token: string | undefined): Promise<void>;
+  async function runEnd(outcome: { deferUntil?: Date }, token: string | undefined = "tok") {
+    const onEnd = vi.fn(async () => outcome);
+    const scheduler = new LotJobScheduler({} as never, vi.fn(), onEnd) as unknown as {
+      process(job: unknown, token: string | undefined): Promise<void>;
     };
-    const job = { moveToDelayed: vi.fn(async () => {}) };
-    const outcome = await scheduler.runEnd(job, "lot-1", token).then(
+    const job = { name: "end", data: { lotId: "lot-1" }, moveToDelayed: vi.fn(async () => {}) };
+    const result = await scheduler.process(job, token).then(
       () => "done" as const,
       (e: unknown) => e,
     );
-    return { onEnd, job, outcome };
+    return { onEnd, job, result };
   }
 
-  it("ends the lot when its stored end time has passed", async () => {
-    const { onEnd, job, outcome } = await runEnd(new Date(Date.now() - 1_000));
-    expect(outcome).toBe("done");
+  it("completes the job when the lot ended", async () => {
+    const { onEnd, job, result } = await runEnd({});
+    expect(result).toBe("done");
     expect(onEnd).toHaveBeenCalledWith("lot-1");
     expect(job.moveToDelayed).not.toHaveBeenCalled();
   });
 
-  it("puts an early job back to wait when an extension moved the end later", async () => {
+  it("puts the job back to wait when the lot's end moved later", async () => {
     const later = new Date(Date.now() + 60_000);
-    const { onEnd, job, outcome } = await runEnd(later);
-    expect(outcome).toBeInstanceOf(DelayedError);
+    const { job, result } = await runEnd({ deferUntil: later });
+    expect(result).toBeInstanceOf(DelayedError);
     expect(job.moveToDelayed).toHaveBeenCalledWith(later.getTime(), "tok");
-    expect(onEnd).not.toHaveBeenCalled();
   });
 });

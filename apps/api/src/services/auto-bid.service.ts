@@ -1,4 +1,11 @@
 import type { IBidPlacementLimitGuard } from "@auction/bidding-runtime";
+import {
+  LEADING_FOR_OTHER_ACCOUNT_CODE,
+  LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
+  bidLeadership,
+  bidParty,
+  isLeadingAs,
+} from "@auction/domain";
 import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Bid, Lot } from "@auction/types";
@@ -20,18 +27,6 @@ import {
 import type { IBidEligibility } from "./interfaces/bid-eligibility.js";
 import type { IBidPlacer, IBidPlacerWithIdempotency } from "./interfaces/place-bid.js";
 import type { NotificationService } from "./notification.service.js";
-
-/** The lead is the acting organisation's own: the same member, bidding for the same account. */
-function isLeadingAs(
-  winning: Bid | null,
-  actor: { placedByUserId: string; buyerLegalEntityId: string },
-): boolean {
-  if (!winning) return false;
-  const winnerUserId = winning.placedByUserId ?? winning.bidderId ?? null;
-  return (
-    winnerUserId === actor.placedByUserId && winning.buyerLegalEntityId === actor.buyerLegalEntityId
-  );
-}
 
 function minNextBidAmountMoney(lot: Lot): string {
   const increment = lotMinIncrementMoney(lot);
@@ -136,7 +131,13 @@ export class AutoBidService {
     const stepStr = numberToMoneyString(input.autoBidStepAmount);
     const minNext = Number.parseFloat(minNextMoney);
 
-    if (isLeadingAs(winning, input)) {
+    const actor = { userId: input.placedByUserId, legalEntityId: input.buyerLegalEntityId };
+    if (bidLeadership(bidParty(winning), actor) === "other_account") {
+      return err(
+        new BidError(LEADING_FOR_OTHER_ACCOUNT_MESSAGE, 400, LEADING_FOR_OTHER_ACCOUNT_CODE),
+      );
+    }
+    if (isLeadingAs(bidParty(winning), actor)) {
       // A raised maximum that now reaches the reserve lifts the price to it. That is a price
       // change like any other, so it goes through the bid pipeline (events, anti-snipe, early
       // close, notifications and the broadcast); only a settings change stays out of it.
@@ -178,7 +179,7 @@ export class AutoBidService {
             if (!lotRow || lotRow.status !== "active") {
               throw new BidError("Lot is not accepting bids", 400);
             }
-            if (!isLeadingAs(await bids.findWinningBid(input.lotId), input)) {
+            if (!isLeadingAs(bidParty(await bids.findWinningBid(input.lotId)), actor)) {
               return null;
             }
             // A higher maximum commits the organisation to more: the same locked limit check

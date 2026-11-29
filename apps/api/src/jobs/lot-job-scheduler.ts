@@ -1,5 +1,5 @@
-import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions } from "@auction/queues";
-import { type ConnectionOptions, DelayedError, type Job, Queue, Worker } from "bullmq";
+import { LOT_LIFECYCLE_QUEUE_NAME, createBullQueueOptions, deferJobUntil } from "@auction/queues";
+import { type ConnectionOptions, type Job, Queue, Worker } from "bullmq";
 import type { ILotJobScheduler } from "../services/interfaces/job-scheduler.js";
 
 export type LotJobData = { lotId: string };
@@ -15,9 +15,8 @@ export class LotJobScheduler implements ILotJobScheduler {
   constructor(
     private readonly connection: ConnectionOptions,
     private readonly onActivate: (lotId: string) => Promise<void>,
-    private readonly onEnd: (lotId: string) => Promise<void>,
-    /** The lot's end time as stored now; `null` when the lot is gone. */
-    private readonly currentEndTime: (lotId: string) => Promise<Date | null> = async () => null,
+    /** `deferUntil` when the lot has not reached its end: the job is put back to wait for it. */
+    private readonly onEnd: (lotId: string) => Promise<{ deferUntil?: Date }>,
   ) {
     this.queue = new Queue<LotJobData>(
       LOT_LIFECYCLE_QUEUE_NAME,
@@ -28,27 +27,18 @@ export class LotJobScheduler implements ILotJobScheduler {
   createWorker(): Worker<LotJobData> {
     return new Worker<LotJobData>(
       LOT_LIFECYCLE_QUEUE_NAME,
-      async (job: Job<LotJobData>, token?: string) => {
-        const id = job.data.lotId;
-        if (job.name === "activate") await this.onActivate(id);
-        if (job.name === "end") await this.runEnd(job, id, token);
-      },
+      (job: Job<LotJobData>, token?: string) => this.process(job, token),
       createBullQueueOptions(LOT_LIFECYCLE_QUEUE_NAME, { connection: this.connection }),
     );
   }
 
-  /**
-   * Concurrent soft-close extensions share one job id, so the job that is queued can be an
-   * earlier one than the lot's latest end. The job therefore trusts the stored end time, not the
-   * time it was queued for: if the lot now ends later it is put back to wait for that time.
-   */
-  private async runEnd(job: Job<LotJobData>, lotId: string, token: string | undefined) {
-    const endTime = await this.currentEndTime(lotId);
-    if (endTime && endTime.getTime() > Date.now() && token) {
-      await job.moveToDelayed(endTime.getTime(), token);
-      throw new DelayedError();
+  private async process(job: Job<LotJobData>, token: string | undefined): Promise<void> {
+    const id = job.data.lotId;
+    if (job.name === "activate") await this.onActivate(id);
+    if (job.name === "end") {
+      const { deferUntil } = await this.onEnd(id);
+      if (deferUntil) await deferJobUntil(job, token, deferUntil);
     }
-    await this.onEnd(lotId);
   }
 
   async scheduleLot(lotId: string, startTime: Date, endTime: Date): Promise<void> {

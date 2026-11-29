@@ -97,6 +97,17 @@ export {
 } from "./bid-money.js";
 export { minPositiveCap, parseMoneyCap } from "./bid-cap.js";
 export { isOperatorPlacement } from "./operator-placement.js";
+export {
+  LEADING_FOR_OTHER_ACCOUNT_CODE,
+  LEADING_FOR_OTHER_ACCOUNT_MESSAGE,
+  bidLeadership,
+  bidParty,
+  isLeadingAs,
+  leadingRefusal,
+  type BidLeadership,
+  type BidParty,
+  type LeadingRefusal,
+} from "./bid-leadership.js";
 export { determineHighestBid } from "./highest-bid-winner.js";
 export {
   majorGbpToPence,

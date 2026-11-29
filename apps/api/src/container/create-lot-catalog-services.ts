@@ -178,7 +178,6 @@ export function createLotCatalogServices(
     bullConnection,
     (lotId) => lotLifecycleService.processActivateJob(lotId),
     (lotId) => lotLifecycleService.processEndJob(lotId),
-    async (lotId) => (await lotRepo.findById(lotId))?.endTime ?? null,
   );
 
   const lotTransitionGuardReader = new DrizzleLotTransitionGuardReader(db);

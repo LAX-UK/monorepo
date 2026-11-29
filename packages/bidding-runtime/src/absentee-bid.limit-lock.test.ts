@@ -6,9 +6,15 @@ import { BidError } from "./bid-error.js";
 const lotId = "00000000-0000-4000-8000-0000000000c1";
 const tx = { marker: "booking-transaction" };
 
-function setup(opts: { lockedCheck?: ReturnType<typeof vi.fn>; insertFails?: unknown } = {}) {
+function setup(
+  opts: { lockedCheck?: ReturnType<typeof vi.fn>; insertFails?: unknown; lotOpened?: boolean } = {},
+) {
   const calls: string[] = [];
   const absenteeBidRepo = {
+    lockScheduledLot: vi.fn(async (_lotId: string, conn?: unknown) => {
+      calls.push(conn === tx ? "lot-lock:in-tx" : "lot-lock:outside-tx");
+      return !opts.lotOpened;
+    }),
     insertScheduled: vi.fn(async (_input: unknown, conn?: unknown) => {
       calls.push(conn === tx ? "insert:in-tx" : "insert:outside-tx");
       if (opts.insertFails) throw opts.insertFails;
@@ -19,6 +25,7 @@ function setup(opts: { lockedCheck?: ReturnType<typeof vi.fn>; insertFails?: unk
       return { id: "ab-2" };
     }),
   };
+  const placeBid = vi.fn(async () => ok({ id: "bid-1", placedByUserId: "user-1" }));
   const checkInTransaction =
     opts.lockedCheck ??
     vi.fn(async () => {
@@ -31,7 +38,7 @@ function setup(opts: { lockedCheck?: ReturnType<typeof vi.fn>; insertFails?: unk
   };
   const svc = new AbsenteeBidService(
     absenteeBidRepo as never,
-    { placeBid: vi.fn() } as never,
+    { placeBid } as never,
     {
       findById: vi.fn(async () => ({ id: lotId, saleId: null, status: "scheduled" })),
     } as never,
@@ -44,13 +51,13 @@ function setup(opts: { lockedCheck?: ReturnType<typeof vi.fn>; insertFails?: unk
     null,
     runner as never,
   );
-  return { svc, absenteeBidRepo, gate, calls };
+  return { svc, absenteeBidRepo, gate, calls, placeBid };
 }
 
 const input = { userId: "user-1", lotId, buyerLegalEntityId: "le-1", maxAmount: 5_000 };
 
 describe("booking an absentee maximum against the organisation limit", () => {
-  it("decides the limit inside the booking transaction, before the row is written", async () => {
+  it("takes the lot lock, then decides the limit, before the row is written", async () => {
     const { svc, calls, gate } = setup();
 
     const result = await svc.schedule(input);
@@ -60,7 +67,7 @@ describe("booking an absentee maximum against the organisation limit", () => {
       tx,
       expect.objectContaining({ legalEntityId: "le-1", amount: 5_000 }),
     );
-    expect(calls).toEqual(["locked-check", "insert:in-tx"]);
+    expect(calls).toEqual(["lot-lock:in-tx", "locked-check", "insert:in-tx"]);
   });
 
   it("refuses without booking when the locked check finds the limit used up", async () => {
@@ -81,6 +88,23 @@ describe("booking an absentee maximum against the organisation limit", () => {
     const result = await svc.schedule(input);
 
     expect(result.isOk()).toBe(true);
-    expect(calls).toEqual(["locked-check", "insert:in-tx", "locked-check", "replace:in-tx"]);
+    expect(calls).toEqual([
+      "lot-lock:in-tx",
+      "locked-check",
+      "insert:in-tx",
+      "lot-lock:in-tx",
+      "locked-check",
+      "replace:in-tx",
+    ]);
+  });
+
+  it("books nothing when the lot opened before the lock, and bids on the open lot instead", async () => {
+    const { svc, absenteeBidRepo, gate, placeBid } = setup({ lotOpened: true });
+
+    await svc.schedule(input);
+
+    expect(absenteeBidRepo.insertScheduled).not.toHaveBeenCalled();
+    expect(gate.checkInTransaction).not.toHaveBeenCalled();
+    expect(placeBid).toHaveBeenCalled();
   });
 });

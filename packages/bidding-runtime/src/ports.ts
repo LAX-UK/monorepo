@@ -330,6 +330,8 @@ export interface IKycThresholdGate {
 
 export type ValidateBidContext = {
   currentWinnerId?: string | null;
+  /** The account the current leader bids for; with `currentWinnerId` it tells which account leads. */
+  currentWinnerLegalEntityId?: string | null;
   /** Origin of bid placement; operator paths skip self-service-only guards. */
   placedVia?: string | null;
   /** The next bid the bidder was shown when they confirmed. */
