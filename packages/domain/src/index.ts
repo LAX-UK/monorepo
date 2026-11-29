@@ -830,6 +830,7 @@ export {
   type DisputeAllocationSource,
   type DisputeAllocationState,
   type DisputeCandidate,
+  type DisputeInvoice,
   type DisputeFunds,
   type DisputeLineClawback,
   type DisputeStage,

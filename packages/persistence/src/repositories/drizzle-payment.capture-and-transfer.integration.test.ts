@@ -192,6 +192,23 @@ describe.skipIf(!HAS_DB)("payment capture and transfer receipts (integration)", 
     });
   });
 
+  it("cancels only from the statuses it is told to expect: a captured or authorized invoice is left alone", async () => {
+    await inRolledBack(async (tx) => {
+      const repo = new DrizzlePaymentRepository(tx);
+      const captured = await seedPayment(tx, { status: "captured" });
+      expect(await repo.applyCancelledInTransaction(tx, captured, ["pending"])).toBe(false);
+      expect((await readRow(tx, captured))?.status).toBe("captured");
+
+      const authorized = await seedPayment(tx, { status: "authorized" });
+      expect(await repo.applyCancelledInTransaction(tx, authorized, ["pending"])).toBe(false);
+      expect((await readRow(tx, authorized))?.status).toBe("authorized");
+
+      const pending = await seedPayment(tx, { status: "pending" });
+      expect(await repo.applyCancelledInTransaction(tx, pending, ["pending"])).toBe(true);
+      expect((await readRow(tx, pending))?.status).toBe("cancelled");
+    });
+  });
+
   it("clears the figure when the invoice stops waiting: cancelled, reopened, or released from review", async () => {
     await inRolledBack(async (tx) => {
       const repo = new DrizzlePaymentRepository(tx);

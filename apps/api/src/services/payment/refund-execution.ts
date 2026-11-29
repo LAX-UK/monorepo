@@ -5,7 +5,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IStripeRefundWatchRepository } from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
-import { gbpAmountToPence } from "../../lib/decimal-money.js";
+import { gbpAmountToPence, gbpPenceToMajorString } from "../../lib/decimal-money.js";
 import { PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
@@ -55,7 +55,49 @@ export type StaffRefundContext = {
 export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
   payment: PaymentRecord;
   stripeRefundId: string | null;
+  /**
+   * What was refunded, in pence. It may not exceed what is still refundable once the lock is held.
+   * Left out, the whole of what is still refundable is recorded.
+   */
+  amountPence?: number;
 };
+
+/** A refund that would take the buyer's total refunds above what the payment captured. */
+export class RefundExceedsPaymentError extends Error {
+  constructor(
+    readonly paymentId: string,
+    readonly requestedPence: number,
+    readonly refundablePence: number,
+  ) {
+    super(`Refund of ${requestedPence} exceeds the ${refundablePence} still refundable`);
+    this.name = "RefundExceedsPaymentError";
+  }
+}
+
+/** What the payment captured less what the buyer was already given back, in pence. */
+async function refundablePenceInTransaction(
+  paymentRefunds: IPaymentRefundLedger,
+  tx: Parameters<IPaymentRefundLedger["lockPaymentInTransaction"]>[0],
+  payment: PaymentRecord,
+): Promise<number> {
+  await paymentRefunds.lockPaymentInTransaction(tx, payment.id);
+  const { pence } = await paymentRefunds.sumRefundedPenceInTransaction(tx, payment.id);
+  return Math.max(0, gbpAmountToPence(payment.amount) - pence);
+}
+
+/**
+ * What a staff refund of the payment may still return, in pence: the one rule for "full refund",
+ * so a payment already partly refunded (one of several invoices paid together, for instance) is
+ * never refunded for more than is left.
+ */
+export async function staffRefundablePence(
+  deps: Pick<RefundLedgerDeps, "paymentRefunds" | "transactionRunner">,
+  payment: PaymentRecord,
+): Promise<number> {
+  return deps.transactionRunner.runInTransaction((tx) =>
+    refundablePenceInTransaction(deps.paymentRefunds, tx, payment),
+  );
+}
 
 /**
  * A staff refund is recorded, announced and clawed back only once Stripe says it succeeded.
@@ -143,11 +185,17 @@ export async function executePaymentRefundLedger(
   const { payment, adminUserId, stripeRefundId, via, sourceEventId, clawbackNote, logViaField } =
     input;
   const paymentId = payment.id;
+  /** What is recorded; settled under the lock, so a failure after it still names the amount. */
+  let refundPence = input.amountPence ?? gbpAmountToPence(payment.amount);
 
   try {
     await deps.transactionRunner.runInTransaction(async (tx) => {
       // The same row a card refund event locks, so the two never record side by side.
-      await deps.paymentRefunds.lockPaymentInTransaction(tx, paymentId);
+      const refundablePence = await refundablePenceInTransaction(deps.paymentRefunds, tx, payment);
+      refundPence = input.amountPence ?? refundablePence;
+      if (refundPence <= 0 || refundPence > refundablePence) {
+        throw new RefundExceedsPaymentError(paymentId, refundPence, refundablePence);
+      }
       const refunded = await deps.payments.applyRefundedInTransaction(
         tx,
         paymentId,
@@ -163,12 +211,12 @@ export async function executePaymentRefundLedger(
         // The key of the payout line below, so a backfill from payout lines knows this refund.
         idempotencyKey: sourceEventId,
         stripeRefundId,
-        amountPence: gbpAmountToPence(payment.amount),
+        amountPence: refundPence,
         currency: "GBP",
         source: "staff",
       });
       if (deps.payoutAdjustments && payment.sellerLegalEntityId) {
-        const negativeAmount = (-gbpAmountToPence(payment.amount) / 100).toFixed(2);
+        const negativeAmount = `-${gbpPenceToMajorString(refundPence)}`;
         await deps.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
           legalEntityId: payment.sellerLegalEntityId,
           paymentId,
@@ -188,7 +236,7 @@ export async function executePaymentRefundLedger(
         reason?: "seller_archived";
         staffReason?: string;
       } = {
-        amount: payment.amount,
+        amount: gbpPenceToMajorString(refundPence),
         currency: "GBP",
         sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
         via,
@@ -218,7 +266,7 @@ export async function executePaymentRefundLedger(
         adminUserId,
         payload: {
           sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
-          amount: payment.amount,
+          amount: gbpPenceToMajorString(refundPence),
           stripeRefundId,
           via,
         },
@@ -251,7 +299,7 @@ export async function executePaymentRefundLedger(
   await recordXeroRefundCreditNote(
     deps.xeroPaymentRecorder,
     paymentId,
-    payment.amount,
+    gbpPenceToMajorString(refundPence),
     sourceEventId,
   );
   return ok(undefined);

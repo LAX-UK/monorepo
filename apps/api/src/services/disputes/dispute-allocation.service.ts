@@ -67,6 +67,7 @@ export class DisputeAllocationService {
         disputedPence: record.amountPence,
         candidatePaymentIds,
         invoices,
+        chargeId: record.stripeChargeId,
         lines: input.lines,
       });
       if (!decision.ok) return err(decision.reason);

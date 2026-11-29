@@ -1,0 +1,135 @@
+import type { IPaymentWriteRepository, PaymentRecord } from "@auction/persistence/interfaces";
+import { describe, expect, it, vi } from "vitest";
+import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
+import { InMemoryPaymentRefunds } from "../../test/in-memory-payment-refunds.js";
+import { refundManualReviewPayment, refundPayment } from "./payment-refund-ops.js";
+import type { PaymentServiceDeps } from "./payment-service-types.js";
+
+const payment: PaymentRecord = {
+  id: "pay-1",
+  lotId: "lot-1",
+  paidByUserId: "buyer-1",
+  buyerLegalEntityId: "le-buyer",
+  sellerLegalEntityId: "le-seller",
+  amount: "100.00",
+  platformFee: "5.00",
+  status: "captured",
+  stripePaymentIntentId: null,
+  stripeChargeId: "ch_1",
+  stripeRefundId: null,
+  createdAt: new Date(),
+};
+
+function setup(row: Partial<PaymentRecord> = {}, opts: { stripe?: boolean } = {}) {
+  const refunds = new InMemoryPaymentRefunds();
+  const createRefund = vi.fn(async (input: { amount: number }) => ({
+    kind: "created" as const,
+    refundId: "re_new",
+    status: "succeeded",
+    amountPence: input.amount,
+  }));
+  const publish = vi.fn().mockResolvedValue(undefined);
+  const applyRefundedInTransaction = vi.fn().mockResolvedValue(true);
+  const deps = {
+    payments: {
+      findById: vi.fn(async () => ({ ...payment, ...row })),
+      applyRefundedInTransaction,
+    } as unknown as IPaymentWriteRepository,
+    paymentRefunds: refunds,
+    transactionRunner: {
+      runInTransaction: (fn: (tx: never) => Promise<unknown>) => fn({} as never),
+    },
+    domainEventSink: mockDomainEventSink(publish),
+    stripePayments: opts.stripe === false ? null : { isConfigured: () => true, createRefund },
+    legalEntityRepository: undefined,
+    payoutAdjustments: null,
+    paymentRefundReconcile: null,
+    xeroPaymentRecorder: null,
+  } as unknown as PaymentServiceDeps;
+  return { deps, refunds, createRefund, publish, applyRefundedInTransaction };
+}
+
+const staff = ["administrator"] as never;
+
+describe("a staff full refund", () => {
+  it("returns only what is left after refunds already made", async () => {
+    const { deps, refunds, createRefund } = setup();
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 4_000,
+      currency: "GBP",
+      source: "card_webhook",
+    });
+
+    const result = await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 6_000 }));
+    expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(10_000);
+  });
+
+  it("refuses when nothing is left to refund and does not call Stripe", async () => {
+    const { deps, refunds, createRefund, applyRefundedInTransaction } = setup();
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 10_000,
+      currency: "GBP",
+      source: "card_webhook",
+    });
+
+    const result = await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(applyRefundedInTransaction).not.toHaveBeenCalled();
+    expect(refunds.entries).toHaveLength(1);
+  });
+});
+
+describe("refunding a manual-review payment", () => {
+  const review = { status: "requires_manual_review" as const };
+
+  it("refuses a payment with no charge and records no refund", async () => {
+    const { deps, refunds, createRefund, publish, applyRefundedInTransaction } = setup({
+      ...review,
+      stripeChargeId: null,
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+    expect(createRefund).not.toHaveBeenCalled();
+    expect(applyRefundedInTransaction).not.toHaveBeenCalled();
+    expect(refunds.entries).toEqual([]);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("refuses when Stripe is not configured and records no refund", async () => {
+    const { deps, refunds, applyRefundedInTransaction } = setup(review, { stripe: false });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({ status: 503 });
+    expect(applyRefundedInTransaction).not.toHaveBeenCalled();
+    expect(refunds.entries).toEqual([]);
+  });
+
+  it("refunds the charge for what is left and records exactly that", async () => {
+    const { deps, refunds, createRefund } = setup(review);
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 2_500,
+      currency: "GBP",
+      source: "card_webhook",
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 7_500 }));
+    expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(10_000);
+  });
+});

@@ -155,6 +155,9 @@ export interface IPaymentMutationRepository {
   updateStripePaymentIntentId(id: string, stripePaymentIntentId: string): Promise<void>;
 }
 
+/** The statuses of an invoice that is still open: nothing has been captured on it. */
+export type OpenPaymentStatus = "pending" | "authorized";
+
 export interface IPaymentLifecycleRepository {
   /** Pending rows created at least `hours` ago (admin SLA). */
   countPendingOlderThanHours(hours: number): Promise<number>;
@@ -187,8 +190,15 @@ export interface IPaymentLifecycleRepository {
     receivedPence: number,
     paymentIntentId: string,
   ): Promise<boolean>;
-  /** Atomically cancel an open payment (pending or authorized). */
-  applyCancelledInTransaction(tx: Database, id: string): Promise<boolean>;
+  /**
+   * Atomically cancel an open payment, only while it is still in one of the `from` statuses
+   * (pending or authorized by default). False when it has moved on, such as to captured.
+   */
+  applyCancelledInTransaction(
+    tx: Database,
+    id: string,
+    from?: readonly OpenPaymentStatus[],
+  ): Promise<boolean>;
   /**
    * Money arrived for an invoice its account cannot pay yet (held): the invoice goes to
    * manual review with the money recorded on it, never captured. Only while still unpaid; an
