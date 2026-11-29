@@ -4,10 +4,14 @@ import type {
   ITransactionRunner,
   PaymentRefundReconcilePayload,
 } from "@auction/persistence/interfaces";
-import type { IPaymentWriteRepository } from "@auction/persistence/interfaces";
-import { gbpAmountToPence } from "./decimal-money.js";
+import {
+  type IPaymentWriteRepository,
+  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+} from "@auction/persistence/interfaces";
+import { gbpAmountToPence, gbpPenceToMajorString } from "./decimal-money.js";
 import type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 import type { IPayoutAdjustmentPort } from "./payout-adjustment-port.js";
+import { settleStaffRefundInTransaction } from "./staff-refund-settlement.js";
 
 export class PaymentRefundReconcileService {
   constructor(
@@ -28,38 +32,42 @@ export class PaymentRefundReconcileService {
     await this.repo.enqueue(input);
   }
 
+  /**
+   * Records each queued refund through the same settlement as the refund itself, so one cap
+   * covers both paths. A refund that is already on the record is simply done. One that cannot be
+   * recorded (it would take the payment's refunds above what it captured, or the payment is not
+   * in a state a refund applies to) is a case for a person: replaying it changes nothing, so it
+   * is taken out of the queue with the reason kept on the row.
+   */
   async replayPending(limit = 25): Promise<{ attempted: number; reconciled: number }> {
     const rows = await this.repo.listPending(limit);
     let reconciled = 0;
     for (const row of rows) {
       const attempts = row.attempts + 1;
       try {
-        await this.transactionRunner.runInTransaction(async (tx) => {
-          await this.paymentRefunds.lockPaymentInTransaction(tx, row.paymentId);
-          const applied = await this.payments.applyRefundedInTransaction(
-            tx,
-            row.paymentId,
-            row.stripeRefundId,
-          );
-          if (!applied) return;
+        const refundPence = gbpAmountToPence(row.payload.amount);
+        const key = `admin_refund_reconcile:${row.paymentId}`;
+        const outcome = await this.transactionRunner.runInTransaction(async (tx) => {
           // Keyed like the payout line below. The first attempt, whose transaction rolled back
           // (that is why this row is queued), recorded nothing under any key.
-          await this.paymentRefunds.recordInTransaction(tx, {
-            paymentId: row.paymentId,
-            idempotencyKey: `admin_refund_reconcile:${row.paymentId}`,
-            stripeRefundId: row.stripeRefundId,
-            amountPence: gbpAmountToPence(row.payload.amount),
-            currency: "GBP",
-            source: "staff",
-          });
+          const settled = await settleStaffRefundInTransaction(
+            { payments: this.payments, paymentRefunds: this.paymentRefunds },
+            tx,
+            {
+              paymentId: row.paymentId,
+              stripeRefundId: row.stripeRefundId,
+              idempotencyKey: key,
+              requestedPence: refundPence,
+            },
+          );
+          if (settled.kind !== "recorded") return settled;
           if (this.payoutAdjustments && row.payload.sellerLegalEntityId) {
-            const negativeAmount = (-gbpAmountToPence(row.payload.amount) / 100).toFixed(2);
             await this.payoutAdjustments.addPaymentLineToOpenPayoutOrCreateClawback({
               legalEntityId: row.payload.sellerLegalEntityId,
               paymentId: row.paymentId,
-              amount: negativeAmount,
+              amount: `-${gbpPenceToMajorString(refundPence)}`,
               kind: "refund",
-              sourceEventId: `admin_refund_reconcile:${row.paymentId}`,
+              sourceEventId: key,
               note: `Admin refund reconcile: ${row.paymentId}`,
               tx,
             });
@@ -79,11 +87,17 @@ export class PaymentRefundReconcileService {
             actorUserId: row.adminUserId,
             actingLegalEntityId: row.payload.sellerLegalEntityId,
           });
+          return settled;
         });
-        const current = await this.payments.findById(row.paymentId);
-        if (current?.status === "refunded") {
+        if (outcome.kind === "recorded" || outcome.kind === "already_recorded") {
           await this.repo.markReconciled(row.paymentId);
           reconciled += 1;
+        } else {
+          await this.repo.markFailed(
+            row.paymentId,
+            `refund_not_recordable:${outcome.kind}`,
+            PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+          );
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

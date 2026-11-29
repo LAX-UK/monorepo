@@ -14,6 +14,10 @@ import { useCallback, useState, useTransition } from "react";
 
 type Pending = { kind: "release" | "refund"; row: ManualReviewStaffRow; key: string } | null;
 
+/** Why refund is not offered for a hold no money was taken for. */
+export const NOTHING_TO_REFUND =
+  "No payment was taken for this invoice, so there is nothing to refund";
+
 /** Why release is not offered for a compliance hold. */
 export const COMPLIANCE_RELEASE_BLOCKED = "Released once the MLRO clears the compliance case";
 
@@ -68,6 +72,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
           label: `Refund ${row.amount}`,
           tone: "danger",
           onSelect: () => open("refund", row),
+          ...(row.refundable ? {} : { disabledReason: NOTHING_TO_REFUND }),
         },
       ];
     },

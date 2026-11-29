@@ -114,6 +114,7 @@ export class DrizzleAdminManualReviewPaymentEnrichmentReader
         sellerArchivedAt: row.sellerArchivedAt,
         amount: String(row.amount),
         currency: "GBP",
+        moneyHeld: row.moneyHeld,
         archiveReason: typeof archivePayload?.reason === "string" ? archivePayload.reason : null,
         archiveTimestamp: row.sellerArchivedAt ?? archiveEvent?.occurredAt ?? null,
         manualReviewReason,

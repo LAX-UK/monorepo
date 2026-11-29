@@ -115,12 +115,15 @@ export async function cancelPendingAsBuyer(
     return err(new LotError("Payment cancellation is not configured", 500));
   }
   const { transactionRunner, domainEventSink } = deps;
-  // The cancel only applies while the invoice is still pending: a payment captured since the read
-  // above is left as it is. The audit event is written in the same transaction as the status.
+  // The cancel only applies while the invoice is still pending and on its own: a payment captured
+  // or put into a "Pay several" group since the read above is left as it is. The audit event is
+  // written in the same transaction as the status.
   const cancelled = await transactionRunner.runInTransaction(async (tx) => {
-    if (!(await deps.payments.applyCancelledInTransaction(tx, paymentId, ["pending"]))) {
-      return false;
-    }
+    const applied = await deps.payments.applyCancelledInTransaction(tx, paymentId, {
+      from: ["pending"],
+      requireUngrouped: true,
+    });
+    if (!applied) return false;
     await domainEventSink?.withTx(tx).publish({
       aggregateType: "payment",
       aggregateId: paymentId,
@@ -138,6 +141,10 @@ export async function cancelPendingAsBuyer(
   if (!cancelled) {
     return err(new LotError("This payment has changed and can no longer be cancelled", 409));
   }
+  // The checkout is closed once the invoice is cancelled, so it is never closed for an invoice that
+  // stays payable. A buyer who completes it in the moment between the two meets a cancelled
+  // invoice: the capture is blocked, the event is recorded, and staff reinstate or refund the
+  // money (see the blocked-capture handling), so it is never silently kept.
   await revokeOpenStripeCheckoutForPayment(deps.checkoutOrchestratorDeps, paymentId);
   return ok(undefined);
 }

@@ -33,6 +33,7 @@ function setup(row: Partial<PaymentRecord> = {}, opts: { stripe?: boolean } = {}
   const deps = {
     payments: {
       findById: vi.fn(async () => ({ ...payment, ...row })),
+      findByIdInTransaction: vi.fn(async () => ({ ...payment, ...row })),
       applyRefundedInTransaction,
     } as unknown as IPaymentWriteRepository,
     paymentRefunds: refunds,

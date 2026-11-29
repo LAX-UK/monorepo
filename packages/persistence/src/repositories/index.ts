@@ -334,6 +334,7 @@ export {
 } from "./drizzle-payment-group.repository.js";
 export {
   DrizzleDisputeCaseRepository,
+  DrizzleDisputePayerReader,
   DrizzleDisputePaymentReader,
 } from "./drizzle-dispute-case.repository.js";
 export { DrizzleConsignmentMessageRepository } from "./drizzle-consignment-message.repository.js";

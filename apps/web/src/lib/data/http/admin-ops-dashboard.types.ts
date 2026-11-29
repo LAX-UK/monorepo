@@ -58,6 +58,8 @@ export type AdminManualReviewPaymentRow = {
   amount: string;
   amountDisplay: AdminTableMoneyDisplay;
   currency: string;
+  /** Money was taken for the invoice, so it can be refunded. */
+  moneyHeld: boolean;
   archiveReason: string | null;
   archiveTimestamp: string | null;
   manualReviewReason:

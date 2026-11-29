@@ -47,17 +47,30 @@ export type DisputeCandidate = {
  */
 export type DisputeInvoice = DisputeCandidate & {
   status: string;
-  /** The account the invoice was billed to. */
-  buyerLegalEntityId: string | null;
   /** The charge recorded on the invoice, if any. */
   stripeChargeId: string | null;
+  /** The PaymentIntent recorded on the invoice, if any. */
+  stripePaymentIntentId: string | null;
+  /** The account the invoice was billed to; null when none is recorded. */
+  buyerLegalEntityId: string | null;
 };
 
-/** Payment statuses a card dispute can attach to: money was taken for the invoice. */
-const DISPUTABLE_PAYMENT_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded"]);
+/** Statuses in which money was taken for the invoice and is still the buyer's to dispute. */
+const MONEY_TAKEN_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded"]);
 
-export function isDisputablePaymentStatus(status: string): boolean {
-  return DISPUTABLE_PAYMENT_STATUSES.has(status);
+/**
+ * Whether money was taken for the invoice: it was captured or refunded, or it is held in review
+ * with a charge or PaymentIntent behind it (money that arrived and was not applied is still
+ * money the buyer can dispute).
+ */
+export function invoiceMoneyWasTaken(
+  invoice: Pick<DisputeInvoice, "status" | "stripeChargeId" | "stripePaymentIntentId">,
+): boolean {
+  if (MONEY_TAKEN_STATUSES.has(invoice.status)) return true;
+  return (
+    invoice.status === "requires_manual_review" &&
+    (invoice.stripeChargeId !== null || invoice.stripePaymentIntentId !== null)
+  );
 }
 
 export type DisputeAllocationLine = {
@@ -183,6 +196,7 @@ export type DisputeAllocationRefusal =
   | "unknown_payment"
   | "not_a_candidate"
   | "invoice_not_paid"
+  | "payer_unconfirmed"
   | "different_payers"
   | "amount_not_positive"
   | "exceeds_invoice"
@@ -195,8 +209,9 @@ export type DisputeAllocationDecision =
 /**
  * Checks a finance allocation. Every line names a different invoice the charge paid, carries a
  * positive amount no larger than the invoice, and the lines add up to the disputed amount exactly.
- * When the charge matched no invoice, a line may name any invoice that was paid and does not
- * belong to another charge, and all the lines must be one account's: a charge has one payer.
+ * When the charge matched no invoice, a line may name an invoice that money was taken for and
+ * that does not belong to another charge, and it must be billed to the account that paid the
+ * disputed charge. An invoice the charge itself matched needs none of those checks.
  */
 export function decideDisputeAllocation(input: {
   disputedPence: number;
@@ -206,6 +221,8 @@ export function decideDisputeAllocation(input: {
   invoices: readonly DisputeInvoice[];
   /** The disputed charge. */
   chargeId: string;
+  /** The account that paid the disputed charge; null when it cannot be told. */
+  chargePayerLegalEntityId: string | null;
   lines: readonly { paymentId: string; amountPence: number }[];
 }): DisputeAllocationDecision {
   if (input.lines.length === 0) return { ok: false, reason: "no_lines" };
@@ -214,7 +231,6 @@ export function decideDisputeAllocation(input: {
   const seen = new Set<string>();
   const lines: DisputeAllocationLine[] = [];
   let totalPence = 0;
-  const payers = new Set<string | null>();
   for (const line of input.lines) {
     if (seen.has(line.paymentId)) return { ok: false, reason: "duplicate_payment" };
     seen.add(line.paymentId);
@@ -223,13 +239,18 @@ export function decideDisputeAllocation(input: {
     if (candidates.size > 0 && !candidates.has(line.paymentId)) {
       return { ok: false, reason: "not_a_candidate" };
     }
-    if (!isDisputablePaymentStatus(invoice.status))
-      return { ok: false, reason: "invoice_not_paid" };
     if (candidates.size === 0) {
       if (invoice.stripeChargeId !== null && invoice.stripeChargeId !== input.chargeId) {
         return { ok: false, reason: "not_a_candidate" };
       }
-      payers.add(invoice.buyerLegalEntityId);
+      if (!invoiceMoneyWasTaken(invoice)) return { ok: false, reason: "invoice_not_paid" };
+      // The payer of the charge and of the invoice must both be known, and the same.
+      if (input.chargePayerLegalEntityId === null || invoice.buyerLegalEntityId === null) {
+        return { ok: false, reason: "payer_unconfirmed" };
+      }
+      if (invoice.buyerLegalEntityId !== input.chargePayerLegalEntityId) {
+        return { ok: false, reason: "different_payers" };
+      }
     }
     if (!Number.isInteger(line.amountPence) || line.amountPence <= 0) {
       return { ok: false, reason: "amount_not_positive" };
@@ -243,7 +264,6 @@ export function decideDisputeAllocation(input: {
       sellerSharePence: disputeSellerSharePence(line.amountPence, invoice),
     });
   }
-  if (payers.size > 1) return { ok: false, reason: "different_payers" };
   if (totalPence !== input.disputedPence) return { ok: false, reason: "total_mismatch" };
   return { ok: true, lines };
 }

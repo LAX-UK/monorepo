@@ -16,6 +16,7 @@ describe("DrizzleAdminManualReviewPaymentEnrichmentReader", () => {
         sellerStatus: "archived",
         sellerArchivedAt: new Date("2026-01-01T00:00:00Z"),
         amount: "5000.00",
+        moneyHeld: true,
         createdAt: new Date("2026-01-01T00:00:00Z"),
       },
     ];
@@ -52,6 +53,7 @@ describe("DrizzleAdminManualReviewPaymentEnrichmentReader", () => {
     expect(enriched).toHaveLength(1);
     expect(enriched[0]?.manualReviewReason).toBe("seller_archived");
     expect(enriched[0]?.archiveReason).toBe("seller_requested");
+    expect(enriched[0]?.moneyHeld).toBe(true);
     expect(select).toHaveBeenCalledTimes(2);
   });
 });

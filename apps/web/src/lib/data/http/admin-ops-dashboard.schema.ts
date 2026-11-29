@@ -141,6 +141,8 @@ export const adminManualReviewPaymentRowSchema = z
         String(row.currency ?? "GBP"),
       ),
       currency: String(row.currency ?? "GBP"),
+      // Offered unless the API says no money was taken: the API refuses a refund with none.
+      moneyHeld: row.moneyHeld !== false,
       archiveReason: zNullableStringFromEmpty.parse(row.archiveReason),
       archiveTimestamp: zNullableStringFromEmpty.parse(row.archiveTimestamp),
       manualReviewReason,

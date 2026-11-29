@@ -45,6 +45,16 @@ export class InMemoryPaymentRefunds
     return this.sumRefundedPence(paymentId);
   }
 
+  async hasStripeRefundInTransaction(
+    _tx: unknown,
+    paymentId: string,
+    stripeRefundId: string,
+  ): Promise<boolean> {
+    return this.entries.some(
+      (e) => e.paymentId === paymentId && e.stripeRefundId === stripeRefundId,
+    );
+  }
+
   async sumRefundedPence(paymentId: string): Promise<PaymentRefundTotal> {
     const own = this.entries.filter((e) => e.paymentId === paymentId);
     return {

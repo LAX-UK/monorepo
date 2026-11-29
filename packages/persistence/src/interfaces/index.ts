@@ -406,6 +406,7 @@ export type {
   PaymentRefundReconcilePayload,
   PaymentRefundReconcileRow,
 } from "./payment-refund-reconcile.repository.js";
+export { PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS } from "./payment-refund-reconcile.repository.js";
 
 export type {
   IPaymentRefundLedger,
@@ -1354,6 +1355,7 @@ export type {
   DisputeStripeSnapshot,
   IDisputeAllocationQueueReader,
   IDisputeCaseRepository,
+  IDisputePayerReader,
   IDisputePaymentReader,
   LegacyDisputeLine,
   NewDisputeAllocation,

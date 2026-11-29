@@ -1,7 +1,7 @@
 import type { ManualReviewStaffRow } from "@/lib/admin/finance/payments-staff-list.vm";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useManualReviewActions } from "./manual-review-actions";
+import { NOTHING_TO_REFUND, useManualReviewActions } from "./manual-review-actions";
 
 const refresh = vi.fn();
 const refundAction = vi.fn();
@@ -34,6 +34,7 @@ const held: ManualReviewStaffRow = {
   amount: "£4,140.00",
   reason: "High value",
   compliance: false,
+  refundable: true,
   source: {} as ManualReviewStaffRow["source"],
 };
 
@@ -109,6 +110,12 @@ describe("useManualReviewActions", () => {
   it("never releases a compliance hold", () => {
     render(<Harness row={{ ...held, compliance: true, reason: "AML hold" }} />);
     expect(screen.getByRole("button", { name: "Release for checkout" })).toBeDisabled();
+  });
+
+  it("does not offer a refund for a hold no money was taken for", () => {
+    render(<Harness row={{ ...held, refundable: false }} />);
+    expect(screen.getByRole("button", { name: "Refund £4,140.00" })).toBeDisabled();
+    expect(NOTHING_TO_REFUND).toMatch(/nothing to refund/);
   });
 
   it("asks for a fresh sign-in when the API requires one", async () => {

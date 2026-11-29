@@ -22,10 +22,14 @@ const payment: PaymentRecord = {
   createdAt: new Date(),
 };
 
-function baseDeps(overrides: Partial<RefundLedgerDeps> = {}): RefundLedgerDeps {
+function baseDeps(
+  overrides: Partial<RefundLedgerDeps> = {},
+  status: PaymentRecord["status"] = "captured",
+): RefundLedgerDeps {
   const tx = {} as never;
   return {
     payments: {
+      findByIdInTransaction: vi.fn().mockResolvedValue({ ...payment, status }),
       applyRefundedInTransaction: vi.fn().mockResolvedValue(true),
     } as unknown as IPaymentWriteRepository,
     paymentRefunds: new InMemoryPaymentRefunds(),
@@ -212,12 +216,10 @@ describe("executePaymentRefundLedger", () => {
 
   it("no-ops inside transaction when payment already refunded", async () => {
     const publish = vi.fn().mockResolvedValue(undefined);
-    const deps = baseDeps({
-      payments: {
-        applyRefundedInTransaction: vi.fn().mockResolvedValue(false),
-      } as unknown as IPaymentWriteRepository,
-      domainEventSink: mockDomainEventSink(publish) as unknown as IDomainEventSink,
-    });
+    const deps = baseDeps(
+      { domainEventSink: mockDomainEventSink(publish) as unknown as IDomainEventSink },
+      "refunded",
+    );
 
     const result = await executePaymentRefundLedger(deps, {
       payment,
@@ -304,12 +306,9 @@ describe("executePaymentRefundLedger", () => {
     });
 
     it("records nothing for a payment that was already refunded", async () => {
-      const deps = baseDeps({
-        payments: {
-          applyRefundedInTransaction: vi.fn().mockResolvedValue(false),
-        } as unknown as IPaymentWriteRepository,
-      });
-      await executePaymentRefundLedger(deps, input());
+      const deps = baseDeps({}, "refunded");
+      const result = await executePaymentRefundLedger(deps, input());
+      expect(result.isOk()).toBe(true);
       expect(refundsOf(deps).entries).toEqual([]);
     });
 
@@ -326,6 +325,7 @@ describe("executePaymentRefundLedger", () => {
             return true;
           }),
           sumRefundedPenceInTransaction: vi.fn(async () => ({ pence: 0, otherCurrencies: [] })),
+          hasStripeRefundInTransaction: vi.fn(async () => false),
         },
         domainEventSink: mockDomainEventSink(
           vi.fn(async () => {
@@ -340,31 +340,134 @@ describe("executePaymentRefundLedger", () => {
 });
 
 describe("executePaymentRefundLedger caps", () => {
-  it("never records more than what is left of the payment, whatever it is asked for", async () => {
-    const deps = baseDeps();
-    await refundsOf(deps).recordInTransaction({} as never, {
+  const staffInput = (amountPence?: number) => ({
+    payment,
+    adminUserId: "admin-1",
+    stripeRefundId: "re_1",
+    via: "admin_manual" as const,
+    sourceEventId: "admin_refund:pay-1",
+    clawbackNote: "n",
+    logViaField: false,
+    ...(amountPence === undefined ? {} : { amountPence }),
+  });
+  const cardRefund = (deps: RefundLedgerDeps, amountPence: number, source = "card_webhook") =>
+    refundsOf(deps).recordInTransaction({} as never, {
       paymentId: "pay-1",
-      idempotencyKey: "earlier",
-      amountPence: 9_000,
+      idempotencyKey: `earlier:${amountPence}`,
+      amountPence,
       currency: "GBP",
-      source: "card_webhook",
+      source: source as "card_webhook",
     });
+
+  it("never records more than what is left of the payment, and says so without queueing a retry", async () => {
+    const enqueue = vi.fn();
+    const deps = baseDeps({
+      paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService,
+    });
+    await cardRefund(deps, 9_000);
     const publish = vi.fn();
     deps.domainEventSink = mockDomainEventSink(publish) as unknown as IDomainEventSink;
 
-    const result = await executePaymentRefundLedger(deps, {
-      payment,
-      adminUserId: "admin-1",
-      stripeRefundId: "re_1",
-      via: "admin_manual",
-      sourceEventId: "admin_refund:pay-1",
-      clawbackNote: "n",
-      logViaField: false,
-      amountPence: 2_000,
-    });
+    const result = await executePaymentRefundLedger(deps, staffInput(2_000));
 
     expect(result.isErr()).toBe(true);
+    const error = result._unsafeUnwrapErr();
+    expect(error.status).toBe(409);
+    expect(error.message).toMatch(/above what the payment captured/);
+    expect(error.message).not.toMatch(/local ledger update failed/);
     expect(refundsOf(deps).entries).toHaveLength(1);
     expect(publish).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("is done when a card refund event recorded the whole refund first (single invoice)", async () => {
+    const enqueue = vi.fn();
+    const publish = vi.fn();
+    const deps = baseDeps(
+      {
+        paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService,
+        domainEventSink: mockDomainEventSink(publish) as unknown as IDomainEventSink,
+      },
+      "refunded",
+    );
+    await cardRefund(deps, 10_000);
+
+    const result = await executePaymentRefundLedger(deps, staffInput(10_000));
+
+    expect(result.isOk()).toBe(true);
+    expect(refundsOf(deps).entries).toHaveLength(1);
+    expect(publish).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("is done when the group's refund event recorded this invoice's refund first (Pay several)", async () => {
+    const enqueue = vi.fn();
+    const deps = baseDeps(
+      { paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService },
+      "refunded",
+    );
+    await cardRefund(deps, 10_000, "group_webhook");
+
+    const result = await executePaymentRefundLedger(deps, {
+      ...staffInput(10_000),
+      payment: { ...payment, paymentGroupId: "group-1" },
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it("is done when the Stripe refund is already on the record, even if the payment is not marked refunded", async () => {
+    const deps = baseDeps();
+    await refundsOf(deps).recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "admin_refund:pay-1",
+      stripeRefundId: "re_1",
+      amountPence: 10_000,
+      currency: "GBP",
+      source: "staff",
+    });
+
+    const result = await executePaymentRefundLedger(deps, staffInput(10_000));
+
+    expect(result.isOk()).toBe(true);
+    expect(refundsOf(deps).entries).toHaveLength(1);
+  });
+
+  it("refuses to measure what is left when a refund in another currency is on the record", async () => {
+    const deps = baseDeps();
+    await refundsOf(deps).recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "usd",
+      amountPence: 500,
+      currency: "USD",
+      source: "card_webhook",
+    });
+
+    const result = await executePaymentRefundLedger(deps, staffInput(10_000));
+
+    expect(result._unsafeUnwrapErr().status).toBe(409);
+    expect(result._unsafeUnwrapErr().message).toMatch(/different currency/);
+    expect(refundsOf(deps).entries).toHaveLength(1);
+  });
+
+  it("still queues a retry when the ledger itself fails", async () => {
+    const enqueue = vi.fn();
+    const deps = baseDeps({
+      paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService,
+      transactionRunner: {
+        runInTransaction: vi.fn().mockRejectedValue(new Error("connection lost")),
+      } as never,
+    });
+
+    const result = await executePaymentRefundLedger(deps, staffInput(10_000));
+
+    expect(result._unsafeUnwrapErr().status).toBe(500);
+    expect(enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        paymentId: "pay-1",
+        payload: expect.objectContaining({ amount: "100.00" }),
+      }),
+    );
   });
 });

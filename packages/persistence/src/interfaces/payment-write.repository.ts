@@ -193,11 +193,13 @@ export interface IPaymentLifecycleRepository {
   /**
    * Atomically cancel an open payment, only while it is still in one of the `from` statuses
    * (pending or authorized by default). False when it has moved on, such as to captured.
+   * `requireUngrouped` also refuses an invoice that has since joined a "Pay several" group,
+   * whose payment is then the group's to settle.
    */
   applyCancelledInTransaction(
     tx: Database,
     id: string,
-    from?: readonly OpenPaymentStatus[],
+    options?: { from?: readonly OpenPaymentStatus[]; requireUngrouped?: boolean },
   ): Promise<boolean>;
   /**
    * Money arrived for an invoice its account cannot pay yet (held): the invoice goes to

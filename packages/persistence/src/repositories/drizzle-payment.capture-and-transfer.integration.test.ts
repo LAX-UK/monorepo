@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { bidUserProfile, legalEntity, lot, payment, user } from "@auction/db/schema";
+import { bidUserProfile, legalEntity, lot, payment, paymentGroup, user } from "@auction/db/schema";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { DrizzlePaymentRepository } from "./drizzle-payment.repository.js";
@@ -196,16 +196,47 @@ describe.skipIf(!HAS_DB)("payment capture and transfer receipts (integration)", 
     await inRolledBack(async (tx) => {
       const repo = new DrizzlePaymentRepository(tx);
       const captured = await seedPayment(tx, { status: "captured" });
-      expect(await repo.applyCancelledInTransaction(tx, captured, ["pending"])).toBe(false);
+      expect(await repo.applyCancelledInTransaction(tx, captured, { from: ["pending"] })).toBe(
+        false,
+      );
       expect((await readRow(tx, captured))?.status).toBe("captured");
 
       const authorized = await seedPayment(tx, { status: "authorized" });
-      expect(await repo.applyCancelledInTransaction(tx, authorized, ["pending"])).toBe(false);
+      expect(await repo.applyCancelledInTransaction(tx, authorized, { from: ["pending"] })).toBe(
+        false,
+      );
       expect((await readRow(tx, authorized))?.status).toBe("authorized");
 
       const pending = await seedPayment(tx, { status: "pending" });
-      expect(await repo.applyCancelledInTransaction(tx, pending, ["pending"])).toBe(true);
+      expect(await repo.applyCancelledInTransaction(tx, pending, { from: ["pending"] })).toBe(true);
       expect((await readRow(tx, pending))?.status).toBe("cancelled");
+    });
+  });
+
+  it("an invoice that joined a Pay several group is not cancelled when the cancel requires it ungrouped", async () => {
+    await inRolledBack(async (tx) => {
+      const repo = new DrizzlePaymentRepository(tx);
+      const grouped = await seedPayment(tx, { status: "pending" });
+      const row = await readRow(tx, grouped);
+      const [group] = await tx
+        .insert(paymentGroup)
+        .values({
+          buyerLegalEntityId: row?.buyerLegalEntityId as string,
+          totalAmount: "100.00",
+          checkoutRail: "card",
+        })
+        .returning({ id: paymentGroup.id });
+      await tx
+        .update(payment)
+        .set({ paymentGroupId: group?.id as string })
+        .where(eq(payment.id, grouped));
+
+      const options = { from: ["pending" as const], requireUngrouped: true };
+      expect(await repo.applyCancelledInTransaction(tx, grouped, options)).toBe(false);
+      expect((await readRow(tx, grouped))?.status).toBe("pending");
+
+      const alone = await seedPayment(tx, { status: "pending" });
+      expect(await repo.applyCancelledInTransaction(tx, alone, options)).toBe(true);
     });
   });
 

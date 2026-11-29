@@ -593,6 +593,7 @@ export function createPaymentsServices(
       transactionRunner: platform.transactionRunner,
       payoutAdjustments: payoutAdjustmentService,
       events: domainEventSink,
+      charges: chargeRefunds,
     }),
     paymentTierPolicy,
     settlementCompliancePolicy,

@@ -21,6 +21,7 @@ export class DrizzleAdminManualReviewPaymentReader implements IAdminManualReview
         sellerStatus: legalEntity.status,
         sellerArchivedAt: legalEntity.statusChangedAt,
         amount: payment.amount,
+        moneyHeld: sql<boolean>`(${payment.stripeChargeId} is not null or nullif(${payment.stripePaymentIntentId}, '') is not null)`,
         createdAt: payment.createdAt,
       })
       .from(payment)

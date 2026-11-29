@@ -452,6 +452,7 @@ describe("PaymentService", () => {
     };
     const payments = {
       findById: vi.fn().mockResolvedValue(pay),
+      findByIdInTransaction: vi.fn().mockResolvedValue(pay),
       applyRefundedInTransaction: vi.fn().mockImplementation(async () => {
         order.push("db_refund");
         return true;
@@ -1126,6 +1127,11 @@ describe("PaymentService", () => {
     };
     const payments: IPaymentWriteRepository = {
       findById: vi.fn().mockResolvedValue({
+        ...payment,
+        status: "requires_manual_review",
+        stripeChargeId: "ch_review",
+      }),
+      findByIdInTransaction: vi.fn().mockResolvedValue({
         ...payment,
         status: "requires_manual_review",
         stripeChargeId: "ch_review",
@@ -1975,7 +1981,7 @@ describe("PaymentService", () => {
     expect(payments.applyCancelledInTransaction).toHaveBeenCalledWith(
       expect.anything(),
       pendingPay.id,
-      ["pending"],
+      { from: ["pending"], requireUngrouped: true },
     );
     expect(stripe.revokeOpenCheckoutForPayment).toHaveBeenCalledWith(pendingPay.id, "pi_cancel");
   });

@@ -148,11 +148,17 @@ export async function refundManualReviewPayment(
     clawbackNote: `Manual review refund: ${paymentId}`,
     logViaField: true,
   };
-  // Money in review is refunded through its charge. With no charge, or no way to reach Stripe,
-  // nothing can be refunded, so nothing is recorded as refunded.
-  if (!p.stripeChargeId) {
+  // Money in review is refunded through its charge, or through the PaymentIntent that took it
+  // when no charge was recorded. With neither, or no way to reach Stripe, nothing can be
+  // refunded, so nothing is recorded as refunded.
+  const refundSource = p.stripeChargeId
+    ? { chargeId: p.stripeChargeId }
+    : p.stripePaymentIntentId
+      ? { paymentIntentId: p.stripePaymentIntentId }
+      : null;
+  if (!refundSource) {
     return err(
-      new PaymentProviderError("Cannot refund: payment has no Stripe charge to refund", 409),
+      new PaymentProviderError("Cannot refund: no payment was taken for this invoice", 409),
     );
   }
   if (!deps.stripePayments?.isConfigured()) {
@@ -174,7 +180,7 @@ export async function refundManualReviewPayment(
   >;
   try {
     refundOutcome = await deps.stripePayments.createRefund({
-      chargeId: p.stripeChargeId,
+      ...refundSource,
       amount: refundablePence,
       reason: "requested_by_customer",
       ...groupedRefundRef(p),
@@ -183,7 +189,7 @@ export async function refundManualReviewPayment(
     return err(paymentProviderErrorFromUnknown(e));
   }
   const deferred = await deferUnlessRefundSucceeded(deps.refundWatch ?? null, {
-    chargeId: p.stripeChargeId,
+    chargeId: p.stripeChargeId ?? null,
     outcome: refundOutcome,
     context,
   });

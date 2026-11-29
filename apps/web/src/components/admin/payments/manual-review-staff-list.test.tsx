@@ -22,6 +22,7 @@ const row: ManualReviewStaffRow = {
   amount: "£4,140.00",
   reason: "High value",
   compliance: false,
+  refundable: true,
   source: {
     amount: "4140.00",
     createdAt: "2026-10-20T10:00:00.000Z",

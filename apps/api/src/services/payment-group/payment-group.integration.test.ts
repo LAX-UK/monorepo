@@ -28,6 +28,7 @@ import {
   DrizzleAmlHoldStore,
   DrizzleBidInvoiceRepository,
   DrizzleDisputeCaseRepository,
+  DrizzleDisputePayerReader,
   DrizzleDisputePaymentReader,
   DrizzlePaymentGroupDeliveryRefundRepository,
   DrizzlePaymentGroupRepository,
@@ -54,6 +55,7 @@ import {
 import { DisputeAllocationService } from "../disputes/dispute-allocation.service.js";
 import { DisputeCaseRecorder } from "../disputes/dispute-case-recorder.js";
 import { DisputeLineEffects } from "../disputes/dispute-line-effects.js";
+import { DisputedChargePayerResolver } from "../disputes/disputed-charge-payer.js";
 import { DomainEventSink } from "../domain-event-sink.js";
 import { DomainEventPublisher } from "../domain-event.publisher.js";
 import { PaymentCaptureService } from "../payment/payment-capture.service.js";
@@ -188,6 +190,11 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
     transactionRunner: runner,
     cases: disputeCases,
     payments: disputePayments,
+    chargePayers: new DisputedChargePayerResolver(new DrizzleDisputePayerReader(), {
+      retrieveCharge: async () => {
+        throw new Error("no Stripe in this test");
+      },
+    }),
     effects: disputeEffects,
     events,
   });
