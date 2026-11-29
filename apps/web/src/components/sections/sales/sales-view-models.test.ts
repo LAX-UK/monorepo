@@ -211,7 +211,7 @@ describe("ATG-owned sales on calendar cards", () => {
       endTime: new Date(Date.now() + 86_400_000),
     });
     expect(mapSaleToAgendaItemVM(saleListRow(live, [])).statePill).toEqual({
-      label: "Live",
+      label: "Live on LAX Auctions",
       dot: true,
     });
   });

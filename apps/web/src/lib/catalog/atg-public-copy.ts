@@ -13,14 +13,14 @@ export type AtgSalePhase = "before" | "live" | "closing" | "finished" | "ended";
  */
 export type AtgSalePill = { label: string; dot: boolean };
 
+/** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
+export const LAX_AUCTIONS = "LAX Auctions";
+
 export const ATG_SALE_PILL: Readonly<Record<"live" | "closing" | "finished", AtgSalePill>> = {
-  live: { label: "Live", dot: true },
+  live: { label: `Live on ${LAX_AUCTIONS}`, dot: true },
   closing: { label: "Closing now", dot: true },
   finished: { label: "Bidding closed", dot: false },
 };
-
-/** The one name visitors know the ATG-run saleroom by. Every public string says this, never "ATG". */
-export const LAX_AUCTIONS = "LAX Auctions";
 
 /** Card line for an ATG-run lot: the label, and the value that says where it stands. */
 export type AtgLineCopy = { label: string; value: string };

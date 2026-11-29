@@ -194,7 +194,7 @@ describe("atgSalePill", () => {
   });
 
   it("says Live, neutral with the dot, while lots are open", () => {
-    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live", dot: true });
+    expect(atgSalePill(sale({}), now)).toEqual({ label: "Live on LAX Auctions", dot: true });
   });
 
   it("is null before the opening and after the close: the sale's own status reads right", () => {
