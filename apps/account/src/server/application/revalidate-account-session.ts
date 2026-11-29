@@ -45,8 +45,13 @@ export async function revalidateAccountSession(input: {
         accessTokenExpiresAtMs:
           now() + (token.expires_in ?? DEFAULT_ACCESS_TOKEN_TTL_SECONDS) * 1000,
       };
-      await input.sessions.save(input.sessionId, refreshed, input.sessionTtlSeconds);
-      return refreshed;
+      // A sign-out may have ended the session while the token request was in flight.
+      const live = await input.sessions.replaceIfLive(
+        input.sessionId,
+        refreshed,
+        input.sessionTtlSeconds,
+      );
+      return live ? refreshed : null;
     } catch (error) {
       if (isIdentityRejected(error)) {
         await input.sessions.delete(input.sessionId);

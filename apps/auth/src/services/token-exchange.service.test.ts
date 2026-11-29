@@ -162,12 +162,13 @@ describe("token exchange policy", () => {
 
 describe("TokenExchangeService", () => {
   it("validates the client-bound source token and active subject before minting", async () => {
-    const verifySubjectToken = vi.fn().mockResolvedValue({ subject: "subject-1" });
+    const verifySubjectToken = vi.fn().mockResolvedValue({ subject: "subject-1", sid: "sid-1" });
     const isSubjectActive = vi.fn().mockResolvedValue(true);
     const signAccessToken = vi.fn().mockResolvedValue("resource.jwt");
     const service = new TokenExchangeService({
       verifySubjectToken,
       isSubjectActive,
+      isSessionLive: vi.fn().mockResolvedValue(true),
       signAccessToken,
     });
 
@@ -193,6 +194,7 @@ describe("TokenExchangeService", () => {
     });
     expect(signAccessToken).toHaveBeenCalledWith({
       subject: "subject-1",
+      sid: "sid-1",
       audience: "lax-bid-api",
       scopes: ["bid.read"],
     });
@@ -202,6 +204,7 @@ describe("TokenExchangeService", () => {
     const service = new TokenExchangeService({
       verifySubjectToken: vi.fn().mockResolvedValue({ subject: "retired" }),
       isSubjectActive: vi.fn().mockResolvedValue(false),
+      isSessionLive: vi.fn().mockResolvedValue(true),
       signAccessToken: vi.fn(),
     });
     await expect(
@@ -213,5 +216,93 @@ describe("TokenExchangeService", () => {
         scope: "shop.read",
       }),
     ).rejects.toMatchObject({ code: "invalid_request" });
+  });
+
+  describe("session liveness", () => {
+    const exchangeInput = {
+      clientId: "lax-bid-web",
+      subjectToken: "identity.jwt",
+      subjectTokenType: ACCESS_TOKEN_TYPE,
+      resource: "https://api.lax.bid",
+      scope: "bid.read",
+    } as const;
+
+    function build(live: boolean) {
+      const isSessionLive = vi.fn().mockResolvedValue(live);
+      const signAccessToken = vi.fn().mockResolvedValue("resource.jwt");
+      const service = new TokenExchangeService({
+        verifySubjectToken: vi.fn().mockResolvedValue({ subject: "subject-1", sid: "sid-1" }),
+        isSubjectActive: vi.fn().mockResolvedValue(true),
+        isSessionLive,
+        signAccessToken,
+      });
+      return { service, isSessionLive, signAccessToken };
+    }
+
+    it("issues for a sign-in that is still live and keeps its sid", async () => {
+      const { service, isSessionLive, signAccessToken } = build(true);
+      await expect(service.exchange(exchangeInput)).resolves.toMatchObject({
+        access_token: "resource.jwt",
+      });
+      expect(isSessionLive).toHaveBeenCalledWith({ sid: "sid-1", subject: "subject-1" });
+      expect(signAccessToken).toHaveBeenCalledWith(expect.objectContaining({ sid: "sid-1" }));
+    });
+
+    it("refuses a token whose sign-in has ended, without saying why", async () => {
+      const { service, signAccessToken } = build(false);
+      await expect(service.exchange(exchangeInput)).rejects.toEqual(
+        new TokenExchangeError("invalid_request", "The subject token is invalid", "session_ended"),
+      );
+      expect(signAccessToken).not.toHaveBeenCalled();
+    });
+
+    describe("a token without a sign-in", () => {
+      function buildSessionless() {
+        const onSessionlessToken = vi.fn();
+        const signAccessToken = vi.fn().mockResolvedValue("resource.jwt");
+        const service = new TokenExchangeService(
+          {
+            verifySubjectToken: vi.fn().mockResolvedValue({ subject: "subject-1" }),
+            isSubjectActive: vi.fn().mockResolvedValue(true),
+            isSessionLive: vi.fn().mockResolvedValue(true),
+            signAccessToken,
+          },
+          { onSessionlessToken },
+        );
+        return { service, onSessionlessToken, signAccessToken };
+      }
+
+      it.each([
+        ["lax-bid-web", "https://api.lax.bid", "bid.read"],
+        ["lax-account-web", "https://api.lax.bid", "lax.portfolio.read"],
+      ] as const)("is refused for %s", async (clientId, resource, scope) => {
+        const { service, signAccessToken, onSessionlessToken } = buildSessionless();
+        await expect(
+          service.exchange({ ...exchangeInput, clientId, resource, scope }),
+        ).rejects.toEqual(
+          new TokenExchangeError(
+            "invalid_request",
+            "The subject token is invalid",
+            "session_ended",
+          ),
+        );
+        expect(signAccessToken).not.toHaveBeenCalled();
+        expect(onSessionlessToken).not.toHaveBeenCalled();
+      });
+
+      it("is still issued for other clients, and counted", async () => {
+        const { service, signAccessToken, onSessionlessToken } = buildSessionless();
+        await expect(
+          service.exchange({
+            ...exchangeInput,
+            clientId: "lax-shop-web",
+            resource: "https://shop.lax.art/api",
+            scope: "shop.read",
+          }),
+        ).resolves.toMatchObject({ access_token: "resource.jwt" });
+        expect(signAccessToken).toHaveBeenCalled();
+        expect(onSessionlessToken).toHaveBeenCalledWith("lax-shop-web");
+      });
+    });
   });
 });

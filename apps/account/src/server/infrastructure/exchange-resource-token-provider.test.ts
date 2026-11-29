@@ -2,7 +2,10 @@ import type { OidcTokenResponse, TokenEndpoint } from "@auction/identity-rp";
 import { describe, expect, it, vi } from "vitest";
 import type { SessionHandle } from "../ports/portfolio-gateway";
 import type { StaffSessionRecord } from "../ports/session-store";
-import { createExchangeResourceTokenProvider } from "./exchange-resource-token-provider";
+import {
+  SessionEndedError,
+  createExchangeResourceTokenProvider,
+} from "./exchange-resource-token-provider";
 import { createMemorySessionStore } from "./memory-session-store";
 
 const NOW = 1_800_000_000_000;
@@ -123,6 +126,28 @@ describe("createExchangeResourceTokenProvider", () => {
     await provider.tokenFor({ sessionId: "sess", record: stale }, "lax-bid-api");
 
     expect((await sessions.get("sess"))?.refreshToken).toBe("refresh-rotated");
+  });
+
+  it("hands out no token when the session ended while it was being fetched", async () => {
+    const sessions = createMemorySessionStore();
+    const stored = record();
+    await sessions.save("sess", stored, 3600);
+    // A sign-out lands during the exchange.
+    const tokenEndpoint = endpoint(() => {
+      void sessions.delete("sess");
+      return issued("bid-token");
+    });
+    const provider = createExchangeResourceTokenProvider({
+      tokenEndpoint,
+      sessions,
+      sessionTtlSeconds: 3600,
+      nowMs: () => NOW,
+    });
+
+    await expect(
+      provider.tokenFor({ sessionId: "sess", record: stored }, "lax-bid-api"),
+    ).rejects.toBeInstanceOf(SessionEndedError);
+    expect(await sessions.get("sess")).toBeNull();
   });
 
   it("still returns the token when it cannot be cached", async () => {

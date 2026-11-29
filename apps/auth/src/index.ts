@@ -96,6 +96,9 @@ const services = createOidcRouteServices({
   recentStepUpMaxAgeSec: AUTH_TIMINGS.recentPasswordProofMaxAgeSec,
   environment: env.APP_ENV,
   log,
+  onSessionlessToken: (clientId) => {
+    metrics.tokenExchangeSessionlessTokens.inc({ client_id: clientId });
+  },
   onBackchannelOutcome: (outcome) => {
     metrics.backchannelDeliveryOutcomes.inc({ outcome });
     if (outcome !== "delivered") log.warn({ outcome }, "backchannel_logout_delivery_outcome");

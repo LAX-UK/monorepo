@@ -17,6 +17,11 @@ export function createMemorySessionStore(): SessionStore {
     async save(sessionId, record) {
       records.set(sessionId, record);
     },
+    async replaceIfLive(sessionId, record) {
+      if (!records.has(sessionId)) return false;
+      records.set(sessionId, record);
+      return true;
+    },
     async delete(sessionId) {
       records.delete(sessionId);
     },
