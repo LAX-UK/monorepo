@@ -107,16 +107,21 @@ describe("Not collected routes", () => {
     expect(body.data.lots).toEqual([expect.objectContaining({ lotId: LOT, daysOver: 32 })]);
   });
 
-  it("waiving needs a recent sign-in; extending does not", async () => {
+  it("waiving and extending both need a recent sign-in", async () => {
     const { app, storage, isRecent } = createApp(["administrator"], { recentSignIn: false });
     const waived = await app.request(waiver, send("POST", { reason: "Goodwill" }));
     expect(waived.status).toBe(403);
     expect(((await waived.json()) as { code: string }).code).toBe("step_up_required");
     expect(storage.audit).toEqual([]);
-    isRecent.mockClear();
     const extended = await app.request(extension, send("POST", { days: 2, reason: "Travel" }));
-    expect(extended.status).toBe(200);
-    expect(isRecent).not.toHaveBeenCalled();
+    expect(extended.status).toBe(403);
+    expect(((await extended.json()) as { code: string }).code).toBe("step_up_required");
+    expect(storage.audit).toEqual([]);
+
+    const recent = createApp(["administrator"]);
+    const allowed = await recent.app.request(extension, send("POST", { days: 2, reason: "Travel" }));
+    expect(allowed.status).toBe(200);
+    expect(recent.isRecent).toHaveBeenCalled();
   });
 
   it.each([

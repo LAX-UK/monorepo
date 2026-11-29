@@ -163,8 +163,20 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "POST",
     "/admin/legal-entities/:id/buyer-agent-authorisations/:authorisationId/revoke",
   ),
+  a(
+    "payout_release",
+    "payout.resolve-blocked",
+    "POST",
+    "/admin/payouts/:payoutId/resolve-blocked",
+    "route",
+  ),
   // Pushing a payment to the books, and re-running or setting aside jobs that move money
   a("accounting_sync", "payment.xero-sync", "POST", "/admin/payments/:id/xero-sync"),
+  a("accounting_sync", "accounting.try-again", "POST", "/admin/finance/accounting/:id/try-again"),
+  a("accounting_sync", "accounting.release", "POST", "/admin/finance/accounting/:id/release"),
+  // Connecting or cutting off the books: every later invoice and payment sync runs through it
+  a("accounting_sync", "xero.oauth-complete", "POST", "/admin/integrations/xero/oauth/complete"),
+  a("accounting_sync", "xero.disconnect", "POST", "/admin/integrations/xero/disconnect"),
   a("job_queue", "failed-jobs.retry", "POST", "/admin/system/failed-jobs/retry"),
   a("job_queue", "failed-jobs.discard", "POST", "/admin/system/failed-jobs/discard"),
   a("job_queue", "failed-jobs.restore", "POST", "/admin/system/failed-jobs/restore"),
@@ -230,6 +242,13 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "collection.storage.charging",
     "PUT",
     "/admin/collections/:venueId/storage/charging",
+  ),
+  // Extending free storage gives up the charges the extra days would have earned
+  a(
+    "collection_storage",
+    "collection.storage.extend",
+    "POST",
+    "/admin/collections/:venueId/storage/lots/:lotId/extension",
   ),
   // Waiving one lot's storage charges gives up money that is owed (ST10)
   a(
@@ -319,6 +338,8 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "POST",
     "/admin/sales/:saleId/telephone-bookings/:bookingId/approve-limit-increase",
   ),
+  // A private sale's price, buyer fee, commission and costs set what the buyer pays and the seller gets
+  a("amount_change", "private-sale.terms", "PATCH", "/admin/private-sales/:ref"),
   a("goods_release", "fulfilment.release", "POST", "/admin/lot-fulfilment/:lotId/release"),
   // Personal data leaving the system
   a("personal_data_export", "export.create", "POST", "/exports", "route"),
