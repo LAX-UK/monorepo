@@ -11,6 +11,7 @@ import {
   DrizzleLotSellerNoticeRecipientReader,
   DrizzleSaleRegistrationBidReader,
   DrizzleSaleroomSessionRepository,
+  DrizzleTransactionRunner,
   DrizzleUserSuspensionChecker,
 } from "@auction/persistence/repositories";
 import { type Env, resolveStrictBidEligibilityEnabled } from "../env.js";
@@ -196,6 +197,7 @@ function composeRegistrationAndBidding(
     biddingLimitGate,
     new SaleRegistrationBidGate(new DrizzleSaleRegistrationBidReader(db)),
     new BidderSuspensionGate(new DrizzleUserSuspensionChecker(db)),
+    new DrizzleTransactionRunner(db),
   );
   const adminSaleOperationsSnapshotService = new AdminSaleOperationsSnapshotService(
     repos.adminSaleOperationsSnapshotReader,
@@ -209,6 +211,7 @@ function composeRegistrationAndBidding(
     bidEligibility: bidEligibilityService,
     legalEntityRepository,
     notifications: notificationService,
+    limitGuard: new BidPlacementLimitGuard(bidAuthority, biddingLimitGate),
   });
   lotLifecycleHooks.onLotActivated = (lotId) => absenteeBidService.replayScheduledForLot(lotId);
 

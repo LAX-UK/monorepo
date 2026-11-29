@@ -13,13 +13,16 @@ const OPEN_STATUSES: ("scheduled" | "executing")[] = ["scheduled", "executing"];
 export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
   constructor(private readonly db: Database) {}
 
-  async insertScheduled(input: {
-    lotId: string;
-    userId: string;
-    buyerLegalEntityId: string;
-    maxAmount: string;
-  }): Promise<{ id: string } | null> {
-    const [row] = await this.db
+  async insertScheduled(
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+    },
+    conn: Database = this.db,
+  ): Promise<{ id: string } | null> {
+    const [row] = await conn
       .insert(absenteeBid)
       .values({
         lotId: input.lotId,
@@ -112,13 +115,16 @@ export class DrizzleAbsenteeBidRepository implements IAbsenteeBidRepository {
     return row?.maximums ?? 0;
   }
 
-  async replaceScheduledAmount(input: {
-    lotId: string;
-    userId: string;
-    buyerLegalEntityId: string;
-    maxAmount: string;
-  }) {
-    return this.db.transaction(async (tx) => {
+  async replaceScheduledAmount(
+    input: {
+      lotId: string;
+      userId: string;
+      buyerLegalEntityId: string;
+      maxAmount: string;
+    },
+    conn: Database = this.db,
+  ) {
+    return conn.transaction(async (tx) => {
       // Holding the lot row while it still waits keeps the opening from starting between this
       // check and the change: the opening reads the waiting maximums only after it commits.
       const [waiting] = await tx
