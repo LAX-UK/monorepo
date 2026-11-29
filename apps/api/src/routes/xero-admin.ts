@@ -1,11 +1,13 @@
 import { xeroOAuthCompleteBodySchema } from "@auction/validators";
 import type { Hono } from "hono";
 import { zValidator } from "../lib/z-validator.js";
+import type { RequireRecentStaffAuth } from "../middleware/require-recent-staff-auth.js";
 import type { AdminRouteServices } from "../services/interfaces/admin-routes.js";
 
 export function attachXeroAdminRoutes(
   r: Hono<{ Variables: { userId?: string; userRole?: string } }>,
   admin: Pick<AdminRouteServices, "xero">,
+  requireStepUp: RequireRecentStaffAuth,
 ): void {
   const xero = admin.xero;
 
@@ -14,7 +16,9 @@ export function attachXeroAdminRoutes(
     return c.json({ data });
   });
 
-  r.get("/integrations/xero/oauth/consent-url", async (c) => {
+  // Asked before the person is sent to Xero, so a stale sign-in is met here, not after they have
+  // approved access and the connection is then refused.
+  r.get("/integrations/xero/oauth/consent-url", requireStepUp, async (c) => {
     const userId = c.get("userId") as string;
     const built = await xero.buildConsentUrl(userId);
     if (!built.ok) {

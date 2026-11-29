@@ -3,8 +3,10 @@ import { type LaxShopStaffRole, laxShopStaffRoles } from "../lax-staff-platforms
 import { staffRoleRefusalMessage } from "../staff-role-refusal.js";
 import {
   FORBIDDEN_LAX_ADMIN_ROLE_COMBINATIONS,
+  LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS,
   LAX_ADMIN_ROLE_RULES,
   activeLaxAdminRoles,
+  laxAdminAdministratorCoverUntil,
   laxAdminRolesFromGrants,
   normalizeLaxAdminRoles,
   primaryLaxAdminRole,
@@ -152,5 +154,13 @@ describe("LAX Admin role sets", () => {
         { product: "shop", role: "operations" },
       ]),
     ).toEqual(["operations", "editor"]);
+  });
+});
+
+describe("laxAdminAdministratorCoverUntil", () => {
+  it("is seven days after now", () => {
+    const now = new Date("2026-11-29T10:00:00Z");
+    expect(LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS).toBe(7);
+    expect(laxAdminAdministratorCoverUntil(now).toISOString()).toBe("2026-12-06T10:00:00.000Z");
   });
 });

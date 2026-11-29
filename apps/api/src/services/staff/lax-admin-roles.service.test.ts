@@ -53,7 +53,7 @@ function setup(
     listAllCurrent: vi.fn(),
     countOtherActiveAdministrators: vi.fn().mockResolvedValue(otherAdministrators),
     listActiveAdministratorIds: vi.fn(),
-    listRequestsSince: vi.fn().mockResolvedValue(requests),
+    listOpenRequests: vi.fn().mockResolvedValue(requests),
   };
   const requestWriter = { requestGrant: vi.fn(), requestRemoval: vi.fn() };
   const notifier = { notifyChanged: vi.fn().mockResolvedValue(undefined) };
@@ -202,5 +202,49 @@ describe("LaxAdminRolesService changes", () => {
     const { service } = setup([held("operations")]);
     const result = await service.remove({ ...change, role: "finance" });
     expect(result._unsafeUnwrapErr()).toMatchObject({ code: "not_assigned" });
+  });
+});
+
+describe("LaxAdminRolesService: the writer refuses the last administrator", () => {
+  it("answers 409 last_administrator when the writer refuses a removal made in a race", async () => {
+    const { LaxLastAdministratorRefused } = await import("@auction/persistence/interfaces");
+    const requestRemoval = vi.fn().mockRejectedValue(new LaxLastAdministratorRefused());
+    const notifyChanged = vi.fn();
+    const service = new LaxAdminRolesService({
+      roles: {
+        listCurrent: vi.fn().mockResolvedValue([
+          {
+            id: "a1",
+            subjectId: "u2",
+            role: "shop_admin",
+            startsAt: new Date("2026-01-01"),
+            endsAt: null,
+            grantedBySubjectId: null,
+            grantedAt: new Date("2026-01-01"),
+            reason: null,
+            endRecordedAt: null,
+            grantedEventId: null,
+            endedEventId: null,
+          },
+        ]),
+        listOpenRequests: vi.fn().mockResolvedValue([]),
+        countOtherActiveAdministrators: vi.fn().mockResolvedValue(1),
+      } as never,
+      requests: { requestGrant: vi.fn(), requestRemoval },
+      users: { getById: vi.fn().mockResolvedValue({ id: "u2" }) },
+      notifier: { notifyChanged },
+      clock: () => new Date("2026-06-01"),
+    });
+    const result = await service.remove({
+      userId: "u2",
+      actorUserId: "u1",
+      role: "shop_admin",
+      reason: "Moving teams",
+    });
+    expect(result.isErr() && result.error).toMatchObject({
+      status: 409,
+      code: "last_administrator",
+    });
+    expect(notifyChanged).not.toHaveBeenCalled();
   });
 });

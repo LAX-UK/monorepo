@@ -1,4 +1,5 @@
 import { xeroCallbackErrorCodeForStatus } from "@/lib/admin/finance/xero-callback-error";
+import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
 import { getSiteUrl } from "@/lib/site-url";
 import { normalizeXeroCallbackUrl } from "@auction/validators";
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
   if (!res.ok) {
     // The API's error text stays out of the redirect; the page shows a sentence for the code.
     // The detail goes to the server log, where staff can read it and a visitor cannot.
-    const code = xeroCallbackErrorCodeForStatus(res.status);
+    const code = xeroCallbackErrorCodeForStatus(res.status, await isStaffStepUpResponse(res));
     const detail = await res.text().catch(() => "");
     console.error("[xero-callback] connection failed", {
       status: res.status,

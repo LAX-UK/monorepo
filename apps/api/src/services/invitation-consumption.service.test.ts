@@ -25,6 +25,7 @@ function setup() {
   const invites = { findPendingByTokenHash: vi.fn(), updateStatus: vi.fn() };
   const accept = vi.fn<(...args: unknown[]) => Promise<ConsumeInviteResult>>();
   const setAccess = vi.fn().mockResolvedValue(undefined);
+  const standing = vi.fn().mockResolvedValue({ mayInvite: true, name: "Admin" });
   const committed: string[] = [];
   const acceptance: IInvitationAcceptanceUnitOfWork = {
     run: async (work) => {
@@ -34,10 +35,11 @@ function setup() {
     },
   };
   return {
-    svc: new InvitationConsumptionService(invites, acceptance),
+    svc: new InvitationConsumptionService(invites, acceptance, { standing }),
     invites,
     accept,
     setAccess,
+    standing,
     committed,
   };
 }
@@ -150,5 +152,53 @@ describe("InvitationConsumptionService.acceptForExistingUser", () => {
     s.accept.mockResolvedValue({ outcome: "email_mismatch" });
     const res = await s.svc.acceptForExistingUser("tok", "user-1", "a@example.com");
     expect(res.isErr() && res.error.message).toBe("Email does not match invitation");
+  });
+});
+
+describe("InvitationConsumptionService.validateForRegistration: the sender's access", () => {
+  const pendingRow = () =>
+    ({
+      id: "inv-1",
+      email: "a@example.com",
+      createdByUserId: "admin-1",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    }) as never;
+
+  it("accepts an invitation whose sender still holds the access to invite", async () => {
+    const s = setup();
+    s.invites.findPendingByTokenHash.mockResolvedValue(pendingRow());
+    const res = await s.svc.validateForRegistration("tok", "A@example.com");
+    expect(res.isOk()).toBe(true);
+    expect(s.standing).toHaveBeenCalledWith("admin-1");
+  });
+
+  it("refuses before the form is filled in when the sender has lost it, with the usual answer", async () => {
+    const s = setup();
+    s.invites.findPendingByTokenHash.mockResolvedValue(pendingRow());
+    s.standing.mockResolvedValue({ mayInvite: false, name: null });
+    const res = await s.svc.validateForRegistration("tok", "a@example.com");
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
+  });
+});
+
+describe("InvitationConsumptionService: the sender's access when the invitation is accepted", () => {
+  it("refuses and rolls back when the sender no longer holds the access to invite", async () => {
+    const s = setup();
+    s.accept.mockResolvedValue(accepted());
+    s.standing.mockResolvedValue({ mayInvite: false, name: null });
+    const res = await s.svc.consumeInviteForNewUser("tok", "user-1", "a@example.com");
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
+    expect(s.standing).toHaveBeenCalledWith("admin-1");
+    expect(s.setAccess).not.toHaveBeenCalled();
+    expect(s.committed).toEqual([]);
+  });
+
+  it("refuses an existing account accepting the same way", async () => {
+    const s = setup();
+    s.accept.mockResolvedValue(accepted());
+    s.standing.mockResolvedValue({ mayInvite: false, name: null });
+    const res = await s.svc.acceptForExistingUser("tok", "user-1", "a@example.com");
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
+    expect(s.setAccess).not.toHaveBeenCalled();
   });
 });

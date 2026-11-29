@@ -15,7 +15,7 @@ import {
   type StaffRoleChipView,
   type StaffRoleHeld,
   type StaffRoleProduct,
-  removeStaffRoleBlock,
+  removeStaffRoleBlockOf,
   staffRoleChip,
 } from "@/lib/admin/people/staff-roles.vm";
 import type { LaxAdminRolesOverview, StaffRolesOverview } from "@/lib/data/http/staff-roles.server";
@@ -69,14 +69,16 @@ function RolesSection<R extends string>({
   /** Roles that cannot be removed right now, and why. */
   const blocks = new Map(
     chips.flatMap((chip) => {
-      const reason = overview
-        ? removeStaffRoleBlock(held, chip.role, overview.otherActiveAdministrators, now, product)
+      const block = overview
+        ? removeStaffRoleBlockOf(held, chip.role, overview.otherActiveAdministrators, now, product)
         : null;
-      return reason ? [[chip.id, reason] as const] : [];
+      return block ? [[chip.id, block] as const] : [];
     }),
   );
   const lastAdministrator = chips.some(
-    (chip) => chip.role === product.rules.table.administratorRole && blocks.has(chip.id),
+    (chip) =>
+      chip.role === product.rules.table.administratorRole &&
+      blocks.get(chip.id)?.kind === "last_administrator",
   );
 
   const remove = (chip: StaffRoleChipView<R>) =>
@@ -129,7 +131,7 @@ function RolesSection<R extends string>({
             className="m-0 flex list-none flex-wrap gap-2 p-0"
           >
             {chips.map((chip) => {
-              const blocked = blocks.get(chip.id) ?? null;
+              const blocked = blocks.get(chip.id)?.message ?? null;
               return (
                 <li key={chip.id} className="max-w-full">
                   <StaffChip

@@ -40,10 +40,12 @@ export {
 } from "./role-policy/staff-role-rule-engine.js";
 export {
   FORBIDDEN_LAX_ADMIN_ROLE_COMBINATIONS,
+  LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS,
   LAX_ADMIN_ADMINISTRATOR_ROLE,
   LAX_ADMIN_ROLE_RULES,
   activeLaxAdminRoles,
   isLaxAdminRole,
+  laxAdminAdministratorCoverUntil,
   laxAdminRolesFromGrants,
   normalizeLaxAdminRoles,
   primaryLaxAdminRole,

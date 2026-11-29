@@ -3,6 +3,7 @@ import type { IUserInvitationRepository, InvitationRow } from "@auction/persiste
 import type { IUserRepository } from "@auction/persistence/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvitationService } from "./invitation.service.js";
+import { InviterAuthority } from "./inviter-authority.js";
 
 const SUPER_ADMIN = {
   id: "actor-1",
@@ -66,7 +67,13 @@ function makeDeps() {
   // The actor's permission follows the roles in force, not the profile's single role.
   const staffRoles = { listActiveRoles: vi.fn().mockResolvedValue(["administrator"]) };
 
-  const svc = new InvitationService(invites, users, email, "https://web.test", staffRoles);
+  const svc = new InvitationService(
+    invites,
+    users,
+    email,
+    "https://web.test",
+    new InviterAuthority(users, staffRoles),
+  );
   return { svc, invites, users, email, staffRoles };
 }
 
@@ -356,6 +363,17 @@ describe("InvitationService.revoke/resend (H2: not creator-scoped)", () => {
       expect.objectContaining({ tokenHash: expect.any(String) }),
     );
     expect(deps.email.enqueue).toHaveBeenCalled();
+  });
+
+  it("resend makes the resender the sender, whose authority was just checked", async () => {
+    vi.mocked(deps.invites.findById).mockResolvedValue(
+      makeInviteRow({ createdByUserId: "another-admin" }),
+    );
+    await deps.svc.resend({ actorUserId: "actor-1", invitationId: "inv-1" });
+    expect(deps.invites.updateStatus).toHaveBeenCalledWith(
+      "inv-1",
+      expect.objectContaining({ createdByUserId: "actor-1" }),
+    );
   });
 
   it("resend succeeds for expired invitations and resets status to pending", async () => {

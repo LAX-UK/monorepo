@@ -345,6 +345,7 @@ export class DrizzleUserInvitationRepository implements IUserInvitationRepositor
         | "expiresAt"
         | "openedAt"
         | "lastEmailOutboxId"
+        | "createdByUserId"
       >
     >,
   ): Promise<void> {

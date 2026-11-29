@@ -1,19 +1,21 @@
 import type { Database } from "@auction/db";
-import { domainEvent, laxStaffRoleDirectory } from "@auction/db/schema";
+import { domainEvent, laxStaffRoleDirectory, shopStaffAccessInbox } from "@auction/db/schema";
 import {
   LAX_ADMIN_ADMINISTRATOR_ROLE,
   type LaxShopStaffRole,
   isLaxAdminRole,
+  laxAdminAdministratorCoverUntil,
   laxStaffAccessGrantedPayloadSchemaV1,
   laxStaffAccessRevokedPayloadSchemaV1,
 } from "@auction/types";
 import {
+  type AnyColumn,
+  type SQL,
   and,
   asc,
   desc,
   eq,
   gt,
-  gte,
   inArray,
   isNotNull,
   isNull,
@@ -22,21 +24,23 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type {
-  ILaxAdminRoleExpiryRequests,
-  ILaxAdminRoleReader,
-  ILaxAdminRoleRequestWriter,
-  LaxAdminRoleAssignmentRecord,
-  LaxAdminRoleEnd,
-  LaxAdminRoleRequest,
-  NewLaxAdminRoleGrant,
-  NewLaxAdminRoleRemoval,
+import {
+  type ILaxAdminRoleExpiryRequests,
+  type ILaxAdminRoleReader,
+  type ILaxAdminRoleRequestWriter,
+  type LaxAdminRoleAssignmentRecord,
+  type LaxAdminRoleEnd,
+  type LaxAdminRoleRequest,
+  LaxLastAdministratorRefused,
+  type NewLaxAdminRoleGrant,
+  type NewLaxAdminRoleRemoval,
 } from "../interfaces/lax-admin-roles.repository.js";
 import { insertLaxStaffAccessEvents } from "./drizzle-lax-staff-access.repository.js";
 
 const GRANTED = "lax.staff_access.granted";
 const REVOKED = "lax.staff_access.revoked";
 const EXPIRY_LOCK_KEY = "lax_admin_role_expiry";
+const ROLE_REQUEST_LOCK_KEY = "lax_admin_role_requests";
 const REQUEST_LIMIT = 50;
 
 type Row = typeof laxStaffRoleDirectory.$inferSelect;
@@ -68,6 +72,15 @@ const notEndedAt = (now: Date) =>
   or(isNull(laxStaffRoleDirectory.endsAt), gt(laxStaffRoleDirectory.endsAt, now));
 
 const inForceAt = (now: Date) => and(lte(laxStaffRoleDirectory.startsAt, now), notEndedAt(now));
+
+/**
+ * A request LAX Admin has not settled: it holds no inbox row yet, or its row is waiting or
+ * retrying. Applied (completed) and refused (dead) requests are settled.
+ */
+const requestNotSettled = (eventId: SQL | AnyColumn) => sql`not exists (
+  select 1 from ${shopStaffAccessInbox} i
+  where i.event_id = ${eventId} and i.status in ('completed', 'dead')
+)`;
 
 /**
  * LAX Admin roles from Bid's side: read from the directory LAX Admin keeps, and asked for with
@@ -117,18 +130,8 @@ export class DrizzleLaxAdminRolesRepository
     return known(rows);
   }
 
-  async countOtherActiveAdministrators(subjectId: string, now: Date): Promise<number> {
-    const [row] = await this.db
-      .select({ count: sql<number>`count(distinct ${laxStaffRoleDirectory.subjectId})::int` })
-      .from(laxStaffRoleDirectory)
-      .where(
-        and(
-          eq(laxStaffRoleDirectory.role, LAX_ADMIN_ADMINISTRATOR_ROLE),
-          ne(laxStaffRoleDirectory.subjectId, subjectId),
-          inForceAt(now),
-        ),
-      );
-    return row?.count ?? 0;
+  countOtherActiveAdministrators(subjectId: string, now: Date): Promise<number> {
+    return this.countAdministratorsKeepingCover(this.db, subjectId, now);
   }
 
   async listActiveAdministratorIds(now: Date): Promise<string[]> {
@@ -139,7 +142,7 @@ export class DrizzleLaxAdminRolesRepository
     return rows.map((r) => r.subjectId);
   }
 
-  async listRequestsSince(subjectId: string, since: Date): Promise<LaxAdminRoleRequest[]> {
+  async listOpenRequests(subjectId: string): Promise<LaxAdminRoleRequest[]> {
     const rows = await this.db
       .select({
         id: domainEvent.id,
@@ -154,7 +157,7 @@ export class DrizzleLaxAdminRolesRepository
           eq(domainEvent.aggregateId, subjectId),
           inArray(domainEvent.eventType, [GRANTED, REVOKED]),
           sql`${domainEvent.payload}->>'product' = 'shop'`,
-          gte(domainEvent.occurredAt, since),
+          requestNotSettled(domainEvent.id),
         ),
       )
       .orderBy(desc(domainEvent.occurredAt), desc(domainEvent.id))
@@ -211,19 +214,66 @@ export class DrizzleLaxAdminRolesRepository
   }
 
   async requestRemoval(removal: NewLaxAdminRoleRemoval): Promise<void> {
-    await insertLaxStaffAccessEvents(this.db, this.producer, [
-      {
-        type: REVOKED,
-        payload: {
-          schemaVersion: 1,
-          subjectId: removal.subjectId,
-          product: "shop",
-          role: removal.role,
-          revokedBySubjectId: removal.actorSubjectId,
-          reason: removal.reason,
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ROLE_REQUEST_LOCK_KEY}))`);
+      const database = tx as unknown as Database;
+      if (removal.role === LAX_ADMIN_ADMINISTRATOR_ROLE) {
+        const others = await this.countAdministratorsKeepingCover(
+          database,
+          removal.subjectId,
+          new Date(),
+        );
+        if (others === 0) throw new LaxLastAdministratorRefused();
+      }
+      await insertLaxStaffAccessEvents(database, this.producer, [
+        {
+          type: REVOKED,
+          payload: {
+            schemaVersion: 1,
+            subjectId: removal.subjectId,
+            product: "shop",
+            role: removal.role,
+            revokedBySubjectId: removal.actorSubjectId,
+            reason: removal.reason,
+          },
         },
-      },
-    ]);
+      ]);
+    });
+  }
+
+  /** See `ILaxAdminRoleReader.countOtherActiveAdministrators`; `db` is the writer's transaction when it holds the lock. */
+  private async countAdministratorsKeepingCover(
+    db: Database,
+    subjectId: string,
+    now: Date,
+  ): Promise<number> {
+    const removalAsked = sql`exists (
+      select 1 from ${domainEvent} e
+      where e.aggregate_type = 'user'
+        and e.aggregate_id = ${laxStaffRoleDirectory.subjectId}
+        and e.event_type = ${REVOKED}
+        and e.payload->>'product' = 'shop'
+        and e.payload->>'role' = ${LAX_ADMIN_ADMINISTRATOR_ROLE}
+        and e.payload->>'assignmentId' is null
+        and e.occurred_at >= ${laxStaffRoleDirectory.grantedAt}
+        and ${requestNotSettled(sql`e.id`)}
+    )`;
+    const [row] = await db
+      .select({ count: sql<number>`count(distinct ${laxStaffRoleDirectory.subjectId})::int` })
+      .from(laxStaffRoleDirectory)
+      .where(
+        and(
+          eq(laxStaffRoleDirectory.role, LAX_ADMIN_ADMINISTRATOR_ROLE),
+          ne(laxStaffRoleDirectory.subjectId, subjectId),
+          inForceAt(now),
+          or(
+            isNull(laxStaffRoleDirectory.endsAt),
+            gt(laxStaffRoleDirectory.endsAt, laxAdminAdministratorCoverUntil(now)),
+          ),
+          sql`not ${removalAsked}`,
+        ),
+      );
+    return row?.count ?? 0;
   }
 
   async requestDueEnds(now: Date, limit: number): Promise<LaxAdminRoleEnd[]> {

@@ -284,6 +284,16 @@ describe("LaxAdminRolesSection", () => {
     expect(screen.getByText(/is the only LAX Admin administrator/)).toBeInTheDocument();
   });
 
+  it("says the change is waiting, not that they are the only administrator, when another exists", () => {
+    renderLax(laxOverview([{ role: "shop_admin", pending: "remove" }]), manager);
+    expect(screen.getByText("Waiting for LAX Admin to remove it")).toBeVisible();
+    expect(screen.queryByText(/only LAX Admin administrator/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove the Administrator role" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
   it("shows read-only viewers the roles without any controls", () => {
     renderLax(laxOverview([{ role: "editor" }]), readOnly);
     expect(screen.getByText("Editor")).toBeInTheDocument();

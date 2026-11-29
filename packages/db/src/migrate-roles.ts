@@ -1481,6 +1481,16 @@ export const API_UNLINKED_ORIGINALS_READ_COLUMNS = [
   ["shop_party", ["id", "display_name"]],
 ] as const;
 
+/**
+ * Bid's LAX Admin role requests are open until LAX Admin settles them, which the Bid API reads
+ * from the Shop inbox: an event's id and its status, and nothing else (no payload, no error text).
+ * The table stays denied to the Bid API as a whole (SHOP_COMMERCE_TABLES); only a column-level
+ * SELECT is granted, and nothing that writes.
+ */
+export const API_STAFF_ACCESS_REQUEST_READ_COLUMNS = [
+  ["shop_staff_access_inbox", ["event_id", "status"]],
+] as const;
+
 type RoleName = "auth_app" | "api_app" | "shop_app" | "worker_app";
 
 export const APPLICATION_ROLE_GRANT_LOCK_KEY = "lax:application_role_grants";
@@ -2336,6 +2346,9 @@ export async function applyApplicationRoleGrants(connectionString: string): Prom
           await grantIfExists(client, "api_app", tableName, "SELECT");
         }
         for (const [tableName, columns] of API_UNLINKED_ORIGINALS_READ_COLUMNS) {
+          await grantColumnSelectIfExists(client, "api_app", tableName, columns);
+        }
+        for (const [tableName, columns] of API_STAFF_ACCESS_REQUEST_READ_COLUMNS) {
           await grantColumnSelectIfExists(client, "api_app", tableName, columns);
         }
         if (restoreWorkerUserSelect) {

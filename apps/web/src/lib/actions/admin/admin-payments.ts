@@ -5,7 +5,10 @@ import {
   assertAdminCapabilityForRedirect,
   denyUnlessAdminCapability,
 } from "@/lib/auth/assert-admin-action-capability";
-import { redirectToStaffReauth } from "@/lib/auth/step-up/staff-step-up.server";
+import {
+  redirectIfStaffStepUpRequired,
+  redirectToStaffReauth,
+} from "@/lib/auth/step-up/staff-step-up.server";
 import { stepUpErrorCode } from "@/lib/auth/step-up/step-up-error-code";
 import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import { getAdminXeroOAuthConsentUrl } from "@/lib/data/http/admin-payments.server";
@@ -138,21 +141,22 @@ export async function adminPaymentXeroSyncResultAction(
   });
 }
 
+const XERO_PAGE = "/admin/integrations/xero";
+
 export async function adminXeroOAuthStartAction(): Promise<void> {
   return instrumentServerAction("adminXeroOAuthStartAction", async () => {
     const denied = await assertAdminCapabilityForRedirect(FINANCE_ACCESS);
     if (!denied.ok) {
       return redirectWithAdminFlash("/admin/integrations/xero", "error", denied.message);
     }
-    const url = await getAdminXeroOAuthConsentUrl();
-    if (!url) {
-      return redirectWithAdminFlash(
-        "/admin/integrations/xero",
-        "error",
-        "Could not start Xero OAuth",
-      );
+    // Connecting hands the books to a new organisation: a stale sign-in is met here, before the
+    // person is sent to Xero, not after they have approved access.
+    const consent = await getAdminXeroOAuthConsentUrl();
+    if (consent.kind === "step_up_required") return redirectToStaffReauth(XERO_PAGE);
+    if (consent.kind === "unavailable") {
+      return redirectWithAdminFlash(XERO_PAGE, "error", "Could not start Xero OAuth");
     }
-    redirect(url);
+    redirect(consent.url);
   });
 }
 
@@ -163,6 +167,7 @@ export async function adminXeroDisconnectAction(): Promise<void> {
       return redirectWithAdminFlash("/admin/integrations/xero", "error", denied.message);
     }
     const res = await authedServerFetch("/admin/integrations/xero/disconnect", { method: "POST" });
+    await redirectIfStaffStepUpRequired(res, XERO_PAGE);
     if (!res.ok) {
       return redirectWithAdminFlash("/admin/integrations/xero", "error", "Disconnect failed");
     }

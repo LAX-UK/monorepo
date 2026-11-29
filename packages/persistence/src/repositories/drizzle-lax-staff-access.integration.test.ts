@@ -142,7 +142,7 @@ describe.skipIf(!HAS_DB)("LAX staff access directory and history (integration)",
     });
     expect(await directory()).toEqual([]);
     expect(await laxRoles.listCurrent(memberId, new Date())).toEqual([]);
-    expect(await laxRoles.listRequestsSince(memberId, t0)).toMatchObject([
+    expect(await laxRoles.listOpenRequests(memberId)).toMatchObject([
       { kind: "assign", role: "broker", endsAt: null },
     ]);
     expect((await history())[0]).toEqual({
