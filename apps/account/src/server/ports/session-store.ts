@@ -25,6 +25,15 @@ export type StaffSessionRecord = {
 export type SessionStore = {
   get(sessionId: string): Promise<StaffSessionRecord | null>;
   save(sessionId: string, record: StaffSessionRecord, ttlSeconds: number): Promise<void>;
+  /**
+   * Replaces a session that is still live and reports whether it did. A refresh uses this so a
+   * sign-out that ended the session meanwhile is not undone; false means the session is gone.
+   */
+  replaceIfLive(
+    sessionId: string,
+    record: StaffSessionRecord,
+    ttlSeconds: number,
+  ): Promise<boolean>;
   delete(sessionId: string): Promise<void>;
   invalidateBySidOrSubject(input: { sid?: string; sub?: string }): Promise<void>;
   /** Returns false when the logout token jti was already consumed. */

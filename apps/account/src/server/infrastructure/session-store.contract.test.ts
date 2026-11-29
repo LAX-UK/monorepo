@@ -65,6 +65,21 @@ function defineContract(name: string, makeStore: () => SessionStore, skip = fals
       expect(await store.get("sess-d")).toBeNull();
     });
 
+    it("replaces only a live session, so a refresh cannot bring back a signed-out one", async () => {
+      const store = makeStore();
+      const refreshed = { ...sampleRecord, accessToken: "access-2" };
+      expect(await store.replaceIfLive("sess-r", refreshed, 3600)).toBe(false);
+      expect(await store.get("sess-r")).toBeNull();
+
+      await store.save("sess-r", sampleRecord, 3600);
+      expect(await store.replaceIfLive("sess-r", refreshed, 3600)).toBe(true);
+      expect(await store.get("sess-r")).toMatchObject({ accessToken: "access-2" });
+
+      await store.invalidateBySidOrSubject({ sid: "session-sid" });
+      expect(await store.replaceIfLive("sess-r", refreshed, 3600)).toBe(false);
+      expect(await store.get("sess-r")).toBeNull();
+    });
+
     it("tells a sign-out from a callback that was already taken", async () => {
       const store = makeStore();
       expect(await store.isPendingLoginRevoked("state-e")).toBe(false);

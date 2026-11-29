@@ -33,10 +33,24 @@ describe("DataExportReadyActions", () => {
     expect(HTMLFormElement.prototype.requestSubmit).not.toHaveBeenCalled();
   });
 
-  it("on return from signing in, presses Download once and marks the post as resumed", () => {
+  it("on return from signing in, waits for the person to press Download", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     const { container } = render(<DataExportReadyActions exportId="exp_1" resume />);
     expect(container.querySelector('input[name="resumed"]')?.getAttribute("value")).toBe("1");
-    expect(HTMLFormElement.prototype.requestSubmit).toHaveBeenCalledTimes(1);
+    expect(HTMLFormElement.prototype.requestSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Download" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center", behavior: "auto" });
+    expect(screen.getByText(/Press Download/)).toBeTruthy();
+  });
+
+  it("hides the prompt once the download starts", () => {
+    render(<DataExportReadyActions exportId="exp_1" resume />);
+    const button = screen.getByRole("button", { name: "Download" });
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByText(/Press Download/).id);
+    fireEvent.submit(button.closest("form") as HTMLFormElement);
+    expect(screen.queryByText(/Press Download/)).toBeNull();
+    expect(button.getAttribute("aria-describedby")).toBeNull();
   });
 
   it("deletes the copy and refreshes", async () => {

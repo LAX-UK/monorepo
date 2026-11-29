@@ -57,6 +57,9 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   const code = request.nextUrl.searchParams.get("code");
   const oauthError = request.nextUrl.searchParams.get("error");
+  // Only a sign-in this browser started (its pending session) is ended by a failed callback. A
+  // browser with no sign-in under way has nothing to end.
+  const hasPendingLogin = id !== undefined && pending?.kind === "pending";
   const replacesSessionId = pending?.kind === "pending" ? pending.replacesSessionId : undefined;
   const pendingCtx: Pick<PendingBidSession, "nextPath" | "entryIntent"> =
     pending?.kind === "pending"
@@ -65,6 +68,14 @@ export async function GET(request: NextRequest) {
           ...(pending.entryIntent !== undefined ? { entryIntent: pending.entryIntent } : {}),
         }
       : { nextPath: "/home" };
+
+  // A signed-in browser did not start this callback, and anyone can send it to this URL. It keeps
+  // its session and goes on to where it was heading, not to a sign-in error.
+  if (pending?.kind === "authenticated") {
+    const stayingSignedIn = NextResponse.redirect(resolvePublicOriginUrl(pendingCtx.nextPath), 302);
+    stayingSignedIn.headers.set("cache-control", "no-store");
+    return stayingSignedIn;
+  }
 
   // The session this login would replace signed out while the login was in flight: drop the
   // callback, whatever it carries, and leave the browser signed out.
@@ -85,13 +96,13 @@ export async function GET(request: NextRequest) {
   if (pending?.kind === "pending" && pending.entryIntent === "silent") {
     const silentOutcome = classifySilentCallback(oauthError);
     if (silentOutcome.kind !== "success" || !code) {
-      if (id) await sessions.invalidate(id);
+      if (hasPendingLogin) await sessions.invalidate(id);
       return redirectSilentGuest(pending.nextPath);
     }
   }
 
   if (oauthError) {
-    if (id) await sessions.invalidate(id);
+    if (hasPendingLogin) await sessions.invalidate(id);
     const mapped =
       classifyAuthorizationError({
         error: oauthError,
@@ -106,7 +117,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!id || pending?.kind !== "pending" || !validateCallbackState(pending.state, state) || !code) {
-    if (id) await sessions.invalidate(id);
+    if (hasPendingLogin) await sessions.invalidate(id);
     const restored = Boolean(replacesSessionId);
     return buildLoginFailureResponse(
       sessions,

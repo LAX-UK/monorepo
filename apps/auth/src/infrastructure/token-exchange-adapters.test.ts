@@ -38,6 +38,7 @@ describe("Identity token exchange cryptography", () => {
       issuer: "https://auth.lax.bid/",
       jwks,
       signer: createIdentityJwtSigner({ jwks, authSecret }),
+      sessions: { isIdentitySessionLiveFor: async () => true },
     });
   }
 

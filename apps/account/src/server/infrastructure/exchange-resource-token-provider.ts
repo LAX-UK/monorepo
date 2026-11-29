@@ -22,6 +22,14 @@ function cacheKey(resource: LaxResourceId, scope: AccountProductScope) {
 const EXPIRY_SKEW_MS = 30_000;
 const DEFAULT_TOKEN_TTL_SECONDS = 300;
 
+/** The session ended while a product token was being fetched for it. */
+export class SessionEndedError extends Error {
+  constructor() {
+    super("The session ended before the product token could be used");
+    this.name = "SessionEndedError";
+  }
+}
+
 /**
  * Exchanges the signed-in session for one audience-bound token per product API, because the
  * issuer mints a token for exactly one resource per exchange. A token is cached in the
@@ -40,24 +48,26 @@ export function createExchangeResourceTokenProvider(deps: {
     sessionId: string,
     key: ReturnType<typeof cacheKey>,
     cached: { token: string; expiresAtMs: number },
-  ): Promise<void> {
+  ): Promise<"cached" | "session_ended" | "not_cached"> {
     try {
       // Re-read under the refresh lock and change only this entry: the session may have been
       // refreshed meanwhile, and saving the stale copy would overwrite its newer refresh token.
-      await deps.sessions.withRefreshLock(sessionId, async () => {
+      return await deps.sessions.withRefreshLock(sessionId, async () => {
         const current = await deps.sessions.get(sessionId);
-        if (!current) return;
-        await deps.sessions.save(
+        if (!current) return "session_ended";
+        const live = await deps.sessions.replaceIfLive(
           sessionId,
           { ...current, resourceTokens: { ...current.resourceTokens, [key]: cached } },
           deps.sessionTtlSeconds,
         );
+        return live ? "cached" : "session_ended";
       });
     } catch (error) {
       // Not caching only costs another exchange next time.
       console.warn("account_resource_token_cache_failed", {
         reason: error instanceof Error ? error.name : "unknown",
       });
+      return "not_cached";
     }
   }
 
@@ -78,7 +88,9 @@ export function createExchangeResourceTokenProvider(deps: {
         }),
       );
       const expiresAtMs = now() + (issued.expires_in ?? DEFAULT_TOKEN_TTL_SECONDS) * 1000;
-      await cacheToken(sessionId, key, { token: issued.access_token, expiresAtMs });
+      // A sign-out can land while the exchange is in flight; a signed-out session gets no token.
+      const outcome = await cacheToken(sessionId, key, { token: issued.access_token, expiresAtMs });
+      if (outcome === "session_ended") throw new SessionEndedError();
       return issued.access_token;
     },
   };
