@@ -51,6 +51,31 @@ async function run(stored: StaffSessionRecord, tokenEndpoint: TokenEndpoint) {
 }
 
 describe("revalidateAccountSession", () => {
+  it("does not bring back a session that was signed out while the refresh was in flight", async () => {
+    const sessions = createMemorySessionStore();
+    await sessions.save("sess", record({ accessTokenExpiresAtMs: NOW - 1 }), 3600);
+    const tokenEndpoint: TokenEndpoint = {
+      requestToken: vi.fn(async () => {
+        await sessions.delete("sess");
+        return {
+          access_token: "access-new",
+          refresh_token: "refresh-new",
+          expires_in: 900,
+          token_type: "Bearer",
+        } as OidcTokenResponse;
+      }),
+    };
+    const result = await revalidateAccountSession({
+      sessionId: "sess",
+      sessions,
+      tokenEndpoint,
+      sessionTtlSeconds: 3600,
+      nowMs: () => NOW,
+    });
+    expect(result).toBeNull();
+    expect(await sessions.get("sess")).toBeNull();
+  });
+
   it("returns a fresh session without calling the issuer", async () => {
     const tokens = endpoint(new Error("unused"));
     const { result } = await run(record(), tokens);

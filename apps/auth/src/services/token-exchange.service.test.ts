@@ -168,6 +168,7 @@ describe("TokenExchangeService", () => {
     const service = new TokenExchangeService({
       verifySubjectToken,
       isSubjectActive,
+      isSessionLive: vi.fn().mockResolvedValue(true),
       signAccessToken,
     });
 
@@ -202,6 +203,7 @@ describe("TokenExchangeService", () => {
     const service = new TokenExchangeService({
       verifySubjectToken: vi.fn().mockResolvedValue({ subject: "retired" }),
       isSubjectActive: vi.fn().mockResolvedValue(false),
+      isSessionLive: vi.fn().mockResolvedValue(true),
       signAccessToken: vi.fn(),
     });
     await expect(
@@ -213,5 +215,44 @@ describe("TokenExchangeService", () => {
         scope: "shop.read",
       }),
     ).rejects.toMatchObject({ code: "invalid_request" });
+  });
+
+  describe("session liveness", () => {
+    const exchangeInput = {
+      clientId: "lax-bid-web",
+      subjectToken: "identity.jwt",
+      subjectTokenType: ACCESS_TOKEN_TYPE,
+      resource: "https://api.lax.bid",
+      scope: "bid.read",
+    } as const;
+
+    function build(live: boolean) {
+      const isSessionLive = vi.fn().mockResolvedValue(live);
+      const signAccessToken = vi.fn().mockResolvedValue("resource.jwt");
+      const service = new TokenExchangeService({
+        verifySubjectToken: vi.fn().mockResolvedValue({ subject: "subject-1", sid: "sid-1" }),
+        isSubjectActive: vi.fn().mockResolvedValue(true),
+        isSessionLive,
+        signAccessToken,
+      });
+      return { service, isSessionLive, signAccessToken };
+    }
+
+    it("issues for a sign-in that is still live and keeps its sid", async () => {
+      const { service, isSessionLive, signAccessToken } = build(true);
+      await expect(service.exchange(exchangeInput)).resolves.toMatchObject({
+        access_token: "resource.jwt",
+      });
+      expect(isSessionLive).toHaveBeenCalledWith({ sid: "sid-1", subject: "subject-1" });
+      expect(signAccessToken).toHaveBeenCalledWith(expect.objectContaining({ sid: "sid-1" }));
+    });
+
+    it("refuses a token whose sign-in has ended, without saying why", async () => {
+      const { service, signAccessToken } = build(false);
+      await expect(service.exchange(exchangeInput)).rejects.toEqual(
+        new TokenExchangeError("invalid_request", "The subject token is invalid"),
+      );
+      expect(signAccessToken).not.toHaveBeenCalled();
+    });
   });
 });

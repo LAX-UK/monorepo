@@ -111,6 +111,13 @@ export const AUTH_RATE_LIMIT_POLICY = {
   twoFactorAccountMax: 10,
   twoFactorIpWindowSec: 15 * 60,
   twoFactorIpMax: 60,
+  /**
+   * Turning two-factor on or off and reading the enrolment secret, counted per account and
+   * address whatever the answer: each is a rare, deliberate action, and each re-checks the
+   * password, which a stolen session could otherwise guess at.
+   */
+  twoFactorManageWindowSec: 15 * 60,
+  twoFactorManageMax: 5,
   confirmEmailChangeWindowSec: 60,
   confirmEmailChangeMax: 10,
   magicLinkIpWindowSec: 60,

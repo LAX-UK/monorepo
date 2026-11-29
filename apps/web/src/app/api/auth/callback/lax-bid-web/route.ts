@@ -37,6 +37,7 @@ async function buildLoginFailureResponse(
   sessions: BidBffSessionStore,
   loginPath: string,
   replacesSessionId: string | undefined,
+  keepSignedInBrowser: boolean,
 ): Promise<NextResponse> {
   const response = NextResponse.redirect(resolvePublicOriginUrl(loginPath), 302);
   if (replacesSessionId) {
@@ -46,7 +47,8 @@ async function buildLoginFailureResponse(
       return response;
     }
   }
-  clearBidSessionCookie(response);
+  // A callback this browser did not start must not sign it out.
+  if (!keepSignedInBrowser) clearBidSessionCookie(response);
   return response;
 }
 
@@ -57,6 +59,11 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   const code = request.nextUrl.searchParams.get("code");
   const oauthError = request.nextUrl.searchParams.get("error");
+  // Only a sign-in this browser started (its pending session) is ended by a failed callback. A
+  // browser that is signed in, or has no sign-in under way, keeps its session: anyone can send
+  // it to this URL.
+  const ownsPendingLogin = id !== undefined && pending?.kind === "pending";
+  const keepSignedInBrowser = pending?.kind === "authenticated";
   const replacesSessionId = pending?.kind === "pending" ? pending.replacesSessionId : undefined;
   const pendingCtx: Pick<PendingBidSession, "nextPath" | "entryIntent"> =
     pending?.kind === "pending"
@@ -85,13 +92,13 @@ export async function GET(request: NextRequest) {
   if (pending?.kind === "pending" && pending.entryIntent === "silent") {
     const silentOutcome = classifySilentCallback(oauthError);
     if (silentOutcome.kind !== "success" || !code) {
-      if (id) await sessions.invalidate(id);
+      if (ownsPendingLogin) await sessions.invalidate(id);
       return redirectSilentGuest(pending.nextPath);
     }
   }
 
   if (oauthError) {
-    if (id) await sessions.invalidate(id);
+    if (ownsPendingLogin) await sessions.invalidate(id);
     const mapped =
       classifyAuthorizationError({
         error: oauthError,
@@ -102,16 +109,18 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath(mapped, pendingCtx, restored),
       replacesSessionId,
+      keepSignedInBrowser,
     );
   }
 
   if (!id || pending?.kind !== "pending" || !validateCallbackState(pending.state, state) || !code) {
-    if (id) await sessions.invalidate(id);
+    if (ownsPendingLogin) await sessions.invalidate(id);
     const restored = Boolean(replacesSessionId);
     return buildLoginFailureResponse(
       sessions,
       loginErrorPath("oidc_callback", pendingCtx, restored),
       replacesSessionId,
+      keepSignedInBrowser,
     );
   }
 
@@ -124,6 +133,7 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath("oidc_exchange", pendingCtx, Boolean(replacesSessionId)),
       replacesSessionId,
+      false,
     );
   }
 
@@ -149,6 +159,7 @@ export async function GET(request: NextRequest) {
         sessions,
         loginErrorPath("reauth_subject_mismatch", pendingCtx, true),
         replacesSessionId,
+        false,
       );
     }
     const authenticatedId = await sessions.rotateAuthenticated(
@@ -198,6 +209,7 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath("oidc_exchange", pendingCtx, restored),
       replacesSessionId,
+      false,
     );
   }
 }

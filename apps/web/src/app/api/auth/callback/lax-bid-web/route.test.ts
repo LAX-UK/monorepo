@@ -230,6 +230,21 @@ describe("Bid BFF OIDC callback", () => {
     expect(clearBidSessionCookie).toHaveBeenCalledWith(response);
   });
 
+  it.each([
+    ["an error", "error=access_denied"],
+    ["a bad state", "state=attacker-state&code=authorization-code"],
+  ])("leaves a signed-in browser signed in when the callback carries %s", async (_name, query) => {
+    readSession.mockResolvedValue({ kind: "authenticated", subject: "user-1" });
+    validateCallbackState.mockReturnValue(false);
+
+    const response = await GET(request(query));
+
+    expect(response.status).toBe(302);
+    expect(invalidateSession).not.toHaveBeenCalled();
+    expect(clearBidSessionCookie).not.toHaveBeenCalled();
+    expect(exchangeAuthorizationCode).not.toHaveBeenCalled();
+  });
+
   it("restores the prior session when reauth subject mismatches", async () => {
     readBidSessionId.mockReturnValue("pending-session");
     readSession.mockImplementation(async (id: string) => {
