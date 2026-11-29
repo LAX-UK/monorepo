@@ -24,6 +24,22 @@ export function mayChangeOwnStaffRoles(activeRoles: readonly UserStaffRole[]): b
 }
 
 /**
+ * Whether an account counts as staff for the sign-in protection rules. `role` alone is not
+ * enough: someone who holds only LAX Admin roles has no Bid staff profile and reads as a client,
+ * so the account also counts as staff when it holds any Bid staff role or any LAX Admin
+ * assignment not yet ended. The rule fails closed.
+ */
+export function accountCountsAsStaff(account: {
+  role: string;
+  staffRoles?: readonly string[] | undefined;
+  holdsLaxAdminRole: boolean;
+}): boolean {
+  return (
+    account.role === "staff" || (account.staffRoles?.length ?? 0) > 0 || account.holdsLaxAdminRole
+  );
+}
+
+/**
  * Whether the actor may suspend or restore a staff account: only an administrator may, however
  * much user moderation they otherwise hold. `actorRoles` are the roles the actor holds right now.
  */

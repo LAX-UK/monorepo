@@ -63,6 +63,7 @@ const client: ClientsStaffRow = {
   role: "client",
   staffRole: null,
   suspended: false,
+  holdsLaxAdminRole: false,
   href: CLIENT_HREF,
 };
 

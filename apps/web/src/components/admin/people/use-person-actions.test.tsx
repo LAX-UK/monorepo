@@ -117,6 +117,12 @@ describe("usePersonActions", () => {
       expect(labels()).not.toContain("Unsuspend account");
     });
 
+    it("hides suspend on someone who holds only LAX Admin roles from a non-administrator", () => {
+      const laxAdminOnly: PersonActionTarget = { ...ada, holdsLaxAdminRole: true };
+      render(<Harness target={laxAdminOnly} access={{ ...FULL, canModerateStaff: false }} />);
+      expect(labels()).not.toContain("Suspend account");
+    });
+
     it("offers suspend on staff to an administrator", () => {
       render(<Harness target={staffMember} access={FULL} />);
       expect(labels()).toContain("Suspend account");

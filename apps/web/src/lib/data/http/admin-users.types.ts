@@ -13,6 +13,8 @@ export type AdminUserRow = {
   staffRole: string | null;
   /** Roles in force now; decide what the person may do. */
   staffRoles?: string[];
+  /** Holds a LAX Admin role now, which makes the account staff even when `role` is client. */
+  holdsLaxAdminRole?: boolean;
   createdAt: string;
   updatedAt: string;
   suspendedAt: string | null;

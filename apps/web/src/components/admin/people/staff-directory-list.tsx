@@ -49,6 +49,14 @@ export type StaffDirectoryListProps = {
 
 const str = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
+/** Bulk suspend and restore act on staff accounts here, so they are for administrators only. */
+export function staffBulkOperations(access: {
+  canModerate: boolean;
+  canModerateStaff: boolean;
+}): ReturnType<typeof getUserBulkOperations> {
+  return access.canModerate && access.canModerateStaff ? getUserBulkOperations() : [];
+}
+
 export function staffActionTarget(row: StaffDirectoryRow): PersonActionTarget {
   return {
     id: row.id,
@@ -96,10 +104,7 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
     canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
-  const operations = useMemo(
-    () => (props.canModerate ? getUserBulkOperations() : []),
-    [props.canModerate],
-  );
+  const operations = useMemo(() => staffBulkOperations(props), [props]);
   const status = str(search.status) || (str(search.suspended) === "1" ? "suspended" : "");
   const q = str(search.q);
 

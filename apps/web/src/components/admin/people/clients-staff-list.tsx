@@ -61,6 +61,7 @@ export function clientActionTarget(row: ClientsStaffRow): PersonActionTarget {
     staffRole: row.staffRole,
     suspended: row.suspended,
     twoFactorEnabled: row.twoFactor,
+    holdsLaxAdminRole: row.holdsLaxAdminRole,
   };
 }
 

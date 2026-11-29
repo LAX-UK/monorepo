@@ -30,6 +30,7 @@ export type ClientsStaffRow = {
   role: UserRole;
   staffRole: UserStaffRole | null;
   suspended: boolean;
+  holdsLaxAdminRole: boolean;
   /** The client's page, remembering this list (`?list=`). */
   href: string;
 };
@@ -67,6 +68,7 @@ export function toClientsStaffRows(
     identityVerifiedAt: row.kycVerifiedAt,
     role: row.role === "staff" ? "staff" : "client",
     staffRole: (row.staffRole as UserStaffRole | null) ?? null,
+    holdsLaxAdminRole: row.holdsLaxAdminRole ?? false,
     suspended: row.suspendedAt !== null,
     href: peopleRecordHref(CLIENTS_LIST_PATH, row.id, listQuery),
   }));

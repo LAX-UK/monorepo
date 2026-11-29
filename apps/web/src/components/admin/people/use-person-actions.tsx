@@ -22,7 +22,7 @@ import {
   StaffButton,
   StaffDialog,
 } from "@auction/staff-ui";
-import type { UserRole, UserStaffRole } from "@auction/types";
+import { type UserRole, type UserStaffRole, accountCountsAsStaff } from "@auction/types";
 import {
   ADMIN_EMAIL_CHANGE_REASON_MIN,
   ADMIN_SUSPEND_REASON_MIN,
@@ -39,6 +39,8 @@ export type PersonActionTarget = {
   staffRole: UserStaffRole | null;
   suspended: boolean;
   twoFactorEnabled: boolean;
+  /** Holds a LAX Admin role now: staff even when `role` is client. */
+  holdsLaxAdminRole?: boolean;
   /** Their address and identity check, for the actions that need them (an email change). */
   email?: string;
   kycStatus?: string;
@@ -307,7 +309,13 @@ export function usePersonActions(access: PersonActionAccess) {
             ? {}
             : { disabledReason: "Two-step verification is not turned on" }),
         });
-        const mayModerateTarget = person.role !== "staff" || access.canModerateStaff;
+        const mayModerateTarget =
+          access.canModerateStaff ||
+          !accountCountsAsStaff({
+            role: person.role,
+            staffRoles: person.staffRole ? [person.staffRole] : [],
+            holdsLaxAdminRole: person.holdsLaxAdminRole ?? false,
+          });
         if (mayModerateTarget) {
           actions.push(
             person.suspended

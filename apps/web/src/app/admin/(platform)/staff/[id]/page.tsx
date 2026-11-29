@@ -62,6 +62,7 @@ export default async function AdminStaffDetailPage({ params, searchParams }: Pro
       pager={pager}
       access={{ canModerate, canModerateStaff, canManageRoles, emailChange }}
       showContextRail={false}
+      holdsLaxAdminRole={(laxAdminRoles?.assignments.length ?? 0) > 0}
       tabs={[
         {
           id: "overview",
