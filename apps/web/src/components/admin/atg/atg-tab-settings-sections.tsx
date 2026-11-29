@@ -1,5 +1,6 @@
 "use client";
 
+import { AtgSaleLinkSection } from "@/components/admin/atg/atg-sale-link-section";
 import { AtgSaleroomLinkSection } from "@/components/admin/atg/atg-saleroom-link-section";
 import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
 import { windowsZoneId } from "@auction/datetime";
@@ -20,7 +21,7 @@ type Props = {
   onPushQueued: (jobId: string) => void;
 };
 
-/** The sections of the ATG tab that configure the sale: ATG settings and the the-saleroom link. */
+/** The sections of the ATG tab that configure the sale: ATG settings, the LAX Auctions sale link and the-saleroom link. */
 export function AtgTabSettingsSections({
   saleId,
   view,
@@ -50,6 +51,12 @@ export function AtgTabSettingsSections({
         onSaved={(pushJobId) => {
           if (pushJobId) onPushQueued(pushJobId);
         }}
+      />
+      <AtgSaleLinkSection
+        key={view.whiteLabelUrl ?? ""}
+        saleId={saleId}
+        view={view}
+        canManage={canManage}
       />
       <AtgSaleroomLinkSection
         key={view.saleroomUrl ?? ""}

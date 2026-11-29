@@ -99,6 +99,51 @@ export async function adminAtgSaleSettingsAction(
   });
 }
 
+const saleLinkSchema = z.object({
+  saleId: z.string().uuid(),
+  whiteLabelUrl: z.string().max(2048).nullable(),
+});
+
+/** Save, or clear with null, the sale's page on LAX Auctions. The API checks the host. */
+export async function adminAtgSaleLinkAction(
+  saleId: string,
+  whiteLabelUrl: string | null,
+): Promise<ActionResult<{ whiteLabelUrl: string | null }>> {
+  return instrumentServerAction("adminAtgSaleLinkAction", async () => {
+    const denied = await denyUnlessAdminCapability(SALES_ACCESS);
+    if (denied) return denied;
+
+    const parsed = saleLinkSchema.safeParse({ saleId, whiteLabelUrl });
+    if (!parsed.success) return actionFailure("Invalid sale link");
+
+    const res = await authedServerFetch(
+      `/admin/integrations/atg/sales/${parsed.data.saleId}/link`,
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ whiteLabelUrl: parsed.data.whiteLabelUrl }),
+        skipActingLegalEntityHeader: true,
+      },
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: { whiteLabelUrl: string | null };
+      error?: unknown;
+      code?: string;
+    };
+    if (!res.ok) {
+      const code = typeof json.code === "string" ? json.code : undefined;
+      const raw = typeof json.error === "string" ? json.error : "atg_action_failed";
+      // The link's refusals (422 not a page on the site, 409 not a LAX Auctions sale) carry their
+      // own wording; the push copy for the same codes would describe another action.
+      const ownMessage = res.status === 422 || res.status === 409;
+      const message = ownMessage ? raw : humanizeAtgAdminError(code, raw);
+      return actionFailure(message, undefined, res.status, code);
+    }
+    if (!json.data) return actionFailure("invalid_response");
+    return actionSuccess(json.data);
+  });
+}
+
 const saleroomLinkSchema = z.object({
   saleId: z.string().uuid(),
   url: theSaleroomLinkInputSchema,

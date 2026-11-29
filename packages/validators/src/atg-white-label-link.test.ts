@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import {
+  parseWhiteLabelSaleLink,
+  whiteLabelHost,
+  whiteLabelReturnPath,
+} from "./atg-white-label-link.js";
+
+const HOST = "auctions.lax.bid";
+
+describe("parseWhiteLabelSaleLink", () => {
+  it("accepts a page on the white-label host", () => {
+    expect(
+      parseWhiteLabelSaleLink(" https://auctions.lax.bid/auctions/9846/laxc10004 ", HOST),
+    ).toBe("https://auctions.lax.bid/auctions/9846/laxc10004");
+  });
+
+  it("drops a fragment", () => {
+    expect(parseWhiteLabelSaleLink("https://auctions.lax.bid/auctions/1/x#top", HOST)).toBe(
+      "https://auctions.lax.bid/auctions/1/x",
+    );
+  });
+
+  it.each([
+    "http://auctions.lax.bid/auctions/1/x",
+    "https://evil.example/auctions/1/x",
+    "https://auctions.lax.bid.evil.example/auctions/1/x",
+    "https://user:pw@auctions.lax.bid/auctions/1/x",
+    "https://auctions.lax.bid:8443/auctions/1/x",
+    "https://auctions.lax.bid/",
+    "https://auctions.lax.bid//evil.example/x",
+    "https://auctions.lax.bid/\\evil.example/x",
+    "https://auctions.lax.bid\\@evil.example/x",
+    "https://auctions.lax.bid@evil.example/x",
+    "https://auctions.lax.bid./auctions/1/x",
+    "https://xn--auctions-lax-bid.example/auctions/1/x",
+    "https://auctions.lax.bid:80/auctions/1/x",
+    "/auctions/1/x",
+    "javascript:alert(1)",
+    "",
+    "   ",
+  ])("refuses %s", (raw) => {
+    expect(parseWhiteLabelSaleLink(raw, HOST)).toBeNull();
+  });
+
+  it.each([
+    ["https://AUCTIONS.LAX.BID/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+    ["https://auctions.lax.bid:443/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+    ["https://auctions%2Elax.bid/auctions/1/x", "https://auctions.lax.bid/auctions/1/x"],
+  ])("normalises %s", (raw, expected) => {
+    expect(parseWhiteLabelSaleLink(raw, HOST)).toBe(expected);
+  });
+
+  it("refuses null and over-long values", () => {
+    expect(parseWhiteLabelSaleLink(null, HOST)).toBeNull();
+    expect(
+      parseWhiteLabelSaleLink(`https://auctions.lax.bid/${"a".repeat(2100)}`, HOST),
+    ).toBeNull();
+  });
+});
+
+describe("whiteLabelHost", () => {
+  it("is the configured host, or the default one when unset or unreadable", () => {
+    expect(whiteLabelHost("https://wl.example.net")).toBe("wl.example.net");
+    expect(whiteLabelHost(undefined)).toBe("auctions.lax.bid");
+    expect(whiteLabelHost("not a url")).toBe("auctions.lax.bid");
+  });
+});
+
+describe("whiteLabelReturnPath", () => {
+  it("keeps the path and query only", () => {
+    expect(whiteLabelReturnPath("https://auctions.lax.bid/auctions/9846/laxc10004?x=1")).toBe(
+      "/auctions/9846/laxc10004?x=1",
+    );
+  });
+});

@@ -178,8 +178,10 @@ describe.skipIf(!migrationTestDatabaseUrl)(
       await withTemporaryDatabase(async (pool, databaseUrl) => {
         await buildProductionWithBuyers(pool);
         const atReleaseHead = await readLedger(pool);
-        expect(atReleaseHead).toHaveLength(RELEASE_LINEAGE_BASELINE_ROWS + 8);
-        expect(atReleaseHead.slice(-8)).toEqual(
+        expect(atReleaseHead).toHaveLength(
+          RELEASE_LINEAGE_BASELINE_ROWS + APPROVED_RELEASE_ROWS.length,
+        );
+        expect(atReleaseHead.slice(-APPROVED_RELEASE_ROWS.length)).toEqual(
           APPROVED_RELEASE_ROWS.map((row) => ({
             hash: row.sha256,
             created_at: String(row.releaseWhen),
@@ -197,7 +199,9 @@ describe.skipIf(!migrationTestDatabaseUrl)(
           ["--import", "tsx", NORMALISE_CLI, `--release-head=${APPROVED_RELEASE_HEAD}`],
           { cwd: PACKAGE_ROOT, env: { ...process.env, DATABASE_URL_OWNER: databaseUrl } },
         );
-        expect(dryRun.stdout).toContain("Will archive 8 release rows");
+        expect(dryRun.stdout).toContain(
+          `Will archive ${APPROVED_RELEASE_ROWS.length} release rows`,
+        );
         expect(dryRun.stdout).toContain("Dry run: nothing was written");
         expect(await readLedger(pool)).toEqual(atReleaseHead);
         expect(await archiveExists(pool)).toBe(false);
@@ -205,7 +209,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
         const applied = await normalise(databaseUrl, "apply");
         expect(applied).toMatchObject({ wrote: true, plan: { status: "archive" } });
         const normalised = await readLedger(pool);
-        expect(normalised).toEqual(atReleaseHead.slice(0, -8));
+        expect(normalised).toEqual(atReleaseHead.slice(0, -APPROVED_RELEASE_ROWS.length));
         expect(normalised.at(-1)?.created_at).toBe(String(RELEASE_LINEAGE_BASELINE.when));
         const archived = await pool.query(
           `SELECT created_at::text, hash, release_tag, disposition, main_tag, release_head
@@ -280,14 +284,14 @@ describe.skipIf(!migrationTestDatabaseUrl)(
         await buildProductionDatabaseAtReleaseHead(pool);
         await pool.query(
           'INSERT INTO drizzle.__drizzle_migrations ("hash", "created_at") VALUES ($1, $2)',
-          ["a".repeat(64), 1795593720000],
+          ["a".repeat(64), 1795593780000],
         );
         const before = await readLedger(pool);
 
         for (const mode of ["dry-run", "apply"] as const) {
           await expect(normalise(databaseUrl, mode)).rejects.toThrow(ReleaseLineageRefusal);
           await expect(normalise(databaseUrl, mode)).rejects.toThrow(
-            /Unknown ledger row at 1795593720000/,
+            /Unknown ledger row at 1795593780000/,
           );
         }
         expect(await readLedger(pool)).toEqual(before);

@@ -36,6 +36,7 @@ export * from "./payment.js";
 export * from "./password-policy.js";
 export * from "./register.js";
 export * from "./auctions-sign-in.js";
+export * from "./atg-white-label-link.js";
 export * from "./account-onboarding.js";
 export * from "./invitation.js";
 export * from "./staff-roles.js";

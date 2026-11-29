@@ -34,7 +34,7 @@ export function HomeLot({
       mediaStyle={lot.displayStyle}
       media={<MediaImage src={lot.imageUrl} alt={lot.title} label="Lot artwork" sizes={sizes} />}
       save={
-        lot.watchable ? (
+        lot.watchable && !lot.line.external ? (
           <MarketingWatchlistHeart
             lotId={lot.id}
             lotTitle={lot.title}

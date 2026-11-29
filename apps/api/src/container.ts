@@ -606,6 +606,7 @@ export function createContainer(env: Env): Container {
   const atg = new AtgAdminService(
     repos.atgLinkReader,
     repos.atgSaleSettingsWriter,
+    repos.atgSaleLinkWriter,
     repos.atgSaleroomLinkWriter,
     infra.atgSyncQueue,
     env.ATG_WHITE_LABEL_BASE_URL ?? null,

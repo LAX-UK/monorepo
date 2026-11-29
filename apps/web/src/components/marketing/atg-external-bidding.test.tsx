@@ -2,6 +2,8 @@ import type { AtgPanelLot } from "@/lib/catalog/atg-lot-result";
 import { parseSale } from "@/lib/data/http/parse";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+
 import { AtgExternalBiddingPanel } from "./atg-external-bidding";
 
 const startTime = new Date("2026-11-29T18:00:00Z");
@@ -57,8 +59,9 @@ describe("AtgExternalBiddingPanel, sale", () => {
     expect(screen.getByText("Bidding opens Sun 29 Nov, 18:00 GMT")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /Register on LAX Auctions/ });
     expect(link).toHaveAttribute("href", "https://auctions.lax.bid/");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).not.toHaveAttribute("target");
+    expect(link).not.toHaveAttribute("rel");
+    expect(link).not.toHaveTextContent("new tab");
   });
 
   it("live: names the first close and sends bidders to LAX Auctions", () => {
@@ -461,5 +464,85 @@ describe("AtgExternalBiddingPanel charges from a parsed sale", () => {
     render(<AtgExternalBiddingPanel sale={sale} now={duringSale} />);
     expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toBeInTheDocument();
     expect(screen.queryByText(/Charges:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("AtgExternalBiddingPanel, links", () => {
+  const salePage = "https://auctions.lax.bid/auctions/9846/laxc10004";
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sale panel: opens the sale's own page on LAX Auctions when staff have set it", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      salePage,
+    );
+  });
+
+  it("lot panel: opens the lot's sale page, not the White Label home", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
+        lot={lot(open)}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      salePage,
+    );
+  });
+
+  it("ignores a saved address that is not on the White Label host", () => {
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: "https://evil.example/auctions/1" }}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute(
+      "href",
+      "https://auctions.lax.bid/",
+    );
+  });
+
+  it("goes through LAX sign-in to the sale page only when that is switched on", () => {
+    vi.stubEnv("ATG_SSO_LINKS_ENABLED", "true");
+    vi.stubEnv("OIDC_ISSUER_URL", "https://auth.lax.bid");
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: salePage }}
+        now={duringSale}
+      />,
+    );
+    const href = screen.getByRole("link", { name: /Bid on LAX Auctions/ }).getAttribute("href");
+    expect(href).toContain("https://auth.lax.bid/account/authorise/?");
+    expect(new URL(href ?? "").searchParams.get("returnUrl")).toBe("/auctions/9846/laxc10004");
+  });
+});
+
+describe("AtgExternalBiddingPanel both links", () => {
+  it("sends the main button to the sale's LAX Auctions page and adds the-saleroom beneath", () => {
+    const page = "https://auctions.lax.bid/auctions/9846/laxc10004";
+    const saleroom = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    render(
+      <AtgExternalBiddingPanel
+        sale={{ ...liveSale, atgWhiteLabelUrl: page, atgSaleroomUrl: saleroom }}
+        now={duringSale}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Bid on LAX Auctions/ })).toHaveAttribute("href", page);
+    expect(screen.getByRole("link", { name: "Also on the-saleroom" })).toHaveAttribute(
+      "href",
+      saleroom,
+    );
   });
 });

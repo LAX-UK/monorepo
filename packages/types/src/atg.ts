@@ -223,6 +223,8 @@ export type AtgSaleOwnershipSnapshot = {
   /** Lots sent to ATG, and how many of them ATG has reported ended. */
   atgLotCount: number;
   atgEndedLotCount: number;
+  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  atgWhiteLabelUrl?: string | null;
   /** The sale's page on the-saleroom, added by staff; null when none. */
   atgSaleroomUrl?: string | null;
   /** The last sync or fee check left an error, so ATG may not hold LAX's current fees. */
@@ -320,6 +322,8 @@ export type AtgSaleSyncView = {
   lastError: string | null;
   settings: AtgSaleSettings;
   settingsUpdatedAt: string | null;
+  /** The sale's page on LAX Auctions, entered by staff; null when none is set. */
+  whiteLabelUrl: string | null;
   /** The sale's page on the-saleroom, added by staff; null when none. */
   saleroomUrl: string | null;
   results: AtgSaleResultRow[];

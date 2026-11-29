@@ -24,6 +24,7 @@ Main is the future source of truth. Release-only work is re-expressed in main’
 | ATG per-sale settings, approval state, bid locks and image checks | #667 (`23d848de`), release migration `0134_atg_sale_settings` | #666 (`693ab815`), migration `0234_atg_sale_settings` | Ported | Byte-identical SQL at the same `when` (`1795593600000`); adopted on promotion. |
 | "Where this sells" badge in admin | #668 (`2244bd4c`) | #732 (`05fff139`) | Ported | None |
 | Worker table grants | #715 (`f8158ef9`) | #725 (`255681de`); `worker-table-grants.test.ts` on both | Ported | None |
+| LAX Auctions sale link: staff-entered page of the sale on the White Label for the Register and Bid buttons; optional sign-in first behind `ATG_SSO_LINKS_ENABLED` (off) | #1790, release migration `0136_atg_white_label_sale_link` | This change, migration `0234a_atg_white_label_sale_link` | Ported | Byte-identical SQL at the same `when` (`1795593720000`); adopted on promotion. Same column (`white_label_url`), API (`PUT /admin/integrations/atg/sales/:id/link`) and public field (`Sale.atgWhiteLabelUrl`). Same behaviour: the buttons open in the same tab; a link is set only on the White Label host (https, no credentials, port or backslash) and only for a sale ATG runs, but can be cleared in any state; a lot says "Opens {day}" when its start is ahead. Main has no Editor's picks or Private sale highlights, so there the home change is the shared lot read only. |
 | Refund notice backlog skip | #715 (`f8158ef9`), release migration `0135_payment_refund_notify_skip_backlog` | None | Not ported | A one-off production data fix: it moved the refund notice projector past refunds recorded while the projector was stalled. Main's projector reads the same `projector_state` row, so the effect carries over. Promotion archives the ledger row only. |
 | ATG timed auctions send `TimedStart` only | #734 (`0133bb19`) | #735 (`0654b227`) | Ported | None |
 | ATG lot images named with a `.jpg` extension | #737 (`0dd8bddb`) | #738 (`43cda8e4`) | Ported | None |
@@ -48,7 +49,7 @@ See also [D15](../architecture/02-decisions.md) and [D16](../architecture/02-dec
 
 Release and main share migrations `0000`–`0127` byte for byte: same tag, `when` and SQL
 hash. Above that, the approved release head (`71d3ee70`, the frozen release tip, recorded in
-`packages/db/src/release-lineage-mapping.ts`) wrote eight ledger rows whose stamps collide
+`packages/db/src/release-lineage-mapping.ts`) wrote nine ledger rows whose stamps collide
 with, or sit between, main's own migrations:
 
 | Release row | `when` | Main equivalent | On promotion |
@@ -61,6 +62,7 @@ with, or sit between, main's own migrations:
 | `0133_two_factor_lockout_columns` | `1788000008000` | `0222_two_factor_lockout_columns` | Adopted |
 | `0134_atg_sale_settings` | `1795593600000` | `0234_atg_sale_settings` (same `when`) | Adopted |
 | `0135_payment_refund_notify_skip_backlog` | `1795593660000` | None | Archived only |
+| `0136_atg_white_label_sale_link` | `1795593720000` | `0234a_atg_white_label_sale_link` (same `when`) | Adopted |
 
 Main's runner never skips silently: a ledger row with another hash at a main stamp, or a main
 migration missing below the last row, stops it. So `db:migrate:prod` from main refuses
@@ -71,13 +73,13 @@ uses **archive and adopt**:
    --release-head=<sha>`, owner connection). It runs in one transaction and is a dry run unless
    `--apply` is passed; a dry run opens the transaction read-only and always rolls back. It
    checks every ledger row: rows up to `0127` must hold main's hash, and the rows above must be
-   exactly the eight approved release rows, by stamp and hash. It then moves those eight rows
+   exactly the nine approved release rows, by stamp and hash. It then moves those nine rows
    into `drizzle.__release_lineage_archive`, so the ledger ends at main `0127`. Any unknown row,
    changed hash, missing row or unapproved head is refused and nothing is written. Running it
    again reports "already normalised" and writes nothing.
 2. **Adopt** (`migrate-runner.ts`). The runner applies main from `0128`. When a pending
    migration is on the explicit allow-list (`0131a`, `0135`, `0137`, `0138`, `0139`, `0222`,
-   `0234`) and the archive holds its release row with the same hash, the runner records main's
+   `0234`, `0234a`) and the archive holds its release row with the same hash, the runner records main's
    ledger row without executing the SQL. Without this, main `0137` would run
    `UPDATE "user" SET category_interests_onboarding_completed_at = now()` again and mark every
    buyer who registered since August as having finished interest onboarding. Databases without
@@ -134,6 +136,16 @@ JPG/10 MB image preflight land on `main` first as `0234_atg_sale_settings`, with
 **`1795593600000`** (after `0233_shop_order_reference_and_progress`). The SQL is additive and
 idempotent. Release carries the byte-identical SQL as `0134_atg_sale_settings` at the same
 `when`; normalisation archives that row and the runner adopts `0234`.
+
+## ATG sale link `0234a_atg_white_label_sale_link`
+
+The staff-entered page of a sale on the LAX Auctions White Label (`atg_auction_link.white_label_url`)
+lands on `main` as `0234a_atg_white_label_sale_link`, with journal `when` **`1795593720000`**
+(between `0234_atg_sale_settings` and `0235_bid_last_acting_account`), following the `0131a`
+pattern. The SQL is one idempotent `ADD COLUMN IF NOT EXISTS`, byte-identical to release's
+`0136_atg_white_label_sale_link` (SHA-256 `f2015a09…3e6f`); normalisation archives that row and
+the runner adopts `0234a`. The stamp is in `late-registered-migrations.ts` so main's own
+databases, already past it, apply it in place. The rollback is `0234a_rollback.sql`.
 
 ## Promotion checklist (main → release)
 

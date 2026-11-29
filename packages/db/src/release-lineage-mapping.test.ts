@@ -38,7 +38,7 @@ describe("release lineage mapping", () => {
     }
   });
 
-  it("covers release 0128 through 0135 in journal order", () => {
+  it("covers release 0128 through 0136 in journal order", () => {
     expect(APPROVED_RELEASE_ROWS.map((row) => row.releaseTag.slice(0, 4))).toEqual([
       "0128",
       "0129",
@@ -48,12 +48,13 @@ describe("release lineage mapping", () => {
       "0133",
       "0134",
       "0135",
+      "0136",
     ]);
     const stamps = APPROVED_RELEASE_ROWS.map((row) => row.releaseWhen);
     expect(stamps).toEqual([...stamps].sort((a, b) => a - b));
   });
 
-  it("allows adoption of exactly main 0131a, 0135, 0137, 0138, 0139, 0222 and 0234", () => {
+  it("allows adoption of exactly main 0131a, 0135, 0137, 0138, 0139, 0222, 0234 and 0234a", () => {
     expect(RELEASE_LINEAGE_ADOPTIONS.map((a) => a.mainTag.split("_")[0]).sort()).toEqual([
       "0131a",
       "0135",
@@ -62,6 +63,7 @@ describe("release lineage mapping", () => {
       "0139",
       "0222",
       "0234",
+      "0234a",
     ]);
   });
 

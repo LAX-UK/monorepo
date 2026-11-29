@@ -4,6 +4,7 @@ import {
   type PanelLook,
   PanelSaleroomLink,
 } from "@/components/marketing/atg-panel-extras";
+import { atgBidHref } from "@/lib/catalog/atg-bid-link";
 import { atgSalePhase } from "@/lib/catalog/atg-catalog-display";
 import { type AtgChargesNote, atgChargesNote } from "@/lib/catalog/atg-charges-note";
 import { atgHammerText } from "@/lib/catalog/atg-lot-line";
@@ -15,12 +16,10 @@ import {
   atgNeutralLotCopy,
   atgPanelCopy,
 } from "@/lib/catalog/atg-public-copy";
-import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
 import { formatWholeMoney, lotChargeCurrency } from "@/lib/format-currency";
 import { buyEnquiryHref, lotEnquiryAbout } from "@/lib/private-sales/enquiry-link";
 import type { Sale } from "@auction/types";
 import { ButtonLink } from "@auction/ui/lax/button-link";
-import { ExternalLinkIcon } from "lucide-react";
 import NextLink from "next/link";
 
 type SaleFields = Pick<
@@ -34,12 +33,15 @@ type SaleFields = Pick<
   | "atgSoldLotCount"
   | "startTime"
   | "endTime"
+  | "atgWhiteLabelUrl"
 > &
   Partial<Pick<Sale, "atgBuyerPremiumRate" | "atgSaleroomUrl">>;
 
 /** What sits around the main button: the charges, and the other places to go. */
 type PanelExtras = {
   charges: AtgChargesNote | null;
+  /** The main button's address: the sale's page on LAX Auctions, or its home when none is set. */
+  bidHref: string;
   saleroomUrl: string | null;
   /** Where "Make an enquiry" goes; set only for a lot that did not sell. */
   enquiryHref: string | null;
@@ -59,19 +61,15 @@ type Props = {
   now?: Date;
 };
 
-function PanelAction({ copy }: { copy: AtgPanelCopy }) {
+function PanelAction({ copy, href }: { copy: AtgPanelCopy; href: string }) {
   if (!copy.button) return null;
   return (
     <ButtonLink
       className="w-full sm:w-auto"
       variant={copy.emphasis === "primary" ? "primary" : "secondary"}
-      href={atgWhiteLabelUrl().toString()}
-      target="_blank"
-      rel="noopener noreferrer"
+      href={href}
     >
       {copy.button}
-      <ExternalLinkIcon className="ml-2 size-4" aria-hidden />
-      <span className="sr-only"> (opens in a new tab)</span>
     </ButtonLink>
   );
 }
@@ -102,11 +100,7 @@ function PanelActions({
           {copy.enquiryButton}
         </ButtonLink>
         {copy.button ? (
-          <PanelExternalTextLink
-            href={atgWhiteLabelUrl().toString()}
-            label={copy.button}
-            look={look}
-          />
+          <PanelExternalTextLink href={extras.bidHref} label={copy.button} look={look} />
         ) : null}
         {saleroom}
       </div>
@@ -115,7 +109,7 @@ function PanelActions({
   if (!copy.button) return null;
   return (
     <div className="flex flex-col items-start gap-3">
-      <PanelAction copy={copy} />
+      <PanelAction copy={copy} href={extras.bidHref} />
       {saleroom}
     </div>
   );
@@ -212,7 +206,12 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
     return lot ? (
       <LotPanel
         lot={lot}
-        extras={{ charges: null, saleroomUrl: null, enquiryHref: enquiryHrefOf(lot) }}
+        extras={{
+          charges: null,
+          bidHref: atgBidHref(undefined),
+          saleroomUrl: null,
+          enquiryHref: enquiryHrefOf(lot),
+        }}
         copy={atgNeutralLotCopy(
           { result: lot.result, hammerText: atgHammerText(lot.result, lot), endTime: lot.endTime },
           now,
@@ -232,6 +231,7 @@ export function AtgExternalBiddingPanel({ sale, lot, now = new Date() }: Props) 
   );
   const extras: PanelExtras = {
     charges: atgChargesNote(sale, phase, lot?.result),
+    bidHref: atgBidHref(sale),
     saleroomUrl: sale.atgSaleroomUrl ?? null,
     enquiryHref: lot ? enquiryHrefOf(lot) : null,
   };

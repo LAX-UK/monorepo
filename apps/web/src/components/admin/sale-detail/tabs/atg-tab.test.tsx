@@ -13,6 +13,7 @@ vi.mock("@/lib/actions/admin-atg", () => ({
   adminAtgSaleActionResultAction: (...args: unknown[]) => adminAtgSaleActionResultAction(...args),
   adminAtgJobStateAction: (...args: unknown[]) => adminAtgJobStateAction(...args),
   adminAtgSaleSettingsAction: (...args: unknown[]) => adminAtgSaleSettingsAction(...args),
+  adminAtgSaleLinkAction: vi.fn(),
 }));
 
 const refresh = vi.fn();
@@ -70,6 +71,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    whiteLabelUrl: null,
     saleroomUrl: null,
     results: [],
     lots: [lot()],

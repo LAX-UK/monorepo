@@ -39,8 +39,10 @@ describe("quick look of a lot run on ATG", () => {
       lotLabel: "Lot 1",
       estimate: null,
       imageUrl: null,
+      line: { label: "Starting bid", value: "£3,000" },
     } as unknown as HomeLotCard;
-    expect(lotQuickLookFromHomeLot({ ...home, atgSaleState: "live" }).external).toBe(true);
+    const external = { ...home, line: { ...home.line, external: true } } as HomeLotCard;
+    expect(lotQuickLookFromHomeLot(external).external).toBe(true);
     expect(lotQuickLookFromHomeLot(home).external).toBeUndefined();
     const lot = {
       id: "l",

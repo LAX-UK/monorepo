@@ -15,7 +15,11 @@ const migrationBytes = readFileSync(join(__dirname, `../drizzle/${TAG}.sql`));
 const migration = migrationBytes.toString("utf8");
 const rollback = readFileSync(join(__dirname, "../drizzle/0131a_rollback.sql"), "utf8");
 // Later migrations that add columns to the link tables. List the next one here.
-const COLUMN_ADDING_MIGRATIONS = ["0234_atg_sale_settings", "0420_atg_saleroom_link"];
+const COLUMN_ADDING_MIGRATIONS = [
+  "0234_atg_sale_settings",
+  "0234a_atg_white_label_sale_link",
+  "0420_atg_saleroom_link",
+];
 const laterMigrations = COLUMN_ADDING_MIGRATIONS.map((tag) =>
   readFileSync(join(__dirname, `../drizzle/${tag}.sql`), "utf8"),
 );
@@ -77,7 +81,7 @@ describe("migration 0131a atg sync links contract", () => {
     expect(tags[at + 1]).toBe("0132_domain_event_delivery");
     expect(journal.entries[at]?.when).toBe(1788000007500);
     expect(LATE_REGISTERED_FOLDER_MILLIS.has(1788000007500)).toBe(true);
-    expect(LATE_REGISTERED_FOLDER_MILLIS.size).toBe(1);
+    expect(LATE_REGISTERED_FOLDER_MILLIS.size).toBe(2);
   });
 
   it("grants worker_app full DML on both link tables", () => {

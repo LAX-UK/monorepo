@@ -21,6 +21,7 @@ export type AtgAdminError = {
     | "atg_settings_locked"
     | "atg_auction_type_unavailable"
     | "public_confirmation_required"
+    | "invalid_white_label_url"
     | "queue_unavailable";
   message: string;
 };
@@ -39,6 +40,10 @@ export type AtgSettingsResult =
       /** Push queued so ATG gets the change; null when not linked, ATG is off, or Redis failed. */
       pushJobId: string | null;
     }
+  | { ok: false; error: AtgAdminError };
+
+export type AtgSaleLinkResult =
+  | { ok: true; whiteLabelUrl: string | null }
   | { ok: false; error: AtgAdminError };
 
 export type AtgSaleroomLinkResult =
@@ -61,6 +66,16 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
+  /**
+   * Saves the sale's page on LAX Auctions; null clears it. Setting a link is refused for a sale
+   * lax.bid runs and for a cancelled sale (409); clearing is allowed in every state. An address
+   * off the White Label host is refused (422).
+   */
+  updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult>;
   /** Saves the sale's the-saleroom page (already validated), or clears it with null. */
   updateSaleroomLink(
     saleId: string,

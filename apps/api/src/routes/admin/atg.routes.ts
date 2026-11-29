@@ -41,6 +41,7 @@ const saleSettingsBodySchema = z
   })
   .strict();
 
+const saleLinkBodySchema = z.object({ whiteLabelUrl: z.string().max(2048).nullable() }).strict();
 const saleroomLinkBodySchema = z.object({ url: theSaleroomLinkInputSchema }).strict();
 
 /**
@@ -108,6 +109,28 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
         );
       }
       return c.json({ data: { settings: result.settings, pushJobId: result.pushJobId } });
+    },
+  );
+
+  platform.put(
+    "/integrations/atg/sales/:id/link",
+    zValidator("param", saleIdParamSchema),
+    zValidator("json", saleLinkBodySchema),
+    async (c) => {
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.updateSaleLink(
+        c.req.valid("param").id,
+        c.req.valid("json").whiteLabelUrl,
+        userId,
+      );
+      if (!result.ok) {
+        return c.json(
+          { error: result.error.message, code: result.error.code },
+          asHttpStatus(result.error.status),
+        );
+      }
+      return c.json({ data: { whiteLabelUrl: result.whiteLabelUrl } });
     },
   );
 

@@ -62,10 +62,19 @@ export function LotCardLine({ model, className }: { model: LotCardLineModel; cla
       data-testid="lot-card-line"
     >
       <div className="flex min-w-0 flex-col gap-0.5 @[18rem]:flex-row @[18rem]:items-baseline @[18rem]:justify-between @[18rem]:gap-3">
-        <p className="m-0 min-w-0 truncate">
-          {model.label}
-          {model.value ? <b className="ml-1 font-semibold tabular-nums">{model.value}</b> : null}
-        </p>
+        {model.external ? (
+          // A lot run on LAX Auctions: the words are longer than a card is wide, so the label
+          // sits above the value instead of both being cut short.
+          <p className="m-0 min-w-0">
+            <span className="block">{model.label}</span>
+            {model.value ? <b className="block font-semibold tabular-nums">{model.value}</b> : null}
+          </p>
+        ) : (
+          <p className="m-0 min-w-0 truncate">
+            {model.label}
+            {model.value ? <b className="ml-1 font-semibold tabular-nums">{model.value}</b> : null}
+          </p>
+        )}
         {clock ? (
           <p className="m-0 whitespace-nowrap text-on-surface-variant tabular-nums">
             <span className="hidden @[14rem]:inline @[18rem]:hidden @[28rem]:inline">

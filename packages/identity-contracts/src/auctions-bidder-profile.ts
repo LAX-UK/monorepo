@@ -20,6 +20,32 @@ export const AUCTIONS_SIGN_IN_BID_PATH = "/auctions-sign-in";
 /** Bid's page for a sign-out that failed: it offers to try again and a way back. */
 export const AUCTIONS_SIGN_OUT_FAILED_BID_PATH = `${AUCTIONS_SIGN_IN_BID_PATH}/sign-out-failed`;
 
+/** Where the platform asks to be sent back to after sign-in, as it sends it. */
+export const AUCTIONS_SIGN_IN_CALLBACK_PATH = "/External/Callback";
+
+export type AuctionsSignInFirstLink = {
+  /** Origin of the auth service, without a trailing slash. */
+  authBaseUrl: string;
+  /** The white-label tenant, as the platform names it in its own sign-in request. */
+  tenantId: string;
+  /** A path on the white-label site, for example `/auctions/9846/laxc10004`. */
+  returnPath: string;
+};
+
+/**
+ * The authorise address with the three values the platform itself sends: the tenant, its
+ * callback path, and the page to land on. A signed-in person passes straight through; anyone
+ * else signs in first. Identity's authorise parser is tested against this builder.
+ */
+export function buildAuctionsSignInFirstUrl(link: AuctionsSignInFirstLink): string {
+  const query = new URLSearchParams({
+    tenantId: link.tenantId,
+    redirectUrl: `${AUCTIONS_SIGN_IN_CALLBACK_PATH}?${new URLSearchParams({ tenantId: link.tenantId })}`,
+    returnUrl: link.returnPath,
+  });
+  return `${link.authBaseUrl}${AUCTIONS_SIGN_IN_AUTHORISE_PATH}?${query}`;
+}
+
 /**
  * Why Identity sends a person to Bid's continue page instead of on to the platform. The page
  * acts on the reason rather than re-deciding, so the two can never bounce a person between them.

@@ -1648,6 +1648,13 @@
       "breakpoints": true
     },
     {
+      "idx": 291,
+      "version": "7",
+      "when": 1795593720000,
+      "tag": "0234a_atg_white_label_sale_link",
+      "breakpoints": true
+    },
+    {
       "idx": 235,
       "version": "7",
       "when": 1795680000000,

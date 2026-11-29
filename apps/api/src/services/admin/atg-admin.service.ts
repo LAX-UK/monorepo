@@ -1,5 +1,6 @@
 import type {
   IAtgLinkReader,
+  IAtgSaleLinkWriter,
   IAtgSaleSettingsWriter,
   IAtgSaleroomLinkWriter,
 } from "@auction/persistence/interfaces";
@@ -22,9 +23,11 @@ import {
   canPushOrPublishSaleOnAtg,
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
+import { parseWhiteLabelSaleLink, whiteLabelHost } from "@auction/validators";
 import type {
   AtgAdminError,
   AtgEnqueueResult,
+  AtgSaleLinkResult,
   AtgSaleSettingsInput,
   AtgSaleroomLinkResult,
   AtgSettingsResult,
@@ -117,6 +120,19 @@ function settingsConflict(
   return null;
 }
 
+function saleLinkConflict(view: AtgSaleSyncView): Pick<AtgAdminError, "code" | "message"> | null {
+  if (view.saleCancelled) {
+    return { code: "sale_cancelled", message: "A cancelled sale cannot have a LAX Auctions link." };
+  }
+  if (!canPushOrPublishSaleOnAtg(view.sellingPlatform)) {
+    return {
+      code: "sale_on_lax",
+      message: "This sale is bid on lax.bid, so it has no LAX Auctions link.",
+    };
+  }
+  return null;
+}
+
 /** Structured audit log line for staff settings changes (the row keeps the latest actor). */
 export type AtgSettingsAuditLog = { info(obj: Record<string, unknown>, msg: string): void };
 
@@ -124,6 +140,7 @@ export class AtgAdminService implements IAtgAdminService {
   constructor(
     private readonly reader: IAtgLinkReader,
     private readonly settingsWriter: IAtgSaleSettingsWriter,
+    private readonly saleLinkWriter: IAtgSaleLinkWriter,
     private readonly saleroomLinkWriter: IAtgSaleroomLinkWriter,
     /** Null when ATG_SYNC_ENABLED is off. */
     private readonly queue: AtgSyncQueueProducer | null,
@@ -230,6 +247,46 @@ export class AtgAdminService implements IAtgAdminService {
       if (pushed.ok) pushJobId = pushed.jobId;
     }
     return { ok: true, settings, pushJobId };
+  }
+
+  /** The page staff paste must be on the White Label's own host; anything else is refused. */
+  async updateSaleLink(
+    saleId: string,
+    whiteLabelUrl: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    const link = whiteLabelUrl?.trim() ? whiteLabelUrl : null;
+    // Clearing is always allowed; a link is only for a sale ATG can run.
+    const blocked = link ? saleLinkConflict(view) : null;
+    if (blocked) return { ok: false, error: { status: 409, ...blocked } };
+    const normalised = link
+      ? parseWhiteLabelSaleLink(link, whiteLabelHost(this.whiteLabelBaseUrl))
+      : null;
+    if (link && !normalised) {
+      return {
+        ok: false,
+        error: {
+          status: 422,
+          code: "invalid_white_label_url",
+          message: `Enter the sale's page address on ${whiteLabelHost(this.whiteLabelBaseUrl)} (starting with https://).`,
+        },
+      };
+    }
+    if (normalised !== view.whiteLabelUrl) {
+      await this.saleLinkWriter.saveWhiteLabelUrl(saleId, normalised, actorUserId, this.now());
+      this.audit.info(
+        { action: "atg_sale_link_updated", saleId, actorUserId, to: normalised },
+        "atg_admin_mutation",
+      );
+    }
+    return { ok: true, whiteLabelUrl: normalised };
   }
 
   /** The sale's the-saleroom page: ATG never reads it, so it can change in any state. */
