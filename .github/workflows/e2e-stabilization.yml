@@ -117,6 +117,9 @@ jobs:
             OIDC_CLIENT_SECRET_LAX_BID_WEB="$OIDC_CLIENT_SECRET_LAX_BID_WEB" \
             pnpm --filter @auction/db db:configure-oidc-clients
       - name: Build web, API, auth issuer, and realtime sidecar
+        # The build takes 6 to 15 minutes. A build that hangs would otherwise hold the job to its
+        # 45-minute limit and cancel it with the run's results; this fails it early instead.
+        timeout-minutes: 25
         env:
           # Same heap as the CI build job: the Bid app's Next build (type check and Sentry plugin)
           # needs more than Node's default.
