@@ -30,10 +30,13 @@ export type StripeRefundReconcileDeps = {
    * charge or a single invoice), measured against the refunds Stripe lists as succeeded.
    */
   settleCharge: (event: Stripe.Event, charge: Stripe.Charge) => Promise<PaymentWebhookResult>;
-  /** Records a staff refund that was pending when it was made, now that it has succeeded. */
+  /**
+   * Records a staff refund that was pending when it was made, now that it has succeeded, for the
+   * amount Stripe reports for it.
+   */
   completeStaffRefund: (
     context: StaffRefundContext,
-    stripeRefundId: string,
+    refund: { stripeRefundId: string; amountPence: number },
   ) => Promise<{ isErr(): boolean }>;
   now?: () => Date;
   log?: Pick<Console, "info" | "warn" | "error">;
@@ -106,7 +109,10 @@ export class StripeRefundReconcileService {
     }
     const staff = staffRefundContextOf(row.staffRefund);
     if (staff && isCountedRefund(refund.status)) {
-      const recorded = await this.deps.completeStaffRefund(staff, row.stripeRefundId);
+      const recorded = await this.deps.completeStaffRefund(staff, {
+        stripeRefundId: row.stripeRefundId,
+        amountPence: refund.amountPence,
+      });
       if (recorded.isErr()) throw new Error("The staff refund could not be recorded");
     }
     const chargeId = refund.chargeId || row.stripeChargeId;

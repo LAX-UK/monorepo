@@ -193,13 +193,14 @@ describe("PaymentService.refundPayment admin clawback", () => {
     expect(context).not.toBeNull();
     if (!context) return;
 
-    expect((await t.service.completeDeferredStaffRefund(context, "re_1")).isOk()).toBe(true);
+    const refund = { stripeRefundId: "re_1", amountPence: 10_000 };
+    expect((await t.service.completeDeferredStaffRefund(context, refund)).isOk()).toBe(true);
     // The job runs again (or overlaps): the payment is refunded, so nothing more is written.
-    expect((await t.service.completeDeferredStaffRefund(context, "re_1")).isOk()).toBe(true);
+    expect((await t.service.completeDeferredStaffRefund(context, refund)).isOk()).toBe(true);
 
     expect(t.paymentRefunds.entries).toEqual([
       expect.objectContaining({
-        idempotencyKey: "admin_refund:pay-1",
+        idempotencyKey: "admin_refund:pay-1:re_1",
         amountPence: 10_000,
         stripeRefundId: "re_1",
         source: "staff",

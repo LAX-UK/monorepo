@@ -843,12 +843,17 @@ export {
   type DisputeCandidate,
   type DisputeInvoice,
   invoiceMoneyWasTaken,
-  invoiceHoldsMoney,
-  refundableAfterRefunds,
   type DisputeFunds,
   type DisputeLineClawback,
   type DisputeStage,
 } from "./dispute-case.js";
+export {
+  type HeldMoneyInvoice,
+  heldMoneyRefundablePence,
+  invoiceHoldsMoney,
+  paymentRefundLeftPence,
+  refundableAfterRefunds,
+} from "./held-money.js";
 export {
   DISPUTE_CLOSED_STATUSES,
   DISPUTE_UNDER_REVIEW_STATUSES,

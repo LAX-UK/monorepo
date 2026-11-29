@@ -405,9 +405,13 @@ export type {
 export type {
   IPaymentRefundReconcileRepository,
   PaymentRefundReconcilePayload,
+  PaymentRefundReconcileInput,
   PaymentRefundReconcileRow,
 } from "./payment-refund-reconcile.repository.js";
-export { PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS } from "./payment-refund-reconcile.repository.js";
+export {
+  PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+  ReconcileQueueOccupied,
+} from "./payment-refund-reconcile.repository.js";
 
 export type {
   IPaymentRefundLedger,

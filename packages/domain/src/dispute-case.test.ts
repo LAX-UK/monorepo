@@ -11,7 +11,6 @@ import {
   isNewerDisputeSnapshot,
   isTerminalDisputeStatus,
   planAutomaticDisputeAllocation,
-  refundableAfterRefunds,
 } from "./dispute-case.js";
 
 const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =>
@@ -284,11 +283,6 @@ describe("decideDisputeAllocation", () => {
         }),
       ).toEqual({ ok: false, reason: "invoice_not_paid" });
     }
-  });
-
-  it("computes what a refund may still return, never below zero", () => {
-    expect(refundableAfterRefunds(10_000, 4_000)).toBe(6_000);
-    expect(refundableAfterRefunds(10_000, 12_000)).toBe(0);
   });
 
   it("refuses, for a charge that matched none, an invoice recorded against another charge", () => {

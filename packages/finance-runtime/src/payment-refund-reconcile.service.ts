@@ -40,7 +40,9 @@ export class PaymentRefundReconcileService {
    * captured, another currency is on the record, or the payment is not in a state a refund applies
    * to). Replaying it cannot change that, so the row is written already stopped, with the reason
    * and the attempts at their limit, exactly as the replay leaves one: it is no longer pending
-   * and it stays in the list finance works from.
+   * and it stays in the list finance works from. It is one write on the row of this payment and
+   * refund, so it is never hidden behind a settled row or taken for a pending retry, and no other
+   * refund's row is touched.
    */
   async flagNotRecordable(input: {
     paymentId: string;
@@ -50,12 +52,7 @@ export class PaymentRefundReconcileService {
     kind: string;
   }): Promise<void> {
     const { kind, ...row } = input;
-    await this.repo.enqueue(row);
-    await this.repo.markFailed(
-      input.paymentId,
-      notRecordableReason(kind),
-      PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
-    );
+    await this.repo.flagStopped({ ...row, error: notRecordableReason(kind) });
   }
 
   /**
@@ -72,7 +69,11 @@ export class PaymentRefundReconcileService {
       const attempts = row.attempts + 1;
       try {
         const refundPence = gbpAmountToPence(row.payload.amount);
-        const key = `admin_refund_reconcile:${row.paymentId}`;
+        // One key per refund (a payment may have several queued); a refund without an id keeps
+        // the payment-only key its row has always used.
+        const key = row.stripeRefundId
+          ? `admin_refund_reconcile:${row.paymentId}:${row.stripeRefundId}`
+          : `admin_refund_reconcile:${row.paymentId}`;
         const outcome = await this.transactionRunner.runInTransaction(async (tx) => {
           // Keyed like the payout line below. The first attempt, whose transaction rolled back
           // (that is why this row is queued), recorded nothing under any key.
@@ -116,18 +117,18 @@ export class PaymentRefundReconcileService {
           return settled;
         });
         if (outcome.kind === "recorded" || outcome.kind === "already_recorded") {
-          await this.repo.markReconciled(row.paymentId);
+          await this.repo.markReconciled(row.id);
           reconciled += 1;
         } else {
           await this.repo.markFailed(
-            row.paymentId,
+            row.id,
             notRecordableReason(outcome.kind),
             PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
           );
         }
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        await this.repo.markFailed(row.paymentId, msg, attempts);
+        await this.repo.markFailed(row.id, msg, attempts);
       }
     }
     return { attempted: rows.length, reconciled };

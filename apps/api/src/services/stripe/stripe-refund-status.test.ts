@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  allocateRecordedRefunds,
   allocateRefundReversal,
   chargeRefundTotals,
   isCountedRefund,
@@ -105,5 +106,35 @@ describe("the refund counting rule", () => {
       { stripeRefundId: "re_b", amountPence: 200 },
     ]);
     expect(allocateRefundReversal(0, refunds)).toEqual([]);
+  });
+});
+
+describe("allocateRecordedRefunds", () => {
+  it("labels the shortfall from the newest refunds first, whatever order they are listed in", () => {
+    const refunds = [
+      { id: "re_old", amountPence: 2_500, createdSeconds: 100 },
+      { id: "re_new", amountPence: 4_000, createdSeconds: 200 },
+    ];
+    expect(allocateRecordedRefunds(4_000, refunds)).toEqual([
+      { stripeRefundId: "re_new", amountPence: 4_000 },
+    ]);
+    expect(allocateRecordedRefunds(4_000, [...refunds].reverse())).toEqual([
+      { stripeRefundId: "re_new", amountPence: 4_000 },
+    ]);
+  });
+
+  it("spills into the next newest refund, and leaves an unexplained rest with no refund id", () => {
+    const refunds = [
+      { id: "re_a", amountPence: 1_000, createdSeconds: 300 },
+      { id: "re_b", amountPence: 1_000, createdSeconds: 200 },
+    ];
+    expect(allocateRecordedRefunds(1_500, refunds)).toEqual([
+      { stripeRefundId: "re_a", amountPence: 1_000 },
+      { stripeRefundId: "re_b", amountPence: 500 },
+    ]);
+    expect(allocateRecordedRefunds(2_500, refunds).at(-1)).toEqual({
+      stripeRefundId: null,
+      amountPence: 500,
+    });
   });
 });

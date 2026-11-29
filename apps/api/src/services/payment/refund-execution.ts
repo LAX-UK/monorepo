@@ -8,9 +8,12 @@ import type {
   IPaymentWriteRepository,
   PaymentRecord,
 } from "@auction/persistence/interfaces";
-import type { IStripeRefundWatchRepository } from "@auction/persistence/interfaces";
+import {
+  type IStripeRefundWatchRepository,
+  ReconcileQueueOccupied,
+} from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
-import { gbpAmountToPence, gbpPenceToMajorString } from "../../lib/decimal-money.js";
+import { gbpPenceToMajorString } from "../../lib/decimal-money.js";
 import { PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
@@ -61,11 +64,25 @@ export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
   payment: PaymentRecord;
   stripeRefundId: string | null;
   /**
-   * What was refunded, in pence. It may not exceed what is still refundable once the lock is held.
-   * Left out, the whole of what is still refundable is recorded.
+   * What was refunded, in pence: the amount Stripe reports for the refund, on every path. It may
+   * not exceed what is still refundable once the lock is held.
    */
-  amountPence?: number;
+  amountPence: number;
 };
+
+/**
+ * The refund Stripe made, as it is recorded: its id and the amount Stripe reports for it. A refund
+ * Stripe says was made before (whose amount this call cannot see) is recorded for `fallbackPence`,
+ * what was asked for.
+ */
+export function stripeRefundMade(
+  outcome: StripeRefundGatewayResult,
+  fallbackPence: number,
+): { stripeRefundId: string | null; amountPence: number } {
+  return outcome.kind === "created"
+    ? { stripeRefundId: outcome.refundId, amountPence: outcome.amountPence }
+    : { stripeRefundId: null, amountPence: fallbackPence };
+}
 
 /** What a staff refund of a payment may still return, or why nothing can be measured. */
 export type StaffRefundable =
@@ -211,11 +228,12 @@ export async function executePaymentRefundLedger(
   deps: RefundLedgerDeps,
   input: StaffRefundLedgerInput,
 ): Promise<Result<void, PaymentProviderError>> {
-  const { payment, adminUserId, stripeRefundId, via, sourceEventId, clawbackNote, logViaField } =
-    input;
+  const { payment, adminUserId, stripeRefundId, via, sourceEventId, clawbackNote } = input;
   const paymentId = payment.id;
-  /** What a retry would record if the transaction below fails. */
-  const intendedPence = input.amountPence ?? gbpAmountToPence(payment.amount);
+  const intendedPence = input.amountPence;
+  // One key per refund, so a second part refund of the payment is its own record and payout line
+  // and never taken for a replay of the first.
+  const refundKey = stripeRefundId ? `${sourceEventId}:${stripeRefundId}` : sourceEventId;
 
   let settled: StaffRefundSettlement;
   try {
@@ -229,8 +247,8 @@ export async function executePaymentRefundLedger(
           paymentId,
           stripeRefundId,
           // The key of the payout line below, so a backfill from payout lines knows this refund.
-          idempotencyKey: sourceEventId,
-          requestedPence: input.amountPence ?? null,
+          idempotencyKey: refundKey,
+          requestedPence: intendedPence,
         },
       );
       if (outcome.kind !== "recorded") return outcome;
@@ -243,7 +261,7 @@ export async function executePaymentRefundLedger(
           paymentId,
           amount: `-${gbpPenceToMajorString(refundPence)}`,
           kind: "refund",
-          sourceEventId,
+          sourceEventId: refundKey,
           note: clawbackNote,
           tx,
         });
@@ -281,35 +299,40 @@ export async function executePaymentRefundLedger(
     });
   } catch (persistErr) {
     recordMoneyPathEvent("refund_db_persist_failed");
-    if (deps.paymentRefundReconcile) {
-      await deps.paymentRefundReconcile.enqueue({
-        paymentId,
-        stripeRefundId,
-        adminUserId,
-        payload: {
-          sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
-          amount: gbpPenceToMajorString(intendedPence),
-          stripeRefundId,
-          via,
-        },
-      });
-    }
     const logPayload: {
       msg: string;
       paymentId: string;
       stripeRefundId: string | null;
-      via?: "admin_manual_review";
+      amountPence: number;
+      via: string;
+      sellerLegalEntityId: string | null;
       error: string;
     } = {
       msg: "refund_db_persist_failed",
       paymentId,
       stripeRefundId,
+      amountPence: intendedPence,
+      via,
+      sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
       error: persistErr instanceof Error ? persistErr.message : String(persistErr),
     };
-    if (logViaField) {
-      logPayload.via = "admin_manual_review";
-    }
+    // Written first: if the queue below cannot take the refund, this line is the money trail.
     console.error(JSON.stringify(logPayload));
+    await queueForFinance(
+      () =>
+        deps.paymentRefundReconcile?.enqueue({
+          paymentId,
+          stripeRefundId,
+          adminUserId,
+          payload: {
+            sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
+            amount: gbpPenceToMajorString(intendedPence),
+            stripeRefundId,
+            via,
+          },
+        }),
+      logPayload,
+    );
     return err(
       new PaymentProviderError(
         "Stripe refund succeeded but local ledger update failed — manual reconciliation required",
@@ -326,31 +349,37 @@ export async function executePaymentRefundLedger(
   if (settled.kind !== "recorded") {
     // Stripe has refunded, but the record cannot take it. Retrying cannot change that, so the row
     // finance works from is written already stopped, with the reason: it settles it by hand.
-    await deps.paymentRefundReconcile?.flagNotRecordable({
+    const notRecordableLog = {
+      msg: "refund_not_recordable",
+      reason: settled.kind,
       paymentId,
       stripeRefundId,
-      adminUserId,
-      payload: {
-        sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
-        amount: gbpPenceToMajorString(intendedPence),
-        stripeRefundId,
-        via,
-      },
-      kind: settled.kind,
-    });
+      amountPence: intendedPence,
+      via,
+      sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
+      ...(settled.kind === "exceeds_payment"
+        ? { requestedPence: settled.requestedPence, refundablePence: settled.refundablePence }
+        : {}),
+    };
+    console.error(JSON.stringify(notRecordableLog));
+    await queueForFinance(
+      () =>
+        deps.paymentRefundReconcile?.flagNotRecordable({
+          paymentId,
+          stripeRefundId,
+          adminUserId,
+          payload: {
+            sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
+            amount: gbpPenceToMajorString(intendedPence),
+            stripeRefundId,
+            via,
+          },
+          kind: settled.kind,
+        }),
+      notRecordableLog,
+    );
     recordMoneyPathEvent(
       settled.kind === "exceeds_payment" ? "refund_exceeds_payment" : "refund_not_recordable",
-    );
-    console.error(
-      JSON.stringify({
-        msg: "refund_not_recordable",
-        reason: settled.kind,
-        paymentId,
-        stripeRefundId,
-        ...(settled.kind === "exceeds_payment"
-          ? { requestedPence: settled.requestedPence, refundablePence: settled.refundablePence }
-          : {}),
-      }),
     );
     return err(new PaymentProviderError(notRecordableMessage(settled), 409));
   }
@@ -359,9 +388,40 @@ export async function executePaymentRefundLedger(
     deps.xeroPaymentRecorder,
     paymentId,
     gbpPenceToMajorString(settled.refundPence),
-    sourceEventId,
+    refundKey,
   );
   return ok(undefined);
+}
+
+/**
+ * Puts a refund Stripe made but the record could not take on finance's list. The caller has
+ * already logged it in full, so when the queue cannot take it (a different refund already holds
+ * the payment's row, or the write fails) the money trail is in that log, an alert is raised, and
+ * the staff request still gets its own "recorded nothing, finance will review" answer instead of
+ * a bare server error.
+ */
+async function queueForFinance(
+  write: () => Promise<void> | undefined,
+  logged: { paymentId: string; stripeRefundId: string | null },
+): Promise<void> {
+  try {
+    await write();
+  } catch (e) {
+    recordMoneyPathEvent(
+      e instanceof ReconcileQueueOccupied
+        ? "refund_reconcile_queue_occupied"
+        : "refund_reconcile_queue_failed",
+    );
+    console.error(
+      JSON.stringify({
+        msg: "refund_reconcile_queue_failed",
+        paymentId: logged.paymentId,
+        stripeRefundId: logged.stripeRefundId,
+        occupied: e instanceof ReconcileQueueOccupied,
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    );
+  }
 }
 
 function notRecordableMessage(

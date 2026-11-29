@@ -1375,6 +1375,7 @@ describe.skipIf(!HAS_DB)("pay several: one payment for several invoices (integra
             id: `re_listed_${i}`,
             chargeId,
             status: "succeeded",
+            createdSeconds: i + 1,
             paymentId: r.paymentId,
             deliveryQuoteId: r.deliveryQuoteId ?? null,
             deliveryRefundId: r.deliveryRefundId ?? null,

@@ -365,9 +365,9 @@ export class PaymentService
   /** Records a staff refund Stripe has now reported succeeded (see `completeDeferredStaffRefund`). */
   completeDeferredStaffRefund(
     context: StaffRefundContext,
-    stripeRefundId: string,
+    refund: { stripeRefundId: string; amountPence: number },
   ): Promise<Result<void, AuthzError | PaymentProviderError>> {
-    return completeDeferredStaffRefund(this.deps, context, stripeRefundId);
+    return completeDeferredStaffRefund(this.deps, context, refund);
   }
 
   cancelPendingAsBuyer(

@@ -70,6 +70,23 @@ describe("a staff full refund", () => {
     expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(10_000);
   });
 
+  it("records the amount Stripe reports for the refund, not the amount it was asked for", async () => {
+    const { deps, refunds, createRefund } = setup();
+    createRefund.mockResolvedValueOnce({
+      kind: "created",
+      refundId: "re_less",
+      status: "succeeded",
+      amountPence: 3_000,
+    });
+
+    const result = await refundPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(refunds.entries.map((e) => [e.stripeRefundId, e.amountPence])).toEqual([
+      ["re_less", 3_000],
+    ]);
+  });
+
   it("refuses when nothing is left to refund and does not call Stripe", async () => {
     const { deps, refunds, createRefund, applyRefundedInTransaction } = setup();
     await refunds.recordInTransaction({} as never, {
@@ -138,6 +155,43 @@ describe("refunding a manual-review payment", () => {
     expect(createRefund).toHaveBeenCalledWith(
       expect.objectContaining({ paymentIntentId: "pi_transfer" }),
     );
+  });
+
+  it("refunds only what the transfer delivered when it covers part of the invoice", async () => {
+    const { deps, refunds, createRefund } = setup({
+      ...review,
+      stripeChargeId: null,
+      stripePaymentIntentId: "pi_transfer",
+      transferReceivedPence: 5_000,
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 5_000 }));
+    expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(5_000);
+  });
+
+  it("refunds only what is left of what the transfer delivered after an earlier refund", async () => {
+    const { deps, refunds, createRefund } = setup({
+      ...review,
+      stripeChargeId: null,
+      stripePaymentIntentId: "pi_transfer",
+      transferReceivedPence: 5_000,
+    });
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 2_000,
+      currency: "GBP",
+      source: "staff",
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 3_000 }));
+    expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(5_000);
   });
 
   it("refuses with the other-currency wording, before Stripe, when another currency is on the record", async () => {

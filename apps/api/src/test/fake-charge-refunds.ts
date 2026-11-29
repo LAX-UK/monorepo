@@ -22,6 +22,7 @@ export class FakeChargeRefunds implements IChargeRefundsReader {
       id: refund.id ?? `re_${this.refunds.length + 1}`,
       paymentId: null,
       deliveryQuoteId: null,
+      createdSeconds: this.refunds.length + 1,
       ...refund,
     };
     this.refunds.push(full);
@@ -94,6 +95,7 @@ export function succeededRefunds(
               status: "succeeded",
               paymentId: null,
               deliveryQuoteId: null,
+              createdSeconds: 1,
             },
           ]
         : [],

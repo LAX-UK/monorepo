@@ -438,7 +438,7 @@ describe("PaymentService", () => {
           kind: "created" as const,
           refundId: "re_abc",
           status: "succeeded",
-          amountPence: 10_000,
+          amountPence: 12_500,
         };
       }),
       createCardCheckoutSession: vi.fn(),
