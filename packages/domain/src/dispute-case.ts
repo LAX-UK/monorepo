@@ -76,6 +76,19 @@ export function invoiceHoldsMoney(invoice: {
 }
 
 /**
+ * What may be refunded from money held in review, in pence. A charge returns what is left of the
+ * payment; with no charge, only what the bank transfer delivered is in Stripe to send back, so a
+ * part transfer is refunded for that part and never for the whole invoice.
+ */
+export function heldMoneyRefundablePence(
+  invoice: { stripeChargeId: string | null; transferReceivedPence: number },
+  refundablePence: number,
+): number {
+  if (invoiceChargeId(invoice) !== null) return refundablePence;
+  return Math.max(0, Math.min(refundablePence, invoice.transferReceivedPence));
+}
+
+/**
  * Whether money was taken for the invoice: it was captured or refunded, or it is held in review
  * with money behind it (money that arrived and was not applied is still money the buyer can
  * dispute or be refunded).

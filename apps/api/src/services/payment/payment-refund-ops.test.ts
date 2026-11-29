@@ -140,6 +140,21 @@ describe("refunding a manual-review payment", () => {
     );
   });
 
+  it("refunds only what the transfer delivered when it covers part of the invoice", async () => {
+    const { deps, refunds, createRefund } = setup({
+      ...review,
+      stripeChargeId: null,
+      stripePaymentIntentId: "pi_transfer",
+      transferReceivedPence: 5_000,
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(expect.objectContaining({ amount: 5_000 }));
+    expect((await refunds.sumRefundedPence("pay-1")).pence).toBe(5_000);
+  });
+
   it("refuses with the other-currency wording, before Stripe, when another currency is on the record", async () => {
     const { deps, refunds, createRefund } = setup(review);
     await refunds.recordInTransaction({} as never, {

@@ -7,6 +7,7 @@ import {
   disputeFundsAfter,
   disputeLineEffect,
   disputeSellerSharePence,
+  heldMoneyRefundablePence,
   isDisputeAwaitingAllocation,
   isNewerDisputeSnapshot,
   isTerminalDisputeStatus,
@@ -353,5 +354,30 @@ describe("decideDisputeAllocation", () => {
         { paymentId: "b", amountPence: 9_999 },
       ]),
     ).toEqual({ ok: false, reason: "total_mismatch" });
+  });
+});
+
+describe("heldMoneyRefundablePence", () => {
+  it("returns what is left of the payment when a charge holds the money", () => {
+    expect(
+      heldMoneyRefundablePence({ stripeChargeId: "ch_1", transferReceivedPence: 0 }, 10_000),
+    ).toBe(10_000);
+  });
+
+  it("caps a refund with no charge at what the bank transfer delivered", () => {
+    for (const stripeChargeId of [null, ""]) {
+      expect(
+        heldMoneyRefundablePence({ stripeChargeId, transferReceivedPence: 5_000 }, 10_000),
+      ).toBe(5_000);
+    }
+  });
+
+  it("never exceeds what is left of the payment, and never goes below zero", () => {
+    expect(
+      heldMoneyRefundablePence({ stripeChargeId: null, transferReceivedPence: 5_000 }, 2_000),
+    ).toBe(2_000);
+    expect(
+      heldMoneyRefundablePence({ stripeChargeId: null, transferReceivedPence: 0 }, 2_000),
+    ).toBe(0);
   });
 });

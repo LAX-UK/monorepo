@@ -844,6 +844,7 @@ export {
   type DisputeInvoice,
   invoiceMoneyWasTaken,
   invoiceHoldsMoney,
+  heldMoneyRefundablePence,
   refundableAfterRefunds,
   type DisputeFunds,
   type DisputeLineClawback,

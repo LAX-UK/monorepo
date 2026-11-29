@@ -1,4 +1,4 @@
-import { invoiceHoldsMoney } from "@auction/domain";
+import { heldMoneyRefundablePence, invoiceHoldsMoney } from "@auction/domain";
 import { type StaffRoles, type UserRole, roleHasCapability } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
@@ -178,7 +178,10 @@ export async function refundManualReviewPayment(
   );
   const blocked = staffRefundBlocked(refundable);
   if (blocked) return err(blocked);
-  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
+  const refundablePence = heldMoneyRefundablePence(
+    { stripeChargeId: p.stripeChargeId, transferReceivedPence: p.transferReceivedPence ?? 0 },
+    refundable.kind === "refundable" ? refundable.pence : 0,
+  );
   let refundOutcome: Awaited<
     ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
   >;
