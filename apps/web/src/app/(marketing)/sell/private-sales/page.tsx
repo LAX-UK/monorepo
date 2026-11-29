@@ -1,5 +1,6 @@
 import { PrivateSalesPage } from "@/components/private-sales/private-sales-page";
 import { PRIVATE_SALES_PATH } from "@/lib/marketing/private-sales";
+import { parseEnquiryAbout } from "@/lib/private-sales/enquiry-link";
 import { isEnquiryPath } from "@/lib/private-sales/enquiry-values";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
@@ -15,9 +16,9 @@ export const metadata: Metadata = metadataForStatic({
 export default async function PrivateSalesRoute({
   searchParams,
 }: {
-  searchParams: Promise<{ path?: string }>;
+  searchParams: Promise<{ path?: string; about?: string | string[] }>;
 }) {
-  const { path } = await searchParams;
+  const { path, about } = await searchParams;
   const jsonLdText = jsonLdScript(
     breadcrumbJsonLd([
       { name: "Home", path: "/" },
@@ -30,7 +31,10 @@ export default async function PrivateSalesRoute({
       <script type="application/ld+json" suppressHydrationWarning>
         {jsonLdText}
       </script>
-      <PrivateSalesPage initialPath={isEnquiryPath(path) ? path : "sell"} />
+      <PrivateSalesPage
+        initialPath={isEnquiryPath(path) ? path : "sell"}
+        initialAbout={parseEnquiryAbout(about)}
+      />
     </>
   );
 }

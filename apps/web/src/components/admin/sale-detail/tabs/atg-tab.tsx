@@ -1,6 +1,6 @@
 "use client";
 
-import { AtgSettingsSection } from "@/components/admin/atg/atg-settings-section";
+import { AtgTabSettingsSections } from "@/components/admin/atg/atg-tab-settings-sections";
 import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
 import { AtgClosePrompt } from "@/components/admin/sale-detail/tabs/atg-close-prompt";
 import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
@@ -10,7 +10,6 @@ import { closeConfirmBody } from "@/lib/admin/atg/close-confirm";
 import { adminLotEditHref } from "@/lib/admin/catalog-route-helpers";
 import { staffAtgAuctionStatus, staffAtgLotStatus } from "@/lib/admin/staff-kit-status";
 import { decimalToMinorUnits } from "@/lib/data/view-models/client-commerce-tab.vm";
-import { windowsZoneId } from "@auction/datetime";
 import {
   type DataColumn,
   EmptyState,
@@ -310,30 +309,18 @@ export function SaleAtgTab({
     [canManage, resultMap, showResultColumn, showResults, view.lots],
   );
 
-  const zoneUnmapped = timeZone !== undefined && windowsZoneId(timeZone) === null;
   const settings = (
-    <>
-      {zoneUnmapped ? (
-        <Notice tone="warning" title="ATG has no matching time zone">
-          This sale's time zone, {timeZone}, has no Windows zone ATG can show the auction in, so it
-          cannot be pushed. Choose another time zone for the sale while it is a draft, or ask for
-          the zone to be added.
-        </Notice>
-      ) : null}
-      <AtgSettingsSection
-        key={`${view.settings.auctionType}:${view.settings.distribution}`}
-        saleId={saleId}
-        view={view}
-        canManage={canManage}
-        busy={syncing}
-        lockedReason={blockedReason}
-        onSaved={(pushJobId) => {
-          if (pushJobId) {
-            setWaiting({ jobId: pushJobId, until: Date.now() + ATG_JOB_TIMEOUT_MS, slow: false });
-          }
-        }}
-      />
-    </>
+    <AtgTabSettingsSections
+      saleId={saleId}
+      view={view}
+      canManage={canManage}
+      busy={syncing}
+      lockedReason={blockedReason}
+      timeZone={timeZone}
+      onPushQueued={(jobId) =>
+        setWaiting({ jobId, until: Date.now() + ATG_JOB_TIMEOUT_MS, slow: false })
+      }
+    />
   );
 
   if (!status.enabled) {

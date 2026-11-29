@@ -46,6 +46,8 @@ export const atgAuctionLink = pgTable(
     distribution: text("distribution").notNull().default("private_test"),
     settingsUpdatedAt: timestamp("settings_updated_at", { mode: "date", withTimezone: true }),
     settingsUpdatedBy: text("settings_updated_by"),
+    /** The sale's page on the-saleroom, added by staff (ATG's API gives none); null when unset. */
+    saleroomUrl: text("saleroom_url"),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },

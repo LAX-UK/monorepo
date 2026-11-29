@@ -573,7 +573,7 @@ after Step 7, so keep it that way until SSO (Step 9) exists.
 | Visibility | The White Label mirrors The Saleroom: public auctions appear on both | `public_marketplace` = both sites; no White-Label-only option |
 | Invoicing | LAX (the auction house) invoices; registration rules and deposits are set in Toolbox | [Manual settlement](../runbooks/atg-manual-settlement.md) |
 | Premium | Single rate only in Toolbox | Banded or per-lot rates fail the push |
-| Fees on top of hammer | Premium + 20% VAT, internet surcharge (ATG's commission passed on, 3% timed) + 20% VAT: 33.6% on a 25% premium (Seller Support, Nov 2026) | Sent on every auction (`atg-fees.ts`); added to [manual settlement](../runbooks/atg-manual-settlement.md) |
+| Fees on top of hammer | Premium + 20% VAT, internet surcharge (ATG's commission passed on, 3% timed) + 20% VAT: 33.6% on a 25% premium (Seller Support, Nov 2026) | Rates live in one place, `packages/types/src/atg-fees.ts`: the worker sends them on every auction and the lax.bid sale and lot panels print them (the total comes from `atgBuyerCharges`); added to [manual settlement](../runbooks/atg-manual-settlement.md) |
 | Artist | Anywhere in the title or description | `ATG_ARTIST_PLACEMENT` |
 | IDs | Custom auction and lot IDs are not supported; ATG returns its own IDs | Links store ATG's IDs; `ClientsAuctionId` is still sent but nothing relies on it |
 | Lost creates | Check Toolbox | Automatic lookup by `ClientsAuctionId` when `ATG_CLIENT_ID` is set; otherwise runbook "Lost auction creates" |

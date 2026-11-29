@@ -41,6 +41,10 @@ export type AtgSettingsResult =
     }
   | { ok: false; error: AtgAdminError };
 
+export type AtgSaleroomLinkResult =
+  | { ok: true; saleroomUrl: string | null }
+  | { ok: false; error: AtgAdminError };
+
 /** Staff-facing ATG operations. Writes ATG traffic only by enqueueing worker jobs. */
 export interface IAtgAdminService {
   status(): AtgIntegrationStatus;
@@ -57,4 +61,10 @@ export interface IAtgAdminService {
     input: AtgSaleSettingsInput,
     actorUserId: string,
   ): Promise<AtgSettingsResult>;
+  /** Saves the sale's the-saleroom page (already validated), or clears it with null. */
+  updateSaleroomLink(
+    saleId: string,
+    url: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleroomLinkResult>;
 }
