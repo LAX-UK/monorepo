@@ -7,7 +7,7 @@ import { deleteDataExportCopyAction } from "@/server/application/data-export-act
 import { DATA_EXPORT_FILE_ROUTE, DATA_EXPORT_ROUTE } from "@/server/domain/data-export-routes";
 import { Input } from "@auction/ui/components/input";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 /**
  * Download and Delete this copy. Download is a plain form post that Account answers with a
@@ -26,6 +26,9 @@ export function DataExportReadyActions({
   const started = useRef(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const promptId = useId();
+  const showPrompt = resume && !downloading;
   const stepUp = useStepUp({ returnTo: DATA_EXPORT_ROUTE });
 
   useEffect(() => {
@@ -54,10 +57,21 @@ export function DataExportReadyActions({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <form method="post" action={DATA_EXPORT_FILE_ROUTE} className="contents">
+        <form
+          method="post"
+          action={DATA_EXPORT_FILE_ROUTE}
+          className="contents"
+          onSubmit={() => setDownloading(true)}
+        >
           <Input type="hidden" name="id" value={exportId} />
           {resume ? <Input type="hidden" name="resumed" value="1" /> : null}
-          <Button ref={downloadRef} type="submit" variant="cta" className="w-full sm:w-fit">
+          <Button
+            ref={downloadRef}
+            type="submit"
+            variant="cta"
+            className="w-full sm:w-fit"
+            aria-describedby={showPrompt ? promptId : undefined}
+          >
             Download
           </Button>
         </form>
@@ -73,8 +87,8 @@ export function DataExportReadyActions({
         </LoadingButton>
       </div>
       <div aria-live="polite">
-        {resume ? (
-          <p className="text-sm text-on-surface-variant">
+        {showPrompt ? (
+          <p id={promptId} className="text-sm text-on-surface">
             Confirmed. Press Download to get your copy.
           </p>
         ) : null}

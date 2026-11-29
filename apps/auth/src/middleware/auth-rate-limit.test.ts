@@ -364,14 +364,14 @@ describe("two-factor code throttle", () => {
     const app = new Hono();
     const store = createInProcessSlidingWindowStore();
     app.use(
-      "/api/auth/*",
+      "*",
       createAuthIssuerRateLimitMiddleware(
         store,
         address,
         resolveSubjectId ? { resolveSubjectId } : {},
       ),
     );
-    app.all("/api/auth/two-factor/*", (c) => c.json({ ok: status() < 400 }, status() as 200));
+    app.all("*", (c) => c.json({ ok: status() < 400 }, status() as 200));
     return app;
   }
 
@@ -482,6 +482,30 @@ describe("two-factor code throttle", () => {
       expect((await post(app, path)).status).toBe(429);
       current = 1;
       expect((await post(app, path)).status).toBe(400);
+    });
+
+    it("keeps the general per-address limit on top of the failure buckets", async () => {
+      const app = createTwoFactorApp(() => 200);
+      const path = "/api/auth/two-factor/disable";
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.authGeneralMax; i += 1) {
+        expect((await post(app, path)).status).toBe(200);
+      }
+      expect((await post(app, path)).status).toBe(429);
+    });
+
+    it.each([
+      "/api/auth/two-factor/disable/",
+      "//api/auth/two-factor/disable",
+      "/API/AUTH/Two-Factor/DISABLE",
+    ])("still counts the variant path %s in the account bucket", async (path) => {
+      const app = createTwoFactorApp(
+        () => 401,
+        async () => "subject-1",
+      );
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) {
+        expect((await post(app, path)).status).toBe(401);
+      }
+      expect((await post(app, "/api/auth/two-factor/disable")).status).toBe(429);
     });
 
     it("counts a caller with no session against the address only", async () => {

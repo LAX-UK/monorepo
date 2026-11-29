@@ -72,7 +72,9 @@ export async function GET(request: NextRequest) {
   // A signed-in browser did not start this callback, and anyone can send it to this URL. It keeps
   // its session and goes on to where it was heading, not to a sign-in error.
   if (pending?.kind === "authenticated") {
-    return NextResponse.redirect(resolvePublicOriginUrl(pendingCtx.nextPath), 302);
+    const stayingSignedIn = NextResponse.redirect(resolvePublicOriginUrl(pendingCtx.nextPath), 302);
+    stayingSignedIn.headers.set("cache-control", "no-store");
+    return stayingSignedIn;
   }
 
   // The session this login would replace signed out while the login was in flight: drop the

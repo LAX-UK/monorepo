@@ -251,7 +251,7 @@ describe("TokenExchangeService", () => {
     it("refuses a token whose sign-in has ended, without saying why", async () => {
       const { service, signAccessToken } = build(false);
       await expect(service.exchange(exchangeInput)).rejects.toEqual(
-        new TokenExchangeError("invalid_request", "The subject token is invalid"),
+        new TokenExchangeError("invalid_request", "The subject token is invalid", "session_ended"),
       );
       expect(signAccessToken).not.toHaveBeenCalled();
     });
@@ -280,7 +280,11 @@ describe("TokenExchangeService", () => {
         await expect(
           service.exchange({ ...exchangeInput, clientId, resource, scope }),
         ).rejects.toEqual(
-          new TokenExchangeError("invalid_request", "The subject token is invalid"),
+          new TokenExchangeError(
+            "invalid_request",
+            "The subject token is invalid",
+            "session_ended",
+          ),
         );
         expect(signAccessToken).not.toHaveBeenCalled();
         expect(onSessionlessToken).not.toHaveBeenCalled();

@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
  * Starts the download of the person's copy. Pressing Download posts here; Identity re-checks the
  * sign-in and returns a link that lasts a few minutes, and the browser is sent straight to it
  * (303), so the file never passes through Account. An old sign-in goes through the hosted
- * re-sign-in and comes back to the page, which presses Download again once. A second refusal in
- * that round trip is reported, never looped.
+ * re-sign-in and comes back to the page, where the person presses Download once more (opening a
+ * link never starts it). That press is tried once: a second refusal is reported, never looped.
  */
 export async function POST(request: Request): Promise<Response> {
   const container = getLaxAccountContainer();

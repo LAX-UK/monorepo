@@ -74,6 +74,31 @@ describe("RequestDataExportButton", () => {
     expect(screen.getByRole("alert").textContent).toContain("nothing was requested");
   });
 
+  it("on return, only the first press is the resumed one: a second opens the confirm dialog", async () => {
+    requestDataExportAction.mockResolvedValue({ status: "reauth_required" });
+    render(<RequestDataExportButton resume />);
+    const button = screen.getByRole("button", { name: "Request your data" });
+    fireEvent.click(button);
+    await settle();
+    expect(screen.queryByRole("dialog", { name: "Confirm it's you" })).toBeNull();
+    fireEvent.click(button);
+    await settle();
+    expect(await screen.findByRole("dialog", { name: "Confirm it's you" })).toBeTruthy();
+  });
+
+  it("names the button's own label in the prompts", async () => {
+    requestDataExportAction.mockResolvedValue({ status: "reauth_required" });
+    render(<RequestDataExportButton resume label="Request a new copy" />);
+    const button = screen.getByRole("button", { name: "Request a new copy" });
+    expect(screen.getByText(/Press Request a new copy to send/)).toBeTruthy();
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByText(/Press Request/).id);
+    fireEvent.click(button);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Press Request a new copy to try again",
+    );
+  });
+
   it("states the date a person can ask again when over the limit", async () => {
     requestDataExportAction.mockResolvedValue({
       status: "limited",

@@ -4,11 +4,13 @@ import { createOAuthTokenRequestContextMiddleware } from "../middleware/oauth-to
 import {
   ACCESS_TOKEN_TYPE,
   TOKEN_EXCHANGE_GRANT_TYPE,
+  TokenExchangeError,
 } from "../services/token-exchange.service.js";
 import { createTokenExchangeRoutes } from "./token-exchange.routes.js";
 
 function buildApp(options?: {
   authenticatedClient?: "lax-bid-web" | "lax-shop-web" | "ws-mobile" | null;
+  onOutcome?: (outcome: string) => void;
 }) {
   const exchange = vi.fn().mockResolvedValue({
     access_token: "resource.jwt",
@@ -26,6 +28,7 @@ function buildApp(options?: {
         authenticate: vi.fn().mockResolvedValue(options?.authenticatedClient ?? "lax-bid-web"),
       },
       service: { exchange } as never,
+      ...(options?.onOutcome ? { onOutcome: options.onOutcome } : {}),
     }),
   );
   app.post("/api/auth/oauth2/token", (c) => c.json({ handledBy: "oidc" }));
@@ -44,6 +47,24 @@ function exchangeBody(overrides: Record<string, string> = {}) {
 }
 
 describe("RFC 8693 token exchange route", () => {
+  it.each([
+    [new TokenExchangeError("invalid_request", "x", "session_ended"), "rejected_session_ended"],
+    [new TokenExchangeError("invalid_scope", "x"), "rejected"],
+  ])("counts a refusal under its own outcome (%#)", async (error, expected) => {
+    const onOutcome = vi.fn();
+    const { app, exchange } = buildApp({ onOutcome });
+    exchange.mockRejectedValue(error);
+    await app.request("/api/auth/oauth2/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Authorization: `Basic ${Buffer.from("lax-bid-web:secret").toString("base64")}`,
+      },
+      body: exchangeBody(),
+    });
+    expect(onOutcome).toHaveBeenCalledWith(expected);
+  });
+
   it("authenticates a confidential client and returns the standard response", async () => {
     const { app, exchange } = buildApp();
     const response = await app.request("/api/auth/oauth2/token", {

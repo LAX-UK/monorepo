@@ -41,6 +41,15 @@ describe("DataExportReadyActions", () => {
     expect(screen.getByText(/Press Download/)).toBeTruthy();
   });
 
+  it("hides the prompt once the download starts", () => {
+    render(<DataExportReadyActions exportId="exp_1" resume />);
+    const button = screen.getByRole("button", { name: "Download" });
+    expect(button.getAttribute("aria-describedby")).toBe(screen.getByText(/Press Download/).id);
+    fireEvent.submit(button.closest("form") as HTMLFormElement);
+    expect(screen.queryByText(/Press Download/)).toBeNull();
+    expect(button.getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("deletes the copy and refreshes", async () => {
     deleteDataExportCopyAction.mockResolvedValue({ status: "deleted" });
     render(<DataExportReadyActions exportId="exp_1" />);

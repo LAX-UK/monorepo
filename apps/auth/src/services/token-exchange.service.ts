@@ -20,10 +20,14 @@ export type TokenExchangeErrorCode =
   | "invalid_target"
   | "server_error";
 
+/** Why a refusal is worth telling apart in metrics, beyond its OAuth code. */
+export type TokenExchangeRefusalReason = "session_ended";
+
 export class TokenExchangeError extends Error {
   constructor(
     readonly code: TokenExchangeErrorCode,
     message: string,
+    readonly reason?: TokenExchangeRefusalReason,
   ) {
     super(message);
     this.name = "TokenExchangeError";
@@ -137,10 +141,18 @@ export class TokenExchangeService {
     // A token outlives the sign-in it came from; do not mint from one that has signed out.
     if (verified.sid) {
       if (!(await this.ports.isSessionLive({ sid: verified.sid, subject: verified.subject }))) {
-        throw new TokenExchangeError("invalid_request", "The subject token is invalid");
+        throw new TokenExchangeError(
+          "invalid_request",
+          "The subject token is invalid",
+          "session_ended",
+        );
       }
     } else if (SESSION_BOUND_CLIENTS.has(input.clientId)) {
-      throw new TokenExchangeError("invalid_request", "The subject token is invalid");
+      throw new TokenExchangeError(
+        "invalid_request",
+        "The subject token is invalid",
+        "session_ended",
+      );
     } else {
       this.options.onSessionlessToken?.(input.clientId);
     }

@@ -1,3 +1,4 @@
+import type { RegisteredOidcClientId } from "@auction/identity-contracts";
 import type { IdentityDatabase } from "@auction/identity-db";
 import type { Redis } from "ioredis";
 import type pino from "pino";
@@ -21,6 +22,7 @@ export function createOidcRouteServices(options: {
   environment: "development" | "test" | "production";
   onBackchannelOutcome?: (outcome: "delivered" | "retry_scheduled" | "failed") => void;
   log?: pino.Logger;
+  onSessionlessToken?: (clientId: RegisteredOidcClientId) => void;
 }): AuthRouteServicesSlice {
   const identityJwtSigner = createIdentityJwtSigner({
     jwks: options.jwks,
@@ -56,6 +58,7 @@ export function createOidcRouteServices(options: {
         }),
         {
           onSessionlessToken: (clientId) => {
+            options.onSessionlessToken?.(clientId);
             options.log?.warn({ clientId }, "token_exchange_subject_token_without_session");
           },
         },

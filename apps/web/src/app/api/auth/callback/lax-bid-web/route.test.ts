@@ -241,6 +241,7 @@ describe("Bid BFF OIDC callback", () => {
 
     expect(response.status).toBe(302);
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe("/home");
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(invalidateSession).not.toHaveBeenCalled();
     expect(clearBidSessionCookie).not.toHaveBeenCalled();
     expect(exchangeAuthorizationCode).not.toHaveBeenCalled();

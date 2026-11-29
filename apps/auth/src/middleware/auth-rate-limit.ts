@@ -322,14 +322,26 @@ export function createAuthIssuerRateLimitMiddleware(
   return createMiddleware(async (c, next) => {
     const ip = clientIp(c);
     const path = c.req.path;
+    const comparablePath = normaliseRequestPath(path);
     const isPost = c.req.method === "POST";
-    const isTwoFactorCodeAttempt = isPost && TWO_FACTOR_CODE_PATH.test(path);
-    const isTwoFactorManage = isPost && TWO_FACTOR_MANAGE_PATH.test(path);
+    const isTwoFactorCodeAttempt = isPost && TWO_FACTOR_CODE_PATH.test(comparablePath);
+    const isTwoFactorManage = isPost && TWO_FACTOR_MANAGE_PATH.test(comparablePath);
     const isSignIn = path.includes("/sign-in");
     const isSessionRead = c.req.method === "GET" && path.endsWith("/get-session");
     const isAccountRoute = isPost && isAccountServerPath(path);
 
     if (isTwoFactorCodeAttempt || isTwoFactorManage) {
+      if (isTwoFactorManage) {
+        // Every call, right or wrong, also counts against the general per-address limit.
+        const limitedByIp = await enforceSlidingLimit(
+          c,
+          redis,
+          `rl:auth-issuer:${ip}`,
+          RL.authGeneralWindowSec,
+          RL.authGeneralMax,
+        );
+        if (limitedByIp) return limitedByIp;
+      }
       const accountId = await twoFactorAccountKey(c.req.raw.headers, options?.resolveSubjectId);
       return withFailureBuckets(
         c,

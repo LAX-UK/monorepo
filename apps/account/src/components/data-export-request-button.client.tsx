@@ -6,14 +6,14 @@ import { useStepUp } from "@/components/use-step-up.client";
 import { requestDataExportAction } from "@/server/application/data-export-actions.server";
 import { DATA_EXPORT_ROUTE, dataExportReturnTo } from "@/server/domain/data-export-routes";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 type Notice = { tone: "error" | "info"; message: string };
 
-const RESUME_PROMPT = "Confirmed. Press Request your data to send your request.";
+const resumePrompt = (label: string) => `Confirmed. Press ${label} to send your request.`;
 
-const STEP_UP_FAILED =
-  "We couldn't confirm it's you, so nothing was requested. Press Request your data to try again.";
+const stepUpFailed = (label: string) =>
+  `We couldn't confirm it's you, so nothing was requested. Press ${label} to try again.`;
 
 /**
  * Asks for a copy. An old sign-in asks "Confirm it's you"; once confirmed in its window the request
@@ -33,9 +33,12 @@ export function RequestDataExportButton({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [notice, setNotice] = useState<Notice | null>(
-    resume ? { tone: "info", message: RESUME_PROMPT } : null,
+    resume ? { tone: "info", message: resumePrompt(label) } : null,
   );
   const started = useRef(false);
+  // Only the first press after the return is a resumed one; later presses go through the dialog.
+  const resumeUsed = useRef(false);
+  const noticeId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const stepUp = useStepUp({ returnTo: dataExportReturnTo("request") });
 
@@ -56,7 +59,7 @@ export function RequestDataExportButton({
         case "reauth_required":
           if (resumed) {
             window.history.replaceState(null, "", DATA_EXPORT_ROUTE);
-            setNotice({ tone: "error", message: STEP_UP_FAILED });
+            setNotice({ tone: "error", message: stepUpFailed(label) });
             return;
           }
           stepUp.require({ reason: "request_data_copy", retry: () => request(false) });
@@ -84,13 +87,19 @@ export function RequestDataExportButton({
         loading={pending}
         loadingLabel="Requesting…"
         className="w-full min-h-11 sm:w-fit"
-        onClick={() => request(resume)}
+        aria-describedby={notice ? noticeId : undefined}
+        onClick={() => {
+          const resumed = resume && !resumeUsed.current;
+          resumeUsed.current = true;
+          request(resumed);
+        }}
       >
         {label}
       </LoadingButton>
       <div aria-live="polite">
         {notice ? (
           <p
+            id={noticeId}
             role={notice.tone === "error" ? "alert" : undefined}
             className={notice.tone === "error" ? "text-sm text-error" : "text-sm text-on-surface"}
           >
