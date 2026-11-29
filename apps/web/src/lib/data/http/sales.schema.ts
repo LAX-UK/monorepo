@@ -1,3 +1,4 @@
+import { atgPublicSale } from "@/lib/catalog/atg-catalog-display";
 import { lotSchema } from "@/lib/data/http/lot.schema";
 import { isWithdrawnLotRow, toObjectRecord } from "@/lib/data/http/object-guards";
 import { saleSchema } from "@/lib/data/http/sale.schema";
@@ -99,7 +100,7 @@ export const saleShellDataSchema = z
     resultsSummary: z.unknown().optional(),
   })
   .transform((data): SaleShell => {
-    const sale = saleSchema.parse(data.sale);
+    const sale = atgPublicSale(saleSchema.parse(data.sale));
     const parsed = resultsSummarySchema.safeParse(data.resultsSummary);
     const resultsSummary = parsed.success ? parsed.data : null;
     return data.viewer ? { sale, viewer: data.viewer, resultsSummary } : { sale, resultsSummary };
@@ -123,7 +124,7 @@ export const saleWithLotsDataSchema = z
   })
   .transform((data): SaleWithLots => {
     const base = {
-      sale: saleSchema.parse(data.sale),
+      sale: atgPublicSale(saleSchema.parse(data.sale)),
       lots: data.lots.filter((lot) => !isWithdrawnLotRow(lot)).map((lot) => lotSchema.parse(lot)),
     };
     return data.viewer ? { ...base, viewer: data.viewer } : base;

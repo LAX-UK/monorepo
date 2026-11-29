@@ -7,6 +7,7 @@ import {
   atgDisplaySale,
   atgHeroFacts,
   atgLotBadge,
+  atgPublicSale,
   atgSalePhase,
   atgSalePill,
   isAtgReadOnlyCatalogSale,
@@ -218,5 +219,20 @@ describe("atgHeroFacts", () => {
     expect(atgHeroFacts(sale({}))).toEqual({ lotsLabel: null });
     expect(atgHeroFacts(sale({ sellingPlatform: "free" }))).toBeNull();
     expect(atgHeroFacts(null)).toBeNull();
+  });
+});
+
+describe("atgPublicSale", () => {
+  it("makes a sale run on ATG an online sale, whatever format the LAX record carries", () => {
+    for (const deliveryMode of ["onsite", "hybrid", "online"] as const) {
+      expect(atgPublicSale({ sellingPlatform: "atg", deliveryMode }).deliveryMode).toBe("online");
+    }
+  });
+
+  it("leaves a sale LAX runs, and a free sale, exactly as it is", () => {
+    const lax = { sellingPlatform: "lax", deliveryMode: "onsite" } as const;
+    const free = { deliveryMode: "hybrid" } as const;
+    expect(atgPublicSale(lax)).toBe(lax);
+    expect(atgPublicSale(free)).toBe(free);
   });
 });
