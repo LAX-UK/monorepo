@@ -52,6 +52,11 @@ sign-in decision point and a rollback that leaves the sale running. Its conditio
 - **G3b still open.** Release moved again: #1789 and #1790 landed on 28 Nov, and release head is
   `9cfeb3359`. Main's pair for #1790 is #1791, still open. `APPROVED_RELEASE_HEAD` still names
   `71d3ee707`. Move it once #1791 merges, add the ledger rows, and freeze release again.
+- **Production's migration ledger now has 134 rows** (read-only, 29 Nov). #1790 applied release
+  `0136_atg_white_label_sale_link` on 28 Nov. #1791 maps it to main's `0234a` (adopt) with the
+  same hash as the production row. Once #1791 merges, normalisation expects **9 release rows
+  (8 adopt, 1 archive-only)**, and the migrate Job logs **8 "Adopted" lines**, not 7. Sections
+  3.1, 3.5 and W5 and W7 read with that change.
 - **New gap G9: the maintenance page is not on `auction-infra` main.** The Worker module, its
   tests and the `maintenance_enabled` input exist only on `auction-infra#54` (open since 1 Nov;
   it also carries Shop storefront components that this phase doesn't ship). Without it, W1 has
@@ -502,7 +507,7 @@ Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
    `pnpm --filter @auction/db db:normalise-release-lineage --release-head=<frozen release sha>`,
    using the owner connection. It runs in a read-only transaction and always rolls back. It checks
    that rows up to `0127` carry main's hash and that the rows above are exactly the eight approved
-   rows (by stamp and SHA-256). Expect it to list 8 rows: 7 adopt, 1 archive-only.
+   rows (by stamp and SHA-256). Expect it to list 9 rows: 8 adopt, 1 archive-only (8 and 7 before #1791).
 2. **Normalise, apply:** the same command with `--apply`. It sets `lock_timeout 10s`, takes an
    ACCESS EXCLUSIVE lock on the ledger, and moves the eight rows into
    `drizzle.__release_lineage_archive`. Run it again: it must report "already normalised".
@@ -510,7 +515,7 @@ Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
    online indexes first (`drizzle/online/0399*`, `0400*`, with `CREATE INDEX CONCURRENTLY`), then
    runs `0128`→`0419` one transaction per migration, adopting the seven allow-listed migrations,
    then resets application role grants (`packages/db/src/migrate-prod.ts`,
-   `migrate-roles.ts:1733-2357`). The log must show exactly seven "Adopted" lines.
+   `migrate-roles.ts:1733-2357`). The log must show exactly eight "Adopted" lines (seven before #1791).
 
 `packages/db/src/release-to-main-upgrade.integration.test.ts` reproduces production's ledger at
 the approved head and proves this path ends with a schema equal to a fresh main build.
@@ -684,7 +689,7 @@ These are not in the promotion checklist today. Each one needs confirming in the
 1. Writes stopped and release components stopped or isolated (section 7, step W3).
 2. Restore point taken and confirmed (W4).
 3. Normalise dry run, read the plan; normalise `--apply`; re-run and expect "already normalised".
-4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 7 "Adopted" lines and a ledger
+4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 8 "Adopted" lines and a ledger
    ending at `0419`.
 5. Run the steps in section 3.4, in that order.
 6. After the window: set `PRODUCTION_MIGRATION_THROUGH` back. Once `0161` is applied, the staged
@@ -1180,9 +1185,9 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page) and `ATG_SYNC_ENABLED=false`. **`ATG_WHITE_LABEL_ENABLED` stays on** (D14 = B). Then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; no `ATG_SSO_*` key changes on auth (P2d); release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs; `auctions.lax.bid` still serves the sale |
 | W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
-| W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
+| W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 9 rows; "already normalised" |
 | W6 | Set `PRODUCTION_MIGRATION_THROUGH=head` | **[OWNER]** | variable visible to the Job |
-| W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
+| W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 8 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
 | W8 | Section 3.4 scripts: configure OIDC clients **by hand** (no production job runs it; command in section 3.4, with only the Bid and Account secrets and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin`; `oauth_application` is empty today); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
 | W10 | Resume queues; set `ATG_SYNC_ENABLED` back to `true`; maintenance page off; take the LAX Auctions notice down (section 7.1) | **[OWNER]** | Queues draining; first ATG tick clean (`failed:0`) and the sale's lot count on the platform unchanged; the LAX Auctions sign-in check in W9 passes from outside the allow-list |
