@@ -39,12 +39,19 @@ export type PersonActionTarget = {
   staffRole: UserStaffRole | null;
   suspended: boolean;
   twoFactorEnabled: boolean;
+  /** Every staff role they hold now. */
+  staffRoles: readonly UserStaffRole[];
   /** Holds a LAX Admin role now: staff even when `role` is client. */
-  holdsLaxAdminRole?: boolean;
+  holdsLaxAdminRole: boolean;
   /** Their address and identity check, for the actions that need them (an email change). */
   email?: string;
   kycStatus?: string;
 };
+
+/** Staff accounts are suspended and restored by administrators only; anyone may act on the rest. */
+export function mayModerateTarget(canModerateStaff: boolean, target: PersonActionTarget): boolean {
+  return canModerateStaff || !accountCountsAsStaff(target);
+}
 
 export type PersonActionAccess = {
   /** May suspend, unsuspend and reset two-step verification. */
@@ -309,14 +316,7 @@ export function usePersonActions(access: PersonActionAccess) {
             ? {}
             : { disabledReason: "Two-step verification is not turned on" }),
         });
-        const mayModerateTarget =
-          access.canModerateStaff ||
-          !accountCountsAsStaff({
-            role: person.role,
-            staffRoles: person.staffRole ? [person.staffRole] : [],
-            holdsLaxAdminRole: person.holdsLaxAdminRole ?? false,
-          });
-        if (mayModerateTarget) {
+        if (mayModerateTarget(access.canModerateStaff, person)) {
           actions.push(
             person.suspended
               ? { id: "unsuspend", label: "Unsuspend account", onSelect: () => unsuspend(person) }

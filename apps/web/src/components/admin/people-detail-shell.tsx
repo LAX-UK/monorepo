@@ -120,6 +120,7 @@ export function PeopleDetailShell({
     name: user.name,
     role: user.role as UserRole,
     staffRole,
+    staffRoles: normalizeStaffRoles(user.staffRoles),
     suspended: Boolean(user.suspendedAt),
     twoFactorEnabled: user.twoFactorEnabled,
     holdsLaxAdminRole,

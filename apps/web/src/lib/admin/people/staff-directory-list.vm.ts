@@ -24,6 +24,7 @@ export type StaffDirectoryRow = {
   staffRole: UserStaffRole | null;
   /** Every role they hold now: "Cataloguer and Fulfilment". */
   staffRoleLabel: string;
+  staffRoles: UserStaffRole[];
   /** "Bid · Finance", one per LAX tool they can use. */
   access: string[];
   /** On, Off, or null when the access service did not say. */
@@ -49,13 +50,15 @@ export function toStaffDirectoryRows(
   return rows.map((row) => {
     const summary = access[row.id];
     const staffRole = (row.staffRole as UserStaffRole | null) ?? null;
+    const staffRoles = normalizeStaffRoles(row.staffRoles ?? []);
     return {
       id: row.id,
       name: row.name?.trim() || row.email,
       email: row.email,
       account: accountStanding(row),
       staffRole,
-      staffRoleLabel: staffRolesLabel(normalizeStaffRoles(row.staffRoles ?? [])),
+      staffRoles,
+      staffRoleLabel: staffRolesLabel(staffRoles),
       access: summary ? staffPlatformBadges(summary.platforms).map((badge) => badge.label) : [],
       twoFactor: summary?.twoFactorEnabled ?? row.twoFactorEnabled,
       lastSignInAt: summary?.lastSignInAt ?? null,

@@ -138,6 +138,23 @@ describe("PeopleDetailShell header actions", () => {
     expect(await screen.findByRole("menuitem", { name: "Suspend account" })).toBeInTheDocument();
   });
 
+  it("hides Suspend from a non-administrator when the person holds a LAX Admin role", async () => {
+    render(
+      shell({ canModerate: true, canManageRoles: false, canModerateStaff: false }, client(), {
+        holdsLaxAdminRole: true,
+      }),
+    );
+
+    expect(await screen.findByRole("menuitem", { name: "Copy user ID" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Suspend account" })).toBeNull();
+  });
+
+  it("offers Suspend on a person without a LAX Admin role to a non-administrator", async () => {
+    render(shell({ canModerate: true, canManageRoles: false, canModerateStaff: false }));
+
+    expect(await screen.findByRole("menuitem", { name: "Suspend account" })).toBeInTheDocument();
+  });
+
   it("shows a read-only viewer who they are with copy actions only", async () => {
     render(shell({ canModerate: false, canManageRoles: false }));
 

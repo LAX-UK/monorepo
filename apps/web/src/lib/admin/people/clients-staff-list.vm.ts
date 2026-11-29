@@ -8,7 +8,7 @@ import {
   formatStaffNumber,
   viewQuery,
 } from "@auction/staff-ui";
-import type { UserRole, UserStaffRole } from "@auction/types";
+import { type UserRole, type UserStaffRole, normalizeStaffRoles } from "@auction/types";
 import { CLIENTS_LIST_PATH } from "./build-clients-list-page-model";
 import { peopleRecordHref } from "./people-record-href";
 
@@ -29,6 +29,7 @@ export type ClientsStaffRow = {
   identityVerifiedAt: string | null;
   role: UserRole;
   staffRole: UserStaffRole | null;
+  staffRoles: UserStaffRole[];
   suspended: boolean;
   holdsLaxAdminRole: boolean;
   /** The client's page, remembering this list (`?list=`). */
@@ -68,6 +69,7 @@ export function toClientsStaffRows(
     identityVerifiedAt: row.kycVerifiedAt,
     role: row.role === "staff" ? "staff" : "client",
     staffRole: (row.staffRole as UserStaffRole | null) ?? null,
+    staffRoles: normalizeStaffRoles(row.staffRoles ?? []),
     holdsLaxAdminRole: row.holdsLaxAdminRole ?? false,
     suspended: row.suspendedAt !== null,
     href: peopleRecordHref(CLIENTS_LIST_PATH, row.id, listQuery),

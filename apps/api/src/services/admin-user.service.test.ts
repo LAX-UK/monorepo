@@ -18,6 +18,7 @@ function makeService(
     reader?: IAdminUserReader;
     identitySecurity?: IIdentitySecurityClient;
     identitySignInMethods?: IIdentitySignInMethodsClient;
+    holdingAnyCurrent?: ReturnType<typeof vi.fn>;
   } = {},
 ) {
   const reader =
@@ -36,7 +37,7 @@ function makeService(
     suspender,
     activity,
     bids,
-    { holdingAnyCurrent: vi.fn().mockResolvedValue(new Set<string>()) },
+    { holdingAnyCurrent: input.holdingAnyCurrent ?? vi.fn().mockResolvedValue(new Set<string>()) },
     undefined,
     undefined,
     input.identitySecurity,
@@ -219,5 +220,29 @@ describe("AdminUserService.getById", () => {
       ).rejects.toMatchObject({ status: 403 });
       expect(readSignInMethodKinds).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("AdminUserService.holdingLaxAdminRole", () => {
+  const bids = { listForUser: vi.fn() } as unknown as IAdminUserBidsReader;
+
+  it("returns the accounts that hold a LAX Admin role now", async () => {
+    const holdingAnyCurrent = vi.fn().mockResolvedValue(new Set(["u2"]));
+    const svc = makeService(bids, { holdingAnyCurrent });
+
+    const holders = await svc.holdingLaxAdminRole(["u1", "u2"]);
+
+    expect([...holders]).toEqual(["u2"]);
+    expect(holdingAnyCurrent).toHaveBeenCalledWith(["u1", "u2"], expect.any(Date));
+  });
+
+  it("returns nobody when none of them hold one", async () => {
+    const svc = makeService(bids);
+    expect((await svc.holdingLaxAdminRole(["u1"])).size).toBe(0);
+  });
+
+  it("returns nobody for an empty list", async () => {
+    const svc = makeService(bids);
+    expect((await svc.holdingLaxAdminRole([])).size).toBe(0);
   });
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type PersonActionAccess,
   type PersonActionTarget,
+  mayModerateTarget,
   usePersonActions,
 } from "./use-person-actions";
 
@@ -41,8 +42,10 @@ const ada: PersonActionTarget = {
   name: "Ada Lovelace",
   role: "client",
   staffRole: null,
+  staffRoles: [],
   suspended: false,
   twoFactorEnabled: false,
+  holdsLaxAdminRole: false,
 };
 
 function Harness({
@@ -95,6 +98,19 @@ describe("usePersonActions", () => {
       />,
     );
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  describe("mayModerateTarget", () => {
+    it("lets an administrator act on anyone", () => {
+      expect(mayModerateTarget(true, { ...ada, holdsLaxAdminRole: true })).toBe(true);
+    });
+
+    it("keeps staff, by role, staff roles or LAX Admin role, from everyone else", () => {
+      expect(mayModerateTarget(false, { ...ada, role: "staff" })).toBe(false);
+      expect(mayModerateTarget(false, { ...ada, staffRoles: ["finance"] })).toBe(false);
+      expect(mayModerateTarget(false, { ...ada, holdsLaxAdminRole: true })).toBe(false);
+      expect(mayModerateTarget(false, ada)).toBe(true);
+    });
   });
 
   describe("staff targets", () => {

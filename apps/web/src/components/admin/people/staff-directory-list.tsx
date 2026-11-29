@@ -63,8 +63,11 @@ export function staffActionTarget(row: StaffDirectoryRow): PersonActionTarget {
     name: row.name,
     role: "staff",
     staffRole: row.staffRole,
+    staffRoles: row.staffRoles,
     suspended: row.suspended,
     twoFactorEnabled: row.twoFactor === true,
+    // Everyone listed here is staff by role, so the LAX Admin flag changes nothing.
+    holdsLaxAdminRole: false,
   };
 }
 
@@ -104,7 +107,14 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
     canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
-  const operations = useMemo(() => staffBulkOperations(props), [props]);
+  const operations = useMemo(
+    () =>
+      staffBulkOperations({
+        canModerate: props.canModerate,
+        canModerateStaff: props.canModerateStaff,
+      }),
+    [props.canModerate, props.canModerateStaff],
+  );
   const status = str(search.status) || (str(search.suspended) === "1" ? "suspended" : "");
   const q = str(search.q);
 

@@ -13,7 +13,7 @@ import { peopleListHrefFromRecord } from "@/lib/admin/people/people-record-href"
 import { staffRolesLabel } from "@/lib/admin/staff-role-presenter";
 import { getAdminUserById } from "@/lib/data/http/admin.server";
 import { getServerStaffAccessDetail } from "@/lib/data/http/staff-access.server";
-import { getServerLaxAdminRoles, getServerStaffRoles } from "@/lib/data/http/staff-roles.server";
+import { getServerStaffRoles } from "@/lib/data/http/staff-roles.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
 import { normalizeStaffRoles } from "@auction/types";
 import type { Metadata } from "next";
@@ -39,16 +39,22 @@ export default async function AdminStaffDetailPage({ params, searchParams }: Pro
   const sp = await searchParams;
   const listHref = peopleListHrefFromRecord("/admin/staff", sp);
   const [
-    { user, canManageRoles, canModerate, canModerateStaff, emailChange },
+    {
+      user,
+      canManageRoles,
+      canModerate,
+      canModerateStaff,
+      holdsLaxAdminRole,
+      laxAdminRoles,
+      emailChange,
+    },
     accessDetail,
     roles,
-    laxAdminRoles,
     pager,
   ] = await Promise.all([
     loadAdminStaffDetail(id),
     getServerStaffAccessDetail(id).catch(() => null),
     getServerStaffRoles(id).catch(() => null),
-    getServerLaxAdminRoles(id).catch(() => null),
     loadPeopleRecordPager("/admin/staff", id, sp),
   ]);
   const nowIso = new Date().toISOString();
@@ -62,7 +68,7 @@ export default async function AdminStaffDetailPage({ params, searchParams }: Pro
       pager={pager}
       access={{ canModerate, canModerateStaff, canManageRoles, emailChange }}
       showContextRail={false}
-      holdsLaxAdminRole={(laxAdminRoles?.assignments.length ?? 0) > 0}
+      holdsLaxAdminRole={holdsLaxAdminRole}
       tabs={[
         {
           id: "overview",
