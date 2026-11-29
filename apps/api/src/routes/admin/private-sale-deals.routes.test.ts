@@ -383,6 +383,27 @@ describe("POST /private-sales/:ref/actions/:action", () => {
     expect(res.status).toBe(403);
     expect(privateSaleDeals.act).not.toHaveBeenCalled();
   });
+
+  it("asks for a recent sign-in before it answers a replay", async () => {
+    const replay = vi.fn(
+      async (c: { json: (b: unknown, s: number) => Response }) =>
+        c.json({ data: { replayed: true } }, 201) as never,
+    );
+    const { app, stepUp } = createApp(["administrator"], { idempotent: () => replay });
+    stepUp.mockImplementationOnce(
+      async (c: unknown) =>
+        (c as { json: (b: unknown, s: number) => Response }).json(
+          { error: "step_up_required" },
+          403,
+        ) as never,
+    );
+    const res = await app.request(
+      "http://test/private-sales/PS-0012/actions/refund",
+      send("POST", { version: 4 }),
+    );
+    expect(res.status).toBe(403);
+    expect(replay).not.toHaveBeenCalled();
+  });
 });
 
 describe("GET /private-sales/artworks", () => {
