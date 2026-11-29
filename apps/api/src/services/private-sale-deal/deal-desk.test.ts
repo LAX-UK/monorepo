@@ -85,10 +85,19 @@ function setup(options: Setup = {}) {
       return { kind: "ok", deal } as const;
     },
   );
-  const updateTerms = vi.fn(async (_id: string, _v: number, patch: object) => {
-    deal = { ...deal, ...patch, version: deal.version + 1 };
-    return { kind: "ok", deal } as const;
-  });
+  const updateTerms = vi.fn(
+    async (
+      _id: string,
+      _v: number,
+      patch: object,
+      inTransaction?: (tx: never) => Promise<void>,
+    ) => {
+      // Like the repository: the event runs inside the write, and a throw keeps nothing.
+      await inTransaction?.(TX_SENTINEL);
+      deal = { ...deal, ...patch, version: deal.version + 1 };
+      return { kind: "ok", deal } as const;
+    },
+  );
   const setParty = vi.fn(
     async (
       _id: string,
@@ -384,17 +393,19 @@ describe("PrivateSaleDealDeskService buyer access", () => {
 
 describe("PrivateSaleDealDeskService updateTerms", () => {
   it("changes the terms a manager may change and records only the field names", async () => {
-    const { desk, updateTerms, events } = setup();
+    const { desk, updateTerms, scopedEvents } = setup();
     const result = await desk.updateTerms(MANAGER, "PS-0001", {
       version: 4,
       terms: { priceMinor: 5_000_000, partiesDisclosed: true },
     });
     expect(result.ok).toBe(true);
-    expect(updateTerms).toHaveBeenCalledWith("deal-1", 4, {
-      priceMinor: 5_000_000,
-      partiesDisclosed: true,
-    });
-    expect(events.events).toEqual([
+    expect(updateTerms).toHaveBeenCalledWith(
+      "deal-1",
+      4,
+      { priceMinor: 5_000_000, partiesDisclosed: true },
+      expect.any(Function),
+    );
+    expect(scopedEvents.events).toEqual([
       {
         eventType: "private_sale_deal.terms_changed",
         payload: {
@@ -404,6 +415,34 @@ describe("PrivateSaleDealDeskService updateTerms", () => {
         },
       },
     ]);
+  });
+
+  it("publishes the change on the sink scoped to the write's transaction, not the base sink", async () => {
+    const { desk, events, scopedEvents, withTx } = setup();
+    await desk.updateTerms(FINANCE, "PS-0001", {
+      version: 4,
+      terms: { vatTreatment: "margin_scheme" },
+    });
+    expect(withTx).toHaveBeenCalledWith(TX_SENTINEL);
+    expect(scopedEvents.events.map((e) => e.eventType)).toEqual([
+      "private_sale_deal.terms_changed",
+    ]);
+    expect(events.events).toEqual([]);
+  });
+
+  it("keeps the old terms when the event cannot be recorded in the write", async () => {
+    const { desk, scopedEvents, currentDeal } = setup();
+    const before = currentDeal();
+    scopedEvents.publish = async () => {
+      throw new Error("event write failed");
+    };
+    await expect(
+      desk.updateTerms(FINANCE, "PS-0001", {
+        version: 4,
+        terms: { vatTreatment: "margin_scheme" },
+      }),
+    ).rejects.toThrow("event write failed");
+    expect(currentDeal()).toEqual(before);
   });
 
   it("refuses a money term to someone without finance access", async () => {

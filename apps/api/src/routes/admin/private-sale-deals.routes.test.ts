@@ -5,7 +5,10 @@ import { attachAdminPrivateSaleDealRoutes } from "./private-sale-deals.routes.js
 
 const RECORD = { reference: "PS-0012", stage: "offer", version: 3 };
 
-function createApp(staffRoles: StaffRoles | undefined) {
+function createApp(
+  staffRoles: StaffRoles | undefined,
+  overrides: { idempotent?: (scope: string) => unknown } = {},
+) {
   const privateSaleDeals = {
     list: vi.fn().mockResolvedValue({ items: [], nextCursor: null, counts: {} }),
     detail: vi.fn().mockResolvedValue(RECORD),
@@ -39,10 +42,12 @@ function createApp(staffRoles: StaffRoles | undefined) {
     { admin: { privateSaleDeals, dealArtworks } } as never,
     {
       requireStepUp: stepUp as never,
-      idempotent: (scope: string) => {
-        idempotentScopes.push(scope);
-        return async (_c: unknown, next: () => Promise<void>) => next();
-      },
+      idempotent:
+        overrides.idempotent ??
+        ((scope: string) => {
+          idempotentScopes.push(scope);
+          return async (_c: unknown, next: () => Promise<void>) => next();
+        }),
     } as never,
   );
   return { app, privateSaleDeals, dealArtworks, stepUp, idempotentScopes };
@@ -401,6 +406,20 @@ describe("POST /private-sales/:ref/actions/:action", () => {
     expect(stepUp).not.toHaveBeenCalled();
   });
 
+  it("answers a replayed money move with the stored response and does not repeat it", async () => {
+    const { app, privateSaleDeals } = createApp(["administrator"], {
+      idempotent: () => async (c: { json: (b: unknown, s: number) => Response }) =>
+        c.json({ data: { replayed: true } }, 201) as never,
+    });
+    const res = await app.request(
+      "http://test/private-sales/PS-0012/actions/refund",
+      send("POST", { version: 4 }),
+    );
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ data: { replayed: true } });
+    expect(privateSaleDeals.act).not.toHaveBeenCalled();
+  });
+
   it("does not make a money move when the recent sign-in check refuses", async () => {
     const { app, stepUp, privateSaleDeals } = createApp(["administrator"]);
     stepUp.mockImplementationOnce(
@@ -416,6 +435,27 @@ describe("POST /private-sales/:ref/actions/:action", () => {
     );
     expect(res.status).toBe(403);
     expect(privateSaleDeals.act).not.toHaveBeenCalled();
+  });
+
+  it("asks for a recent sign-in before it answers a replay", async () => {
+    const replay = vi.fn(
+      async (c: { json: (b: unknown, s: number) => Response }) =>
+        c.json({ data: { replayed: true } }, 201) as never,
+    );
+    const { app, stepUp } = createApp(["administrator"], { idempotent: () => replay });
+    stepUp.mockImplementationOnce(
+      async (c: unknown) =>
+        (c as { json: (b: unknown, s: number) => Response }).json(
+          { error: "step_up_required" },
+          403,
+        ) as never,
+    );
+    const res = await app.request(
+      "http://test/private-sales/PS-0012/actions/refund",
+      send("POST", { version: 4 }),
+    );
+    expect(res.status).toBe(403);
+    expect(replay).not.toHaveBeenCalled();
   });
 });
 

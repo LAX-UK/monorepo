@@ -69,10 +69,16 @@ export interface IPrivateSaleDealWriter {
     party: { role: PrivateSalePartyRole; legalEntityId: string; actingUserId: string | null },
     inTransaction?: (tx: DomainEventConnection) => Promise<void>,
   ): Promise<PrivateSaleDealWriteResult>;
+  /**
+   * Changes the commercial terms. `inTransaction` runs in the same transaction once the terms are
+   * written, so the domain event that records the change commits with it or not at all; if it
+   * throws, nothing is kept.
+   */
   updateTerms(
     dealId: string,
     expectedVersion: number,
     patch: PrivateSaleDealTermsPatch,
+    inTransaction?: (tx: DomainEventConnection) => Promise<void>,
   ): Promise<PrivateSaleDealWriteResult>;
   /**
    * Sets the deal's artwork, or the reason it has none, and appends the history row, in one

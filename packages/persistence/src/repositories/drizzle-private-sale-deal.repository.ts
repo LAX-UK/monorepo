@@ -287,11 +287,13 @@ export class DrizzlePrivateSaleDealRepository
     dealId: string,
     expectedVersion: number,
     patch: PrivateSaleDealTermsPatch,
+    inTransaction?: (tx: DomainEventConnection) => Promise<void>,
   ): Promise<PrivateSaleDealWriteResult> {
     return this.db.transaction(async (tx) => {
       if (!(await this.bumpVersion(tx, dealId, expectedVersion, patch))) {
         return this.missOrConflict(tx, dealId);
       }
+      await inTransaction?.(tx);
       return this.okOf(tx, dealId);
     });
   }

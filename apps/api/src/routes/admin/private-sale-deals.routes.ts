@@ -237,19 +237,25 @@ export function attachAdminPrivateSaleDealRoutes(
   // Moving money needs a recent sign-in and a key that makes a retry safe. Which moves move money
   // is read from the permission table, not from the path, so a new money move is guarded the
   // moment it is given the finance ability.
-  const moneyGuards = createMiddleware(async (c, next) => {
-    const action = c.req.param("action") as StaffDealAction;
-    if (ACTION_ABILITY[action] !== "finance") return next();
-    // Step-up answers itself when the sign-in is too old; otherwise the key check runs, then the move.
-    return guards.requireStepUp(c as never, async () => {
-      await guards.idempotent(`private-sales.${action}`)(c as never, next);
-    });
+  const isMoneyMove = (c: Context) =>
+    ACTION_ABILITY[c.req.param("action") as StaffDealAction] === "finance";
+
+  // Two separate middleware, step-up first: each hands back whatever the next one returns, so a
+  // refused sign-in or a replayed key answers with its own response instead of being dropped.
+  const moneyStepUp = createMiddleware(async (c, next) => {
+    if (!isMoneyMove(c)) return next();
+    return guards.requireStepUp(c as never, next);
+  });
+  const moneyIdempotency = createMiddleware(async (c, next) => {
+    if (!isMoneyMove(c)) return next();
+    return guards.idempotent(`private-sales.${c.req.param("action")}`)(c as never, next);
   });
 
   /** POST /admin/private-sales/:ref/actions/:action — make one move on the deal. */
   admin.post(
     "/private-sales/:ref/actions/:action",
-    moneyGuards,
+    moneyStepUp,
+    moneyIdempotency,
     zValidator("param", privateSaleActionParamSchema),
     zValidator("json", adminDealActionSchema),
     async (c) => {

@@ -87,12 +87,22 @@ export class PrivateSaleDealCommandService implements IPrivateSaleDealCommands {
       return { ok: false, error: "vat_treatment_not_allowed", fields: ["vatTreatment"] };
     }
 
-    const written = await this.deps.deals.updateTerms(deal.id, deal.version, toPatch(change.terms));
+    // The change and its event commit together, so terms are never changed without their history.
+    const written = await this.deps.deals.updateTerms(
+      deal.id,
+      deal.version,
+      toPatch(change.terms),
+      (tx) =>
+        this.publish(
+          viewer,
+          deal.id,
+          dealTermsChangedEvent(deal, fields),
+          this.deps.events.withTx(tx),
+        ),
+    );
     if (written.kind === "not_found") return { ok: false, error: "deal_not_found" };
     if (written.kind === "conflict") return this.staleOf(ref);
 
-    const event = dealTermsChangedEvent(deal, fields);
-    await this.publish(viewer, deal.id, event);
     return { ok: true, record: await this.deps.records.recordOf(viewer, written.deal) };
   }
 
