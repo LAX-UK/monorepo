@@ -40,6 +40,7 @@ import { ok } from "neverthrow";
 import type Stripe from "stripe";
 import StripeSdk from "stripe";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { gbpAmountToPence } from "../../lib/decimal-money.js";
 import { FakeChargeRefunds } from "../../test/fake-charge-refunds.js";
 import {
   deleteIdentityUserFixtures,
@@ -348,6 +349,7 @@ describe.skipIf(!HAS_DB)("payout run on seller terms (integration)", () => {
         sourceEventId: `staff-full-${paymentId}`,
         clawbackNote: "Refund",
         logViaField: false,
+        amountPence: gbpAmountToPence(record.amount),
       },
     );
     if (result.isErr()) throw result.error;

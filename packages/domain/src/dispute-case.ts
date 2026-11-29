@@ -11,6 +11,7 @@
  * dispute is won), each clawed-back line is reversed once. A line allocated after the funds moved
  * catches up when it is saved.
  */
+import { invoiceChargeId, invoiceHoldsMoney } from "./held-money.js";
 
 /** The webhook that reported the dispute. */
 export type DisputeStage =
@@ -58,36 +59,6 @@ export type DisputeInvoice = DisputeCandidate & {
 /** Statuses in which money was taken for the invoice and is still the buyer's to dispute. */
 const MONEY_TAKEN_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded"]);
 
-/** The charge recorded on the invoice, or null: an empty string is no charge. */
-function invoiceChargeId(invoice: { stripeChargeId: string | null }): string | null {
-  return invoice.stripeChargeId === "" ? null : invoice.stripeChargeId;
-}
-
-/**
- * Whether money is held on an invoice that was never applied (in review): a charge was recorded,
- * or a bank transfer has delivered some of it. A PaymentIntent alone is not money: a checkout
- * writes one before the buyer has paid anything.
- */
-export function invoiceHoldsMoney(invoice: {
-  stripeChargeId: string | null;
-  transferReceivedPence: number;
-}): boolean {
-  return invoiceChargeId(invoice) !== null || invoice.transferReceivedPence > 0;
-}
-
-/**
- * What may be refunded from money held in review, in pence. A charge returns what is left of the
- * payment; with no charge, only what the bank transfer delivered is in Stripe to send back, so a
- * part transfer is refunded for that part and never for the whole invoice.
- */
-export function heldMoneyRefundablePence(
-  invoice: { stripeChargeId: string | null; transferReceivedPence: number },
-  refundablePence: number,
-): number {
-  if (invoiceChargeId(invoice) !== null) return refundablePence;
-  return Math.max(0, Math.min(refundablePence, invoice.transferReceivedPence));
-}
-
 /**
  * Whether money was taken for the invoice: it was captured or refunded, or it is held in review
  * with money behind it (money that arrived and was not applied is still money the buyer can
@@ -98,11 +69,6 @@ export function invoiceMoneyWasTaken(
 ): boolean {
   if (MONEY_TAKEN_STATUSES.has(invoice.status)) return true;
   return invoice.status === "requires_manual_review" && invoiceHoldsMoney(invoice);
-}
-
-/** What a refund may still return: what was captured less what was given back, never below zero. */
-export function refundableAfterRefunds(capturedPence: number, refundedPence: number): number {
-  return Math.max(0, capturedPence - refundedPence);
 }
 
 export type DisputeAllocationLine = {

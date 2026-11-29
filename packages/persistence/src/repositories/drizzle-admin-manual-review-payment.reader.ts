@@ -1,6 +1,6 @@
 import type { Database } from "@auction/db";
 import { bidIdentityDirectory, legalEntity, lot, payment, paymentRefund } from "@auction/db/schema";
-import { invoiceHoldsMoney, refundableAfterRefunds } from "@auction/domain";
+import { invoiceHoldsMoney, paymentRefundLeftPence } from "@auction/domain";
 import { desc, eq, sql } from "drizzle-orm";
 import type { IAdminManualReviewPaymentReader } from "../interfaces/admin-manual-review-payment.reader.js";
 import type { ManualReviewPaymentBaseRow } from "../interfaces/admin-read-models.js";
@@ -49,7 +49,11 @@ export class DrizzleAdminManualReviewPaymentReader implements IAdminManualReview
         // Another currency on the record cannot be subtracted from pounds: nothing is offered.
         refundablePence: refundedOtherCurrency
           ? 0
-          : refundableAfterRefunds(decimalToPence(String(row.amount)), Number(refundedPence)),
+          : paymentRefundLeftPence(
+              { status: "requires_manual_review", stripeChargeId, transferReceivedPence },
+              decimalToPence(String(row.amount)),
+              Number(refundedPence),
+            ),
       }),
     );
   }

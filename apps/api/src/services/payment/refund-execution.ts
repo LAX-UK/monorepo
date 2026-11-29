@@ -10,7 +10,7 @@ import type {
 } from "@auction/persistence/interfaces";
 import type { IStripeRefundWatchRepository } from "@auction/persistence/interfaces";
 import { type Result, err, ok } from "neverthrow";
-import { gbpAmountToPence, gbpPenceToMajorString } from "../../lib/decimal-money.js";
+import { gbpPenceToMajorString } from "../../lib/decimal-money.js";
 import { PaymentProviderError } from "../../lib/errors.js";
 import { recordMoneyPathEvent } from "../../middleware/metrics.js";
 import type { IXeroPaymentRecorder } from "../accounting/xero-payment-recorder.js";
@@ -61,11 +61,25 @@ export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
   payment: PaymentRecord;
   stripeRefundId: string | null;
   /**
-   * What was refunded, in pence. It may not exceed what is still refundable once the lock is held.
-   * Left out, the whole of what is still refundable is recorded.
+   * What was refunded, in pence: the amount Stripe reports for the refund, on every path. It may
+   * not exceed what is still refundable once the lock is held.
    */
-  amountPence?: number;
+  amountPence: number;
 };
+
+/**
+ * The refund Stripe made, as it is recorded: its id and the amount Stripe reports for it. A refund
+ * Stripe says was made before (whose amount this call cannot see) is recorded for `fallbackPence`,
+ * what was asked for.
+ */
+export function stripeRefundMade(
+  outcome: StripeRefundGatewayResult,
+  fallbackPence: number,
+): { stripeRefundId: string | null; amountPence: number } {
+  return outcome.kind === "created"
+    ? { stripeRefundId: outcome.refundId, amountPence: outcome.amountPence }
+    : { stripeRefundId: null, amountPence: fallbackPence };
+}
 
 /** What a staff refund of a payment may still return, or why nothing can be measured. */
 export type StaffRefundable =
@@ -214,8 +228,10 @@ export async function executePaymentRefundLedger(
   const { payment, adminUserId, stripeRefundId, via, sourceEventId, clawbackNote, logViaField } =
     input;
   const paymentId = payment.id;
-  /** What a retry would record if the transaction below fails. */
-  const intendedPence = input.amountPence ?? gbpAmountToPence(payment.amount);
+  const intendedPence = input.amountPence;
+  // One key per refund, so a second part refund of the payment is its own record and payout line
+  // and never taken for a replay of the first.
+  const refundKey = stripeRefundId ? `${sourceEventId}:${stripeRefundId}` : sourceEventId;
 
   let settled: StaffRefundSettlement;
   try {
@@ -229,8 +245,8 @@ export async function executePaymentRefundLedger(
           paymentId,
           stripeRefundId,
           // The key of the payout line below, so a backfill from payout lines knows this refund.
-          idempotencyKey: sourceEventId,
-          requestedPence: input.amountPence ?? null,
+          idempotencyKey: refundKey,
+          requestedPence: intendedPence,
         },
       );
       if (outcome.kind !== "recorded") return outcome;
@@ -243,7 +259,7 @@ export async function executePaymentRefundLedger(
           paymentId,
           amount: `-${gbpPenceToMajorString(refundPence)}`,
           kind: "refund",
-          sourceEventId,
+          sourceEventId: refundKey,
           note: clawbackNote,
           tx,
         });
@@ -359,7 +375,7 @@ export async function executePaymentRefundLedger(
     deps.xeroPaymentRecorder,
     paymentId,
     gbpPenceToMajorString(settled.refundPence),
-    sourceEventId,
+    refundKey,
   );
   return ok(undefined);
 }

@@ -1,4 +1,4 @@
-import { heldMoneyRefundablePence, invoiceHoldsMoney } from "@auction/domain";
+import { invoiceHoldsMoney } from "@auction/domain";
 import { type StaffRoles, type UserRole, roleHasCapability } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
@@ -10,6 +10,7 @@ import {
   executePaymentRefundLedger,
   staffRefundBlocked,
   staffRefundablePence,
+  stripeRefundMade,
 } from "./refund-execution.js";
 
 /**
@@ -100,7 +101,7 @@ export async function refundPayment(
     context,
   });
   if (deferred) return deferred;
-  const stripeRefundId = refundOutcome.kind === "created" ? refundOutcome.refundId : null;
+  const made = stripeRefundMade(refundOutcome, refundablePence);
 
   return executePaymentRefundLedger(
     {
@@ -112,7 +113,7 @@ export async function refundPayment(
       paymentRefundReconcile: deps.paymentRefundReconcile,
       xeroPaymentRecorder: deps.xeroPaymentRecorder,
     },
-    { ...context, payment: p, stripeRefundId, amountPence: refundablePence },
+    { ...context, payment: p, ...made },
   );
 }
 
@@ -178,10 +179,9 @@ export async function refundManualReviewPayment(
   );
   const blocked = staffRefundBlocked(refundable);
   if (blocked) return err(blocked);
-  const refundablePence = heldMoneyRefundablePence(
-    { stripeChargeId: p.stripeChargeId, transferReceivedPence: p.transferReceivedPence ?? 0 },
-    refundable.kind === "refundable" ? refundable.pence : 0,
-  );
+  // Money in review is capped at what arrived (a part bank transfer is refunded for that part),
+  // by the same rule that records the refund.
+  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
   let refundOutcome: Awaited<
     ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
   >;
@@ -201,7 +201,7 @@ export async function refundManualReviewPayment(
     context,
   });
   if (deferred) return deferred;
-  const stripeRefundId = refundOutcome.kind === "created" ? refundOutcome.refundId : null;
+  const made = stripeRefundMade(refundOutcome, refundablePence);
 
   return executePaymentRefundLedger(
     {
@@ -213,7 +213,7 @@ export async function refundManualReviewPayment(
       paymentRefundReconcile: deps.paymentRefundReconcile,
       xeroPaymentRecorder: deps.xeroPaymentRecorder,
     },
-    { ...context, payment: p, stripeRefundId, amountPence: refundablePence },
+    { ...context, payment: p, ...made },
   );
 }
 
@@ -225,7 +225,8 @@ export async function refundManualReviewPayment(
 export async function completeDeferredStaffRefund(
   deps: PaymentServiceDeps,
   context: StaffRefundContext,
-  stripeRefundId: string,
+  /** The refund Stripe made, with the amount Stripe reports for it. */
+  refund: { stripeRefundId: string; amountPence: number },
 ): Promise<Result<void, AuthzError | PaymentProviderError>> {
   const p = await deps.payments.findById(context.paymentId);
   if (!p) return err(new AuthzError("Payment not found", 404));
@@ -243,6 +244,6 @@ export async function completeDeferredStaffRefund(
       paymentRefundReconcile: deps.paymentRefundReconcile,
       xeroPaymentRecorder: deps.xeroPaymentRecorder,
     },
-    { ...context, payment: p, stripeRefundId },
+    { ...context, payment: p, ...refund },
   );
 }

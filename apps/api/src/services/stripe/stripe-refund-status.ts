@@ -50,8 +50,8 @@ export type ChargeRefund = {
   deliveryQuoteId: string | null;
   /** The staff courier refund request the refund carries out (`metadata.deliveryRefundId`). */
   deliveryRefundId?: string | null;
-  /** When Stripe made the refund (Unix seconds), when known. */
-  createdSeconds?: number;
+  /** When Stripe made the refund (Unix seconds). */
+  createdSeconds: number;
 };
 
 export type ChargeRefundTotals = {
@@ -158,7 +158,7 @@ export function allocateRecordedRefunds(
   const shares: RecordedRefundShare[] = [];
   let left = behindPence;
   const newestFirst = [...unrecorded].sort(
-    (a, b) => (b.createdSeconds ?? 0) - (a.createdSeconds ?? 0) || b.id.localeCompare(a.id),
+    (a, b) => b.createdSeconds - a.createdSeconds || b.id.localeCompare(a.id),
   );
   for (const refund of newestFirst) {
     if (left <= 0) break;

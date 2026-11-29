@@ -108,7 +108,7 @@ describe("StripeRefundReconcileService", () => {
     expect(t.completeStaffRefund).toHaveBeenCalledTimes(1);
     expect(t.completeStaffRefund).toHaveBeenCalledWith(
       expect.objectContaining({ adminUserId: "admin-1", staffReason: "Buyer withdrew" }),
-      "re_ok",
+      { stripeRefundId: "re_ok", amountPence: 2_500 },
     );
   });
 

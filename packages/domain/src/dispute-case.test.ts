@@ -7,12 +7,10 @@ import {
   disputeFundsAfter,
   disputeLineEffect,
   disputeSellerSharePence,
-  heldMoneyRefundablePence,
   isDisputeAwaitingAllocation,
   isNewerDisputeSnapshot,
   isTerminalDisputeStatus,
   planAutomaticDisputeAllocation,
-  refundableAfterRefunds,
 } from "./dispute-case.js";
 
 const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =>
@@ -287,11 +285,6 @@ describe("decideDisputeAllocation", () => {
     }
   });
 
-  it("computes what a refund may still return, never below zero", () => {
-    expect(refundableAfterRefunds(10_000, 4_000)).toBe(6_000);
-    expect(refundableAfterRefunds(10_000, 12_000)).toBe(0);
-  });
-
   it("refuses, for a charge that matched none, an invoice recorded against another charge", () => {
     expect(
       decide([{ paymentId: "b", amountPence: 15_000 }], {
@@ -354,30 +347,5 @@ describe("decideDisputeAllocation", () => {
         { paymentId: "b", amountPence: 9_999 },
       ]),
     ).toEqual({ ok: false, reason: "total_mismatch" });
-  });
-});
-
-describe("heldMoneyRefundablePence", () => {
-  it("returns what is left of the payment when a charge holds the money", () => {
-    expect(
-      heldMoneyRefundablePence({ stripeChargeId: "ch_1", transferReceivedPence: 0 }, 10_000),
-    ).toBe(10_000);
-  });
-
-  it("caps a refund with no charge at what the bank transfer delivered", () => {
-    for (const stripeChargeId of [null, ""]) {
-      expect(
-        heldMoneyRefundablePence({ stripeChargeId, transferReceivedPence: 5_000 }, 10_000),
-      ).toBe(5_000);
-    }
-  });
-
-  it("never exceeds what is left of the payment, and never goes below zero", () => {
-    expect(
-      heldMoneyRefundablePence({ stripeChargeId: null, transferReceivedPence: 5_000 }, 2_000),
-    ).toBe(2_000);
-    expect(
-      heldMoneyRefundablePence({ stripeChargeId: null, transferReceivedPence: 0 }, 2_000),
-    ).toBe(0);
   });
 });

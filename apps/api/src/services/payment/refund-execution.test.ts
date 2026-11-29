@@ -62,6 +62,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_refund:pay-1",
       clawbackNote: "Admin refund: pay-1",
       logViaField: false,
+      amountPence: 10_000,
     });
 
     expect(result.isOk()).toBe(true);
@@ -95,6 +96,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_manual_review_refund:pay-1",
       clawbackNote: "Manual review refund: pay-1",
       logViaField: true,
+      amountPence: 10_000,
     });
 
     expect(result.isOk()).toBe(true);
@@ -124,6 +126,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_manual_review_refund:pay-1",
       clawbackNote: "Manual review refund: pay-1",
       logViaField: true,
+      amountPence: 10_000,
     });
 
     expect(publish).toHaveBeenCalledWith(
@@ -150,6 +153,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_refund:pay-1",
       clawbackNote: "Admin refund: pay-1",
       logViaField: false,
+      amountPence: 10_000,
     });
 
     expect(publish.mock.calls[0]?.[0]?.payload).not.toHaveProperty("staffReason");
@@ -171,15 +175,47 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_refund:pay-1",
       clawbackNote: "Admin refund: pay-1",
       logViaField: false,
+      amountPence: 10_000,
     });
 
     expect(addClawback).toHaveBeenCalledWith(
       expect.objectContaining({
-        sourceEventId: "admin_refund:pay-1",
+        sourceEventId: "admin_refund:pay-1:re_1",
         note: "Admin refund: pay-1",
         amount: "-100.00",
       }),
     );
+  });
+
+  it("gives each part refund of a payment its own payout line, so a second is never taken for a repeat of the first", async () => {
+    const addClawback = vi.fn().mockResolvedValue(undefined);
+    const deps = baseDeps({
+      payoutAdjustments: {
+        addPaymentLineToOpenPayoutOrCreateClawback: addClawback,
+      } as unknown as IPayoutAdjustmentService,
+    });
+    const refund = (stripeRefundId: string, amountPence: number) => ({
+      payment,
+      adminUserId: "admin-1",
+      stripeRefundId,
+      via: "admin_manual" as const,
+      sourceEventId: "admin_refund:pay-1",
+      clawbackNote: "Admin refund: pay-1",
+      logViaField: false,
+      amountPence,
+    });
+
+    await executePaymentRefundLedger(deps, refund("re_a", 4_000));
+    await executePaymentRefundLedger(deps, refund("re_b", 3_000));
+
+    expect(addClawback.mock.calls.map(([line]) => [line.sourceEventId, line.amount])).toEqual([
+      ["admin_refund:pay-1:re_a", "-40.00"],
+      ["admin_refund:pay-1:re_b", "-30.00"],
+    ]);
+    expect(refundsOf(deps).entries.map((e) => [e.idempotencyKey, e.amountPence])).toEqual([
+      ["admin_refund:pay-1:re_a", 4_000],
+      ["admin_refund:pay-1:re_b", 3_000],
+    ]);
   });
 
   it("enqueues reconcile and returns error when persist fails", async () => {
@@ -201,6 +237,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_manual_review_refund:pay-1",
       clawbackNote: "Manual review refund: pay-1",
       logViaField: true,
+      amountPence: 10_000,
     });
 
     expect(result.isErr()).toBe(true);
@@ -229,6 +266,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_refund:pay-1",
       clawbackNote: "Admin refund: pay-1",
       logViaField: false,
+      amountPence: 10_000,
     });
 
     expect(result.isOk()).toBe(true);
@@ -244,6 +282,7 @@ describe("executePaymentRefundLedger", () => {
       sourceEventId: "admin_refund:pay-1",
       clawbackNote: "Admin refund: pay-1",
       logViaField: false,
+      amountPence: 10_000,
       ...over,
     });
 
@@ -253,7 +292,7 @@ describe("executePaymentRefundLedger", () => {
       expect(refundsOf(deps).entries).toEqual([
         {
           paymentId: "pay-1",
-          idempotencyKey: "admin_refund:pay-1",
+          idempotencyKey: "admin_refund:pay-1:re_1",
           stripeRefundId: "re_1",
           amountPence: 10_000,
           currency: "GBP",
@@ -340,7 +379,7 @@ describe("executePaymentRefundLedger", () => {
 });
 
 describe("executePaymentRefundLedger caps", () => {
-  const staffInput = (amountPence?: number) => ({
+  const staffInput = (amountPence = 10_000) => ({
     payment,
     adminUserId: "admin-1",
     stripeRefundId: "re_1",
@@ -348,7 +387,7 @@ describe("executePaymentRefundLedger caps", () => {
     sourceEventId: "admin_refund:pay-1",
     clawbackNote: "n",
     logViaField: false,
-    ...(amountPence === undefined ? {} : { amountPence }),
+    amountPence,
   });
   const cardRefund = (deps: RefundLedgerDeps, amountPence: number, source = "card_webhook") =>
     refundsOf(deps).recordInTransaction({} as never, {
