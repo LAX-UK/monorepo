@@ -82,7 +82,7 @@ export function AtgSaleroomLinkSection({ saleId, saleroomUrl, canManage }: Props
         <Field
           label="the-saleroom link"
           optional
-          disabled={!canManage || pending}
+          disabled={pending}
           {...(error ? { error } : { description: `Starts with https://${THE_SALEROOM_HOST}/` })}
         >
           <TextInput
