@@ -1407,9 +1407,15 @@ The button links to `https://auctions.lax.bid`. API and websocket clients get th
    so sign-in comes back in the mode it was in. Check it as in W9.
 5. No staff edits to the sale from W0 to W10, in LAX Admin or in the platform's tools. If an edit
    can't wait, make it on the platform and copy it into LAX Admin after W10.
-6. **Check in the rehearsal (P4):** after migrating the copy, the LAX Auctions sale has no
-   pending change and no last error, so main's first tick after W10 polls and doesn't push. A
-   push to a live sale must be a deliberate staff action, not a side effect of the cutover.
+6. **Check in the rehearsal (P4):** after migrating the copy, the LAX Auctions sale must have
+   no pending change and no last error, so main's first tick after W10 polls and doesn't push.
+   The worker pushes a sale when its link has a last error, or when the sale, one of its lots or
+   a lot's artist was updated after the link's `last_synced_at`
+   (`hasCatalogueChangesSince` in `apps/worker/src/integrations/atg/drizzle-atg-sync-store.ts`).
+   A migration that touches those rows' `updated_at` would make main re-send the whole live sale
+   with its own mapper. If the rehearsal shows that, keep sync off after W10. Compare main's
+   payload for the sale with what the platform holds, then decide with the owner. A push to a
+   live sale must be a deliberate staff action, not a side effect of the cutover.
 
 ## 8. Risks, ranked
 
