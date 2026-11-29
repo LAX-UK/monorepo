@@ -33,10 +33,12 @@ describe("DataExportReadyActions", () => {
     expect(HTMLFormElement.prototype.requestSubmit).not.toHaveBeenCalled();
   });
 
-  it("on return from signing in, presses Download once and marks the post as resumed", () => {
+  it("on return from signing in, waits for the person to press Download", () => {
     const { container } = render(<DataExportReadyActions exportId="exp_1" resume />);
     expect(container.querySelector('input[name="resumed"]')?.getAttribute("value")).toBe("1");
-    expect(HTMLFormElement.prototype.requestSubmit).toHaveBeenCalledTimes(1);
+    expect(HTMLFormElement.prototype.requestSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Download" }));
+    expect(screen.getByText(/Press Download/)).toBeTruthy();
   });
 
   it("deletes the copy and refreshes", async () => {

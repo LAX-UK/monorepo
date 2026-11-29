@@ -439,6 +439,37 @@ describe("two-factor code throttle", () => {
     },
   );
 
+  it.each(["enable", "disable", "get-totp-uri"])(
+    "budgets two-factor %s per account and address, whatever the answer",
+    async (action) => {
+      const path = `/api/auth/two-factor/${action}`;
+      const app = createTwoFactorApp(
+        () => 200,
+        async () => "subject-1",
+      );
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) {
+        expect((await post(app, path)).status).toBe(200);
+      }
+      const blocked = await post(app, path);
+      expect(blocked.status).toBe(429);
+      expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+    },
+  );
+
+  it("keeps the two-factor management budget per account", async () => {
+    const subjects = ["subject-1", "subject-2"];
+    let current = 0;
+    const app = createTwoFactorApp(
+      () => 200,
+      async () => subjects[current] ?? null,
+    );
+    const path = "/api/auth/two-factor/disable";
+    for (let i = 0; i <= AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) await post(app, path);
+    expect((await post(app, path)).status).toBe(429);
+    current = 1;
+    expect((await post(app, path)).status).toBe(200);
+  });
+
   it.each([500, 429])("does not count a %s answer", async (status) => {
     const app = createTwoFactorApp(() => status);
     const cookie = "better-auth.two_factor=challenge-a.sig";

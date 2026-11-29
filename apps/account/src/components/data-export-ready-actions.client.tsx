@@ -11,8 +11,8 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 /**
  * Download and Delete this copy. Download is a plain form post that Account answers with a
- * redirect to the file, so it works without scripts; coming back from signing in again, the
- * form is pressed once for the person.
+ * redirect to the file, so it works without scripts. Coming back from signing in again, Download
+ * is focused and prompted, but the person still presses it: opening a link never starts it.
  */
 export function DataExportReadyActions({
   exportId,
@@ -22,7 +22,7 @@ export function DataExportReadyActions({
   resume?: boolean;
 }) {
   const router = useRouter();
-  const formRef = useRef<HTMLFormElement>(null);
+  const downloadRef = useRef<HTMLButtonElement>(null);
   const started = useRef(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function DataExportReadyActions({
     if (!resume || started.current) return;
     started.current = true;
     window.history.replaceState(null, "", DATA_EXPORT_ROUTE);
-    formRef.current?.requestSubmit();
+    downloadRef.current?.focus();
   }, [resume]);
 
   function deleteCopy() {
@@ -54,10 +54,10 @@ export function DataExportReadyActions({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <form ref={formRef} method="post" action={DATA_EXPORT_FILE_ROUTE} className="contents">
+        <form method="post" action={DATA_EXPORT_FILE_ROUTE} className="contents">
           <Input type="hidden" name="id" value={exportId} />
           {resume ? <Input type="hidden" name="resumed" value="1" /> : null}
-          <Button type="submit" variant="cta" className="w-full sm:w-fit">
+          <Button ref={downloadRef} type="submit" variant="cta" className="w-full sm:w-fit">
             Download
           </Button>
         </form>
@@ -73,6 +73,11 @@ export function DataExportReadyActions({
         </LoadingButton>
       </div>
       <div aria-live="polite">
+        {resume ? (
+          <p className="text-sm text-on-surface-variant">
+            You're signed in again. Press Download to get your copy.
+          </p>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm text-error">
             {error}

@@ -77,6 +77,9 @@ async function enforceSlidingLimit(
 /** Endpoints where a user submits a TOTP, backup or SMS code, at enrolment, sign-in or step-up. */
 const TWO_FACTOR_CODE_PATH = /\/two-factor\/(?:verify-totp|verify-backup-code|verify-otp)$/;
 
+/** Endpoints that change two-factor protection or reveal its enrolment secret. */
+const TWO_FACTOR_MANAGE_PATH = /\/two-factor\/(?:enable|disable|get-totp-uri)$/;
+
 /** Better Auth answers a wrong or expired code with 400 or 401. */
 function isRejectedCode(status: number): boolean {
   return status === 400 || status === 401;
@@ -264,6 +267,7 @@ export function createAuthIssuerRateLimitMiddleware(
     const path = c.req.path;
     const isPost = c.req.method === "POST";
     const isTwoFactorCodeAttempt = isPost && TWO_FACTOR_CODE_PATH.test(path);
+    const isTwoFactorManage = isPost && TWO_FACTOR_MANAGE_PATH.test(path);
     const isSignIn = path.includes("/sign-in");
     const isSessionRead = c.req.method === "GET" && path.endsWith("/get-session");
     const isAccountRoute = isPost && isAccountServerPath(path);
@@ -292,6 +296,20 @@ export function createAuthIssuerRateLimitMiddleware(
       if (isRejectedCode(c.res.status)) {
         await Promise.all(buckets.map((bucket) => recordFailure(redis, bucket)));
       }
+      return;
+    }
+
+    if (isTwoFactorManage) {
+      const accountId = await twoFactorAccountKey(c.req.raw.headers, options?.resolveSubjectId);
+      const limited = await enforceSlidingLimit(
+        c,
+        redis,
+        `rl:auth-issuer:2fa-manage:${accountId ?? "anonymous"}:${ip}`,
+        RL.twoFactorManageWindowSec,
+        RL.twoFactorManageMax,
+      );
+      if (limited) return limited;
+      await next();
       return;
     }
 

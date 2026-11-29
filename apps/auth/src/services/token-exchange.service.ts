@@ -43,6 +43,8 @@ export type TokenExchangePorts = {
     expectedAudience: RegisteredOidcClientId;
   }): Promise<VerifiedSubjectToken | null>;
   isSubjectActive(subject: string): Promise<boolean>;
+  /** True while the sign-in `sid` names is still live and belongs to `subject`. */
+  isSessionLive(input: { sid: string; subject: string }): Promise<boolean>;
   signAccessToken(input: {
     subject: string;
     sid?: string;
@@ -114,6 +116,13 @@ export class TokenExchangeService {
       expectedAudience: input.clientId,
     });
     if (!verified || !(await this.ports.isSubjectActive(verified.subject))) {
+      throw new TokenExchangeError("invalid_request", "The subject token is invalid");
+    }
+    // A token outlives the sign-in it came from; do not mint from one that has signed out.
+    if (
+      verified.sid &&
+      !(await this.ports.isSessionLive({ sid: verified.sid, subject: verified.subject }))
+    ) {
       throw new TokenExchangeError("invalid_request", "The subject token is invalid");
     }
 

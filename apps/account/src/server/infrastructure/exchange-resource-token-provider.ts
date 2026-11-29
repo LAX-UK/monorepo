@@ -47,7 +47,7 @@ export function createExchangeResourceTokenProvider(deps: {
       await deps.sessions.withRefreshLock(sessionId, async () => {
         const current = await deps.sessions.get(sessionId);
         if (!current) return;
-        await deps.sessions.save(
+        await deps.sessions.replaceIfLive(
           sessionId,
           { ...current, resourceTokens: { ...current.resourceTokens, [key]: cached } },
           deps.sessionTtlSeconds,
