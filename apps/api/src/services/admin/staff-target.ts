@@ -1,10 +1,5 @@
 import type { ILaxAdminRoleReader } from "@auction/persistence/interfaces";
-import {
-  ADMINISTRATOR_STAFF_ROLE,
-  NO_STAFF_ROLES,
-  type StaffRoles,
-  hasStaffRole,
-} from "@auction/types";
+import { type StaffRoles, accountCountsAsStaff, mayModerateStaffAccounts } from "@auction/types";
 
 /**
  * Whether an account counts as staff for the sign-in protection rules. Bid's `role` alone is not
@@ -19,8 +14,7 @@ export async function targetIsStaffAccount(
   laxAdminRoles: Pick<ILaxAdminRoleReader, "holdsAnyCurrent">,
   now: Date = new Date(),
 ): Promise<boolean> {
-  if (target.role === "staff") return true;
-  if ((target.staffRoles?.length ?? 0) > 0) return true;
+  if (accountCountsAsStaff({ ...target, holdsLaxAdminRole: false })) return true;
   return laxAdminRoles.holdsAnyCurrent(target.id, now);
 }
 
@@ -35,6 +29,6 @@ export async function refuseUnlessAdminForStaffTarget(
   message: string,
 ): Promise<{ status: 403; message: string } | null> {
   if (!(await targetIsStaffAccount(target, laxAdminRoles))) return null;
-  if (hasStaffRole(actor.staffRoles ?? NO_STAFF_ROLES, ADMINISTRATOR_STAFF_ROLE)) return null;
+  if (mayModerateStaffAccounts(actor.staffRoles)) return null;
   return { status: 403, message };
 }

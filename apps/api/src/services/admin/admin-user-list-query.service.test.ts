@@ -18,13 +18,15 @@ describe("AdminUserListQueryService", () => {
       byStaffRole: {},
     });
     const users = { list, summarize } as unknown as IAdminUserBrowseReader;
-    const service = new AdminUserListQueryService(users);
+    const service = new AdminUserListQueryService(users, {
+      holdingLaxAdminRole: async () => new Set(["u1"]),
+    });
 
     const page = await service.getPage(filter);
 
     expect(list).toHaveBeenCalledWith(filter);
     expect(summarize).toHaveBeenCalledWith(filter);
-    expect(page.rows).toHaveLength(1);
+    expect(page.rows).toEqual([{ id: "u1", email: "alice@example.com", holdsLaxAdminRole: true }]);
     expect(page.total).toBe(1);
     expect(page.limit).toBe(25);
     expect(page.offset).toBe(0);

@@ -49,7 +49,7 @@ async function enrolAuthenticator(
   await page.locator("#setup-finish-btn").click();
   // The finish button hands back to sign-in. The sign-in made before two-step still stands, so
   // the person comes back later as a new visitor: every cookie goes, as when a browser is closed
-  // for good. (Signing out right after set-up is its own, fixme'd journey below.)
+  // for good. (Signing out right after set-up is its own journey below.)
   if (forgetBrowser) await page.context().clearCookies();
   return { secret, backupCodes };
 }

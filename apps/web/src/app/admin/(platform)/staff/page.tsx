@@ -11,7 +11,7 @@ import {
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { type UserRole, userHasAccessTo } from "@auction/types";
+import { type UserRole, mayModerateStaffAccounts, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -60,6 +60,7 @@ export default async function AdminStaffPage({
           : null
       }
       canModerate={userHasAccessTo(role, staffRoles, USER_MODERATION_ACCESS)}
+      canModerateStaff={mayModerateStaffAccounts(staffRoles)}
       canManageRoles={userHasAccessTo(role, staffRoles, USER_ROLE_MANAGEMENT_ACCESS)}
       canInvite={userHasAccessTo(role, staffRoles, INVITATIONS_ACCESS)}
       loadError={loadError}

@@ -62,7 +62,9 @@ const client: ClientsStaffRow = {
   identityVerifiedAt: null,
   role: "client",
   staffRole: null,
+  staffRoles: [],
   suspended: false,
+  holdsLaxAdminRole: false,
   href: CLIENT_HREF,
 };
 
@@ -73,6 +75,7 @@ const staffMember: StaffDirectoryRow = {
   email: "grace@lax.test",
   account: { label: "Active", tone: "success" },
   staffRole: "finance",
+  staffRoles: ["finance"],
   staffRoleLabel: "Finance",
   access: ["Bid · Finance"],
   twoFactor: true,
@@ -92,6 +95,7 @@ function renderClients() {
       pageSize={50}
       pagination={null}
       canModerate={false}
+      canModerateStaff={false}
       canManageRoles={false}
       exportFilters={{}}
       loadError={null}
@@ -99,6 +103,38 @@ function renderClients() {
     />,
   );
 }
+
+function renderClientsForBulk(canModerateStaff: boolean) {
+  return wrap(
+    <ClientsStaffList
+      rows={[client, { ...client, id: "user_2", name: "Staff Admin", holdsLaxAdminRole: true }]}
+      search={{ status: "active" }}
+      counts={{ total: 2, active: 2, suspended: 0 }}
+      filterChips={[]}
+      pageSize={50}
+      pagination={null}
+      canModerate
+      canModerateStaff={canModerateStaff}
+      canManageRoles={false}
+      exportFilters={{}}
+      loadError={null}
+      filtered={false}
+    />,
+  );
+}
+
+describe("clients list bulk selection", () => {
+  it("leaves staff rows out of the selection for someone who may not moderate staff", () => {
+    renderClientsForBulk(false);
+    expect(screen.queryAllByLabelText("Select row 1").length).toBeGreaterThan(0);
+    expect(screen.queryAllByLabelText("Select row 2")).toHaveLength(0);
+  });
+
+  it("lets an administrator select staff rows too", () => {
+    renderClientsForBulk(true);
+    expect(screen.queryAllByLabelText("Select row 2").length).toBeGreaterThan(0);
+  });
+});
 
 function renderStaff() {
   return wrap(
@@ -111,6 +147,7 @@ function renderStaff() {
       pageSize={50}
       pagination={null}
       canModerate={false}
+      canModerateStaff={false}
       canManageRoles={false}
       canInvite={false}
       loadError={null}

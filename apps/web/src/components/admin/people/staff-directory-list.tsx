@@ -40,6 +40,7 @@ export type StaffDirectoryListProps = {
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
   canModerate: boolean;
+  canModerateStaff: boolean;
   canManageRoles: boolean;
   canInvite: boolean;
   loadError: string | null;
@@ -48,14 +49,25 @@ export type StaffDirectoryListProps = {
 
 const str = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
 
+/** Bulk suspend and restore act on staff accounts here, so they are for administrators only. */
+export function staffBulkOperations(access: {
+  canModerate: boolean;
+  canModerateStaff: boolean;
+}): ReturnType<typeof getUserBulkOperations> {
+  return access.canModerate && access.canModerateStaff ? getUserBulkOperations() : [];
+}
+
 export function staffActionTarget(row: StaffDirectoryRow): PersonActionTarget {
   return {
     id: row.id,
     name: row.name,
     role: "staff",
     staffRole: row.staffRole,
+    staffRoles: row.staffRoles,
     suspended: row.suspended,
     twoFactorEnabled: row.twoFactor === true,
+    // Everyone listed here is staff by role, so the LAX Admin flag changes nothing.
+    holdsLaxAdminRole: false,
   };
 }
 
@@ -92,11 +104,16 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const person = usePersonActions({
     canModerate: props.canModerate,
+    canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
   const operations = useMemo(
-    () => (props.canModerate ? getUserBulkOperations() : []),
-    [props.canModerate],
+    () =>
+      staffBulkOperations({
+        canModerate: props.canModerate,
+        canModerateStaff: props.canModerateStaff,
+      }),
+    [props.canModerate, props.canModerateStaff],
   );
   const status = str(search.status) || (str(search.suspended) === "1" ? "suspended" : "");
   const q = str(search.q);

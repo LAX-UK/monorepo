@@ -64,6 +64,8 @@ type Props = {
   legalEntitiesForActions?: UserDetailOrganisation[];
   organisationsDenied?: boolean;
   showContextRail?: boolean;
+  /** Holds a LAX Admin role now, which makes the account staff even when its role is client. */
+  holdsLaxAdminRole?: boolean;
 };
 
 function copy(value: string, noun: string) {
@@ -90,6 +92,7 @@ export function PeopleDetailShell({
   legalEntitiesForActions = [],
   organisationsDenied = false,
   showContextRail = true,
+  holdsLaxAdminRole = false,
 }: Props) {
   const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
@@ -117,8 +120,10 @@ export function PeopleDetailShell({
     name: user.name,
     role: user.role as UserRole,
     staffRole,
+    staffRoles: normalizeStaffRoles(user.staffRoles),
     suspended: Boolean(user.suspendedAt),
     twoFactorEnabled: user.twoFactorEnabled,
+    holdsLaxAdminRole,
     email: user.email,
     kycStatus: user.kycStatus,
   };

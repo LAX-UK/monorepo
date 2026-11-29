@@ -62,7 +62,9 @@ export {
   checkStaffRoleSet,
   forbiddenStaffRoleCombination,
   isForbiddenStaffRoleCombination,
+  accountCountsAsStaff,
   mayChangeOwnStaffRoles,
+  mayModerateStaffAccounts,
 } from "./role-policy/staff-role-assignment-rules.js";
 export type { AppShellLayout, CapabilityRequirement } from "./role-policy/role-route-policy.js";
 export {

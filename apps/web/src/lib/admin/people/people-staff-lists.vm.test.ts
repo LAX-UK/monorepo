@@ -38,6 +38,18 @@ describe("people list rows", () => {
     expect(row?.persona).toBe("Not set");
   });
 
+  it("carries the staff roles and the LAX Admin flag onto client rows", () => {
+    const [row] = toClientsStaffRows(
+      [user({ staffRoles: ["finance"], holdsLaxAdminRole: true })],
+      "",
+    );
+    expect(row?.staffRoles).toEqual(["finance"]);
+    expect(row?.holdsLaxAdminRole).toBe(true);
+    const [plain] = toClientsStaffRows([user()], "");
+    expect(plain?.staffRoles).toEqual([]);
+    expect(plain?.holdsLaxAdminRole).toBe(false);
+  });
+
   it("names a staff member's role and the LAX tools they use", () => {
     const [row] = toStaffDirectoryRows(
       [user({ role: "staff", staffRole: "finance" })],

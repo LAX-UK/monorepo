@@ -22,7 +22,7 @@ import {
   StaffButton,
   StaffDialog,
 } from "@auction/staff-ui";
-import type { UserRole, UserStaffRole } from "@auction/types";
+import { type UserRole, type UserStaffRole, accountCountsAsStaff } from "@auction/types";
 import {
   ADMIN_EMAIL_CHANGE_REASON_MIN,
   ADMIN_SUSPEND_REASON_MIN,
@@ -39,16 +39,27 @@ export type PersonActionTarget = {
   staffRole: UserStaffRole | null;
   suspended: boolean;
   twoFactorEnabled: boolean;
+  /** Every staff role they hold now. */
+  staffRoles: readonly UserStaffRole[];
+  /** Holds a LAX Admin role now: staff even when `role` is client. */
+  holdsLaxAdminRole: boolean;
   /** Their address and identity check, for the actions that need them (an email change). */
   email?: string;
   kycStatus?: string;
 };
+
+/** Staff accounts are suspended and restored by administrators only; anyone may act on the rest. */
+export function mayModerateTarget(canModerateStaff: boolean, target: PersonActionTarget): boolean {
+  return canModerateStaff || !accountCountsAsStaff(target);
+}
 
 export type PersonActionAccess = {
   /** May suspend, unsuspend and reset two-step verification. */
   canModerate: boolean;
   /** May change someone's role and staff role. */
   canManageRoles: boolean;
+  /** May suspend and restore staff accounts: administrators only. */
+  canModerateStaff: boolean;
   /** Left out where the email change is not offered, such as a list row. */
   emailChange?: EmailChangeAccess;
 };
@@ -305,22 +316,25 @@ export function usePersonActions(access: PersonActionAccess) {
             ? {}
             : { disabledReason: "Two-step verification is not turned on" }),
         });
-        actions.push(
-          person.suspended
-            ? { id: "unsuspend", label: "Unsuspend account", onSelect: () => unsuspend(person) }
-            : {
-                id: "suspend",
-                label: "Suspend account",
-                tone: "danger",
-                onSelect: () => suspend(person),
-              },
-        );
+        if (mayModerateTarget(access.canModerateStaff, person)) {
+          actions.push(
+            person.suspended
+              ? { id: "unsuspend", label: "Unsuspend account", onSelect: () => unsuspend(person) }
+              : {
+                  id: "suspend",
+                  label: "Suspend account",
+                  tone: "danger",
+                  onSelect: () => suspend(person),
+                },
+          );
+        }
       }
       return actions;
     },
     [
       access.canManageRoles,
       access.canModerate,
+      access.canModerateStaff,
       access.emailChange,
       cancelEmailChange,
       resetTwoFactor,
