@@ -10,7 +10,7 @@ import type {
   SalePressMentionType,
   SalePressRef,
 } from "@auction/types";
-import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
+import { DEFAULT_SALE_TIME_ZONE, parseTheSaleroomLink } from "@auction/validators";
 import { z } from "zod";
 
 function isSellingPlatform(v: unknown): v is NonNullable<Sale["sellingPlatform"]> {
@@ -23,6 +23,12 @@ function isAtgDistribution(v: unknown): v is NonNullable<Sale["atgDistribution"]
 
 function isCount(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0;
+}
+
+/** Read again here, so an address that is not the-saleroom's can never become a link. */
+function saleroomLinkField(raw: unknown): Pick<Sale, "atgSaleroomUrl"> {
+  const link = parseTheSaleroomLink(raw);
+  return link ? { atgSaleroomUrl: link } : {};
 }
 
 function isAtgState(v: unknown): v is "live" | "ended" {
@@ -230,6 +236,7 @@ const saleRowSchema = z.preprocess(toObjectRecord, z.record(z.unknown())).transf
       : {}),
     ...(isCount(row.atgLotCount) ? { atgLotCount: row.atgLotCount } : {}),
     ...(isCount(row.atgSoldLotCount) ? { atgSoldLotCount: row.atgSoldLotCount } : {}),
+    ...saleroomLinkField(row.atgSaleroomUrl),
   };
 });
 

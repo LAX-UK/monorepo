@@ -1,3 +1,4 @@
+import { ATG_INTERNET_SURCHARGE_PERCENT, ATG_VAT_RATE_PERCENT } from "@auction/types";
 import type { GapAuctionTypeAndListing } from "./gap-types.js";
 
 /**
@@ -13,14 +14,11 @@ export type AtgAuctionFees = {
 };
 
 /**
- * The same rates are written out for people in docs/integrations/atg.md,
- * docs/runbooks/atg-manual-settlement.md and the LAX Bid terms (§11); update them together.
- *
- * Confirmed by ATG Seller Support (Nov 2026): buyer's premium plus VAT on it, and a 3% internet
- * surcharge for timed auctions plus VAT on it. ATG has not given a live-auction surcharge yet.
+ * The rates live in `@auction/types` (`atg-fees`), so the sale and lot pages on lax.bid print the
+ * same figures this worker sends to ATG.
  */
 export const ATG_AUCTION_FEES: AtgAuctionFees = {
-  buyersPremiumVatRate: 20,
-  internetSurchargeRate: { Timed: 3, Live: null },
-  internetSurchargeVatRate: 20,
+  buyersPremiumVatRate: ATG_VAT_RATE_PERCENT,
+  internetSurchargeRate: ATG_INTERNET_SURCHARGE_PERCENT,
+  internetSurchargeVatRate: ATG_VAT_RATE_PERCENT,
 };

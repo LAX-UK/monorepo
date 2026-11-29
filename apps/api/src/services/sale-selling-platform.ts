@@ -25,6 +25,7 @@ export async function withSellingPlatforms<T extends Sale>(
       atgDistribution: owned.atgDistribution,
       atgBiddingClosed: owned.atgLotCount > 0 && owned.atgEndedLotCount >= owned.atgLotCount,
       atgLotCount: owned.atgLotCount,
+      ...(owned.atgSaleroomUrl ? { atgSaleroomUrl: owned.atgSaleroomUrl } : {}),
       // Results are public only once the auction is closed.
       ...(ended ? { atgSoldLotCount: owned.atgSoldLotCount } : {}),
     };

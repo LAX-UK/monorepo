@@ -166,6 +166,8 @@ export type Sale = {
   /** With `sellingPlatform: "atg"`: lots sent to ATG, and how many of them sold (known once ended). */
   atgLotCount?: number;
   atgSoldLotCount?: number;
+  /** With `sellingPlatform: "atg"`: the sale's page on the-saleroom, when staff have added it. */
+  atgSaleroomUrl?: string;
   startTime: Date;
   endTime: Date;
   previewStartTime: Date | null;

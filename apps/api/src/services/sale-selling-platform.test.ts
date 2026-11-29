@@ -68,6 +68,24 @@ describe("withSellingPlatforms", () => {
     expect(sale).not.toHaveProperty("atgSoldLotCount");
   });
 
+  it("carries the sale's the-saleroom page when staff added one, and nothing when not", async () => {
+    const link = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    const reader = {
+      getSaleOwnerships: vi.fn().mockResolvedValue(
+        new Map([
+          ["with", { ...ownership("published", "atg"), atgSaleroomUrl: link }],
+          ["without", { ...ownership("published", "atg"), atgSaleroomUrl: null }],
+        ]),
+      ),
+    };
+    const [withLink, withoutLink] = await withSellingPlatforms(reader, [
+      draftSale("with"),
+      draftSale("without"),
+    ]);
+    expect(withLink).toMatchObject({ atgSaleroomUrl: link });
+    expect(withoutLink).not.toHaveProperty("atgSaleroomUrl");
+  });
+
   it("carries the lot and sold counts the ended label reads", async () => {
     const reader = {
       getSaleOwnerships: vi

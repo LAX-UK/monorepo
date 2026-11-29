@@ -11,6 +11,7 @@ import type {
   IArtistWatchlistRepository,
   IAtgLinkReader,
   IAtgSaleSettingsWriter,
+  IAtgSaleroomLinkWriter,
   IAttentionFeedReader,
   IBidHomeSettings,
   IBidderPaddleReader,
@@ -69,6 +70,7 @@ import {
   DrizzleArtistWatchlistRepository,
   DrizzleAtgLinkReader,
   DrizzleAtgSaleSettingsWriter,
+  DrizzleAtgSaleroomLinkWriter,
   DrizzleAttentionFeedReader,
   DrizzleBidHomeSettings,
   DrizzleBidInvoiceRepository,
@@ -129,6 +131,7 @@ export type CatalogRepositories = {
   saleRepo: ISaleRepository;
   atgLinkReader: IAtgLinkReader;
   atgSaleSettingsWriter: IAtgSaleSettingsWriter;
+  atgSaleroomLinkWriter: IAtgSaleroomLinkWriter;
   itemSubmissionRepository: IItemSubmissionRepository;
   saleRegistrationRepository: ISaleRegistrationRepository;
   conditionReportRequestRepository: IConditionReportRequestRepository;
@@ -192,6 +195,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     repoFactory.forTransaction(db);
   const atgLinkReader = new DrizzleAtgLinkReader(db);
   const atgSaleSettingsWriter = new DrizzleAtgSaleSettingsWriter(db);
+  const atgSaleroomLinkWriter = new DrizzleAtgSaleroomLinkWriter(db);
   const saleRegistrationRepository = new DrizzleSaleRegistrationRepository(db);
   const conditionReportRequestRepository = new DrizzleConditionReportRequestRepository(db);
   const qrCodeRepository = new DrizzleQrCodeRepository(db);
@@ -250,6 +254,7 @@ export function createCatalogRepositories(db: Database): CatalogRepositories {
     saleRepo,
     atgLinkReader,
     atgSaleSettingsWriter,
+    atgSaleroomLinkWriter,
     itemSubmissionRepository,
     saleRegistrationRepository,
     conditionReportRequestRepository,

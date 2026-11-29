@@ -281,4 +281,51 @@ describe("admin ATG routes", () => {
     expect(res.status).toBe(202);
     expect(enqueueLotDelete).toHaveBeenCalledWith(LOT_ID);
   });
+
+  describe("PUT saleroom-link", () => {
+    const put = (app: ReturnType<typeof buildApp>, body: unknown) =>
+      app.request(`http://test/admin/integrations/atg/sales/${SALE_ID}/saleroom-link`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const link = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+
+    it("saves a the-saleroom address, or clears it with a blank", async () => {
+      const updateSaleroomLink = vi
+        .fn()
+        .mockImplementation(async (_id: string, url: string | null) => ({
+          ok: true,
+          saleroomUrl: url,
+        }));
+      const app = buildApp(["sales_manager"], { updateSaleroomLink });
+
+      const saved = await put(app, { url: link });
+      expect(saved.status).toBe(200);
+      expect(await saved.json()).toEqual({ data: { saleroomUrl: link } });
+      expect(updateSaleroomLink).toHaveBeenCalledWith(SALE_ID, link, "staff-1");
+
+      const cleared = await put(app, { url: "  " });
+      expect(await cleared.json()).toEqual({ data: { saleroomUrl: null } });
+      expect(updateSaleroomLink).toHaveBeenLastCalledWith(SALE_ID, null, "staff-1");
+    });
+
+    it.each([
+      "https://example.com/x",
+      "http://www.the-saleroom.com/x",
+      "https://www.the-saleroom.com.evil.example/x",
+    ])("refuses %s with 400 and saves nothing", async (url) => {
+      const updateSaleroomLink = vi.fn();
+      const res = await put(buildApp(["sales_manager"], { updateSaleroomLink }), { url });
+      expect(res.status).toBe(400);
+      expect(updateSaleroomLink).not.toHaveBeenCalled();
+    });
+
+    it("forbids staff without auction.manage", async () => {
+      const updateSaleroomLink = vi.fn();
+      const res = await put(buildApp(["finance"], { updateSaleroomLink }), { url: link });
+      expect(res.status).toBe(403);
+      expect(updateSaleroomLink).not.toHaveBeenCalled();
+    });
+  });
 });

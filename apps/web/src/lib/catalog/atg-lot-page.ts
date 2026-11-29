@@ -22,6 +22,16 @@ export type AtgLotPageState = {
   lot: AtgPanelLot;
 };
 
+/** What a private enquiry calls the lot. */
+type AtgLotNaming = Partial<Pick<Lot, "title" | "lotNumber">>;
+
+function lotNaming(lot: AtgLotNaming): AtgLotNaming {
+  return {
+    ...(lot.title !== undefined ? { title: lot.title } : {}),
+    ...(lot.lotNumber !== undefined ? { lotNumber: lot.lotNumber } : {}),
+  };
+}
+
 const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral", dot: false };
 
 /**
@@ -30,7 +40,7 @@ const NEUTRAL_BADGE: LotBadgeCopy = { label: "On LAX Auctions", tone: "neutral",
  * result. The lot page never falls back to LAX bidding for such a lot.
  */
 export function atgLotNeutralState(
-  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotFacts,
+  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotNaming & AtgLotFacts,
   estimateLine: string | null,
   now: Date,
 ): AtgLotPageState {
@@ -41,6 +51,7 @@ export function atgLotNeutralState(
     badge:
       result.kind === "open" ? NEUTRAL_BADGE : atgLotBadge("ended", result, auction.endTime, now),
     lot: {
+      ...lotNaming(auction),
       id: auction.id,
       startingPrice: auction.startingPrice,
       estimateLine,
@@ -57,7 +68,7 @@ export function atgLotNeutralState(
  * guessed as sold or unsold. Null when LAX runs the lot.
  */
 export function atgLotPageState(
-  auction: Pick<Lot, "id" | "startingPrice" | "endTime">,
+  auction: Pick<Lot, "id" | "startingPrice" | "endTime"> & AtgLotNaming,
   sale: AtgPageSale,
   saleLots: ReadonlyArray<Pick<Lot, "id"> & AtgLotFacts> | null,
   estimateLine: string | null,
@@ -72,6 +83,7 @@ export function atgLotPageState(
     result,
     badge: atgLotBadge(phase, result, sale.startTime, now),
     lot: {
+      ...lotNaming(auction),
       id: auction.id,
       startingPrice: auction.startingPrice,
       estimateLine,

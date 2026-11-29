@@ -66,7 +66,13 @@ export type AtgPanelCopy = {
   ariaLabel: string;
   /** Finished phases offer the link as a secondary action. */
   emphasis: "primary" | "secondary";
+  /** A lot that did not sell offers a private enquiry first; the link above stays as a second way. */
+  enquiryButton?: string;
 };
+
+/** The secondary link under the main button: the same sale on the other site that lists it. */
+export const ATG_SALEROOM_LINK_LABEL = "Also on the-saleroom";
+export const ATG_ENQUIRY_BUTTON = "Make an enquiry";
 
 /** What the lot panel's words depend on: its result, the hammer as printed, its own close. */
 export type AtgLotCopyInput = {
@@ -186,7 +192,8 @@ function lotResultCopy(
         label: "Not sold",
         title: null,
         detail: null,
-        text: "This lot didn't sell.",
+        text: "This lot didn't sell. You can ask us about buying it privately.",
+        enquiryButton: ATG_ENQUIRY_BUTTON,
         ...seeResult,
       };
   }

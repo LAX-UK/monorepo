@@ -68,6 +68,16 @@ describe("ATG fields", () => {
     expect(bad).not.toHaveProperty("atgBiddingClosed");
     expect(bad).not.toHaveProperty("atgLotCount");
   });
+
+  it("keeps a the-saleroom address on an ATG sale and drops any other", () => {
+    const link = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+    expect(parseSale({ ...saleRow, atgSaleroomUrl: link })).toMatchObject({
+      atgSaleroomUrl: link,
+    });
+    for (const other of ["https://evil.example/x", "javascript:alert(1)", "", null, 7]) {
+      expect(parseSale({ ...saleRow, atgSaleroomUrl: other })).not.toHaveProperty("atgSaleroomUrl");
+    }
+  });
 });
 
 describe("coerceToIsoString", () => {

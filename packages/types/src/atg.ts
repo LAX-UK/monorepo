@@ -223,6 +223,8 @@ export type AtgSaleOwnershipSnapshot = {
   /** Lots sent to ATG, and how many of them ATG has reported ended. */
   atgLotCount: number;
   atgEndedLotCount: number;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  atgSaleroomUrl?: string | null;
 };
 
 /** What the public catalogue says about one lot of an ATG-run sale. */
@@ -316,6 +318,8 @@ export type AtgSaleSyncView = {
   lastError: string | null;
   settings: AtgSaleSettings;
   settingsUpdatedAt: string | null;
+  /** The sale's page on the-saleroom, added by staff; null when none. */
+  saleroomUrl: string | null;
   results: AtgSaleResultRow[];
   lots: AtgLotSyncView[];
 };

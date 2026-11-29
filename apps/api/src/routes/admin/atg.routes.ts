@@ -1,5 +1,9 @@
 import { ATG_AUCTION_TYPES, ATG_DISTRIBUTIONS } from "@auction/types";
-import { lotIdParamSchema, saleIdParamSchema } from "@auction/validators";
+import {
+  lotIdParamSchema,
+  saleIdParamSchema,
+  theSaleroomLinkInputSchema,
+} from "@auction/validators";
 import { z } from "zod";
 import { asHttpStatus } from "../../lib/http-status.js";
 import { zValidator } from "../../lib/z-validator.js";
@@ -36,6 +40,8 @@ const saleSettingsBodySchema = z
     confirmPublic: z.boolean().default(false),
   })
   .strict();
+
+const saleroomLinkBodySchema = z.object({ url: theSaleroomLinkInputSchema }).strict();
 
 /**
  * Staff-only ATG White Label controls under `/admin/integrations/atg`, gated on
@@ -102,6 +108,28 @@ export function attachAdminAtgRoutes(platform: AdminHono, atg: IAtgAdminService)
         );
       }
       return c.json({ data: { settings: result.settings, pushJobId: result.pushJobId } });
+    },
+  );
+
+  platform.put(
+    "/integrations/atg/sales/:id/saleroom-link",
+    zValidator("param", saleIdParamSchema),
+    zValidator("json", saleroomLinkBodySchema),
+    async (c) => {
+      const userId = c.get("userId");
+      if (!userId) return c.json({ error: "Unauthorized", code: "unauthorized" }, 401);
+      const result = await atg.updateSaleroomLink(
+        c.req.valid("param").id,
+        c.req.valid("json").url,
+        userId,
+      );
+      if (!result.ok) {
+        return c.json(
+          { error: result.error.message, code: result.error.code },
+          asHttpStatus(result.error.status),
+        );
+      }
+      return c.json({ data: { saleroomUrl: result.saleroomUrl } });
     },
   );
 

@@ -44,6 +44,8 @@ import { useEnquiryUploads } from "./use-enquiry-uploads";
 
 type Props = {
   initialPath: EnquiryPath;
+  /** What the buying form's "looking for" box starts with, when a link named a work. */
+  initialLookingFor?: string;
   /** Starts a fresh form once the sent state is showing. */
   onAnother: (lastPath: EnquiryPath) => void;
 };
@@ -70,7 +72,7 @@ function rememberPath(path: EnquiryPath) {
  * sent state in its place. Photos upload as they are chosen; the button waits for any still being
  * checked. A signed-in sender is shown who they enquire as instead of retyping it.
  */
-export function EnquiryCard({ initialPath, onAnother }: Props) {
+export function EnquiryCard({ initialPath, initialLookingFor = "", onAnother }: Props) {
   const { user } = useAppSession();
   const isStaff = user?.role === "staff";
   const signedIn = Boolean(user) && !isStaff;
@@ -85,7 +87,7 @@ export function EnquiryCard({ initialPath, onAnother }: Props) {
 
   const form = useForm<EnquiryFormValues>({
     resolver: enquiryFormResolver,
-    defaultValues: emptyEnquiryValues(initialPath),
+    defaultValues: { ...emptyEnquiryValues(initialPath), lookingFor: initialLookingFor },
     reValidateMode: "onBlur",
     shouldFocusError: false,
   });

@@ -70,6 +70,7 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastError: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
+    saleroomUrl: null,
     results: [],
     lots: [lot()],
     ...overrides,
@@ -694,7 +695,9 @@ describe("SaleAtgTab", () => {
         />,
       );
       expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("textbox", { name: /Auction type|Distribution/ }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByText("Fixed: the auction is already published on ATG."),
       ).toBeInTheDocument();

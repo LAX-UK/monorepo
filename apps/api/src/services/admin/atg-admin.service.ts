@@ -1,4 +1,8 @@
-import type { IAtgLinkReader, IAtgSaleSettingsWriter } from "@auction/persistence/interfaces";
+import type {
+  IAtgLinkReader,
+  IAtgSaleSettingsWriter,
+  IAtgSaleroomLinkWriter,
+} from "@auction/persistence/interfaces";
 import {
   ATG_SYNC_JOB_NAMES,
   type AtgSyncJob,
@@ -22,6 +26,7 @@ import type {
   AtgAdminError,
   AtgEnqueueResult,
   AtgSaleSettingsInput,
+  AtgSaleroomLinkResult,
   AtgSettingsResult,
   IAtgAdminService,
 } from "../interfaces/atg-admin-service.js";
@@ -119,6 +124,7 @@ export class AtgAdminService implements IAtgAdminService {
   constructor(
     private readonly reader: IAtgLinkReader,
     private readonly settingsWriter: IAtgSaleSettingsWriter,
+    private readonly saleroomLinkWriter: IAtgSaleroomLinkWriter,
     /** Null when ATG_SYNC_ENABLED is off. */
     private readonly queue: AtgSyncQueueProducer | null,
     private readonly whiteLabelBaseUrl: string | null,
@@ -224,6 +230,34 @@ export class AtgAdminService implements IAtgAdminService {
       if (pushed.ok) pushJobId = pushed.jobId;
     }
     return { ok: true, settings, pushJobId };
+  }
+
+  /** The sale's the-saleroom page: ATG never reads it, so it can change in any state. */
+  async updateSaleroomLink(
+    saleId: string,
+    url: string | null,
+    actorUserId: string,
+  ): Promise<AtgSaleroomLinkResult> {
+    const view = await this.reader.getSaleView(saleId);
+    if (!view) {
+      return {
+        ok: false,
+        error: { status: 404, code: "sale_not_found", message: "Sale not found" },
+      };
+    }
+    if (url === view.saleroomUrl) return { ok: true, saleroomUrl: url };
+    await this.saleroomLinkWriter.saveSaleroomUrl(saleId, url, this.now());
+    this.audit.info(
+      {
+        action: "atg_saleroom_link_updated",
+        saleId,
+        actorUserId,
+        from: view.saleroomUrl,
+        to: url,
+      },
+      "atg_admin_mutation",
+    );
+    return { ok: true, saleroomUrl: url };
   }
 
   private async enqueue(
