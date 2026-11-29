@@ -58,6 +58,22 @@ export const TERM_RULES: Readonly<Record<keyof AdminDealTerms, TermRule>> = {
   vatTreatment: { ability: "finance", field: "vatTreatment" },
 };
 
+/** The terms that set what the buyer pays and what the seller receives, besides the finance ones. */
+const MONEY_FIELDS: ReadonlySet<DealTermField | null> = new Set(["price", "costs"]);
+
+/**
+ * Whether a change touches a term that moves money: every term finance owns (fee, commission,
+ * VAT treatment) and the price and costs. Derived from the table above, so a new term is a row
+ * there and not a second list to keep in step.
+ */
+export function termsMoveMoney(terms: AdminDealTerms): boolean {
+  return (Object.keys(terms) as (keyof AdminDealTerms)[]).some((key) => {
+    if (terms[key] === undefined) return false;
+    const rule = TERM_RULES[key];
+    return rule.ability === "finance" || MONEY_FIELDS.has(rule.field);
+  });
+}
+
 export const canDo = (viewer: DealStaffViewer, ability: DealAbility): boolean =>
   viewer.abilities[ability];
 

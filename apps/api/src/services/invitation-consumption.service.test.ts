@@ -155,6 +155,32 @@ describe("InvitationConsumptionService.acceptForExistingUser", () => {
   });
 });
 
+describe("InvitationConsumptionService.validateForRegistration: the sender's access", () => {
+  const pendingRow = () =>
+    ({
+      id: "inv-1",
+      email: "a@example.com",
+      createdByUserId: "admin-1",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    }) as never;
+
+  it("accepts an invitation whose sender still holds the access to invite", async () => {
+    const s = setup();
+    s.invites.findPendingByTokenHash.mockResolvedValue(pendingRow());
+    const res = await s.svc.validateForRegistration("tok", "A@example.com");
+    expect(res.isOk()).toBe(true);
+    expect(s.standing).toHaveBeenCalledWith("admin-1");
+  });
+
+  it("refuses before the form is filled in when the sender has lost it, with the usual answer", async () => {
+    const s = setup();
+    s.invites.findPendingByTokenHash.mockResolvedValue(pendingRow());
+    s.standing.mockResolvedValue({ mayInvite: false, name: null });
+    const res = await s.svc.validateForRegistration("tok", "a@example.com");
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
+  });
+});
+
 describe("InvitationConsumptionService: the sender's access when the invitation is accepted", () => {
   it("refuses and rolls back when the sender no longer holds the access to invite", async () => {
     const s = setup();

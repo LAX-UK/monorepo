@@ -6,7 +6,7 @@
 export const XERO_CALLBACK_ERROR_MESSAGES = {
   missing_state:
     "The Xero sign-in did not return to this page properly. Start the connection again.",
-  step_up_required: "Confirm it's you, then connect again.",
+  step_up_required: "Your sign-in is too old. Connect again and sign in when asked.",
   not_authorised: "Your account is not allowed to connect Xero.",
   rejected:
     "Xero could not be connected. The sign-in may have expired. Start the connection again.",

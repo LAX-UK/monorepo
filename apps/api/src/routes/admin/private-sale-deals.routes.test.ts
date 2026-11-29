@@ -177,6 +177,7 @@ describe("PATCH /private-sales/:ref", () => {
     ["buyerFeeBps", { buyerFeeBps: 1000 }],
     ["sellerCommissionBps", { sellerCommissionBps: 500 }],
     ["costsMinor", { costsMinor: 2_000 }],
+    ["vatTreatment", { vatTreatment: "margin" }],
   ])("asks for a recent sign-in before a change to %s", async (_name, terms) => {
     const { app, stepUp, privateSaleDeals } = createApp(["administrator"]);
     await app.request("http://test/private-sales/PS-0012", send("PATCH", { version: 3, terms }));
@@ -190,8 +191,18 @@ describe("PATCH /private-sales/:ref", () => {
       "http://test/private-sales/PS-0012",
       send("PATCH", {
         version: 3,
-        terms: { vatTreatment: "margin", partiesDisclosed: true, offerExpiresAt: null },
+        terms: { partiesDisclosed: true, offerExpiresAt: null },
       }),
+    );
+    expect(stepUp).not.toHaveBeenCalled();
+    expect(privateSaleDeals.updateTerms).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the desk refuse a term the person may not change without asking them to sign in", async () => {
+    const { app, stepUp, privateSaleDeals } = createApp(["specialist"]);
+    await app.request(
+      "http://test/private-sales/PS-0012",
+      send("PATCH", { version: 3, terms: { buyerFeeBps: 1000 } }),
     );
     expect(stepUp).not.toHaveBeenCalled();
     expect(privateSaleDeals.updateTerms).toHaveBeenCalledTimes(1);

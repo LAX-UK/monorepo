@@ -9,6 +9,9 @@
  * `enforcedBy: "route"` routes live in another router that mounts the same middleware itself
  * (payouts, buyer refunds); they are listed so the inventory stays complete.
  *
+ * The list holds the routes that change something. A read that only asks the person to sign in
+ * first (the Xero consent link) mounts the step-up itself in its route and is not listed here.
+ *
  * LAX Admin (Shop) has its own list in apps/shop-api and is not covered here.
  */
 

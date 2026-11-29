@@ -266,7 +266,12 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
         router.refresh();
         return;
       }
-      if (stepUp.handle(result, action === "release" ? "release this document" : "send it again")) {
+      if (
+        stepUp.handle(
+          result,
+          action === "release" ? "release this document" : "resend this document",
+        )
+      ) {
         return;
       }
       setFailure(result.error);

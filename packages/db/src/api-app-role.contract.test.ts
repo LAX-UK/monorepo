@@ -10,6 +10,7 @@ import {
   API_READ_TABLES,
   API_SHOP_DELIVERY_READ_COLUMNS,
   API_SSF_RECEIVER_TABLES,
+  API_STAFF_ACCESS_REQUEST_READ_COLUMNS,
   API_UNLINKED_ORIGINALS_READ_COLUMNS,
   FINANCE_SETTING_READ_TABLES,
   SELLER_TERMS_INSERT_SELECT_TABLES,
@@ -329,6 +330,36 @@ describe.skipIf(!API_URL)("api_app role contract", { timeout: 60_000 }, () => {
   it("has no privilege at all on the sealed Zoho Books tokens", async () => {
     await withApiClient(async (client) => {
       await expectZohoBooksConnectionGrants(client);
+    });
+  });
+
+  it("reads only the event id and status of the staff access inbox", async () => {
+    await withApiClient(async (client) => {
+      for (const [tableName, granted] of API_STAFF_ACCESS_REQUEST_READ_COLUMNS) {
+        const table = await readTablePrivileges(
+          client,
+          [tableName],
+          ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"],
+        );
+        expectTablePrivileges(table, () => false);
+        const columns = await client.query<{ column_name: string; can_select: boolean }>(
+          `select column_name::text,
+                  has_column_privilege(current_user, format('public.%I', $1::text), column_name, 'SELECT') as can_select
+             from information_schema.columns
+            where table_schema = 'public' and table_name = $1`,
+          [tableName],
+        );
+        const readable = columns.rows.filter((row) => row.can_select).map((row) => row.column_name);
+        expect(readable.sort(), tableName).toEqual([...granted].sort());
+      }
+      // The open-request check's own shape.
+      await client.query(
+        `select 1 from domain_events e
+          where not exists (
+            select 1 from shop_staff_access_inbox i
+             where i.event_id = e.id and i.status in ('completed', 'dead'))
+          limit 1`,
+      );
     });
   });
 

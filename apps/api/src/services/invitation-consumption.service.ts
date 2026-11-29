@@ -126,6 +126,11 @@ export class InvitationConsumptionService implements IInvitationConsumption {
     if (row.email.toLowerCase() !== email.trim().toLowerCase()) {
       return err({ message: "Email does not match invitation", status: 400 });
     }
+    // Same standing check as on acceptance, so the invitee is not refused only after filling in
+    // the form; the same answer as any invitation that cannot be used.
+    if (!(await this.inviters.standing(row.createdByUserId)).mayInvite) {
+      return err({ message: "Invalid invitation", status: 400 });
+    }
     return ok(row);
   }
 

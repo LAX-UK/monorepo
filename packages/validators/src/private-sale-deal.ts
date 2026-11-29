@@ -63,19 +63,6 @@ export const adminDealTermsSchema = z
   .strict();
 export type AdminDealTerms = z.infer<typeof adminDealTermsSchema>;
 
-/** The terms that set what the buyer pays and what the seller receives. */
-export const MONEY_TERM_KEYS = [
-  "priceMinor",
-  "buyerFeeBps",
-  "sellerCommissionBps",
-  "costsMinor",
-] as const satisfies readonly (keyof AdminDealTerms)[];
-
-/** Whether a change touches a money term: those changes ask for a recent sign-in. */
-export function termsMoveMoney(terms: AdminDealTerms): boolean {
-  return MONEY_TERM_KEYS.some((key) => terms[key] !== undefined);
-}
-
 /** A change to a deal's terms, made against the version the person was looking at. */
 export const adminDealTermsPatchSchema = z.object({
   version: z.number().int().min(1),

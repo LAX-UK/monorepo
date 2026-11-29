@@ -169,18 +169,19 @@ export function createUserProfileServices(
   );
   const addressService = new AddressService(addressRepo);
 
+  const inviterAuthority = new InviterAuthority(userRepo, staffRoster);
   const invitationService = new InvitationService(
     invitationRepository,
     userRepo,
     emailService,
     env.WEB_ORIGIN,
-    staffRoster,
+    inviterAuthority,
   );
   const staffRoleAssignments = new StaffRoleAssignmentService(staffRoster);
   const invitationConsumptionService = new InvitationConsumptionService(
     invitationRepository,
     new DrizzleInvitationAcceptanceUnitOfWork(db),
-    new InviterAuthority(userRepo, staffRoster),
+    inviterAuthority,
   );
   const staffInvitationAccept = new StaffInvitationAcceptService(
     userRepo,

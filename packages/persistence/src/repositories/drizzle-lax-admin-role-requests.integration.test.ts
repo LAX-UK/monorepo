@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createDb } from "@auction/db";
+import { type Database, createDb } from "@auction/db";
 import {
   domainEvent,
   shopStaffAccessInbox,
@@ -7,7 +7,7 @@ import {
   shopStaffRoleAssignment,
   user,
 } from "@auction/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LaxLastAdministratorRefused } from "../interfaces/lax-admin-roles.repository.js";
 import { DrizzleLaxAdminRolesRepository } from "./drizzle-lax-admin-roles.repository.js";
@@ -21,6 +21,8 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
   const secondId = `lax_req_second_${run}`;
   const thirdId = `lax_req_third_${run}`;
   const subjects = [actorId, firstId, secondId, thirdId];
+  /** Administrators already in the database before this suite adds its own two. */
+  let baseline = 0;
 
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
@@ -60,6 +62,7 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
 
   beforeAll(async () => {
     await cleanup();
+    baseline = await laxRoles.countOtherActiveAdministrators(actorId, new Date());
     const t = new Date();
     await db.insert(user).values(
       subjects.map((id) => ({
@@ -83,8 +86,8 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
 
   beforeEach(async () => {
     await clearRequests();
-    // This suite needs a database whose only administrators are the two it made.
-    expect(await laxRoles.countOtherActiveAdministrators(actorId, new Date())).toBe(2);
+    // Counts are read against what the database held before the suite made its two.
+    expect(await laxRoles.countOtherActiveAdministrators(actorId, new Date())).toBe(baseline + 2);
   });
 
   afterAll(cleanup);
@@ -134,7 +137,7 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
     await removal(firstId);
 
     await expect(removal(secondId)).rejects.toBeInstanceOf(LaxLastAdministratorRefused);
-    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(0);
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(baseline);
   });
 
   it("counts a removal LAX Admin refused as never asked, and one it is still retrying as asked", async () => {
@@ -146,13 +149,13 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
       status: "failed",
       payload: {},
     });
-    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(0);
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(baseline);
 
     await db
       .update(shopStaffAccessInbox)
       .set({ status: "dead" })
       .where(eq(shopStaffAccessInbox.eventId, eventId));
-    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(1);
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(baseline + 1);
     await expect(removal(secondId)).resolves.toBeUndefined();
   });
 
@@ -160,7 +163,27 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
     await removal(firstId);
     await settle(await revokedEventOf(firstId), "completed");
     // Applied: the directory would no longer list the first; here only the event is settled.
-    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(1);
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(baseline + 1);
+  });
+
+  it("reads the open requests under the Bid API's own database grants", async () => {
+    await removal(firstId);
+    class RolledBack extends Error {}
+    await db
+      .transaction(async (tx) => {
+        await tx.execute(sql`set local role api_app`);
+        const asApi = new DrizzleLaxAdminRolesRepository(tx as unknown as Database);
+        expect(await asApi.countOtherActiveAdministrators(secondId, new Date())).toBe(baseline);
+        expect(await asApi.listOpenRequests(firstId)).toHaveLength(1);
+        // Only the event and its status are readable; the rest of the inbox row stays denied.
+        await expect(
+          tx.execute(sql`select payload from shop_staff_access_inbox limit 1`),
+        ).rejects.toThrow();
+        throw new RolledBack();
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof RolledBack)) throw error;
+      });
   });
 
   describe("an administrator whose grant ends soon", () => {
@@ -183,7 +206,9 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
     it("does not keep LAX Admin covered inside the cover horizon", async () => {
       await grantEndingIn(3);
       try {
-        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(1);
+        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(
+          baseline + 1,
+        );
       } finally {
         await dropThird();
       }
@@ -192,7 +217,9 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
     it("does once the end date is beyond it", async () => {
       await grantEndingIn(30);
       try {
-        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(2);
+        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(
+          baseline + 2,
+        );
       } finally {
         await dropThird();
       }

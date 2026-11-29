@@ -117,6 +117,7 @@ export interface IUserInvitationRepository {
         | "expiresAt"
         | "openedAt"
         | "lastEmailOutboxId"
+        | "createdByUserId"
       >
     >,
   ): Promise<void>;

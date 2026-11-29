@@ -6,6 +6,7 @@ import {
   userHasAccessTo,
 } from "@auction/types";
 import {
+  type AdminDealTerms,
   type StaffDealAction,
   adminDealActionSchema,
   adminDealArtworkRemoveSchema,
@@ -16,7 +17,6 @@ import {
   adminDealTermsPatchSchema,
   privateSaleActionParamSchema,
   privateSaleRefParamSchema,
-  termsMoveMoney,
 } from "@auction/validators";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -31,6 +31,9 @@ import type { DealWriteError } from "../../services/interfaces/private-sale-deal
 import {
   ACTION_ABILITY,
   type DealStaffViewer,
+  TERM_RULES,
+  canDo,
+  termsMoveMoney,
 } from "../../services/private-sale-deal/deal-staff-permissions.js";
 import { dealViewerFrom } from "../../services/private-sale-deal/deal-viewer.js";
 import type { AdminHono, AdminStaffMutationGuards } from "./_shared.js";
@@ -132,13 +135,18 @@ export function attachAdminPrivateSaleDealRoutes(
     return c.json({ data });
   });
 
-  // A change to the price, the buyer fee, the commission or the costs needs a recent sign-in; a
-  // change to VAT, disclosure or the offer's expiry does not. Registered as a route-enforced
-  // step-up so the registry lists it and the drift test proves the guard is on the route.
+  // A change to the price, the costs, the buyer fee, the commission or the VAT treatment needs a
+  // recent sign-in; one to disclosure or the offer's expiry does not. A person who may not change
+  // a term is answered by the desk (forbidden) without being asked to sign in first. Registered as
+  // a route-enforced step-up so the registry lists it and the drift test proves the guard is on
+  // the route.
   const moneyTermsGuard = markStepUpGuard(
     createMiddleware(async (c, next) => {
       const body = adminDealTermsPatchSchema.safeParse(await c.req.json().catch(() => null));
       if (!body.success || !termsMoveMoney(body.data.terms)) return next();
+      const viewer = viewerOf(c);
+      const fields = Object.keys(body.data.terms) as (keyof AdminDealTerms)[];
+      if (fields.some((field) => !canDo(viewer, TERM_RULES[field].ability))) return next();
       return guards.requireStepUp(c as never, next);
     }),
   );

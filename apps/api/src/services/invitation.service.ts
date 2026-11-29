@@ -5,7 +5,7 @@ import type {
   InvitationAdminListFilters,
   InvitationAdminListRow,
 } from "@auction/persistence/interfaces";
-import type { IStaffRoleAssignmentReader, IUserRepository } from "@auction/persistence/interfaces";
+import type { IUserRepository } from "@auction/persistence/interfaces";
 import {
   LAX_ADMIN_ROLE_RULES,
   LAX_STAFF_PLATFORMS,
@@ -21,7 +21,7 @@ import {
   staffRoleRefusalMessage,
 } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
-import { InviterAuthority } from "./inviter-authority.js";
+import type { InviterAuthority } from "./inviter-authority.js";
 
 export type InvitationError = { message: string; status: number };
 
@@ -133,12 +133,8 @@ export class InvitationService {
     private readonly users: IUserRepository,
     private readonly email: IEmailService,
     private readonly webOrigin: string,
-    staffRoles: Pick<IStaffRoleAssignmentReader, "listActiveRoles">,
-  ) {
-    this.inviters = new InviterAuthority(users, staffRoles);
-  }
-
-  private readonly inviters: InviterAuthority;
+    private readonly inviters: Pick<InviterAuthority, "standing">,
+  ) {}
 
   private inviteLink(token: string, grants: readonly LaxStaffGrant[], existingAccount: boolean) {
     const base = this.webOrigin.replace(/\/$/, "");
@@ -345,9 +341,12 @@ export class InvitationService {
 
     const token = randomBytes(32).toString("base64url");
     const expiresAt = addDays(new Date(), 7);
+    // The resender's authority was just checked, so the invitation now carries theirs: the
+    // standing check on acceptance reads it from the person who last sent it.
     const patch: Parameters<IUserInvitationRepository["updateStatus"]>[1] = {
       tokenHash: hashToken(token),
       expiresAt,
+      createdByUserId: input.actorUserId,
     };
     if (row.status === "expired") {
       patch.status = "pending";

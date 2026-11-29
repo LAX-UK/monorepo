@@ -389,6 +389,7 @@ export function createContainer(env: Env): Container {
     identity: identityIssuer,
     members: repos.legalEntityMemberRepository,
     audit: platform.authAuditPublisher,
+    log: createAppLogger(env),
   });
   const twoFactorReset = new AdminTwoFactorResetService({
     identity: identityIssuer,

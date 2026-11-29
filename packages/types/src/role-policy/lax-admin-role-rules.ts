@@ -14,8 +14,8 @@ export const LAX_ADMIN_ADMINISTRATOR_ROLE: LaxShopStaffRole = "shop_admin";
 
 /**
  * An administrator whose grant ends sooner than this does not keep the roster covered: removing
- * the other administrator would leave LAX Admin without one within days. Counting them, or
- * letting an end date this near be put on the last administrator's grant, is refused alike.
+ * the other administrator would leave LAX Admin without one within days. Such a grant is not
+ * counted as cover when the other administrator's removal is asked for.
  */
 export const LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS = 7;
 

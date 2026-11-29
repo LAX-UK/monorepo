@@ -23,7 +23,7 @@ describe("a stale sign-in on the callback", () => {
   it("is its own code, whatever the status, with a sentence that says what to do", () => {
     expect(xeroCallbackErrorCodeForStatus(403, true)).toBe("step_up_required");
     expect(xeroCallbackErrorMessage("step_up_required")).toBe(
-      "Confirm it's you, then connect again.",
+      "Your sign-in is too old. Connect again and sign in when asked.",
     );
   });
 });

@@ -248,7 +248,7 @@ describe("AccountingQueueList", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
     const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
-    expect(stepUp).toHaveTextContent("To send it again, sign in again.");
+    expect(stepUp).toHaveTextContent("To resend this document, sign in again.");
     expect(screen.queryByText("The document was not sent again")).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
   });
