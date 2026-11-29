@@ -1,7 +1,7 @@
 # LAX Bid production cutover: release → main
 
-Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25, twice on 2026-11-26
-and on 2026-11-28).
+Status: **plan, docs only** (first written 2026-11-24, updated on 2026-11-25, twice on 2026-11-26,
+on 2026-11-28 and on 2026-11-29).
 Decisions D1 to D4 and D35 were approved on 2026-11-24 as recommended (section 10.1), with one
 precondition: no cutover step (production infra, release freeze, rehearsal on a production copy)
 starts until the verification loop in section 6.1 meets its exit criteria.
@@ -20,6 +20,58 @@ Snapshot used: `origin/main` at `3a84d3781` (28 Nov 2026; earlier versions used 
 `71d3ee707` snapshot: merge base
 `1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
 are not on main (66 of them non-merge). Main's last migration is `0419`.
+
+## What changed (29 Nov)
+
+**D14 is now B: the window runs during the LAX Auctions sale, at a quiet hour.** The sale
+"Contemporary Art & Prints" is published on the platform and on `auctions.lax.bid`. It opens on
+Sun 29 Nov at 18:00 GMT, and its lots close one by one from Sun 13 Dec at 19:00 GMT. The window
+no longer waits for the sale to close. Section 7.1 covers what bidders see, the notice, the
+sign-in decision point and a rollback that leaves the sale running. Its conditions:
+
+1. LAX Auctions sign-in with a LAX account works, or it is switched off on both sides before the
+   window: the platform's white-label site is back on its own sign-in, then `ATG_SSO_ENABLED=false`
+   on our side. Today the platform still refuses our signed token, and we are waiting on the
+   platform.
+2. A notice on `auctions.lax.bid` covers the window.
+3. The production database rehearsal (P4) is done first. It still waits on the DigitalOcean
+   managed-database limit: the team has 4 clusters today (checked with `doctl databases list`),
+   and the rehearsal needs 6.
+4. Every gate is green, and the owner gives a go for the window itself.
+5. `ATG_WHITE_LABEL_ENABLED` and `ATG_ACM_VALIDATION_ENABLED` stay on in W2 and in every rollback
+   apply. Only `ATG_SYNC_ENABLED` is paused during the window.
+
+**Gates since 28 Nov:**
+
+- **G6 done.** #1788 merged on main (closing, finished and result states); its release port is
+  #1789.
+- **G7 done.** The six `ATG_SSO_*` GitHub `prod` variables are set and match the live auth
+  component (checked 29 Nov: same names and values; the shared secret is a separate `prod`
+  secret, compared by name only). `auction-infra#78` is merged.
+- **G8 done.** `auction-infra#79` (the cookie-shield Worker's sign-in redirect) is merged.
+- **G3b still open.** Release moved again: #1789 and #1790 landed on 28 Nov, and release head is
+  `9cfeb3359`. Main's pair for #1790 is #1791, still open. `APPROVED_RELEASE_HEAD` still names
+  `71d3ee707`. Move it once #1791 merges, add the ledger rows, and freeze release again.
+- **New gap G9: the maintenance page is not on `auction-infra` main.** The Worker module, its
+  tests and the `maintenance_enabled` input exist only on `auction-infra#54` (open since 1 Nov;
+  it also carries Shop storefront components that this phase doesn't ship). Without it, W1 has
+  nothing to apply. A focused `auction-infra` PR must add the maintenance module for the Bid
+  hosts only (`lax.bid`, `api.`, `auth.`, `ws.`, `account.`), never `auctions.lax.bid`, with the
+  copy in section 7.1. Merge it before W1.
+- **The first read-only plan of `auction-infra#74` ran on 29 Nov** (`terraform-plan-prod.yml`,
+  `infra_ref=prod/cutover-auth-account-bid`). It stops at its own input checks: 18 GitHub `prod`
+  secrets and variables from P2 step 1 aren't created yet. They are the four proxy ranges
+  (`AUTH_`, `API_`, `WEB_`, `ACCOUNT_TRUSTED_PROXY_CIDRS`), the Bid and Account client secrets,
+  the BFF and Account session keys, the machine-client secrets, `API_SSR_CLIENT_IP_TOKEN`,
+  `ALERT_LINK_SECRET`, `XERO_TOKEN_DEK_KEY` and the Terraform state-bucket keys. Section 7, P2.
+
+**Production activity, read on 29 Nov.** Read-only aggregates from the production database:
+counts by hour and weekday, with no rows or personal data read. The quietest six hours are
+01:00 to 07:00 GMT. Over the last 90 days, that block holds 5.2% of sign-ins (new sessions) and
+5.1% of new accounts. The peak hour (12:00) alone holds 11%. Monday is the quietest weekday
+for sign-ins, new accounts and email sent. Bidding on lax.bid is not a factor: no bid has been
+placed on lax.bid in the last 30 days. Bids in the LAX Auctions sale are placed on the
+platform, not in our database. Section 7.1 has the recommended window.
 
 ## What changed (28 Nov)
 
@@ -278,7 +330,8 @@ cutover:
 - **Efficient path:** fix the code and config gaps on main now, in parallel. Rehearse on a
   restored copy of production in an isolated environment and time it. Run the full end-to-end
   test on the test environment. Then, after the owner's go, run one window of roughly 4–6 hours
-  (the exact figure comes from the rehearsal), at a time with no sale open or closing.
+  (the exact figure comes from the rehearsal). Since 29 Nov (D14 = B) it runs during the LAX
+  Auctions sale at a quiet hour, recommended a Monday from 01:00 to 07:00 GMT (section 7.1).
 
 ---
 
@@ -378,10 +431,11 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Done, #1753** (merged 26 Nov 07:05). `APPROVED_RELEASE_HEAD` is `71d3ee707` and the nine missing ledger rows are added (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
-| G3b | Release moved after G3 (section 2.1). Add ledger rows for the release commits after `71d3ee707`, and move `APPROVED_RELEASE_HEAD` (and its test fixture) to the final frozen head | **Open.** Wait for the closing-states port (G6) so the head moves once, then freeze release again |
-| G6 | Closing, finished and result states for LAX Auctions sales on main | **Open:** #1788. The release port is in progress; record the pair in the ledger |
-| G7 | LAX Auctions sign-in settings survive every Terraform apply | **Open:** the six GitHub `prod` variables are missing; `auction-infra#78` is open; #1754 passes the values by name and checks them (P2d) |
-| G8 | The LAX Auctions sign-in redirect in the cookie-shield Worker is on `auction-infra` main | **Open:** `auction-infra#79`, applied from its branch but not merged |
+| G3b | Release moved after G3 (section 2.1). Add ledger rows for the release commits after `71d3ee707`, and move `APPROVED_RELEASE_HEAD` (and its test fixture) to the final frozen head | **Open.** Release head is `9cfeb3359` (#1790, 28 Nov). Move the approved head once #1791 (its main pair) merges, then freeze release again |
+| G6 | Closing, finished and result states for LAX Auctions sales on main | **Done:** #1788 (main), #1789 (release port). Record the pair in the ledger with G3b |
+| G7 | LAX Auctions sign-in settings survive every Terraform apply | **Done** (28 Nov): the six GitHub `prod` variables match the live auth component; `auction-infra#78` merged; #1754 passes the values by name and checks them |
+| G8 | The LAX Auctions sign-in redirect in the cookie-shield Worker is on `auction-infra` main | **Done:** `auction-infra#79` merged (28 Nov) |
+| G9 | The maintenance page (W1) is on `auction-infra` main, for the Bid hosts only, with the LAX Auctions line in its copy (section 7.1) | **Open.** Only on `auction-infra#54`, which also carries Shop components. Needs a focused PR |
 
 For G3: release's `packages/db` is unchanged since `44be9ee8`
 (`git diff --stat 44be9ee8 origin/release -- packages/db` is empty), so no new migration rows are
@@ -801,7 +855,9 @@ Turn things on one at a time afterwards.
 | Zoho Books | `ZOHO_BOOKS_ORG_CONFIG` unset; DB `accounting_source_setting` stays `xero=live, books=off` | off | `packages/db/drizzle/0368_accounting_tables.sql`; `docs/design/books-go-live-and-xero-removal.md` (production go-live is a separate later step) |
 | Xero | stays live; `XERO_PROJECTOR_MODE=off`, `XERO_API_WRITES_DISABLED=false`, `XERO_WEBHOOK_INBOX_MODE=legacy` | as today | `docs/runbooks/worker-runtime-cutover.md` |
 | Background ownership | `LIFECYCLE_EXECUTION_OWNER=api`, `ABSENTEE_REPLAY_OWNER=api_rollback`, `FINANCE_CRON_EXECUTION_OWNER=api_rollback` on **both** api and worker | defaults | same runbook |
-| ATG | `ATG_SYNC_ENABLED`, `ATG_WHITE_LABEL_ENABLED`, `ATG_ACM_VALIDATION_ENABLED` | **`false` for the window**, then back to today's value only after the ATG smoke check | `terraform-apply-prod.yml`; `docs/integrations/atg.md` |
+| ATG | `ATG_SYNC_ENABLED` | **`false` for the window**, then back to `true` only after the ATG smoke check | `terraform-apply-prod.yml`; `docs/integrations/atg.md` |
+| ATG white label | `ATG_WHITE_LABEL_ENABLED`, `ATG_ACM_VALIDATION_ENABLED` | **`true` throughout** (D14 = B). Turning either off takes `auctions.lax.bid` or its certificate away while the sale runs | `auction-infra` persistent layer |
+| LAX Auctions sign-in | `ATG_SSO_ENABLED` (auth), `ATG_SSO_LINKS_ENABLED` (web; on main with #1791) | the value decided at the section 7.1 decision point; links stay off until a real sign-in works | GitHub `prod` variables (G7) |
 | ATG per-sale settings and time zone | `0234` (adopted) and `0348` (`Europe/London` for every existing sale) | no flag; check each upcoming ATG sale's zone and settings | parity doc |
 | Strict bid eligibility, KYC onboarding, full buyer onboarding | `STRICT_BID_ELIGIBILITY_ENABLED`, `KYC_ONBOARDING_ENABLED`, `FULL_BUYER_ONBOARDING_ENABLED` | **set explicitly** to today's production values; unset means off in production | parity doc, promotion step 6 |
 | Marketing prompts / attribution | `MARKETING_PROMPTS_ENABLED`, `MARKETING_ATTRIBUTION_ENABLED` | as today | `apps/web/src/lib/marketing/prompts/rollout.server.ts` |
@@ -1042,13 +1098,16 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 - P1. G1–G5 merged to main and green on test (all done; G3 by #1753, merged 26 Nov).
   Every P0 and P1 audit fix merged (done on 2026-11-26 apart from D5, which keeps Shop transfers
   off). `APPROVED_RELEASE_HEAD` equals the frozen release SHA. Release is frozen. **Since 27 Nov
-  this is open again:** release moved to `8778460e5`, and the closing-states port is still to
-  come (G3b, G6).
+  this is open again:** release moved to `8778460e5`, then to `9cfeb3359`
+  on 28 Nov (#1789, #1790). G6 is done; G3b waits for #1791.
+  G9 (maintenance page on `auction-infra` main) is new.
 - P2. **[OWNER]** In this order: (1) create the new GitHub `prod` secrets and variables that
   #1754 reads; (2) merge #1754 (17 `TF_VAR_*` values in `terraform-plan-prod.yml` and
   `terraform-apply-prod.yml`); (3) merge `auction-infra#74`. **#74 is plan only before the
   window:** run `terraform-plan-prod.yml` and read the diff, but do not apply until W2. Its
-  content is the list below.
+  content is the list below. **Status 29 Nov:** #1754 is merged. The first read-only plan of #74
+  stopped at its input checks, because the 18 new `prod` secrets and variables listed in "What
+  changed (29 Nov)" aren't created yet. Re-run the plan once they are, and read the diff.
   `auction-infra#74` adds every new variable and secret from section 4 additively
   (keep the old ones), generate `IDENTITY_MACHINE_*`, `OIDC_CLIENT_SECRET_LAX_BID_WEB` and
   `OIDC_CLIENT_SECRET_LAX_ACCOUNT_WEB` (the Shop and lax.art clients are registered disabled with
@@ -1095,15 +1154,19 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   in W9, a signed-in websocket connection must receive bid frames for the bidder.
 - P3. **[OWNER]** Set the GitHub `prod` variables: `PRODUCTION_MIGRATION_THROUGH` stays unset
   until W6. Confirm `USE_PREBUILT_IMAGES_PROD`.
-- P4. Rehearsal (section 6) passed; timings recorded; window length set. **In progress (26 Nov):**
-  a fork of the production database, firewall-locked, destroyed the same day.
+- P4. Rehearsal (section 6) passed; timings recorded; window length set.
+  **Blocked (29 Nov):** a fork of the production database, firewall-locked, destroyed the same
+  day. DigitalOcean refused the fork at the managed-database limit (4 clusters); a raise to 6
+  is with DigitalOcean support. Must pass before the go (D14 condition 3).
 - P5. `docs/design/bid-auth-e2e-test-plan.md` signed off against its exit criteria (section 6.1):
   P0 flows twice in a row, every audit R flow passing, no open P0/P1, parity checklist signed.
 - P6. **[OWNER]** Go decision. Before it, confirm release sign-in still works with Turnstile on
   (the first #74 apply turns it on for release auth; check it in the rehearsal or decide to remove
-  it in the rollback apply). Pick a window with **no sale open, closing or starting** and no
-  payout run due (none are planned for the next two weeks; the next sale runs through ATG). Tell bidders and staff: maintenance, one-time sign-out, and staff must set up
-  an authenticator app (D35).
+  it in the rollback apply). Pick a window by section 7.1 (D14 = B): during the LAX Auctions
+  sale at a quiet hour, never while a sale on lax.bid is open, nor on the sale's opening or
+  closing days, and with no payout run due. Tell bidders and staff: maintenance, one-time
+  sign-out, and staff must set up an authenticator app (D35). Post the LAX Auctions notice
+  (section 7.1).
 - P7. Pre-build: create the promotion commit and check its tree equals main. Dispatch
   `build-images.yml` with `environment=prod`, `git_sha=<promotion sha>`, `move_rolling_tag=false`
   so the images exist in DOCR before the window and do not move the live `prod` tag.
@@ -1112,8 +1175,9 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 
 | Step | Action | Who | Check |
 | --- | --- | --- | --- |
-| W1 | Maintenance page on: `terraform-apply-prod.yml` with `layer=persistent` and `MAINTENANCE_ENABLED=true`, `MAINTENANCE_ALLOWED_IPS` set to the operators' IPs (the Cloudflare Worker lives in the persistent layer). Needs `auction-infra#79` merged (P2d), or this apply removes the LAX Auctions sign-in redirect | **[OWNER]** | `lax.bid`, `api.`, `auth.` show maintenance from outside; the plan shows no change to the cookie-shield Worker script |
-| W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page), `ATG_SYNC_ENABLED=false` and white label off; then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; no `ATG_SSO_*` key changes on auth (P2d); release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs. "White label off" depends on D14 |
+| W0 | LAX Auctions check (section 7.1): the white-label sale page and a lot page load; the notice shows; the sign-in mode matches the decision point; the latest `atg.tick` is clean (`failed:0`). No staff edits to the LAX Auctions sale from here to W10 | **[OWNER]** + engineer | All four true; otherwise don't start |
+| W1 | Maintenance page on: `terraform-apply-prod.yml` with `layer=persistent` and `MAINTENANCE_ENABLED=true`, `MAINTENANCE_ALLOWED_IPS` set to the operators' IPs (the Cloudflare Worker lives in the persistent layer). Needs G9 (the maintenance module on `auction-infra` main) and `auction-infra#79` (merged), or this apply removes the LAX Auctions sign-in redirect | **[OWNER]** | `lax.bid`, `api.`, `auth.`, `ws.` show maintenance from outside; **`auctions.lax.bid` still serves the sale**; the plan shows no change to the cookie-shield Worker script, the white-label DNS record or the certificate validation record |
+| W2 | **First apply of `auction-infra#74`**, a separate `terraform-apply-prod.yml` run with `layer=ephemeral` (the layer #74 changes) and `app_image_tag=<release image SHA>` (release still runs behind the maintenance page) and `ATG_SYNC_ENABLED=false`. **`ATG_WHITE_LABEL_ENABLED` stays on** (D14 = B). Then pause BullMQ queues and the domain-event projector (`docs/runbooks/migration-rollback.md`, "BullMQ Pause And Drain") | **[OWNER]** | Plan matches the reviewed #74 diff; no `ATG_SSO_*` key changes on auth (P2d); release components healthy on the release SHA; release sign-in works (Turnstile now on); no active jobs; no ATG calls in logs; `auctions.lax.bid` still serves the sale |
 | W3 | **Stop every release component** (api, auth, ws, worker, web, event) so nothing reads or writes during migration. The App Platform mechanism is open question Q5. If components cannot be stopped, W1+W2 plus a no-sale window is the fallback, and any release error logs between W5 and W8 are expected. | **[OWNER]** | No connections from app roles: `SELECT usename, count(*) FROM pg_stat_activity GROUP BY 1` |
 | W4 | **Restore point:** on-demand backup / note the PITR timestamp; JWKS snapshot; `pg_dump` of `drizzle.__drizzle_migrations`; note the App Platform deployment id and release image SHAs | **[OWNER]** | Backup listed as complete |
 | W5 | Normalise dry run, then `--apply`, then re-run (section 3.1) | **[OWNER]** (owner DB connection) | 8 rows; "already normalised" |
@@ -1121,7 +1185,7 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
 | W7 | Set web count to 1, `org_module_hidden=false` and `account_enabled=true`. Merge the promotion PR into `release`. CI → image build (cached from P7) → deploy: the migrate pre-deploy Job runs `0128`→`0419`, then main's components start | **[OWNER]** merges | Job log: 7 "Adopted" lines, ledger ends at `0419`; `/health/ready` green on api, auth, ws and `lax.bid/api/health/ready`. A component that will not start names the missing setting in its log (section 4.1): add it and redeploy, which needs no rollback |
 | W8 | Section 3.4 scripts: configure OIDC clients **by hand** (no production job runs it; command in section 3.4, with only the Bid and Account secrets and `OIDC_DISABLED_CLIENT_IDS=lax-shop-web,lax-art-web,lax-shop-admin`; `oauth_application` is empty today); auth-at-rest backfill if pending; **Xero token sealing (required: one live connection with plaintext tokens)**; drift and identity reports | **[OWNER]** | Each script's verify mode is clean; Bid and Account clients enabled, Shop and lax.art disabled; Xero connection still healthy after sealing |
 | W9 | Smoke checks (below) from an allow-listed IP | engineer + **[OWNER]** | all pass |
-| W10 | Resume queues; set `ATG_SYNC_ENABLED` back to today's value; maintenance page off | **[OWNER]** | Queues draining; first ATG tick clean |
+| W10 | Resume queues; set `ATG_SYNC_ENABLED` back to `true`; maintenance page off; take the LAX Auctions notice down (section 7.1) | **[OWNER]** | Queues draining; first ATG tick clean (`failed:0`) and the sale's lot count on the platform unchanged; the LAX Auctions sign-in check in W9 passes from outside the allow-list |
 | W11 | Watch Sentry, Cloudflare WAF, and queue depth for 60 minutes (`docs/runbooks/deploy-checklist.md`, "After production deploy") | engineer | no new error classes |
 
 **Smoke checks (W9):**
@@ -1140,13 +1204,17 @@ W7. `git diff <main sha> <promotion sha>` must be empty.
   only (#1747); a lot that opens during the check leaves "Opening…" without a reload (#1740).
 - **Per-visitor limits:** ops confirm from the api logs that bids from two test devices are keyed
   on two different visitor addresses, not on web's address (#1712, R-AA2).
-- **ATG:** the admin ATG page loads; per-sale settings show; one private-test sale syncs on the
-  first tick with no fee mismatch; check the sale's time zone.
-- **LAX Auctions sign-in** (main #1770 and #1776 to #1785): from `auctions.lax.bid`, sign in with
-  a production client test account. You land on the LAX sign-in, then back on the white-label
-  site, signed in. A staff account is refused with the branded page. A bad link shows the
-  invalid-link page with a way back. Sign-out returns to the white-label site. auth logs show
-  no token and no personal data.
+- **ATG:** the admin ATG page loads; per-sale settings show; the running LAX Auctions sale shows
+  its platform auction, 151 linked lots, no last error and the `Europe/London` time zone (set by
+  `0348`). Sync is still paused here; the first tick is checked in W10. Don't press "Push to
+  ATG" and don't edit the sale.
+- **LAX Auctions sign-in** (main #1770 and #1776 to #1785), from an allow-listed address, in the
+  mode chosen at the decision point (section 7.1). **If on:** from `auctions.lax.bid`, sign in
+  with a production client test account. You land on the LAX sign-in, then back on the
+  white-label site, signed in. A staff account is refused with the branded page. A bad link
+  shows the invalid-link page with a way back. Sign-out returns to the white-label site. auth
+  logs show no token and no personal data. **If off:** the white-label site's own sign-in
+  works, and `https://auth.lax.bid/account/authorise/` returns 404.
 - **Payments:** a Stripe payment on a test invoice with a real card for a small amount, refunded;
   the webhook is received and recorded; Xero connection status is healthy; the disputes queue
   loads.
@@ -1182,6 +1250,10 @@ it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke c
    main. Revert it with a normal revert commit (no force push) before anything else lands on
    `release`.
 6. Resume queues, maintenance off, then smoke-check release as above.
+7. **LAX Auctions** (section 7.1): the rollback apply keeps `ATG_WHITE_LABEL_ENABLED`,
+   `ATG_ACM_VALIDATION_ENABLED` and every `ATG_SSO_*` value as they were before W2, and turns
+   `ATG_SYNC_ENABLED` back on last, after release is healthy. Check the sale page on
+   `auctions.lax.bid` and the first tick, then update the notice.
 
 The rollback is tested in the rehearsal (section 6, step 7). Data written between W4 and the
 rollback is lost; with writes stopped, that should be none.
@@ -1201,8 +1273,138 @@ Section 6 replaces these estimates with measured times.
 | W9 smoke | 30–45 min |
 | W10–W11 | 15 min + 60 min watching |
 
-That gives **roughly 3–4 hours plus migration time**. Book **6 hours**, overnight or on a day
-with no sales. Rollback adds the measured restore time.
+That gives **roughly 3–4 hours plus migration time**. Book **6 hours**, 01:00 to 07:00 GMT
+(section 7.1). The rollback must fit inside the same 6 hours, so the hard stop is the window's end minus the measured restore time.
+
+### 7.1 The window during a LAX Auctions sale (D14 = B)
+
+The sale "Contemporary Art & Prints" runs on the platform and on `auctions.lax.bid` from Sun 29
+Nov 18:00 GMT. Its lots close one by one from Sun 13 Dec 19:00 GMT. The window runs while it is
+open.
+
+**What stays up and what goes down**
+
+| Surface | During the window | Why |
+| --- | --- | --- |
+| `auctions.lax.bid`: sale, lots, bidding | **Up.** Bidding continues | The platform hosts it. The cookie-shield Worker isn't on the maintenance host list (G9), and W2 keeps the white label on |
+| The Saleroom listing of the sale | Up | The platform hosts it |
+| `lax.bid`, `api.`, `ws.`, `account.lax.bid` | Maintenance page | W1 |
+| `auth.lax.bid` | Maintenance page | W1. Signing in to LAX Auctions with a LAX account is paused, if it is on |
+| LAX → platform sync (lot edits, results) | Paused from W2 to W10 | `ATG_SYNC_ENABLED=false`. The platform runs the sale without it while lots are open |
+
+**What bidders experience**
+
+| Bidder | LAX-account sign-in on | LAX-account sign-in off (the platform's own sign-in) |
+| --- | --- | --- |
+| Signed in on `auctions.lax.bid` | Keeps bidding. If the platform's session ends during the window, it sends them to our sign-in, which shows the maintenance page | Keeps bidding |
+| Signed out, wants to bid | Can't sign in until the window ends. "Sign in" leads to the maintenance page | Signs in as usual |
+| New to the sale | Can't create an account or register until the window ends | Registers as usual |
+| Opens a sale or lot page on `lax.bid` | Maintenance page, with a link to `auctions.lax.bid` | Same |
+| Bids on The Saleroom | Not affected | Not affected |
+
+**Sign-in decision point (condition 1)**
+
+- **Deadline: 72 hours before the window starts, and within the platform's UK working hours.**
+  Switching the white label back to its own sign-in needs the platform's staff to reset their
+  identity server, and we need a working day to check the result.
+- **Keep it on** only if a production client test account has signed in end to end (white label
+  → LAX sign-in → back on the white label, signed in) by the deadline. Use notice A.
+- **Otherwise switch it off, in this order:**
+  1. Ask the platform to put the white label back on its own sign-in and sign-up.
+  2. From outside, check that "Sign in" on `auctions.lax.bid` opens the platform's own sign-in,
+     not `auth.lax.bid`.
+  3. Only then set `ATG_SSO_ENABLED=false`, on the live auth component and in the GitHub `prod`
+     variable (G7), so the W2 apply carries the same value.
+  4. Keep `ATG_SSO_LINKS_ENABLED` off. Use notice B.
+
+  Never reverse the order. With our side off while the platform still sends bidders to us,
+  nobody can sign in.
+- **If neither is done by the deadline, don't start the window.** Condition 1 isn't met; move to
+  the next slot.
+- No sign-in change in the 24 hours before the window, during it or during a rollback. Turning
+  sign-in back on after the window is a separate step with its own check.
+
+**The notice (condition 2)**
+
+- **Where:** a site banner on `auctions.lax.bid`, set by the platform (recommended: the platform
+  owns the page). Fallback: a first line in the sale description, edited in LAX Admin and sent by
+  the normal sync before W0. First confirm with the platform that editing a live sale's
+  description doesn't send it back for approval. Not through our Worker: rewriting the
+  white-label page from our side is a code change, and one window doesn't justify it.
+- **When:** from 48 hours before the window; taken down at W10, or replaced by the overrun text.
+
+Notice A (LAX-account sign-in on):
+
+> **Planned maintenance, <day> <date>, 01:00 to 07:00 GMT.** Signing in with your LAX account is
+> paused while we upgrade lax.bid. Bidding here continues as normal, and if you're signed in, you
+> can keep bidding. If you plan to bid during those hours, sign in before 01:00 GMT.
+
+Notice B (the platform's own sign-in):
+
+> **Planned maintenance, <day> <date>, 01:00 to 07:00 GMT.** We're upgrading lax.bid. Bidding here
+> on LAX Auctions isn't affected.
+
+Overrun or rollback (replaces A or B):
+
+> **Our maintenance is taking longer than planned.** Bidding here continues as normal. Signing in
+> with your LAX account will be back by <time> GMT.
+
+For B, the last sentence reads "lax.bid will be back by <time> GMT."
+
+Maintenance page on the `lax.bid` hosts (G9), for browsers:
+
+> **We are making improvements**
+>
+> LAX is offline for planned maintenance and will be back by <time> GMT. Your bids, purchases and
+> account are safe.
+>
+> Bidding on LAX Auctions continues at auctions.lax.bid. [Go to LAX Auctions]
+
+The button links to `https://auctions.lax.bid`. API and websocket clients get the existing JSON
+503.
+
+**Recommended window: a Monday, 01:00 to 07:00 GMT.** Based on the production aggregates in
+"What changed (29 Nov)":
+
+| Measure (last 90 days, London time) | 01:00–07:00 share | Peak hour share |
+| --- | --- | --- |
+| New sign-in sessions | 5.2% (quietest six hours) | 11.1% (12:00) |
+| New accounts | 5.1% (quietest block starts 02:00) | 11.4% (12:00) |
+
+| Measure (last 180 days) | Quietest weekday |
+| --- | --- |
+| New sign-in sessions, new accounts, email sent | Monday |
+
+- **First choice: Mon 7 Dec, 01:00 to 07:00 GMT.** It needs every gate green and the sign-in
+  decision made by **Thu 3 Dec, 17:00 GMT**. Staff are at work the same morning for support.
+- **Fallbacks:** Tue 8 Dec or Wed 9 Dec, same hours.
+- **Last possible start: Thu 10 Dec, 01:00 GMT.** That leaves three days for a rollback, a fix and a
+  second attempt before lots start closing.
+- **Never:** the opening (29 to 30 Nov), and Fri 11 to Sun 13 Dec, the run-up to the close and
+  the closing day.
+- **Hard stop:** if W9 hasn't passed by the window's end minus the rollback time measured in the
+  rehearsal (P4), roll back. Until it's measured, plan for 05:00 GMT.
+- **Limit of the evidence:** our database doesn't hold bids placed on the platform. After the
+  sale's first week, ask the platform for its hourly activity on the white label. If 01:00 to
+  07:00 isn't quiet there, move the window.
+
+**Keeping the sale safe in a rollback**
+
+1. Nothing in the window or the rollback changes the white-label resources in the persistent
+   layer: the DNS record, the cookie-shield Worker and the certificate validation record. The
+   plans for W1, W10 and the rollback must show no change to them.
+2. `ATG_WHITE_LABEL_ENABLED` and `ATG_ACM_VALIDATION_ENABLED` stay on in every apply.
+3. Sync stays paused from W2 until the side that runs (main, or release after a rollback) is
+   healthy. While it's paused, LAX sends nothing to the platform, so restoring the database to
+   W4 can't leave the platform and LAX out of step. The sale and lot links in the W4 point are
+   the ones the platform holds.
+4. The rollback apply keeps every `ATG_SSO_*` value. Release reads the same names (release #1768),
+   so sign-in comes back in the mode it was in. Check it as in W9.
+5. No staff edits to the sale from W0 to W10, in LAX Admin or in the platform's tools. If an edit
+   can't wait, make it on the platform and copy it into LAX Admin after W10.
+6. **Check in the rehearsal (P4):** after migrating the copy, the LAX Auctions sale has no
+   pending change and no last error, so main's first tick after W10 polls and doesn't push. A
+   push to a live sale must be a deliberate staff action, not a side effect of the cutover.
 
 ## 8. Risks, ranked
 
@@ -1227,6 +1429,10 @@ with no sales. Rollback adds the measured restore time.
 | R14 | Restore takes longer than expected or changes connection strings | Medium / long rollback | Rehearse the restore; Q11 |
 | R19 | `SENTRY_DSN_ACCOUNT` not set in GitHub `prod`, so LAX Account errors are unreported | Certain until set / blind spot after launch | Project `lax-prod-account` exists; P2c: owner adds the secret from its Client Keys page before the window |
 | R22 | A Terraform apply drops or changes the LAX Auctions sign-in settings, or the persistent apply removes the Worker redirect | High if missed / no one can sign in to LAX Auctions | P2d: GitHub `prod` variables set and `auction-infra#78` and `#79` merged (done 28 Nov); #1754's check step stops a plan or apply without them; W1 and W2 checks |
+| R23 | The window or its rollback disturbs the running LAX Auctions sale: white label turned off, the cookie-shield Worker changed, or the sale re-pushed by main's first tick | Low if the 7.1 rules hold / bidding on the sale stops or its lots change | Section 7.1: white label and certificate validation on in every apply; plans show no change to the persistent white-label resources; sync paused W2 to W10; no edits to the sale; the rehearsal check that the first tick only polls |
+| R24 | LAX-account sign-in to LAX Auctions is neither working nor handed back to the platform by the deadline, or is switched in the wrong order | Medium (the platform still refuses our token on 29 Nov) / nobody can sign in on the white label | Section 7.1 decision point 72 hours ahead; switch-off order (platform first); no window without condition 1 |
+| R25 | No maintenance page to apply at W1 (G9) | Certain until G9 merges / W1 can't start | A focused `auction-infra` PR for the Bid hosts only, merged and plan-checked before the go |
+| R26 | Signed-out white-label bidders can't sign in during the window (sign-in on) | Certain for the window / lost bids from late joiners | Quiet hours (7.1); notice A from 48 hours before; window never on the opening or closing days |
 | R18 | The first `auction-infra#74` apply (W2) lands older drift on release, notably Turnstile on release auth's sign-in | Medium / release sign-in broken during rollback | Confirm release sign-in with Turnstile on before P6; W2 check; remove it in the rollback apply if needed |
 
 ## 9. Efficient sequence and timeline
@@ -1274,7 +1480,7 @@ week to track C. No window is chosen yet.
 | D11 | Shop and lax.art OIDC clients in production | Registered, but disabled | **Decided 26 Nov** (code PR in progress; gate before W8) |
 | D12 | Account size; `SILENT_SSO_ENABLED` and `WEB_ORIGINS` | One extra-small instance; both settings as on test | **Decided 26 Nov** (`auction-infra#74`) |
 | D13 | Sale calendar around the window | No sales for two weeks; the next sale runs through ATG | **Decided 26 Nov** |
-| D14 | The window and the running LAX Auctions sale (opens 29 Nov; lots close from 13 Dec, 19:00 GMT). W1's maintenance page covers `auth.lax.bid`, so white-label bidders can't sign in during the window. W2 turns the white label off | **A: book the window after the sale's lots have closed and the auction is closed in LAX Admin.** Keep `ATG_WHITE_LABEL_ENABLED` on in W2, because turning it off takes `auctions.lax.bid` down. B: run it during the sale, at a quiet hour, with the white label on and a notice on the white-label site. Bidders who are signed out can't sign in for the whole window | Decided 28 Nov: A |
+| D14 | The window and the running LAX Auctions sale (opens 29 Nov; lots close from 13 Dec, 19:00 GMT). W1's maintenance page covers `auth.lax.bid`, so white-label bidders can't sign in with a LAX account during the window | A: book the window after the sale's lots have closed and the auction is closed in LAX Admin. **B: run it during the sale, at a quiet hour, with the white label on and a notice on the white-label site** (section 7.1) | **Decided 29 Nov: B** (replaces A, chosen 28 Nov). Conditions: sign-in works or is handed back to the platform before the window; the notice; the rehearsal (P4) first; every gate green and a go for the window itself; `ATG_WHITE_LABEL_ENABLED` stays on in W2 |
 | D35 | Staff must set up an authenticator app at next sign-in; an Administrator can switch the requirement in Bid admin › Settings › Security | Launch with it on; announce in P6 | **Approved** (24 Nov); Required on test and checked end to end (26 Nov) |
 
 ### 10.2 Open questions
