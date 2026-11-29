@@ -18,10 +18,10 @@ import {
   laxStaffRoleOption,
   normalizeLaxStaffGrants,
   primaryStaffRole,
-  roleHasCapability,
   staffRoleRefusalMessage,
 } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
+import { InviterAuthority } from "./inviter-authority.js";
 
 export type InvitationError = { message: string; status: number };
 
@@ -133,8 +133,12 @@ export class InvitationService {
     private readonly users: IUserRepository,
     private readonly email: IEmailService,
     private readonly webOrigin: string,
-    private readonly staffRoles: Pick<IStaffRoleAssignmentReader, "listActiveRoles">,
-  ) {}
+    staffRoles: Pick<IStaffRoleAssignmentReader, "listActiveRoles">,
+  ) {
+    this.inviters = new InviterAuthority(users, staffRoles);
+  }
+
+  private readonly inviters: InviterAuthority;
 
   private inviteLink(token: string, grants: readonly LaxStaffGrant[], existingAccount: boolean) {
     const base = this.webOrigin.replace(/\/$/, "");
@@ -148,14 +152,9 @@ export class InvitationService {
   private async requireInviteCapability(
     actorUserId: string,
   ): Promise<Result<{ name: string | null }, InvitationError>> {
-    const actor = await this.users.findById(actorUserId);
-    const actorRole = (actor?.role ?? "client") as UserRole;
-    const actorStaff =
-      actorRole === "staff" ? await this.staffRoles.listActiveRoles(actorUserId, new Date()) : [];
-    if (!roleHasCapability(actorRole, "user.invite", actorStaff)) {
-      return err({ message: "Forbidden", status: 403 });
-    }
-    return ok({ name: actor?.name ?? null });
+    const standing = await this.inviters.standing(actorUserId);
+    if (!standing.mayInvite) return err({ message: "Forbidden", status: 403 });
+    return ok({ name: standing.name });
   }
 
   /** Best-effort invite email: a queue outage must not lose the created invitation

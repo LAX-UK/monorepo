@@ -11,7 +11,8 @@ import { DANGEROUS_STAFF_ACTIONS } from "./dangerous-staff-actions.js";
  * the action never runs. Every dependency is an inert stand-in except the step-up guard (stale)
  * and the suspension check (not suspended).
  */
-const isRecent = vi.fn(async () => false);
+let signInIsRecent = false;
+const isRecent = vi.fn(async () => signInIsRecent);
 
 function inert(): never {
   const target = function inertTarget() {};
@@ -88,6 +89,15 @@ const GROUPS: Record<string, readonly string[]> = {
     "collection.storage.cancel",
     "collection.storage.waive",
   ],
+  "storage extensions": ["collection.storage.extend"],
+  "accounting books: connect, disconnect, try again, release": [
+    "xero.oauth-complete",
+    "xero.disconnect",
+    "accounting.try-again",
+    "accounting.release",
+  ],
+  "blocked payout resolution": ["payout.resolve-blocked"],
+  "private sale price and fee changes": ["private-sale.terms"],
   "collection desk": [
     "collection.hand-over",
     "collection.hand-over-undo",
@@ -130,5 +140,36 @@ describe("the API refuses Bid admin's step-up actions on a stale sign-in, withou
     });
     expect(res.status).toBe(403);
     expect(((await res.json()) as { code?: string }).code).toBe(STAFF_STEP_UP_REQUIRED);
+  });
+
+  it("lets the same actions through the step-up check once the sign-in is recent", async () => {
+    signInIsRecent = true;
+    try {
+      for (const id of [
+        "collection.storage.extend",
+        "xero.oauth-complete",
+        "xero.disconnect",
+        "accounting.try-again",
+        "accounting.release",
+        "payout.resolve-blocked",
+        "private-sale.terms",
+      ]) {
+        const action = byId.get(id);
+        if (!action) throw new Error(`${id} is not in the registry`);
+        isRecent.mockClear();
+        const res = await app.request(action.path.replace(/:[A-Za-z]+/g, "x1"), {
+          method: action.method,
+          headers: { "content-type": "application/json", "idempotency-key": "k-1" },
+          body: "{}",
+        });
+        expect(isRecent, `${id} asked Identity`).toHaveBeenCalled();
+        const code = res.headers.get("content-type")?.includes("json")
+          ? ((await res.json().catch(() => ({}))) as { code?: string }).code
+          : undefined;
+        expect(code, id).not.toBe(STAFF_STEP_UP_REQUIRED);
+      }
+    } finally {
+      signInIsRecent = false;
+    }
   });
 });

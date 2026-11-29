@@ -22,21 +22,25 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import type {
-  ILaxAdminRoleExpiryRequests,
-  ILaxAdminRoleReader,
-  ILaxAdminRoleRequestWriter,
-  LaxAdminRoleAssignmentRecord,
-  LaxAdminRoleEnd,
-  LaxAdminRoleRequest,
-  NewLaxAdminRoleGrant,
-  NewLaxAdminRoleRemoval,
+import {
+  type ILaxAdminRoleExpiryRequests,
+  type ILaxAdminRoleReader,
+  type ILaxAdminRoleRequestWriter,
+  type LaxAdminRoleAssignmentRecord,
+  type LaxAdminRoleEnd,
+  type LaxAdminRoleRequest,
+  LaxLastAdministratorRefused,
+  type NewLaxAdminRoleGrant,
+  type NewLaxAdminRoleRemoval,
 } from "../interfaces/lax-admin-roles.repository.js";
 import { insertLaxStaffAccessEvents } from "./drizzle-lax-staff-access.repository.js";
 
 const GRANTED = "lax.staff_access.granted";
 const REVOKED = "lax.staff_access.revoked";
 const EXPIRY_LOCK_KEY = "lax_admin_role_expiry";
+const ROLE_REQUEST_LOCK_KEY = "lax_admin_role_requests";
+/** A removal LAX Admin has not applied within this long is no longer counted as coming. */
+const PENDING_REMOVAL_WINDOW_MS = 24 * 3_600_000;
 const REQUEST_LIMIT = 50;
 
 type Row = typeof laxStaffRoleDirectory.$inferSelect;
@@ -211,19 +215,63 @@ export class DrizzleLaxAdminRolesRepository
   }
 
   async requestRemoval(removal: NewLaxAdminRoleRemoval): Promise<void> {
-    await insertLaxStaffAccessEvents(this.db, this.producer, [
-      {
-        type: REVOKED,
-        payload: {
-          schemaVersion: 1,
-          subjectId: removal.subjectId,
-          product: "shop",
-          role: removal.role,
-          revokedBySubjectId: removal.actorSubjectId,
-          reason: removal.reason,
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ROLE_REQUEST_LOCK_KEY}))`);
+      const database = tx as unknown as Database;
+      if (removal.role === LAX_ADMIN_ADMINISTRATOR_ROLE) {
+        const now = new Date();
+        const remaining = await this.countAdministratorsRemaining(database, removal.subjectId, now);
+        if (remaining === 0) throw new LaxLastAdministratorRefused();
+      }
+      await insertLaxStaffAccessEvents(database, this.producer, [
+        {
+          type: REVOKED,
+          payload: {
+            schemaVersion: 1,
+            subjectId: removal.subjectId,
+            product: "shop",
+            role: removal.role,
+            revokedBySubjectId: removal.actorSubjectId,
+            reason: removal.reason,
+          },
         },
-      },
-    ]);
+      ]);
+    });
+  }
+
+  /**
+   * Administrators other than `subjectId` who are in force and not already asked to lose the role,
+   * so two removals asked one after the other cannot both pass before LAX Admin applies either.
+   */
+  private async countAdministratorsRemaining(
+    db: Database,
+    subjectId: string,
+    now: Date,
+  ): Promise<number> {
+    const since = new Date(now.getTime() - PENDING_REMOVAL_WINDOW_MS);
+    const pendingRemoval = sql`exists (
+      select 1 from ${domainEvent} e
+      where e.aggregate_type = 'user'
+        and e.aggregate_id = ${laxStaffRoleDirectory.subjectId}
+        and e.event_type = ${REVOKED}
+        and e.payload->>'product' = 'shop'
+        and e.payload->>'role' = ${LAX_ADMIN_ADMINISTRATOR_ROLE}
+        and e.payload->>'assignmentId' is null
+        and e.occurred_at >= ${since}
+        and e.occurred_at >= ${laxStaffRoleDirectory.grantedAt}
+    )`;
+    const [row] = await db
+      .select({ count: sql<number>`count(distinct ${laxStaffRoleDirectory.subjectId})::int` })
+      .from(laxStaffRoleDirectory)
+      .where(
+        and(
+          eq(laxStaffRoleDirectory.role, LAX_ADMIN_ADMINISTRATOR_ROLE),
+          ne(laxStaffRoleDirectory.subjectId, subjectId),
+          inForceAt(now),
+          sql`not ${pendingRemoval}`,
+        ),
+      );
+    return row?.count ?? 0;
   }
 
   async requestDueEnds(now: Date, limit: number): Promise<LaxAdminRoleEnd[]> {

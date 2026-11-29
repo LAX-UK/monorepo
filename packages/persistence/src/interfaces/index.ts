@@ -641,6 +641,7 @@ export type {
   NewLaxAdminRoleGrant,
   NewLaxAdminRoleRemoval,
 } from "./lax-admin-roles.repository.js";
+export { LaxLastAdministratorRefused } from "./lax-admin-roles.repository.js";
 
 export {
   BidInvoiceLotMovedError,

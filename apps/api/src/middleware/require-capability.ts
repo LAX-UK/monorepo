@@ -44,6 +44,7 @@ import {
   LOTS_READ_ACCESS,
   LOT_WORK_ACCESS,
   LOT_WORK_READ_ACCESS,
+  MARKETING_EVENTS_REPLAY_ACCESS,
   MLRO_DECISION_ACCESS,
   ONBOARDING_QUEUES_ACCESS,
   PAYMENT_MANUAL_REVIEW_WRITE_ACCESS,
@@ -145,6 +146,7 @@ export const requireAuctionManage = createRequireCapability("auction.manage");
 export const requireSalesAccess = createRequireAccess(SALES_ACCESS);
 export const requireSalesRead = createRequireAccess(SALES_READ_ACCESS);
 export const requireWithdrawalDecision = createRequireAccess(WITHDRAWAL_DECISION_ACCESS);
+export const requireMarketingEventsReplay = createRequireAccess(MARKETING_EVENTS_REPLAY_ACCESS);
 export const requireDeliveryReplay = createRequireAccess(DELIVERY_REPLAY_ACCESS);
 /** The Enquiries list and records: general enquiries, private sale enquiries, or both. */
 export const requireEnquiries = createRequireAccess(ENQUIRIES_ACCESS);
