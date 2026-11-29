@@ -12,7 +12,7 @@ import {
   DrizzleTransactionRunner,
   createDrizzleLegalEntityRepository,
 } from "@auction/persistence/repositories";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { ok } from "neverthrow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBidAuthority, createBiddingLimitGate } from "../container/create-bid-eligibility.js";
@@ -117,6 +117,19 @@ describe.skipIf(!HAS_DB)("booking an absentee maximum under real locks (integrat
 
   afterEach(cleanup);
 
+  /** Polls `pg_locks` until some backend is waiting on a lock it has not been granted. */
+  async function waitForBlockedLockRequest(timeoutMs = 10_000): Promise<void> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const { rows } = (await db.execute(
+        sql`select 1 from pg_locks where not granted and pid <> pg_backend_pid() limit 1`,
+      )) as unknown as { rows: unknown[] };
+      if (rows.length > 0) return;
+      await sleep(20);
+    }
+    throw new Error("the booking never waited on the lot lock");
+  }
+
   const book = (lotId: string, maxAmount: number) =>
     service.schedule({
       userId: ownerUserId,
@@ -129,9 +142,18 @@ describe.skipIf(!HAS_DB)("booking an absentee maximum under real locks (integrat
     // What the bid pipeline does at lot opening: lot row first, then the organisation's limit
     // lock. The booking starts while the lot is held and must wait for it, not take the
     // organisation lock first and meet the bid in the middle.
+    let lotHeld!: () => void;
+    const lotIsHeld = new Promise<void>((resolve) => {
+      lotHeld = resolve;
+    });
+    let releaseBid!: () => void;
+    const bidMayContinue = new Promise<void>((resolve) => {
+      releaseBid = resolve;
+    });
     const bidSide = db.transaction(async (tx) => {
       await tx.execute(sql`select id from lot where id = ${lotA} for update`);
-      await sleep(400);
+      lotHeld();
+      await bidMayContinue;
       const decision = await limitGate.checkInTransaction(tx, {
         legalEntityId: orgLeId,
         placedByUserId: ownerUserId,
@@ -142,8 +164,11 @@ describe.skipIf(!HAS_DB)("booking an absentee maximum under real locks (integrat
       });
       return decision.isOk();
     });
-    await sleep(100);
+    await lotIsHeld;
     const booking = book(lotA, 500);
+    // Hold the bid back until the booking is genuinely blocked on the lot row it holds.
+    await waitForBlockedLockRequest();
+    releaseBid();
 
     const [bidOk, booked] = await Promise.all([bidSide, booking]);
 
@@ -174,7 +199,7 @@ describe.skipIf(!HAS_DB)("booking an absentee maximum under real locks (integrat
     const scheduled = await db
       .select({ amount: absenteeBid.maxAmount })
       .from(absenteeBid)
-      .where(eq(absenteeBid.status, "scheduled"));
+      .where(and(eq(absenteeBid.status, "scheduled"), inArray(absenteeBid.lotId, lotIds)));
     expect(scheduled.map((r) => r.amount).sort()).toEqual(["150.00", "500.00"]);
   });
 });
