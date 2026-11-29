@@ -42,6 +42,7 @@ export type ClientsStaffListProps = {
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
   canModerate: boolean;
+  canModerateStaff: boolean;
   canManageRoles: boolean;
   exportFilters: Record<string, unknown>;
   loadError: string | null;
@@ -92,6 +93,7 @@ export function ClientsStaffList(props: ClientsStaffListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const person = usePersonActions({
     canModerate: props.canModerate,
+    canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
   const port = useMemo(() => createSavedViewsPort("bid-admin.clients"), []);

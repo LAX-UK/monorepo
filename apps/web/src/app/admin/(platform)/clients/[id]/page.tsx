@@ -38,6 +38,7 @@ export default async function AdminClientDetailPage({ params, searchParams }: Pr
       pager={pager}
       access={{
         canModerate: bundle.canModerate,
+        canModerateStaff: bundle.canModerateStaff,
         canManageRoles: bundle.canManageRoles,
         emailChange: bundle.emailChange,
       }}

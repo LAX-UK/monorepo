@@ -30,7 +30,11 @@ vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
   recentReauthAttempt: () => false,
 }));
 
-const FULL: PersonActionAccess = { canModerate: true, canManageRoles: true };
+const FULL: PersonActionAccess = {
+  canModerate: true,
+  canManageRoles: true,
+  canModerateStaff: true,
+};
 
 const ada: PersonActionTarget = {
   id: "user_1",
@@ -84,8 +88,44 @@ describe("usePersonActions", () => {
   });
 
   it("offers nothing to a role that can neither moderate nor manage roles", () => {
-    render(<Harness target={ada} access={{ canModerate: false, canManageRoles: false }} />);
+    render(
+      <Harness
+        target={ada}
+        access={{ canModerate: false, canManageRoles: false, canModerateStaff: false }}
+      />,
+    );
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  describe("staff targets", () => {
+    const staffMember: PersonActionTarget = { ...ada, role: "staff", staffRole: "client_services" };
+    const labels = () => screen.queryAllByRole("button").map((b) => b.textContent);
+
+    it("hides suspend from someone who is not an administrator", () => {
+      render(<Harness target={staffMember} access={{ ...FULL, canModerateStaff: false }} />);
+      expect(labels()).not.toContain("Suspend account");
+      expect(labels()).toContain("Reset two-step verification");
+    });
+
+    it("hides unsuspend from someone who is not an administrator", () => {
+      render(
+        <Harness
+          target={{ ...staffMember, suspended: true }}
+          access={{ ...FULL, canModerateStaff: false }}
+        />,
+      );
+      expect(labels()).not.toContain("Unsuspend account");
+    });
+
+    it("offers suspend on staff to an administrator", () => {
+      render(<Harness target={staffMember} access={FULL} />);
+      expect(labels()).toContain("Suspend account");
+    });
+
+    it("still offers suspend on a client to moderators who are not administrators", () => {
+      render(<Harness target={ada} access={{ ...FULL, canModerateStaff: false }} />);
+      expect(labels()).toContain("Suspend account");
+    });
   });
 
   describe("change email address", () => {

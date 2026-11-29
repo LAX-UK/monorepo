@@ -23,6 +23,16 @@ export function mayChangeOwnStaffRoles(activeRoles: readonly UserStaffRole[]): b
   return activeRoles.includes(ADMINISTRATOR_STAFF_ROLE);
 }
 
+/**
+ * Whether the actor may suspend or restore a staff account: only an administrator may, however
+ * much user moderation they otherwise hold. `actorRoles` are the roles the actor holds right now.
+ */
+export function mayModerateStaffAccounts(
+  actorRoles: readonly UserStaffRole[] | undefined,
+): boolean {
+  return actorRoles?.includes(ADMINISTRATOR_STAFF_ROLE) ?? false;
+}
+
 export type ForbiddenStaffRoleCombination = AnyForbiddenStaffRoleCombination<UserStaffRole>;
 export type StaffRoleChange = AnyStaffRoleChange<UserStaffRole>;
 export type StaffRoleAssignmentCheck = AnyStaffRoleAssignmentCheck<UserStaffRole>;

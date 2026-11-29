@@ -49,6 +49,8 @@ export type PersonActionAccess = {
   canModerate: boolean;
   /** May change someone's role and staff role. */
   canManageRoles: boolean;
+  /** May suspend and restore staff accounts: administrators only. */
+  canModerateStaff: boolean;
   /** Left out where the email change is not offered, such as a list row. */
   emailChange?: EmailChangeAccess;
 };
@@ -305,22 +307,26 @@ export function usePersonActions(access: PersonActionAccess) {
             ? {}
             : { disabledReason: "Two-step verification is not turned on" }),
         });
-        actions.push(
-          person.suspended
-            ? { id: "unsuspend", label: "Unsuspend account", onSelect: () => unsuspend(person) }
-            : {
-                id: "suspend",
-                label: "Suspend account",
-                tone: "danger",
-                onSelect: () => suspend(person),
-              },
-        );
+        const mayModerateTarget = person.role !== "staff" || access.canModerateStaff;
+        if (mayModerateTarget) {
+          actions.push(
+            person.suspended
+              ? { id: "unsuspend", label: "Unsuspend account", onSelect: () => unsuspend(person) }
+              : {
+                  id: "suspend",
+                  label: "Suspend account",
+                  tone: "danger",
+                  onSelect: () => suspend(person),
+                },
+          );
+        }
       }
       return actions;
     },
     [
       access.canManageRoles,
       access.canModerate,
+      access.canModerateStaff,
       access.emailChange,
       cancelEmailChange,
       resetTwoFactor,

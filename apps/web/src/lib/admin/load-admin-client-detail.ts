@@ -46,6 +46,7 @@ import {
   type LegalEntityMemberRole,
   type Lot,
   type UserRole,
+  mayModerateStaffAccounts,
   userHasAccessTo,
 } from "@auction/types";
 import { redirect } from "next/navigation";
@@ -67,6 +68,7 @@ export type AdminClientDetailBundle = {
   canViewKyc: boolean;
   canManageRoles: boolean;
   canModerate: boolean;
+  canModerateStaff: boolean;
   emailChange: EmailChangeAccess;
   canWriteArtists: boolean;
   bids: AdminUserBidRow[];
@@ -110,6 +112,7 @@ export const loadAdminClientDetail = cache(
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, USER_ROLE_MANAGEMENT_ACCESS);
     const canModerate =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, USER_MODERATION_ACCESS);
+    const canModerateStaff = mayModerateStaffAccounts(actorStaff);
     const canViewEmailDelivery =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, EMAIL_DELIVERY_READ_ACCESS);
     const canWriteArtists =
@@ -180,6 +183,7 @@ export const loadAdminClientDetail = cache(
       canViewKyc,
       canManageRoles,
       canModerate,
+      canModerateStaff,
       emailChange: emailChangeAccessFor(sessionUser),
       canWriteArtists,
       bids: bidsResult.rows,

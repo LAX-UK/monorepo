@@ -39,7 +39,7 @@ export default async function AdminStaffDetailPage({ params, searchParams }: Pro
   const sp = await searchParams;
   const listHref = peopleListHrefFromRecord("/admin/staff", sp);
   const [
-    { user, canManageRoles, canModerate, emailChange },
+    { user, canManageRoles, canModerate, canModerateStaff, emailChange },
     accessDetail,
     roles,
     laxAdminRoles,
@@ -60,7 +60,7 @@ export default async function AdminStaffDetailPage({ params, searchParams }: Pro
       listHref={listHref}
       listLabel="Staff"
       pager={pager}
-      access={{ canModerate, canManageRoles, emailChange }}
+      access={{ canModerate, canModerateStaff, canManageRoles, emailChange }}
       showContextRail={false}
       tabs={[
         {

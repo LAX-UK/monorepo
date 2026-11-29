@@ -9,7 +9,7 @@ import {
   USER_MODERATION_ACCESS,
   USER_ROLE_MANAGEMENT_ACCESS,
 } from "@/lib/navigation/staff-nav-access";
-import { type UserRole, userHasAccessTo } from "@auction/types";
+import { type UserRole, mayModerateStaffAccounts, userHasAccessTo } from "@auction/types";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -17,6 +17,7 @@ export type AdminStaffDetailBundle = {
   user: AdminUserDetailPayload;
   canManageRoles: boolean;
   canModerate: boolean;
+  canModerateStaff: boolean;
   emailChange: EmailChangeAccess;
 };
 
@@ -40,6 +41,13 @@ export const loadAdminStaffDetail = cache(
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, USER_ROLE_MANAGEMENT_ACCESS);
     const canModerate =
       sessionUser != null && userHasAccessTo(actorRole, actorStaff, USER_MODERATION_ACCESS);
-    return { user, canManageRoles, canModerate, emailChange: emailChangeAccessFor(sessionUser) };
+    const canModerateStaff = mayModerateStaffAccounts(actorStaff);
+    return {
+      user,
+      canManageRoles,
+      canModerate,
+      canModerateStaff,
+      emailChange: emailChangeAccessFor(sessionUser),
+    };
   },
 );

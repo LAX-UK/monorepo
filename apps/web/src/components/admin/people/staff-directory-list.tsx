@@ -40,6 +40,7 @@ export type StaffDirectoryListProps = {
   pageSize: number;
   pagination: { summary: string; prevHref: string | null; nextHref: string | null } | null;
   canModerate: boolean;
+  canModerateStaff: boolean;
   canManageRoles: boolean;
   canInvite: boolean;
   loadError: string | null;
@@ -92,6 +93,7 @@ export function StaffDirectoryList(props: StaffDirectoryListProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const person = usePersonActions({
     canModerate: props.canModerate,
+    canModerateStaff: props.canModerateStaff,
     canManageRoles: props.canManageRoles,
   });
   const operations = useMemo(

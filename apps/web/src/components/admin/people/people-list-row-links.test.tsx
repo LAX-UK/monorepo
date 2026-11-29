@@ -92,6 +92,7 @@ function renderClients() {
       pageSize={50}
       pagination={null}
       canModerate={false}
+      canModerateStaff={false}
       canManageRoles={false}
       exportFilters={{}}
       loadError={null}
@@ -111,6 +112,7 @@ function renderStaff() {
       pageSize={50}
       pagination={null}
       canModerate={false}
+      canModerateStaff={false}
       canManageRoles={false}
       canInvite={false}
       loadError={null}

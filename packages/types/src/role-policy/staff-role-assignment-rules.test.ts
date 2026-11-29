@@ -7,6 +7,7 @@ import {
   forbiddenStaffRoleCombination,
   isForbiddenStaffRoleCombination,
   mayChangeOwnStaffRoles,
+  mayModerateStaffAccounts,
 } from "./staff-role-assignment-rules.js";
 import type { StaffRoleAssignment } from "./staff-role-assignment.js";
 
@@ -241,5 +242,18 @@ describe("changing your own staff roles", () => {
     for (const role of userStaffRoles.filter((candidate) => candidate !== "administrator")) {
       expect(mayChangeOwnStaffRoles([role])).toBe(false);
     }
+  });
+});
+
+describe("mayModerateStaffAccounts", () => {
+  it("allows an administrator, alone or with other roles", () => {
+    expect(mayModerateStaffAccounts(["administrator"])).toBe(true);
+    expect(mayModerateStaffAccounts(["client_services", "administrator"])).toBe(true);
+  });
+
+  it("refuses every other role and no roles at all", () => {
+    expect(mayModerateStaffAccounts(["client_services"])).toBe(false);
+    expect(mayModerateStaffAccounts([])).toBe(false);
+    expect(mayModerateStaffAccounts(undefined)).toBe(false);
   });
 });
