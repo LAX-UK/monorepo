@@ -1,9 +1,10 @@
-import type {
-  IAdminUserReader,
-  ILaxAdminRoleReader,
-  ILaxAdminRoleRequestWriter,
-  LaxAdminRoleAssignmentRecord,
-  LaxAdminRoleRequest,
+import {
+  type IAdminUserReader,
+  type ILaxAdminRoleReader,
+  type ILaxAdminRoleRequestWriter,
+  type LaxAdminRoleAssignmentRecord,
+  type LaxAdminRoleRequest,
+  LaxLastAdministratorRefused,
 } from "@auction/persistence/interfaces";
 import {
   LAX_ADMIN_ROLE_RULES,
@@ -188,20 +189,34 @@ export class LaxAdminRolesService {
       });
     }
 
-    if (kind.kind === "assign") {
-      await this.deps.requests.requestGrant({
-        subjectId: input.userId,
-        role: input.role,
-        endsAt: kind.endsAt,
-        reason: input.reason,
-        actorSubjectId: input.actorUserId,
-      });
-    } else {
-      await this.deps.requests.requestRemoval({
-        subjectId: input.userId,
-        role: input.role,
-        reason: input.reason,
-        actorSubjectId: input.actorUserId,
+    try {
+      if (kind.kind === "assign") {
+        await this.deps.requests.requestGrant({
+          subjectId: input.userId,
+          role: input.role,
+          endsAt: kind.endsAt,
+          reason: input.reason,
+          actorSubjectId: input.actorUserId,
+        });
+      } else {
+        // The check above is the quick answer; the writer repeats it under a lock.
+        await this.deps.requests.requestRemoval({
+          subjectId: input.userId,
+          role: input.role,
+          reason: input.reason,
+          actorSubjectId: input.actorUserId,
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof LaxLastAdministratorRefused)) throw error;
+      return err({
+        status: 409,
+        code: "last_administrator",
+        message: staffRoleRefusalMessage({
+          product: "shop",
+          reason: "last_administrator",
+          role: input.role,
+        }),
       });
     }
     await this.deps.notifier.notifyChanged(

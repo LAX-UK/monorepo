@@ -7,6 +7,7 @@ import type {
 import { type LaxStaffGrant, type UserRole, bidStaffRolesFromGrants } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import type { InvitationError } from "./invitation.service.js";
+import type { InviterAuthority } from "./inviter-authority.js";
 import {
   type IStaffAccessWriter,
   type SetStaffAccessInput,
@@ -79,6 +80,14 @@ function consumeError(result: Exclude<ConsumeInviteResult, { outcome: "ok" }>): 
   }
 }
 
+/** The person who sent the invitation no longer holds the access to invite; the acceptance rolls back. */
+class InviterNoLongerAuthorised extends Error {
+  constructor() {
+    super("invitation_inviter_not_authorised");
+    this.name = "InviterNoLongerAuthorised";
+  }
+}
+
 const refusedError = (error: StaffRoleAssignmentRefused): InvitationError => ({
   message:
     error.reason === "last_administrator"
@@ -99,6 +108,7 @@ export class InvitationConsumptionService implements IInvitationConsumption {
       "findPendingByTokenHash" | "updateStatus"
     >,
     private readonly acceptance: IInvitationAcceptanceUnitOfWork,
+    private readonly inviters: Pick<InviterAuthority, "standing">,
   ) {}
 
   /** Validates an invite for a registration attempt and returns the invitation row snapshot. */
@@ -151,6 +161,10 @@ export class InvitationConsumptionService implements IInvitationConsumption {
       const outcome = await this.acceptance.run(async ({ invitations, staffAccess }) => {
         const result = await invitations.accept(hashToken(token), userId, email);
         if (result.outcome !== "ok") return { result, access: null };
+        // The sender's authority was checked when the invitation went out; they may have lost it since.
+        if (!(await this.inviters.standing(result.invitedByUserId)).mayInvite) {
+          throw new InviterNoLongerAuthorised();
+        }
         const access = bidAccessFromInvite(result, acceptor);
         if (access) {
           await staffAccess.setAccess({
@@ -166,6 +180,9 @@ export class InvitationConsumptionService implements IInvitationConsumption {
       if (outcome.result.outcome !== "ok") return err(consumeError(outcome.result));
       return ok({ invite: outcome.result, access: outcome.access });
     } catch (error) {
+      if (error instanceof InviterNoLongerAuthorised) {
+        return err({ message: "This invitation is no longer valid", status: 403 });
+      }
       if (error instanceof StaffRoleAssignmentRefused) return err(refusedError(error));
       throw error;
     }

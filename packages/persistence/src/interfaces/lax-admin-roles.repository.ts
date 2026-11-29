@@ -66,9 +66,23 @@ export type NewLaxAdminRoleRemoval = {
   readonly actorSubjectId: string;
 };
 
-/** Requests to LAX Admin, each written as one `lax.staff_access.*` event. */
+/** The removal would leave LAX Admin without an administrator; nothing was written. */
+export class LaxLastAdministratorRefused extends Error {
+  constructor() {
+    super("lax_admin_role_removal_refused:last_administrator");
+    this.name = "LaxLastAdministratorRefused";
+  }
+}
+
+/**
+ * Requests to LAX Admin, each written as one `lax.staff_access.*` event. */
 export interface ILaxAdminRoleRequestWriter {
   requestGrant(grant: NewLaxAdminRoleGrant): Promise<void>;
+  /**
+   * Asks for a role to be taken away. Removing the Administrator role counts the other
+   * administrators in the same transaction, under a lock shared by every such request, and throws
+   * `LaxLastAdministratorRefused` when none would be left.
+   */
   requestRemoval(removal: NewLaxAdminRoleRemoval): Promise<void>;
 }
 

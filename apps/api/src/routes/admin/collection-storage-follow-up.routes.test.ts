@@ -108,7 +108,7 @@ describe("Not collected routes", () => {
   });
 
   it("waiving and extending both need a recent sign-in", async () => {
-    const { app, storage, isRecent } = createApp(["administrator"], { recentSignIn: false });
+    const { app, storage } = createApp(["administrator"], { recentSignIn: false });
     const waived = await app.request(waiver, send("POST", { reason: "Goodwill" }));
     expect(waived.status).toBe(403);
     expect(((await waived.json()) as { code: string }).code).toBe("step_up_required");
@@ -119,7 +119,10 @@ describe("Not collected routes", () => {
     expect(storage.audit).toEqual([]);
 
     const recent = createApp(["administrator"]);
-    const allowed = await recent.app.request(extension, send("POST", { days: 2, reason: "Travel" }));
+    const allowed = await recent.app.request(
+      extension,
+      send("POST", { days: 2, reason: "Travel" }),
+    );
     expect(allowed.status).toBe(200);
     expect(recent.isRecent).toHaveBeenCalled();
   });
