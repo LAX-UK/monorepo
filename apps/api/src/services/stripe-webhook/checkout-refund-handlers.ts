@@ -7,8 +7,10 @@ import { payoutRepoForTx } from "../payout/payout-helpers.js";
 import {
   type ChargeRefund,
   type ReversibleRefund,
+  allocateRecordedRefunds,
   allocateRefundReversal,
   chargeRefundTotals,
+  isCountedRefund,
   refundCorrectionPence,
   reversibleRefunds,
   sumReversiblePence,
@@ -125,12 +127,12 @@ export async function handleChargeRefunded(
     }
 
     if (buyerCorrection > 0) {
-      await deps.paymentRefunds.recordInTransaction(tx, {
+      await recordBuyerRefunds(deps, tx, {
         paymentId: paymentRow.id,
-        idempotencyKey: event.id,
-        amountPence: buyerCorrection,
+        eventId: event.id,
         currency: charge.currency,
-        source: "card_webhook",
+        behindPence: buyerCorrection,
+        succeeded: measured.succeeded,
       });
     }
     if (sellerCorrection <= 0) {
@@ -169,9 +171,46 @@ export async function handleChargeRefunded(
   });
 }
 
+/**
+ * Writes what the buyer's record is behind by, one row per Stripe refund, each carrying its refund
+ * id so a staff refund of the same refund (made first or after) finds it by id. The first row
+ * keeps the event id as its key, the one the seller's payout line shares.
+ */
+async function recordBuyerRefunds(
+  deps: StripePaymentWebhookDeps,
+  tx: Database,
+  input: {
+    paymentId: string;
+    eventId: string;
+    currency: string;
+    behindPence: number;
+    succeeded: readonly ChargeRefund[];
+  },
+): Promise<void> {
+  const unrecorded: ChargeRefund[] = [];
+  for (const refund of input.succeeded) {
+    if (!(await deps.paymentRefunds.hasStripeRefundInTransaction(tx, input.paymentId, refund.id))) {
+      unrecorded.push(refund);
+    }
+  }
+  const shares = allocateRecordedRefunds(input.behindPence, unrecorded);
+  for (const [index, share] of shares.entries()) {
+    await deps.paymentRefunds.recordInTransaction(tx, {
+      paymentId: input.paymentId,
+      idempotencyKey: index === 0 ? input.eventId : `${input.eventId}:${index}`,
+      stripeRefundId: share.stripeRefundId,
+      amountPence: share.amountPence,
+      currency: input.currency,
+      source: "card_webhook",
+    });
+  }
+}
+
 type InvoiceRefundMeasure = {
   /** What Stripe lists as succeeded on the charge. */
   cumulativeRefundedCents: number;
+  /** The succeeded refunds behind that total. */
+  succeeded: ChargeRefund[];
   /** How far the buyer's record must move (below zero: taken back). */
   buyerCorrection: number;
   /** How far the seller's refund lines must move (below zero: given back). */
@@ -214,6 +253,7 @@ async function measureInvoiceRefunds(
   );
   return {
     cumulativeRefundedCents,
+    succeeded: refunds.filter((r) => isCountedRefund(r.status)),
     buyerCorrection: refundCorrectionPence({
       recordedPence: recordedBuyerCents,
       countedPence: cumulativeRefundedCents,

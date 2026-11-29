@@ -1,4 +1,5 @@
 import type { Database } from "@auction/db";
+import { refundableAfterRefunds } from "@auction/domain";
 import type {
   IPaymentRefundLedger,
   IPaymentWriteRepository,
@@ -47,7 +48,7 @@ export async function refundablePenceInTransaction(
     payment.id,
   );
   return {
-    refundablePence: Math.max(0, gbpAmountToPence(payment.amount) - pence),
+    refundablePence: refundableAfterRefunds(gbpAmountToPence(payment.amount), pence),
     otherCurrencies,
   };
 }
@@ -78,6 +79,12 @@ export async function settleStaffRefundInTransaction(
     stripeRefundId &&
     (await deps.paymentRefunds.hasStripeRefundInTransaction(tx, paymentId, stripeRefundId))
   ) {
+    // A card refund event recorded it first. If that refund took the last of the payment, the
+    // payment is refunded too; a partial one leaves it as it was.
+    const left = await refundablePenceInTransaction(deps, tx, current);
+    if (left.otherCurrencies.length === 0 && left.refundablePence === 0) {
+      await deps.payments.applyRefundedInTransaction(tx, paymentId, stripeRefundId);
+    }
     return { kind: "already_recorded" };
   }
 

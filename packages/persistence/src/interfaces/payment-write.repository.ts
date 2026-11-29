@@ -27,6 +27,8 @@ export type PaymentRecord = {
   stripePaymentIntentId: string | null;
   stripeChargeId: string | null;
   stripeRefundId: string | null;
+  /** What the invoice's own bank transfer has delivered so far, in pence. */
+  transferReceivedPence?: number;
   status:
     | "pending"
     | "authorized"

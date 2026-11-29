@@ -1,3 +1,4 @@
+import { invoiceHoldsMoney } from "@auction/domain";
 import { type StaffRoles, type UserRole, roleHasCapability } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
 import { AuthzError, PaymentProviderError } from "../../lib/errors.js";
@@ -7,6 +8,7 @@ import {
   type StaffRefundContext,
   deferUnlessRefundSucceeded,
   executePaymentRefundLedger,
+  staffRefundBlocked,
   staffRefundablePence,
 } from "./refund-execution.js";
 
@@ -61,15 +63,13 @@ export async function refundPayment(
 
   // A full refund returns what is left: never more than the payment captured less what was
   // already refunded (one of several invoices paid together may have been refunded before).
-  const refundablePence = await staffRefundablePence(
+  const refundable = await staffRefundablePence(
     { paymentRefunds: deps.paymentRefunds, transactionRunner: deps.transactionRunner },
     p,
   );
-  if (refundablePence <= 0) {
-    return err(
-      new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409),
-    );
-  }
+  const blocked = staffRefundBlocked(refundable);
+  if (blocked) return err(blocked);
+  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
 
   let refundOutcome: Awaited<
     ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
@@ -148,14 +148,20 @@ export async function refundManualReviewPayment(
     clawbackNote: `Manual review refund: ${paymentId}`,
     logViaField: true,
   };
-  // Money in review is refunded through its charge, or through the PaymentIntent that took it
-  // when no charge was recorded. With neither, or no way to reach Stripe, nothing can be
-  // refunded, so nothing is recorded as refunded.
-  const refundSource = p.stripeChargeId
-    ? { chargeId: p.stripeChargeId }
-    : p.stripePaymentIntentId
-      ? { paymentIntentId: p.stripePaymentIntentId }
-      : null;
+  // Money in review is refunded through its charge, or, when a bank transfer delivered it, through
+  // the PaymentIntent it was sent to. A PaymentIntent alone is not money (a checkout writes one
+  // before the buyer pays), so with no money held, or no way to reach Stripe, nothing is refunded
+  // and nothing is recorded as refunded.
+  const refundSource = !invoiceHoldsMoney({
+    stripeChargeId: p.stripeChargeId,
+    transferReceivedPence: p.transferReceivedPence ?? 0,
+  })
+    ? null
+    : p.stripeChargeId
+      ? { chargeId: p.stripeChargeId }
+      : p.stripePaymentIntentId
+        ? { paymentIntentId: p.stripePaymentIntentId }
+        : null;
   if (!refundSource) {
     return err(
       new PaymentProviderError("Cannot refund: no payment was taken for this invoice", 409),
@@ -166,15 +172,13 @@ export async function refundManualReviewPayment(
       new PaymentProviderError("Stripe is not configured for this environment", 503, undefined),
     );
   }
-  const refundablePence = await staffRefundablePence(
+  const refundable = await staffRefundablePence(
     { paymentRefunds: deps.paymentRefunds, transactionRunner: deps.transactionRunner },
     p,
   );
-  if (refundablePence <= 0) {
-    return err(
-      new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409),
-    );
-  }
+  const blocked = staffRefundBlocked(refundable);
+  if (blocked) return err(blocked);
+  const refundablePence = refundable.kind === "refundable" ? refundable.pence : 0;
   let refundOutcome: Awaited<
     ReturnType<NonNullable<PaymentServiceDeps["stripePayments"]>["createRefund"]>
   >;

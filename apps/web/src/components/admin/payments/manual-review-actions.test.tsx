@@ -35,6 +35,7 @@ const held: ManualReviewStaffRow = {
   reason: "High value",
   compliance: false,
   refundable: true,
+  refundAmount: "£4,140.00",
   source: {} as ManualReviewStaffRow["source"],
 };
 
@@ -92,6 +93,15 @@ describe("useManualReviewActions", () => {
       ),
     );
     await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("names what is left to refund, not the invoice amount, when part was refunded already", () => {
+    render(<Harness row={{ ...held, refundAmount: "£1,000.00" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Refund £1,000.00" }));
+    expect(
+      screen.getByRole("heading", { name: "Refund £1,000.00 to ada@example.test?" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refund £4,140.00" })).not.toBeInTheDocument();
   });
 
   it("releases a finance hold through its own confirm", async () => {

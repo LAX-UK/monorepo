@@ -25,7 +25,7 @@ export const DISPUTE_ALLOCATION_REFUSALS: Record<
   payer_unconfirmed: {
     status: 422,
     message:
-      "The account that paid the disputed charge, or the one an invoice was billed to, could not be confirmed.",
+      "The account that paid the disputed charge, or the one an invoice was billed to, could not be confirmed. Allocate nothing yet: check the charge and the invoice's billing account in Stripe and the invoice record, and allocate once both name the same account.",
   },
   different_payers: {
     status: 422,

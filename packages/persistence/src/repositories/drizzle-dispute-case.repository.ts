@@ -324,7 +324,7 @@ export class DrizzleDisputePaymentReader implements IDisputePaymentReader {
         ...CANDIDATE_COLUMNS,
         status: payment.status,
         stripeChargeId: payment.stripeChargeId,
-        stripePaymentIntentId: payment.stripePaymentIntentId,
+        transferReceivedPence: payment.transferReceivedPence,
         buyerLegalEntityId: payment.buyerLegalEntityId,
       })
       .from(payment)

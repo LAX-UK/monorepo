@@ -147,7 +147,7 @@ const invoice = (paymentId: string, amountPence: number, platformFeePence = 0): 
   platformFeePence,
   status: "captured",
   stripeChargeId: null,
-  stripePaymentIntentId: null,
+  transferReceivedPence: 0,
   buyerLegalEntityId: "buyer-1",
 });
 

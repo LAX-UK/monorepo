@@ -49,8 +49,8 @@ export type DisputeInvoice = DisputeCandidate & {
   status: string;
   /** The charge recorded on the invoice, if any. */
   stripeChargeId: string | null;
-  /** The PaymentIntent recorded on the invoice, if any. */
-  stripePaymentIntentId: string | null;
+  /** What the invoice's bank transfer has delivered so far, in pence. */
+  transferReceivedPence: number;
   /** The account the invoice was billed to; null when none is recorded. */
   buyerLegalEntityId: string | null;
 };
@@ -58,19 +58,38 @@ export type DisputeInvoice = DisputeCandidate & {
 /** Statuses in which money was taken for the invoice and is still the buyer's to dispute. */
 const MONEY_TAKEN_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded"]);
 
+/** The charge recorded on the invoice, or null: an empty string is no charge. */
+function invoiceChargeId(invoice: { stripeChargeId: string | null }): string | null {
+  return invoice.stripeChargeId === "" ? null : invoice.stripeChargeId;
+}
+
+/**
+ * Whether money is held on an invoice that was never applied (in review): a charge was recorded,
+ * or a bank transfer has delivered some of it. A PaymentIntent alone is not money: a checkout
+ * writes one before the buyer has paid anything.
+ */
+export function invoiceHoldsMoney(invoice: {
+  stripeChargeId: string | null;
+  transferReceivedPence: number;
+}): boolean {
+  return invoiceChargeId(invoice) !== null || invoice.transferReceivedPence > 0;
+}
+
 /**
  * Whether money was taken for the invoice: it was captured or refunded, or it is held in review
- * with a charge or PaymentIntent behind it (money that arrived and was not applied is still
- * money the buyer can dispute).
+ * with money behind it (money that arrived and was not applied is still money the buyer can
+ * dispute or be refunded).
  */
 export function invoiceMoneyWasTaken(
-  invoice: Pick<DisputeInvoice, "status" | "stripeChargeId" | "stripePaymentIntentId">,
+  invoice: Pick<DisputeInvoice, "status" | "stripeChargeId" | "transferReceivedPence">,
 ): boolean {
   if (MONEY_TAKEN_STATUSES.has(invoice.status)) return true;
-  return (
-    invoice.status === "requires_manual_review" &&
-    (invoice.stripeChargeId !== null || invoice.stripePaymentIntentId !== null)
-  );
+  return invoice.status === "requires_manual_review" && invoiceHoldsMoney(invoice);
+}
+
+/** What a refund may still return: what was captured less what was given back, never below zero. */
+export function refundableAfterRefunds(capturedPence: number, refundedPence: number): number {
+  return Math.max(0, capturedPence - refundedPence);
 }
 
 export type DisputeAllocationLine = {
@@ -240,7 +259,7 @@ export function decideDisputeAllocation(input: {
       return { ok: false, reason: "not_a_candidate" };
     }
     if (candidates.size === 0) {
-      if (invoice.stripeChargeId !== null && invoice.stripeChargeId !== input.chargeId) {
+      if (invoiceChargeId(invoice) !== null && invoiceChargeId(invoice) !== input.chargeId) {
         return { ok: false, reason: "not_a_candidate" };
       }
       if (!invoiceMoneyWasTaken(invoice)) return { ok: false, reason: "invoice_not_paid" };

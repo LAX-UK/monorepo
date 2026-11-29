@@ -6,6 +6,7 @@ import type {
   AdminManualReviewPaymentRow,
   ManualReviewPaymentBaseRow,
 } from "../interfaces/admin-read-models.js";
+import { penceToDecimal } from "./lot-reoffer.mappers.js";
 
 const MANUAL_REVIEW_REASONS = new Set<
   NonNullable<AdminManualReviewPaymentRow["manualReviewReason"]>
@@ -115,6 +116,7 @@ export class DrizzleAdminManualReviewPaymentEnrichmentReader
         amount: String(row.amount),
         currency: "GBP",
         moneyHeld: row.moneyHeld,
+        refundableAmount: penceToDecimal(row.refundablePence),
         archiveReason: typeof archivePayload?.reason === "string" ? archivePayload.reason : null,
         archiveTimestamp: row.sellerArchivedAt ?? archiveEvent?.occurredAt ?? null,
         manualReviewReason,

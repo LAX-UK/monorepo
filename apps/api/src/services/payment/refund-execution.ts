@@ -67,6 +67,12 @@ export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
   amountPence?: number;
 };
 
+/** What a staff refund of a payment may still return, or why nothing can be measured. */
+export type StaffRefundable =
+  | { kind: "refundable"; pence: number }
+  /** A refund in another currency is on the record, so what is left cannot be measured. */
+  | { kind: "other_currency" };
+
 /**
  * What a staff refund of the payment may still return, in pence: the one rule for "full refund",
  * so a payment already partly refunded (one of several invoices paid together, for instance) is
@@ -78,7 +84,7 @@ export type StaffRefundLedgerInput = Omit<StaffRefundContext, "paymentId"> & {
 export async function staffRefundablePence(
   deps: Pick<RefundLedgerDeps, "paymentRefunds" | "transactionRunner">,
   payment: PaymentRecord,
-): Promise<number> {
+): Promise<StaffRefundable> {
   return deps.transactionRunner.runInTransaction(async (tx) => {
     await deps.paymentRefunds.lockPaymentInTransaction(tx, payment.id);
     const { refundablePence, otherCurrencies } = await refundablePenceInTransaction(
@@ -86,9 +92,27 @@ export async function staffRefundablePence(
       tx,
       payment,
     );
-    // A refund in another currency cannot be subtracted from pounds: nothing is offered.
-    return otherCurrencies.length > 0 ? 0 : refundablePence;
+    return otherCurrencies.length > 0
+      ? { kind: "other_currency" }
+      : { kind: "refundable", pence: refundablePence };
   });
+}
+
+/** Why a refund in another currency on the record stops a staff refund being recorded. */
+const OTHER_CURRENCY_REASON =
+  "another refund in a different currency is already on its record, so what is left cannot be measured";
+
+/** The error for a refund staff asked for before Stripe was asked, when nothing can be refunded. */
+export function staffRefundBlocked(refundable: StaffRefundable): PaymentProviderError | null {
+  if (refundable.kind === "other_currency") {
+    return new PaymentProviderError(
+      `Cannot refund: ${OTHER_CURRENCY_REASON}. Nothing was refunded; finance needs to review it.`,
+      409,
+    );
+  }
+  return refundable.pence <= 0
+    ? new PaymentProviderError("Cannot refund: this payment is already fully refunded", 409)
+    : null;
 }
 
 /**
@@ -300,8 +324,20 @@ export async function executePaymentRefundLedger(
     return ok(undefined);
   }
   if (settled.kind !== "recorded") {
-    // Stripe has refunded, but the record cannot take it. Retrying cannot change that, so no
-    // retry row is written: it is flagged for finance to settle by hand.
+    // Stripe has refunded, but the record cannot take it. Retrying cannot change that, so the row
+    // finance works from is written already stopped, with the reason: it settles it by hand.
+    await deps.paymentRefundReconcile?.flagNotRecordable({
+      paymentId,
+      stripeRefundId,
+      adminUserId,
+      payload: {
+        sellerLegalEntityId: payment.sellerLegalEntityId ?? null,
+        amount: gbpPenceToMajorString(intendedPence),
+        stripeRefundId,
+        via,
+      },
+      kind: settled.kind,
+    });
     recordMoneyPathEvent(
       settled.kind === "exceeds_payment" ? "refund_exceeds_payment" : "refund_not_recordable",
     );
@@ -335,7 +371,7 @@ function notRecordableMessage(
     case "exceeds_payment":
       return "Stripe refunded this payment, but recording it would take the refunds above what the payment captured. Nothing was recorded; finance needs to review it.";
     case "other_currency":
-      return "Stripe refunded this payment, but another refund in a different currency is already on its record, so this one was not recorded. Finance needs to review it.";
+      return `Stripe refunded this payment, but ${OTHER_CURRENCY_REASON}, so this one was not recorded. Finance needs to review it.`;
     case "not_refundable":
       return "Stripe refunded this payment, but it is no longer in a state a refund can be recorded against. Nothing was recorded; finance needs to review it.";
   }

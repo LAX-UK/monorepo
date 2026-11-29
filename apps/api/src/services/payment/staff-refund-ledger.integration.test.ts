@@ -229,7 +229,7 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
     expect(await queued(row.id)).toEqual([]);
   });
 
-  it("flags a refund that would go over what was captured: its own error, nothing recorded, no retry", async () => {
+  it("flags a refund that would go over what was captured: its own error, nothing recorded, a stopped row for finance", async () => {
     const row = await seedPayment();
     await cardEventRecords(row.id, 9_000, "card_webhook");
 
@@ -241,6 +241,58 @@ describe.skipIf(!HAS_DB)("staff refunds against the payment's own record (integr
     expect(await statusOf(row.id)).toBe("captured");
     expect((await recorded(row.id)).map((r) => r.amountPence)).toEqual([9_000]);
     expect(await refundedEvents(row.id)).toEqual([]);
+    const [flagged] = await queued(row.id);
+    expect(await queued(row.id)).toHaveLength(1);
+    expect(flagged?.stripeRefundId).toBe("re_staff");
+    expect(flagged?.reconciledAt).toBeNull();
+    expect(flagged?.attempts).toBe(PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS);
+    expect(flagged?.lastError).toBe("refund_not_recordable:exceeds_payment");
+    // Stopped: it stays in finance's list but is never replayed.
+    expect((await reconcileRepo.listPending(200)).map((p) => p.paymentId)).not.toContain(row.id);
+  });
+
+  it("a card refund event that recorded the refund by its id is matched by a later staff refund of it", async () => {
+    const row = await seedPayment();
+    await runner.runInTransaction(async (tx) => {
+      await paymentRefunds.lockPaymentInTransaction(tx, row.id);
+      await paymentRefunds.recordInTransaction(tx, {
+        paymentId: row.id,
+        idempotencyKey: `evt_${randomUUID()}`,
+        stripeRefundId: "re_staff",
+        amountPence: 4_000,
+        currency: "GBP",
+        source: "card_webhook",
+      });
+    });
+
+    const result = await executePaymentRefundLedger(deps, staff(row, 4_000));
+
+    expect(result.isOk()).toBe(true);
+    expect((await recorded(row.id)).map((r) => [r.source, r.amountPence])).toEqual([
+      ["card_webhook", 4_000],
+    ]);
+    expect(await queued(row.id)).toEqual([]);
+    expect(await statusOf(row.id)).toBe("captured");
+  });
+
+  it("a staff refund of the last of the payment, found already recorded by its id, leaves the invoice refunded", async () => {
+    const row = await seedPayment();
+    await runner.runInTransaction(async (tx) => {
+      await paymentRefunds.lockPaymentInTransaction(tx, row.id);
+      await paymentRefunds.recordInTransaction(tx, {
+        paymentId: row.id,
+        idempotencyKey: `evt_${randomUUID()}`,
+        stripeRefundId: "re_staff",
+        amountPence: 10_000,
+        currency: "GBP",
+        source: "card_webhook",
+      });
+    });
+
+    const result = await executePaymentRefundLedger(deps, staff(row, 10_000));
+
+    expect(result.isOk()).toBe(true);
+    expect(await statusOf(row.id)).toBe("refunded");
     expect(await queued(row.id)).toEqual([]);
   });
 

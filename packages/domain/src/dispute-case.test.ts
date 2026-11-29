@@ -11,6 +11,7 @@ import {
   isNewerDisputeSnapshot,
   isTerminalDisputeStatus,
   planAutomaticDisputeAllocation,
+  refundableAfterRefunds,
 } from "./dispute-case.js";
 
 const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =>
@@ -21,7 +22,7 @@ const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =
     platformFeePence,
     status: "captured",
     stripeChargeId: null,
-    stripePaymentIntentId: null,
+    transferReceivedPence: 0,
     buyerLegalEntityId: "buyer-1",
   }) satisfies DisputeInvoice & DisputeCandidate;
 
@@ -259,11 +260,11 @@ describe("decideDisputeAllocation", () => {
     expect(decision.ok).toBe(true);
   });
 
-  it("accepts money held in review when a charge or PaymentIntent is behind it", () => {
+  it("accepts money held in review when a charge or a received transfer is behind it", () => {
     const held = (extra: object) => [
       { ...invoice("b", 20_000), status: "requires_manual_review", ...extra },
     ];
-    for (const extra of [{ stripeChargeId: "ch_disputed" }, { stripePaymentIntentId: "pi_1" }]) {
+    for (const extra of [{ stripeChargeId: "ch_disputed" }, { transferReceivedPence: 5_000 }]) {
       expect(
         decide([{ paymentId: "b", amountPence: 15_000 }], {
           candidatePaymentIds: [],
@@ -271,12 +272,23 @@ describe("decideDisputeAllocation", () => {
         }).ok,
       ).toBe(true);
     }
-    expect(
-      decide([{ paymentId: "b", amountPence: 15_000 }], {
-        candidatePaymentIds: [],
-        invoices: held({}),
-      }),
-    ).toEqual({ ok: false, reason: "invoice_not_paid" });
+  });
+
+  it("does not treat a review invoice that only had a checkout opened as money taken", () => {
+    // A checkout writes the PaymentIntent before the buyer pays: no charge, nothing received.
+    for (const extra of [{}, { stripeChargeId: "" }]) {
+      expect(
+        decide([{ paymentId: "b", amountPence: 15_000 }], {
+          candidatePaymentIds: [],
+          invoices: [{ ...invoice("b", 20_000), status: "requires_manual_review", ...extra }],
+        }),
+      ).toEqual({ ok: false, reason: "invoice_not_paid" });
+    }
+  });
+
+  it("computes what a refund may still return, never below zero", () => {
+    expect(refundableAfterRefunds(10_000, 4_000)).toBe(6_000);
+    expect(refundableAfterRefunds(10_000, 12_000)).toBe(0);
   });
 
   it("refuses, for a charge that matched none, an invoice recorded against another charge", () => {

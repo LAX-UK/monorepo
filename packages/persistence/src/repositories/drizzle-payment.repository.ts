@@ -92,6 +92,7 @@ export function mapPaymentRow(
     stripePaymentIntentId: row.stripePaymentIntentId,
     stripeChargeId: row.stripeChargeId,
     stripeRefundId: row.stripeRefundId,
+    transferReceivedPence: row.transferReceivedPence,
     status: row.status,
     createdAt: row.createdAt,
     paymentGroupId: row.paymentGroupId,

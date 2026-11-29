@@ -60,6 +60,8 @@ export type AdminManualReviewPaymentRow = {
   currency: string;
   /** Money was taken for the invoice, so it can be refunded. */
   moneyHeld: boolean;
+  /** What a refund may still return, as an amount in pounds. */
+  refundableAmount: string;
   archiveReason: string | null;
   archiveTimestamp: string | null;
   manualReviewReason:

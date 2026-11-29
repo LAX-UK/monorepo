@@ -122,8 +122,10 @@ export type ManualReviewStaffRow = {
   amount: string;
   reason: string;
   compliance: boolean;
-  /** Money was taken for the invoice; without it there is nothing to refund. */
+  /** Money was taken and some of it is still to give back; without it there is nothing to refund. */
   refundable: boolean;
+  /** What a refund returns: the amount less anything already refunded. */
+  refundAmount: string;
   source: AdminManualReviewPaymentRow;
 };
 
@@ -143,7 +145,8 @@ export function toManualReviewStaffRows(
     amount: formatPaymentAmount(row.amount),
     reason: manualReviewReasonLabel(row.manualReviewReason),
     compliance: COMPLIANCE_REASONS.has(row.manualReviewReason ?? ""),
-    refundable: row.moneyHeld,
+    refundable: row.moneyHeld && Number(row.refundableAmount) > 0,
+    refundAmount: formatPaymentAmount(row.refundableAmount),
     source: row,
   }));
 }

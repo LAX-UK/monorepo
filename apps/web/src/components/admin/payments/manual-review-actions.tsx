@@ -16,7 +16,7 @@ type Pending = { kind: "release" | "refund"; row: ManualReviewStaffRow; key: str
 
 /** Why refund is not offered for a hold no money was taken for. */
 export const NOTHING_TO_REFUND =
-  "No payment was taken for this invoice, so there is nothing to refund";
+  "There is nothing to refund: no payment was taken, or it is already refunded";
 
 /** Why release is not offered for a compliance hold. */
 export const COMPLIANCE_RELEASE_BLOCKED = "Released once the MLRO clears the compliance case";
@@ -29,6 +29,9 @@ function HeldPaymentFacts({ row }: { row: ManualReviewStaffRow }) {
           { label: "Lot", value: row.lotTitle },
           { label: "Winner", value: row.winner },
           { label: "Amount", value: row.amount, numeric: true },
+          ...(row.refundable && row.refundAmount !== row.amount
+            ? [{ label: "Left to refund", value: row.refundAmount, numeric: true }]
+            : []),
           { label: "Hold", value: row.reason },
         ]}
       />
@@ -69,7 +72,7 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         },
         {
           id: "refund",
-          label: `Refund ${row.amount}`,
+          label: `Refund ${row.refundAmount}`,
           tone: "danger",
           onSelect: () => open("refund", row),
           ...(row.refundable ? {} : { disabledReason: NOTHING_TO_REFUND }),
@@ -141,9 +144,9 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
         onOpenChange={(next) => {
           if (!next) close();
         }}
-        title={pending ? `Refund ${pending.row.amount} to ${pending.row.winner}?` : "Refund"}
+        title={pending ? `Refund ${pending.row.refundAmount} to ${pending.row.winner}?` : "Refund"}
         description="The winning payment is refunded and the lot does not settle. A refund cannot be undone."
-        confirmLabel={pending ? `Refund ${pending.row.amount}` : "Refund"}
+        confirmLabel={pending ? `Refund ${pending.row.refundAmount}` : "Refund"}
         tone="danger"
         loading={busy}
         reason={{
@@ -156,8 +159,8 @@ export function useManualReviewActions({ canResolve }: { canResolve: boolean }) 
           const { row, key } = pending;
           run(
             () => refundManualReviewPaymentResultAction(row.id, { reason, idempotencyKey: key }),
-            `Refund ${row.amount}`,
-            `Refunded ${row.amount} to ${row.winner}`,
+            `Refund ${row.refundAmount}`,
+            `Refunded ${row.refundAmount} to ${row.winner}`,
           );
         }}
       >

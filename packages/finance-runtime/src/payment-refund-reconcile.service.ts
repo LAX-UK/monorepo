@@ -13,6 +13,9 @@ import type { IDomainEventSinkPort } from "./domain-event-sink-port.js";
 import type { IPayoutAdjustmentPort } from "./payout-adjustment-port.js";
 import { settleStaffRefundInTransaction } from "./staff-refund-settlement.js";
 
+/** The reason kept on a queued refund that cannot be recorded. */
+const notRecordableReason = (kind: string) => `refund_not_recordable:${kind}`;
+
 export class PaymentRefundReconcileService {
   constructor(
     private readonly transactionRunner: ITransactionRunner,
@@ -30,6 +33,29 @@ export class PaymentRefundReconcileService {
     payload: PaymentRefundReconcilePayload;
   }): Promise<void> {
     await this.repo.enqueue(input);
+  }
+
+  /**
+   * A refund Stripe has made that the payment's record cannot take (it would go above what was
+   * captured, another currency is on the record, or the payment is not in a state a refund applies
+   * to). Replaying it cannot change that, so the row is written already stopped, with the reason
+   * and the attempts at their limit, exactly as the replay leaves one: it is no longer pending
+   * and it stays in the list finance works from.
+   */
+  async flagNotRecordable(input: {
+    paymentId: string;
+    stripeRefundId: string | null;
+    adminUserId: string | null;
+    payload: PaymentRefundReconcilePayload;
+    kind: string;
+  }): Promise<void> {
+    const { kind, ...row } = input;
+    await this.repo.enqueue(row);
+    await this.repo.markFailed(
+      input.paymentId,
+      notRecordableReason(kind),
+      PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+    );
   }
 
   /**
@@ -95,7 +121,7 @@ export class PaymentRefundReconcileService {
         } else {
           await this.repo.markFailed(
             row.paymentId,
-            `refund_not_recordable:${outcome.kind}`,
+            notRecordableReason(outcome.kind),
             PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
           );
         }

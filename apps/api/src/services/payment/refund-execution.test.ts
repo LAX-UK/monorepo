@@ -361,8 +361,12 @@ describe("executePaymentRefundLedger caps", () => {
 
   it("never records more than what is left of the payment, and says so without queueing a retry", async () => {
     const enqueue = vi.fn();
+    const flagNotRecordable = vi.fn();
     const deps = baseDeps({
-      paymentRefundReconcile: { enqueue } as unknown as PaymentRefundReconcileService,
+      paymentRefundReconcile: {
+        enqueue,
+        flagNotRecordable,
+      } as unknown as PaymentRefundReconcileService,
     });
     await cardRefund(deps, 9_000);
     const publish = vi.fn();
@@ -378,6 +382,13 @@ describe("executePaymentRefundLedger caps", () => {
     expect(refundsOf(deps).entries).toHaveLength(1);
     expect(publish).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
+    expect(flagNotRecordable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        paymentId: "pay-1",
+        stripeRefundId: "re_1",
+        kind: "exceeds_payment",
+      }),
+    );
   });
 
   it("is done when a card refund event recorded the whole refund first (single invoice)", async () => {

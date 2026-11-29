@@ -197,8 +197,10 @@ export type ManualReviewPaymentBaseRow = {
   sellerStatus: string;
   sellerArchivedAt: Date | null;
   amount: string;
-  /** Money was taken for the invoice (a charge or PaymentIntent is recorded), so it can be refunded. */
+  /** Money was taken for the invoice (a charge is recorded, or a transfer arrived). */
   moneyHeld: boolean;
+  /** What a refund may still return, in pence: the amount less what was already refunded. */
+  refundablePence: number;
   createdAt: Date;
 };
 
@@ -218,6 +220,8 @@ export type AdminManualReviewPaymentRow = {
   currency: "GBP";
   /** Money was taken for the invoice, so "Refund buyer" has something to return. */
   moneyHeld: boolean;
+  /** What a refund may still return, as an amount in pounds. */
+  refundableAmount: string;
   archiveReason: string | null;
   archiveTimestamp: Date | null;
   manualReviewReason:

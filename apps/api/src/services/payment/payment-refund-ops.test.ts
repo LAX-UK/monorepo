@@ -107,6 +107,58 @@ describe("refunding a manual-review payment", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
+  it("refuses an invoice that only had a checkout opened (a PaymentIntent, no money) and calls no Stripe refund", async () => {
+    for (const stripeChargeId of [null, ""]) {
+      const { deps, refunds, createRefund, applyRefundedInTransaction } = setup({
+        ...review,
+        stripeChargeId,
+        stripePaymentIntentId: "pi_opened",
+      });
+
+      const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+      expect(result._unsafeUnwrapErr()).toMatchObject({ status: 409 });
+      expect(createRefund).not.toHaveBeenCalled();
+      expect(applyRefundedInTransaction).not.toHaveBeenCalled();
+      expect(refunds.entries).toEqual([]);
+    }
+  });
+
+  it("refunds through the PaymentIntent when a bank transfer delivered the money", async () => {
+    const { deps, createRefund } = setup({
+      ...review,
+      stripeChargeId: null,
+      stripePaymentIntentId: "pi_transfer",
+      transferReceivedPence: 5_000,
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    expect(result.isOk()).toBe(true);
+    expect(createRefund).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentIntentId: "pi_transfer" }),
+    );
+  });
+
+  it("refuses with the other-currency wording, before Stripe, when another currency is on the record", async () => {
+    const { deps, refunds, createRefund } = setup(review);
+    await refunds.recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "usd",
+      amountPence: 1_000,
+      currency: "USD",
+      source: "card_webhook",
+    });
+
+    const result = await refundManualReviewPayment(deps, "admin-1", "staff", "pay-1", staff);
+
+    const error = result._unsafeUnwrapErr();
+    expect(error.status).toBe(409);
+    expect(error.message).toMatch(/different currency/);
+    expect(error.message).not.toMatch(/already fully refunded/);
+    expect(createRefund).not.toHaveBeenCalled();
+  });
+
   it("refuses when Stripe is not configured and records no refund", async () => {
     const { deps, refunds, applyRefundedInTransaction } = setup(review, { stripe: false });
 

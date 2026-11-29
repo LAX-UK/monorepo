@@ -23,6 +23,7 @@ const row: ManualReviewStaffRow = {
   reason: "High value",
   compliance: false,
   refundable: true,
+  refundAmount: "£4,140.00",
   source: {
     amount: "4140.00",
     createdAt: "2026-10-20T10:00:00.000Z",
@@ -36,6 +37,7 @@ function hold(id: string, lotTitle: string, amount: string): ManualReviewStaffRo
     lotId: `lot_${id}`,
     lotTitle,
     amount: `£${amount}`,
+    refundAmount: `£${amount}`,
     source: { ...row.source, amount, paymentId: id },
   };
 }

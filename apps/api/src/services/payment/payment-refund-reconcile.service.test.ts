@@ -245,4 +245,45 @@ describe("PaymentRefundReconcileService", () => {
       expect(paymentRefunds.entries).toHaveLength(1);
     });
   });
+
+  it("flags a refund that cannot be recorded as already stopped, with its reason", async () => {
+    const repo = {
+      enqueue: vi.fn(),
+      markFailed: vi.fn(),
+    } as unknown as IPaymentRefundReconcileRepository;
+    const svc = new PaymentRefundReconcileService(
+      transactionRunnerFromDb({} as unknown as Database),
+      {} as unknown as IPaymentWriteRepository,
+      null,
+      mockDomainEventSink(vi.fn()),
+      repo,
+      new InMemoryPaymentRefunds(),
+    );
+    const payload = {
+      sellerLegalEntityId: "le-1",
+      amount: "20.00",
+      stripeRefundId: "re_1",
+      via: "admin_manual" as const,
+    };
+
+    await svc.flagNotRecordable({
+      paymentId: "pay-1",
+      stripeRefundId: "re_1",
+      adminUserId: "admin-1",
+      payload,
+      kind: "other_currency",
+    });
+
+    expect(repo.enqueue).toHaveBeenCalledWith({
+      paymentId: "pay-1",
+      stripeRefundId: "re_1",
+      adminUserId: "admin-1",
+      payload,
+    });
+    expect(repo.markFailed).toHaveBeenCalledWith(
+      "pay-1",
+      "refund_not_recordable:other_currency",
+      PAYMENT_REFUND_RECONCILE_MAX_ATTEMPTS,
+    );
+  });
 });
