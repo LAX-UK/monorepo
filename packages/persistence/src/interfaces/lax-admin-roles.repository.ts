@@ -43,12 +43,20 @@ export interface ILaxAdminRoleReader {
   holdingAnyCurrent(subjectIds: readonly string[], now: Date): Promise<ReadonlySet<string>>;
   /** Everyone's assignments not ended at `now`, for the access review. */
   listAllCurrent(now: Date): Promise<LaxAdminRoleAssignmentRecord[]>;
-  /** People other than `subjectId` holding the LAX Admin Administrator role at `now`. */
+  /**
+   * People other than `subjectId` who keep LAX Admin covered at `now`: Administrators in force
+   * whose grant has no end date or ends beyond the cover horizon, and who are not already asked
+   * to lose the role. A removal counts as asked until LAX Admin has applied it or refused it. The
+   * one count behind both the quick check and the writer's check under its lock.
+   */
   countOtherActiveAdministrators(subjectId: string, now: Date): Promise<number>;
   /** People holding the LAX Admin Administrator role at `now`. */
   listActiveAdministratorIds(now: Date): Promise<string[]>;
-  /** The person's most recent role requests made since `since`, newest first. */
-  listRequestsSince(subjectId: string, since: Date): Promise<LaxAdminRoleRequest[]>;
+  /**
+   * The person's role requests LAX Admin has not settled, newest first: not yet delivered to it,
+   * or delivered and still waiting or retrying. Applied and refused requests are not listed.
+   */
+  listOpenRequests(subjectId: string): Promise<LaxAdminRoleRequest[]>;
 }
 
 export type NewLaxAdminRoleGrant = {

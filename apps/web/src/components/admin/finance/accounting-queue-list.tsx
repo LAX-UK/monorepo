@@ -23,6 +23,7 @@ import {
   tryAgainCopy,
   tryAgainToast,
 } from "@/lib/admin/finance/accounting-queue.vm";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import { notify } from "@/lib/ui/notify";
 import {
   ChoiceRow,
@@ -114,6 +115,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const acknowledgeId = useId();
+  const stepUp = useAdminStepUp();
 
   const askTryAgain = useCallback((row: AccountingStaffRow) => {
     setFailure(null);
@@ -262,6 +264,9 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
             : tryAgainToast(outcome === "already_queued" ? outcome : "requeued", row.reference),
         );
         router.refresh();
+        return;
+      }
+      if (stepUp.handle(result, action === "release" ? "release this document" : "send it again")) {
         return;
       }
       setFailure(result.error);
@@ -434,6 +439,7 @@ export function AccountingQueueList(props: AccountingQueueListProps) {
           </Notice>
         ) : null}
       </ConfirmActionDialog>
+      {stepUp.dialog}
     </>
   );
 }

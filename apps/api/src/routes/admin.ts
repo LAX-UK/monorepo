@@ -212,7 +212,7 @@ export function createAdminRoutes(
   attachAdminPaymentsListRoutes(finance, container);
   attachAdminPaymentsManualReviewRoutes(finance, container, guards);
   attachAdminFinanceIssueRoutes(finance, container);
-  attachAdminFinanceRoutes(finance, container);
+  attachAdminFinanceRoutes(finance, container, guards);
   attachAdminDisputeDeskRoutes(finance, container, guards);
   attachAdminAccountingRoutes(finance, container, guards);
 

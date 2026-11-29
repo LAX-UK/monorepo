@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
 import { getAdminLotList } from "@/lib/data/http/admin-lots.reader";
 import {
   adminPaymentRowsSchema,
@@ -90,14 +91,21 @@ export async function getAdminXeroIntegrationStatus(): Promise<AdminXeroIntegrat
   );
 }
 
-export async function getAdminXeroOAuthConsentUrl(): Promise<string | null> {
+/** Where Xero asks for approval, or why the person cannot be sent there yet. */
+export type XeroConsentUrlResult =
+  | { kind: "url"; url: string }
+  | { kind: "step_up_required" }
+  | { kind: "unavailable" };
+
+export async function getAdminXeroOAuthConsentUrl(): Promise<XeroConsentUrlResult> {
   const res = await authedServerFetch("/admin/integrations/xero/oauth/consent-url");
-  if (!res.ok) return null;
+  if (await isStaffStepUpResponse(res)) return { kind: "step_up_required" };
+  if (!res.ok) return { kind: "unavailable" };
   const body = await readJsonBody(res);
   const parsed = readDataEnvelope(
     body,
     adminXeroOAuthConsentUrlSchema,
     "GET /admin/integrations/xero/oauth/consent-url",
   );
-  return parsed.url || null;
+  return parsed.url ? { kind: "url", url: parsed.url } : { kind: "unavailable" };
 }

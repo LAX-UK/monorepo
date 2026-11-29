@@ -13,6 +13,18 @@ import {
 export const LAX_ADMIN_ADMINISTRATOR_ROLE: LaxShopStaffRole = "shop_admin";
 
 /**
+ * An administrator whose grant ends sooner than this does not keep the roster covered: removing
+ * the other administrator would leave LAX Admin without one within days. Counting them, or
+ * letting an end date this near be put on the last administrator's grant, is refused alike.
+ */
+export const LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS = 7;
+
+/** The instant after which an administrator grant must still be running to count as cover. */
+export function laxAdminAdministratorCoverUntil(now: Date): Date {
+  return new Date(now.getTime() + LAX_ADMIN_ADMINISTRATOR_COVER_HORIZON_DAYS * 24 * 3_600_000);
+}
+
+/**
  * Roles one person may not hold at the same time in LAX Admin. Each rule reads both ways. Add a
  * rule here rather than checking roles at call sites.
  */

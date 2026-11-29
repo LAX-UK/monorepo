@@ -17,9 +17,6 @@ import { type Result, err, ok } from "neverthrow";
 import type { IStaffRoleChangeNotifier } from "./staff-role-notices.js";
 import type { StaffRolesError } from "./staff-roles-admin.service.js";
 
-/** How long a change LAX Admin has not applied yet shows as waiting. */
-const PENDING_WINDOW_MS = 24 * 3_600_000;
-
 /** One LAX Admin role as the staff record shows it. */
 export type LaxAdminRoleView = {
   /** The assignment id, or the request's for a role LAX Admin has not added yet. */
@@ -103,7 +100,7 @@ export class LaxAdminRolesService {
   private async state(userId: string, now: Date) {
     const [current, requests, otherActiveAdministrators] = await Promise.all([
       this.deps.roles.listCurrent(userId, now),
-      this.deps.roles.listRequestsSince(userId, new Date(now.getTime() - PENDING_WINDOW_MS)),
+      this.deps.roles.listOpenRequests(userId),
       this.deps.roles.countOtherActiveAdministrators(userId, now),
     ]);
     return {

@@ -128,6 +128,7 @@ export const ALL_LIVE_DOMAIN_EVENT_TYPES = [
   "auth.reauth_success",
   "auth.session_revoked",
   "auth.sessions_revoked_all_except_current",
+  "auth.two_factor_policy_change_requested",
   "auth.two_factor_policy_changed",
   "auth.two_factor_reset_by_staff",
   "auth.email_change_requested_by_staff",

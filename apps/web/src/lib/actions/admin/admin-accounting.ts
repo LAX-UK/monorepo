@@ -4,6 +4,8 @@ import { ACCOUNTING_PATH } from "@/lib/admin/finance/accounting-queue.vm";
 import { normalizeFinanceApiError } from "@/lib/admin/finance/finance-action-errors";
 import { idempotencyHeader } from "@/lib/admin/finance/idempotency-key";
 import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
+import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import {
   accountingReleaseResultSchema,
   accountingTryAgainResultSchema,
@@ -21,7 +23,8 @@ export type TryAgainAccountingInput = { documentId: string; idempotencyKey?: str
 
 /**
  * Sends a refused accounting document again: the same document under the same LAX reference.
- * The API checks the permission and the document's state, and records who asked.
+ * The API checks the permission, the document's state and that the sign-in is recent, and
+ * records who asked.
  */
 export async function tryAgainAccountingDocumentAction(
   input: TryAgainAccountingInput,
@@ -35,6 +38,7 @@ export async function tryAgainAccountingDocumentAction(
       `/admin/finance/accounting/${encodeURIComponent(parsed.data.id)}/try-again`,
       { method: "POST", headers: idempotencyHeader(input.idempotencyKey) },
     );
+    if (await isStaffStepUpResponse(res)) return stepUpRequiredFailure();
     if (res.ok) {
       revalidatePath(ACCOUNTING_PATH);
       return actionSuccess(
@@ -69,6 +73,7 @@ export async function releaseAccountingDocumentAction(
       `/admin/finance/accounting/${encodeURIComponent(parsed.data.id)}/release`,
       { method: "POST", headers: idempotencyHeader(input.idempotencyKey) },
     );
+    if (await isStaffStepUpResponse(res)) return stepUpRequiredFailure();
     if (res.ok) {
       revalidatePath(ACCOUNTING_PATH);
       return actionSuccess(

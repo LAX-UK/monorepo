@@ -11,6 +11,9 @@ import type {
   IdentityTwoFactorRequirement,
 } from "../interfaces/identity-issuer-client.js";
 
+/** Recorded before Identity is asked, so a change that fails or is lost half way leaves a trace. */
+const POLICY_CHANGE_REQUESTED_EVENT = "auth.two_factor_policy_change_requested";
+/** Recorded once Identity has applied the change; this is the one Activity shows. */
 const POLICY_CHANGED_EVENT = "auth.two_factor_policy_changed";
 
 export type OrgPolicyActor = Pick<
@@ -83,18 +86,18 @@ export class TwoFactorPolicyService {
     if (!entityActorCan(actor, capability)) throw new TwoFactorPolicyForbiddenError();
   }
 
+  /**
+   * Audited on both sides of the Identity call: a "requested" entry first, so the change is never
+   * made without a record (and is not made at all when that record cannot be written), then an
+   * "applied" entry. A failure between them leaves the request on record without the applied one.
+   */
   private async writePolicy(
     scope: IdentityTwoFactorPolicyScope,
     actorUserId: string,
     required: boolean,
     aggregateId: string,
   ) {
-    const view = await this.deps.identity.writeTwoFactorPolicy(scope, {
-      required,
-      actorSubjectId: actorUserId,
-    });
-    await this.deps.audit.publish({
-      eventType: POLICY_CHANGED_EVENT,
+    const entry = {
       aggregateType: scope.scope === "staff" ? "platform" : "legal_entity",
       aggregateId,
       actorUserId,
@@ -103,7 +106,13 @@ export class TwoFactorPolicyService {
         required,
         ...(scope.scope === "org" ? { legalEntityId: scope.legalEntityId } : {}),
       },
+    };
+    await this.deps.audit.publish({ eventType: POLICY_CHANGE_REQUESTED_EVENT, ...entry });
+    const view = await this.deps.identity.writeTwoFactorPolicy(scope, {
+      required,
+      actorSubjectId: actorUserId,
     });
+    await this.deps.audit.publish({ eventType: POLICY_CHANGED_EVENT, ...entry });
     return view;
   }
 }

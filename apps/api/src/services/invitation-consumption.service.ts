@@ -181,7 +181,9 @@ export class InvitationConsumptionService implements IInvitationConsumption {
       return ok({ invite: outcome.result, access: outcome.access });
     } catch (error) {
       if (error instanceof InviterNoLongerAuthorised) {
-        return err({ message: "This invitation is no longer valid", status: 403 });
+        // The same answer as any invitation that cannot be used, so it does not reveal that the
+        // sender lost access.
+        return err({ message: "Invalid invitation", status: 400 });
       }
       if (error instanceof StaffRoleAssignmentRefused) return err(refusedError(error));
       throw error;

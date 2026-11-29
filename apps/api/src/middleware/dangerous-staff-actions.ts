@@ -338,8 +338,9 @@ export const DANGEROUS_STAFF_ACTIONS: readonly DangerousStaffAction[] = [
     "POST",
     "/admin/sales/:saleId/telephone-bookings/:bookingId/approve-limit-increase",
   ),
-  // A private sale's price, buyer fee, commission and costs set what the buyer pays and the seller gets
-  a("amount_change", "private-sale.terms", "PATCH", "/admin/private-sales/:ref"),
+  // A private sale's price, buyer fee, commission and costs set what the buyer pays and the seller
+  // gets. The route asks only when one of those changes; VAT, disclosure and expiry do not.
+  a("amount_change", "private-sale.terms", "PATCH", "/admin/private-sales/:ref", "route"),
   a("goods_release", "fulfilment.release", "POST", "/admin/lot-fulfilment/:lotId/release"),
   // Personal data leaving the system
   a("personal_data_export", "export.create", "POST", "/exports", "route"),

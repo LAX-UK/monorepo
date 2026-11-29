@@ -161,10 +161,7 @@ describe("InvitationConsumptionService: the sender's access when the invitation 
     s.accept.mockResolvedValue(accepted());
     s.standing.mockResolvedValue({ mayInvite: false, name: null });
     const res = await s.svc.consumeInviteForNewUser("tok", "user-1", "a@example.com");
-    expect(res.isErr() && res.error).toEqual({
-      message: "This invitation is no longer valid",
-      status: 403,
-    });
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
     expect(s.standing).toHaveBeenCalledWith("admin-1");
     expect(s.setAccess).not.toHaveBeenCalled();
     expect(s.committed).toEqual([]);
@@ -175,7 +172,7 @@ describe("InvitationConsumptionService: the sender's access when the invitation 
     s.accept.mockResolvedValue(accepted());
     s.standing.mockResolvedValue({ mayInvite: false, name: null });
     const res = await s.svc.acceptForExistingUser("tok", "user-1", "a@example.com");
-    expect(res.isErr() && res.error.status).toBe(403);
+    expect(res.isErr() && res.error).toEqual({ message: "Invalid invitation", status: 400 });
     expect(s.setAccess).not.toHaveBeenCalled();
   });
 });

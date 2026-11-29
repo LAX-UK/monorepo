@@ -16,6 +16,7 @@ import {
   adminDealTermsPatchSchema,
   privateSaleActionParamSchema,
   privateSaleRefParamSchema,
+  termsMoveMoney,
 } from "@auction/validators";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -24,6 +25,7 @@ import {
   createRequireAccess,
   requirePrivateSaleDealsManage,
 } from "../../middleware/require-capability.js";
+import { markStepUpGuard } from "../../middleware/require-recent-staff-auth.js";
 import type { AdminEnquiryRoutesContainer } from "../../services/interfaces/admin-routes/index.js";
 import type { DealWriteError } from "../../services/interfaces/private-sale-deal-desk.js";
 import {
@@ -130,9 +132,21 @@ export function attachAdminPrivateSaleDealRoutes(
     return c.json({ data });
   });
 
+  // A change to the price, the buyer fee, the commission or the costs needs a recent sign-in; a
+  // change to VAT, disclosure or the offer's expiry does not. Registered as a route-enforced
+  // step-up so the registry lists it and the drift test proves the guard is on the route.
+  const moneyTermsGuard = markStepUpGuard(
+    createMiddleware(async (c, next) => {
+      const body = adminDealTermsPatchSchema.safeParse(await c.req.json().catch(() => null));
+      if (!body.success || !termsMoveMoney(body.data.terms)) return next();
+      return guards.requireStepUp(c as never, next);
+    }),
+  );
+
   /** PATCH /admin/private-sales/:ref — change terms, against the version the person was looking at. */
   admin.patch(
     "/private-sales/:ref",
+    moneyTermsGuard,
     zValidator("param", privateSaleRefParamSchema),
     zValidator("json", adminDealTermsPatchSchema),
     async (c) => {

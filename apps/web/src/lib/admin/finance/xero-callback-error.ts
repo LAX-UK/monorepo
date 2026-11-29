@@ -6,6 +6,7 @@
 export const XERO_CALLBACK_ERROR_MESSAGES = {
   missing_state:
     "The Xero sign-in did not return to this page properly. Start the connection again.",
+  step_up_required: "Confirm it's you, then connect again.",
   not_authorised: "Your account is not allowed to connect Xero.",
   rejected:
     "Xero could not be connected. The sign-in may have expired. Start the connection again.",
@@ -14,8 +15,15 @@ export const XERO_CALLBACK_ERROR_MESSAGES = {
 
 export type XeroCallbackErrorCode = keyof typeof XERO_CALLBACK_ERROR_MESSAGES;
 
-/** Maps the API's response status to a code; the response body is never used. */
-export function xeroCallbackErrorCodeForStatus(status: number): XeroCallbackErrorCode {
+/**
+ * Maps the API's response status to a code; the response body is never used. A refusal for a stale
+ * sign-in is told apart by the caller (`stepUpRequired`), since it shares the 403 of "not allowed".
+ */
+export function xeroCallbackErrorCodeForStatus(
+  status: number,
+  stepUpRequired = false,
+): XeroCallbackErrorCode {
+  if (stepUpRequired) return "step_up_required";
   if (status === 401 || status === 403) return "not_authorised";
   if (status === 400 || status === 404 || status === 409 || status === 422) return "rejected";
   return "unavailable";

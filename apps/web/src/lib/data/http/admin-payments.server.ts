@@ -6,6 +6,7 @@ export type {
   AdminXeroConnectionHealth,
   AdminXeroIntegrationStatus,
 } from "@/lib/data/http/admin-payments.types";
+export type { XeroConsentUrlResult } from "@/lib/data/http/admin-payments.reader";
 export {
   getAdminLotsWonByUser,
   getAdminPaymentList,

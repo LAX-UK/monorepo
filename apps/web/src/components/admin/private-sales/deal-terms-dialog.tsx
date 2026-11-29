@@ -8,6 +8,7 @@ import {
   validateTerms,
 } from "@/lib/admin/private-sales/private-sale-forms";
 import { TERM_LABELS } from "@/lib/admin/private-sales/private-sales.vm";
+import { useAdminStepUp } from "@/lib/auth/step-up/staff-step-up.client";
 import type { DealRecord, TermKey } from "@/lib/data/http/admin-private-sales.schema";
 import {
   ChoiceRow,
@@ -58,6 +59,7 @@ export function DealTermsDialog({
   const [failedSubmits, setFailedSubmits] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<DealWriteFailure | null>(null);
+  const stepUp = useAdminStepUp();
 
   useEffect(() => {
     if (!open) return;
@@ -92,7 +94,7 @@ export function DealTermsDialog({
     if (result.ok && result.data) {
       onOpenChange(false);
       onDone(result.data);
-    } else if (!result.ok) {
+    } else if (!result.ok && !stepUp.handle(result, "change these terms")) {
       setFailure(dealFailureOf(result));
     }
   }
@@ -269,6 +271,7 @@ export function DealTermsDialog({
           </p>
         ) : null}
       </form>
+      {stepUp.dialog}
     </StaffDialog>
   );
 }

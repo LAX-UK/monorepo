@@ -236,6 +236,23 @@ describe("AccountingQueueList", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("asks to confirm it's them for a stale sign-in, without a failure in the confirm dialog", async () => {
+    tryAgain.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      errorCode: "step_up_required",
+    });
+    renderList();
+    const menu = await openActions("LAX-BID-INV-01hx3");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Try again" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(stepUp).toHaveTextContent("To send it again, sign in again.");
+    expect(screen.queryByText("The document was not sent again")).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("offers no try again to someone who may only look", async () => {
     renderList({ canAct: false });
     const menu = await openActions("LAX-BID-INV-01hx3");
@@ -398,6 +415,33 @@ describe("AccountingQueueList: payments", () => {
     await waitFor(() => expect(release).toHaveBeenCalledTimes(1));
     expect(release.mock.calls[0]?.[0]).toMatchObject({ documentId: "doc-p" });
     expect(tryAgain).not.toHaveBeenCalled();
+  });
+
+  it("asks to confirm it's them before a release when the sign-in is stale", async () => {
+    release.mockResolvedValue({
+      ok: false,
+      error: "Recent sign-in required",
+      errorCode: "step_up_required",
+    });
+    renderList({
+      tab: "needs_person",
+      rows: toAccountingStaffRows([
+        accountingRow({
+          id: "doc-p",
+          reference: "LAX-BID-INV-dlv-0b6a7c1e",
+          state: "needs_review",
+          parked: "vat_on_delivery",
+          canTryAgain: false,
+          canRelease: true,
+        }),
+      ]),
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Release" })[0] as HTMLElement);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Release" }));
+    const stepUp = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+    expect(stepUp).toHaveTextContent("To release this document, sign in again.");
+    expect(screen.queryByText("The document was not released")).toBeNull();
   });
 
   it("shows the API's reason when a release is refused, and offers no Release to someone who may only look", async () => {

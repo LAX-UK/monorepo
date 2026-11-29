@@ -6,6 +6,7 @@ import {
   adminDealConvertSchema,
   dealArtworkLockSchema,
   dealArtworkSearchResultSchema,
+  termsMoveMoney,
 } from "./private-sale-deal.js";
 
 const REGISTER_ID = "5b1c1b9e-3a2f-4f6e-9c1d-2f7a8e9d0c11";
@@ -200,5 +201,26 @@ describe("a lock with an address", () => {
       });
       expect(parsed.success).toBe(true);
     }
+  });
+});
+
+describe("termsMoveMoney", () => {
+  it.each([
+    [{ priceMinor: 100 }],
+    [{ priceMinor: null }],
+    [{ buyerFeeBps: 0 }],
+    [{ sellerCommissionBps: null }],
+    [{ costsMinor: 0 }],
+    [{ vatTreatment: "margin_scheme", costsMinor: 5 }],
+  ])("is true when %j changes a price, fee, commission or cost", (terms) => {
+    expect(termsMoveMoney(terms)).toBe(true);
+  });
+
+  it.each([
+    [{ vatTreatment: "margin_scheme" }],
+    [{ partiesDisclosed: true }],
+    [{ offerExpiresAt: null }],
+  ])("is false for %j", (terms) => {
+    expect(termsMoveMoney(terms)).toBe(false);
   });
 });

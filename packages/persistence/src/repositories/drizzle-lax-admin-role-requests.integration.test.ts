@@ -1,8 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { createDb } from "@auction/db";
-import { domainEvent, shopStaffMember, shopStaffRoleAssignment, user } from "@auction/db/schema";
+import {
+  domainEvent,
+  shopStaffAccessInbox,
+  shopStaffMember,
+  shopStaffRoleAssignment,
+  user,
+} from "@auction/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LaxLastAdministratorRefused } from "../interfaces/lax-admin-roles.repository.js";
 import { DrizzleLaxAdminRolesRepository } from "./drizzle-lax-admin-roles.repository.js";
 
@@ -13,13 +19,33 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
   const actorId = `lax_req_actor_${run}`;
   const firstId = `lax_req_first_${run}`;
   const secondId = `lax_req_second_${run}`;
-  const subjects = [actorId, firstId, secondId];
+  const thirdId = `lax_req_third_${run}`;
+  const subjects = [actorId, firstId, secondId, thirdId];
 
   // biome-ignore lint/style/noNonNullAssertion: gated by HAS_DB
   const db = createDb(process.env.DATABASE_URL!);
   const laxRoles = new DrizzleLaxAdminRolesRepository(db);
 
+  async function clearRequests(): Promise<void> {
+    const events = await db
+      .select({ id: domainEvent.id })
+      .from(domainEvent)
+      .where(
+        and(eq(domainEvent.aggregateType, "user"), inArray(domainEvent.aggregateId, subjects)),
+      );
+    const ids = events.map((e) => e.id);
+    if (ids.length > 0) {
+      await db.delete(shopStaffAccessInbox).where(inArray(shopStaffAccessInbox.eventId, ids));
+    }
+    await db
+      .delete(domainEvent)
+      .where(
+        and(eq(domainEvent.aggregateType, "user"), inArray(domainEvent.aggregateId, subjects)),
+      );
+  }
+
   async function cleanup(): Promise<void> {
+    await clearRequests();
     await db
       .delete(domainEvent)
       .where(
@@ -55,26 +81,121 @@ describe.skipIf(!HAS_DB)("LAX Admin role removal requests (integration)", () => 
     }
   });
 
+  beforeEach(async () => {
+    await clearRequests();
+    // This suite needs a database whose only administrators are the two it made.
+    expect(await laxRoles.countOtherActiveAdministrators(actorId, new Date())).toBe(2);
+  });
+
   afterAll(cleanup);
 
-  it("lets only as many administrators go as leave one behind, even asked at the same moment", async () => {
-    const now = new Date();
-    const others = (await laxRoles.countOtherActiveAdministrators(firstId, now)) - 1; // not counting the second
-    const removal = (subjectId: string) =>
-      laxRoles.requestRemoval({
-        subjectId,
-        role: "shop_admin",
-        reason: "Moving teams",
-        actorSubjectId: actorId,
-      });
+  const removal = (subjectId: string) =>
+    laxRoles.requestRemoval({
+      subjectId,
+      role: "shop_admin",
+      reason: "Moving teams",
+      actorSubjectId: actorId,
+    });
 
+  const revokedEventOf = async (subjectId: string) => {
+    const [event] = await db
+      .select({ id: domainEvent.id })
+      .from(domainEvent)
+      .where(
+        and(
+          eq(domainEvent.aggregateId, subjectId),
+          eq(domainEvent.eventType, "lax.staff_access.revoked"),
+        ),
+      );
+    return event?.id ?? 0;
+  };
+
+  const settle = async (eventId: number, status: "completed" | "dead") => {
+    await db.insert(shopStaffAccessInbox).values({
+      eventId,
+      eventType: "lax.staff_access.revoked",
+      status,
+      payload: {},
+    });
+  };
+
+  it("lets only one of two administrators go when both are asked at the same moment", async () => {
     const outcomes = await Promise.allSettled([removal(firstId), removal(secondId)]);
 
-    const refused = outcomes.filter(
-      (o) => o.status === "rejected" && o.reason instanceof LaxLastAdministratorRefused,
+    expect(outcomes.filter((o) => o.status === "fulfilled")).toHaveLength(1);
+    const refused = outcomes.filter((o) => o.status === "rejected");
+    expect(refused).toHaveLength(1);
+    expect((refused[0] as PromiseRejectedResult).reason).toBeInstanceOf(
+      LaxLastAdministratorRefused,
     );
-    const done = outcomes.filter((o) => o.status === "fulfilled");
-    expect(done.length).toBe(Math.min(2, others + 1));
-    expect(refused.length).toBe(2 - done.length);
+  });
+
+  it("refuses the second removal asked after the first while LAX Admin has not settled it", async () => {
+    await removal(firstId);
+
+    await expect(removal(secondId)).rejects.toBeInstanceOf(LaxLastAdministratorRefused);
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(0);
+  });
+
+  it("counts a removal LAX Admin refused as never asked, and one it is still retrying as asked", async () => {
+    await removal(firstId);
+    const eventId = await revokedEventOf(firstId);
+    await db.insert(shopStaffAccessInbox).values({
+      eventId,
+      eventType: "lax.staff_access.revoked",
+      status: "failed",
+      payload: {},
+    });
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(0);
+
+    await db
+      .update(shopStaffAccessInbox)
+      .set({ status: "dead" })
+      .where(eq(shopStaffAccessInbox.eventId, eventId));
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(1);
+    await expect(removal(secondId)).resolves.toBeUndefined();
+  });
+
+  it("does not wait on a removal once LAX Admin has applied it", async () => {
+    await removal(firstId);
+    await settle(await revokedEventOf(firstId), "completed");
+    // Applied: the directory would no longer list the first; here only the event is settled.
+    expect(await laxRoles.countOtherActiveAdministrators(secondId, new Date())).toBe(1);
+  });
+
+  describe("an administrator whose grant ends soon", () => {
+    const grantEndingIn = async (days: number) => {
+      await db.insert(shopStaffMember).values({ identitySubjectId: thirdId, role: "shop_admin" });
+      await db.insert(shopStaffRoleAssignment).values({
+        identitySubjectId: thirdId,
+        role: "shop_admin",
+        startsAt: new Date(Date.now() - 60_000),
+        endsAt: new Date(Date.now() + days * 24 * 3_600_000),
+      });
+    };
+    const dropThird = async () => {
+      await db
+        .delete(shopStaffRoleAssignment)
+        .where(eq(shopStaffRoleAssignment.identitySubjectId, thirdId));
+      await db.delete(shopStaffMember).where(eq(shopStaffMember.identitySubjectId, thirdId));
+    };
+
+    it("does not keep LAX Admin covered inside the cover horizon", async () => {
+      await grantEndingIn(3);
+      try {
+        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(1);
+      } finally {
+        await dropThird();
+      }
+    });
+
+    it("does once the end date is beyond it", async () => {
+      await grantEndingIn(30);
+      try {
+        expect(await laxRoles.countOtherActiveAdministrators(firstId, new Date())).toBe(2);
+      } finally {
+        await dropThird();
+      }
+    });
   });
 });

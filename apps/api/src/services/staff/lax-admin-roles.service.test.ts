@@ -53,7 +53,7 @@ function setup(
     listAllCurrent: vi.fn(),
     countOtherActiveAdministrators: vi.fn().mockResolvedValue(otherAdministrators),
     listActiveAdministratorIds: vi.fn(),
-    listRequestsSince: vi.fn().mockResolvedValue(requests),
+    listOpenRequests: vi.fn().mockResolvedValue(requests),
   };
   const requestWriter = { requestGrant: vi.fn(), requestRemoval: vi.fn() };
   const notifier = { notifyChanged: vi.fn().mockResolvedValue(undefined) };
@@ -227,7 +227,7 @@ describe("LaxAdminRolesService: the writer refuses the last administrator", () =
             endedEventId: null,
           },
         ]),
-        listRequestsSince: vi.fn().mockResolvedValue([]),
+        listOpenRequests: vi.fn().mockResolvedValue([]),
         countOtherActiveAdministrators: vi.fn().mockResolvedValue(1),
       } as never,
       requests: { requestGrant: vi.fn(), requestRemoval },
