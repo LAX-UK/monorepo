@@ -18,6 +18,14 @@ export const DISPUTE_ALLOCATION_REFUSALS: Record<
     status: 422,
     message: "One of the invoices was not paid by the disputed charge.",
   },
+  invoice_not_paid: {
+    status: 422,
+    message: "A dispute can only be allocated to an invoice that has been paid.",
+  },
+  different_payers: {
+    status: 422,
+    message: "The invoices must all be paid by the same account as the disputed charge.",
+  },
   amount_not_positive: { status: 422, message: "Each share must be more than zero." },
   exceeds_invoice: { status: 422, message: "A share cannot be more than its invoice total." },
   total_mismatch: {

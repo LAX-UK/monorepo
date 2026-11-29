@@ -41,6 +41,25 @@ export type DisputeCandidate = {
   platformFeePence: number;
 };
 
+/**
+ * An invoice a finance allocation names: what the dispute can fall on, and who paid it. `status`
+ * is the payment's own status.
+ */
+export type DisputeInvoice = DisputeCandidate & {
+  status: string;
+  /** The account the invoice was billed to. */
+  buyerLegalEntityId: string | null;
+  /** The charge recorded on the invoice, if any. */
+  stripeChargeId: string | null;
+};
+
+/** Payment statuses a card dispute can attach to: money was taken for the invoice. */
+const DISPUTABLE_PAYMENT_STATUSES: ReadonlySet<string> = new Set(["captured", "refunded"]);
+
+export function isDisputablePaymentStatus(status: string): boolean {
+  return DISPUTABLE_PAYMENT_STATUSES.has(status);
+}
+
 export type DisputeAllocationLine = {
   paymentId: string;
   sellerLegalEntityId: string;
@@ -163,6 +182,8 @@ export type DisputeAllocationRefusal =
   | "duplicate_payment"
   | "unknown_payment"
   | "not_a_candidate"
+  | "invoice_not_paid"
+  | "different_payers"
   | "amount_not_positive"
   | "exceeds_invoice"
   | "total_mismatch";
@@ -172,16 +193,19 @@ export type DisputeAllocationDecision =
   | { ok: false; reason: DisputeAllocationRefusal };
 
 /**
- * Checks a finance allocation. Every line names a different invoice the charge paid (any known
- * invoice when the charge matched none), carries a positive amount no larger than the invoice,
- * and the lines add up to the disputed amount exactly.
+ * Checks a finance allocation. Every line names a different invoice the charge paid, carries a
+ * positive amount no larger than the invoice, and the lines add up to the disputed amount exactly.
+ * When the charge matched no invoice, a line may name any invoice that was paid and does not
+ * belong to another charge, and all the lines must be one account's: a charge has one payer.
  */
 export function decideDisputeAllocation(input: {
   disputedPence: number;
   /** The invoices the charge paid; empty when it matched none. */
   candidatePaymentIds: readonly string[];
   /** The invoices the lines name, as found. */
-  invoices: readonly DisputeCandidate[];
+  invoices: readonly DisputeInvoice[];
+  /** The disputed charge. */
+  chargeId: string;
   lines: readonly { paymentId: string; amountPence: number }[];
 }): DisputeAllocationDecision {
   if (input.lines.length === 0) return { ok: false, reason: "no_lines" };
@@ -190,6 +214,7 @@ export function decideDisputeAllocation(input: {
   const seen = new Set<string>();
   const lines: DisputeAllocationLine[] = [];
   let totalPence = 0;
+  const payers = new Set<string | null>();
   for (const line of input.lines) {
     if (seen.has(line.paymentId)) return { ok: false, reason: "duplicate_payment" };
     seen.add(line.paymentId);
@@ -197,6 +222,14 @@ export function decideDisputeAllocation(input: {
     if (!invoice) return { ok: false, reason: "unknown_payment" };
     if (candidates.size > 0 && !candidates.has(line.paymentId)) {
       return { ok: false, reason: "not_a_candidate" };
+    }
+    if (!isDisputablePaymentStatus(invoice.status))
+      return { ok: false, reason: "invoice_not_paid" };
+    if (candidates.size === 0) {
+      if (invoice.stripeChargeId !== null && invoice.stripeChargeId !== input.chargeId) {
+        return { ok: false, reason: "not_a_candidate" };
+      }
+      payers.add(invoice.buyerLegalEntityId);
     }
     if (!Number.isInteger(line.amountPence) || line.amountPence <= 0) {
       return { ok: false, reason: "amount_not_positive" };
@@ -210,6 +243,7 @@ export function decideDisputeAllocation(input: {
       sellerSharePence: disputeSellerSharePence(line.amountPence, invoice),
     });
   }
+  if (payers.size > 1) return { ok: false, reason: "different_payers" };
   if (totalPence !== input.disputedPence) return { ok: false, reason: "total_mismatch" };
   return { ok: true, lines };
 }

@@ -300,7 +300,7 @@ describe("executePaymentRefundLedger", () => {
     it("locks the payment before it applies the refund and records it", async () => {
       const deps = baseDeps();
       await executePaymentRefundLedger(deps, input());
-      expect(refundsOf(deps).calls).toEqual(["lock:pay-1", "record:pay-1"]);
+      expect(refundsOf(deps).calls).toEqual(["lock:pay-1", "sum:pay-1", "record:pay-1"]);
     });
 
     it("records nothing for a payment that was already refunded", async () => {
@@ -325,7 +325,7 @@ describe("executePaymentRefundLedger", () => {
             order.push("lock");
             return true;
           }),
-          sumRefundedPenceInTransaction: vi.fn(),
+          sumRefundedPenceInTransaction: vi.fn(async () => ({ pence: 0, otherCurrencies: [] })),
         },
         domainEventSink: mockDomainEventSink(
           vi.fn(async () => {
@@ -336,5 +336,35 @@ describe("executePaymentRefundLedger", () => {
       await executePaymentRefundLedger(deps, input());
       expect(order).toEqual(["lock", "record", "publish"]);
     });
+  });
+});
+
+describe("executePaymentRefundLedger caps", () => {
+  it("never records more than what is left of the payment, whatever it is asked for", async () => {
+    const deps = baseDeps();
+    await refundsOf(deps).recordInTransaction({} as never, {
+      paymentId: "pay-1",
+      idempotencyKey: "earlier",
+      amountPence: 9_000,
+      currency: "GBP",
+      source: "card_webhook",
+    });
+    const publish = vi.fn();
+    deps.domainEventSink = mockDomainEventSink(publish) as unknown as IDomainEventSink;
+
+    const result = await executePaymentRefundLedger(deps, {
+      payment,
+      adminUserId: "admin-1",
+      stripeRefundId: "re_1",
+      via: "admin_manual",
+      sourceEventId: "admin_refund:pay-1",
+      clawbackNote: "n",
+      logViaField: false,
+      amountPence: 2_000,
+    });
+
+    expect(result.isErr()).toBe(true);
+    expect(refundsOf(deps).entries).toHaveLength(1);
+    expect(publish).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type DisputeCandidate,
   type DisputeFunds,
+  type DisputeInvoice,
   decideDisputeAllocation,
   disputeFundsAfter,
   disputeLineEffect,
@@ -18,7 +19,10 @@ const invoice = (paymentId: string, amountPence: number, platformFeePence = 0) =
     sellerLegalEntityId: `seller-${paymentId}`,
     amountPence,
     platformFeePence,
-  }) satisfies DisputeCandidate;
+    status: "captured",
+    buyerLegalEntityId: "buyer-1",
+    stripeChargeId: null,
+  }) satisfies DisputeInvoice & DisputeCandidate;
 
 describe("planAutomaticDisputeAllocation", () => {
   it("puts the whole disputed amount on the only invoice; the seller carries their net share", () => {
@@ -175,6 +179,7 @@ describe("decideDisputeAllocation", () => {
       disputedPence: 15_000,
       candidatePaymentIds: ["a", "b"],
       invoices,
+      chargeId: "ch_disputed",
       lines,
       ...over,
     });
@@ -230,7 +235,48 @@ describe("decideDisputeAllocation", () => {
     ).toEqual({ ok: false, reason: "not_a_candidate" });
   });
 
-  it("accepts any known invoice when the charge matched none", () => {
+  it("refuses an invoice that was never paid, whether or not the charge matched it", () => {
+    for (const status of ["pending", "authorized", "cancelled", "requires_manual_review"]) {
+      const unpaid = [{ ...invoice("b", 20_000), status }];
+      for (const candidatePaymentIds of [["b"], []]) {
+        expect(
+          decide([{ paymentId: "b", amountPence: 15_000 }], {
+            candidatePaymentIds,
+            invoices: unpaid,
+          }),
+        ).toEqual({ ok: false, reason: "invoice_not_paid" });
+      }
+    }
+  });
+
+  it("refuses, for a charge that matched none, an invoice recorded against another charge", () => {
+    expect(
+      decide([{ paymentId: "b", amountPence: 15_000 }], {
+        candidatePaymentIds: [],
+        invoices: [{ ...invoice("b", 20_000), stripeChargeId: "ch_other" }],
+      }),
+    ).toEqual({ ok: false, reason: "not_a_candidate" });
+  });
+
+  it("refuses, for a charge that matched none, invoices of different payers", () => {
+    expect(
+      decide(
+        [
+          { paymentId: "a", amountPence: 5_000 },
+          { paymentId: "b", amountPence: 10_000 },
+        ],
+        {
+          candidatePaymentIds: [],
+          invoices: [
+            invoice("a", 10_000),
+            { ...invoice("b", 20_000), buyerLegalEntityId: "buyer-2" },
+          ],
+        },
+      ),
+    ).toEqual({ ok: false, reason: "different_payers" });
+  });
+
+  it("accepts a paid invoice of one payer when the charge matched none", () => {
     expect(decide([{ paymentId: "b", amountPence: 15_000 }], { candidatePaymentIds: [] }).ok).toBe(
       true,
     );

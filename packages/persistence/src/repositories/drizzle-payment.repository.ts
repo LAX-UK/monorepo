@@ -20,6 +20,7 @@ import type {
   IPaymentWriteRepository,
   ListPaymentsAdminTableFilter,
   ListPaymentsExportFilter,
+  OpenPaymentStatus,
   PaymentRecord,
 } from "../interfaces/payment-write.repository.js";
 import { containsPattern } from "../lib/like-pattern.js";
@@ -306,12 +307,16 @@ export class DrizzlePaymentRepository implements IPaymentWriteRepository {
     return rows.length > 0;
   }
 
-  async applyCancelledInTransaction(tx: Database, id: string): Promise<boolean> {
+  async applyCancelledInTransaction(
+    tx: Database,
+    id: string,
+    from: readonly OpenPaymentStatus[] = ["pending", "authorized"],
+  ): Promise<boolean> {
     const rows = await tx
       .update(payment)
       // A cancelled attempt's transfer figure is not the next attempt's.
       .set({ status: "cancelled", transferReceivedPence: 0, transferReceivedPaymentIntentId: null })
-      .where(and(eq(payment.id, id), inArray(payment.status, ["pending", "authorized"])))
+      .where(and(eq(payment.id, id), inArray(payment.status, [...from])))
       .returning({ id: payment.id });
     return rows.length > 0;
   }

@@ -1,4 +1,4 @@
-import type { DisputeCandidate } from "@auction/domain";
+import type { DisputeInvoice } from "@auction/domain";
 import type {
   DisputeAllocationRecord,
   DisputeCaseRecord,
@@ -19,7 +19,7 @@ class FakeDisputeStore implements IDisputeCaseRepository, IDisputePaymentReader 
   cases = new Map<string, DisputeCaseRecord>();
   candidates = new Map<string, string[]>();
   allocations: DisputeAllocationRecord[] = [];
-  payments: DisputeCandidate[] = [];
+  payments: DisputeInvoice[] = [];
   charges = new Map<string, string[]>();
   legacy: LegacyDisputeLine[] = [];
   private seq = 0;
@@ -140,15 +140,14 @@ class FakeDisputeStore implements IDisputeCaseRepository, IDisputePaymentReader 
   }
 }
 
-const invoice = (
-  paymentId: string,
-  amountPence: number,
-  platformFeePence = 0,
-): DisputeCandidate => ({
+const invoice = (paymentId: string, amountPence: number, platformFeePence = 0): DisputeInvoice => ({
   paymentId,
   sellerLegalEntityId: `seller-${paymentId}`,
   amountPence,
   platformFeePence,
+  status: "captured",
+  buyerLegalEntityId: "buyer-1",
+  stripeChargeId: null,
 });
 
 function setup() {

@@ -4,6 +4,7 @@ import type {
   DisputeAllocationSource,
   DisputeAllocationState,
   DisputeCandidate,
+  DisputeInvoice,
   DisputeLineClawback,
 } from "@auction/domain";
 
@@ -140,7 +141,7 @@ export interface IDisputePaymentReader {
     tx: Database,
     refs: { chargeId: string; paymentIntentId: string | null },
   ): Promise<DisputeCandidate[]>;
-  findByIdsInTransaction(tx: Database, paymentIds: readonly string[]): Promise<DisputeCandidate[]>;
+  findByIdsInTransaction(tx: Database, paymentIds: readonly string[]): Promise<DisputeInvoice[]>;
   /**
    * What the payment events already published for this dispute put on the ledger: the invoices
    * it was opened on, and whether each was clawed back or reversed.
