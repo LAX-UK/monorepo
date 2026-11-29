@@ -547,6 +547,50 @@ describe.skipIf(!HAS_DB)(
       expect(await announced("payment.refunded")).toHaveLength(1);
     });
 
+    it("an older row with no refund id covers the oldest refund, so the shortfall is labelled with the newest", async () => {
+      // The previous release recorded the first £25 refund without its Stripe id.
+      await runner.runInTransaction(async (tx) => {
+        await refundRecords.lockPaymentInTransaction(tx, paymentId);
+        await refundRecords.recordInTransaction(tx, {
+          paymentId,
+          idempotencyKey: `evt_sr_${run}_old`,
+          amountPence: 2_500,
+          currency: "GBP",
+          source: "card_webhook",
+        });
+      });
+      const older = `re_sr_${run}_${randomUUID()}`;
+      const newer = `re_sr_${run}_${randomUUID()}`;
+      stripe.add({
+        id: older,
+        chargeId: ch,
+        amountPence: 2_500,
+        status: "succeeded",
+        createdSeconds: 100,
+      });
+      stripe.add({
+        id: newer,
+        chargeId: ch,
+        amountPence: 4_000,
+        status: "succeeded",
+        createdSeconds: 200,
+      });
+
+      await webhooks.handleChargeRefunded(
+        eventOf("charge.refunded", chargeObject()),
+        chargeObject(),
+      );
+
+      const rows = await db
+        .select({ amount: paymentRefund.amountPence, refundId: paymentRefund.stripeRefundId })
+        .from(paymentRefund)
+        .where(
+          and(eq(paymentRefund.paymentId, paymentId), eq(paymentRefund.source, "card_webhook")),
+        );
+      expect(rows.filter((r) => r.refundId !== null)).toEqual([{ amount: 4_000, refundId: newer }]);
+      expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(6_500);
+    });
+
     it("events out of order: a late charge.refunded after the update adds nothing", async () => {
       const re = `re_sr_${run}_${randomUUID()}`;
       stripe.add({ id: re, chargeId: ch, amountPence: 4_000, status: "succeeded" });

@@ -50,6 +50,8 @@ export type ChargeRefund = {
   deliveryQuoteId: string | null;
   /** The staff courier refund request the refund carries out (`metadata.deliveryRefundId`). */
   deliveryRefundId?: string | null;
+  /** When Stripe made the refund (Unix seconds), when known. */
+  createdSeconds?: number;
 };
 
 export type ChargeRefundTotals = {
@@ -144,17 +146,21 @@ export type RecordedRefundShare = { stripeRefundId: string | null; amountPence: 
 
 /**
  * Splits what the buyer's record is behind by (`behindPence`) across the succeeded refunds not
- * yet on it, in order, each up to its amount, so every row carries its Stripe refund id and a
- * staff refund made first is matched by that id. Whatever no listed refund explains (a refund
- * the previous release recorded without an id) is one row with no refund id.
+ * yet on it, newest first, each up to its amount, so every row carries its Stripe refund id and
+ * a staff refund made first is matched by that id. Older rows with no refund id already cover
+ * the oldest refunds, so what is still behind belongs to the newest ones. Whatever no listed
+ * refund explains is one row with no refund id.
  */
 export function allocateRecordedRefunds(
   behindPence: number,
-  unrecorded: readonly Pick<ChargeRefund, "id" | "amountPence">[],
+  unrecorded: readonly Pick<ChargeRefund, "id" | "amountPence" | "createdSeconds">[],
 ): RecordedRefundShare[] {
   const shares: RecordedRefundShare[] = [];
   let left = behindPence;
-  for (const refund of unrecorded) {
+  const newestFirst = [...unrecorded].sort(
+    (a, b) => (b.createdSeconds ?? 0) - (a.createdSeconds ?? 0) || b.id.localeCompare(a.id),
+  );
+  for (const refund of newestFirst) {
     if (left <= 0) break;
     const amountPence = Math.min(left, refund.amountPence);
     shares.push({ stripeRefundId: refund.id, amountPence });

@@ -21,6 +21,7 @@ export function chargeRefundOf(refund: Stripe.Refund): ChargeRefund {
     paymentId: refund.metadata?.paymentId ?? null,
     deliveryQuoteId: refund.metadata?.deliveryQuoteId ?? null,
     deliveryRefundId: refund.metadata?.deliveryRefundId ?? null,
+    createdSeconds: refund.created,
   };
 }
 
