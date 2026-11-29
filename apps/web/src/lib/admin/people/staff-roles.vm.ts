@@ -199,7 +199,43 @@ export function addStaffRoleIssue<R extends string>(
   };
 }
 
-/** Why a held role cannot be removed (the last administrator), or null when it can. */
+/** Why a held role cannot be removed: the kind of block, and the sentence for it. */
+export type RemoveStaffRoleBlock = {
+  kind: "pending" | "last_administrator" | "other";
+  message: string;
+};
+
+/** What stops a held role being removed right now, or null when it can be. */
+export function removeStaffRoleBlockOf<R extends string>(
+  held: readonly StaffRoleHeld<R>[],
+  role: R,
+  otherActiveAdministrators: number,
+  now: Date,
+  product: StaffRoleProduct<R>,
+): RemoveStaffRoleBlock | null {
+  const view = held.find((h) => h.role === role);
+  if (view?.pending)
+    return {
+      kind: "pending",
+      message: `${product.toolLabel} has not applied the last change to this role yet.`,
+    };
+  const result = product.rules.check(asTheyWillBe(held), { kind: "remove", role }, now, {
+    otherActiveAdministrators,
+  });
+  if (result.ok) return null;
+  if (result.reason === "last_administrator")
+    return {
+      kind: "last_administrator",
+      message:
+        "The only administrator can't lose the role. Give someone else the administrator role first.",
+    };
+  return {
+    kind: "other",
+    message: staffRoleRefusalMessage({ product: product.product, reason: result.reason, role }),
+  };
+}
+
+/** Why a held role cannot be removed (a pending change, the last administrator), or null. */
 export function removeStaffRoleBlock<R extends string>(
   held: readonly StaffRoleHeld<R>[],
   role: R,
@@ -207,16 +243,9 @@ export function removeStaffRoleBlock<R extends string>(
   now: Date,
   product: StaffRoleProduct<R>,
 ): string | null {
-  const view = held.find((h) => h.role === role);
-  if (view?.pending)
-    return `${product.toolLabel} has not applied the last change to this role yet.`;
-  const result = product.rules.check(asTheyWillBe(held), { kind: "remove", role }, now, {
-    otherActiveAdministrators,
-  });
-  if (result.ok) return null;
-  return result.reason === "last_administrator"
-    ? "The only administrator can't lose the role. Give someone else the administrator role first."
-    : staffRoleRefusalMessage({ product: product.product, reason: result.reason, role });
+  return (
+    removeStaffRoleBlockOf(held, role, otherActiveAdministrators, now, product)?.message ?? null
+  );
 }
 
 /** Today in London, the earliest last day a new role can have. */
