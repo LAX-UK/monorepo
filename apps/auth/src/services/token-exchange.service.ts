@@ -3,6 +3,7 @@ import {
   type LaxResourceId,
   type ProductScope,
   REGISTERED_OIDC_CLIENTS,
+  REGISTERED_OIDC_CLIENT_IDS,
   type RegisteredOidcClientId,
   findLaxResourceByUri,
 } from "@auction/identity-contracts";
@@ -91,8 +92,23 @@ export function resolveTokenExchangePolicy(input: {
   return { audience: resource.id, scopes: requested };
 }
 
+/**
+ * Browser products always hold tokens issued with a sign-in (`sid`), so a token without one is
+ * not one of theirs and is refused. Other clients (staff admin, art, shop, mobile) may still
+ * present one; those are counted through `onSessionlessToken` so they can be tightened later.
+ */
+const SESSION_BOUND_CLIENTS: ReadonlySet<RegisteredOidcClientId> = new Set([
+  REGISTERED_OIDC_CLIENT_IDS.LAX_BID_WEB,
+  REGISTERED_OIDC_CLIENT_IDS.LAX_ACCOUNT_WEB,
+]);
+
 export class TokenExchangeService {
-  constructor(private readonly ports: TokenExchangePorts) {}
+  constructor(
+    private readonly ports: TokenExchangePorts,
+    private readonly options: {
+      onSessionlessToken?: (clientId: RegisteredOidcClientId) => void;
+    } = {},
+  ) {}
 
   async exchange(input: {
     clientId: RegisteredOidcClientId;
@@ -119,11 +135,14 @@ export class TokenExchangeService {
       throw new TokenExchangeError("invalid_request", "The subject token is invalid");
     }
     // A token outlives the sign-in it came from; do not mint from one that has signed out.
-    if (
-      verified.sid &&
-      !(await this.ports.isSessionLive({ sid: verified.sid, subject: verified.subject }))
-    ) {
+    if (verified.sid) {
+      if (!(await this.ports.isSessionLive({ sid: verified.sid, subject: verified.subject }))) {
+        throw new TokenExchangeError("invalid_request", "The subject token is invalid");
+      }
+    } else if (SESSION_BOUND_CLIENTS.has(input.clientId)) {
       throw new TokenExchangeError("invalid_request", "The subject token is invalid");
+    } else {
+      this.options.onSessionlessToken?.(input.clientId);
     }
 
     const accessToken = await this.ports.signAccessToken({

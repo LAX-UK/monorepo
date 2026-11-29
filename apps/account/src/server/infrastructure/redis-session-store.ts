@@ -16,7 +16,14 @@ redis.call('set', KEYS[1], 'revoked', 'EX', ARGV[1])
 return previous
 `;
 
-/** Rewrites a session and its indexes only while the session key still exists. */
+/**
+ * Rewrites a session and its indexes only while the session key still exists.
+ *
+ * Redis Cluster: the session, subject-index and sid-index keys hash to different slots, so this
+ * script fails with CROSSSLOT on a cluster. It is correct on the single primary this runs on; if
+ * the store moves to a cluster, give the three keys one hash tag (for example
+ * `{session-id}`) before using it.
+ */
 const REPLACE_IF_LIVE_SCRIPT = `
 if redis.call('exists', KEYS[1]) == 0 then return 0 end
 redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2])

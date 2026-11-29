@@ -3,6 +3,7 @@ import type { Redis } from "ioredis";
 import type pino from "pino";
 import { createIdentityJwtSigner } from "../infrastructure/create-identity-jwt-signer.js";
 import type { JwksProvider } from "../infrastructure/jwks-provider.js";
+import { DrizzleOidcRpSessionRepository } from "../infrastructure/oidc-session-adapters.js";
 import { createTokenExchangePorts } from "../infrastructure/token-exchange-adapters.js";
 import { RpInitiatedLogoutVerifier } from "../services/rp-initiated-logout-verifier.js";
 import { TokenExchangeService } from "../services/token-exchange.service.js";
@@ -51,7 +52,13 @@ export function createOidcRouteServices(options: {
           issuer: options.issuer,
           jwks: options.jwks,
           signer: identityJwtSigner,
+          sessions: new DrizzleOidcRpSessionRepository(options.db),
         }),
+        {
+          onSessionlessToken: (clientId) => {
+            options.log?.warn({ clientId }, "token_exchange_subject_token_without_session");
+          },
+        },
       ),
     },
     ssf: createSsfServices({

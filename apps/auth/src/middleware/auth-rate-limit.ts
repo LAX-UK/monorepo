@@ -4,7 +4,7 @@ import {
   computeSlidingWindowRetryAfterSec,
   slidingWindowRetryAfterSec,
 } from "@auction/auth";
-import type { Context } from "hono";
+import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { ClientIpResolver } from "../infrastructure/client-ip.js";
 import { normaliseRequestPath } from "../lib/normalise-request-path.js";
@@ -78,7 +78,8 @@ async function enforceSlidingLimit(
 const TWO_FACTOR_CODE_PATH = /\/two-factor\/(?:verify-totp|verify-backup-code|verify-otp)$/;
 
 /** Endpoints that change two-factor protection or reveal its enrolment secret. */
-const TWO_FACTOR_MANAGE_PATH = /\/two-factor\/(?:enable|disable|get-totp-uri)$/;
+const TWO_FACTOR_MANAGE_PATH =
+  /\/two-factor\/(?:enable|disable|get-totp-uri|generate-backup-codes)$/;
 
 /** Better Auth answers a wrong or expired code with 400 or 401. */
 function isRejectedCode(status: number): boolean {
@@ -142,6 +143,62 @@ async function failureBucketRetryAfterSec(
 
 async function recordFailure(redis: SlidingWindowStore, bucket: FailureBucket): Promise<void> {
   await slidingIncrement(redis, bucket.key, bucket.windowSec);
+}
+
+/** Per address, plus per account when the caller is known; correct answers are never counted. */
+function twoFactorCodeBuckets(ip: string, accountId: string | null): FailureBucket[] {
+  const buckets: FailureBucket[] = [
+    {
+      key: `rl:auth-issuer:2fa-fail:ip:${ip}`,
+      windowSec: RL.twoFactorIpWindowSec,
+      max: RL.twoFactorIpMax,
+    },
+  ];
+  if (accountId) {
+    buckets.push({
+      key: `rl:auth-issuer:2fa-fail:account:${accountId}`,
+      windowSec: RL.twoFactorAccountWindowSec,
+      max: RL.twoFactorAccountMax,
+    });
+  }
+  return buckets;
+}
+
+/** The same two-bucket shape for changing two-factor protection, on its own keys and ceilings. */
+function twoFactorManageBuckets(ip: string, accountId: string | null): FailureBucket[] {
+  const buckets: FailureBucket[] = [
+    {
+      key: `rl:auth-issuer:2fa-manage-fail:ip:${ip}`,
+      windowSec: RL.twoFactorManageWindowSec,
+      max: RL.twoFactorManageIpMax,
+    },
+  ];
+  if (accountId) {
+    buckets.push({
+      key: `rl:auth-issuer:2fa-manage-fail:account:${accountId}`,
+      windowSec: RL.twoFactorManageWindowSec,
+      max: RL.twoFactorManageMax,
+    });
+  }
+  return buckets;
+}
+
+/** Refuses while any bucket is full, runs the request, then records a rejected answer in all. */
+async function withFailureBuckets(
+  c: Context,
+  redis: SlidingWindowStore,
+  buckets: FailureBucket[],
+  next: Next,
+): Promise<Response | undefined> {
+  for (const bucket of buckets) {
+    const retryAfterSec = await failureBucketRetryAfterSec(redis, bucket);
+    if (retryAfterSec !== null) return rateLimited(c, retryAfterSec);
+  }
+  await next();
+  if (isRejectedCode(c.res.status)) {
+    await Promise.all(buckets.map((bucket) => recordFailure(redis, bucket)));
+  }
+  return undefined;
 }
 
 async function emailFromJsonBody(req: Request): Promise<string | null> {
@@ -272,45 +329,16 @@ export function createAuthIssuerRateLimitMiddleware(
     const isSessionRead = c.req.method === "GET" && path.endsWith("/get-session");
     const isAccountRoute = isPost && isAccountServerPath(path);
 
-    if (isTwoFactorCodeAttempt) {
+    if (isTwoFactorCodeAttempt || isTwoFactorManage) {
       const accountId = await twoFactorAccountKey(c.req.raw.headers, options?.resolveSubjectId);
-      const buckets: FailureBucket[] = [
-        {
-          key: `rl:auth-issuer:2fa-fail:ip:${ip}`,
-          windowSec: RL.twoFactorIpWindowSec,
-          max: RL.twoFactorIpMax,
-        },
-      ];
-      if (accountId) {
-        buckets.push({
-          key: `rl:auth-issuer:2fa-fail:account:${accountId}`,
-          windowSec: RL.twoFactorAccountWindowSec,
-          max: RL.twoFactorAccountMax,
-        });
-      }
-      for (const bucket of buckets) {
-        const retryAfterSec = await failureBucketRetryAfterSec(redis, bucket);
-        if (retryAfterSec !== null) return rateLimited(c, retryAfterSec);
-      }
-      await next();
-      if (isRejectedCode(c.res.status)) {
-        await Promise.all(buckets.map((bucket) => recordFailure(redis, bucket)));
-      }
-      return;
-    }
-
-    if (isTwoFactorManage) {
-      const accountId = await twoFactorAccountKey(c.req.raw.headers, options?.resolveSubjectId);
-      const limited = await enforceSlidingLimit(
+      return withFailureBuckets(
         c,
         redis,
-        `rl:auth-issuer:2fa-manage:${accountId ?? "anonymous"}:${ip}`,
-        RL.twoFactorManageWindowSec,
-        RL.twoFactorManageMax,
+        isTwoFactorCodeAttempt
+          ? twoFactorCodeBuckets(ip, accountId)
+          : twoFactorManageBuckets(ip, accountId),
+        next,
       );
-      if (limited) return limited;
-      await next();
-      return;
     }
 
     if (isPost && path.includes("/sign-up/")) {

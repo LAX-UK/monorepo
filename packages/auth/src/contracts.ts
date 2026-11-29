@@ -112,12 +112,14 @@ export const AUTH_RATE_LIMIT_POLICY = {
   twoFactorIpWindowSec: 15 * 60,
   twoFactorIpMax: 60,
   /**
-   * Turning two-factor on or off and reading the enrolment secret, counted per account and
-   * address whatever the answer: each is a rare, deliberate action, and each re-checks the
-   * password, which a stolen session could otherwise guess at.
+   * Turning two-factor on or off, reading the enrolment secret and making new backup codes: each
+   * re-checks the password, which a stolen session could otherwise guess at. Wrong answers only
+   * are counted, per account (whatever the address) and per address, so a person who mistypes
+   * and tries again is not locked out. A caller with no session counts against the address only.
    */
   twoFactorManageWindowSec: 15 * 60,
   twoFactorManageMax: 5,
+  twoFactorManageIpMax: 30,
   confirmEmailChangeWindowSec: 60,
   confirmEmailChangeMax: 10,
   magicLinkIpWindowSec: 60,

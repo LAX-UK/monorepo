@@ -75,7 +75,7 @@ export function DataExportReadyActions({
       <div aria-live="polite">
         {resume ? (
           <p className="text-sm text-on-surface-variant">
-            You're signed in again. Press Download to get your copy.
+            Confirmed. Press Download to get your copy.
           </p>
         ) : null}
         {error ? (

@@ -359,6 +359,7 @@ describe("two-factor code throttle", () => {
   function createTwoFactorApp(
     status: () => number,
     resolveSubjectId?: () => Promise<string | null>,
+    address: () => string = clientIp,
   ) {
     const app = new Hono();
     const store = createInProcessSlidingWindowStore();
@@ -366,7 +367,7 @@ describe("two-factor code throttle", () => {
       "/api/auth/*",
       createAuthIssuerRateLimitMiddleware(
         store,
-        clientIp,
+        address,
         resolveSubjectId ? { resolveSubjectId } : {},
       ),
     );
@@ -439,35 +440,58 @@ describe("two-factor code throttle", () => {
     },
   );
 
-  it.each(["enable", "disable", "get-totp-uri"])(
-    "budgets two-factor %s per account and address, whatever the answer",
-    async (action) => {
+  describe("changing two-factor protection", () => {
+    const actions = ["enable", "disable", "get-totp-uri", "generate-backup-codes"];
+
+    it.each(actions)("blocks one account after repeated wrong answers to %s", async (action) => {
       const path = `/api/auth/two-factor/${action}`;
       const app = createTwoFactorApp(
-        () => 200,
+        () => 401,
         async () => "subject-1",
       );
       for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) {
-        expect((await post(app, path)).status).toBe(200);
+        expect((await post(app, path)).status).toBe(401);
       }
       const blocked = await post(app, path);
       expect(blocked.status).toBe(429);
       expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
-    },
-  );
+    });
 
-  it("keeps the two-factor management budget per account", async () => {
-    const subjects = ["subject-1", "subject-2"];
-    let current = 0;
-    const app = createTwoFactorApp(
-      () => 200,
-      async () => subjects[current] ?? null,
-    );
-    const path = "/api/auth/two-factor/disable";
-    for (let i = 0; i <= AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) await post(app, path);
-    expect((await post(app, path)).status).toBe(429);
-    current = 1;
-    expect((await post(app, path)).status).toBe(200);
+    it.each(actions)("never counts a correct answer to %s", async (action) => {
+      const app = createTwoFactorApp(
+        () => 200,
+        async () => "subject-1",
+      );
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageMax * 3; i += 1) {
+        expect((await post(app, `/api/auth/two-factor/${action}`)).status).toBe(200);
+      }
+    });
+
+    it("keeps the budget per account, and an account cannot dodge it by changing address", async () => {
+      const subjects = ["subject-1", "subject-2"];
+      let current = 0;
+      let address = "198.51.100.1";
+      const app = createTwoFactorApp(
+        () => 400,
+        async () => subjects[current] ?? null,
+        () => address,
+      );
+      const path = "/api/auth/two-factor/disable";
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageMax; i += 1) await post(app, path);
+      address = "198.51.100.2";
+      expect((await post(app, path)).status).toBe(429);
+      current = 1;
+      expect((await post(app, path)).status).toBe(400);
+    });
+
+    it("counts a caller with no session against the address only", async () => {
+      const app = createTwoFactorApp(() => 401);
+      const path = "/api/auth/two-factor/disable";
+      for (let i = 0; i < AUTH_RATE_LIMIT_POLICY.twoFactorManageIpMax; i += 1) {
+        expect((await post(app, path)).status).toBe(401);
+      }
+      expect((await post(app, path)).status).toBe(429);
+    });
   });
 
   it.each([500, 429])("does not count a %s answer", async (status) => {

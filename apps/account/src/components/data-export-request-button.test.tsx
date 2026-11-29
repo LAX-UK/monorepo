@@ -44,9 +44,21 @@ describe("RequestDataExportButton", () => {
     expect(href).toContain("intent=reauth");
   });
 
-  it("on return, requests once without a press and refreshes to show progress", async () => {
+  it("on return, only prompts and focuses the button: nothing is requested by opening the link", async () => {
+    render(<RequestDataExportButton resume />);
+    await settle();
+    expect(requestDataExportAction).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Request your data" }));
+    expect(
+      screen.getByText("Confirmed. Press Request your data to send your request."),
+    ).toBeTruthy();
+  });
+
+  it("on return, the press itself requests once and refreshes to show progress", async () => {
     requestDataExportAction.mockResolvedValue({ status: "requested" });
     render(<RequestDataExportButton resume />);
+    fireEvent.click(screen.getByRole("button", { name: "Request your data" }));
     await settle();
     expect(requestDataExportAction).toHaveBeenCalledTimes(1);
     expect(replace).toHaveBeenCalledWith("/account/privacy/download");
@@ -56,6 +68,7 @@ describe("RequestDataExportButton", () => {
   it("on return, says so instead of looping when the sign-in is still too old", async () => {
     requestDataExportAction.mockResolvedValue({ status: "reauth_required" });
     render(<RequestDataExportButton resume />);
+    fireEvent.click(screen.getByRole("button", { name: "Request your data" }));
     await settle();
     expect(assign).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain("nothing was requested");

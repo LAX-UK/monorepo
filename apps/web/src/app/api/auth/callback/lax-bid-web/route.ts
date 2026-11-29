@@ -37,7 +37,6 @@ async function buildLoginFailureResponse(
   sessions: BidBffSessionStore,
   loginPath: string,
   replacesSessionId: string | undefined,
-  keepSignedInBrowser: boolean,
 ): Promise<NextResponse> {
   const response = NextResponse.redirect(resolvePublicOriginUrl(loginPath), 302);
   if (replacesSessionId) {
@@ -47,8 +46,7 @@ async function buildLoginFailureResponse(
       return response;
     }
   }
-  // A callback this browser did not start must not sign it out.
-  if (!keepSignedInBrowser) clearBidSessionCookie(response);
+  clearBidSessionCookie(response);
   return response;
 }
 
@@ -60,10 +58,8 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const oauthError = request.nextUrl.searchParams.get("error");
   // Only a sign-in this browser started (its pending session) is ended by a failed callback. A
-  // browser that is signed in, or has no sign-in under way, keeps its session: anyone can send
-  // it to this URL.
-  const ownsPendingLogin = id !== undefined && pending?.kind === "pending";
-  const keepSignedInBrowser = pending?.kind === "authenticated";
+  // browser with no sign-in under way has nothing to end.
+  const hasPendingLogin = id !== undefined && pending?.kind === "pending";
   const replacesSessionId = pending?.kind === "pending" ? pending.replacesSessionId : undefined;
   const pendingCtx: Pick<PendingBidSession, "nextPath" | "entryIntent"> =
     pending?.kind === "pending"
@@ -72,6 +68,12 @@ export async function GET(request: NextRequest) {
           ...(pending.entryIntent !== undefined ? { entryIntent: pending.entryIntent } : {}),
         }
       : { nextPath: "/home" };
+
+  // A signed-in browser did not start this callback, and anyone can send it to this URL. It keeps
+  // its session and goes on to where it was heading, not to a sign-in error.
+  if (pending?.kind === "authenticated") {
+    return NextResponse.redirect(resolvePublicOriginUrl(pendingCtx.nextPath), 302);
+  }
 
   // The session this login would replace signed out while the login was in flight: drop the
   // callback, whatever it carries, and leave the browser signed out.
@@ -92,13 +94,13 @@ export async function GET(request: NextRequest) {
   if (pending?.kind === "pending" && pending.entryIntent === "silent") {
     const silentOutcome = classifySilentCallback(oauthError);
     if (silentOutcome.kind !== "success" || !code) {
-      if (ownsPendingLogin) await sessions.invalidate(id);
+      if (hasPendingLogin) await sessions.invalidate(id);
       return redirectSilentGuest(pending.nextPath);
     }
   }
 
   if (oauthError) {
-    if (ownsPendingLogin) await sessions.invalidate(id);
+    if (hasPendingLogin) await sessions.invalidate(id);
     const mapped =
       classifyAuthorizationError({
         error: oauthError,
@@ -109,18 +111,16 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath(mapped, pendingCtx, restored),
       replacesSessionId,
-      keepSignedInBrowser,
     );
   }
 
   if (!id || pending?.kind !== "pending" || !validateCallbackState(pending.state, state) || !code) {
-    if (ownsPendingLogin) await sessions.invalidate(id);
+    if (hasPendingLogin) await sessions.invalidate(id);
     const restored = Boolean(replacesSessionId);
     return buildLoginFailureResponse(
       sessions,
       loginErrorPath("oidc_callback", pendingCtx, restored),
       replacesSessionId,
-      keepSignedInBrowser,
     );
   }
 
@@ -133,7 +133,6 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath("oidc_exchange", pendingCtx, Boolean(replacesSessionId)),
       replacesSessionId,
-      false,
     );
   }
 
@@ -159,7 +158,6 @@ export async function GET(request: NextRequest) {
         sessions,
         loginErrorPath("reauth_subject_mismatch", pendingCtx, true),
         replacesSessionId,
-        false,
       );
     }
     const authenticatedId = await sessions.rotateAuthenticated(
@@ -209,7 +207,6 @@ export async function GET(request: NextRequest) {
       sessions,
       loginErrorPath("oidc_exchange", pendingCtx, restored),
       replacesSessionId,
-      false,
     );
   }
 }

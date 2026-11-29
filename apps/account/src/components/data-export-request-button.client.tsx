@@ -10,14 +10,17 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 type Notice = { tone: "error" | "info"; message: string };
 
+const RESUME_PROMPT = "Confirmed. Press Request your data to send your request.";
+
 const STEP_UP_FAILED =
   "We couldn't confirm it's you, so nothing was requested. Press Request your data to try again.";
 
 /**
  * Asks for a copy. An old sign-in asks "Confirm it's you"; once confirmed in its window the request
- * runs again. When the window cannot open, the full-page sign-in returns here with `resume`, and
- * the request then goes through without a second press. That return is tried once: if Identity
- * still wants a newer sign-in, the person is told rather than sent round again.
+ * runs again. When the window cannot open, the full-page sign-in returns here with `resume`: the
+ * button is focused and the person is told to press it, because opening a link never makes the
+ * request. That one press is tried once: if Identity still wants a newer sign-in, the person is
+ * told rather than sent round again.
  */
 export function RequestDataExportButton({
   label = "Request your data",
@@ -29,8 +32,11 @@ export function RequestDataExportButton({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(
+    resume ? { tone: "info", message: RESUME_PROMPT } : null,
+  );
   const started = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const stepUp = useStepUp({ returnTo: dataExportReturnTo("request") });
 
   function request(resumed: boolean) {
@@ -62,11 +68,11 @@ export function RequestDataExportButton({
     });
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, on return from signing in
   useEffect(() => {
     if (!resume || started.current) return;
     started.current = true;
-    request(true);
+    window.history.replaceState(null, "", DATA_EXPORT_ROUTE);
+    buttonRef.current?.focus();
   }, [resume]);
 
   return (
@@ -74,10 +80,11 @@ export function RequestDataExportButton({
       <LoadingButton
         type="button"
         variant="cta"
+        ref={buttonRef}
         loading={pending}
         loadingLabel="Requesting…"
         className="w-full min-h-11 sm:w-fit"
-        onClick={() => request(false)}
+        onClick={() => request(resume)}
       >
         {label}
       </LoadingButton>
