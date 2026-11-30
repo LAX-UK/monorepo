@@ -1,10 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import pg from "pg";
+import type pg from "pg";
 import { describe, expect, it } from "vitest";
-import { buildPgConnectionConfig } from "../ssl.js";
+import { migrationTestDatabaseUrl, withTemporaryDatabase } from "../testing/temporary-database.js";
 import {
   backfillXeroTokenSealing,
   countPlaintextXeroTokens,
@@ -12,24 +12,14 @@ import {
 } from "./backfill.js";
 import { XeroTokenSealer } from "./sealing.js";
 
-const migrationUrl = process.env.MIGRATION_TEST_DATABASE_URL;
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationSql = readFileSync(join(here, "../../drizzle/0367_xero_token_sealing.sql"), "utf8");
 const rollbackSql = readFileSync(join(here, "../../drizzle/0367_rollback.sql"), "utf8");
 const statements = (sql: string) => sql.replaceAll("--> statement-breakpoint", "");
 
+/** A disposable database holding only the table the backfill touches. */
 async function withDatabase(run: (pool: pg.Pool) => Promise<void>): Promise<void> {
-  if (!migrationUrl) throw new Error("MIGRATION_TEST_DATABASE_URL is required");
-  const name = `xero_seal_${randomUUID().replaceAll("-", "")}`;
-  const adminUrl = new URL(migrationUrl);
-  adminUrl.pathname = "/postgres";
-  const dbUrl = new URL(migrationUrl);
-  dbUrl.pathname = `/${name}`;
-  const admin = new pg.Client(buildPgConnectionConfig(adminUrl.toString()));
-  await admin.connect();
-  await admin.query(`CREATE DATABASE "${name}"`);
-  const pool = new pg.Pool(buildPgConnectionConfig(dbUrl.toString()));
-  try {
+  await withTemporaryDatabase(async (pool) => {
     await pool.query(`
       create type xero_connection_status as enum ('healthy', 'needs_reauth');
       create table xero_connection (
@@ -41,11 +31,7 @@ async function withDatabase(run: (pool: pg.Pool) => Promise<void>): Promise<void
         connection_status xero_connection_status not null default 'healthy'
       )`);
     await run(pool);
-  } finally {
-    await pool.end();
-    await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
-    await admin.end();
-  }
+  });
 }
 
 const sealer = XeroTokenSealer.fromKey(randomBytes(32).toString("hex"));
@@ -54,7 +40,7 @@ const rows = (pool: pg.Pool) =>
     "select tenant_id, access_token, refresh_token, access_token_sealed, refresh_token_sealed from xero_connection order by tenant_id",
   );
 
-describe.skipIf(!migrationUrl)(
+describe.skipIf(!migrationTestDatabaseUrl)(
   "Xero token sealing backfill (integration)",
   { timeout: 60_000 },
   () => {
