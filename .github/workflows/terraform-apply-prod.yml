@@ -212,6 +212,8 @@ jobs:
       # as an HCL/JSON list, e.g. ["198.51.100.7","2001:db8::/48"].
       TF_VAR_maintenance_enabled: ${{ vars.MAINTENANCE_ENABLED || 'false' }}
       TF_VAR_maintenance_allowed_ips: ${{ vars.MAINTENANCE_ALLOWED_IPS || '[]' }}
+      # The time of day (HH:MM, GMT) the page names as when the site is back; empty says "back shortly".
+      TF_VAR_maintenance_back_by: ${{ vars.MAINTENANCE_BACK_BY || '' }}
       # persistent layer: shop.lax.art / admin.shop.lax.art records once the lax.art zone is in Cloudflare.
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Set APP_DEPLOY_SOURCE_* repo variable to "image". ---
