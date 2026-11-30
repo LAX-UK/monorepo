@@ -19,7 +19,7 @@ Snapshot used: `origin/main` at `3a84d3781` (28 Nov 2026; earlier versions used 
 `71d3ee707` until 27 Nov, see "What changed (28 Nov)"). The counts below are from the
 `71d3ee707` snapshot: merge base
 `1d1d845d6` (29 Jun 2026). Main is 1,749 commits ahead of release; release has 360 commits that
-are not on main (66 of them non-merge). Main's last migration is `0419`.
+are not on main (66 of them non-merge). Main's last migration is `0421` (30 Nov).
 
 ## What changed (29 Nov)
 
@@ -559,12 +559,18 @@ and `0380` checks, the auth-at-rest inventory and item 7.
    `notification`, `domain_events`, `email_outbox`, `session`, `item_submission`, `legal_entity`.
 3. Data conditions that can make a migration abort:
    - `0242_staff_role_cleanup` raises if any membership or pending invitation still uses
-     `specialist` or `staff`. Run `pnpm --filter @auction/db db:report-staff-role-cleanup`
-     (read-only).
+     `specialist` or `staff`. Before migrating, count that condition directly with the SQL at the
+     top of `0242_staff_role_cleanup.sql` (`legal_entity_member` and pending `user_invitation`).
+     `db:report-staff-role-cleanup` reads main's schema (`bid_user_profile`), so it cannot run on
+     production before the migration; run it after, on the migrated copy. Run after migrating, it
+     lists `private_sale.manage` and `enquiries.private_sale.read` as losses for every staff member:
+     those capabilities postdate the clean-up and are excluded from its "after" roles by design
+     (`CAPABILITIES_ADDED_AFTER_CLEANUP`), so that line is not a real loss.
    - `0384` aborts on duplicate unapplied-money events.
    - `0380` (buyer premium): run
      `pnpm --filter @auction/api exec tsx scripts/verify-buyer-premium-config.ts --pre-deploy`
-     (read-only, `docs/runbooks/buyer-premium-tiers.md:116-140`).
+     (read-only, `docs/runbooks/buyer-premium-tiers.md:116-140`). It reads `bid_invoice`, so it too
+     runs only on the migrated copy, not on production before the window.
 4. Whether the `auction_owner` role can `CREATE EXTENSION` (needed by `0169`, `0171` and `0297`
    for trigram search) on the DigitalOcean cluster.
 5. Whether the auth encryption-at-rest backfill has already been applied in production (main's
@@ -701,7 +707,7 @@ These are not in the promotion checklist today. Each one needs confirming in the
 2. Restore point taken and confirmed (W4).
 3. Normalise dry run, read the plan; normalise `--apply`; re-run and expect "already normalised".
 4. Migrate Job with `PRODUCTION_MIGRATION_THROUGH=head`; check for 8 "Adopted" lines and a ledger
-   ending at `0419`.
+   ending at main's last journal entry (`0421` on 30 Nov; 414 rows).
 5. Run the steps in section 3.4, in that order.
 6. After the window: set `PRODUCTION_MIGRATION_THROUGH` back. Once `0161` is applied, the staged
    values no longer mean anything; the docs do not say what it should be afterwards (Q10).
@@ -950,6 +956,18 @@ still needs (`COOKIE_DOMAIN`, `OIDC_ISSUER`, `BREVO_*`, `ATG_TIMEZONE`) are remo
 cutover. This keeps the window to deploy and migrate, not configuration.
 
 ## 6. Rehearsal
+
+**Done 30 Nov on a production copy, passed on main `fee27f349`.** The first dry run refused:
+production's ledger differs from release's journal in four rows from May and June (0055 and 0077
+never recorded, 0069 at an older stamp, 0098 recorded with its original file). #1809 corrects
+exactly those four, pinned by stamp and hash. On the run of record: copy online in 9 min 26 s;
+normalise dry run listed the 4 corrections and 9 release rows; apply 6 s; re-runs (before and after
+migrating) "already normalised"; migrate 525 s with 8 "Adopted" lines, ledger ending at `0421`;
+schema identical to a fresh main build except the two lineage tables; the LAX Auctions sale
+unchanged since its last sync. The section 3.4 scripts all ran in seconds; the auth-at-rest
+inventory is not empty, so W8's `--apply`/`--verify` is required before main's auth starts. The
+pre-read must compare every ledger row (stamp and hash) with release's journal, not only the count
+and the last stamp. Still to rehearse: the restore repoint (Q11) and the auth-at-rest `--apply`.
 
 **Goal:** run the exact window steps against a copy of production, record timings, and prove the
 rollback. Blocking per `release-main-parity.md`, promotion step 3.
@@ -1255,8 +1273,9 @@ it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke c
    - If the Job **started**, restore the W4 restore point. Per-migration `_rollback.sql` files
      are not a practical way back across about 280 migrations, and some are irreversible
      (`0153`, `0155`, `0242`; `docs/runbooks/migration-rollback.md`). Reconnect the apps' roles to
-     the restored cluster (Q11: whether a PITR restore keeps the same hostname and connection
-     strings).
+     the restored cluster. Q11, answered by the 30 Nov rehearsal: a restore is a new cluster with
+     its own host and connection strings, so every component's database settings must be repointed
+     and the new cluster's firewall must admit the app. That repoint is not yet rehearsed.
 3. **Apps:** roll the App Platform app back to the W4 deployment id (DigitalOcean console
    one-click rollback, `docs/runbooks/deploy-checklist.md`), or dispatch `terraform-apply-prod.yml`
    with `app_image_tag=<release image sha>`. The release images still exist by SHA in DOCR.
@@ -1288,7 +1307,7 @@ Section 6 replaces these estimates with measured times.
 | W5–W6 (normalise) | 10 min |
 | W7: CI on the promotion SHA (the deploy waits for it, up to 90 min; `require-ci-success-for-sha.mjs`). CI gained the home Lighthouse job (#1698) and more script tests; measure in P7 | 30–60 min (unknown; measure) |
 | W7: image build (cached) and rollout | 20–30 min |
-| W7: migrations `0128`→`0419` | **unknown until rehearsal** |
+| W7: normalise + migrations `0128`→`0421` | about 10 min (rehearsal 30 Nov: normalise 6 s, migrate 525 s, 288 migrations) |
 | W8 scripts | 15–30 min |
 | W9 smoke | 30–45 min |
 | W10–W11 | 15 min + 60 min watching |
