@@ -1,4 +1,5 @@
 import type { IdentityDatabase } from "@auction/identity-db";
+import type { DeliveryOriginOverrides } from "../infrastructure/delivery-origin-overrides.js";
 import {
   DrizzleSsfDeliveryRepository,
   DrizzleSsfSourceEventReader,
@@ -16,6 +17,7 @@ export function createSsfServices(options: {
   issuer: string;
   identityJwtSigner: IdentityJwtSigner;
   environment: "development" | "test" | "production";
+  deliveryOriginOverrides?: DeliveryOriginOverrides;
 }) {
   const streams = new DrizzleSsfStreamRepository(options.db);
   const deliveries = new DrizzleSsfDeliveryRepository(options.db);
@@ -28,7 +30,7 @@ export function createSsfServices(options: {
       deliveries,
       new SsfEventMapper(),
       signer,
-      new HttpSsfDispatcher(),
+      new HttpSsfDispatcher(fetch, options.deliveryOriginOverrides),
       options.issuer,
     ),
   };

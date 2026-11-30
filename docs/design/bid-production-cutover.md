@@ -723,6 +723,7 @@ missing one makes the deploy fail at W7 with the variable named in the component
 | `API_SSR_CLIENT_IP_TOKEN` | web | shorter than 24 characters when `NODE_ENV=production` and `APP_ENV` is `production` or unset (`apps/web/instrumentation.ts`) | #1712 |
 | `OIDC_ISSUER_URL` | ws | unset, or names localhost, with `NODE_ENV=production` | #1704 |
 | `IDENTITY_DELETION_ELIGIBILITY_PRODUCTS` | auth | unset with `NODE_ENV=production` | #1756 |
+| `IDENTITY_DELIVERY_ORIGIN_OVERRIDES` | auth | optional; a malformed pair, a duplicate key, or a localhost target in production | set for the window to the internal web, account and api origins (`https://lax.bid=http://web:3000,...`) so back-channel logout and security-event deliveries skip the maintenance page; unset afterwards |
 
 The test environment runs `NODE_ENV=production` with `APP_ENV=test`, so the auth, api and ws
 checks apply on test as well; web's check does not. The ws check has already worked as intended

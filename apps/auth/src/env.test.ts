@@ -373,3 +373,51 @@ describe("account deletion products", () => {
     ).toThrow(/IDENTITY_MACHINE_CLIENT_ID/);
   });
 });
+
+describe("delivery origin overrides", () => {
+  const full = {
+    ...production,
+    LAX_ART_ORIGIN: "https://art.example.com",
+    SHOP_ADMIN_ORIGIN: "https://admin.shop.example.com",
+  };
+
+  it.each([undefined, ""])("means no overrides when it is %j", (value) => {
+    const env = parseAuthEnv({ ...base, IDENTITY_DELIVERY_ORIGIN_OVERRIDES: value });
+    expect(env.IDENTITY_DELIVERY_ORIGIN_OVERRIDES.size).toBe(0);
+  });
+
+  it("parses origin pairs", () => {
+    const env = parseAuthEnv({
+      ...full,
+      IDENTITY_DELIVERY_ORIGIN_OVERRIDES:
+        "https://lax.bid=http://web:3000,https://account.lax.bid=http://account:3040",
+    });
+    expect([...env.IDENTITY_DELIVERY_ORIGIN_OVERRIDES]).toEqual([
+      ["https://lax.bid", "http://web:3000"],
+      ["https://account.lax.bid", "http://account:3040"],
+    ]);
+  });
+
+  it.each([
+    "https://lax.bid/path=http://web:3000",
+    "http://lax.bid=http://web:3000",
+    "https://lax.bid=http://web:3000,https://lax.bid=http://web:3001",
+  ])("refuses %j", (value) => {
+    expect(() => parseAuthEnv({ ...base, IDENTITY_DELIVERY_ORIGIN_OVERRIDES: value })).toThrow(
+      /IDENTITY_DELIVERY_ORIGIN_OVERRIDES/,
+    );
+  });
+
+  it.each(["http://localhost:3000", "http://127.0.0.1:3000"])(
+    "refuses a %s target in production only",
+    (target) => {
+      const value = `https://lax.bid=${target}`;
+      expect(() => parseAuthEnv({ ...full, IDENTITY_DELIVERY_ORIGIN_OVERRIDES: value })).toThrow(
+        /must not reference localhost/,
+      );
+      expect(() =>
+        parseAuthEnv({ ...base, IDENTITY_DELIVERY_ORIGIN_OVERRIDES: value }),
+      ).not.toThrow();
+    },
+  );
+});
