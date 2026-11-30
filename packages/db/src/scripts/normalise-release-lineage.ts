@@ -13,6 +13,7 @@ import pg from "pg";
 import { readJournalMigrations } from "../migrate-runner.js";
 import { PgReleaseLineageUnitOfWork } from "../release-lineage-archive.js";
 import { RELEASE_LINEAGE_BASELINE } from "../release-lineage-mapping.js";
+import type { CorrectionToApply } from "../release-lineage-normalisation.js";
 import {
   type NormalisationReport,
   normaliseReleaseLineage,
@@ -28,18 +29,34 @@ function readReleaseHead(argv: readonly string[]): string {
   return value;
 }
 
+function describeCorrection({ ledgerId, correction }: CorrectionToApply): string {
+  switch (correction.kind) {
+    case "restamp":
+      return `restamp ${correction.tag} (ledger id ${ledgerId}): ${correction.productionWhen} -> ${correction.mainWhen}`;
+    case "rehash":
+      return `rehash ${correction.tag} (ledger id ${ledgerId}) at ${correction.when}: ${correction.productionHash} -> ${correction.mainHash}`;
+    case "record":
+      return `record ${correction.tag} at ${correction.when} (${correction.hash}); its ${correction.requiredObjects.length} objects exist`;
+  }
+}
+
 function formatReport(report: NormalisationReport): string[] {
   const lines = [`Release head ${report.releaseHead} (approved).`];
   if (report.plan.status === "already-normalised") {
     lines.push(
-      `Already normalised: the archive holds the approved release rows and the ledger holds ${report.plan.mainRowsAboveBaseline} main rows after ${RELEASE_LINEAGE_BASELINE.tag}. Nothing to do.`,
+      `Already normalised: the corrections table and the archive hold the approved rows, and the ledger equals main's journal through ${RELEASE_LINEAGE_BASELINE.tag} plus ${report.plan.mainRowsAboveBaseline} main rows after it. Nothing to do.`,
     );
     return lines;
   }
+  const { corrections, rows } = report.plan;
   lines.push(
-    `${report.wrote ? "Archived" : "Will archive"} ${report.plan.rows.length} release rows; the ledger then ends at ${RELEASE_LINEAGE_BASELINE.tag}:`,
+    `${report.wrote ? "Corrected" : "Will correct"} ${corrections.length} ledger rows where production's differs from main's journal:`,
   );
-  for (const { ledgerId, row } of report.plan.rows) {
+  for (const item of corrections) lines.push(`  ${describeCorrection(item)}`);
+  lines.push(
+    `${report.wrote ? "Archived" : "Will archive"} ${rows.length} release rows; the ledger then ends at ${RELEASE_LINEAGE_BASELINE.tag}:`,
+  );
+  for (const { ledgerId, row } of rows) {
     const next =
       row.disposition.kind === "adopt"
         ? `main ${row.disposition.mainTag} is recorded without executing`
@@ -49,7 +66,9 @@ function formatReport(report: NormalisationReport): string[] {
     );
   }
   if (!report.wrote) {
-    lines.push("Dry run: nothing was written. Re-run with --apply to archive these rows.");
+    lines.push(
+      "Dry run: nothing was written. Re-run with --apply to correct and archive these rows.",
+    );
   }
   return lines;
 }

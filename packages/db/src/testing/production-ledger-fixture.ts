@@ -8,10 +8,11 @@ import {
   type ApprovedReleaseRow,
   RELEASE_LINEAGE_BASELINE,
 } from "../release-lineage-mapping.js";
+import { PRODUCTION_LEDGER_2026_11_30 } from "./production-ledger-2026-11-30.js";
 
 /**
  * Reproduces production's database at the approved release head: main's shared 0000–0127
- * (byte-identical to release), then release 0128–0136 executed in release order and recorded
+ * (byte-identical in the two journals, not in production's ledger), then release 0128–0136 executed in release order and recorded
  * with release's stamps and hashes, as release's migrator wrote them.
  *
  * Release SQL that main also ships is read from main's drizzle folder; release-only SQL is
@@ -71,4 +72,38 @@ export async function buildProductionDatabaseAtReleaseHead(
   for (const row of APPROVED_RELEASE_ROWS) {
     await applyReleaseMigration(pool, row);
   }
+}
+
+/**
+ * Replaces the ledger with the 134 rows production holds. The schema is whatever main built, so
+ * this is production's ledger over main's schema, as the rehearsal copy was: `0055` and `0077`
+ * have no row, `0069` carries its old stamp and `0098` its original hash.
+ */
+export async function rewriteLedgerToProduction(pool: pg.Pool): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM drizzle.__drizzle_migrations");
+    for (const [createdAt, hash] of PRODUCTION_LEDGER_2026_11_30) {
+      await client.query(
+        'INSERT INTO drizzle.__drizzle_migrations ("hash", "created_at") VALUES ($1, $2)',
+        [hash, createdAt],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Production at the approved release head, ledger included. */
+export async function buildProductionDatabase(
+  pool: pg.Pool,
+  hooks: ReleaseHeadFixtureHooks = {},
+): Promise<void> {
+  await buildProductionDatabaseAtReleaseHead(pool, hooks);
+  await rewriteLedgerToProduction(pool);
 }

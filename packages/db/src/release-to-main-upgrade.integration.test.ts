@@ -9,18 +9,22 @@ import { PgReleaseLineageUnitOfWork } from "./release-lineage-archive.js";
 import {
   APPROVED_RELEASE_HEAD,
   APPROVED_RELEASE_ROWS,
+  PRODUCTION_LEDGER_CORRECTIONS,
   RELEASE_LINEAGE_ADOPTIONS,
   RELEASE_LINEAGE_BASELINE,
+  correctionTransition,
 } from "./release-lineage-mapping.js";
 import { ReleaseLineageRefusal } from "./release-lineage-normalisation.js";
 import { type NormalisationMode, normaliseReleaseLineage } from "./release-lineage-normaliser.js";
 import { buildPgConnectionConfig } from "./ssl.js";
-import { buildProductionDatabaseAtReleaseHead } from "./testing/production-ledger-fixture.js";
+import { PRODUCTION_LEDGER_2026_11_30 } from "./testing/production-ledger-2026-11-30.js";
+import { buildProductionDatabase } from "./testing/production-ledger-fixture.js";
 import { migrationTestDatabaseUrl, withTemporaryDatabase } from "./testing/temporary-database.js";
 
 /**
- * Promotion of main onto production's release-lineage database, end to end: a ledger at the
- * approved release head, normalisation, then the real `migrate-prod.js` entrypoint at `head`.
+ * Promotion of main onto production's release-lineage database, end to end: production's real
+ * ledger (134 rows, read 30 Nov 2026) over main's schema, normalisation, then the real
+ * `migrate-prod.js` entrypoint at `head`.
  * CI builds @auction/db before tests, so `dist/migrate-prod.js` is the shipped artefact.
  */
 
@@ -30,10 +34,14 @@ const MIGRATE_PROD_JS = resolve(PACKAGE_ROOT, "dist/migrate-prod.js");
 const NORMALISE_CLI = resolve(PACKAGE_ROOT, "src/scripts/normalise-release-lineage.ts");
 const journal = readJournalMigrations();
 const JOURNAL_HEAD = journal.at(-1)?.folderMillis;
-/** Rows main and release share: 0000 through the baseline. */
-const RELEASE_LINEAGE_BASELINE_ROWS = journal.filter(
-  (m) => m.folderMillis <= RELEASE_LINEAGE_BASELINE.when,
-).length;
+/** Main's ledger through the baseline: what normalisation must leave behind. */
+const MAIN_THROUGH_BASELINE = journal
+  .filter((m) => m.folderMillis <= RELEASE_LINEAGE_BASELINE.when)
+  .map((m) => ({ hash: m.hash, created_at: String(m.folderMillis) }));
+const PRODUCTION_LEDGER = PRODUCTION_LEDGER_2026_11_30.map(([createdAt, hash]) => ({
+  hash,
+  created_at: String(createdAt),
+})).sort((a, b) => Number(a.created_at) - Number(b.created_at));
 
 type LedgerRow = { hash: string; created_at: string };
 
@@ -47,6 +55,13 @@ async function readLedger(pool: pg.Pool): Promise<LedgerRow[]> {
 async function archiveExists(pool: pg.Pool): Promise<boolean> {
   const result = await pool.query<{ present: boolean }>(
     "SELECT to_regclass('drizzle.__release_lineage_archive') IS NOT NULL AS present",
+  );
+  return result.rows[0]?.present ?? false;
+}
+
+async function correctionsTableExists(pool: pg.Pool): Promise<boolean> {
+  const result = await pool.query<{ present: boolean }>(
+    "SELECT to_regclass('drizzle.__release_lineage_corrections') IS NOT NULL AS present",
   );
   return result.rows[0]?.present ?? false;
 }
@@ -147,7 +162,7 @@ async function insertBuyer(pool: pg.Pool, id: string, createdAt: string): Promis
  * interests and one who finished.
  */
 async function buildProductionWithBuyers(pool: pg.Pool): Promise<void> {
-  await buildProductionDatabaseAtReleaseHead(pool, {
+  await buildProductionDatabase(pool, {
     atBaseline: (baseline) => insertBuyer(baseline, EARLY_BUYER, "2026-07-01T09:00:00Z"),
   });
   await insertBuyer(pool, AUGUST_BUYER, "2026-08-15T09:00:00Z");
@@ -178,9 +193,8 @@ describe.skipIf(!migrationTestDatabaseUrl)(
       await withTemporaryDatabase(async (pool, databaseUrl) => {
         await buildProductionWithBuyers(pool);
         const atReleaseHead = await readLedger(pool);
-        expect(atReleaseHead).toHaveLength(
-          RELEASE_LINEAGE_BASELINE_ROWS + APPROVED_RELEASE_ROWS.length,
-        );
+        expect(atReleaseHead).toEqual(PRODUCTION_LEDGER);
+        expect(atReleaseHead).toHaveLength(134);
         expect(atReleaseHead.slice(-APPROVED_RELEASE_ROWS.length)).toEqual(
           APPROVED_RELEASE_ROWS.map((row) => ({
             hash: row.sha256,
@@ -190,7 +204,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
 
         // Main's runner refuses production's ledger until it is normalised.
         await expect(migrateProd(databaseUrl, "head")).rejects.toMatchObject({
-          stderr: expect.stringContaining("Migration history diverged at 1788000004000"),
+          stderr: expect.stringMatching(/Migration history (is missing|diverged at) \d+/),
         });
 
         // Dry run through the CLI: reports the plan, writes nothing.
@@ -202,15 +216,42 @@ describe.skipIf(!migrationTestDatabaseUrl)(
         expect(dryRun.stdout).toContain(
           `Will archive ${APPROVED_RELEASE_ROWS.length} release rows`,
         );
+        expect(dryRun.stdout).toContain(
+          `Will correct ${PRODUCTION_LEDGER_CORRECTIONS.length} ledger rows`,
+        );
+        for (const correction of PRODUCTION_LEDGER_CORRECTIONS) {
+          expect(dryRun.stdout).toContain(`${correction.kind} ${correction.tag}`);
+        }
         expect(dryRun.stdout).toContain("Dry run: nothing was written");
         expect(await readLedger(pool)).toEqual(atReleaseHead);
         expect(await archiveExists(pool)).toBe(false);
+        expect(await correctionsTableExists(pool)).toBe(false);
 
         const applied = await normalise(databaseUrl, "apply");
-        expect(applied).toMatchObject({ wrote: true, plan: { status: "archive" } });
+        expect(applied).toMatchObject({ wrote: true, plan: { status: "normalise" } });
         const normalised = await readLedger(pool);
-        expect(normalised).toEqual(atReleaseHead.slice(0, -APPROVED_RELEASE_ROWS.length));
+        expect(normalised).toEqual(MAIN_THROUGH_BASELINE);
         expect(normalised.at(-1)?.created_at).toBe(String(RELEASE_LINEAGE_BASELINE.when));
+        const corrections = await pool.query(
+          `SELECT tag, kind, original_created_at::text, original_hash, new_created_at::text,
+                  new_hash, release_head
+             FROM drizzle.__release_lineage_corrections ORDER BY new_created_at`,
+        );
+        expect(corrections.rows).toEqual(
+          PRODUCTION_LEDGER_CORRECTIONS.map((correction) => {
+            const t = correctionTransition(correction);
+            return {
+              tag: correction.tag,
+              kind: correction.kind,
+              original_created_at:
+                t.originalCreatedAt === null ? null : String(t.originalCreatedAt),
+              original_hash: t.originalHash,
+              new_created_at: String(t.newCreatedAt),
+              new_hash: t.newHash,
+              release_head: APPROVED_RELEASE_HEAD,
+            };
+          }).sort((a, b) => Number(a.new_created_at) - Number(b.new_created_at)),
+        );
         const archived = await pool.query(
           `SELECT created_at::text, hash, release_tag, disposition, main_tag, release_head
              FROM drizzle.__release_lineage_archive ORDER BY created_at`,
@@ -270,7 +311,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
           wrote: false,
           plan: {
             status: "already-normalised",
-            mainRowsAboveBaseline: journal.length - RELEASE_LINEAGE_BASELINE_ROWS,
+            mainRowsAboveBaseline: journal.length - MAIN_THROUGH_BASELINE.length,
           },
         });
         const again = await migrateProd(databaseUrl, "head");
@@ -279,9 +320,75 @@ describe.skipIf(!migrationTestDatabaseUrl)(
       });
     });
 
+    it("moving the originals back restores production's ledger exactly, and normalising again works", async () => {
+      await withTemporaryDatabase(async (pool, databaseUrl) => {
+        await buildProductionDatabase(pool);
+        const before = await readLedger(pool);
+        await normalise(databaseUrl, "apply");
+        expect(await readLedger(pool)).toEqual(MAIN_THROUGH_BASELINE);
+
+        // The documented rollback (docs/design/bid-production-cutover.md).
+        await pool.query(
+          `UPDATE drizzle.__drizzle_migrations l
+              SET created_at = c.original_created_at, hash = c.original_hash
+             FROM drizzle.__release_lineage_corrections c
+            WHERE l.id = c.ledger_id AND c.kind IN ('restamp', 'rehash')`,
+        );
+        await pool.query(
+          `DELETE FROM drizzle.__drizzle_migrations
+            WHERE id IN (SELECT ledger_id FROM drizzle.__release_lineage_corrections
+                          WHERE kind = 'record')`,
+        );
+        await pool.query(
+          `INSERT INTO drizzle.__drizzle_migrations (id, hash, created_at)
+           SELECT ledger_id, hash, created_at FROM drizzle.__release_lineage_archive`,
+        );
+        await pool.query("DROP TABLE drizzle.__release_lineage_corrections");
+        await pool.query("DROP TABLE drizzle.__release_lineage_archive");
+        expect(await readLedger(pool)).toEqual(before);
+
+        expect(await normalise(databaseUrl, "apply")).toMatchObject({
+          wrote: true,
+          plan: { status: "normalise" },
+        });
+        expect(await readLedger(pool)).toEqual(MAIN_THROUGH_BASELINE);
+      });
+    });
+
+    it("refuses a ledger with one correction already applied and writes nothing", async () => {
+      await withTemporaryDatabase(async (pool, databaseUrl) => {
+        await buildProductionDatabase(pool);
+        await pool.query(
+          "UPDATE drizzle.__drizzle_migrations SET created_at = 1782450000000 WHERE created_at = 1782500000000",
+        );
+        const before = await readLedger(pool);
+
+        await expect(normalise(databaseUrl, "apply")).rejects.toThrow(
+          /does not hold the approved production row for 0069_kyc_veriff/,
+        );
+        expect(await readLedger(pool)).toEqual(before);
+        expect(await archiveExists(pool)).toBe(false);
+        expect(await correctionsTableExists(pool)).toBe(false);
+      });
+    });
+
+    it("refuses a record correction whose objects are missing and writes nothing", async () => {
+      await withTemporaryDatabase(async (pool, databaseUrl) => {
+        await buildProductionDatabase(pool);
+        await pool.query("DROP INDEX public.saved_search_user_id_idx");
+        const before = await readLedger(pool);
+
+        await expect(normalise(databaseUrl, "apply")).rejects.toThrow(
+          /0077_saved_search has no ledger row and its objects are missing \(index:saved_search_user_id_idx\)/,
+        );
+        expect(await readLedger(pool)).toEqual(before);
+        expect(await correctionsTableExists(pool)).toBe(false);
+      });
+    });
+
     it("refuses a ledger with an unknown extra row and writes nothing", async () => {
       await withTemporaryDatabase(async (pool, databaseUrl) => {
-        await buildProductionDatabaseAtReleaseHead(pool);
+        await buildProductionDatabase(pool);
         await pool.query(
           'INSERT INTO drizzle.__drizzle_migrations ("hash", "created_at") VALUES ($1, $2)',
           ["a".repeat(64), 1795593780000],
@@ -301,7 +408,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
 
     it("refuses a release row whose hash changed and writes nothing", async () => {
       await withTemporaryDatabase(async (pool, databaseUrl) => {
-        await buildProductionDatabaseAtReleaseHead(pool);
+        await buildProductionDatabase(pool);
         await pool.query(
           "UPDATE drizzle.__drizzle_migrations SET hash = $1 WHERE created_at = 1788000005000",
           ["b".repeat(64)],

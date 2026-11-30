@@ -57,8 +57,23 @@ See also [D15](../architecture/02-decisions.md) and [D16](../architecture/02-dec
 
 ## Migration lineage
 
-Release and main share migrations `0000`–`0127` byte for byte: same tag, `when` and SQL
-hash. Above that, the approved release head (`9cfeb335`, the frozen release tip, recorded in
+Release and main ship the same migrations `0000`–`0127` (same tag, `when` and SQL in the two
+journals), but **production's ledger for them is not byte-identical to main's journal**. It
+differs in four places, all verified on a production copy on 30 Nov 2026; production's schema
+is the same as main's, only the ledger rows differ:
+
+| Migration | Production's ledger | Main's journal | Correction |
+| --- | --- | --- | --- |
+| `0055_buyer_agent_unique_and_placed_via_check` | no row; its objects exist | `1781100000000` | `record`: insert main's row, after checking the objects exist |
+| `0069_kyc_veriff` | `1782500000000`, same hash | `1782450000000` (re-stamped after production ran it) | `restamp`: move the row to main's stamp |
+| `0077_saved_search` | no row; its objects exist | `1783250000000` | `record` |
+| `0098_onsite_event_platform` | `1785300000000`, hash `97170cf7…`, the original file | same stamp, hash `45163add…` (a later edit changed only a gala label in seed data, fixed in production by `0110`) | `rehash`: set main's hash |
+
+Release's own migrator compares only the last applied stamp, so it silently skipped the two
+missing rows; main's runner checks every row. The corrections are listed, pinned by stamp and
+hash, in `PRODUCTION_LEDGER_CORRECTIONS` (`release-lineage-mapping.ts`); a `record` is planned
+only when the constraint, indexes or table it stands for exist (read by name from the catalog).
+Any other difference in the ledger still refuses. Above that, the approved release head (`9cfeb335`, the frozen release tip, recorded in
 `packages/db/src/release-lineage-mapping.ts`) wrote nine ledger rows whose stamps collide
 with, or sit between, main's own migrations:
 
@@ -82,11 +97,16 @@ uses **archive and adopt**:
 1. **Normalise** (`pnpm --filter @auction/db db:normalise-release-lineage
    --release-head=<sha>`, owner connection). It runs in one transaction and is a dry run unless
    `--apply` is passed; a dry run opens the transaction read-only and always rolls back. It
-   checks every ledger row: rows up to `0127` must hold main's hash, and the rows above must be
-   exactly the nine approved release rows, by stamp and hash. It then moves those nine rows
-   into `drizzle.__release_lineage_archive`, so the ledger ends at main `0127`. Any unknown row,
-   changed hash, missing row or unapproved head is refused and nothing is written. Running it
-   again reports "already normalised" and writes nothing.
+   checks every ledger row: rows up to `0127` must be main's, or exactly one of the four
+   corrections above, and the rows above must be exactly the nine approved release rows, by
+   stamp and hash. It applies the four corrections (every original is kept in
+   `drizzle.__release_lineage_corrections`: original and new stamp and hash, tag, kind, release
+   head, ledger id, time), then moves the nine rows into `drizzle.__release_lineage_archive`,
+   so the ledger equals main's journal through `0127`. Any unknown row, changed hash, missing
+   row, missing object, partly corrected ledger or unapproved head is refused with every
+   discrepancy listed, and nothing is written. Running it again reports "already normalised"
+   and writes nothing. To undo: write each `original_*` back onto its `ledger_id` (delete the
+   row a `record` inserted), move the archived rows back, and drop the two tables.
 2. **Adopt** (`migrate-runner.ts`). The runner applies main from `0128`. When a pending
    migration is on the explicit allow-list (`0131a`, `0135`, `0137`, `0138`, `0139`, `0222`,
    `0234`, `0234a`) and the archive holds its release row with the same hash, the runner records main's
@@ -99,11 +119,13 @@ uses **archive and adopt**:
    row.
 
 `release-to-main-upgrade.integration.test.ts` reproduces production at the approved head
-(main `0000`–`0127`, then release `0128`–`0135` executed in release order with release's
-stamps and hashes), normalises it, runs the built `migrate-prod.js` at `head`, and checks that
+(main's schema with release `0128`–`0136` executed in release order, then the ledger rewritten
+to production's real 134 rows, committed as `testing/production-ledger-2026-11-30.ts`),
+normalises it, runs the built `migrate-prod.js` at `head`, and checks that
 the ledger matches main's journal, that `0137`'s update did not run, and that the schema and
 reference data equal a database main built from scratch. It also covers an unknown extra row,
-a changed hash, a dry run and re-runs.
+a changed hash, a partly corrected ledger, a missing object, a dry run, re-runs and the
+rollback.
 
 **When release moves:** any new release commit changes the approved head. Compare release's
 journal with the mapping; if release added a migration, add its row (with its disposition) to
