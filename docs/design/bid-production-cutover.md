@@ -49,9 +49,9 @@ sign-in decision point and a rollback that leaves the sale running. Its conditio
   component (checked 29 Nov: same names and values; the shared secret is a separate `prod`
   secret, compared by name only). `auction-infra#78` is merged.
 - **G8 done.** `auction-infra#79` (the cookie-shield Worker's sign-in redirect) is merged.
-- **G3b still open.** Release moved again: #1789 and #1790 landed on 28 Nov, and release head is
-  `9cfeb3359`. Main's pair for #1790 is #1791, still open. `APPROVED_RELEASE_HEAD` still names
-  `71d3ee707`. Move it once #1791 merges, add the ledger rows, and freeze release again.
+- **G3b done.** Release head is `9cfeb3359` (#1790, 28 Nov) and is frozen there.
+  `APPROVED_RELEASE_HEAD` names it, and the parity ledger has a row for each of the eleven
+  release commits after `71d3ee707` (#1768–#1790). Main's pair for #1790 is #1791 (`21dbe17e0`).
 - **Production's migration ledger now has 134 rows** (read-only, 29 Nov). #1790 applied release
   `0136_atg_white_label_sale_link` on 28 Nov. #1791 maps it to main's `0234a` (adopt) with the
   same hash as the production row. Once #1791 merges, normalisation expects **9 release rows
@@ -436,7 +436,7 @@ removing 9 that are patch-identical on main), grouped by feature, each checked a
 | G3 | Ledger rows in `docs/engineering/release-main-parity.md` for the 10 release commits after `44be9ee8`; set `APPROVED_RELEASE_HEAD` in `packages/db/src/release-lineage-mapping.ts:14` (and its test fixture) to the frozen release SHA | **Done, #1753** (merged 26 Nov 07:05). `APPROVED_RELEASE_HEAD` is `71d3ee707` and the nine missing ledger rows are added (#1468, #1255, #1252, #1247, #1243, #1241, #1240, #1237, #804). Release is frozen at `71d3ee707` |
 | G4 | ws fails start-up without a real `OIDC_ISSUER_URL`; `docker-compose.prod.yml` uses the new ws names | **Done**, #1704 |
 | G5 | `terraform-plan-prod.yml` passes the same `TF_VAR_*` set as apply | **Done**, #1704, with a CI guard (`scripts/ci/verify-terraform-prod-var-parity.mjs`) |
-| G3b | Release moved after G3 (section 2.1). Add ledger rows for the release commits after `71d3ee707`, and move `APPROVED_RELEASE_HEAD` (and its test fixture) to the final frozen head | **Open.** Release head is `9cfeb3359` (#1790, 28 Nov). Move the approved head once #1791 (its main pair) merges, then freeze release again |
+| G3b | Release moved after G3 (section 2.1). Add ledger rows for the release commits after `71d3ee707`, and move `APPROVED_RELEASE_HEAD` (and its test fixture) to the final frozen head | **Done.** `APPROVED_RELEASE_HEAD` is `9cfeb3359` (#1790, 28 Nov); ledger rows for #1768–#1790. Release is frozen at `9cfeb3359` |
 | G6 | Closing, finished and result states for LAX Auctions sales on main | **Done:** #1788 (main), #1789 (release port). Record the pair in the ledger with G3b |
 | G7 | LAX Auctions sign-in settings survive every Terraform apply | **Done** (28 Nov): the six GitHub `prod` variables match the live auth component; `auction-infra#78` merged; #1754 passes the values by name and checks them |
 | G8 | The LAX Auctions sign-in redirect in the cookie-shield Worker is on `auction-infra` main | **Done:** `auction-infra#79` merged (28 Nov) |
@@ -471,9 +471,9 @@ pair also needs a ledger row (G3b).
 | [x] | Sign-out accepts a same-site path; dot segments that resolve to `//host` are refused | #1780 `5973b5ff9` | #1781 `b899ba5dd` | `resolveSameSite` is identical on both branches |
 | [x] | Privacy notice: London Auction Xchange LTD is the controller; section on LAX Auctions sales | #1774 `c6f43dbea` | #1772 `9ca858998` | Main reads the controller from `legalEntityFor("bid")` and adds the company number |
 | [x] | "LAX Auctions", not "ATG", on public sale and lot pages; before, live and ended phases | #1786 `8778460e5` | #1787 `3a84d3781` | On main, the panel component decides the phase. Release's lot page also shows a state badge on the lot cards; on main it comes with #1788 (G6) |
-| [ ] | Closing, finished and result states; no LAX price on LAX Auctions lots | port in progress (no PR yet) | #1788 (**open**) | G6. Merge on main first, then the port |
+| [x] | Closing, finished and result states; no LAX price on LAX Auctions lots | #1789 `40cddb497` | #1788 `e58d4acdb` | G6. Main first, then the port |
 | [ ] | Cloudflare Worker: white-label authorise and logout paths redirect to `auth.lax.bid` | `auction-infra#79` (applied from its branch, **open**) | Same PR. The Worker is in `auction-infra` only | Gap G8. Merge before any persistent apply from `auction-infra` main |
-| [ ] | `APPROVED_RELEASE_HEAD` and the ledger rows for the above | — | G3b | Normalisation stays fail-closed until done |
+| [x] | `APPROVED_RELEASE_HEAD` and the ledger rows for the above | — | G3b | `APPROVED_RELEASE_HEAD` is `9cfeb3359`; rows in `docs/engineering/release-main-parity.md` |
 
 `auction-infra#78` and `#74` both edit `terraform/ephemeral/prod/variables.tf`. Merge #78 first,
 and re-run #74's plan once #78 is on main.

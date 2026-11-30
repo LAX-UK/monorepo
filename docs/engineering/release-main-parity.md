@@ -32,6 +32,16 @@ Main is the future source of truth. Release-only work is re-expressed in main’
 | Private-test ATG drafts hidden from the public sales list and detail | #790 (`44be9ee8`) | #791 (`8f1fd8ab`) | Ported | None |
 | Sales list previews hide an open sealed lot's price from non-staff viewers | #1456 (`d68d5e6b4`) | #1707, `sale-list-read.service.ts` | Re-implemented | Uses main's `maskLotForPublicView` (as lot detail and the dashboard do), not release's `maskSealedLotPriceForViewer`; staff with pricing access still see the real price |
 | Reserve amounts stripped from public and bidder lot reads; price sorts use the shown price | #1468 (`71d3ee707`) | #1469 (`7a455817c`): `presentCatalogueRowForViewer` in `sale/sale-read.ts`, `maskLotForPublicView` in the dashboard and watchlist reads, `shownPriceOrder` in `packages/persistence` `lot-list-filters.ts` | Ported | Main's persistence layer holds the sort, and its `shownPriceOrder` also places an ended lot whose result is pending at its starting price |
+| LAX Auctions sign-in with a LAX account: `/account/authorise/`, `/account/logout/`, HS256 token to the platform's identity host | #1768 (`5e9ded4c9`) | #1770 (`64bceb996`) | Re-implemented | LAX Account signs the token; Bid supplies the bidder over `/internal/identity`. Same `ATG_SSO_*` settings |
+| LAX Auctions sign-in refused for staff; no sign-in loop after a revoked session | #1771 (`dd80d3bad`) | #1770 (`64bceb996`) | Re-implemented | `STAFF_MAY_USE_WHITE_LABEL = false` in `white-label-sign-in.policy.ts`. Main also asks for two-step where it is required |
+| Production auth settings for white-label sign-in | #1769 (`32a46764c`) | #1773 (`3959ef184`) workflows; #1754 (`16e7799ae`) by-name values; `auction-infra#78` variables and auth env | Re-implemented | Terraform lives in `auction-infra` on main |
+| Privacy notice: London Auction Xchange LTD as controller; LAX Auctions sales | #1774 (`c6f43dbea`) | #1772 (`9ca858998`) | Re-implemented | Main reads the controller from `legalEntityFor("bid")` |
+| Sign-in accepts the platform's relative callback path as `redirectUrl`, and a relative `returnUrl` | #1775 (`389347649`), #1777 (`fceaeb7ae`) | #1776 (`0973290f5`) | Ported | None |
+| Refused sign-in links go to a branded page with a way back | #1778 (`455b202cc`) | #1779 (`d35b8e4fc`); #1783 (`d9656ae0a`) | Ported | Main also has the can't-sign-in and sign-out-failed pages |
+| Sign-out accepts a same-site path; dot segments that resolve to `//host` are refused | #1780 (`5973b5ff9`) | #1781 (`b899ba5dd`) | Ported | `resolveSameSite` is identical on both branches |
+| "LAX Auctions", not "ATG", on public sale and lot pages | #1786 (`8778460e5`) | #1787 (`3a84d3781`) | Re-implemented | On main the panel component decides the phase |
+| LAX Auctions sales: closing, finished and result states; no LAX price on LAX Auctions lots | #1789 (`40cddb497`) | #1788 (`e58d4acdb`) | Ported | Main landed first |
+| LAX Auctions Editor's picks, sale links and optional sign-in first | #1790 (`9cfeb3359`), release migration `0136_atg_white_label_sale_link` | #1791 (`21dbe17e0`) | Ported | Migration adopted as `0234a` (see "ATG sale link"). The sign-in-first link builder lives in `@auction/identity-contracts` on main |
 | ATG charges sent with every auction | #1237 (`b56a630e3`) | #1236 (`ab662b625`) | Ported | None (same files and diff) |
 | ATG requires the sale's venue address | #1240 (`7acfbd526`) | #1239 (`9403db64e`) | Ported | None (same files and diff) |
 | ATG sends VAT as a multiplier | #1241 (`49326f33d`) | #1242 (`789350441`) | Ported | None (same files and diff) |
@@ -48,7 +58,7 @@ See also [D15](../architecture/02-decisions.md) and [D16](../architecture/02-dec
 ## Migration lineage
 
 Release and main share migrations `0000`–`0127` byte for byte: same tag, `when` and SQL
-hash. Above that, the approved release head (`71d3ee70`, the frozen release tip, recorded in
+hash. Above that, the approved release head (`9cfeb335`, the frozen release tip, recorded in
 `packages/db/src/release-lineage-mapping.ts`) wrote nine ledger rows whose stamps collide
 with, or sit between, main's own migrations:
 
