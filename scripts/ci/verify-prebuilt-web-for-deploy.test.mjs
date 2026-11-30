@@ -75,3 +75,11 @@ test("registryDigestForTag returns null without a registry login", async () => {
     null,
   );
 });
+
+test("parseArgs requires the rolling tag unless --sha-only is passed", async () => {
+  const { parseArgs } = await import("./verify-prebuilt-web-for-deploy.mjs");
+  const sha = "a".repeat(40);
+  assert.equal(parseArgs(["--environment", "prod", "--sha", sha]).shaOnly, false);
+  assert.equal(parseArgs(["--environment", "prod", "--sha", sha, "--sha-only"]).shaOnly, true);
+  assert.throws(() => parseArgs(["--environment", "prod", "--sha", "short"]), /40-char/);
+});

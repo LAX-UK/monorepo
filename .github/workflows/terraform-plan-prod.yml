@@ -277,7 +277,7 @@ jobs:
         with:
           version: 2.0.0
           token: ${{ secrets.DIGITALOCEAN_TOKEN }}
-      - name: Verify prebuilt web image exists for app pin
+      - name: Verify prebuilt web image exists (plan preview)
         if: vars.APP_DEPLOY_SOURCE_PROD == 'image'
         env:
           APP_IMAGE_TAG: ${{ env.APP_IMAGE_TAG }}
@@ -285,7 +285,8 @@ jobs:
           set -euo pipefail
           node scripts/ci/verify-prebuilt-web-for-deploy.mjs \
             --environment prod \
-            --sha "$APP_IMAGE_TAG"
+            --sha "$APP_IMAGE_TAG" \
+            --sha-only
       - uses: ./.github/actions/terraform-setup
         with:
           working-directory: .infra-config/terraform/ephemeral/prod
