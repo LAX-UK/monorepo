@@ -209,7 +209,7 @@ jobs:
       # persistent layer: planned-maintenance page (Cloudflare Worker) and its staff allow-list,
       # as an HCL/JSON list, e.g. ["198.51.100.7","2001:db8::/48"].
       TF_VAR_maintenance_enabled: ${{ vars.MAINTENANCE_ENABLED || 'false' }}
-      TF_VAR_maintenance_allowed_ips: ${{ vars.MAINTENANCE_ALLOWED_IPS || '[]' }}
+      TF_VAR_maintenance_allowed_ips: ${{ secrets.MAINTENANCE_ALLOWED_IPS || '[]' }}
       # The time of day (HH:MM, GMT) the page names as when the site is back; empty says "back shortly".
       TF_VAR_maintenance_back_by: ${{ vars.MAINTENANCE_BACK_BY || '' }}
       # persistent layer: shop.lax.art / admin.shop.lax.art records once the lax.art zone is in Cloudflare.

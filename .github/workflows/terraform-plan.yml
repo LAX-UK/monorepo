@@ -105,7 +105,7 @@ jobs:
       TF_VAR_storefronts_public: ${{ vars.STOREFRONTS_PUBLIC || 'false' }}
       TF_VAR_production_migration_through: ${{ vars.PRODUCTION_MIGRATION_THROUGH || '' }}
       TF_VAR_maintenance_enabled: ${{ vars.MAINTENANCE_ENABLED || 'false' }}
-      TF_VAR_maintenance_allowed_ips: ${{ vars.MAINTENANCE_ALLOWED_IPS || '[]' }}
+      TF_VAR_maintenance_allowed_ips: ${{ secrets.MAINTENANCE_ALLOWED_IPS || '[]' }}
       TF_VAR_maintenance_back_by: ${{ vars.MAINTENANCE_BACK_BY || '' }}
       TF_VAR_lax_art_dns_enabled: ${{ vars.LAX_ART_DNS_ENABLED || 'false' }}
       # --- Prebuilt-image deploys (DOCR). Match the apply workflows so PR plans are accurate. ---
