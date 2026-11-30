@@ -88,6 +88,9 @@ export async function runAuthAtRestCommand(
         onBatch: (progress) => {
           console.error(`auth_at_rest_batch=${JSON.stringify(progress)}`);
         },
+        onSkip: (category) => {
+          console.error(`auth_at_rest_category=${category} skipped: nothing to seal`);
+        },
       });
 
       await verifyAuthAtRestComplete(pool, crypto, options.batchSize ?? DEFAULT_BATCH_SIZE);

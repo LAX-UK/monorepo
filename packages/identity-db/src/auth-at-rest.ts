@@ -117,28 +117,33 @@ export async function verifyAuthAtRestStorage(
     },
   );
 
-  await scanAuthAtRestRows<{
-    id: string;
-    access_token: string;
-    refresh_token: string;
-    refresh_token_hash: string | null;
-  }>(
-    db,
-    `select id, access_token, refresh_token, refresh_token_hash
-     from "oauth_access_token" where id > $1 order by id limit $2`,
-    batchSize,
-    (row) => row.id,
-    (row) => {
-      const before = {
-        accessToken: row.access_token,
-        refreshToken: row.refresh_token,
-        refreshTokenHash: row.refresh_token_hash,
-      };
-      if (oauthAccessTokenNeedsUpdate(before, transformOauthAccessToken(before))) {
-        throw new Error("auth_at_rest_verify_found_plaintext_oauth_token");
-      }
-    },
-  );
+  // An older schema may lack refresh_token_hash; an empty table has nothing to verify.
+  const hasOauthRows =
+    (await db.query(`select 1 from "oauth_access_token" limit 1`)).rows.length > 0;
+  if (hasOauthRows) {
+    await scanAuthAtRestRows<{
+      id: string;
+      access_token: string;
+      refresh_token: string;
+      refresh_token_hash: string | null;
+    }>(
+      db,
+      `select id, access_token, refresh_token, refresh_token_hash
+       from "oauth_access_token" where id > $1 order by id limit $2`,
+      batchSize,
+      (row) => row.id,
+      (row) => {
+        const before = {
+          accessToken: row.access_token,
+          refreshToken: row.refresh_token,
+          refreshTokenHash: row.refresh_token_hash,
+        };
+        if (oauthAccessTokenNeedsUpdate(before, transformOauthAccessToken(before))) {
+          throw new Error("auth_at_rest_verify_found_plaintext_oauth_token");
+        }
+      },
+    );
+  }
 
   await scanAuthAtRestRows<{
     id: string;

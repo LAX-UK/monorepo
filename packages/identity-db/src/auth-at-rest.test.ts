@@ -79,3 +79,21 @@ describe("verifyAuthAtRestStorage", () => {
     ).rejects.toThrow("auth_at_rest_malformed_token_fingerprint");
   });
 });
+
+describe("verifyAuthAtRestStorage on an older schema", () => {
+  it("does not read refresh_token_hash when oauth_access_token is empty", async () => {
+    const crypto = createEnvelopeCrypto(Buffer.alloc(32, 1));
+    const seen: string[] = [];
+    const db: AuthAtRestQueryable = {
+      query: async <T>(sql: string) => {
+        seen.push(sql);
+        if (sql.includes("refresh_token_hash")) {
+          throw new Error('column "refresh_token_hash" does not exist');
+        }
+        return { rows: (sql.includes("count(*)") ? [{ count: 0 }] : []) as T[] };
+      },
+    };
+    await expect(verifyAuthAtRestStorage(db, crypto)).resolves.toBeUndefined();
+    expect(seen.some((sql) => sql.includes("refresh_token_hash"))).toBe(false);
+  });
+});

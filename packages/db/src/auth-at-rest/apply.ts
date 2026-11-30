@@ -60,6 +60,7 @@ type AuthAtRestApplyInput = {
   lockTimeoutMs?: number;
   statementTimeoutMs?: number;
   onBatch?: (progress: AuthAtRestBatchProgress) => void;
+  onSkip?: (category: keyof AuthAtRestApplyStats) => void;
 };
 
 async function withBatchTransaction<T>(
@@ -98,10 +99,25 @@ export async function applyAuthAtRestBackfill(
     jwksKey: 0,
   };
 
-  stats.account += await applyAccountBatches(pool, input);
-  stats.oauthAccessToken += await applyOauthAccessTokenBatches(pool, input);
-  stats.twoFactor += await applyTwoFactorBatches(pool, input);
-  stats.jwksKey += await applyJwksKeyBatches(pool, input);
+  // Categories with nothing to seal are skipped so no query touches columns an older schema may lack.
+  const pending = await countAuthAtRestPending(pool);
+  const runners: Record<
+    keyof AuthAtRestApplyStats,
+    (pool: pg.Pool, input: AuthAtRestApplyInput) => Promise<number>
+  > = {
+    account: applyAccountBatches,
+    oauthAccessToken: applyOauthAccessTokenBatches,
+    twoFactor: applyTwoFactorBatches,
+    jwksKey: applyJwksKeyBatches,
+  };
+
+  for (const category of Object.keys(runners) as (keyof AuthAtRestApplyStats)[]) {
+    if (pending[category] === 0) {
+      input.onSkip?.(category);
+      continue;
+    }
+    stats[category] += await runners[category](pool, input);
+  }
 
   return stats;
 }
