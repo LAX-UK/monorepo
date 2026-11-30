@@ -1,7 +1,7 @@
 "use client";
 
 import { useLogout } from "@/lib/auth/use-logout";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import type { ButtonHTMLAttributes } from "react";
 
 type LogoutButtonProps = Omit<
@@ -13,7 +13,7 @@ type LogoutButtonProps = Omit<
 };
 
 const defaultClassName =
-  "block w-full text-left font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary transition-colors hover:text-on-surface hover:underline disabled:cursor-not-allowed disabled:opacity-50";
+  "block w-full text-left font-label text-xs text-secondary transition-colors hover:text-on-surface hover:underline disabled:cursor-not-allowed disabled:opacity-50";
 
 export function LogoutButton({
   onBeforeNavigate,
@@ -33,7 +33,7 @@ export function LogoutButton({
       className={className}
       {...rest}
     >
-      {pending ? "Signing out…" : "Log out"}
+      {pending ? "Signing out…" : "Sign out"}
     </Button>
   );
 }

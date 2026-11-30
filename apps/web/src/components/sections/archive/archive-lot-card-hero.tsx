@@ -9,15 +9,16 @@ import {
 import { DomainStatusBadge } from "@/components/ui/domain-status-badge";
 import { HeroVerticalScrim } from "@/components/ui/hero-tone-scrim";
 import { OverlayToneText } from "@/components/ui/overlay-tone-text";
-import { formatMoney } from "@/lib/format-currency";
+import { archiveLotResult } from "@/lib/archive/archive-lot-result";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
 import { EDITORIAL_BOLD_SLOTS } from "@/lib/media/overlay-slot-presets";
+import { LONDON_TIME_ZONE, formatMonthYear } from "@auction/datetime";
 import type { Lot } from "@auction/types";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 function closingSeason(endTime: Date): string {
-  return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(endTime);
+  return formatMonthYear(endTime, LONDON_TIME_ZONE, { short: true });
 }
 
 export type ArchiveLotHeroRow = {
@@ -43,8 +44,9 @@ function ArchiveHeroCardInner({
   href: string;
 }) {
   const a = row.auction;
+  const result = archiveLotResult(a);
   return (
-    <article className="overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10 transition-transform duration-[var(--motion-duration-md)] motion-reduce:transition-none hover:-translate-y-px">
+    <article className="lax-card lax-card-lift overflow-hidden rounded-xl border border-border-hairline bg-surface-container-lowest ring-1 ring-outline-variant/10">
       <Link href={href} className={cn("group block rounded-xl", FOCUS_RING)}>
         <AdaptiveMediaFrameContainer className="relative aspect-[16/10] overflow-hidden bg-surface-container-low">
           <AdaptiveFrameImage
@@ -53,7 +55,7 @@ function ArchiveHeroCardInner({
             objectFit="cover"
             label="Lot artwork"
             className="absolute inset-0 size-full"
-            imgClassName="size-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+            imgClassName="size-full object-cover lax-card-zoom"
             sizes="(max-width: 768px) 100vw, 42rem"
           />
           <HeroVerticalScrim />
@@ -66,16 +68,16 @@ function ArchiveHeroCardInner({
                 <DomainStatusBadge
                   domain="lot"
                   status={a.status}
-                  context={{ lot: { winnerId: a.winnerId } }}
+                  context={{ lot: result.statusContext }}
                 />
-                <span className="font-label text-[0.65rem] font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
+                <span className="font-label text-xs font-medium text-on-surface-variant">
                   {closingSeason(a.endTime)}
                 </span>
               </div>
               <OverlayToneText
                 as="h3"
                 variant="display"
-                className="font-headline text-2xl font-light leading-tight tracking-tight drop-shadow-sm sm:text-3xl"
+                className="font-headline text-2xl font-medium leading-tight tracking-tight drop-shadow-sm sm:text-3xl"
               >
                 {a.title}
               </OverlayToneText>
@@ -91,14 +93,16 @@ function ArchiveHeroCardInner({
             ) : null}
             <p className="font-body text-sm text-on-surface-variant">{row.sellerName}</p>
           </div>
-          <div className="text-right">
-            <p className="mb-1 font-label text-[0.65rem] font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
-              Hammer
-            </p>
-            <p className="font-headline text-2xl tabular-nums text-on-surface">
-              {formatMoney(a.currentPrice)}
-            </p>
-          </div>
+          {result.hammer ? (
+            <div className="text-right">
+              <p className="mb-1 font-label text-xs font-medium text-on-surface-variant">
+                {result.hammer.label}
+              </p>
+              <p className="font-headline text-2xl tabular-nums text-on-surface">
+                {result.hammer.value}
+              </p>
+            </div>
+          ) : null}
         </div>
       </Link>
     </article>

@@ -1,150 +1,166 @@
 "use client";
 
 import { adminAtgSaleLinkAction } from "@/lib/actions/admin-atg";
+import { saleLinkLockReason } from "@/lib/atg/sale-link-lock";
 import { notify } from "@/lib/ui/notify";
-import { Button } from "@auction/ui/components/button";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { ExternalLinkIcon } from "lucide-react";
+import {
+  Field,
+  FormActions,
+  KeyValueList,
+  Section,
+  StaffButton,
+  TextInput,
+  UnsavedChangesGuard,
+} from "@auction/staff-ui";
+import type { AtgSaleSyncView } from "@auction/types";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 type Props = {
   saleId: string;
-  /** The saved link, or null when none is set. */
-  whiteLabelUrl: string | null;
+  /** The sale's ATG state: the saved address, and whether a link can be set at all. */
+  view: Pick<AtgSaleSyncView, "whiteLabelUrl" | "sellingPlatform" | "saleCancelled">;
   canManage: boolean;
-  /** The LAX Auctions host the link must be on; named in the hint and placeholder. */
-  whiteLabelHost: string;
-  /** Why the sale's state keeps the link as it is (cancelled, on lax.bid); read-only then. */
-  lockedReason?: string | undefined;
 };
 
-/**
- * The sale's page on LAX Auctions. Visitors' Register and Bid buttons open it; with none set
- * they open the LAX Auctions home. Editable at any time, even after the auction is published.
- */
-export function AtgSaleLinkSection({
-  saleId,
-  whiteLabelUrl,
-  canManage,
-  whiteLabelHost,
-  lockedReason,
-}: Props) {
-  const router = useRouter();
-  const id = useId();
-  const [pending, startTransition] = useTransition();
-  const [value, setValue] = useState(whiteLabelUrl ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const dirty = value.trim() !== (whiteLabelUrl ?? "");
-  const readOnly = !canManage || Boolean(lockedReason);
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
+const TITLE = "LAX Auctions sale link";
+const DESCRIPTION =
+  "The sale's page on LAX Auctions. The Bid and Register buttons on lax.bid open it, and the White Label home while it is empty.";
+const HINT =
+  "Copy it from the address bar on the White Label, for example https://auctions.lax.bid/auctions/9846/laxc10004.";
 
-  function save(next: string | null = value.trim() || null) {
+/** Saves the address, or clears it with null, and refreshes the tab. */
+function useSaleLinkSave(saleId: string) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [failure, setFailure] = useState<string | null>(null);
+
+  function save(address: string | null) {
+    setFailure(null);
     startTransition(async () => {
-      const result = await adminAtgSaleLinkAction(saleId, next);
+      const result = await adminAtgSaleLinkAction(saleId, address);
       if (!result.ok) {
-        setError(result.error);
+        setFailure(result.error);
         return;
       }
-      setError(null);
-      setValue(result.data?.whiteLabelUrl ?? "");
-      notify.success(
-        result.data?.whiteLabelUrl ? "LAX Auctions sale link saved" : "Sale link cleared",
-      );
+      notify.success(result.data?.whiteLabelUrl ? "Sale link saved" : "Sale link cleared");
       router.refresh();
     });
   }
+  return { router, pending, failure, setFailure, save };
+}
+
+/** The saved address as a link (it opens in the same tab, like the buttons it feeds). */
+function SavedAddress({ url }: { url: string | null }) {
+  if (!url) return <span>Not set: buttons open the home page</span>;
+  return (
+    <a href={url} className="break-all underline underline-offset-2">
+      {url}
+    </a>
+  );
+}
+
+/**
+ * The link cannot be set (a sale lax.bid runs, or a cancelled one), but an old link can still be
+ * read and cleared.
+ */
+function LockedLink({
+  saleId,
+  url,
+  reason,
+  canManage,
+}: {
+  saleId: string;
+  url: string | null;
+  reason: string;
+  canManage: boolean;
+}) {
+  const { pending, failure, save } = useSaleLinkSave(saleId);
+  return (
+    <Section title={TITLE} description={reason}>
+      <KeyValueList items={[{ label: "Address", value: <SavedAddress url={url} /> }]} columns={1} />
+      {failure ? (
+        <p role="alert" className="text-staff-sm text-staff-danger">
+          {failure}
+        </p>
+      ) : null}
+      {url && canManage ? (
+        <FormActions>
+          <StaffButton variant="secondary" loading={pending} onClick={() => save(null)}>
+            Clear link
+          </StaffButton>
+        </FormActions>
+      ) : null}
+    </Section>
+  );
+}
+
+/**
+ * Staff enter the sale's page on LAX Auctions, because ATG's API gives no address for it. It can
+ * be set in every state a LAX Auctions sale has, since it matters most once the auction is live;
+ * on a sale lax.bid runs, or a cancelled one, it can only be read or cleared.
+ */
+export function AtgSaleLinkSection({ saleId, view, canManage }: Props) {
+  const whiteLabelUrl = view.whiteLabelUrl;
+  const lockReason = saleLinkLockReason(view);
+  if (lockReason || !canManage) {
+    return (
+      <LockedLink
+        saleId={saleId}
+        url={whiteLabelUrl}
+        reason={lockReason ?? DESCRIPTION}
+        canManage={canManage}
+      />
+    );
+  }
+  return <EditableLink saleId={saleId} whiteLabelUrl={whiteLabelUrl} />;
+}
+
+function EditableLink({ saleId, whiteLabelUrl }: { saleId: string; whiteLabelUrl: string | null }) {
+  const { router, pending, failure, setFailure, save } = useSaleLinkSave(saleId);
+  const [value, setValue] = useState(whiteLabelUrl ?? "");
+  const dirty = value.trim() !== (whiteLabelUrl ?? "");
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="space-y-3">
-      <div className="space-y-1">
-        <h3 id={`${id}-heading`} className="font-medium text-on-surface">
-          LAX Auctions sale link
-        </h3>
-        <p id={hintId} className="text-sm text-on-surface-variant [overflow-wrap:anywhere]">
-          The sale&apos;s page on LAX Auctions, for example https://{whiteLabelHost}
-          /auctions/9846/laxc10004. Register and Bid buttons open it; without it they open the LAX
-          Auctions home.
-        </p>
-      </div>
-      {readOnly ? (
-        <div className="space-y-1">
-          {whiteLabelUrl ? (
-            <a
-              href={whiteLabelUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 break-all text-sm text-primary underline-offset-4 hover:underline"
-            >
-              {whiteLabelUrl}
-              <ExternalLinkIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          ) : (
-            <p className="text-sm text-on-surface">Not set</p>
-          )}
-          {lockedReason ? (
-            <p className="text-xs text-on-surface-variant">
-              Fixed: {lockedReason.charAt(0).toLowerCase()}
-              {lockedReason.slice(1)}.
-            </p>
-          ) : null}
-          {/* A stale link can always be removed, even where none can be set. */}
-          {lockedReason && canManage && whiteLabelUrl ? (
-            <div className="space-y-1.5 pt-1">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={pending}
-                onClick={() => save(null)}
-              >
-                Clear link
-              </Button>
-              {error ? (
-                <p id={errorId} role="alert" className="text-sm text-error">
-                  {error}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={id}>Sale link</Label>
-            <Input
-              id={id}
-              type="url"
-              inputMode="url"
-              autoComplete="off"
-              placeholder={`https://${whiteLabelHost}/auctions/…`}
-              value={value}
-              disabled={pending}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${hintId} ${errorId}` : hintId}
-              onChange={(e) => {
-                setValue(e.target.value);
-                setError(null);
-              }}
-            />
-            {error ? (
-              <p id={errorId} role="alert" className="text-sm text-error">
-                {error}
-              </p>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!dirty || pending}
-            onClick={() => save()}
+    <Section title={TITLE} description={DESCRIPTION}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (dirty) save(value.trim() || null);
+        }}
+      >
+        <Field optional label="Address" description={HINT} error={failure ?? undefined}>
+          <TextInput
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            maxLength={2048}
+            placeholder="https://auctions.lax.bid/auctions/…"
+            value={value}
+            disabled={pending}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setFailure(null);
+            }}
+          />
+        </Field>
+        {dirty ? (
+          <FormActions
+            start={<span className="text-staff-sm text-staff-muted">Unsaved changes</span>}
           >
-            Save link
-          </Button>
-        </div>
-      )}
-    </section>
+            <StaffButton type="submit" variant="primary" loading={pending}>
+              {value.trim() === "" ? "Clear link" : "Save link"}
+            </StaffButton>
+          </FormActions>
+        ) : null}
+      </form>
+      <UnsavedChangesGuard
+        dirty={dirty}
+        label="the sale link"
+        navigate={router.push}
+        interceptBack={false}
+      />
+    </Section>
   );
 }

@@ -6,8 +6,9 @@ import { OnsiteSaleFactsStrip } from "@/components/sections/artwork/onsite/onsit
 import type { SaleOverviewVM } from "@/components/sections/saleroom/view-models";
 import { formatOnsitePreviewHoursLabel } from "@/lib/onsite/preview-hours-label";
 import { salePath } from "@/lib/seo/url";
+import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
 import {
   buildGoogleMapsEmbedUrl,
   formatPostalAddressLines,
@@ -35,17 +36,11 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
   const previewStart = sale.previewStartTime ? new Date(sale.previewStartTime) : null;
   const previewLabel =
     previewStart && Number.isFinite(previewStart.getTime())
-      ? previewStart.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+      ? formatWhen(previewStart, LONDON_TIME_ZONE, new Date())
       : null;
 
-  const eventStartLabel = new Date(sale.startTime).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-  const eventEndLabel = new Date(sale.endTime).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const eventStartLabel = formatWhen(new Date(sale.startTime), LONDON_TIME_ZONE, new Date());
+  const eventEndLabel = formatWhen(new Date(sale.endTime), LONDON_TIME_ZONE, new Date());
 
   return (
     <section
@@ -75,7 +70,7 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-6">
           <div className="space-y-1">
-            <p className="flex items-center gap-1.5 font-label text-[10px] font-bold uppercase tracking-widest text-secondary">
+            <p className="flex items-center gap-1.5 font-label text-xs font-medium text-on-surface-variant">
               <Clock className="size-3.5" /> Opening hours
             </p>
             <p className="mt-1 text-sm font-medium text-on-surface-variant">{previewHoursLabel}</p>
@@ -83,7 +78,7 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
 
           <div className="space-y-4">
             <div className="space-y-1">
-              <dt className="font-label text-[10px] font-bold uppercase tracking-widest text-secondary">
+              <dt className="font-label text-xs font-medium text-on-surface-variant">
                 Auction session
               </dt>
               <dd className="text-sm font-medium text-on-surface">
@@ -92,7 +87,7 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
             </div>
             {previewLabel ? (
               <div className="space-y-1">
-                <dt className="font-label text-[10px] font-bold uppercase tracking-widest text-secondary">
+                <dt className="font-label text-xs font-medium text-on-surface-variant">
                   Preview from
                 </dt>
                 <dd className="text-sm font-medium text-on-surface">{previewLabel}</dd>
@@ -122,7 +117,7 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
               </p>
             ) : null}
             {addressLines.length > 0 ? (
-              <p className="mt-0.5 font-body text-xs font-light leading-relaxed text-on-surface-variant">
+              <p className="mt-0.5 font-body text-xs font-normal leading-relaxed text-on-surface-variant">
                 {addressLines.join(", ")}
               </p>
             ) : null}
@@ -130,7 +125,7 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
           {embedUrl ? (
             <div className="mt-4 aspect-video overflow-hidden rounded-lg border border-outline-variant/10 shadow-inner">
               <iframe
-                title="Saleroom Map"
+                title="Saleroom map"
                 src={embedUrl}
                 className="h-full w-full border-0"
                 allowFullScreen
@@ -139,11 +134,15 @@ export function OnsitePlanVisitSection({ sale, auction, overview, locationLine }
             </div>
           ) : null}
           {mapsUrl ? (
-            <Button size="sm" variant="outline" className="mt-4 w-full" asChild>
-              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                Get Directions <ExternalLink className="ml-1.5 size-3" />
-              </a>
-            </Button>
+            <ButtonLink
+              variant="secondary"
+              className="mt-4 w-full"
+              href={mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get Directions <ExternalLink className="ml-1.5 size-3" />
+            </ButtonLink>
           ) : null}
         </div>
       </div>

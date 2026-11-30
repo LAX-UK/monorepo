@@ -1,9 +1,6 @@
 "use client";
 
 import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
-import { UnderlineInput } from "@/components/ui/input";
-import { LabelCaps } from "@/components/ui/typography";
-import { Checkbox } from "@auction/ui/components/checkbox";
 import {
   FormControl,
   FormField,
@@ -11,25 +8,22 @@ import {
   FormLabel,
   FormMessage,
 } from "@auction/ui/components/form";
+import { Input } from "@auction/ui/components/input";
 import { Textarea } from "@auction/ui/components/textarea";
-
-const labelClass =
-  "font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary";
+import { Checkbox } from "@auction/ui/lax/checkbox";
 
 export function DetailsStep({ form }: StepProps) {
   return (
-    <div className="space-y-6" data-testid="submission-wizard-step-details">
+    <div className="space-y-6">
       <div className="grid gap-6 sm:grid-cols-2">
         <FormField
           control={form.control}
           name="medium"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>
-                <LabelCaps>Medium (optional)</LabelCaps>
-              </FormLabel>
+              <FormLabel>Medium (optional)</FormLabel>
               <FormControl>
-                <UnderlineInput placeholder="Oil on canvas" {...field} />
+                <Input placeholder="Oil on canvas" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -40,11 +34,9 @@ export function DetailsStep({ form }: StepProps) {
           name="dimensions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className={labelClass}>
-                <LabelCaps>Dimensions (optional)</LabelCaps>
-              </FormLabel>
+              <FormLabel>Dimensions (optional)</FormLabel>
               <FormControl>
-                <UnderlineInput placeholder="120 × 80 cm" {...field} />
+                <Input placeholder="120 × 80 cm" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -72,11 +64,9 @@ export function DetailsStep({ form }: StepProps) {
         name="signatureNote"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className={labelClass}>
-              <LabelCaps>Signature note (optional)</LabelCaps>
-            </FormLabel>
+            <FormLabel>Signature note (optional)</FormLabel>
             <FormControl>
-              <UnderlineInput placeholder="Signed lower right, verso label…" {...field} />
+              <Input placeholder="Signed lower right, verso label…" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -87,13 +77,11 @@ export function DetailsStep({ form }: StepProps) {
         name="description"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className={labelClass}>
-              <LabelCaps>Description</LabelCaps>
-            </FormLabel>
+            <FormLabel>Description</FormLabel>
             <FormControl>
               <Textarea
                 rows={5}
-                className="font-body text-sm"
+                className="font-body"
                 placeholder="Subject, materials, and any catalogue notes for specialists."
                 autoCapitalize="sentences"
                 enterKeyHint="done"

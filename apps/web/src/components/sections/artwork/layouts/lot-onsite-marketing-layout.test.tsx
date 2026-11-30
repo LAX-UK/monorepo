@@ -13,8 +13,12 @@ import type { Lot, Sale } from "@auction/types";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/time/use-client-clock", () => ({
-  useClientClock: () => Date.parse("2026-06-01T12:00:00.000Z"),
+vi.mock("@/lib/marketing/artwork/lot-rail-live.client", () => ({ useLotRailLive: () => null }));
+
+vi.mock("@/lib/time/use-clock", () => ({
+  useClockNow: () => Date.parse("2026-06-01T12:00:00.000Z"),
+  useCountdownTick: () => Date.parse("2026-06-01T12:00:00.000Z"),
+  useCountdown: () => null,
 }));
 
 vi.mock("@/hooks/use-reduced-motion", () => ({
@@ -62,6 +66,8 @@ const baseSale: Sale = {
   deliveryMode: "onsite",
   allowOnlineBidsBeforeGoLive: false,
   streamUrl: null,
+  heroPresentation: "cover",
+  heroVideoUrl: null,
   locationName: "London Gallery",
   locationAddress: null,
   locationMapUrl: null,
@@ -75,6 +81,7 @@ const baseSale: Sale = {
   startTime: new Date(now.getTime() + 86_400_000),
   endTime: new Date(now.getTime() + 172_800_000),
   previewStartTime: new Date(now.getTime() + 43_200_000),
+  timeZone: "Europe/London",
   buyerPremiumRate: "0.25",
   buyerPremiumTiers: null,
   terms: null,
@@ -91,7 +98,13 @@ const summarySeed: LotSummarySeedVM = {
   sellerImageUrl: null,
 };
 
-const rail: LotRelatedRailVM = { mode: "sale", heading: "", viewAuctionHref: null, cards: [] };
+const rail: LotRelatedRailVM = {
+  mode: "sale",
+  heading: "",
+  viewAuctionHref: null,
+  cards: [],
+  premiumSale: null,
+};
 const blocks: AccordionBlock[] = [
   {
     id: "lot-details",
@@ -111,9 +124,6 @@ function renderLayout(sale: Sale = baseSale) {
       summarySeed={summarySeed}
       marketingAccordionBlocks={blocks}
       rail={rail}
-      isAuthenticated={false}
-      watchedLotIds={[]}
-      currentUserId={null}
       shareUrl="https://example.com/lot"
       followSlot={<span>follow</span>}
       sessionHeader={mapAuctionSessionHeaderVM({
@@ -199,7 +209,7 @@ describe("LotOnsiteMarketingLayout", () => {
 
   it("shows lot details where the participation hub used to render", () => {
     renderLayout();
-    expect(screen.getByRole("heading", { name: "LOT DETAILS" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lot details" })).toBeInTheDocument();
     expect(screen.getByText(/Catalogue and reserve copy/i)).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "In-Person Event Participation Hub" }),

@@ -4,6 +4,7 @@ import { instrumentServerAction } from "@/lib/observability/instrument-server-ac
 
 import { mapServiceToActionVoid } from "@/lib/actions/map-service-result";
 import { getWriteContainer } from "@/lib/data/write-container.server";
+import { redirectWithClientFlash } from "@/lib/flash/client-flash.server";
 import {
   type ActionResult,
   actionFailure,
@@ -15,6 +16,8 @@ import {
   formValuesToCreateItemSubmissionInput,
   formValuesToUpdateItemSubmissionInput,
 } from "@/lib/forms/submission/submission-form-data";
+import { consignmentHref } from "@/lib/seller/consignment-records";
+import type { SubmissionAccountScope } from "@/lib/services/interfaces/submission-service";
 import {
   createItemSubmissionSchema,
   itemSubmissionFormSchema,
@@ -95,6 +98,7 @@ function parseFormDataToUpdateInput(formData: FormData) {
  */
 export async function createSubmissionFromValuesAction(
   values: ItemSubmissionFormValues,
+  scope?: SubmissionAccountScope,
 ): Promise<ActionResult<{ redirectTo: string; id: string }>> {
   return instrumentServerAction("createSubmissionFromValuesAction", async () => {
     const formParsed = itemSubmissionFormSchema.safeParse(values);
@@ -117,14 +121,14 @@ export async function createSubmissionFromValuesAction(
       return actionFailure("Invalid create payload");
     }
     const { submissions } = getWriteContainer();
-    const r = await submissions.create(payload);
+    const r = await submissions.create(payload, scope);
     if (!r.ok) {
       return actionFailure(r.message, undefined, r.status);
     }
-    revalidatePath("/dashboard/submissions");
+    revalidatePath("/selling/consignments");
     return actionSuccess({
       id: r.data.id,
-      redirectTo: `/dashboard/submissions/${r.data.id}`,
+      redirectTo: `/selling/consignments/${r.data.id}`,
     });
   });
 }
@@ -138,9 +142,10 @@ export async function createSubmissionAction(formData: FormData): Promise<void> 
       const input = parseFormDataToCreateInput(formData);
       const parsed = createItemSubmissionSchema.safeParse(input);
       if (!parsed.success) {
-        const { redirect } = await import("next/navigation");
-        redirect(
-          `/dashboard/submissions/new?error=${encodeURIComponent(parsed.error.issues.map((e) => e.message).join("; "))}`,
+        await redirectWithClientFlash(
+          "/selling/new",
+          "error",
+          parsed.error.issues.map((e) => e.message).join("; "),
         );
         return;
       }
@@ -151,12 +156,11 @@ export async function createSubmissionAction(formData: FormData): Promise<void> 
       }
       const r = await submissions.create(toCreate);
       if (!r.ok) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions/new?error=${encodeURIComponent(r.message)}`);
+        await redirectWithClientFlash("/selling/new", "error", r.message);
       }
-      revalidatePath("/dashboard/submissions");
+      revalidatePath("/selling/consignments");
       const { redirect } = await import("next/navigation");
-      redirect("/dashboard/submissions");
+      redirect("/selling/consignments");
     },
     { formData },
   );
@@ -165,6 +169,7 @@ export async function createSubmissionAction(formData: FormData): Promise<void> 
 export async function updateSubmissionFromValuesAction(
   submissionId: string,
   values: ItemSubmissionFormValues,
+  scope?: SubmissionAccountScope,
 ): Promise<ActionResult<{ redirectTo: string }>> {
   return instrumentServerAction("updateSubmissionFromValuesAction", async () => {
     const id = submissionId.trim();
@@ -189,13 +194,13 @@ export async function updateSubmissionFromValuesAction(
       return actionFailure("Invalid update payload");
     }
     const { submissions } = getWriteContainer();
-    const r = await submissions.update(id, patch);
+    const r = await submissions.update(id, patch, scope);
     if (!r.ok) {
       return actionFailure(r.message, undefined, r.status);
     }
-    revalidatePath("/dashboard/submissions");
-    revalidatePath(`/dashboard/submissions/${id}`);
-    return actionSuccess({ redirectTo: `/dashboard/submissions/${id}` });
+    revalidatePath("/selling/consignments");
+    revalidatePath(`/selling/consignments/${id}`);
+    return actionSuccess({ redirectTo: `/selling/consignments/${id}` });
   });
 }
 
@@ -205,15 +210,15 @@ export async function updateSubmissionAction(formData: FormData): Promise<void> 
     async () => {
       const id = String(formData.get("submissionId") ?? "").trim();
       if (!id) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions?error=${encodeURIComponent("Missing submission")}`);
+        await redirectWithClientFlash("/selling/consignments", "error", "Missing submission");
       }
       const input = parseFormDataToUpdateInput(formData);
       const parsed = updateItemSubmissionSchema.safeParse(input);
       if (!parsed.success) {
-        const { redirect } = await import("next/navigation");
-        redirect(
-          `/dashboard/submissions/${id}?error=${encodeURIComponent(parsed.error.issues.map((e) => e.message).join("; "))}`,
+        await redirectWithClientFlash(
+          consignmentHref(id),
+          "error",
+          parsed.error.issues.map((e) => e.message).join("; "),
         );
         return;
       }
@@ -224,13 +229,12 @@ export async function updateSubmissionAction(formData: FormData): Promise<void> 
       }
       const r = await submissions.update(id, patch);
       if (!r.ok) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        await redirectWithClientFlash(consignmentHref(id), "error", r.message);
       }
-      revalidatePath("/dashboard/submissions");
-      revalidatePath(`/dashboard/submissions/${id}`);
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
       const { redirect } = await import("next/navigation");
-      redirect(`/dashboard/submissions/${id}`);
+      redirect(`/selling/consignments/${id}`);
     },
     { formData },
   );
@@ -238,16 +242,17 @@ export async function updateSubmissionAction(formData: FormData): Promise<void> 
 
 export async function submitForReviewFromValuesAction(
   submissionId: string,
+  scope?: SubmissionAccountScope,
 ): Promise<ActionResult<void>> {
   return instrumentServerAction("submitForReviewFromValuesAction", async () => {
     const id = submissionId.trim();
     if (!id) return actionFailure("Missing submission");
     const { submissions } = getWriteContainer();
-    const r = await submissions.submitForReview(id);
+    const r = await submissions.submitForReview(id, scope);
     const mapped = mapServiceToActionVoid(r);
     if (mapped.ok) {
-      revalidatePath("/dashboard/submissions");
-      revalidatePath(`/dashboard/submissions/${id}`);
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
     }
     return mapped;
   });
@@ -263,8 +268,29 @@ export async function withdrawSubmissionFromValuesAction(
     const r = await submissions.withdraw(id);
     const mapped = mapServiceToActionVoid(r);
     if (mapped.ok) {
-      revalidatePath("/dashboard/submissions");
-      revalidatePath(`/dashboard/submissions/${id}`);
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
+    }
+    return mapped;
+  });
+}
+
+/**
+ * Deletes a draft that was never sent (GAP-53). The API decides who may (owners, admins and the
+ * consignor who started it) and that it is still a draft; its refusal is returned in its words.
+ */
+export async function deleteSubmissionDraftAction(
+  submissionId: string,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("deleteSubmissionDraftAction", async () => {
+    const id = submissionId.trim();
+    if (!id) return actionFailure("Missing submission");
+    const { submissions } = getWriteContainer();
+    const r = await submissions.deleteDraft(id);
+    const mapped = mapServiceToActionVoid(r);
+    if (mapped.ok) {
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
     }
     return mapped;
   });
@@ -276,19 +302,17 @@ export async function submitForReviewAction(formData: FormData): Promise<void> {
     async () => {
       const id = String(formData.get("submissionId") ?? "").trim();
       if (!id) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions?error=${encodeURIComponent("Missing submission")}`);
+        await redirectWithClientFlash("/selling/consignments", "error", "Missing submission");
       }
       const { submissions } = getWriteContainer();
       const r = await submissions.submitForReview(id);
       if (!r.ok) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        await redirectWithClientFlash(consignmentHref(id), "error", r.message);
       }
-      revalidatePath("/dashboard/submissions");
-      revalidatePath(`/dashboard/submissions/${id}`);
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
       const { redirect } = await import("next/navigation");
-      redirect(`/dashboard/submissions/${id}`);
+      redirect(`/selling/consignments/${id}`);
     },
     { formData },
   );
@@ -300,19 +324,17 @@ export async function withdrawSubmissionAction(formData: FormData): Promise<void
     async () => {
       const id = String(formData.get("submissionId") ?? "").trim();
       if (!id) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions?error=${encodeURIComponent("Missing submission")}`);
+        await redirectWithClientFlash("/selling/consignments", "error", "Missing submission");
       }
       const { submissions } = getWriteContainer();
       const r = await submissions.withdraw(id);
       if (!r.ok) {
-        const { redirect } = await import("next/navigation");
-        redirect(`/dashboard/submissions/${id}?error=${encodeURIComponent(r.message)}`);
+        await redirectWithClientFlash(consignmentHref(id), "error", r.message);
       }
-      revalidatePath("/dashboard/submissions");
-      revalidatePath(`/dashboard/submissions/${id}`);
+      revalidatePath("/selling/consignments");
+      revalidatePath(`/selling/consignments/${id}`);
       const { redirect } = await import("next/navigation");
-      redirect(`/dashboard/submissions/${id}`);
+      redirect(`/selling/consignments/${id}`);
     },
     { formData },
   );

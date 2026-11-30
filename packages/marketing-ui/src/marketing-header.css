@@ -1,0 +1,201 @@
+/*
+ * View transitions, timed by kind from the LAX motion tokens (docs/design/motion.md). A kind is
+ * marked on `<html data-view-transition="...">` only while that transition runs: `theme` (the theme
+ * toggle of LAX Bid, LAX Shop and lax.art, all through the shared `revealThemeFromToggle` in
+ * ./motion/theme-view-transition.ts) and `admin` (the Bid admin router). A page change started by
+ * Bid's page-change helper (apps/web/src/lib/view-transition-runtime.ts) is unmarked: that is the
+ * public page change, the lot image morph. No rule here matches at rest. No path starts a
+ * transition under reduced motion; the rules at the end are the CSS backstop.
+ */
+@supports (view-transition-name: root) {
+  /* The transition layer is visual only: it must never swallow a click. */
+  ::view-transition,
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    pointer-events: none;
+  }
+
+  /* Theme switch (F8): circular reveal from the toggle. */
+  :root[data-view-transition="theme"]::view-transition-old(root),
+  :root[data-view-transition="theme"]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  :root[data-view-transition="theme"]::view-transition-old(root) {
+    z-index: 1;
+  }
+  :root[data-view-transition="theme"]::view-transition-new(root) {
+    z-index: 2;
+    animation: theme-reveal var(--motion-duration-xl, 900ms) var(--motion-ease-emphasize) forwards;
+  }
+
+  /* Public page change (unmarked), the lot image morph: the clicked tile's image grows into the
+     detail hero. The `(*)` selectors also time the root cross-fade of the rest of the page, so the
+     whole page change moves as one. */
+  :root:not([data-view-transition])::view-transition-group(*),
+  :root:not([data-view-transition])::view-transition-old(*),
+  :root:not([data-view-transition])::view-transition-new(*) {
+    animation-duration: var(--lax-motion-morph);
+    animation-timing-function: var(--lax-ease-emphasize);
+  }
+
+  /* Admin navigation: page cross-fade at the staff timing (out quicker than in). */
+  :root[data-view-transition="admin"]::view-transition-old(root) {
+    animation-duration: var(--lax-motion-page-out);
+    animation-timing-function: var(--lax-ease-in);
+  }
+  :root[data-view-transition="admin"]::view-transition-new(root) {
+    animation-duration: var(--lax-motion-page-in);
+    animation-timing-function: var(--lax-ease-out);
+  }
+
+  /* Reduced motion backstop for every kind, marked or not. Reduced motion is resolved as
+     `useReducedMotion` does: `force-allow` keeps motion under the OS setting, and `force-reduce`
+     removes it without one. A `(*)` argument adds no specificity, so the `html` type selector
+     carries the weight: these selectors equal the theme wipe's `:root[...]::view-transition-new(root)`
+     above and come later, so they win. */
+  @media (prefers-reduced-motion: reduce) {
+    html:root:not([data-reduce-motion="force-allow"])::view-transition-group(*),
+    html:root:not([data-reduce-motion="force-allow"])::view-transition-old(*),
+    html:root:not([data-reduce-motion="force-allow"])::view-transition-new(*) {
+      animation: none;
+    }
+  }
+
+  html:root[data-reduce-motion="force-reduce"]::view-transition-group(*),
+  html:root[data-reduce-motion="force-reduce"]::view-transition-old(*),
+  html:root[data-reduce-motion="force-reduce"]::view-transition-new(*) {
+    animation: none;
+  }
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-toggle-at, 100% 0));
+  }
+  to {
+    clip-path: circle(var(--theme-toggle-radius, 200vmax) at var(--theme-toggle-at, 100% 0));
+  }
+}
+
+/* Desktop mega-menu: full-bleed shelf under header (break out of max-width container).
+   It opens and closes with opacity and a 4px transform only, on the compositor (TCM-22; see
+   docs/design/motion.md, "Compositor only"). Its height is its content's from the first frame and
+   never animates. Closed, it is invisible, inert and takes no clicks, and it is positioned out of
+   the flow, so its height moves nothing on the page. */
+.header-megamenu {
+  left: 0;
+  width: 100dvw;
+  margin-inline: calc(50% - 50dvw);
+  transform: translateY(-4px);
+  opacity: 0;
+  pointer-events: none;
+  border-bottom: 1px solid var(--color-nav-border, transparent);
+  transition: transform var(--motion-duration-sm, 200ms) var(--motion-ease-emphasize), opacity
+    var(--motion-duration-sm, 200ms) var(--motion-ease-decelerate);
+}
+
+@supports not (width: 100dvw) {
+  .header-megamenu {
+    width: 100%;
+    margin-inline: 0;
+  }
+}
+
+.header-megamenu__inner {
+  overflow: hidden;
+  padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+.header-megamenu[data-open="false"] {
+  background: transparent;
+}
+
+.header-megamenu[data-open="true"] {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  background: var(--color-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-megamenu {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The fixed header's surface (headerChromeClassName in header/use-header-chrome.ts): its background
+   and border fade between the transparent and solid states on the shared tokens, `--lax-motion-panel`
+   on `--lax-ease-out` (it was a literal 300ms ease-out). The shadow and the backdrop blur switch at
+   once: animating either repaints on every frame (docs/design/motion.md, MO15). Written here, not
+   as utilities, so the timing adds no bytes to the header's JavaScript. */
+.marketing-header-surface {
+  transition: background-color var(--lax-motion-panel) var(--lax-ease-out), border-color
+    var(--lax-motion-panel) var(--lax-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-header-surface {
+    transition: none;
+  }
+}
+
+/* Marketing site header — light chrome over immersive home hero */
+[data-chrome-variant="transparentUntilScroll"][data-at-top="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.42), transparent 85%);
+}
+
+[data-header-tone="on-dark"] .site-header-search-icon,
+[data-header-tone="on-dark"] .site-header-search-placeholder {
+  color: var(--color-hero-foreground);
+}
+
+[data-header-tone="on-dark"] .site-header-search-placeholder {
+  opacity: 0.72;
+}
+
+[data-header-tone="on-dark"] .site-header-search-kbd {
+  color: var(--color-hero-foreground);
+  border-color: color-mix(in srgb, var(--color-hero-foreground) 45%, transparent);
+}
+
+[data-header-tone="on-dark"] .site-header-page-title {
+  color: var(--color-hero-foreground);
+  border-color: color-mix(in srgb, var(--color-hero-foreground) 25%, transparent);
+}
+
+/* The wordmark is an inline SVG that paints with currentColor, so its tone is set here: the
+   brand's own logo colours, obsidian in light and light cream in dark. They are brand primitives,
+   not the page's text ink, so a change to the text colour never recolours the logo. A lockup
+   that otherwise takes its card's text colour (the product doors) adds .lax-logo-ink. In light it
+   keeps the doors' established lockup ink, #1c170d, pinned here so it no longer follows the
+   text colour; in dark it takes the light cream. */
+.lax-logo {
+  display: block;
+  line-height: 0;
+  color: var(--color-brand-900);
+}
+
+.lax-logo-ink {
+  color: #1c170d;
+}
+
+html.dark .lax-logo,
+html.dark .lax-logo-ink {
+  color: var(--brand-light-cream);
+}
+
+[data-header-tone="on-dark"] .lax-logo,
+html.dark [data-header-tone="on-dark"] .lax-logo {
+  color: var(--color-hero-foreground);
+}

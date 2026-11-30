@@ -1,36 +1,11 @@
-import type { Lot } from "@auction/types";
-import {
-  DEFAULT_AUCTION_ZONE,
-  toDatetimeFormString,
-  tzDateFromParts,
-} from "@auction/ui/lib/datetime";
-import { TZDate } from "@date-fns/tz";
-import { addDays, addHours } from "date-fns";
+import { defaultScheduleInstants } from "@auction/datetime";
+import type { LotWithSaleZone } from "@auction/types";
+import { toDatetimeFormString } from "@auction/ui/lib/datetime";
+import { DEFAULT_SALE_TIME_ZONE } from "@auction/validators";
 import type { AdminLotFormValues } from "./admin-lot-form";
 
-function defaultScheduleInstants(): { start: Date; end: Date } {
-  const now = new TZDate(new Date(), DEFAULT_AUCTION_ZONE);
-  const startTz = tzDateFromParts(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    now.getDate(),
-    addHours(now, 1).getHours(),
-    0,
-    DEFAULT_AUCTION_ZONE,
-  );
-  const start = new Date(startTz.getTime());
-  const endTz = tzDateFromParts(
-    addDays(startTz, 7).getFullYear(),
-    addDays(startTz, 7).getMonth() + 1,
-    addDays(startTz, 7).getDate(),
-    startTz.getHours(),
-    0,
-    DEFAULT_AUCTION_ZONE,
-  );
-  return { start, end: new Date(endTz.getTime()) };
-}
-
-export function lotToAdminLotFormValues(auction: Lot): AdminLotFormValues {
+export function lotToAdminLotFormValues(auction: LotWithSaleZone): AdminLotFormValues {
+  const timeZone = auction.timeZone ?? DEFAULT_SALE_TIME_ZONE;
   const categoryIds =
     auction.categoryIds && auction.categoryIds.length > 0
       ? auction.categoryIds
@@ -42,6 +17,9 @@ export function lotToAdminLotFormValues(auction: Lot): AdminLotFormValues {
     description: auction.description ?? "",
     medium: auction.medium ?? "",
     dimensions: auction.dimensions ?? "",
+    photoIncludesFrame: auction.photoIncludesFrame ?? false,
+    framedWidthCm: auction.framedWidthCm != null ? String(auction.framedWidthCm) : "",
+    framedHeightCm: auction.framedHeightCm != null ? String(auction.framedHeightCm) : "",
     sellerLegalEntityId: auction.sellerLegalEntityId ?? "",
     sellerDisplayName: undefined,
     categoryIds,
@@ -51,7 +29,8 @@ export function lotToAdminLotFormValues(auction: Lot): AdminLotFormValues {
     startingPrice: auction.startingPrice,
     reservePrice: auction.reservePrice ?? "",
     buyNowPrice: auction.buyNowPrice ?? "",
-    buyerPremiumRate: auction.buyerPremiumRate,
+    // Empty: the lot uses its sale's premium.
+    buyerPremiumRate: auction.buyerPremiumRate ?? "",
     minBidIncrement: auction.minBidIncrement,
     autoBidEnabled: auction.autoBidEnabled ?? true,
     autoBidStepMin: auction.autoBidStepMin ?? "",
@@ -62,19 +41,25 @@ export function lotToAdminLotFormValues(auction: Lot): AdminLotFormValues {
     dutchDecrementIntervalMs: String(auction.dutchDecrementIntervalMs),
     images: auction.images,
     imageAlts: auction.images.map((_, index) => auction.marketingDetails.imageAlts?.[index] ?? ""),
-    startTime: toDatetimeFormString(auction.startTime),
-    endTime: toDatetimeFormString(auction.endTime),
+    timeZone,
+    startTime: toDatetimeFormString(auction.startTime, timeZone),
+    endTime: toDatetimeFormString(auction.endTime, timeZone),
     artistId: auction.artistId ?? null,
   };
 }
 
-export function emptyAdminLotFormValues(): AdminLotFormValues {
-  const { start, end } = defaultScheduleInstants();
+export function emptyAdminLotFormValues(
+  timeZone: string = DEFAULT_SALE_TIME_ZONE,
+): AdminLotFormValues {
+  const { start, end } = defaultScheduleInstants(new Date(), timeZone);
   return {
     title: "",
     description: "",
     medium: "",
     dimensions: "",
+    photoIncludesFrame: false,
+    framedWidthCm: "",
+    framedHeightCm: "",
     sellerLegalEntityId: "",
     sellerDisplayName: undefined,
     categoryIds: [],
@@ -94,8 +79,9 @@ export function emptyAdminLotFormValues(): AdminLotFormValues {
     dutchDecrementIntervalMs: "60000",
     images: [],
     imageAlts: [],
-    startTime: toDatetimeFormString(start),
-    endTime: toDatetimeFormString(end),
+    timeZone,
+    startTime: toDatetimeFormString(start, timeZone),
+    endTime: toDatetimeFormString(end, timeZone),
     artistId: null,
   };
 }

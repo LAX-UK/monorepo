@@ -1,4 +1,5 @@
 import { DashboardPageHeader } from "@/components/dashboard/primitives/dashboard-page-header";
+import { ClientLayoutProvider } from "@/components/layout/client-layout-context";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -17,37 +18,60 @@ describe("DashboardPageHeader", () => {
     expect(actionsWrap?.className).toMatch(/flex shrink-0/);
   });
 
-  it("uses compact title scale by default", () => {
+  it("keeps the text block on phones, where it is the large title", () => {
+    render(
+      <DashboardPageHeader
+        title="Consignments"
+        description="Works you've sent."
+        actions={<button type="button">Sell a work</button>}
+      />,
+    );
+    const block = screen.getByRole("heading", { level: 1, name: "Consignments" }).parentElement;
+    expect(block?.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+  });
+
+  it("draws the title on the one page-title scale: 24/32, 28/36 from tablet up", () => {
     render(<DashboardPageHeader title="Portfolio" />);
     const heading = screen.getByRole("heading", { level: 1, name: "Portfolio" });
-    expect(heading.className).toMatch(/text-2xl/);
-    expect(heading.className).toMatch(/lg:text-3xl/);
+    expect(heading.className).toMatch(/(^|\s)text-lax-24(\s|$)/);
+    expect(heading.className).toMatch(/md:text-lax-28/);
   });
 
-  it("uses display title scale for overview hero", () => {
-    render(<DashboardPageHeader title="Welcome back" titleScale="display" />);
-    const heading = screen.getByRole("heading", { level: 1, name: "Welcome back" });
-    expect(heading.className).toMatch(/text-3xl/);
-    expect(heading.className).toMatch(/lg:text-4xl/);
-  });
-
-  it("omits page h1 below lg when hideTitleOnMobile is set", () => {
-    render(<DashboardPageHeader title="Portfolio" hideTitleOnMobile />);
-
-    const heading = screen.getByRole("heading", { level: 1, name: "Portfolio" });
-    expect(heading.className).toMatch(/hidden lg:block/);
-  });
-
-  it("visually hides description on mobile when hideDescriptionOnMobile is set", () => {
+  it("keeps the page title and description on phones, as the large title", () => {
     render(
       <DashboardPageHeader
         title="Portfolio"
-        hideDescriptionOnMobile
         description="Your acquired lots and settlement status."
       />,
     );
+    const heading = screen.getByRole("heading", { level: 1, name: "Portfolio" });
+    expect(heading.className).not.toMatch(/hidden/);
+    expect(heading).toHaveAttribute("data-page-title");
+    expect(screen.getByText("Your acquired lots and settlement status.").className).not.toMatch(
+      /hidden/,
+    );
+  });
+});
 
-    const description = screen.getByText("Your acquired lots and settlement status.");
-    expect(description.className).toMatch(/hidden lg:block/);
+describe("DashboardPageHeader on the public site", () => {
+  it("uses the workspace page header, the same element as the organisation workspace", () => {
+    render(
+      <ClientLayoutProvider layout="website">
+        <DashboardPageHeader
+          title="My bids"
+          description="Your bids in current and past sales."
+          actions={<a href="/auctions">Browse upcoming sales</a>}
+        />
+      </ClientLayoutProvider>,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1, name: "My bids" });
+    expect(heading.className).not.toMatch(/hidden/);
+    expect(heading).toHaveAttribute("data-page-title");
+    expect(heading.className).toMatch(/md:text-lax-28/);
+    expect(screen.getByText("Your bids in current and past sales.").className).not.toMatch(
+      /hidden/,
+    );
+    expect(screen.getByRole("link", { name: "Browse upcoming sales" })).toBeInTheDocument();
   });
 });

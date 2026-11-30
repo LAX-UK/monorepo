@@ -1,18 +1,22 @@
 import { AuctionsSignInDetailsForm } from "@/components/auth/auctions-sign-in-details-form";
 import { AuctionsSignInNotice } from "@/components/auth/auctions-sign-in-notice";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { resolveAuctionsReturnTarget } from "@/lib/auth/auctions-return-target";
 import {
   auctionsAuthoriseUrl,
   auctionsSignInPath,
-  auctionsSignInProfile,
-  canSignInToAuctions,
+  decideAuctionsSignInView,
+  freshIssuerSignInPath,
   readAuctionsSignInParams,
+  readAuctionsSignInReason,
   suggestedNames,
 } from "@/lib/auth/auctions-sign-in";
+import { resolveNoticeAction } from "@/lib/auth/auctions-sign-in-notices";
+import { auctionsSignInIssuer } from "@/lib/auth/auctions-sign-in.server";
 import { requireAuthenticatedUser } from "@/lib/auth/guards.server";
 import { atgWhiteLabelUrl } from "@/lib/catalog/atg-white-label";
+import { resolvePhoneDefaultCountry } from "@/lib/phone/resolve-phone-default-country";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
-import { resolveAuctionsSignInIdentity } from "@auction/validators";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -21,69 +25,66 @@ export const metadata: Metadata = metadataForPrivate(
   "Use your LAX account to bid on LAX Auctions.",
 );
 
-const CONTACT = { href: "/contact", label: "Contact us" };
-const HOME = { href: "/", label: "Go to LAX" };
-
 /**
- * Where LAX Auctions sign-in lands on lax.bid: after LAX sign-in it hands straight back to the
- * auth service; when details are missing it asks for them first.
+ * Where the issuer sends LAX Auctions sign-in on lax.bid. It signs the person in to Bid, asks for
+ * a missing name or mobile, or explains why it can't continue; then it hands back to the issuer.
  */
 export default async function AuctionsSignInPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const backToAuctionsHref = atgWhiteLabelUrl().href;
-  const params = readAuctionsSignInParams(await searchParams);
+  const site = atgWhiteLabelUrl();
+  const search = await searchParams;
+  const params = readAuctionsSignInParams(search);
   if (!params) {
-    return (
-      <AuctionsSignInNotice
-        title="This sign-in link has expired or isn't valid"
-        description="Go back to LAX Auctions and choose Sign in again."
-        backToAuctionsHref={backToAuctionsHref}
-      />
-    );
+    // A link we can't read says nothing about where the person was, so it goes to the home page.
+    return <AuctionsSignInNotice kind="invalid_link" backToAuctionsHref={site.href} />;
   }
+  const backToAuctionsHref = resolveAuctionsReturnTarget(params.returnUrl, site);
 
+  const returnPath = auctionsSignInPath(params);
   const user = await requireAuthenticatedUser({
-    shell: "any",
-    loginNext: auctionsSignInPath(params),
+    shell: "client",
+    loginNext: returnPath,
+    // Staff get the page that explains why, not their admin area.
+    staffStay: true,
   });
+  const continueUrl = auctionsAuthoriseUrl(auctionsSignInIssuer(), params);
+  const view = decideAuctionsSignInView(user, readAuctionsSignInReason(search));
 
-  if (!canSignInToAuctions(user)) {
-    return (
-      <AuctionsSignInNotice
-        backToAuctionsHref={backToAuctionsHref}
-        description="Staff accounts can't sign in to LAX Auctions. Use a personal client account to bid."
-        action={HOME}
-      />
-    );
-  }
-
-  if (user.deletionRequestedAt) {
-    return (
-      <AuctionsSignInNotice
-        backToAuctionsHref={backToAuctionsHref}
-        description="Your account is being deleted, so it can't be used on LAX Auctions. If you didn't ask for this, contact us."
-        action={CONTACT}
-      />
-    );
-  }
-
-  const resolved = resolveAuctionsSignInIdentity(auctionsSignInProfile(user));
-  if (resolved.ok) redirect(auctionsAuthoriseUrl(params));
-
-  if (resolved.emailUnusable) {
-    return (
-      <AuctionsSignInNotice
-        backToAuctionsHref={backToAuctionsHref}
-        description="LAX Auctions accepts email addresses of up to 50 characters, and yours is longer. Contact us and we'll help you bid."
-        action={CONTACT}
-      />
-    );
+  switch (view.kind) {
+    case "continue":
+      redirect(continueUrl);
+      break;
+    case "fresh_sign_in":
+      // The issuer has no sign-in for this browser, or needs two-step verification: only a
+      // fresh issuer sign-in fixes that, and it comes back here without a reason.
+      redirect(freshIssuerSignInPath(params));
+      break;
+    case "notice":
+      return (
+        <AuctionsSignInNotice
+          kind={view.notice}
+          backToAuctionsHref={backToAuctionsHref}
+          action={resolveNoticeAction(view.notice, {
+            contact: "/contact",
+            use_another_account: freshIssuerSignInPath(params),
+            try_again: continueUrl,
+          })}
+        />
+      );
+    case "confirm_email":
+      redirect(
+        `/register/verify-pending?${new URLSearchParams({ email: user.email, next: returnPath }).toString()}`,
+      );
+      break;
+    case "details":
+      break;
   }
 
   const names = suggestedNames(user);
+  const defaultCountry = user.mobileCountry ?? (await resolvePhoneDefaultCountry(null));
   return (
     <main id="main-content">
       <AuthLayout
@@ -92,14 +93,12 @@ export default async function AuctionsSignInPage({
         description="Add your name and mobile number to bid on LAX Auctions. We'll save them to your LAX account."
       >
         <AuctionsSignInDetailsForm
-          continueUrl={auctionsAuthoriseUrl(params)}
+          continueUrl={continueUrl}
+          signInAgainHref={freshIssuerSignInPath(params)}
           defaultValues={{
             firstName: names.firstName,
             lastName: names.lastName,
-            phone: {
-              country: user.mobileCountry ?? "GB",
-              number: user.mobile ?? user.phoneNumber ?? "",
-            },
+            phone: { country: defaultCountry, number: user.mobile ?? user.phoneNumber ?? "" },
           }}
         />
       </AuthLayout>

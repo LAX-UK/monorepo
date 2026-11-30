@@ -1,6 +1,7 @@
+import { saleListRowSchema } from "@/lib/data/http/sales.schema";
 import {
-  formatSaleItemsLabel,
   formatSaleLotsLabel,
+  parseResultsSummary,
   parseSaleListRowApiPayload,
   resolveSaleLotCount,
 } from "@/lib/sale-list-row";
@@ -18,13 +19,6 @@ describe("resolveSaleLotCount", () => {
     expect(resolveSaleLotCount(null, 3)).toBe(3);
     expect(resolveSaleLotCount("bad", 2)).toBe(2);
     expect(resolveSaleLotCount(-1, 5)).toBe(5);
-  });
-});
-
-describe("formatSaleItemsLabel", () => {
-  it("singular and plural", () => {
-    expect(formatSaleItemsLabel(1)).toBe("1 Item");
-    expect(formatSaleItemsLabel(15)).toBe("15 Items");
   });
 });
 
@@ -75,5 +69,101 @@ describe("parseSaleListRowApiPayload", () => {
       lots: [{ id: "a", lotNumber: 1, title: "A", status: "scheduled" }],
     });
     expect(row.lotCount).toBe(1);
+  });
+});
+
+describe("saleListRowSchema", () => {
+  it("returns parsed sale rows with Date timing fields", () => {
+    const row = saleListRowSchema.parse({
+      sale: {
+        id: "s1",
+        title: "Test",
+        status: "scheduled",
+        deliveryMode: "online",
+        startTime: "2026-04-09T10:00:00Z",
+        endTime: "2026-04-16T18:00:00Z",
+        coverImages: [],
+        buyerPremiumRate: "0",
+        createdAt: "2026-04-09T10:00:00Z",
+        updatedAt: "2026-04-09T10:00:00Z",
+      },
+      lots: [],
+      lotCount: 3,
+    });
+    expect(row.sale.startTime).toBeInstanceOf(Date);
+    expect(row.sale.endTime).toBeInstanceOf(Date);
+    expect(row.lotCount).toBe(3);
+  });
+});
+
+describe("parseResultsSummary for a sale run on ATG", () => {
+  it("keeps a missing total null, never £0", () => {
+    const summary = parseResultsSummary({
+      state: "final",
+      lotCount: 6,
+      soldCount: 3,
+      currency: "GBP",
+      totalWithPremium: null,
+      topLot: null,
+      endedAt: "2026-11-25T08:43:39.256Z",
+    });
+    expect(summary).toMatchObject({ state: "final", totalWithPremium: null, topLot: null });
+  });
+});
+
+describe("parseResultsSummary", () => {
+  it("reads a finalising sale", () => {
+    expect(parseResultsSummary({ state: "finalising", pendingLotCount: 3 })).toEqual({
+      state: "finalising",
+      pendingLotCount: 3,
+    });
+  });
+
+  it("reads a final sale with its figures and top lot", () => {
+    expect(
+      parseResultsSummary({
+        state: "final",
+        lotCount: 24,
+        soldCount: 18,
+        currency: "GBP",
+        totalWithPremium: "186400.00",
+        topLot: { lotId: "l1", priceWithPremium: "42000.00" },
+        endedAt: "2026-10-15T20:00:00.000Z",
+      }),
+    ).toMatchObject({ state: "final", lotCount: 24, soldCount: 18, topLot: { lotId: "l1" } });
+  });
+
+  it("treats null and unknown shapes as no summary", () => {
+    expect(parseResultsSummary(null)).toBeNull();
+    expect(parseResultsSummary(undefined)).toBeNull();
+    expect(parseResultsSummary({ state: "something-else" })).toBeNull();
+  });
+});
+
+describe("public sale rows of ATG-run sales", () => {
+  const row = (extra: Record<string, unknown>) => ({
+    sale: {
+      id: "s1",
+      title: "Sale",
+      status: "draft",
+      deliveryMode: "hybrid",
+      startTime: "2026-11-29T18:00:00.000Z",
+      endTime: "2026-12-13T19:00:00.000Z",
+      ...extra,
+    },
+    lots: [],
+  });
+
+  it("reads a hybrid or onsite ATG-run sale as online, and a LAX sale as it is", () => {
+    expect(parseSaleListRowApiPayload(row({ sellingPlatform: "atg" })).sale.deliveryMode).toBe(
+      "online",
+    );
+    expect(
+      parseSaleListRowApiPayload(row({ sellingPlatform: "atg", deliveryMode: "onsite" })).sale
+        .deliveryMode,
+    ).toBe("online");
+    expect(parseSaleListRowApiPayload(row({ sellingPlatform: "lax" })).sale.deliveryMode).toBe(
+      "hybrid",
+    );
   });
 });

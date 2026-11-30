@@ -1,12 +1,12 @@
-import type { Database } from "@auction/db";
-import { legalEntity, legalEntityMember, user } from "@auction/db/schema";
 import type { IEmailService, TemplateVarsByName } from "@auction/email";
-import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import type { ILegalEntityMemberRepository } from "@auction/persistence/interfaces";
+import type { ILegalEntityRepository } from "@auction/persistence/interfaces";
 
-const NOTIFY_ROLES = ["owner", "admin"] as const;
+const NOTIFY_ROLES = new Set(["owner", "admin"]);
 
 export async function enqueueOrgLifecycleMemberEmails(args: {
-  db: Database;
+  legalEntityRepository: ILegalEntityRepository;
+  memberRepository: ILegalEntityMemberRepository;
   emailService: IEmailService;
   legalEntityId: string;
   template:
@@ -16,40 +16,21 @@ export async function enqueueOrgLifecycleMemberEmails(args: {
   vars: Record<string, string | null | undefined>;
   idempotencyPrefix: string;
 }): Promise<void> {
-  const [entityRow] = await args.db
-    .select({ displayName: legalEntity.displayName })
-    .from(legalEntity)
-    .where(eq(legalEntity.id, args.legalEntityId))
-    .limit(1);
-  const entityName = entityRow?.displayName ?? "Organisation";
+  const entity = await args.legalEntityRepository.findById(args.legalEntityId);
+  const entityName = entity?.displayName ?? "Organisation";
 
-  const members = await args.db
-    .selectDistinct({
-      email: user.email,
-      userId: user.id,
-      firstName: user.firstName,
-    })
-    .from(legalEntityMember)
-    .innerJoin(user, eq(user.id, legalEntityMember.userId))
-    .where(
-      and(
-        eq(legalEntityMember.legalEntityId, args.legalEntityId),
-        isNull(legalEntityMember.removedAt),
-        isNotNull(legalEntityMember.acceptedAt),
-        or(
-          inArray(legalEntityMember.role, [...NOTIFY_ROLES]),
-          eq(legalEntityMember.isPrimaryAdmin, true),
-        ),
-      ),
-    );
+  const members = await args.memberRepository.listMembersWithUsers(args.legalEntityId);
+  const recipients = members.filter(
+    (m) => !m.removedAt && m.acceptedAt && (NOTIFY_ROLES.has(m.role) || m.isPrimaryAdmin),
+  );
 
-  for (const m of members) {
+  for (const m of recipients) {
     await args.emailService.enqueue({
       template: args.template,
-      to: m.email,
+      to: m.user.email,
       userId: m.userId,
       vars: {
-        recipientFirstName: m.firstName,
+        recipientFirstName: m.user.name.split(" ")[0] ?? m.user.name,
         entityName,
         legalEntityId: args.legalEntityId,
         ...args.vars,
@@ -60,20 +41,27 @@ export async function enqueueOrgLifecycleMemberEmails(args: {
   }
 }
 
+/**
+ * Tells each staff member who can review accounts that one was submitted. The notice goes to the
+ * person's account (the address is read when it is sent) and is keyed by the submission and their
+ * account id, so sending it again for the same submission changes nothing and no address is kept
+ * in the key.
+ */
 export async function enqueueOrgSubmittedAdminNotice(args: {
-  db: Database;
   emailService: IEmailService;
   legalEntityId: string;
   entityDisplayName: string;
-  adminRecipients: string[];
+  adminRecipients: { userId: string; email: string }[];
   adminOnboardingUrl: string;
   supportContactEmail: string;
-  eventId: number;
+  /** Names one submission of the account, so a resubmission after changes is a new notice. */
+  submissionId: string;
 }): Promise<void> {
-  for (const to of args.adminRecipients) {
+  for (const { userId, email } of args.adminRecipients) {
     await args.emailService.enqueue({
       template: "legal-entity-submitted-admin-notice",
-      to,
+      to: email,
+      userId,
       vars: {
         entityName: args.entityDisplayName,
         legalEntityId: args.legalEntityId,
@@ -81,7 +69,7 @@ export async function enqueueOrgSubmittedAdminNotice(args: {
         supportContactEmail: args.supportContactEmail,
       },
       category: "transactional",
-      idempotencyKey: `legal-entity-submitted-admin:${args.eventId}:${to}`,
+      idempotencyKey: `legal-entity-submitted-admin:${args.submissionId}:${userId}`,
     });
   }
 }

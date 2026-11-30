@@ -1,14 +1,13 @@
 "use client";
 
+import { buildHostedLoginStartHref } from "@/lib/auth/hosted-login-start-href";
 import {
   type ArtistWatchlistClient,
   defaultArtistWatchlistClient,
 } from "@/lib/data/http/artist-watchlist.client";
-import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
-import { Bookmark, BookmarkPlus, Eye } from "lucide-react";
-import Link from "next/link";
+import { Button } from "@auction/ui/lax/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { Bookmark, BookmarkPlus } from "lucide-react";
 import { useCallback, useState } from "react";
 
 type Props = {
@@ -16,6 +15,8 @@ type Props = {
   initialWatching: boolean;
   isAuthenticated: boolean;
   loginNextPath: string;
+  /** `primary` when following is the page's main action (the empty works state). */
+  emphasis?: "primary" | "secondary";
   /** Injectable API transport (defaults to cookie-authenticated browser fetch). */
   client?: ArtistWatchlistClient;
 };
@@ -25,6 +26,7 @@ export function ArtistWatchToggle({
   initialWatching,
   isAuthenticated,
   loginNextPath,
+  emphasis = "secondary",
   client = defaultArtistWatchlistClient,
 }: Props) {
   const [watching, setWatching] = useState(initialWatching);
@@ -48,39 +50,25 @@ export function ArtistWatchToggle({
 
   if (!isAuthenticated) {
     return (
-      <Link
-        href={`/login?next=${encodeURIComponent(loginNextPath)}`}
-        className={cn(
-          "inline-flex min-h-11 items-center gap-2 rounded-md bg-surface-container-high px-4 py-2 font-label text-xs font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface transition-colors hover:bg-surface-container",
-          FOCUS_RING,
-        )}
+      <ButtonLink
+        variant={emphasis}
+        href={buildHostedLoginStartHref({ next: loginNextPath })}
+        icon={<BookmarkPlus />}
       >
-        <Eye className="size-4" aria-hidden />
-        Sign in to follow
-      </Link>
+        Follow artist
+      </ButtonLink>
     );
   }
 
   return (
     <Button
       type="button"
-      variant="secondary"
+      variant={watching ? "secondary" : emphasis}
       disabled={busy}
       aria-pressed={watching}
       onClick={() => void toggle()}
-      className={cn(
-        "h-auto min-h-11 gap-2 rounded-md px-4 py-2 font-label text-xs font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)]",
-        FOCUS_RING,
-        watching
-          ? "bg-primary-container/30 text-primary hover:bg-primary-container/30"
-          : "bg-surface-container-high text-on-surface hover:bg-surface-container",
-      )}
+      icon={watching ? <Bookmark /> : <BookmarkPlus />}
     >
-      {watching ? (
-        <Bookmark className="size-4" aria-hidden />
-      ) : (
-        <BookmarkPlus className="size-4" aria-hidden />
-      )}
       {watching ? "Following" : "Follow artist"}
     </Button>
   );

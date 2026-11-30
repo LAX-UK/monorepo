@@ -21,7 +21,7 @@ describe("MobileShellTitle", () => {
   it("renders a section root title without a back button", () => {
     render(
       <MobileShellTitle
-        items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Watchlist" }]}
+        items={[{ label: "Dashboard", href: "/home" }, { label: "Watchlist" }]}
         model={{ title: "Watchlist" }}
       />,
     );
@@ -30,34 +30,17 @@ describe("MobileShellTitle", () => {
     expect(screen.queryByRole("link", { name: /back/i })).not.toBeInTheDocument();
   });
 
-  it("renders identity context line on overview", () => {
-    render(
-      <MobileShellTitle
-        items={[{ label: "Dashboard" }]}
-        model={{
-          title: "Welcome, Jane",
-          eyebrow: "Collector home",
-          contextLine: "Jane Doe · Private collector",
-          variant: "identity",
-        }}
-      />,
-    );
-
-    expect(screen.getByRole("heading", { name: "Welcome, Jane" })).toBeInTheDocument();
-    expect(screen.getByText("Jane Doe · Private collector")).toBeInTheDocument();
-  });
-
   it("renders a back control and nested title", () => {
     render(
       <MobileShellTitle
         items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Settings", href: "/dashboard/settings" },
+          { label: "Dashboard", href: "/home" },
+          { label: "Settings", href: "/settings" },
           { label: "Profile" },
         ]}
         model={{
           title: "Profile",
-          backHref: "/dashboard/settings",
+          backHref: "/settings",
           backLabel: "Settings",
           eyebrow: "Settings",
         }}
@@ -67,15 +50,13 @@ describe("MobileShellTitle", () => {
     expect(screen.getByRole("heading", { name: "Profile" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Back to Settings/i })).toHaveAttribute(
       "href",
-      "/dashboard/settings",
+      "/settings",
     );
   });
 
   it("does not use absolute positioning", () => {
     const { container } = render(
-      <MobileShellTitle
-        items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Watchlist" }]}
-      />,
+      <MobileShellTitle items={[{ label: "Dashboard", href: "/home" }, { label: "Watchlist" }]} />,
     );
 
     for (const node of container.querySelectorAll("*")) {

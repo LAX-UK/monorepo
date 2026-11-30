@@ -9,6 +9,7 @@ import type {
   PressHubMeta,
   PressSitemapSaleFreshness,
   PublicLotView,
+  StaffRoles,
   UserRole,
   UserStaffRole,
 } from "@auction/types";
@@ -65,6 +66,8 @@ export type PlaceBidInput = {
   autoBidStepAmount?: number;
   /** Dedupe concurrent / retried submissions (24h server cache). */
   idempotencyKey?: string;
+  /** The next bid the bidder was shown, so the server can tell them they were outbid while confirming. */
+  seenNextBid?: string;
 };
 
 export type PlaceBidResult =
@@ -74,6 +77,8 @@ export type PlaceBidResult =
       error: string;
       status: number;
       code?: string | null;
+      /** Facts a typed refusal carries: the new next bid, the nearest valid amount, the room left. */
+      details?: Readonly<Record<string, string>>;
       kycFeedback?: {
         headline: string;
         detail: string | null;
@@ -81,6 +86,34 @@ export type PlaceBidResult =
         action: "start" | "continue" | "retry" | "wait" | "none";
       } | null;
     };
+
+/** A maximum left before a lot opens, to be bid for the bidder from the opening. */
+export type AbsenteeBidInput = {
+  lotId: string;
+  maxAmount: number;
+  buyerLegalEntityId: string;
+  /** Kept across a retry of the same submit, so the server places the maximum once. */
+  idempotencyKey?: string;
+};
+
+export type AbsenteeBidResult =
+  | {
+      ok: true;
+      /** On a lot that is already open: where the maximum left the bidder, and the lot's price. */
+      position?: "leading" | "outbid";
+      currentPrice?: string;
+    }
+  | {
+      ok: false;
+      error: string;
+      status: number;
+      code?: string | null;
+      details?: Readonly<Record<string, string>>;
+    };
+
+export interface AbsenteeBidWriter {
+  schedule(input: AbsenteeBidInput): Promise<AbsenteeBidResult>;
+}
 
 /** Mutations for bids only — segregated from reads (ISP). */
 export interface BidWriter {
@@ -93,55 +126,18 @@ export type AutoBidSettings = {
   isActive: boolean;
 };
 
-/** Opening min bid returned when setAutoBid places the first bid on a lot. */
-export type AutoBidPlacedBid = {
-  id: string;
-  amount: string;
-  bidderId?: string | null;
-  placedByUserId?: string | null;
-  maxAutoBidAmount?: string | null;
-  autoBidStepAmount?: string | null;
-};
-
-export type AutoBidMutationResult =
-  | { ok: true; settings: AutoBidSettings; placedBid?: AutoBidPlacedBid }
-  | {
-      ok: false;
-      error: string;
-      status: number;
-      code?: string | null;
-      kycFeedback?: PlaceBidResult extends { ok: false } ? PlaceBidResult["kycFeedback"] : never;
-    };
-
-export interface AutoBidWriter {
-  getAutoBid(lotId: string): Promise<AutoBidSettings | null>;
-  setAutoBid(input: {
-    lotId: string;
-    maxAutoBidAmount: number;
-    autoBidStepAmount: number;
-    idempotencyKey?: string;
-  }): Promise<AutoBidMutationResult>;
-  clearAutoBid(lotId: string): Promise<
-    | { ok: true }
-    | {
-        ok: false;
-        error: string;
-        status: number;
-        code?: string | null;
-        kycFeedback?: PlaceBidResult extends { ok: false } ? PlaceBidResult["kycFeedback"] : never;
-      }
-  >;
-}
-
 export type SessionUser = {
   id: string;
   email: string;
   name: string;
-  /** From GET /users/me; null when never collected. */
-  firstName?: string | null;
-  lastName?: string | null;
+  /** Bid's copy of the legal first and last name; absent until collected. */
+  firstName?: string;
+  lastName?: string;
   role: UserRole;
+  /** The one staff role screens show for the person. Display only, never for permissions. */
   staffRole?: UserStaffRole | null;
+  /** Staff roles in force for this session; every permission check uses these. */
+  staffRoles?: StaffRoles;
   /** Profile / OAuth avatar when present. */
   image?: string | null;
   /** E.164 contact phone from GET /users/me. */
@@ -164,6 +160,8 @@ export type SessionUser = {
   kycStatus?: "unverified" | "pending" | "approved" | "rejected";
   /** Persona captured at signup; null for users created before Phase B. */
   signupPersona?: "individual" | "organisation" | null;
+  /** False until hosted sign-up onboarding (terms, persona) is complete on Bid. */
+  accountOnboardingComplete?: boolean;
   /** Null only for newly verified users who have not completed/skipped interests. */
   categoryInterestsOnboardingCompletedAt?: string | Date | null;
   /** From GET /users/me when a self-serve account deletion has been requested. */
@@ -172,6 +170,13 @@ export type SessionUser = {
   pendingNewEmail?: string | null;
   /** From GET /users/me — TOTP / backup-code 2FA enrolment. */
   twoFactorEnabled?: boolean;
+  /** True only when live Identity security fields were available for this response. */
+  securityStatusAvailable?: boolean;
+  /**
+   * From GET /users/me: the LAX Account time zone choice. Fixed: the chosen city. Automatic: the
+   * zone the person's device last reported, or null.
+   */
+  timeZone?: { mode: "automatic" | "fixed"; zone: string | null };
   /** From GET /users/me — synced UI preferences (theme, catalogue layout defaults, density). */
   uiPreferences?: {
     theme: "light" | "dark" | "system";
@@ -238,5 +243,7 @@ export interface IPressArchiveReader {
 
 export interface CategoryReader {
   list(): Promise<Category[]>;
+  /** Categories with at least one published lot: the public browse and search filters. */
+  listWithPublishedLots(): Promise<Category[]>;
   tree(): Promise<CategoryNode[]>;
 }

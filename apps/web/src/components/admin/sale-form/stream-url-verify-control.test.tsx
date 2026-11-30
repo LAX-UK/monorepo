@@ -52,7 +52,9 @@ describe("StreamUrlVerifyControl", () => {
     });
 
     await waitFor(() => {
-      expect(gateRef.current?.assertCanSubmit(invalidUrl)).toMatch(/not found/i);
+      const gateError = gateRef.current?.assertCanSubmit(invalidUrl);
+      expect(typeof gateError).toBe("string");
+      expect(gateError).toMatch(/not found/i);
     });
   });
 

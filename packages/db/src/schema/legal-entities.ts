@@ -1,3 +1,4 @@
+import type { StripeConnectRequirementError } from "@auction/types";
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
@@ -61,8 +62,18 @@ export const legalEntity = pgTable(
     statusChangedByUserId: text("status_changed_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    /**
+     * When the organisation last stopped being able to pay (a status that allows paying to one
+     * that does not); kept through held steps, cleared when it can pay again. Null if it never could.
+     */
+    payHeldSince: timestamp("pay_held_since", { mode: "date", withTimezone: true }),
     /** Human-readable reason for the current status (reject, request docs, etc.). */
     statusReason: text("status_reason"),
+    /**
+     * A short message to the organisation's members about why it is restricted or was not
+     * approved. Written by staff for the client to read; `statusReason` stays the staff note.
+     */
+    clientMessage: text("client_message"),
     stripeConnectAccountId: text("stripe_connect_account_id").unique(),
     /** Stripe Customer id (`cus_…`) for buyer bank-transfer Checkout on the platform account. */
     stripeCustomerId: text("stripe_customer_id"),
@@ -70,6 +81,10 @@ export const legalEntity = pgTable(
     stripeConnectPayoutsEnabled: boolean("stripe_connect_payouts_enabled").notNull().default(false),
     stripeConnectRequirementsCurrentlyDue: jsonb("stripe_connect_requirements_currently_due")
       .$type<string[]>()
+      .notNull()
+      .default([]),
+    stripeConnectRequirementsErrors: jsonb("stripe_connect_requirements_errors")
+      .$type<StripeConnectRequirementError[]>()
       .notNull()
       .default([]),
     stripeConnectDisabledReason: text("stripe_connect_disabled_reason"),

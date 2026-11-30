@@ -6,10 +6,10 @@ import {
   resolveSaleFormatExplainer,
   saleFormatExplainerAriaLabel,
 } from "@/lib/sale-format-explainer";
-import { saleFormatIcon, saleFormatIconToneClass } from "@/lib/sale-format-icon";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { SALE_FORMAT_ICON_TONE_CLASS, saleFormatIcon } from "@/lib/sale-format-icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@auction/ui/components/popover";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { HelpCircle } from "lucide-react";
 import type * as React from "react";
 
@@ -28,7 +28,7 @@ export function SaleFormatExplainerPanel({ context, className }: PanelProps) {
         <div
           className={cn(
             "flex size-8 shrink-0 items-center justify-center rounded-full",
-            saleFormatIconToneClass(vm.mode),
+            SALE_FORMAT_ICON_TONE_CLASS,
           )}
         >
           <Icon className="size-4" aria-hidden />
@@ -43,14 +43,14 @@ export function SaleFormatExplainerPanel({ context, className }: PanelProps) {
 
       {vm.steps.length > 0 ? (
         <div className="space-y-1.5 border-t border-outline-variant/20 pt-2.5">
-          <p className="font-label text-[10px] font-bold uppercase tracking-wider text-secondary">
+          <p className="font-label text-xs font-medium text-on-surface-variant">
             How to participate
           </p>
           <ul className="list-none space-y-1.5 pl-0">
             {vm.steps.map((step) => (
               <li
                 key={step.title}
-                className="flex items-start gap-1 font-body text-[11px] leading-normal text-on-surface-variant"
+                className="flex items-start gap-1 font-body text-xs leading-normal text-on-surface-variant"
               >
                 <span className="select-none font-medium text-secondary" aria-hidden>
                   •
@@ -66,7 +66,7 @@ export function SaleFormatExplainerPanel({ context, className }: PanelProps) {
       ) : null}
 
       {vm.footnotes.map((note) => (
-        <p key={note} className="font-body text-[10px] leading-relaxed text-on-surface-variant/80">
+        <p key={note} className="font-body text-xs leading-relaxed text-on-surface-variant/80">
           {note}
         </p>
       ))}
@@ -101,8 +101,8 @@ export function SaleTypeExplainerPopover({ children, context, align = "center" }
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="rounded-full text-on-surface-variant/75 hover:text-on-surface"
+          size="icon-md"
+          className="text-on-surface-variant/75 hover:text-on-surface"
           aria-label={ariaLabel}
         >
           <HelpCircle className="size-4" />
@@ -118,8 +118,8 @@ export function SaleTypeExplainerPopover({ children, context, align = "center" }
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="rounded-full text-on-surface-variant/75 hover:text-on-surface"
+            size="icon-md"
+            className="text-on-surface-variant/75 hover:text-on-surface"
             aria-label={ariaLabel}
           >
             <HelpCircle className="size-4" />

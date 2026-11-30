@@ -1,7 +1,8 @@
-import type { AtgDistribution, AtgOwnershipState } from "./atg.js";
 import type { AuctionTimingValue } from "./auction-timing.js";
 import type { BuyerPremiumTier } from "./buyer-premium.js";
 import type { GalleryImage } from "./gallery.js";
+import type { SaleCoverSlotAssets, SaleCoverSlots } from "./sale-cover.js";
+import type { AtgDistribution, AtgOwnershipState } from "./selling-platform.js";
 
 export const saleStatuses = ["draft", "scheduled", "active", "ended", "cancelled"] as const;
 export type SaleStatus = (typeof saleStatuses)[number];
@@ -80,6 +81,9 @@ export type SaleDayMedia = SaleDayPhoto | SaleDayVideo;
 export const saleDeliveryModes = ["online", "onsite", "hybrid"] as const;
 export type SaleDeliveryMode = (typeof saleDeliveryModes)[number];
 
+export const saleHeroPresentations = ["cover", "video"] as const;
+export type SaleHeroPresentation = (typeof saleHeroPresentations)[number];
+
 export type Sale = {
   id: string;
   title: string;
@@ -87,6 +91,20 @@ export type Sale = {
   coverImages: string[];
   /** Enriched metadata (width/height/blur) aligned with `coverImages` when available. */
   coverImageAssets?: GalleryImage[];
+  /** Named cover slots as stored. Read through `resolveCoverSlots` to include the legacy array. */
+  coverSlots?: SaleCoverSlots;
+  /** Cover slots with resolved URLs and the measured text-over-image settings. Added by the API. */
+  coverSlotAssets?: SaleCoverSlotAssets;
+  /** One line of fact shown under the title on the home cover. */
+  subtitle?: string | null;
+  /** Lots staff chose to lead with, in order (up to 12). */
+  featuredLotIds?: string[];
+  /** Internal test sale: hidden from every public surface and never announced. */
+  isTest?: boolean;
+  /** Position (1 to 3) among the sales pinned to the home page, or null when not pinned. */
+  homePinOrder?: number | null;
+  /** Last day to consign to the next sale. */
+  consignmentDeadline?: SaleTimingValue | null;
   /** Auction-day event photos and videos (raw refs). Only set for onsite/hybrid. */
   dayImages?: SaleDayMediaRef[];
   /** Enriched/resolved auction-day media. Populated by the API after media enrichment. */
@@ -103,6 +121,9 @@ export type Sale = {
    */
   allowOnlineBidsBeforeGoLive: boolean;
   streamUrl: string | null;
+  /** Homepage hero: cover image rotator (default) or marketing video embed. */
+  heroPresentation: SaleHeroPresentation;
+  heroVideoUrl: string | null;
   /** Onsite venue name (free-form). */
   locationName: string | null;
   /** Free-form single-line/multi-line address used for fallback display and
@@ -126,6 +147,13 @@ export type Sale = {
   locationCountry: string | null;
   /** Reusable venue reference for onsite sales; location fields remain the publish snapshot. */
   venueId?: string | null;
+  /**
+   * IANA zone the sale quotes its times in, e.g. "Europe/London". Every moment is still an
+   * instant; this names how the official time is written. Fixed once the sale is published.
+   */
+  timeZone: string;
+  /** When the sale first left draft; null until then. The time zone is fixed from this moment. */
+  firstPublishedAt?: Date | null;
   status: SaleStatus;
   /** Set on public reads of draft sales (the only status ATG can own). */
   sellingPlatform?: AtgOwnershipState;
@@ -135,19 +163,27 @@ export type Sale = {
   atgDistribution?: AtgDistribution;
   /** With `sellingPlatform: "atg"`: ATG has reported every lot ended, whether or not staff have closed the auction. */
   atgBiddingClosed?: boolean;
-  /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have entered it. */
-  atgWhiteLabelUrl?: string;
   /** With `sellingPlatform: "atg"`: lots sent to ATG, and how many of them sold (known once ended). */
   atgLotCount?: number;
   atgSoldLotCount?: number;
+  /** With `sellingPlatform: "atg"`: the sale's page on LAX Auctions, when staff have entered it. */
+  atgWhiteLabelUrl?: string;
+  /** With `sellingPlatform: "atg"`: the sale's page on the-saleroom, when staff have added it. */
+  atgSaleroomUrl?: string;
+  /**
+   * With `sellingPlatform: "atg"`: the flat buyer's premium ("0.10") the sale's charges line may
+   * print. Left out when the sale has bands, or while ATG may not hold the current rate.
+   */
+  atgBuyerPremiumRate?: string;
   startTime: Date;
   endTime: Date;
   previewStartTime: Date | null;
+  /** The sale's flat premium ("0.25"); used only when the sale has no bands. */
   buyerPremiumRate: string;
   /**
-   * Optional band-based premium tier override (sale-level). When present and non-empty
-   * the pricing factory uses these tiers in preference to each lot's `buyerPremiumRate`.
-   * See `docs/runbooks/buyer-premium-tiers.md`.
+   * The sale's premium bands, charged slice by slice. When present and non-empty they apply to
+   * every lot without its own premium, and `buyerPremiumRate` is not used. New sales get the
+   * standard bands (`STANDARD_BUYER_PREMIUM_BANDS`). See `docs/runbooks/buyer-premium-tiers.md`.
    */
   buyerPremiumTiers: BuyerPremiumTier[] | null;
   terms: string | null;
@@ -199,7 +235,11 @@ export type CreateSaleInput = {
   categoryId?: string | undefined;
   deliveryMode?: SaleDeliveryMode | undefined;
   allowOnlineBidsBeforeGoLive?: boolean | undefined;
+  /** Test sale: hidden from the public and never announced. */
+  isTest?: boolean | undefined;
   streamUrl?: string | null | undefined;
+  heroPresentation?: SaleHeroPresentation | undefined;
+  heroVideoUrl?: string | null | undefined;
   locationName?: string | null | undefined;
   locationAddress?: string | null | undefined;
   locationMapUrl?: string | null | undefined;
@@ -210,6 +250,8 @@ export type CreateSaleInput = {
   locationPostcode?: string | null | undefined;
   locationCountry?: string | null | undefined;
   venueId?: string | null | undefined;
+  /** IANA zone the sale quotes its times in; defaults to Europe/London. */
+  timeZone?: string | undefined;
   startTime: Date;
   endTime: Date;
   previewStartTime?: Date | undefined;

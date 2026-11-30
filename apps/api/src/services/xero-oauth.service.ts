@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
+import type { IXeroConnectionRepository } from "@auction/persistence/interfaces";
 import type { Redis } from "ioredis";
 import type { TokenSet } from "xero-node";
 import type { Env } from "../env.js";
-import { createXeroClientForOAuth } from "./accounting/xero-accounting.provider.js";
 import { fetchAndCacheXeroOrganisationMetadata } from "./accounting/xero-organisation-metadata.js";
-import type { IXeroConnectionRepository } from "./interfaces/xero-repositories.js";
+import { createXeroClientForOAuth } from "./accounting/xero-token.service.js";
 
 function tokenExpiryFromSeconds(expiresAt: unknown): Date {
   if (expiresAt == null) return new Date(Date.now() + 25 * 60_000);
@@ -92,8 +92,8 @@ export class XeroOAuthService {
     tenantName: string | null;
     expiresAt: string | null;
   }> {
-    const row = await this.connections.findLatest();
-    if (!row) {
+    const row = await this.connections.findLatestSummary();
+    if (!row?.tokensReadable) {
       return { connected: false, tenantId: null, tenantName: null, expiresAt: null };
     }
     return {

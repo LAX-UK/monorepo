@@ -1,265 +1,185 @@
 "use client";
 
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
-import {
-  CatalogDetailSection,
-  CatalogDetailSummaryStrip,
-  CatalogExternalLink,
-  CatalogInfoCard,
-} from "@/components/admin/catalog";
-import { CatalogDeleteEligibilityNotice } from "@/components/admin/catalog/catalog-delete-eligibility-notice";
-import {
-  buyerPremiumSummary,
-  sumLotHammers,
-} from "@/components/admin/sale-detail/sale-detail-helpers";
+import { AuditTimeline } from "@/components/admin/audit/audit-timeline";
 import { useSaleDetailReadiness } from "@/components/admin/sale-detail/sale-detail-readiness-context";
-import { saleDetailTabHref } from "@/components/admin/sale-detail/sale-detail-types";
-import { buildSaleSummaryItems } from "@/lib/admin/build-sale-summary-items";
-import { buildSalePublishReadiness } from "@/lib/admin/catalog-readiness";
+import { SalePremiumSection } from "@/components/admin/sale-detail/sale-premium-section";
+import type { AdminKpiPeriodDays } from "@/lib/admin/admin-kpi-period";
+import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
 import type { ConnectRequiredByLotId } from "@/lib/admin/connect-readiness";
-import { saleSetupResumeHref } from "@/lib/admin/sale-setup";
-import { formatDateTime } from "@/lib/ui/format";
+import { toIssueItems } from "@/lib/admin/detail-board/to-issue-items";
+import type { DetailStatRow } from "@/lib/admin/detail-board/types";
+import { useSaleAttentionDismiss } from "@/lib/admin/detail-board/use-sale-attention-dismiss";
+import { buildSalePremiumOverview } from "@/lib/admin/sales/sale-premium-overview";
+import type { AdminSaleAttention } from "@/lib/data/http/admin-sale-attention.server";
+import type { AdminSaleDetailMetrics } from "@/lib/data/http/admin-sale-detail-metrics.server";
+import type { AdminSaleOverviewKpiTrends } from "@/lib/data/http/admin-sale-overview-kpi-trends.server";
+import type { AdminDomainEventRow } from "@/lib/data/http/admin.server";
+import {
+  buildSaleOverviewViewModel,
+  saleNumberTrends,
+} from "@/lib/data/view-models/sale-overview.vm";
+import {
+  DetailColumns,
+  IssueList,
+  KeyValueList,
+  Section,
+  StaffButton,
+  StaffDate,
+  type StaffLinkComponent,
+  StatGrid,
+} from "@auction/staff-ui";
+import { Banknote, Gavel, Layers, Scale, UserCheck, Users } from "@auction/staff-ui/icons";
 import type { Lot, Sale } from "@auction/types";
 import Link from "next/link";
+import { type ReactNode, useMemo } from "react";
+
+const NextLink: StaffLinkComponent = Link;
+
+const SALE_NUMBER_ICONS: Record<string, ReactNode> = {
+  lots: <Layers />,
+  estimate: <Scale />,
+  hammer: <Gavel />,
+  revenue: <Banknote />,
+  registrations: <UserCheck />,
+  bidders: <Users />,
+};
+
+/** A fact for a key-value list; a date reads in London time with its zone. */
+function statItem(row: DetailStatRow) {
+  return {
+    label: row.label,
+    value: row.dateIso ? <StaffDate value={row.dateIso} withTime /> : row.value,
+  };
+}
+
+/** Four numbers per stage: before the sale, what is lined up; once it runs, what it makes. */
+function tilesFor(status: Sale["status"]): readonly string[] {
+  return status === "draft" || status === "scheduled"
+    ? ["lots", "estimate", "registrations", "revenue"]
+    : ["lots", "hammer", "revenue", "bidders"];
+}
 
 type Props = {
   saleId: string;
   sale: Sale;
   lots: Lot[];
-  liveish: boolean;
-  isSaleroom: boolean;
-  venueLines: string[];
   registrationCount: number | null;
   pendingRegistrationCount?: number | null;
   connectRequiredByLotId?: ConnectRequiredByLotId;
+  activityEvents?: readonly AdminDomainEventRow[];
+  metrics?: AdminSaleDetailMetrics | null;
+  attention?: AdminSaleAttention | null;
+  kpiTrends?: AdminSaleOverviewKpiTrends | null;
+  kpiPeriodDays?: AdminKpiPeriodDays;
 };
 
+/**
+ * The sale at a glance: its numbers, what needs doing (open setup checks, bidders waiting,
+ * what stops a delete), and bids by channel; recent activity and the record's dates in the rail.
+ */
 export function SaleOverviewTab({
   saleId,
   sale,
   lots,
-  liveish,
-  isSaleroom,
-  venueLines,
   registrationCount,
   pendingRegistrationCount = null,
-  connectRequiredByLotId,
+  activityEvents = [],
+  metrics = null,
+  attention = null,
+  kpiTrends = null,
+  kpiPeriodDays = 30,
 }: Props) {
+  const { dismissAll, filterRows } = useSaleAttentionDismiss(saleId);
   const readinessContext = useSaleDetailReadiness();
-  const summaryItems = buildSaleSummaryItems(
+  const readiness: CatalogReadinessResult | null =
+    sale.status === "draft" ? (readinessContext?.draftSetupReadiness ?? null) : null;
+  const deleteBlockers = readinessContext?.canManageSales
+    ? (readinessContext.deleteBlockers ?? [])
+    : [];
+
+  const vm = buildSaleOverviewViewModel({
     saleId,
     sale,
-    lots.length,
-    sumLotHammers(lots),
-    liveish,
+    lots,
     registrationCount,
-  );
+    pendingRegistrationCount,
+    readiness,
+    deleteBlockers,
+    metrics,
+    attention,
+    trends: kpiTrends,
+    periodDays: kpiPeriodDays,
+  });
+  const rows = useMemo(() => filterRows(vm.attentionRows), [filterRows, vm.attentionRows]);
+  const trends = saleNumberTrends(kpiTrends);
+  const numbers = vm.kpiTiles
+    .filter((tile) => tilesFor(sale.status).includes(tile.id))
+    .map((tile) => {
+      const trend = trends[tile.id];
+      return {
+        id: tile.id,
+        label: tile.label,
+        value: tile.value === "—" ? null : tile.value,
+        icon: SALE_NUMBER_ICONS[tile.id],
+        ...(trend ? { trend } : {}),
+      };
+    });
+  const issues = toIssueItems(rows);
+  const premium = useMemo(() => buildSalePremiumOverview(sale, lots), [sale, lots]);
 
-  const readiness =
-    sale.status === "draft"
-      ? (readinessContext?.draftSetupReadiness ?? null)
-      : sale.status === "scheduled"
-        ? buildSalePublishReadiness(saleId, sale, lots.length, pendingRegistrationCount)
-        : null;
-
-  const showContinueSetup = sale.status === "draft" && readiness && readiness.percent < 100;
-  const showDeleteBlockers =
-    readinessContext?.canManageSales &&
-    (sale.status === "draft" || sale.status === "scheduled") &&
-    (readinessContext.deleteBlockers?.length ?? 0) > 0;
-
-  return (
-    <div className="space-y-8">
-      {showDeleteBlockers ? (
-        <CatalogDeleteEligibilityNotice
-          blockers={readinessContext?.deleteBlockers ?? []}
-          entityLabel="sale"
+  const rail = (
+    <>
+      <Section
+        title="Activity"
+        action={
+          <StaffButton asChild size="sm" variant="ghost">
+            <Link href={`/admin/audit?entity=sale&q=${encodeURIComponent(saleId)}`}>
+              Open audit log
+            </Link>
+          </StaffButton>
+        }
+      >
+        <AuditTimeline
+          label="Sale activity"
+          events={activityEvents}
+          limit={5}
+          empty="No activity yet. Publishing, cancelling and ending the sale appear here."
         />
-      ) : null}
-      {showContinueSetup ? (
-        <Link
-          href={saleSetupResumeHref(saleId, {
-            sale,
-            lots,
-            pendingRegistrationCount,
-            ...(connectRequiredByLotId ? { connectRequiredByLotId } : {}),
-          })}
-          className="block rounded-xl border border-primary/30 bg-primary/5 p-5 transition-colors hover:bg-primary/10"
-        >
-          <h3 className="font-headline text-base text-on-surface">Continue sale setup</h3>
-          <p className="mt-2 font-body text-sm text-on-surface-variant">
-            {readiness?.completeCount ?? 0} of {readiness?.totalCount ?? 0} checks complete — finish
-            setup to publish.
-          </p>
-          <span className="mt-3 inline-block font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-            Continue setup →
-          </span>
-        </Link>
-      ) : null}
-
-      <CatalogDetailSummaryStrip items={summaryItems} />
-
-      <CatalogDetailSection
-        title="Status & delivery"
-        description="How this sale is published and delivered to bidders."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <CatalogInfoCard title="Status">
-            <AdminStatusBadge domain="sale" status={sale.status} />
-          </CatalogInfoCard>
-          <CatalogInfoCard title="Delivery">
-            <span className="capitalize">{sale.deliveryMode}</span>
-            {sale.streamUrl ? (
-              <p className="mt-2 font-body text-xs text-on-surface-variant">
-                Stream: <CatalogExternalLink href={sale.streamUrl} className="text-xs" />
-              </p>
-            ) : null}
-          </CatalogInfoCard>
-        </div>
-      </CatalogDetailSection>
-
-      <CatalogDetailSection title="Commercial" description="Buyer premium and lot performance.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <CatalogInfoCard title="Buyer premium">
-            <p className="font-body text-sm text-on-surface">{buyerPremiumSummary(sale)}</p>
-          </CatalogInfoCard>
-          <CatalogInfoCard title="Lots & hammer">
-            <p className="font-body text-sm">
-              <span className="font-medium text-on-surface">{lots.length}</span> lot
-              {lots.length === 1 ? "" : "s"}
-            </p>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              Aggregate current hammer:{" "}
-              <span className="font-medium tabular-nums text-on-surface">
-                {sumLotHammers(lots)}
-              </span>
-            </p>
-            <Link
-              href={saleDetailTabHref(saleId, "lots")}
-              className="mt-2 inline-block font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-link hover:underline"
-            >
-              Manage lots →
-            </Link>
-          </CatalogInfoCard>
-        </div>
-      </CatalogDetailSection>
-
-      <CatalogDetailSection
-        title="Schedule"
-        description="Sale window and preview timing. See the Schedule tab for per-lot details."
-      >
-        <div className="rounded-xl border border-border-hairline bg-surface-container-low/40 p-6">
-          <dl className="grid gap-4 sm:grid-cols-2 font-body text-sm">
-            <div>
-              <dt className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                Start
-              </dt>
-              <dd className="mt-1 tabular-nums text-on-surface">
-                {formatDateTime(sale.startTime)}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                End
-              </dt>
-              <dd className="mt-1 tabular-nums text-on-surface">{formatDateTime(sale.endTime)}</dd>
-            </div>
-            {sale.previewStartTime ? (
-              <div>
-                <dt className="font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-                  Preview from
-                </dt>
-                <dd className="mt-1 tabular-nums text-on-surface">
-                  {formatDateTime(sale.previewStartTime)}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-          <p className="mt-4 text-xs text-on-surface-variant">
-            Displayed in your browser locale. Cross-check published catalog copy for the canonical
-            timezone.{" "}
-            <Link
-              href={saleDetailTabHref(saleId, "schedule")}
-              className="text-link hover:underline"
-            >
-              Full schedule →
-            </Link>
-          </p>
-        </div>
-      </CatalogDetailSection>
-
-      {isSaleroom && venueLines.length > 0 ? (
-        <CatalogDetailSection title="Venue" description="Saleroom location for this sale.">
-          <div className="rounded-xl border border-border-hairline bg-surface-container-low/40 p-6">
-            <ul className="list-inside list-disc space-y-1 font-body text-sm text-on-surface-variant">
-              {venueLines.map((line, i) => (
-                <li key={`${i}-${line.slice(0, 24)}`}>{line}</li>
-              ))}
-            </ul>
-            {sale.locationMapUrl ? (
-              <p className="mt-3">
-                <CatalogExternalLink
-                  href={sale.locationMapUrl}
-                  className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)]"
-                >
-                  Open map
-                </CatalogExternalLink>
-              </p>
-            ) : null}
-          </div>
-        </CatalogDetailSection>
-      ) : null}
-
-      {liveish ? (
-        <CatalogDetailSection
-          title="Operations"
-          description="Registrations and saleroom access for live sale management."
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ActionCard
-              title="Open saleroom"
-              description="Run the live auction from the saleroom console."
-              href={`/admin/saleroom/${saleId}`}
-              cta="Open saleroom →"
-            />
-            <ActionCard
-              title={isSaleroom ? "Paddle registrations" : "Bidder registrations"}
-              description={
-                registrationCount != null && registrationCount > 0
-                  ? `${registrationCount} registration${registrationCount === 1 ? "" : "s"} on file.`
-                  : "No registrations yet — review before going live."
-              }
-              href={saleDetailTabHref(saleId, "registrations")}
-              cta="Review registrations →"
-            />
-          </div>
-        </CatalogDetailSection>
-      ) : null}
-    </div>
+      </Section>
+      <Section title="Record">
+        <KeyValueList items={vm.auditRows.map(statItem)} />
+      </Section>
+    </>
   );
-}
 
-function ActionCard({
-  title,
-  description,
-  href,
-  cta,
-}: {
-  title: string;
-  description: string;
-  href: string;
-  cta: string;
-}) {
   return (
-    <Link
-      href={href}
-      className="block rounded-xl border border-border-hairline bg-surface-container-low/40 p-5 transition-colors hover:border-link/30 hover:bg-primary/5"
-    >
-      <h3 className="font-headline text-base text-on-surface">{title}</h3>
-      <p className="mt-2 font-body text-sm text-on-surface-variant">{description}</p>
-      <span className="mt-3 inline-block font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-        {cta}
-      </span>
-    </Link>
+    <DetailColumns rail={rail} railLabel="Sale activity">
+      <StatGrid
+        label="Sale numbers"
+        {...(numbers.some((item) => item.trend)
+          ? { period: `Daily activity over the last ${kpiPeriodDays} days` }
+          : {})}
+        items={numbers}
+      />
+      <IssueList
+        Link={NextLink}
+        items={issues}
+        onDismissAll={() => dismissAll(rows.map((row) => row.id))}
+      />
+      <Section title="Bids by channel">
+        {vm.bidActivityRows.length > 0 ? (
+          <KeyValueList
+            items={vm.bidActivityRows.map((row) => ({
+              label: row.label,
+              value: row.value,
+              numeric: true,
+            }))}
+          />
+        ) : (
+          <KeyValueList items={[{ label: "Bids", value: "None yet" }]} />
+        )}
+      </Section>
+      <SalePremiumSection saleId={saleId} overview={premium} />
+    </DetailColumns>
   );
 }

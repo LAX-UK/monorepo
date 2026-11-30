@@ -1,19 +1,22 @@
-import { AdminListAlert } from "@/components/admin/admin-list-alert";
-import { OnsiteEventAdminPanel } from "@/components/admin/event-rsvps/onsite-event-admin-panel";
-import { OnsiteEventRefreshOnReturn } from "@/components/admin/event-rsvps/onsite-event-refresh-on-return";
-import { safeDecodeAdminErrorParam } from "@/lib/admin/safe-decode-admin-error-param";
 import {
-  getAdminOnsiteEventDetail,
-  getAdminOnsiteEventRsvps,
-} from "@/lib/data/http/onsite-event.server";
+  OnsiteEventDetail,
+  OnsiteEventUnavailable,
+} from "@/components/admin/event-rsvps/onsite-event-detail";
+import { OnsiteEventRefreshOnReturn } from "@/components/admin/event-rsvps/onsite-event-refresh-on-return";
+import { eventRsvpHref } from "@/lib/admin/events/event-rsvps-staff-list.vm";
+import { loadAdminEventRsvpDetailPage } from "@/lib/admin/events/load-event-rsvp-detail-page";
+import { loadEventRsvpsListIds } from "@/lib/admin/events/load-event-rsvps-hub-page";
+import { getAdminOnsiteEventDetail } from "@/lib/data/http/onsite-event.server";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { loadListRecordPager } from "@auction/staff-ui";
+import { listQueryFromRecord } from "@auction/staff-ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -26,32 +29,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AdminOnsiteEventPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const sp = await searchParams;
-  const error = safeDecodeAdminErrorParam(sp.error);
+  const [model, pager] = await Promise.all([
+    loadAdminEventRsvpDetailPage({ slug }),
+    // Opened from the events list: Previous and Next through that list.
+    loadListRecordPager({
+      listQuery: listQueryFromRecord(sp),
+      currentId: slug,
+      recordHref: eventRsvpHref,
+      loadIds: loadEventRsvpsListIds,
+    }),
+  ]);
 
-  let detail: Awaited<ReturnType<typeof getAdminOnsiteEventDetail>> = null;
-  let rsvps: Awaited<ReturnType<typeof getAdminOnsiteEventRsvps>> = [];
-  let loadError: string | null = null;
+  if (model.notFound) notFound();
 
-  try {
-    detail = await getAdminOnsiteEventDetail(slug);
-    if (!detail) notFound();
-    try {
-      rsvps = await getAdminOnsiteEventRsvps(slug);
-    } catch (e) {
-      loadError = e instanceof Error ? e.message : "Could not load RSVPs.";
-    }
-  } catch (e) {
-    loadError = e instanceof Error ? e.message : "Could not load onsite event data.";
-  }
-
-  if (!detail) {
+  if (!model.detail) {
     return (
-      <div className="space-y-4">
-        <h1 className="font-headline text-2xl font-semibold tracking-tight text-on-surface">
-          {slug}
-        </h1>
-        <AdminListAlert>{loadError ?? "Could not load onsite event data."}</AdminListAlert>
-      </div>
+      <OnsiteEventUnavailable message={model.loadError ?? "Could not load onsite event data."} />
     );
   }
 
@@ -60,13 +53,13 @@ export default async function AdminOnsiteEventPage({ params, searchParams }: Pro
       <Suspense fallback={null}>
         <OnsiteEventRefreshOnReturn />
       </Suspense>
-      <OnsiteEventAdminPanel
-        slug={slug}
-        title={detail.title}
-        segmentOptions={detail.segmentOptions}
-        micrositeUrl={detail.micrositeUrl}
-        rsvps={rsvps}
-        error={error ?? loadError}
+      <OnsiteEventDetail
+        event={model.detail}
+        rsvps={model.rsvps}
+        venueDayCounts={model.venueDayCounts}
+        linkedSaleTitle={model.linkedSaleTitle}
+        loadError={model.loadError}
+        pager={pager}
       />
     </>
   );

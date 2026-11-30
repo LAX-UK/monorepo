@@ -1,4 +1,4 @@
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -19,8 +19,8 @@ export type BreadcrumbsProps = {
   inline?: boolean;
 };
 
-const linkClassName =
-  "inline-flex min-h-11 -mx-2 items-center rounded-md px-2 text-link hover:underline md:min-h-0 md:py-1";
+const LINK_BASE =
+  "inline-flex min-h-11 -mx-2 items-center rounded-md px-2 hover:underline md:min-h-0 md:py-1";
 
 export function Breadcrumbs({
   items,
@@ -29,6 +29,7 @@ export function Breadcrumbs({
   compact = false,
   inline = false,
 }: BreadcrumbsProps) {
+  const linkClassName = `${LINK_BASE} text-link`;
   if (items.length === 0 && !current) return null;
 
   if (compact) {

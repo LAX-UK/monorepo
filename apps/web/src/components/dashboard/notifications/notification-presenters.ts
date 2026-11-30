@@ -1,16 +1,27 @@
 import { coerceToDate } from "@/lib/data/http/parse";
+import { NEEDS_CHANGES_LABEL } from "@/lib/presenters/status/labels";
+import { LONDON_TIME_ZONE, dayOffset, formatDate } from "@auction/datetime";
 import type { UserNotification } from "@auction/types";
 import {
   BellRing,
+  CalendarDays,
   Clock,
   CreditCard,
   Eye,
   FileSearch,
   FileText,
   Gavel,
+  Landmark,
   type LucideIcon,
+  MessageSquare,
+  PackageCheck,
   ShieldAlert,
+  ShieldCheck,
   Trophy,
+  Truck,
+  UserRoundCog,
+  UserRoundX,
+  Users,
   XCircle,
 } from "lucide-react";
 
@@ -40,8 +51,38 @@ export function notificationTypePresenter(type: string): NotificationPresentatio
   if (type === "lot_lost") {
     return { label: "Lost", Icon: XCircle, tone: "neutral" };
   }
+  if (type === "buyer_default_notice") {
+    return { label: "Sale update", Icon: CreditCard, tone: "warn" };
+  }
+  if (type === "reoffer_offer" || type === "reoffer_offer_reminder") {
+    return { label: "Offer for you", Icon: Gavel, tone: "info" };
+  }
+  if (type === "reoffer_offer_closed") {
+    return { label: "Offer ended", Icon: Gavel, tone: "neutral" };
+  }
+  if (type === "payment_reminder") {
+    return { label: "Payment reminder", Icon: CreditCard, tone: "warn" };
+  }
   if (type === "payment_due" || type.startsWith("payment")) {
     return { label: "Payment", Icon: CreditCard, tone: "info" };
+  }
+  if (type === "collection_cancelled") {
+    return { label: "Collection cancelled", Icon: CalendarDays, tone: "warn" };
+  }
+  if (type === "collection_reminder") {
+    return { label: "Collection tomorrow", Icon: CalendarDays, tone: "info" };
+  }
+  if (type === "collection_booked" || type === "collection_changed") {
+    return { label: "Collection", Icon: CalendarDays, tone: "info" };
+  }
+  if (type === "lot_ready_for_collection") {
+    return { label: "Ready to collect", Icon: PackageCheck, tone: "info" };
+  }
+  if (type === "lot_shipped") {
+    return { label: "Shipped", Icon: Truck, tone: "info" };
+  }
+  if (type === "lot_delivered") {
+    return { label: "Delivered", Icon: PackageCheck, tone: "success" };
   }
   if (type === "ending_soon" || type === "lot_ending_soon") {
     return { label: "Ending soon", Icon: Clock, tone: "warn" };
@@ -49,20 +90,72 @@ export function notificationTypePresenter(type: string): NotificationPresentatio
   if (type === "kyc_resubmission_required") {
     return { label: "Identity", Icon: ShieldAlert, tone: "warn" };
   }
+  if (type === "kyc_approved") {
+    return { label: "Identity", Icon: ShieldCheck, tone: "success" };
+  }
+  if (type === "kyc_declined") {
+    return { label: "Identity", Icon: ShieldAlert, tone: "warn" };
+  }
+  if (type === "sale_registration_decided") {
+    return { label: "Registration", Icon: Gavel, tone: "info" };
+  }
+  if (type === "bidding_limit_changed") {
+    return { label: "Bidding limit", Icon: Gavel, tone: "neutral" };
+  }
+  if (type === "sale_cancelled") {
+    return { label: "Sale cancelled", Icon: XCircle, tone: "neutral" };
+  }
+  if (type === "staff_role_expired" || type === "staff_role_expired_admin") {
+    return { label: "Staff role", Icon: UserRoundX, tone: "neutral" };
+  }
+  if (type === "staff_role_changed" || type === "staff_role_changed_admin") {
+    return { label: "Staff role", Icon: UserRoundCog, tone: "info" };
+  }
   if (type === "submission_received_for_review") {
-    return { label: "Submission", Icon: BellRing, tone: "info" };
+    return { label: "Consignment", Icon: BellRing, tone: "info" };
   }
   if (type === "submission_approved") {
-    return { label: "Approved", Icon: Trophy, tone: "success" };
+    return { label: "Accepted", Icon: Trophy, tone: "success" };
   }
   if (type === "submission_converted") {
-    return { label: "Catalogue prep", Icon: FileText, tone: "success" };
+    return { label: "Accepted", Icon: FileText, tone: "success" };
   }
   if (type === "submission_rejected") {
     return { label: "Not accepted", Icon: XCircle, tone: "neutral" };
   }
   if (type === "submission_draft_reminder") {
-    return { label: "Submission reminder", Icon: Clock, tone: "info" };
+    return { label: "Consignment reminder", Icon: Clock, tone: "info" };
+  }
+  if (type === "submission_changes_requested") {
+    return { label: NEEDS_CHANGES_LABEL, Icon: FileText, tone: "warn" };
+  }
+  if (type === "consignment_agreement_reminder") {
+    return { label: "Agreement waiting", Icon: FileText, tone: "warn" };
+  }
+  // Membership and access: the people icon Team uses.
+  if (type === "access_requested") {
+    return { label: "Access request", Icon: Users, tone: "info" };
+  }
+  if (type === "access_request_decided") {
+    return { label: "Access decision", Icon: Users, tone: "neutral" };
+  }
+  if (type === "organisation_member_left") {
+    return { label: "Member left", Icon: Users, tone: "neutral" };
+  }
+  if (type === "delivery_quote_ready" || type === "delivery_quote_declined") {
+    return { label: "Delivery quote", Icon: Truck, tone: "info" };
+  }
+  if (type === "payout_problem" || type === "payout_bank_changed") {
+    return { label: "Payouts", Icon: Landmark, tone: "warn" };
+  }
+  if (type === "bid_refused_limit") {
+    return { label: "Bid refused", Icon: Gavel, tone: "warn" };
+  }
+  if (type === "consignment_update") {
+    return { label: "Consignment update", Icon: FileText, tone: "neutral" };
+  }
+  if (type === "consignment_message") {
+    return { label: "Message", Icon: MessageSquare, tone: "info" };
   }
   if (type === "source_of_funds_documents_requested") {
     return { label: "Source of funds", Icon: ShieldAlert, tone: "warn" };
@@ -73,8 +166,14 @@ export function notificationTypePresenter(type: string): NotificationPresentatio
   if (type === "source_of_funds_rejected") {
     return { label: "SoF review", Icon: ShieldAlert, tone: "danger" };
   }
+  if (type === "sale_announced") {
+    return { label: "New sale", Icon: CalendarDays, tone: "info" };
+  }
+  if (type === "artist_lots_listed" || type === "search_lots_listed") {
+    return { label: "New lots", Icon: Eye, tone: "info" };
+  }
   if (type.startsWith("watchlist")) {
-    return { label: "Watchlist", Icon: Eye, tone: "info" };
+    return { label: "Watching", Icon: Eye, tone: "info" };
   }
   if (type === "condition_report_ready") {
     return { label: "Condition report", Icon: FileText, tone: "success" };
@@ -106,7 +205,7 @@ export function relativeTime(date: Date, now: Date = new Date()): string {
   if (days < 7) return `${days}d ago`;
   const weeks = Math.round(days / 7);
   if (weeks < 5) return `${weeks}w ago`;
-  return date.toLocaleDateString();
+  return formatDate(date, LONDON_TIME_ZONE);
 }
 
 /** Date bands used to group rows in the inbox. Order is meaningful. */
@@ -117,21 +216,12 @@ export type DateBand = (typeof DATE_BANDS)[number];
 export function dateBand(date: Date | string | number, now: Date = new Date()): DateBand {
   const resolved = coerceToDate(date);
   if (Number.isNaN(resolved.getTime())) return "Earlier";
-  const start = (d: Date) => {
-    const c = new Date(d);
-    c.setHours(0, 0, 0, 0);
-    return c;
-  };
-  const today = start(now);
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const weekFloor = new Date(today);
-  weekFloor.setDate(weekFloor.getDate() - 7);
-
-  const ts = resolved.getTime();
-  if (ts >= today.getTime()) return "Today";
-  if (ts >= yesterday.getTime()) return "Yesterday";
-  if (ts >= weekFloor.getTime()) return "This week";
+  // Days are London days, so a notification sits under the same heading on the server and in
+  // a browser in any time zone.
+  const offset = dayOffset(resolved, now, LONDON_TIME_ZONE);
+  if (offset >= 0) return "Today";
+  if (offset === -1) return "Yesterday";
+  if (offset >= -7) return "This week";
   return "Earlier";
 }
 
@@ -140,9 +230,8 @@ export type NotificationGroup = {
   items: UserNotification[];
 };
 
-/** Groups items into the {@link DATE_BANDS} preserving insertion order.
- * The list is assumed to be sorted newest-first by the server; we do not
- * re-sort to avoid surprising the caller.
+/** Groups items into the {@link DATE_BANDS}, unread first within each day, otherwise in the
+ * server's newest-first order (the sort is stable).
  */
 export function groupByDateBand(
   items: ReadonlyArray<UserNotification>,
@@ -158,7 +247,9 @@ export function groupByDateBand(
   const result: NotificationGroup[] = [];
   for (const band of DATE_BANDS) {
     const list = buckets.get(band);
-    if (list && list.length > 0) result.push({ band, items: list });
+    if (list && list.length > 0) {
+      result.push({ band, items: [...list].sort((a, b) => Number(a.read) - Number(b.read)) });
+    }
   }
   return result;
 }

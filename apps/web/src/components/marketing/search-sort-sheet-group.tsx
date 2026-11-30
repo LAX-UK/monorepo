@@ -2,9 +2,9 @@
 
 import { useSearchCatalogPending } from "@/components/marketing/search-catalog-client";
 import { SORT_OPTIONS, type SearchSortValue } from "@/components/marketing/search-sort-select";
-import { cn } from "@auction/ui";
 import { Label } from "@auction/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
+import { cn } from "@auction/ui/lib/utils";
 import { usePathname, useSearchParams } from "next/navigation";
 
 function buildHref(pathname: string, searchParams: URLSearchParams, sort: SearchSortValue): string {
@@ -29,9 +29,7 @@ export function SearchSortSheetGroup({ value, onSelect }: Props) {
 
   return (
     <fieldset className="space-y-2" disabled={pending}>
-      <legend className="mb-2 font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary">
-        Sort by
-      </legend>
+      <legend className="mb-2 font-label text-xs text-on-surface-variant">Sort by</legend>
       <RadioGroup
         value={value}
         onValueChange={(next) => {

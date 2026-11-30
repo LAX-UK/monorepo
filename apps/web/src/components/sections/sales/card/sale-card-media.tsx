@@ -6,14 +6,14 @@ import { AdaptiveFrameImage } from "@/components/ui/adaptive-frame-image";
 import { AdaptiveMediaFrame } from "@/components/ui/adaptive-media-frame";
 import { MediaImage } from "@/components/ui/media-image";
 import { LOT_CARD_TIMER_SLOTS } from "@/lib/media/overlay-slot-presets";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 const DEFAULT_SIZES = "(max-width: 1024px) 100vw, 420px";
 
 const SALE_MEDIA_SLOTS = [...LOT_CARD_TIMER_SLOTS.filter((slot) => slot.name !== "topLeft")];
 
-const ROOT_SHELL = "group/image relative overflow-hidden bg-surface-container";
+const ROOT_SHELL = "lax-card relative overflow-hidden bg-surface-container";
 
 function layoutClass(layout: SaleCardMediaProps["layout"]) {
   return layout === "featured"
@@ -32,10 +32,8 @@ function MediaImageBlock({
   sizes: string;
   adaptive: boolean;
 }) {
-  const imgClassName = cn(
-    "size-full object-cover transition-transform duration-700 ease-out",
-    "motion-safe:group-hover/image:scale-[1.03] motion-reduce:group-hover/image:scale-100",
-  );
+  // Zooms to 1.02 when the card, or the image on its own, is hovered (kit hover-press.css).
+  const imgClassName = "size-full object-cover lax-card-zoom";
 
   if (adaptive) {
     return (
@@ -68,6 +66,10 @@ function MediaShell({
   coverImageUrl,
   coverImageAlt,
   countdownEndIso,
+  status,
+  deliveryMode,
+  endTimeIso,
+  statePill,
   isLive,
   sizes,
   className,
@@ -90,7 +92,15 @@ function MediaShell({
       {scrimClassName ? (
         <div className={cn("pointer-events-none absolute inset-0", scrimClassName)} aria-hidden />
       ) : null}
-      {isLive && countdownEndIso ? <SaleStatusBadge countdownEndIso={countdownEndIso} /> : null}
+      {isLive ? (
+        <SaleStatusBadge
+          {...(status != null ? { status } : {})}
+          {...(deliveryMode != null ? { deliveryMode } : {})}
+          {...(endTimeIso != null ? { endTime: endTimeIso } : {})}
+          {...(countdownEndIso != null ? { countdownEndIso } : {})}
+          {...(statePill ? { pill: statePill } : {})}
+        />
+      ) : null}
     </>
   );
 

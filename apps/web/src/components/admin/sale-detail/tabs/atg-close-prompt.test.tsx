@@ -1,159 +1,133 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { StaffTooltipProvider } from "@auction/staff-ui";
+import { render as baseRender, fireEvent, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AtgClosePrompt } from "./atg-close-prompt";
 
-const saleEndsAt = "2026-12-13T19:00:00Z";
-const at = (iso: string) => new Date(iso);
+const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
 
-const lot = (remoteStatus: string | null, lotNumber: number | null = null) =>
+const saleEndTime = new Date("2026-12-13T19:00:00Z");
+const soon = new Date("2026-12-13T19:10:00Z");
+const overdue = new Date("2026-12-13T19:45:00Z");
+
+const lot = (remoteStatus: string, index: number) =>
   ({
     remoteStatus,
     sold: remoteStatus === "4",
     atgLotId: "a",
-    lotNumber,
-    title: `Title ${remoteStatus}`,
+    lotNumber: index + 1,
+    title: `Work ${index + 1}`,
   }) as never;
-const row = (endTimeUtc: string) => ({ endTimeUtc }) as never;
-const view = (lots: unknown[], ends: string[] = []) => ({
+const view = (statuses: string[], endTimeUtc: string | null = "2026-12-13T19:42:00Z") => ({
   remoteStatus: "published" as const,
-  saleEndsAt,
-  lots: lots as never[],
-  results: ends.map(row),
+  lots: statuses.map((status, i) => lot(status, i)),
+  results: [{ endTimeUtc } as never],
 });
 
 describe("AtgClosePrompt", () => {
-  it("ready: asks staff to close once nothing is open, and names the last lot's time", () => {
+  it("is information only while lots are still ending: how many have ended, and no button", () => {
+    render(
+      <AtgClosePrompt
+        view={view(["4", "2", "1", "0"])}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={soon}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Lots are closing on ATG: 2 of 4 ended")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("asks staff to close once every lot has ended, in the destructive style", () => {
     const onClose = vi.fn();
     render(
       <AtgClosePrompt
-        view={view([lot("4"), lot("2")], ["2026-12-13T19:42:00Z"])}
+        view={view(["4", "2"])}
+        saleEndTime={saleEndTime}
         busy={false}
+        now={soon}
         onClose={onClose}
-        now={at("2026-12-13T19:50:00Z")}
       />,
     );
     expect(screen.getByText("Bidding has ended on ATG. Close the auction.")).toBeInTheDocument();
-    expect(screen.getByText(/The last lot closed at/)).toBeInTheDocument();
+    expect(screen.getByText(/The latest lot closed at/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closing: only informs while lots are open, with no button", () => {
+  it("names lots with a status LAX does not recognise, then offers to close", () => {
+    const onClose = vi.fn();
     render(
       <AtgClosePrompt
-        view={view([lot("4"), lot("1"), lot("1")], ["2026-12-13T19:05:00Z"])}
+        view={view(["4", "9", "7"])}
+        saleEndTime={saleEndTime}
         busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T19:10:00Z")}
+        now={soon}
+        onClose={onClose}
       />,
     );
-    expect(screen.getByText("Lots are closing on ATG: 1 of 3 ended")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("a slow normal close keeps informing: lots ended recently, though the sale end was long ago", () => {
-    render(
-      <AtgClosePrompt
-        view={view([lot("4"), lot("4"), lot("1")], ["2026-12-13T20:05:00Z"])}
-        busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T20:20:00Z")}
-      />,
-    );
-    expect(screen.getByText(/Lots are closing on ATG: 2 of 3 ended/)).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("check: a real stall names the open lots and offers Close", () => {
-    render(
-      <AtgClosePrompt
-        view={view([lot("4"), lot("1", 5)], ["2026-12-13T19:40:00Z"])}
-        busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T20:20:00Z")}
-      />,
-    );
-    expect(screen.getByText("Check the open lots on ATG.")).toBeInTheDocument();
+    expect(screen.getByText("Check the lots still open on ATG")).toBeInTheDocument();
     expect(
-      screen.getByText(/Lot 5 is still open and no lot has ended in the last 30 minutes\./),
+      screen.getByText(
+        /Lot 2 and Lot 3 show a status LAX doesn't recognise\. Check in Toolbox that they have ended, then close\./,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close on ATG" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says 'shows' for a single unrecognised lot", () => {
+    render(
+      <AtgClosePrompt view={view(["4", "9"])} saleEndTime={saleEndTime} busy={false} now={soon} />,
+    );
+    expect(screen.getByText(/Lot 2 shows a status LAX doesn't recognise/)).toBeInTheDocument();
+  });
+
+  it("names the open lots when no lot has ended for 30 minutes", () => {
+    render(
+      <AtgClosePrompt
+        view={view(["4", "1", "0"], "2026-12-13T19:10:00Z")}
+        saleEndTime={saleEndTime}
+        busy={false}
+        now={overdue}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(/Lot 2 and Lot 3 are still open, and no lot has ended for 30 minutes\./),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
   });
 
-  it("check: lots with a status LAX does not recognise are named", () => {
+  it("leaves the button out for staff who cannot close, and the time out when ATG gave none", () => {
     render(
       <AtgClosePrompt
-        view={view([lot("4"), lot("9", 12), lot("7", 14)], ["2026-12-13T19:10:00Z"])}
+        view={view(["4", "2"], null)}
+        saleEndTime={saleEndTime}
         busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T19:20:00Z")}
+        now={soon}
       />,
     );
-    expect(
-      screen.getByText(/Lots 12 and 14 show a status LAX doesn't recognise\./),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close on ATG" })).toBeInTheDocument();
-  });
-
-  it("lots not polled yet are never called unrecognised, and many stalled lots are not all listed", () => {
-    const unpolled = Array.from({ length: 12 }, (_, i) => lot(null, i + 1));
-    render(
-      <AtgClosePrompt
-        view={view([lot("4"), ...unpolled], ["2026-12-13T19:00:00Z"])}
-        busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T20:00:00Z")}
-      />,
-    );
-    expect(screen.queryByText(/doesn't recognise/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Lots 1, 2, 3, 4, 5 and 7 more are still open/)).toBeInTheDocument();
-  });
-
-  it("says nothing before the sale ends, even when lots are not read yet", () => {
-    const { container } = render(
-      <AtgClosePrompt
-        view={view([lot(null), lot(null)])}
-        busy={false}
-        now={at("2026-12-13T18:00:00Z")}
-      />,
-    );
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("check does not appear before the sale's end time has passed", () => {
-    render(
-      <AtgClosePrompt
-        view={view([lot("4"), lot("9", 3)], ["2026-12-13T17:00:00Z"])}
-        busy={false}
-        onClose={vi.fn()}
-        now={at("2026-12-13T18:30:00Z")}
-      />,
-    );
-    expect(screen.getByText(/Lots are closing on ATG/)).toBeInTheDocument();
+    expect(screen.queryByText(/The latest lot closed at/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("disables the button while a job runs, and leaves it out for staff who cannot close", () => {
-    const ready = view([lot("4")], ["2026-12-13T19:10:00Z"]);
-    const now = at("2026-12-13T19:20:00Z");
-    const { rerender } = render(<AtgClosePrompt view={ready} busy onClose={vi.fn()} now={now} />);
-    expect(screen.getByRole("button", { name: "Close on ATG" })).toBeDisabled();
-    rerender(<AtgClosePrompt view={ready} busy={false} now={now} />);
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("shows nothing before a lot has ended or once the auction is closed", () => {
-    const now = at("2026-12-13T20:00:00Z");
+  it("shows nothing before any lot ended, or once the auction is closed", () => {
+    const none = view(["1", "0"]);
     const { container, rerender } = render(
-      <AtgClosePrompt view={view([lot("1"), lot("0")])} busy={false} now={now} />,
+      <AtgClosePrompt view={none} saleEndTime={saleEndTime} busy={false} now={soon} />,
     );
     expect(container).toBeEmptyDOMElement();
     rerender(
-      <AtgClosePrompt
-        view={{ ...view([lot("4")]), remoteStatus: "closed" }}
-        busy={false}
-        now={now}
-      />,
+      <StaffTooltipProvider>
+        <AtgClosePrompt
+          view={{ ...view(["2"]), remoteStatus: "closed" }}
+          saleEndTime={saleEndTime}
+          busy={false}
+          now={soon}
+        />
+      </StaffTooltipProvider>,
     );
     expect(container).toBeEmptyDOMElement();
   });

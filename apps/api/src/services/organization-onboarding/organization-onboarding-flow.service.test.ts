@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { mockDomainEventSink } from "../../test/domain-event-sink-mock.js";
+import { transactionRunnerFromDb } from "../../test/transaction-runner-from-db.js";
 import { OrganizationOnboardingFlowService } from "./organization-onboarding-flow.service.js";
 
 const ENTITY_ROW = {
@@ -13,6 +15,7 @@ const ENTITY_ROW = {
   statusChangedAt: null,
   statusChangedByUserId: null,
   statusReason: null,
+  clientMessage: null,
   stripeConnectAccountId: null,
   stripeCustomerId: null,
   stripeConnectChargesEnabled: false,
@@ -54,13 +57,20 @@ describe("OrganizationOnboardingFlowService.submitForReview", () => {
       getRequirements: vi.fn(),
     } as never;
 
-    const publisher = { publish: vi.fn() } as never;
+    const publisher = mockDomainEventSink(vi.fn()) as never;
+
+    const uploadPersistenceRepository = { findByIdForOwner: vi.fn() } as never;
+    const onboardingRepo = {
+      findOrganisationById: vi.fn().mockResolvedValue(ENTITY_ROW),
+    } as never;
 
     const svc = new OrganizationOnboardingFlowService(
-      db,
+      transactionRunnerFromDb(db),
       legalEntityRepository,
       organizationOnboardingService,
       publisher,
+      uploadPersistenceRepository,
+      onboardingRepo,
     );
 
     const res = await svc.submitForReview("u1", ENTITY_ROW.id);
@@ -126,14 +136,24 @@ describe("OrganizationOnboardingFlowService.submitForReview", () => {
       findActiveMembership: vi.fn().mockResolvedValue({ role: "owner" }),
     } as never;
     const organizationOnboardingService = { getRequirements: vi.fn() } as never;
-    const publisher = { publish: vi.fn().mockResolvedValue(undefined) } as never;
+    const publisher = mockDomainEventSink(vi.fn().mockResolvedValue(undefined)) as never;
     const onSubmittedForReview = vi.fn().mockResolvedValue(undefined);
+    const uploadPersistenceRepository = { findByIdForOwner: vi.fn() } as never;
+    const onboardingRepo = {
+      findOrganisationById: vi.fn().mockResolvedValue(DOCS_REQUESTED_ROW),
+      listCompletedStepKeys: vi.fn().mockResolvedValue(progressRows.map((row) => row.stepKey)),
+      findUserKycStatus: vi.fn().mockResolvedValue("approved"),
+      lockOrganisationForUpdate: vi.fn().mockResolvedValue(DOCS_REQUESTED_ROW),
+      transitionOrganisationStatus: vi.fn().mockResolvedValue(undefined),
+    } as never;
 
     const svc = new OrganizationOnboardingFlowService(
-      db,
+      transactionRunnerFromDb(db),
       legalEntityRepository,
       organizationOnboardingService,
       publisher,
+      uploadPersistenceRepository,
+      onboardingRepo,
       null,
       { onSubmittedForReview },
     );

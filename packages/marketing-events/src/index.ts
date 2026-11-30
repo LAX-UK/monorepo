@@ -1,6 +1,6 @@
 export type { ICircuitBreaker } from "./interfaces/circuit-breaker.js";
-export type { IAttributionStore } from "./interfaces/attribution-store.js";
 export type { IClickIdStore } from "./interfaces/click-id-store.js";
+export type { IAttributionStore } from "./interfaces/attribution-store.js";
 export type { IMarketingEventPublisher } from "./interfaces/marketing-event-publisher.js";
 export type {
   IMarketingProfileReader,
@@ -26,5 +26,7 @@ export {
   getMarketingEventsConfig,
   isMarketingAttributionEnabled,
   isMarketingEventsEnabled,
+  type MarketingAttributionEnv,
   type MarketingEventsConfig,
+  type MarketingEventsEnv,
 } from "./config.js";

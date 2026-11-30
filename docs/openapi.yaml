@@ -4,11 +4,19 @@ info:
   version: 1.0.0
   description: |
     Hono REST API for sales, lots, bids, payments, submissions, users, and admin operations.
-    Authentication is handled by Better Auth at `/api/auth/*` (also served by `apps/auth` per D7 dual-stack).
+    Authentication is issued by `apps/auth`; this resource server accepts only
+    Bearer tokens for audience `lax-bid-api` and loads Bid authorization locally.
+    Per [D13](./docs/architecture/09-lax-identity-boundary.md), Bid authorization state lives in
+    `bid_user_profile`; cross-product tokens carry only Identity claims (`sub`, `iss`, `aud`, optional
+    `email`/`name`). Canonical issuer: `https://auth.lax.bid` (`apps/auth`).
 servers:
   - url: http://localhost:3001
   - url: https://api.lax.bid
   - url: https://test-api.lax.bid
+  - url: http://localhost:3003
+    description: Canonical Identity issuer (apps/auth)
+  - url: https://auth.lax.bid
+    description: Production Identity issuer
 paths:
   /health/live:
     get:
@@ -82,13 +90,16 @@ paths:
       description: Supports legacy `categoryId` and comma-separated `categoryIds` filters. Responses include `categoryIds` plus a transitional `categoryId` alias for the primary category.
     post:
       summary: Create a draft sale, optionally with multi-category nested draft lots (admin)
+      description: Accepts `timeZone`, the IANA zone the sale quotes its times in (default `Europe/London`). It must name a place: `UTC` and `Etc/*` are rejected.
   /sales/{id}:
     parameters:
       - $ref: "#/components/parameters/SaleId"
     get:
       summary: Get sale with child lots and viewer follow state
+      description: The sale and each lot it returns carry `timeZone`, the IANA zone the sale quotes its times in.
     patch:
       summary: Update a draft sale (admin)
+      description: Accepts `timeZone` while the sale is a draft. Once the sale is published the zone is fixed and a change is refused with 422.
   /sales/{id}/lots:
     parameters:
       - $ref: "#/components/parameters/SaleId"
@@ -129,6 +140,15 @@ paths:
       summary: Manually end an onsite sale and its scheduled/active lots (admin)
       requestBody:
         $ref: "#/components/requestBodies/OptionalReason"
+  /sales/{id}/lots/use-sale-premium:
+    parameters:
+      - $ref: "#/components/parameters/SaleId"
+    post:
+      summary: Put unsold, not-yet-open lots back on the sale's buyer's premium (admin, audited)
+      description: |
+        Body `{ "lotIds": [uuid, ...] }` (1–500). Clears each lot's own premium so it charges the
+        sale's. Only draft and scheduled lots with no winner change; others are returned in
+        `skipped` with a reason. Records `sale.lot_premiums_reset` with the previous rates.
   /sales/{id}/lots/attach/{lotId}:
     parameters:
       - $ref: "#/components/parameters/SaleId"
@@ -162,10 +182,11 @@ paths:
       description: |
         Places a self-service bid for the active buyer legal entity. When
         STRICT_BID_ELIGIBILITY_ENABLED is active, the acting user must have a
-        verified email and approved personal KYC. Failures use
-        `email_not_verified` (403) and `kyc_required` (402). Organisation bids
-        retain entity-status, membership, registration, and agent checks;
-        Stripe Connect payout readiness is not a buyer eligibility requirement.
+        verified email and approved personal KYC. Failures use the stable
+        `email_not_verified` (403) and `kyc_required` (402) codes. Organisation
+        bids additionally retain entity-status, membership, sale-registration,
+        and buyer-agent-authorisation checks; Stripe Connect payout readiness
+        is not a buyer eligibility requirement.
 
   /payments:
     get:

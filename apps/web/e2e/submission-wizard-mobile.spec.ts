@@ -10,6 +10,7 @@
  * Run: PLAYWRIGHT_E2E=1 pnpm --filter @auction/web test:e2e -- e2e/submission-wizard-mobile.spec.ts
  */
 import { expect, test } from "@playwright/test";
+import { clientSession } from "./helpers/auth";
 
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const skipReason = "Set PLAYWRIGHT_E2E=1 and start apps/web (pnpm dev).";
@@ -18,15 +19,7 @@ const clientEmail = process.env.PLAYWRIGHT_CLIENT_EMAIL ?? "";
 const clientPassword = process.env.PLAYWRIGHT_CLIENT_PASSWORD ?? "";
 const draftId = process.env.PLAYWRIGHT_DRAFT_SUBMISSION_ID ?? "";
 
-async function clientLogin(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  await page.getByLabel(/email/i).fill(clientEmail);
-  await page.getByLabel(/password/i).fill(clientPassword);
-  await page.getByRole("button", { name: /sign in/i }).click();
-  await page.waitForURL(/dashboard/);
-}
-
-test.describe("submission wizard mobile", () => {
+test.describe("submission wizard mobile @journey", () => {
   test.use({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -40,16 +33,18 @@ test.describe("submission wizard mobile", () => {
       "Set PLAYWRIGHT_CLIENT_EMAIL and PLAYWRIGHT_CLIENT_PASSWORD",
     );
 
-    await clientLogin(page);
+    await clientSession(page);
 
     if (draftId) {
-      await page.goto(`/dashboard/submissions/${draftId}`);
+      await page.goto(`/selling/consignments/${draftId}`);
     } else {
-      await page.goto("/dashboard/submissions");
-      const draftLink = page.getByRole("link", { name: /draft/i }).first();
-      await expect(draftLink).toBeVisible({ timeout: 15_000 });
-      await draftLink.click();
-      await page.waitForURL(/\/dashboard\/submissions\/[^/]+$/);
+      // The seed has no draft for this account, so the wizard opens from a new submission.
+      await page.goto("/selling/new");
+      // Someone who can sell for more than one account chooses who is selling first.
+      const toWork = page.getByTestId("sell-flow-continue");
+      const basics = page.getByTestId("submission-wizard-step-basics");
+      await expect(toWork.or(basics).first()).toBeVisible({ timeout: 15_000 });
+      if (await toWork.isVisible()) await toWork.click();
     }
 
     await expect(page.getByTestId("submission-wizard-step-basics")).toBeVisible({
@@ -61,8 +56,26 @@ test.describe("submission wizard mobile", () => {
     });
     await expect(bottomNav).toHaveCount(0);
 
+    // A new submission starts empty, and each step is checked before the next opens. The form
+    // may still be hydrating when the first key is typed, so an entry counts once it has stuck.
+    const title = page.getByRole("textbox", { name: "Title", exact: true });
+    const year = page.getByRole("textbox", { name: "Year of work", exact: true });
+    await expect(async () => {
+      await title.fill("Harbour study");
+      await year.fill("2024");
+      await expect(title).toHaveValue("Harbour study");
+      await expect(year).toHaveValue("2024");
+    }).toPass({ timeout: 15_000 });
+    await page.getByRole("button", { name: /select categories/i }).click();
+    await page.getByRole("option").first().click();
+    await page.keyboard.press("Escape");
+
     await page.getByTestId("wizard-next").click();
     await expect(page.getByTestId("submission-wizard-step-details")).toBeVisible();
+
+    await page
+      .getByRole("textbox", { name: "Description", exact: true })
+      .fill("A small oil study, signed lower right, from a private collection.");
 
     const urlBefore = page.url();
     await page.getByTestId("wizard-next").click();

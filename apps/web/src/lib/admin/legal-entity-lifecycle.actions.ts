@@ -1,8 +1,19 @@
 "use server";
 
+import {
+  ADMIN_NOTICE_PARAM,
+  type AdminNoticeCode,
+  adminNoticeCodeForStatus,
+} from "@/lib/admin/admin-notice";
+import { CLIENT_MESSAGE_MAX } from "@/lib/admin/legal-entity-client-message";
+import { denyUnlessAdminCapability } from "@/lib/auth/assert-admin-action-capability";
+import { isStaffStepUpResponse } from "@/lib/auth/step-up/staff-step-up.server";
+import { stepUpRequiredFailure } from "@/lib/auth/step-up/step-up-failure";
 import type { AdminLegalEntityDocument } from "@/lib/data/http/admin.server";
 import { getAdminLegalEntityById } from "@/lib/data/http/admin.server";
 import { authedServerFetch } from "@/lib/data/http/authed-server-fetch";
+import { type ActionResult, actionFailure, actionSuccess } from "@/lib/forms/form-result";
+import { LEGAL_ENTITY_WRITE_ACCESS } from "@/lib/navigation/staff-nav-access";
 import { instrumentServerAction } from "@/lib/observability/instrument-server-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -13,19 +24,12 @@ function val(fd: FormData, k: string): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-function redirectToDetail(id: string, query?: { error?: string; success?: string }): never {
-  const sp = new URLSearchParams();
-  if (query?.error) sp.set("error", query.error);
-  if (query?.success) sp.set("success", query.success);
-  const qs = sp.toString();
-  redirect(qs ? `/admin/legal-entities/${id}?${qs}` : `/admin/legal-entities/${id}`);
+function redirectToDetail(id: string, notice: AdminNoticeCode): never {
+  redirect(`/admin/legal-entities/${id}?${ADMIN_NOTICE_PARAM}=${notice}`);
 }
 
-function redirectToList(query?: { error?: string }): never {
-  const sp = new URLSearchParams();
-  if (query?.error) sp.set("error", query.error);
-  const qs = sp.toString();
-  redirect(qs ? `/admin/legal-entities?${qs}` : "/admin/legal-entities");
+function redirectToList(notice: AdminNoticeCode): never {
+  redirect(`/admin/legal-entities?${ADMIN_NOTICE_PARAM}=${notice}`);
 }
 
 export async function openAdminLegalEntityAction(formData: FormData): Promise<void> {
@@ -35,7 +39,7 @@ export async function openAdminLegalEntityAction(formData: FormData): Promise<vo
       const raw = val(formData, "legalEntityId");
       const parsed = z.string().uuid().safeParse(raw);
       if (!parsed.success) {
-        redirectToList({ error: "Enter a valid legal entity UUID." });
+        redirectToList("invalid_entity_id");
       }
       redirect(`/admin/legal-entities/${parsed.data}`);
     },
@@ -47,7 +51,6 @@ const pathSegment: Record<string, string> = {
   request_docs: "request-docs",
   start_review: "start-review",
   approve: "approve",
-  restrict: "restrict",
 };
 
 async function readFailureMessage(res: Response): Promise<string> {
@@ -69,7 +72,7 @@ export async function legalEntityLifecycleSimpleAction(formData: FormData): Prom
       const op = val(formData, "op");
       const seg = pathSegment[op];
       if (!id || !seg) {
-        redirectToList({ error: "Invalid request." });
+        redirectToList("invalid_request");
       }
       const res = await authedServerFetch(
         `/admin/legal-entities/${encodeURIComponent(id)}/${seg}`,
@@ -78,12 +81,90 @@ export async function legalEntityLifecycleSimpleAction(formData: FormData): Prom
         },
       );
       if (!res.ok) {
-        redirectToDetail(id, { error: await readFailureMessage(res) });
+        redirectToDetail(id, adminNoticeCodeForStatus(res.status));
       }
       revalidatePath(`/admin/legal-entities/${id}`);
-      redirectToDetail(id, { success: "Transition applied." });
+      redirectToDetail(id, "transition_applied");
     },
     { formData },
+  );
+}
+
+const REASON_MIN = 3;
+
+/** Transitions that need a reason and a recent sign-in, by the API path segment they post to. */
+const REASONED_PATH = {
+  restrict: "restrict",
+  lift_restriction: "lift-restriction",
+} as const;
+
+/** The message to the members as a request field; left out when empty. */
+function messageField(clientMessage: string | undefined): { clientMessage?: string } {
+  const trimmed = clientMessage?.trim() ?? "";
+  return trimmed ? { clientMessage: trimmed.slice(0, CLIENT_MESSAGE_MAX) } : {};
+}
+
+/**
+ * Posts a transition that needs a reason. A stale sign-in comes back as the step-up code, so the
+ * dialog can ask the person to sign in again and retry.
+ */
+async function runReasonedTransition(
+  op: keyof typeof REASONED_PATH,
+  legalEntityId: string,
+  reason: string,
+  clientMessage?: string,
+): Promise<ActionResult<void>> {
+  const denied = await denyUnlessAdminCapability(LEGAL_ENTITY_WRITE_ACCESS);
+  if (denied) return denied;
+  const id = z.string().uuid().safeParse(legalEntityId.trim());
+  if (!id.success) return actionFailure("Missing organisation");
+  const trimmed = reason.trim();
+  if (trimmed.length < REASON_MIN) {
+    const message = `Enter a reason of at least ${REASON_MIN} characters.`;
+    return actionFailure(message, { reason: [message] }, 400);
+  }
+  const res = await authedServerFetch(
+    `/admin/legal-entities/${encodeURIComponent(id.data)}/${REASONED_PATH[op]}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: trimmed, ...messageField(clientMessage) }),
+    },
+  );
+  if (res.ok) {
+    revalidatePath(`/admin/legal-entities/${id.data}`);
+    return actionSuccess();
+  }
+  if (await isStaffStepUpResponse(res)) {
+    return stepUpRequiredFailure();
+  }
+  return actionFailure(await readFailureMessage(res), undefined, res.status);
+}
+
+/**
+ * Restricts an approved organisation, with the reason kept in the audit log and, optionally, a
+ * message its members read on their Home page.
+ */
+export async function legalEntityRestrictResultAction(
+  legalEntityId: string,
+  reason: string,
+  clientMessage?: string,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("legalEntityRestrictResultAction", () =>
+    runReasonedTransition("restrict", legalEntityId, reason, clientMessage),
+  );
+}
+
+/**
+ * Lifts a restriction. The API moves the organisation to `approved` when Stripe Connect is ready
+ * and to `connect_pending` otherwise.
+ */
+export async function legalEntityLiftRestrictionResultAction(
+  legalEntityId: string,
+  reason: string,
+): Promise<ActionResult<void>> {
+  return instrumentServerAction("legalEntityLiftRestrictionResultAction", () =>
+    runReasonedTransition("lift_restriction", legalEntityId, reason),
   );
 }
 
@@ -93,27 +174,28 @@ export async function legalEntityRejectAction(formData: FormData): Promise<void>
     async () => {
       const id = val(formData, "legalEntityId");
       const reason = val(formData, "reason");
+      const clientMessage = val(formData, "clientMessage");
       const confirmationPhrase = val(formData, "confirmationPhrase");
-      if (!id) redirectToList({ error: "Missing entity." });
+      if (!id) redirectToList("entity_missing");
       if (confirmationPhrase !== "REJECT") {
-        redirectToDetail(id, { error: "Type REJECT exactly to confirm rejection." });
+        redirectToDetail(id, "reject_confirmation_mismatch");
       }
       if (reason.length < 3) {
-        redirectToDetail(id, { error: "Reason must be at least 3 characters." });
+        redirectToDetail(id, "reason_too_short");
       }
       const res = await authedServerFetch(
         `/admin/legal-entities/${encodeURIComponent(id)}/reject`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason, confirmationPhrase }),
+          body: JSON.stringify({ reason, confirmationPhrase, ...messageField(clientMessage) }),
         },
       );
       if (!res.ok) {
-        redirectToDetail(id, { error: await readFailureMessage(res) });
+        redirectToDetail(id, adminNoticeCodeForStatus(res.status));
       }
       revalidatePath(`/admin/legal-entities/${id}`);
-      redirectToDetail(id, { success: "Entity rejected." });
+      redirectToDetail(id, "entity_rejected");
     },
     { formData },
   );
@@ -126,19 +208,17 @@ export async function legalEntityArchiveAction(formData: FormData): Promise<void
       const id = val(formData, "legalEntityId");
       const reason = val(formData, "reason");
       const confirmationPhrase = val(formData, "confirmationPhrase");
-      if (!id) redirectToList({ error: "Missing entity." });
+      if (!id) redirectToList("entity_missing");
       const entity = await getAdminLegalEntityById(id);
       if (!entity) {
-        redirectToDetail(id, { error: "Entity not found." });
+        redirectToDetail(id, "entity_missing");
       }
       const expected = `ARCHIVE ${entity.displayName}`;
       if (confirmationPhrase !== expected) {
-        redirectToDetail(id, {
-          error: `Type exactly: ${expected}`,
-        });
+        redirectToDetail(id, "archive_confirmation_mismatch");
       }
       if (reason.length < 3) {
-        redirectToDetail(id, { error: "Reason must be at least 3 characters." });
+        redirectToDetail(id, "reason_too_short");
       }
       const res = await authedServerFetch(
         `/admin/legal-entities/${encodeURIComponent(id)}/archive`,
@@ -149,10 +229,10 @@ export async function legalEntityArchiveAction(formData: FormData): Promise<void
         },
       );
       if (!res.ok) {
-        redirectToDetail(id, { error: await readFailureMessage(res) });
+        redirectToDetail(id, adminNoticeCodeForStatus(res.status));
       }
       revalidatePath(`/admin/legal-entities/${id}`);
-      redirectToDetail(id, { success: "Entity archived." });
+      redirectToDetail(id, "entity_archived");
     },
     { formData },
   );

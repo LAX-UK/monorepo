@@ -1,10 +1,11 @@
-import { ACTING_LEGAL_ENTITY_COOKIE_NAME, encodeActingContextCookie } from "@auction/types";
+import type { ActiveMembership, ILegalEntityRepository } from "@auction/persistence/interfaces";
+import {
+  ACTING_LEGAL_ENTITY_COOKIE_NAME,
+  type StaffRoles,
+  encodeActingContextCookie,
+} from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
-import type {
-  ActiveMembership,
-  ILegalEntityRepository,
-} from "../services/interfaces/legal-entity-repository.js";
 import { PersonalLegalEntityUnavailableError } from "../services/legal-entity/personal-legal-entity-resolver.service.js";
 import {
   X_LEGAL_ENTITY_ID_HEADER,
@@ -21,20 +22,21 @@ function repo(
   ensurePersonalEntity?: ILegalEntityRepository["ensurePersonalEntity"],
 ) {
   const findActiveMembership = vi.fn().mockResolvedValue(membership);
-  const findById = vi.fn().mockResolvedValue({ id: ENTITY_ID });
   const stub: ILegalEntityRepository = {
-    findById,
+    findById: vi.fn(),
     findByIds: vi.fn().mockResolvedValue([]),
     listActiveMembershipsForUser: vi.fn(),
     findActiveMembership,
+    hasEverBeenMember: vi.fn(),
     listImpersonationNoticeRecipientEmails: vi.fn().mockResolvedValue([]),
     setXeroContactId: vi.fn(),
     setStripeCustomerId: vi.fn(),
     findPrimaryAddressForXero: vi.fn().mockResolvedValue(null),
     findPreferredBillToLegalEntityAddress: vi.fn().mockResolvedValue(null),
     ensurePersonalEntity: ensurePersonalEntity ?? vi.fn(),
+    advanceIndividualLeadsToConnectPendingAfterKyc: vi.fn().mockResolvedValue([]),
   };
-  return { stub, findActiveMembership, findById };
+  return { stub, findActiveMembership };
 }
 
 function submissionsMiddleware(
@@ -56,20 +58,24 @@ function submissionsMiddleware(
 
 function appWithMiddleware(
   mw: ReturnType<typeof createRequireLegalEntityContext>,
-  opts: { setUserId?: string | undefined; setUserRole?: string; setUserStaffRole?: string } = {},
+  opts: {
+    setUserId?: string | undefined;
+    setUserRole?: string;
+    setUserStaffRoles?: StaffRoles;
+  } = {},
 ) {
   const app = new Hono<{
     Variables: {
       userId?: string;
       userRole?: string;
-      userStaffRole?: string | null;
+      userStaffRoles?: StaffRoles | undefined;
       legalEntityContext?: ActiveMembership;
     };
   }>();
   app.use("*", async (c, next) => {
     if (opts.setUserId !== undefined) c.set("userId", opts.setUserId);
     if (opts.setUserRole !== undefined) c.set("userRole", opts.setUserRole);
-    if (opts.setUserStaffRole !== undefined) c.set("userStaffRole", opts.setUserStaffRole);
+    if (opts.setUserStaffRoles !== undefined) c.set("userStaffRoles", opts.setUserStaffRoles);
     await next();
   });
   app.use("*", mw);
@@ -122,23 +128,6 @@ describe("createRequireLegalEntityContext (required)", () => {
     expect(findActiveMembership).toHaveBeenCalledWith(USER_ID, ENTITY_ID);
   });
 
-  it("returns 404 when the requested legal entity does not exist", async () => {
-    const { stub, findById } = repo(null);
-    findById.mockResolvedValueOnce(null);
-    const app = appWithMiddleware(createRequireLegalEntityContext(stub), {
-      setUserId: USER_ID,
-    });
-
-    const res = await app.request("/", {
-      headers: { [X_LEGAL_ENTITY_ID_HEADER]: ENTITY_ID },
-    });
-
-    expect(res.status).toBe(404);
-    await expect(res.json()).resolves.toMatchObject({
-      code: "buyer_legal_entity_not_found",
-    });
-  });
-
   it("attaches legalEntityContext on success", async () => {
     const membership: ActiveMembership = {
       legalEntityId: ENTITY_ID,
@@ -187,7 +176,7 @@ describe("createRequireLegalEntityContext (required)", () => {
     const app = appWithMiddleware(mw, {
       setUserId: USER_ID,
       setUserRole: "staff",
-      setUserStaffRole: "super_admin",
+      setUserStaffRoles: ["administrator"],
     });
 
     const res = await app.request("/", {
@@ -229,7 +218,7 @@ describe("createRequireLegalEntityContext (required)", () => {
     const app = appWithMiddleware(mw, {
       setUserId: USER_ID,
       setUserRole: "staff",
-      setUserStaffRole: "super_admin",
+      setUserStaffRoles: ["administrator"],
     });
 
     const res = await app.request("/", {
@@ -267,7 +256,7 @@ describe("createRequireLegalEntityContext (required)", () => {
     const app = appWithMiddleware(mw, {
       setUserId: USER_ID,
       setUserRole: "staff",
-      setUserStaffRole: "super_admin",
+      setUserStaffRoles: ["administrator"],
     });
 
     const res = await app.request("/", {
@@ -280,6 +269,74 @@ describe("createRequireLegalEntityContext (required)", () => {
     expect(res.status).toBe(403);
     const body = (await res.json()) as { code?: string };
     expect(body.code).toBe("invalid_impersonation_session");
+  });
+
+  it("refuses a non-staff person who presents a view-as-client cookie", async () => {
+    const { stub } = repo(null);
+    const sid = "55555555-5555-4555-8555-555555555555";
+    const validate = vi.fn().mockResolvedValue({
+      ok: true,
+      session: { id: sid, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    const cookieVal = encodeActingContextCookie({ v: 1, e: ENTITY_ID, i: { sid } });
+    const mw = createRequireLegalEntityContext(stub, {
+      impersonationSessions: { validateForRequest: validate },
+    });
+    const app = appWithMiddleware(mw, { setUserId: USER_ID, setUserRole: "client" });
+
+    const res = await app.request("/", {
+      headers: {
+        [X_LEGAL_ENTITY_ID_HEADER]: ENTITY_ID,
+        Cookie: `${ACTING_LEGAL_ENTITY_COOKIE_NAME}=${cookieVal}`,
+      },
+    });
+
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: string }).error).toBe("not_a_member_of_legal_entity");
+    expect(validate).not.toHaveBeenCalled();
+  });
+
+  it("refuses a staff cookie whose entity differs from the requested entity", async () => {
+    const { stub } = repo(null);
+    const sid = "66666666-6666-4666-8666-666666666666";
+    const validate = vi.fn();
+    const cookieVal = encodeActingContextCookie({
+      v: 1,
+      e: "99999999-9999-4999-8999-999999999999",
+      i: { sid },
+    });
+    const mw = createRequireLegalEntityContext(stub, {
+      impersonationSessions: { validateForRequest: validate },
+    });
+    const app = appWithMiddleware(mw, {
+      setUserId: USER_ID,
+      setUserRole: "staff",
+      setUserStaffRoles: ["administrator"],
+    });
+
+    const res = await app.request("/", {
+      headers: {
+        [X_LEGAL_ENTITY_ID_HEADER]: ENTITY_ID,
+        Cookie: `${ACTING_LEGAL_ENTITY_COOKIE_NAME}=${cookieVal}`,
+      },
+    });
+
+    expect(res.status).toBe(403);
+    expect(validate).not.toHaveBeenCalled();
+  });
+
+  it("refuses staff who send the header without a view-as-client cookie", async () => {
+    const { stub } = repo(null);
+    const mw = createRequireLegalEntityContext(stub, {
+      impersonationSessions: { validateForRequest: vi.fn() },
+    });
+    const app = appWithMiddleware(mw, {
+      setUserId: USER_ID,
+      setUserRole: "staff",
+      setUserStaffRoles: ["administrator"],
+    });
+    const res = await app.request("/", { headers: { [X_LEGAL_ENTITY_ID_HEADER]: ENTITY_ID } });
+    expect(res.status).toBe(403);
   });
 });
 

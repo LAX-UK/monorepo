@@ -1,51 +1,23 @@
 import { LaxLogo } from "@/components/layout/lax-logo";
+import { LAX_PRODUCT_NAMES, legalEntityFor } from "@/lib/brand";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 describe("LaxLogo", () => {
-  it("auth variant uses eager native img for svg", () => {
-    render(<LaxLogo variant="auth" />);
+  it("names the product, LAX Bid, and no company, for screen readers", () => {
+    render(<LaxLogo />);
 
-    const imgs = screen.getAllByRole("img", { name: /London Auction House/i });
-    const dark = imgs.find((img) => img.getAttribute("src") === "/logo.svg");
-    expect(dark).toBeDefined();
-    expect(dark).toHaveAttribute("loading", "eager");
-    expect(dark).toHaveAttribute("fetchpriority", "high");
-    expect(dark).toHaveClass("lax-logo-img");
-  });
-
-  it("header variant uses eager native img for svg with light companion", () => {
-    render(<LaxLogo variant="header" />);
-
-    const imgs = screen.getAllByRole("img", { name: /London Auction House/i });
-    expect(imgs).toHaveLength(2);
-    expect(imgs.some((img) => img.getAttribute("src") === "/logo.svg")).toBe(true);
-    expect(imgs.some((img) => img.getAttribute("src") === "/logo-light.svg")).toBe(true);
-    for (const img of imgs) {
-      expect(img).toHaveAttribute("loading", "eager");
-      expect(img).toHaveAttribute("fetchpriority", "high");
-      expect(img).toHaveClass("lax-logo-img");
+    const images = screen.getAllByRole("img");
+    expect(images.length).toBeGreaterThan(0);
+    for (const image of images) {
+      expect(image).toHaveAttribute("alt", LAX_PRODUCT_NAMES.bid);
     }
   });
 
-  it("footer variant lazy-loads svg", () => {
-    render(<LaxLogo variant="footer" />);
+  it("shows Bid's operating company under the typeset wordmark", () => {
+    render(<LaxLogo imageSrc="" />);
 
-    const imgs = screen.getAllByRole("img", { name: /London Auction House/i });
-    for (const img of imgs) {
-      expect(img).toHaveAttribute("loading", "lazy");
-      expect(img).toHaveAttribute("fetchpriority", "auto");
-      expect(img).toHaveClass("lax-logo-img");
-    }
-  });
-
-  it("on-dark surface shows light asset and hides dark asset", () => {
-    render(<LaxLogo variant="header" surfaceTone="on-dark" />);
-
-    const imgs = screen.getAllByRole("img", { hidden: true, name: /London Auction House/i });
-    const darkImg = imgs.find((img) => img.getAttribute("src") === "/logo.svg");
-    const lightImg = imgs.find((img) => img.getAttribute("src") === "/logo-light.svg");
-    expect(darkImg).toHaveClass("hidden");
-    expect(lightImg).toHaveClass("block");
+    expect(screen.getByText(legalEntityFor("bid").name)).toBeInTheDocument();
+    expect(screen.queryByText(/London Auction House/)).not.toBeInTheDocument();
   });
 });

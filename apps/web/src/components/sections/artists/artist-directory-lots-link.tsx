@@ -1,6 +1,6 @@
 import { formatArtistLotsLabel } from "@/lib/artists/lot-count-presenter";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 type Props = {
@@ -13,10 +13,8 @@ type Props = {
 };
 
 const variantClassName = {
-  footer:
-    "text-[length:var(--text-label-1)] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-link",
-  inline:
-    "text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant hover:text-link",
+  footer: "text-xs text-link",
+  inline: "text-xs text-on-surface-variant hover:text-link",
 } as const;
 
 /** Footer "N lots" link for directory cards — omitted when count is zero. */

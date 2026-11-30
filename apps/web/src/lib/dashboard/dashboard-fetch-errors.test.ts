@@ -5,7 +5,6 @@ import {
   buildSellerPayoutFailure,
   dashboardSliceFailureMessage,
   describeDashboardSliceFailure,
-  describeSessionsOverviewError,
   describeSettingsActionError,
 } from "@/lib/dashboard/dashboard-fetch-errors";
 import { describe, expect, it } from "vitest";
@@ -28,9 +27,43 @@ describe("buildDashboardSliceFailure", () => {
     });
   }
 
+  it("names what failed in plain words, the same way for every surface", () => {
+    const failure = buildDashboardSliceFailure("bids", 500, null);
+    expect(failure.title).toBe("Your bids couldn't be loaded");
+    expect(failure.message).toBe("This is on our side. Try again in a moment.");
+    expect(failure.actions).toEqual([{ kind: "retry", label: "Try again", href: "/bids" }]);
+  });
+
+  it.each([
+    ["watchlist", "The lots you’re watching couldn't be loaded"],
+    ["notifications", "Your notifications couldn't be loaded"],
+    ["submissions", "Your consignments couldn't be loaded"],
+    ["orgMembers", "Members couldn't be loaded"],
+    ["invitations", "Invitations couldn't be loaded"],
+  ] as const)("titles %s as %s", (slice, title) => {
+    expect(buildDashboardSliceFailure(slice, 500, null).title).toBe(title);
+  });
+
+  it("says why when the role doesn't include it, and asks to sign in after a lapsed session", () => {
+    expect(buildDashboardSliceFailure("bids", 403, null).message).toBe(
+      "Your role in this account doesn't include this.",
+    );
+    expect(buildDashboardSliceFailure("bids", 401, null).message).toBe(
+      "Your session ended. Sign in again to carry on.",
+    );
+  });
+
+  it("never shows a client an internal word", () => {
+    const slices = ["bids", "portfolio", "submissions", "orgMembers", "kyc", "settings"] as const;
+    for (const slice of slices) {
+      const { title, message } = buildDashboardSliceFailure(slice, 500, null);
+      expect(`${title} ${message}`).not.toMatch(/submission|something went wrong|could not/i);
+    }
+  });
+
   it("delegates legal-entity codes for submissions", () => {
     const failure = buildDashboardSliceFailure("submissions", 403, "not_a_member_of_legal_entity");
-    expect(failure.title).toBe("Wrong organisation context");
+    expect(failure.title).toBe("Cannot sell as this organisation");
     expect(failure.actions.some((a) => a.kind === "use_personal_profile")).toBe(true);
   });
 
@@ -76,13 +109,6 @@ describe("describeSettingsActionError", () => {
     const failure = describeSettingsActionError("Could not update profile");
     expect(failure.message).toBe("Could not update profile");
     expect(failure.title).toBe("Could not save");
-  });
-});
-
-describe("describeSessionsOverviewError", () => {
-  it("maps forbidden code", () => {
-    const failure = describeSessionsOverviewError("forbidden");
-    expect(failure.message).toContain("permission");
   });
 });
 

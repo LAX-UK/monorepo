@@ -6,6 +6,10 @@ import {
   type FullBuyerOnboardingSource,
   buyerInterestsCompletionHref,
 } from "@/lib/kyc/buyer-onboarding";
+import {
+  describeCategoryInterestsSaveError,
+  parseCategoryInterestIds,
+} from "@/lib/onboarding/category-interests-action-error";
 
 export async function completeBuyerInterests(
   _previousState: BuyerInterestsActionState,
@@ -14,18 +18,20 @@ export async function completeBuyerInterests(
   const next = formData.get("next")?.toString();
   const source: FullBuyerOnboardingSource =
     formData.get("source") === "sign_in_resume" ? "sign_in_resume" : "post_verify";
-  const categoryIds =
-    formData.get("skip") === "1"
-      ? []
-      : formData
-          .getAll("categoryId")
-          .map(String)
-          .filter((id) => id.length > 0);
+  const skipped = formData.get("skip") === "1";
+  const parsed = parseCategoryInterestIds(formData);
+  if ("error" in parsed) {
+    return { error: parsed.error, redirectTo: null, submission: null };
+  }
+  const categoryIds = skipped ? [] : parsed;
   try {
     await replaceServerCategoryInterests(categoryIds);
-  } catch {
+  } catch (error) {
     return {
-      error: "We couldn’t save your interests. Check your connection and try again.",
+      error: describeCategoryInterestsSaveError(
+        error,
+        "We couldn’t save your interests. Check your connection and try again.",
+      ),
       redirectTo: null,
       submission: null,
     };
@@ -34,7 +40,7 @@ export async function completeBuyerInterests(
     error: null,
     redirectTo: buyerInterestsCompletionHref(next, categoryIds.length > 0, source),
     submission: {
-      skipped: formData.get("skip") === "1",
+      skipped,
       selectedCount: categoryIds.length,
       source,
     },

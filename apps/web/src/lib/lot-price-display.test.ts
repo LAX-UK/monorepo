@@ -36,6 +36,13 @@ describe("lotPriceDisplay", () => {
     });
   });
 
+  it("shows Ended, with no price, while the result is open", () => {
+    expect(lotPriceDisplay({ ...base, hasWinner: false, resultPending: true })).toEqual({
+      label: "Ended",
+      value: "—",
+    });
+  });
+
   it("never shows a LAX price for a lot run on ATG", () => {
     const open = lotPriceDisplay({ ...base, status: "active", atgSaleState: "live" });
     expect(open).toEqual({ label: "Bidding", value: "On LAX Auctions" });

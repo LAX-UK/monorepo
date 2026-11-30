@@ -30,7 +30,7 @@ export function TaskRouteHeaderTitle() {
   if (!label) return null;
 
   return (
-    <p className="min-w-0 truncate text-center font-label text-[0.65rem] font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface sm:text-xs">
+    <p className="min-w-0 truncate text-center font-label text-[0.65rem] font-semibold text-on-surface sm:text-xs">
       {label}
     </p>
   );

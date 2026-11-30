@@ -1,16 +1,20 @@
+import type { IBidAuthority } from "@auction/bidding-runtime";
 import { describe, expect, it, vi } from "vitest";
 import { BidError } from "../lib/errors.js";
+import { fakeBidAuthority } from "../testing/fake-bid-authority.js";
 import { PaddleService } from "./paddle.service.js";
 
 function createPaddleService(
   overrides: {
     repo?: Record<string, ReturnType<typeof vi.fn>>;
-    db?: Record<string, unknown>;
+    lotRepo?: Record<string, ReturnType<typeof vi.fn>>;
     cache?: {
       get: ReturnType<typeof vi.fn>;
       set: ReturnType<typeof vi.fn>;
       del: ReturnType<typeof vi.fn>;
     } | null;
+    bidAuthority?: IBidAuthority;
+    entityStatus?: string;
   } = {},
 ) {
   const repo = {
@@ -25,10 +29,19 @@ function createPaddleService(
     ...overrides.repo,
   };
 
+  const lotRepo = {
+    findById: vi.fn(),
+    ...overrides.lotRepo,
+  };
+
   return new PaddleService(
     repo as never,
-    (overrides.db ?? { select: vi.fn() }) as never,
+    lotRepo as never,
     overrides.cache ?? null,
+    overrides.bidAuthority ?? fakeBidAuthority("owner"),
+    {
+      findById: vi.fn().mockResolvedValue({ status: overrides.entityStatus ?? "approved" }),
+    } as never,
   );
 }
 
@@ -63,14 +76,80 @@ describe("PaddleService.assignPaddle", () => {
   });
 });
 
+describe("PaddleService.assignPaddle bid authority", () => {
+  const registration = {
+    id: "reg-1",
+    status: "approved",
+    kycStatus: "approved",
+    paddleNumber: null,
+    preferredPaddleNumber: null,
+    userId: "user-1",
+    buyerLegalEntityId: "le-1",
+  };
+
+  it.each(["viewer", "finance", "consignor"] as const)(
+    "refuses a paddle to a %s registered for the organisation",
+    async (role) => {
+      const assignPaddle = vi.fn();
+      const service = createPaddleService({
+        repo: {
+          findRegistrationById: vi.fn().mockResolvedValue(registration),
+          assignPaddle,
+        },
+        bidAuthority: fakeBidAuthority(role),
+      });
+      const result = await service.assignPaddle({
+        saleId: "sale-1",
+        registrationId: "reg-1",
+        clerkUserId: "staff-1",
+      });
+      expect(result.isErr() && result.error.code).toBe("bid_role_not_permitted");
+      expect(assignPaddle).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a paddle to a buyer agent without an authorisation for the sale", async () => {
+    const service = createPaddleService({
+      repo: { findRegistrationById: vi.fn().mockResolvedValue(registration) },
+      bidAuthority: fakeBidAuthority("buyer_agent", [{ saleId: "sale-2", bidLimit: null }]),
+    });
+    const result = await service.assignPaddle({
+      saleId: "sale-1",
+      registrationId: "reg-1",
+      clerkUserId: "staff-1",
+    });
+    expect(result.isErr() && result.error.code).toBe("buyer_agent_authorisation_required");
+  });
+
+  it.each(["restricted", "under_review", "rejected", "archived"])(
+    "refuses a paddle to a %s organisation",
+    async (entityStatus) => {
+      const assignPaddle = vi.fn();
+      const service = createPaddleService({
+        repo: { findRegistrationById: vi.fn().mockResolvedValue(registration), assignPaddle },
+        entityStatus,
+      });
+      const result = await service.assignPaddle({
+        saleId: "sale-1",
+        registrationId: "reg-1",
+        clerkUserId: "staff-1",
+      });
+      expect(result.isErr() && [result.error.status, result.error.code]).toEqual([
+        403,
+        "entity_not_authorised",
+      ]);
+      expect(assignPaddle).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("PaddleService.assertPaddleAllowsBid", () => {
   it("rejects when lot does not belong to sale", async () => {
-    const limit = vi.fn().mockResolvedValue([{ saleId: "other-sale" }]);
-    const where = vi.fn().mockReturnValue({ limit });
-    const from = vi.fn().mockReturnValue({ where });
-    const select = vi.fn().mockReturnValue({ from });
-
-    const service = createPaddleService({ db: { select } });
+    const service = createPaddleService({
+      lotRepo: {
+        findById: vi.fn().mockResolvedValue({ saleId: "other-sale" }),
+      },
+    });
     const result = await service.assertPaddleAllowsBid({
       saleId: "sale-1",
       paddleNumber: 205,
@@ -85,13 +164,10 @@ describe("PaddleService.assertPaddleAllowsBid", () => {
   });
 
   it("rejects unknown paddle numbers", async () => {
-    const limit = vi.fn().mockResolvedValue([{ saleId: "sale-1" }]);
-    const where = vi.fn().mockReturnValue({ limit });
-    const from = vi.fn().mockReturnValue({ where });
-    const select = vi.fn().mockReturnValue({ from });
-
     const service = createPaddleService({
-      db: { select },
+      lotRepo: {
+        findById: vi.fn().mockResolvedValue({ saleId: "sale-1" }),
+      },
       repo: {
         findBySaleAndPaddle: vi.fn().mockResolvedValue(null),
       },
@@ -110,13 +186,10 @@ describe("PaddleService.assertPaddleAllowsBid", () => {
   });
 
   it("resolves bidder identity for checked-in paddle", async () => {
-    const limit = vi.fn().mockResolvedValue([{ saleId: "sale-1" }]);
-    const where = vi.fn().mockReturnValue({ limit });
-    const from = vi.fn().mockReturnValue({ where });
-    const select = vi.fn().mockReturnValue({ from });
-
     const service = createPaddleService({
-      db: { select },
+      lotRepo: {
+        findById: vi.fn().mockResolvedValue({ saleId: "sale-1" }),
+      },
       repo: {
         findBySaleAndPaddle: vi.fn().mockResolvedValue({
           userId: "user-1",

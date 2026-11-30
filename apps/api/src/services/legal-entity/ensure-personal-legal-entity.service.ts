@@ -3,4 +3,4 @@ export {
   type EnsurePersonalLegalEntityInput,
   type EnsurePersonalLegalEntityResult,
   type IEnsurePersonalLegalEntityService,
-} from "@auction/db";
+} from "@auction/persistence/lib";

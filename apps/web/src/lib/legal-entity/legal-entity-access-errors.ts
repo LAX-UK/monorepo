@@ -48,9 +48,9 @@ export function describeLegalEntityAccessMessage(status: number, errorCode: stri
 
 const SUBMISSIONS_FAILURES: Record<string, Omit<LegalEntityAccessFailure, "code" | "status">> = {
   not_a_member_of_legal_entity: {
-    title: "Wrong organisation context",
+    title: "Cannot sell as this organisation",
     message:
-      "Your seller workspace is tied to your personal profile. Switch back to your personal account to view and manage submissions.",
+      "You no longer have access to the organisation you are selling as. Switch to your personal account to continue.",
     actions: [
       { kind: "use_personal_profile", label: DASHBOARD_CTA.usePersonalProfile },
       { kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.seller },
@@ -86,13 +86,13 @@ const SUBMISSIONS_FAILURES: Record<string, Omit<LegalEntityAccessFailure, "code"
     title: "Impersonation session expired",
     message:
       "Your admin impersonation session ended. End impersonation from the banner and reload.",
-    actions: [{ kind: "retry", label: "Reload seller workspace", href: DASHBOARD_ROUTES.seller }],
+    actions: [{ kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.seller }],
   },
   invalid_impersonation_session: {
     title: "Impersonation session invalid",
     message:
       "Your admin impersonation session is no longer valid. End impersonation and try again.",
-    actions: [{ kind: "retry", label: "Reload seller workspace", href: DASHBOARD_ROUTES.seller }],
+    actions: [{ kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.seller }],
   },
 };
 
@@ -108,21 +108,21 @@ export function buildLegalEntityAccessFailure(
     return {
       code,
       status,
-      title: "Could not load submissions",
+      title: "Your consignments couldn't be loaded",
       message:
         status === 401
-          ? "Your session expired. Sign in again to view your submissions."
-          : "Something went wrong while loading your submissions. Try again.",
+          ? "Your session ended. Sign in again to see your consignments."
+          : "This is on our side. Try again in a moment.",
       actions: [
-        { kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.submissions },
-        { kind: "navigate", label: DASHBOARD_CTA.sellerWorkspace, href: DASHBOARD_ROUTES.seller },
+        { kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.consignments },
       ],
     };
   }
   return {
     code,
     status,
-    title: context === "members" ? "Could not load members" : "Organisation access issue",
+    title:
+      context === "members" ? "Members couldn't be loaded" : "This organisation couldn't be opened",
     message: describeLegalEntityAccessMessage(status, code),
     actions: [
       { kind: "retry", label: DASHBOARD_CTA.tryAgain, href: DASHBOARD_ROUTES.organisations },

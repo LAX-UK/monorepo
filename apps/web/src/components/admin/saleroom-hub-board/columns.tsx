@@ -1,78 +1,107 @@
 "use client";
 
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
 import { saleDetailTabHref } from "@/components/admin/sale-detail/sale-detail-types";
 import { SaleroomHubSessionBadge } from "@/components/admin/saleroom-hub-board/saleroom-hub-session-badge";
-import { SaleDeliveryModeBadge } from "@/features/saleroom/components/shared/sale-delivery-mode-badge";
+import { staffStatus } from "@/lib/admin/staff-kit-status";
 import type { AdminSaleListRow } from "@/lib/data/http/admin.server";
-import { formatDateTime } from "@/lib/ui/format";
+import { deliveryModeShortLabel } from "@/lib/presenters/delivery-mode/delivery-mode-registry";
+import {
+  type DataColumn,
+  type OverflowAction,
+  PrimaryCell,
+  StaffDate,
+  StatusBadge,
+  rowActionsColumn,
+} from "@auction/staff-ui";
 import type { SaleDeliveryMode } from "@auction/types";
-import { Button } from "@auction/ui";
-import type { ColumnDef } from "@tanstack/react-table";
+import { toRequiredIsoString } from "@auction/validators";
+import { DoorOpen, UserCheck } from "lucide-react";
 import Link from "next/link";
 
 type Row = AdminSaleListRow;
 
-export function saleroomHubColumns(): ColumnDef<Row>[] {
+/** The sale's clerk console: where its row and its title go. */
+export function saleroomHubRowHref(row: Row): string {
+  return `/admin/saleroom/${row.sale.id}`;
+}
+
+function rowActions(row: Row): OverflowAction[] {
   return [
     {
-      accessorKey: "sale.title",
-      header: "Sale",
-      cell: ({ row }) => (
-        <Link
-          href={`/admin/saleroom/${row.original.sale.id}`}
-          className="font-medium text-link hover:underline"
-        >
-          {row.original.sale.title}
-        </Link>
-      ),
+      id: "console",
+      label: "Open clerk console",
+      icon: DoorOpen,
+      href: saleroomHubRowHref(row),
     },
     {
-      id: "delivery",
-      header: "Delivery",
-      cell: ({ row }) => (
-        <SaleDeliveryModeBadge mode={row.original.sale.deliveryMode as SaleDeliveryMode} />
+      id: "check-in",
+      label: "Check in bidders",
+      icon: UserCheck,
+      href: `${saleDetailTabHref(row.sale.id, "registrations")}#check-in`,
+    },
+  ];
+}
+
+export function saleroomHubColumns(): DataColumn<Row>[] {
+  return [
+    {
+      id: "sale",
+      header: "Sale",
+      mobile: "title",
+      cell: (row) => (
+        <PrimaryCell
+          href={saleroomHubRowHref(row)}
+          Link={Link}
+          secondary={deliveryModeShortLabel(row.sale.deliveryMode as SaleDeliveryMode)}
+        >
+          {row.sale.title}
+        </PrimaryCell>
       ),
-      enableSorting: false,
     },
     {
       id: "schedule",
-      header: "Schedule",
-      cell: ({ row }) => (
-        <span className="text-xs text-on-surface-variant">
-          {row.original.sale.startTime ? formatDateTime(row.original.sale.startTime) : "—"} →{" "}
-          {row.original.sale.endTime ? formatDateTime(row.original.sale.endTime) : "—"}
-        </span>
-      ),
-      enableSorting: false,
+      header: "Starts",
+      width: "176px",
+      mobile: "meta",
+      truncate: false,
+      cell: (row) => <StaffDate value={toRequiredIsoString(row.sale.startTime)} withTime />,
+    },
+    {
+      id: "ends",
+      header: "Ends",
+      width: "176px",
+      hideBelow: "lg",
+      mobile: "hidden",
+      truncate: false,
+      cell: (row) => <StaffDate value={toRequiredIsoString(row.sale.endTime)} withTime />,
     },
     {
       id: "session",
-      header: "Session",
-      cell: ({ row }) => <SaleroomHubSessionBadge saleId={row.original.sale.id} />,
-      enableSorting: false,
+      header: "Room",
+      width: "120px",
+      mobile: "badge",
+      truncate: false,
+      cell: (row) => <SaleroomHubSessionBadge saleId={row.sale.id} />,
     },
     {
       id: "status",
-      header: "Status",
-      cell: ({ row }) => <AdminStatusBadge domain="sale" status={row.original.sale.status} />,
+      header: "Sale status",
+      width: "120px",
+      mobile: "hidden",
+      truncate: false,
+      cell: (row) => {
+        const status = staffStatus("sale", row.sale.status);
+        return (
+          <StatusBadge tone={status.tone} live={status.live ?? false}>
+            {status.label}
+          </StatusBadge>
+        );
+      },
     },
-    {
-      id: "open",
-      header: "",
-      cell: ({ row }) => (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" asChild>
-            <Link href={`/admin/saleroom/${row.original.sale.id}`}>Clerk console</Link>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`${saleDetailTabHref(row.original.sale.id, "registrations")}#check-in`}>
-              Check-in
-            </Link>
-          </Button>
-        </div>
-      ),
-      enableSorting: false,
-    },
+    rowActionsColumn<Row>({
+      actions: rowActions,
+      label: (row) => `Actions for ${row.sale.title}`,
+      Link,
+    }),
   ];
 }

@@ -1,0 +1,69 @@
+"use client";
+
+import type * as React from "react";
+import { EmptyValue, isEmptyCellValue } from "../data/cells.js";
+import { cn } from "../lib/cn.js";
+import { CopyButton } from "./copy-button.js";
+import { KEY_VALUE_ROW } from "./key-value-row.js";
+import { TruncatedText } from "./truncated-text.js";
+
+export type KeyValueItem = {
+  label: string;
+  value: React.ReactNode;
+  /** Raw text to copy, e.g. a full reference behind a shortened one. Adds a copy button. */
+  copyValue?: string;
+  /** Right-aligned tabular figures, for amounts and counts. */
+  numeric?: boolean;
+};
+
+/**
+ * Facts about a record as label and value pairs: side by side (label 148px) when the list is at
+ * least 384px wide, stacked when narrower. Empty values show an em dash so a missing fact is visible, not invisible.
+ */
+export function KeyValueList({
+  items,
+  className,
+  columns = 1,
+}: {
+  items: readonly KeyValueItem[];
+  className?: string;
+  /** 2 lays pairs out in two columns on wide screens (summary cards). */
+  columns?: 1 | 2;
+}) {
+  return (
+    <dl
+      className={cn(
+        // Sized by its container, not the window: label and value side by side when there is
+        // room (a main column), stacked in a narrow side column or panel.
+        "@container grid gap-x-8 text-staff-sm",
+        columns === 2 ? "lg:grid-cols-2" : "grid-cols-1",
+        className,
+      )}
+    >
+      {items.map((item) => (
+        <div key={item.label} className={cn(KEY_VALUE_ROW, "items-baseline")}>
+          <dt className="text-staff-muted">{item.label}</dt>
+          <dd
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 text-staff-fg",
+              item.numeric && "tabular-nums",
+            )}
+          >
+            {item.copyValue && typeof item.value === "string" ? (
+              // A reference or address is one unbroken value: it shortens on one line, with the
+              // full text in a tooltip and on the copy button, rather than breaking mid-word.
+              <TruncatedText mode={item.value.includes("@") ? "middle" : "end"} className="min-w-0">
+                {item.value}
+              </TruncatedText>
+            ) : (
+              <span className="min-w-0 break-words">
+                {isEmptyCellValue(item.value) ? <EmptyValue /> : item.value}
+              </span>
+            )}
+            {item.copyValue ? <CopyButton value={item.copyValue} label={item.label} /> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

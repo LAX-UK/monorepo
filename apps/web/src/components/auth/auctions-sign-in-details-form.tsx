@@ -1,86 +1,155 @@
 "use client";
 
-import { FormBanner } from "@/components/auth/primitives/form-error";
-import { RHFInput } from "@/components/auth/primitives/rhf-input";
-import { AuthSubmitButton } from "@/components/auth/primitives/submit-button";
+import { TASK_PRIMARY_BUTTON } from "@/components/auth/primitives/task-primary-button";
 import { PhoneNumberField } from "@/components/forms/phone-number-field";
-import { saveAuctionsSignInDetailsAction } from "@/lib/actions/auctions-sign-in";
-import { applyActionFieldErrors } from "@/lib/forms/apply-action-field-errors";
+import { saveAuctionsSignInDetails } from "@/lib/auth/services/auctions-sign-in.client";
+import { useErrorPageTitle } from "@/lib/forms/use-form-error-summary";
+import { Button } from "@auction/ui/components/button";
+import { laxDensityAttributes } from "@auction/ui/lax/density-attributes";
+import { ErrorSummary, type ErrorSummaryItem } from "@auction/ui/lax/error-summary";
+import { Field } from "@auction/ui/lax/field";
+import { TextInput } from "@auction/ui/lax/input";
+import { Notice } from "@auction/ui/lax/notice";
 import { type AuctionsSignInDetailsInput, auctionsSignInDetailsSchema } from "@auction/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { CountryCode } from "libphonenumber-js";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { Controller, type FieldErrors, useForm } from "react-hook-form";
+
+const FIELD_IDS = {
+  firstName: "auctions-sign-in-first-name",
+  lastName: "auctions-sign-in-last-name",
+  /** `PhoneNumberField` gives its number input the field's id. */
+  phone: "auctions-sign-in-phone",
+} as const;
+
+type FieldName = keyof typeof FIELD_IDS;
+
+function fieldErrorsOf(
+  errors: FieldErrors<AuctionsSignInDetailsInput>,
+): Partial<Record<FieldName, string>> {
+  const out: Partial<Record<FieldName, string>> = {};
+  if (errors.firstName?.message) out.firstName = errors.firstName.message;
+  if (errors.lastName?.message) out.lastName = errors.lastName.message;
+  const phone = errors.phone?.message ?? errors.phone?.number?.message;
+  if (phone) out.phone = phone;
+  return out;
+}
+
+function summaryOf(fieldErrors: Partial<Record<FieldName, string>>): ErrorSummaryItem[] {
+  return (Object.keys(FIELD_IDS) as FieldName[]).flatMap((field) => {
+    const message = fieldErrors[field];
+    return message ? [{ fieldId: FIELD_IDS[field], message }] : [];
+  });
+}
 
 type Props = {
-  defaultValues: AuctionsSignInDetailsInput;
-  /** Auth-service URL that finishes the LAX Auctions sign-in once details are saved. */
+  /** The issuer's authorise URL; the sign-in finishes there once the details are saved. */
   continueUrl: string;
+  /** Signs the person in again and comes back to this page, for a session that ended. */
+  signInAgainHref: string;
+  defaultValues: AuctionsSignInDetailsInput;
 };
 
-export function AuctionsSignInDetailsForm({ defaultValues, continueUrl }: Props) {
-  const [bannerError, setBannerError] = useState<string | null>(null);
-  const [continuing, setContinuing] = useState(false);
+/** Name and mobile LAX Auctions needs, saved to the Bid profile, then on to LAX Auctions. */
+export function AuctionsSignInDetailsForm({ continueUrl, signInAgainHref, defaultValues }: Props) {
+  const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+  const [busy, setBusy] = useState(false);
   const form = useForm<AuctionsSignInDetailsInput>({
     resolver: zodResolver(auctionsSignInDetailsSchema, undefined, { raw: true }),
+    // The summary takes focus after a failed submit and links to each field.
+    shouldFocusError: false,
     defaultValues,
   });
+  const { isSubmitted, submitCount } = form.formState;
+  const fieldErrors = fieldErrorsOf(form.formState.errors);
+  const summary = isSubmitted ? summaryOf(fieldErrors) : [];
+  useErrorPageTitle(summary.length > 0);
+  const defaultCountry = (defaultValues.phone.country || "GB") as CountryCode;
 
   const onSubmit = form.handleSubmit(async (values) => {
-    setBannerError(null);
-    const result = await saveAuctionsSignInDetailsAction(values);
-    if (!result.ok) {
-      if (result.fieldErrors) applyActionFieldErrors(form, result.fieldErrors);
-      setBannerError(
-        result.fieldErrors
-          ? "Check the details below."
-          : "We couldn't save your details. Try again.",
-      );
+    setBusy(true);
+    setError(null);
+    const result = await saveAuctionsSignInDetails(values);
+    if (result.ok) {
+      window.location.assign(continueUrl);
       return;
     }
-    setContinuing(true);
-    window.location.assign(continueUrl);
+    setBusy(false);
+    if (result.reason === "signed_out") setSignedOut(true);
+    else setError(result.message);
   });
 
-  const hasFieldErrors = Object.keys(form.formState.errors).some((k) => k !== "root");
-  const loading = form.formState.isSubmitting || continuing;
+  // The save button that had focus is gone: move focus to the note so it is read out and the
+  // keyboard lands on "Sign in again" next.
+  const signedOutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (signedOut) signedOutRef.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+  }, [signedOut]);
+
+  // "Try again" can never succeed without a session, so say so and offer the way back in.
+  if (signedOut) {
+    return (
+      <div
+        {...laxDensityAttributes("client")}
+        ref={signedOutRef}
+        className="flex w-full flex-col gap-6"
+      >
+        <Notice
+          tone="danger"
+          alert
+          tabIndex={-1}
+          className="outline-none"
+          title="You've been signed out"
+        >
+          Sign in again to save your details. We'll bring you back here.
+        </Notice>
+        <Button asChild {...TASK_PRIMARY_BUTTON}>
+          <a href={signInAgainHref}>Sign in again</a>
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full flex-col gap-10" noValidate>
-      <FormBanner message={bannerError ?? (hasFieldErrors ? "Check the details below." : null)} />
-      <RHFInput
-        control={form.control}
-        name="firstName"
-        label="First name"
-        autoComplete="given-name"
-      />
-      <RHFInput
-        control={form.control}
-        name="lastName"
-        label="Last name"
-        autoComplete="family-name"
-      />
+    <form
+      {...laxDensityAttributes("client")}
+      className="flex w-full flex-col gap-6"
+      onSubmit={onSubmit}
+      noValidate
+    >
+      <ErrorSummary errors={summary} focusKey={submitCount} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="First name" id={FIELD_IDS.firstName} error={fieldErrors.firstName}>
+          <TextInput size="lg" autoComplete="given-name" {...form.register("firstName")} />
+        </Field>
+        <Field label="Last name" id={FIELD_IDS.lastName} error={fieldErrors.lastName}>
+          <TextInput size="lg" autoComplete="family-name" {...form.register("lastName")} />
+        </Field>
+      </div>
       <Controller
         control={form.control}
         name="phone"
-        render={({ field, fieldState }) => (
+        render={({ field }) => (
           <PhoneNumberField
-            id="auctions-sign-in-phone"
+            id={FIELD_IDS.phone}
             label="Mobile number"
-            defaultCountry={(defaultValues.phone.country || "GB") as CountryCode}
+            description="LAX Auctions uses it to reach you about your bids."
+            defaultCountry={defaultCountry}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            error={
-              fieldState.error?.message ?? form.formState.errors.phone?.number?.message ?? null
-            }
-            description="LAX Auctions uses it to reach you about your bids."
+            error={fieldErrors.phone ?? null}
+            announceError={false}
+            appearance="lax"
           />
         )}
       />
-      <AuthSubmitButton loading={loading} loadingLabel={continuing ? "Continuing…" : "Saving…"}>
-        Save and continue
-      </AuthSubmitButton>
+      {error ? <Notice tone="danger" alert title={error} /> : null}
+      <Button type="submit" disabled={busy} {...TASK_PRIMARY_BUTTON}>
+        {busy ? "Saving…" : "Save and continue"}
+      </Button>
     </form>
   );
 }

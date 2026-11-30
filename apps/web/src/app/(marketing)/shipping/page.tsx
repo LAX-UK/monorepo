@@ -3,49 +3,51 @@ import { PolicyHubLayout } from "@/components/marketing/policy-hub-layout";
 import {
   SITE_BUSINESS_ADDRESS_LINES,
   SITE_CONTACT_EMAIL,
+  SITE_SEO_NAME,
   SITE_SUPPORT_EMAIL,
   SITE_TELEPHONE_DISPLAY,
   SITE_TELEPHONE_HREF,
 } from "@/lib/brand";
+import { getPublicPlaceStorageTerms } from "@/lib/data/http/public-catalogue.server";
 import { MARKETING_PROSE_LINK } from "@/lib/marketing/chrome";
 import { policyHubPageJsonLd } from "@/lib/seo/jsonld";
 import { metadataForStatic } from "@/lib/seo/metadata-factory";
+import { EmailLink } from "@auction/marketing-ui/email-text";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = metadataForStatic({
-  title: "Shipping & Logistics",
-  description:
-    "Shipping, collection, insurance, and logistics information for lots purchased through LAX.BID by London Art Exchange.",
+  title: "Shipping & logistics",
+  description: `Shipping, collection, insurance, and logistics information for lots purchased through ${SITE_SEO_NAME}.`,
   path: "/shipping",
 });
 
-export default function ShippingPage() {
+export default async function ShippingPage() {
+  const storageTerms = await getPublicPlaceStorageTerms();
   return (
     <PolicyHubLayout>
       <script type="application/ld+json" suppressHydrationWarning>
         {policyHubPageJsonLd({
           path: "/shipping",
-          breadcrumbName: "Shipping & Logistics",
-          pageName: "Shipping & Logistics",
-          description:
-            "Shipping, collection, insurance, and logistics information for lots purchased through LAX.BID by London Art Exchange.",
+          breadcrumbName: "Shipping & logistics",
+          pageName: "Shipping & logistics",
+          description: `Shipping, collection, insurance, and logistics information for lots purchased through ${SITE_SEO_NAME}.`,
         })}
       </script>
       <LegalPage
-        title="Shipping & Logistics"
+        title="Shipping & logistics"
         lastUpdated="21 April 2026"
         kicker={null}
         dividerUnderDate
         embedded
         toc={[
           { id: "overview", label: "Overview" },
-          { id: "quotes", label: "Shipping Quotes" },
-          { id: "zones", label: "Typical Lead Times" },
-          { id: "packing", label: "Packing & Handling" },
+          { id: "quotes", label: "Shipping quotes" },
+          { id: "zones", label: "Typical lead times" },
+          { id: "packing", label: "Packing & handling" },
           { id: "insurance", label: "Insurance" },
-          { id: "export", label: "Export & Customs" },
-          { id: "collection", label: "Collection in Person" },
-          { id: "release", label: "Release of Lots" },
+          { id: "export", label: "Export & customs" },
+          { id: "collection", label: "Collection in person" },
+          { id: "release", label: "Release of lots" },
           { id: "storage", label: "Storage" },
           { id: "support", label: "Support" },
         ]}
@@ -54,7 +56,7 @@ export default function ShippingPage() {
           Overview
         </LegalH2>
         <p>
-          LAX.BID coordinates domestic and international shipping for purchased lots through
+          LAX Bid coordinates domestic and international shipping for purchased lots through
           specialist logistics providers experienced in the handling of fine art, editions,
           collectibles, and high-value objects.
         </p>
@@ -70,7 +72,7 @@ export default function ShippingPage() {
         </p>
 
         <LegalH2 id="quotes" className="scroll-mt-28">
-          Shipping Quotes
+          Shipping quotes
         </LegalH2>
         <p>
           Shipping costs are not included in the hammer price or buyer&apos;s premium unless
@@ -78,7 +80,7 @@ export default function ShippingPage() {
         </p>
         <p>
           Following a successful purchase, the buyer may request a shipping quotation through the
-          LAX.BID team. Final quotes may include packing, handling, insurance, carrier charges,
+          LAX Bid team. Final quotes may include packing, handling, insurance, carrier charges,
           customs documentation, and any applicable administrative or third-party costs.
         </p>
         <p>
@@ -87,7 +89,7 @@ export default function ShippingPage() {
         </p>
 
         <LegalH2 id="zones" className="scroll-mt-28">
-          Typical Lead Times
+          Typical lead times
         </LegalH2>
         <p>
           The following timeframes are indicative only and may vary depending on packing
@@ -95,16 +97,16 @@ export default function ShippingPage() {
         </p>
         <div className="overflow-x-auto rounded-sm border border-divider-soft">
           <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="bg-surface-container-low font-label text-[0.65rem] font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant">
+            <thead className="bg-surface-container-low font-label text-xs font-medium text-on-surface-variant">
               <tr>
                 <th className="px-4 py-3">Region</th>
-                <th className="px-4 py-3">Standard Shipping</th>
-                <th className="px-4 py-3">Specialist / White-Glove Handling</th>
+                <th className="px-4 py-3">Standard shipping</th>
+                <th className="px-4 py-3">Specialist / white-glove handling</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider-soft">
               <tr>
-                <td className="px-4 py-3">UK Domestic</td>
+                <td className="px-4 py-3">UK domestic</td>
                 <td className="px-4 py-3">5–10 business days</td>
                 <td className="px-4 py-3">10–20 business days</td>
               </tr>
@@ -132,13 +134,13 @@ export default function ShippingPage() {
         </p>
 
         <LegalH2 id="packing" className="scroll-mt-28">
-          Packing &amp; Handling
+          Packing &amp; handling
         </LegalH2>
         <p>
           Lots are packed according to their category, medium, size, fragility, and destination.
         </p>
         <p>
-          Where required, LAX.BID may coordinate specialist packing, soft wrapping, framed-work
+          Where required, LAX Bid may coordinate specialist packing, soft wrapping, framed-work
           protection, crate preparation, or white-glove handling. Packing methods are determined on
           a case-by-case basis and may be reflected in the final shipping quotation.
         </p>
@@ -169,14 +171,14 @@ export default function ShippingPage() {
           requirements are the responsibility of the buyer unless expressly stated otherwise.
         </p>
         <p>
-          LAX.BID may assist by providing relevant commercial invoices and available supporting
+          LAX Bid may assist by providing relevant commercial invoices and available supporting
           documentation. However, buyers are responsible for ensuring that the lot may be lawfully
           imported into the destination country.
         </p>
-        <p>Customs delays are outside the control of LAX.BID and may affect delivery timelines.</p>
+        <p>Customs delays are outside the control of LAX Bid and may affect delivery timelines.</p>
 
         <LegalH2 id="collection" className="scroll-mt-28">
-          Collection in Person
+          Collection in person
         </LegalH2>
         <p>Collection may be arranged by appointment following receipt of full cleared payment.</p>
         <p>
@@ -195,29 +197,41 @@ export default function ShippingPage() {
         </address>
 
         <LegalH2 id="release" className="scroll-mt-28">
-          Release of Lots
+          Release of lots
         </LegalH2>
         <p>
           No lot will be released until full cleared payment has been received and any required
           verification, documentation, or collection arrangements have been completed.
         </p>
         <p>
-          LAX.BID reserves the right to withhold release where payment, identity, ownership,
+          LAX Bid reserves the right to withhold release where payment, identity, ownership,
           compliance, or shipping details remain incomplete.
         </p>
 
         <LegalH2 id="storage" className="scroll-mt-28">
           Storage
         </LegalH2>
+        {storageTerms.length === 1 ? <p>{storageTerms[0]?.text}</p> : null}
+        {storageTerms.length > 1 ? (
+          <LegalUL>
+            {storageTerms.map((place) => (
+              <li key={place.placeName}>
+                <strong>{place.placeName}.</strong> {place.text}
+              </li>
+            ))}
+          </LegalUL>
+        ) : null}
         <p>
-          Purchased lots should be collected or shipped within the timeframe stated by LAX.BID
+          Purchased lots should be collected or shipped within the timeframe stated by LAX Bid
           following payment.
         </p>
-        <p>
-          Where lots remain uncollected for an extended period, storage charges may apply. Any
-          applicable storage arrangements or charges will be communicated to the buyer in advance
-          where possible.
-        </p>
+        {storageTerms.length === 0 ? (
+          <p>
+            Where lots remain uncollected for an extended period, storage charges may apply. Any
+            applicable storage arrangements or charges will be communicated to the buyer in advance
+            where possible.
+          </p>
+        ) : null}
 
         <LegalH2 id="support" className="scroll-mt-28">
           Support
@@ -225,17 +239,11 @@ export default function ShippingPage() {
         <LegalUL>
           <li>
             For shipping, collection, or logistics enquiries, please contact{" "}
-            <a href={`mailto:${SITE_SUPPORT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-              {SITE_SUPPORT_EMAIL}
-            </a>
-            .
+            <EmailLink address={SITE_SUPPORT_EMAIL} className={MARKETING_PROSE_LINK} />.
           </li>
           <li>
             For general enquiries, contact{" "}
-            <a href={`mailto:${SITE_CONTACT_EMAIL}`} className={MARKETING_PROSE_LINK}>
-              {SITE_CONTACT_EMAIL}
-            </a>
-            .
+            <EmailLink address={SITE_CONTACT_EMAIL} className={MARKETING_PROSE_LINK} />.
           </li>
           <li>
             Telephone:{" "}

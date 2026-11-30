@@ -8,8 +8,10 @@ import {
   connectGapStageSummary,
 } from "@/lib/connect/connect-gap-copy";
 import type { ConnectGapState } from "@auction/connect";
-import { StatusBadge } from "@auction/ui/components/status-badge";
+import { LONDON_TIME_ZONE, formatWhen } from "@auction/datetime";
+import { DotStatusPill } from "@auction/ui/components/dot-status-pill";
 import { Surface } from "@auction/ui/components/surface";
+import { presentationToDotStatus } from "@auction/ui/lib/status-presentation-bridge";
 
 const MAX_VISIBLE_MISSING = 5;
 
@@ -41,12 +43,15 @@ export function ConnectStatusHeader({
   const actionHint = compact ? null : connectGapActionHint(gap.stage, { readOnly });
   const copyOptions = readOnly ? { readOnly: true as const } : undefined;
 
+  const stagePresentation = presentationToDotStatus({
+    label: connectGapStageLabel(gap.stage),
+    variant: connectGapStageBadgeVariant(gap.stage),
+  });
+
   return (
     <Surface variant="section" padding="md" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge variant={connectGapStageBadgeVariant(gap.stage)} size="sm">
-          {connectGapStageLabel(gap.stage)}
-        </StatusBadge>
+        <DotStatusPill label={stagePresentation.label} tone={stagePresentation.tone} />
         {countLabel ? (
           <span className="font-body text-xs text-on-surface-variant">{countLabel}</span>
         ) : null}
@@ -56,8 +61,8 @@ export function ConnectStatusHeader({
       </p>
       {gap.stage === "ready" && !gap.canPublish ? (
         <p className="font-body text-sm text-on-surface-variant">
-          Stripe payout setup is complete. Your profile still needs LAX approval before you can
-          publish lots or receive settlement transfers.
+          Your payout details are complete. Our team still checks your profile before your works can
+          go into a sale or you can be paid.
         </p>
       ) : null}
       {actionHint ? (
@@ -78,7 +83,7 @@ export function ConnectStatusHeader({
       ) : null}
       {lastSyncedAt ? (
         <p className="font-body text-xs text-on-surface-variant">
-          Last synced {lastSyncedAt.toLocaleString("en-GB")}
+          Last synced {formatWhen(lastSyncedAt, LONDON_TIME_ZONE, new Date())}
         </p>
       ) : null}
     </Surface>

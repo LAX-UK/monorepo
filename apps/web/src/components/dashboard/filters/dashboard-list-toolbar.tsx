@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@auction/ui/components/select";
+import { Button } from "@auction/ui/lax/button";
+import { cn } from "@auction/ui/lib/utils";
 import { MoreHorizontal, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -43,7 +43,7 @@ export function DashboardSortSelect({
       <label
         htmlFor={`sort-${label.replace(/\s+/g, "-").toLowerCase()}`}
         className={cn(
-          "block font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary",
+          "block font-label text-sm font-medium text-on-surface-variant",
           compactOnMobile && "max-lg:sr-only",
         )}
       >
@@ -89,11 +89,8 @@ export function DashboardFilterTrigger({
   return (
     <Button
       type="button"
-      variant="ghost"
-      className={cn(
-        "inline-flex min-h-[var(--tap-target-min,44px)] shrink-0 items-center gap-1.5 rounded-full border border-outline-variant/50 bg-surface-container-lowest px-3 font-label text-[0.65rem] font-semibold uppercase tracking-wider text-on-surface transition-colors hover:border-link/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        className,
-      )}
+      variant="secondary"
+      className={className}
       onClick={onClick}
       aria-label={activeCount > 0 ? `Filters, ${activeCount} applied` : "Filters"}
     >
@@ -101,7 +98,7 @@ export function DashboardFilterTrigger({
       <span>Filters</span>
       {activeCount > 0 ? (
         <span
-          className="inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 font-label text-[0.6rem] font-bold leading-none text-on-primary"
+          className="inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 font-label text-xs font-semibold leading-none text-on-primary"
           aria-label={`${activeCount} active filters`}
         >
           {activeCount > 9 ? "9+" : activeCount}
@@ -207,9 +204,8 @@ export function DashboardListToolbar({
                   <DropdownMenuTrigger asChild>
                     <Button
                       type="button"
-                      variant="secondaryOutline"
-                      size="icon"
-                      className="min-h-11 min-w-11"
+                      variant="secondary"
+                      size="icon-md"
                       aria-label={actionsOverflowLabel}
                     >
                       <MoreHorizontal className="size-4" aria-hidden />

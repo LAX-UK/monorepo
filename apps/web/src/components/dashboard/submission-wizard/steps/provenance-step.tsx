@@ -1,9 +1,6 @@
 "use client";
 
 import type { StepProps } from "@/components/dashboard/submission-wizard/step-props";
-import { UnderlineInput } from "@/components/ui/input";
-import { LabelCaps } from "@/components/ui/typography";
-import { Button } from "@auction/ui/components/button";
 import {
   FormControl,
   FormField,
@@ -11,19 +8,18 @@ import {
   FormLabel,
   FormMessage,
 } from "@auction/ui/components/form";
+import { Input } from "@auction/ui/components/input";
 import { Textarea } from "@auction/ui/components/textarea";
+import { Button } from "@auction/ui/lax/button";
 import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray } from "react-hook-form";
-
-const labelClass =
-  "font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-secondary";
 
 export function ProvenanceStep({ form }: StepProps) {
   const provenanceFields = useFieldArray({ control: form.control, name: "provenance" });
   const exhibitionFields = useFieldArray({ control: form.control, name: "exhibitions" });
 
   return (
-    <div className="space-y-8" data-testid="submission-wizard-step-provenance">
+    <div className="space-y-8">
       <section className="space-y-4">
         <div>
           <h3 className="font-headline text-lg font-semibold text-on-surface">Provenance</h3>
@@ -43,14 +39,13 @@ export function ProvenanceStep({ form }: StepProps) {
                 className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-on-surface-variant">
                     Entry {index + 1}
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-on-surface-variant"
                     onClick={() => provenanceFields.remove(index)}
                     aria-label={`Remove provenance entry ${index + 1}`}
                   >
@@ -62,11 +57,9 @@ export function ProvenanceStep({ form }: StepProps) {
                   name={`provenance.${index}.period`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={labelClass}>
-                        <LabelCaps>Period (optional)</LabelCaps>
-                      </FormLabel>
+                      <FormLabel>Period (optional)</FormLabel>
                       <FormControl>
-                        <UnderlineInput placeholder="e.g. 2022" {...field} />
+                        <Input placeholder="e.g. 2022" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -77,11 +70,9 @@ export function ProvenanceStep({ form }: StepProps) {
                   name={`provenance.${index}.note`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={labelClass}>
-                        <LabelCaps>Note</LabelCaps>
-                      </FormLabel>
+                      <FormLabel>Note</FormLabel>
                       <FormControl>
-                        <Textarea rows={2} className="font-body text-sm" {...field} />
+                        <Textarea rows={2} className="font-body" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -93,8 +84,8 @@ export function ProvenanceStep({ form }: StepProps) {
         )}
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="secondary"
+          size="md"
           onClick={() => provenanceFields.append({ period: "", note: "" })}
         >
           <Plus className="mr-1 size-4" aria-hidden />
@@ -109,7 +100,7 @@ export function ProvenanceStep({ form }: StepProps) {
         </div>
         {exhibitionFields.fields.length === 0 ? (
           <p className="rounded-lg border border-dashed border-outline-variant/30 px-4 py-3 text-sm text-on-surface-variant">
-            No exhibitions listed. You can add them later while the submission is still a draft.
+            No exhibitions listed. You can add them later while the consignment is still a draft.
           </p>
         ) : (
           <ul className="space-y-4">
@@ -119,14 +110,13 @@ export function ProvenanceStep({ form }: StepProps) {
                 className="space-y-3 rounded-lg border border-border-hairline bg-surface-container-low/40 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-[10px] uppercase tracking-wider text-on-surface-variant">
+                  <span className="font-label text-xs font-semibold text-on-surface-variant">
                     Exhibition {index + 1}
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-on-surface-variant"
                     onClick={() => exhibitionFields.remove(index)}
                     aria-label={`Remove exhibition ${index + 1}`}
                   >
@@ -139,11 +129,9 @@ export function ProvenanceStep({ form }: StepProps) {
                     name={`exhibitions.${index}.year`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>
-                          <LabelCaps>Year (optional)</LabelCaps>
-                        </FormLabel>
+                        <FormLabel>Year (optional)</FormLabel>
                         <FormControl>
-                          <UnderlineInput placeholder="2023" {...field} />
+                          <Input placeholder="2023" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -154,11 +142,9 @@ export function ProvenanceStep({ form }: StepProps) {
                     name={`exhibitions.${index}.venue`}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className={labelClass}>
-                          <LabelCaps>Venue</LabelCaps>
-                        </FormLabel>
+                        <FormLabel>Venue</FormLabel>
                         <FormControl>
-                          <UnderlineInput placeholder="Gallery or museum" {...field} />
+                          <Input placeholder="Gallery or museum" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -170,11 +156,9 @@ export function ProvenanceStep({ form }: StepProps) {
                   name={`exhibitions.${index}.note`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className={labelClass}>
-                        <LabelCaps>Note (optional)</LabelCaps>
-                      </FormLabel>
+                      <FormLabel>Note (optional)</FormLabel>
                       <FormControl>
-                        <Textarea rows={2} className="font-body text-sm" {...field} />
+                        <Textarea rows={2} className="font-body" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -186,8 +170,8 @@ export function ProvenanceStep({ form }: StepProps) {
         )}
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="secondary"
+          size="md"
           onClick={() => exhibitionFields.append({ year: "", venue: "", note: "" })}
         >
           <Plus className="mr-1 size-4" aria-hidden />

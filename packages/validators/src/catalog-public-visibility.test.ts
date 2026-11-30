@@ -1,9 +1,14 @@
 import type { Lot, Sale } from "@auction/types";
 import { describe, expect, it } from "vitest";
 import {
+  PUBLIC_BROWSE_LOT_STATUSES,
+  PUBLIC_CATALOGUE_LOT_STATUSES,
+  PUBLIC_LOT_STATUSES,
   filterLotsForPublicCatalog,
   isPublicCatalogLot,
   isPublicCatalogSale,
+  isPublicCatalogueLot,
+  isWithdrawnLot,
   resolvePublicLotListFilter,
   resolvePublicSaleListFilter,
   viewerCanSeeNonPublicCatalog,
@@ -109,6 +114,12 @@ describe("isPublicCatalogLot", () => {
     ).toBe(false);
   });
 
+  it("keeps cancelled lots private even on ATG-owned sales", () => {
+    expect(
+      isPublicCatalogLot(lot("cancelled"), { status: "draft", sellingPlatform: "atg" } as Sale),
+    ).toBe(false);
+  });
+
   it("rejects scheduled lot on draft sale", () => {
     expect(isPublicCatalogLot(lot("scheduled"), sale("draft"))).toBe(false);
   });
@@ -156,6 +167,11 @@ describe("isPublicCatalogSale", () => {
     expect(isPublicCatalogSale({ status: "cancelled" } as Sale)).toBe(false);
   });
 
+  it("rejects draft sales that are free or owned by LAX", () => {
+    expect(isPublicCatalogSale({ status: "draft", sellingPlatform: "free" } as Sale)).toBe(false);
+    expect(isPublicCatalogSale({ status: "draft", sellingPlatform: "lax" } as Sale)).toBe(false);
+  });
+
   it("accepts scheduled sales", () => {
     expect(isPublicCatalogSale({ status: "scheduled" } as Sale)).toBe(true);
   });
@@ -182,10 +198,87 @@ describe("filterLotsForPublicCatalog", () => {
 
 describe("viewerCanSeeNonPublicCatalog", () => {
   it("is true for catalogue.write staff", () => {
-    expect(viewerCanSeeNonPublicCatalog("staff", "catalogue_manager")).toBe(true);
+    expect(viewerCanSeeNonPublicCatalog("staff", ["cataloguer"])).toBe(true);
   });
 
   it("is false for anonymous clients", () => {
-    expect(viewerCanSeeNonPublicCatalog(undefined, null)).toBe(false);
+    expect(viewerCanSeeNonPublicCatalog(undefined)).toBe(false);
+  });
+});
+
+describe("withdrawn lots", () => {
+  const publicSale = { status: "ended" } as const;
+
+  it("reads a withdrawn lot of a public sale on its page and in the catalogue", () => {
+    expect(isPublicCatalogueLot({ status: "cancelled", saleId: "s1" }, publicSale)).toBe(true);
+    expect(isWithdrawnLot({ status: "cancelled" })).toBe(true);
+    expect(isWithdrawnLot({ status: "voided" })).toBe(false);
+  });
+
+  it("keeps a withdrawn lot out of the browse-style check", () => {
+    expect(isPublicCatalogLot({ status: "cancelled", saleId: "s1" }, publicSale)).toBe(false);
+  });
+
+  it("hides a withdrawn lot whose sale is not public or that has no sale", () => {
+    expect(isPublicCatalogueLot({ status: "cancelled", saleId: "s1" }, { status: "draft" })).toBe(
+      false,
+    );
+    expect(isPublicCatalogueLot({ status: "cancelled", saleId: "s1" }, null)).toBe(false);
+    expect(isPublicCatalogueLot({ status: "cancelled", saleId: null }, null)).toBe(false);
+  });
+
+  it("keeps voided and draft lots hidden", () => {
+    expect(isPublicCatalogueLot({ status: "voided", saleId: "s1" }, publicSale)).toBe(false);
+    expect(isPublicCatalogueLot({ status: "draft", saleId: "s1" }, publicSale)).toBe(false);
+  });
+
+  it("leaves other statuses to the existing rule", () => {
+    expect(isPublicCatalogueLot({ status: "active", saleId: "s1" }, publicSale)).toBe(true);
+  });
+
+  it("adds cancelled only to the catalogue statuses, never to browse or archive", () => {
+    expect(PUBLIC_CATALOGUE_LOT_STATUSES).toContain("cancelled");
+    expect(PUBLIC_LOT_STATUSES).not.toContain("cancelled");
+    expect(PUBLIC_BROWSE_LOT_STATUSES).not.toContain("cancelled");
+  });
+
+  it("does not let an anonymous list filter ask for withdrawn lots", () => {
+    expect(
+      resolvePublicLotListFilter({ status: "cancelled", viewerCanSeeNonPublic: false }),
+    ).toEqual({ statuses: [] });
+  });
+});
+
+describe("test sales", () => {
+  const lot = { status: "active", saleId: "s1" } as const;
+
+  it.each(["draft", "scheduled", "active", "ended"] as const)(
+    "never treats a %s test sale as public",
+    (status) => {
+      expect(isPublicCatalogSale({ status, isTest: true })).toBe(false);
+    },
+  );
+
+  it("keeps an ordinary sale public", () => {
+    expect(isPublicCatalogSale({ status: "active", isTest: false })).toBe(true);
+    expect(isPublicCatalogSale({ status: "active" })).toBe(true);
+  });
+
+  it("hides every lot of a test sale, including withdrawn ones", () => {
+    const parent = { status: "active", isTest: true } as const;
+    expect(isPublicCatalogLot(lot, parent)).toBe(false);
+    expect(isPublicCatalogueLot(lot, parent)).toBe(false);
+    expect(isPublicCatalogueLot({ status: "cancelled", saleId: "s1" }, parent)).toBe(false);
+  });
+
+  it("hides an ATG-owned draft test sale", () => {
+    const parent = {
+      status: "draft",
+      isTest: true,
+      sellingPlatform: "atg",
+      atgDistribution: "public_marketplace",
+    } as const;
+    expect(isPublicCatalogSale(parent)).toBe(false);
+    expect(isPublicCatalogLot({ status: "draft", saleId: "s1" }, parent)).toBe(false);
   });
 });

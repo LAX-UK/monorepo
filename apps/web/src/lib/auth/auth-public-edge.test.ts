@@ -1,6 +1,7 @@
 import {
   buildRequestWithAuthEdgeHeader,
   getAuthPublicCookieRedirectUrl,
+  isStaleAuthEdgePublicLanding,
 } from "@/lib/auth/auth-public-edge";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
@@ -22,7 +23,7 @@ describe("getAuthPublicCookieRedirectUrl", () => {
   });
 
   it("bypasses when auth=required (avoid stale-cookie loop)", () => {
-    const u = new URL("http://localhost:3000/login?auth=required&next=/dashboard");
+    const u = new URL("http://localhost:3000/login?auth=required&next=/home");
     expect(getAuthPublicCookieRedirectUrl(u, "better-auth.session=1")).toBeNull();
   });
 
@@ -43,34 +44,67 @@ describe("getAuthPublicCookieRedirectUrl", () => {
 
   it("bypasses when verify_pending=1", () => {
     const u = new URL("http://localhost:3000/login?verify_pending=1");
-    expect(getAuthPublicCookieRedirectUrl(u, "better-auth.session=1")).toBeNull();
+    expect(getAuthPublicCookieRedirectUrl(u, "lax-bid-session=1")).toBeNull();
+  });
+
+  it("bypasses when social_error=1 (OAuth cancel / failure recovery)", () => {
+    const u = new URL("http://localhost:3000/login?social_error=1&reason=access_denied");
+    expect(getAuthPublicCookieRedirectUrl(u, "lax-bid-session=1")).toBeNull();
   });
 
   it("routes cookie login through the server decision with safe next", () => {
-    const u = new URL("http://localhost:3000/login?next=/dashboard/bids");
-    const out = getAuthPublicCookieRedirectUrl(u, "better-auth.session=1");
+    const u = new URL("http://localhost:3000/login?next=/bids");
+    const out = getAuthPublicCookieRedirectUrl(u, "lax-bid-session=1");
     expect(out?.pathname).toBe("/auth/post-login");
-    expect(out?.searchParams.get("next")).toBe("/dashboard/bids");
+    expect(out?.searchParams.get("next")).toBe("/bids");
     expect(out?.searchParams.get("welcome")).toBe("back");
+  });
+
+  it("routes public next through the server decision", () => {
+    const u = new URL("http://localhost:3000/login?next=/");
+    const out = getAuthPublicCookieRedirectUrl(u, "lax-bid-session=1");
+    expect(out?.pathname).toBe("/auth/post-login");
+    expect(out?.searchParams.get("next")).toBe("/");
+    expect(out?.searchParams.get("from")).toBeNull();
   });
 
   it("drops an unsafe next before the server decision", () => {
     const u = new URL("http://localhost:3000/login?next=//evil.com");
-    const out = getAuthPublicCookieRedirectUrl(u, "session_token=x");
+    const out = getAuthPublicCookieRedirectUrl(u, "lax-bid-session=x");
     expect(out?.pathname).toBe("/auth/post-login");
     expect(out?.searchParams.get("next")).toBeNull();
   });
 });
 
+describe("isStaleAuthEdgePublicLanding", () => {
+  it("detects homepage stale edge landing", () => {
+    expect(
+      isStaleAuthEdgePublicLanding(
+        new URL("http://localhost:3000/?from=auth-edge&welcome=back"),
+        "lax-bid-session=1",
+      ),
+    ).toBe(true);
+  });
+
+  it("ignores protected dashboard edge landing", () => {
+    expect(
+      isStaleAuthEdgePublicLanding(
+        new URL("http://localhost:3000/home?from=auth-edge&welcome=back"),
+        "lax-bid-session=1",
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("buildRequestWithAuthEdgeHeader", () => {
   it("tags dashboard requests with from=auth-edge", () => {
-    const req = new NextRequest(new URL("http://localhost:3000/dashboard?from=auth-edge"));
+    const req = new NextRequest(new URL("http://localhost:3000/home?from=auth-edge"));
     const out = buildRequestWithAuthEdgeHeader(req);
     expect(out?.request.headers.get("x-lax-auth-edge")).toBe("1");
   });
 
   it("returns null without from=auth-edge", () => {
-    const req = new NextRequest(new URL("http://localhost:3000/dashboard"));
+    const req = new NextRequest(new URL("http://localhost:3000/home"));
     expect(buildRequestWithAuthEdgeHeader(req)).toBeNull();
   });
 });

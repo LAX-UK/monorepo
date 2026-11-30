@@ -4,13 +4,16 @@ The domain events outbox is the single most important pattern in this architectu
 
 This single pattern gives us four properties that would otherwise require significant additional infrastructure: a complete audit log, replayability per integration, zero coupling between business logic and external services, and a foundation for any future event consumer without changes to application code.
 
-> **Implementation status (last reviewed 2026-05-05).** The contract described in this document is **only partially implemented**.
+> **Implementation status (last reviewed 2026-07-21).** Phase 2 async delivery is **implemented behind feature flags**; production cutover is staged per [docs/runbooks/async-delivery-phase-two.md](../runbooks/async-delivery-phase-two.md).
 >
-> - **Implemented:** `domain_events` and `projector_state` tables with all the columns referenced below ([packages/db/src/schema/domain-events.ts](../../packages/db/src/schema/domain-events.ts)). `DomainEventPublisher.publish(tx, event)` ([apps/api/src/services/domain-event.publisher.ts](../../apps/api/src/services/domain-event.publisher.ts)). The `FOR UPDATE SKIP LOCKED` polling runner ([apps/worker/src/projectors/runner.ts](../../apps/worker/src/projectors/runner.ts)).
-> - **Scaffolded but not wired:** the Zoho and Xero projectors exist as pure mapping helpers ([apps/worker/src/projectors/zoho.ts](../../apps/worker/src/projectors/zoho.ts), [apps/worker/src/projectors/xero.ts](../../apps/worker/src/projectors/xero.ts)) but the runner does not import them; the `ZohoClient` is a no-op stub. The runner advances only the `zoho` cursor — the `xero` row in `projector_state` is created at startup but never updated.
-> - **Not yet wired:** **no service in `apps/api` calls `DomainEventPublisher.publish`** — registration, bid, and payment paths emit no events today. The event catalog below is the contract those services are being changed to satisfy, not a description of live traffic.
->
-> The shape of the rest of this document is the design that the **(Phase 2)** wiring work is targeting; treat the catalog and runner SQL as authoritative for the schema, and the prose about projectors as the contract those projectors will satisfy once the outbound HTTP work lands.
+> - **Implemented:** Live producers across API/auth/worker; typed catalog in `@auction/types` ([packages/types/src/domain-event-catalog/](../../packages/types/src/domain-event-catalog/)); per-consumer **`domain_event_delivery`** ledger (leases, retry, dead-letter, replay); Zoho/Xero projectors with `off` → shadow/dry-run → canary → live modes; generic webhook enqueue + Xero worker processing; optional worker-owned lot lifecycle (`LIFECYCLE_EXECUTION_OWNER`).
+> - **Defaults:** `ZOHO_CRM_SYNC_MODE=off`, `XERO_PROJECTOR_MODE=off`, `DOMAIN_EVENT_PUBLISH_VALIDATE=off`, webhook enqueue/process **false**, lifecycle owner **api** — deploys do not enable external writes without explicit env changes.
+> - **Contract enforcement:** Zod schemas and consumer lists live in `@auction/types` (`domain-event-catalog/`). `guardDomainEventPublish` runs at append time in API and worker publishers when `DOMAIN_EVENT_PUBLISH_VALIDATE` is `observe` (log/metric only) or `enforce` (reject the transaction). Xero/Zoho delivery re-validates with `assertDomainEventConsumerContract`; invalid payloads are **fatal** (dead-letter, no silent cursor advance). Financial events (`payment.*`, `payout.*`) use strict v1 schemas in `financial-payload-schemas.ts` with fixtures in `financial-contracts.test.ts`. Executable gates: `DOMAIN_EVENT_SMOKE_GATES` in `@auction/background-runtime`, executed via `scripts/ci/run-domain-event-smoke-gates.mjs`. Before Xero live/canary: set `XERO_API_WRITES_DISABLED=true` on **apps/api** so direct API mutations cannot race worker projection — see [async-delivery-phase-two.md](../runbooks/async-delivery-phase-two.md) and [worker-runtime-cutover.md](../runbooks/worker-runtime-cutover.md).
+> - **Catalog source of truth:** registry + Zod payloads in `@auction/types`; legacy lot payload schemas in API re-export from the shared catalog.
+> - **Identity security transport:** Identity lifecycle events remain durable
+>   domain events. Enabled SSF streams map the supported subset into signed
+>   CAEP/RISC SETs with their own delivery ledger. OIDC back-channel logout is a
+>   separate session-termination mechanism.
 
 ## The flow at a glance
 
@@ -62,6 +65,33 @@ The decision in D5 documents the alternatives we rejected, but the reasoning is 
 
 The pattern's only meaningful cost is the discipline required to never bypass it. Anyone writing application code that calls Zoho directly defeats the entire architecture. Code review must reject any direct integration call from outside `apps/worker/src/projectors/`.
 
+## Identity lifecycle and SSF
+
+Identity emits versioned registration, profile, email-verification,
+deletion-request/cancellation, credential, session, disable/enable, deletion,
+and merge events. Bid and Shop own their authorization/profile facts and may
+maintain minimal, read-only Identity projections keyed by immutable `sub`;
+payloads never contain credentials, tokens, MFA secrets, Bid KYC/AML, or Shop
+authorization.
+
+The `bid_identity_directory` projector consumes `user.registered`,
+`user.profile_updated`, `user.email_verified`, `user.deletion_requested`,
+`user.deletion_cancelled`, `user.deletion_held`, `user.identity_merged`, and
+`user.identity_deleted`. It copies only contact/display and deletion lifecycle
+facts needed by worker jobs. It has an independent cursor and reconciliation
+gate; `user.identity_deleted` hard-deletes the local PII row.
+
+`apps/auth/src/services/ssf.service.ts` maps session revocation and credential
+change to CAEP, account disable/enable/purge to RISC, and account merge to the
+first-party merge event. Mapping appends a signed SET to `ssf_delivery`; it does
+not replace the source `domain_events` row. Each stream has an independent
+checkpoint and exact audience/endpoint. Streams are disabled by default and
+enabling starts from the then-current event id, so operators must use
+reconciliation rather than assume an implicit historical backfill.
+
+See [Identity boundary](./09-lax-identity-boundary.md) and
+[SSF operations](../runbooks/ssf-stream-operations.md).
+
 ## Payload PII policy
 
 **Principle.** Stored `domain_events.payload` JSON may contain sensitive attributes for downstream projectors and accounting. Anything **exported** to humans (CSV/JSON admin download, structured logs in worker projectors) must minimise PII by default: recursive redaction with a **default-deny** posture for string leaves, while retaining obvious reference fields (`*Id`, monetary amounts, ISO timestamps, status enums).
@@ -81,6 +111,7 @@ The pattern's only meaningful cost is the discipline required to never bypass it
 | `legal_entity.review_started` | `from_status`, `to_status`, `reason` |
 | `legal_entity.approved` | `from_status`, `to_status`, `reason` |
 | `legal_entity.restricted` | `from_status`, `to_status`, `reason` |
+| `legal_entity.restriction_lifted` | `from_status`, `to_status` (`approved` or `connect_pending`, by Stripe Connect readiness), `reason` |
 | `legal_entity.rejected` | `from_status`, `to_status`, `reason` |
 | `legal_entity.archived` | `from_status`, `to_status`, `reason` |
 
@@ -94,16 +125,25 @@ This catalog is the contract between event producers and projectors. When you ad
 
 | Event type | Producer | Consumers | Triggered by | Payload (v1) |
 |---|---|---|---|---|
-| `user.registered` | apps/api or apps/auth | zoho, marketing_contacts | New user row created | `{userId, email, name, source: 'credential'\|'google'\|'apple'}` |
-| `user.email_verified` | apps/auth | zoho, marketing_contacts | Email verification token redeemed | `{userId, email, verifiedAt}` |
-| `user.deletion_requested` | apps/api | marketing_contacts | Self-serve account deletion requested (`POST /users/me/delete`) | `{userId}` |
-| `kyc.verified` | apps/api | marketing_contacts | Individual KYC approved; sole-trader `lead` → `connect_pending` | `{legalEntityIdsAdvancedToConnectPending[]}` (aggregate type `user`, id = userId) |
-| `user.linked_external` | apps/api | zoho | external_accounts row written | `{userId, provider, externalId, linkedAt}` |
+| `user.registered` | apps/auth or DB backfill | bid/shop provisioning, identity directory, zoho | New Identity subject created | `{userId, email, name, source, image?, phone?, emailVerified?, createdAt?}` |
+| `user.email_verified` | apps/auth | zoho | Email verification token redeemed | `{userId, email, verifiedAt}` |
+| `user.profile_updated` | apps/auth | bid identity directory, product lifecycle projectors | Identity contact/display field changed | `{schemaVersion, subjectId, email?, name?, phone?, image?, updatedAt}` |
+| `subject.data_export_requested` | apps/auth | worker `subject-data-export` job (not yet built) | A person asked LAX Account for a copy of their data | `{schemaVersion, subjectId, exportId}` (aggregate type `subject_data_export`, id = exportId; ids only) |
+| `user.sign_in_method_unlinked` | apps/auth | none yet (audit record) | A person removed a Google or Apple sign-in in LAX Account | `{schemaVersion, subjectId, provider, unlinkedAt}` |
+| `user.unconfirmed_password_removed` | apps/auth | none yet (audit record) | Google or Apple proved an email nobody had confirmed, so the password set before that proof was removed and other sessions ended | `{schemaVersion, subjectId, provider, removedAt}` |
+| `user.social_link_refused_staff` | apps/auth | none yet (audit record) | A Google or Apple link or sign-in was refused because the account is a staff account | `{schemaVersion, subjectId, provider, attempt, refusedAt}` |
+| `user.deletion_requested` | apps/auth | bid identity directory, shop identity projection | Self-serve account deletion requested | `{schemaVersion, subjectId, requestedAt}` |
+| `user.deletion_cancelled` | apps/auth | bid identity directory, shop identity projection, zoho | Pending account deletion cancelled | `{schemaVersion, subjectId, cancelledAt}` |
+| `user.deletion_held` | apps/auth | bid identity directory (staff work inbox) | The daily purge found something open and kept the details | `{schemaVersion, subjectId, heldAt, reasons[{code, message, href}]}` |
+| `alert.subscription.confirmed` | shop-api | worker `zoho_campaigns_opt_out_lift` | A person confirmed an alert subscription on LAX Shop or lax.art (confirm link, or an account switching email alerts on) | `{schemaVersion, emailHash, product, confirmedAt}` (aggregate type `alert_subscriber`; address hash only) |
+| `user.identity_deleted` | apps/auth | bid identity directory, product lifecycle projectors | Identity PII purge completed | `{schemaVersion, subjectId, deletedAt}` |
+| `kyc.verified` | apps/api | none | Individual KYC approved; sole-trader `lead` → `connect_pending` | `{legalEntityIdsAdvancedToConnectPending[]}` (aggregate type `user`, id = userId) |
 | `bid.first_for_user` | apps/api | zoho | First bid by this user on this lot | `{bidId, lotId, userId, amountCents, placedAt}` |
 | `bid.outbid` | apps/api | zoho, notifications | This user's bid was exceeded | `{previousBidId, lotId, userId, newHighAmountCents}` |
 | `bid.lot_won` | apps/worker (lot lifecycle) | zoho, notifications | Lot ended with this user as high bidder | `{lotId, userId, winningBidId, amountCents, endedAt}` |
 | `payment.captured` | apps/api | xero, zoho | Stripe payment intent transitions to captured | `{paymentId, lotId, userId, amountCents, capturedAt, stripeIntentId}` |
 | `payment.refunded` | apps/api | xero, zoho | Refund processed | `{paymentId, lotId, userId, amountCents, refundedAt, reason}` |
+| `legal_entity.member_authorisations_revoked` | apps/api (member management) | — (audit trail) | A member is removed, or their role changes away from buyer agent (including taking ownership) | `{member_user_id, authorisations[{authorisation_id, sale_id}], cause: member_removed \| role_changed}` |
 | `lot.activated` | apps/api (lot lifecycle service) | notification-fanout (planned) | Lot start time reached or saleroom open | `{saleId, activatedAt}` |
 | `lot.created` | apps/api | lot_lifecycle_snapshot projector | Staff create, sale addLot, submission approve | `{saleId, source}` |
 | `lot.attached_to_sale` | apps/api | lot_lifecycle_snapshot projector | attach endpoint, sale patch, wizard attach | `{saleId, lotNumber, fromSaleId, via}` |
@@ -410,7 +450,7 @@ There are two flavours of opt-out:
 ### Idempotency, PII, and retention
 
 - **Idempotency.** `email_outbox.idempotency_key` defaults to `template:userId-or-emailHash:sha256(canonical(vars))`. Callers can override when there's a more meaningful key (e.g. `bid.outbid:lotId:userId`). The unique index makes duplicate enqueues collapse to the first row.
-- **PII.** Recipient addresses live as `to_email_hash` (SHA-256, kept forever) and optionally `to_snapshot` (plaintext, purged at `to_snapshot_purge_at`, default 30 days). Templates that resolve at enqueue (`invite`) snapshot; templates that resolve at send-time from `user.id` do not. The hash-only retention means a GDPR Article 17 deletion request on the user wipes `to_snapshot` immediately and leaves only the hashed audit trail.
+- **PII.** Recipient addresses live as `to_email_hash` (SHA-256, kept forever) and optionally `to_snapshot` (plaintext). Snapshots now have a purge job: the daily `purge-email-snapshots` job clears the snapshot, empties `vars` and redacts addresses in `last_error` on rows whose send is over once `to_snapshot_purge_at` has passed (30 days after queueing). Only snapshot rows are reached: rows resolved from the account at send time keep their `vars` until the account is erased. Retention of the whole row (planned: 12 months) is not yet implemented. Templates that resolve at enqueue (`invite`) snapshot; templates that resolve at send-time from `user.id` do not. The hash-only retention means a GDPR Article 17 deletion request on the user wipes `to_snapshot` immediately and leaves only the hashed audit trail.
 - **Retention.** `email_outbox` and `email_event` are kept for 12 months for delivery analytics. `email_suppression` is kept until the user explicitly resubscribes (Gmail/Yahoo expect long memory here). `newsletter_signup_log` is kept 24 months for GDPR audit. None of these have an automatic purge job today; cleanup is **(planned)**.
 
 ### Adding a new email template

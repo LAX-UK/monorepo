@@ -1,216 +1,396 @@
-import { AdminEmptyState } from "@/components/admin/admin-empty-state";
-import { AdminSectionLabel } from "@/components/admin/admin-section-label";
-import { AdminStatusBadge } from "@/components/admin/admin-status-badge";
-import { sumCapturedPayments } from "@/lib/admin/admin-user-metrics";
-import { formatAdminUserDate } from "@/lib/admin/format-admin-user-date";
-import { connectGapStageLabel } from "@/lib/connect/connect-gap-copy";
+"use client";
+
+import { RelatedRecordsSection } from "@/components/admin/people/related-records-section";
+import { downloadClientBidsCsv } from "@/lib/admin/export-client-bids-csv";
+import { staffStatus, toStaffStatus } from "@/lib/admin/staff-kit-status";
+import { connectGapStageBadgeVariant, connectGapStageLabel } from "@/lib/connect/connect-gap-copy";
 import type { AdminPaymentRow, AdminUserBidRow } from "@/lib/data/http/admin.server";
-import { formatMoney } from "@/lib/format-currency";
+import {
+  CLIENT_BID_CHANNEL_OPTIONS,
+  type ClientBidChannelFilter,
+  buildClientPaymentStats,
+  clientBidChannelLabel,
+  decimalToMinorUnits,
+  filterClientBids,
+  presentClientBidStatus,
+} from "@/lib/data/view-models/client-commerce-tab.vm";
 import { getConnectGapState } from "@auction/connect";
+import {
+  CellLink,
+  type DataColumn,
+  DataTableToolbar,
+  PrimaryCell,
+  SegmentedControl,
+  StaffButton,
+  StaffDate,
+  type StaffLinkComponent,
+  StaffMoney,
+  StatGrid,
+  StatusBadge,
+  TableSearch,
+} from "@auction/staff-ui";
 import type { LegalEntity, Lot } from "@auction/types";
-import { Surface } from "@auction/ui/components/surface";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 
-function PanelHeader({ title, summary }: { title: string; summary?: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <AdminSectionLabel>{title}</AdminSectionLabel>
-      {summary ? (
-        <span className="font-headline text-lg tabular-nums text-on-surface">{summary}</span>
-      ) : null}
-    </div>
-  );
-}
+const NextLink: StaffLinkComponent = Link;
 
+const paymentColumns: DataColumn<AdminPaymentRow>[] = [
+  {
+    id: "created",
+    header: "Created",
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "176px",
+    mobile: "meta",
+    sortValue: (payment) => payment.createdAt.getTime(),
+    cell: (payment) => <StaffDate value={payment.createdAt} withTime />,
+  },
+  {
+    id: "lot",
+    header: "Lot",
+    mobile: "title",
+    cell: (payment) => (
+      <CellLink Link={NextLink} href={`/admin/lots/${encodeURIComponent(payment.lotId)}`}>
+        Open lot
+      </CellLink>
+    ),
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    numeric: true,
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "128px",
+    mobile: "meta",
+    sortValue: (payment) => decimalToMinorUnits(payment.amount),
+    cell: (payment) => <StaffMoney minor={decimalToMinorUnits(payment.amount)} />,
+  },
+  {
+    id: "status",
+    header: "Status",
+    width: "176px",
+    mobile: "badge",
+    truncate: false,
+    cell: (payment) => {
+      const status = staffStatus("payment", payment.status);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+  {
+    id: "invoice",
+    header: "Invoice",
+    width: "144px",
+    hideBelow: "md",
+    mobile: "hidden",
+    cell: (payment) =>
+      payment.xeroOnlineInvoiceUrl ? (
+        <CellLink href={payment.xeroOnlineInvoiceUrl} external>
+          {payment.xeroInvoiceNumber ?? "View invoice"}
+        </CellLink>
+      ) : (
+        (payment.xeroInvoiceNumber ?? null)
+      ),
+  },
+];
+
+/** What this buyer has paid and owes: headline numbers, then each payment, newest first. */
 export function AdminUserPaymentsPanel({ payments }: { payments: AdminPaymentRow[] }) {
-  const lifetime = sumCapturedPayments(payments);
-  const recentPayments = [...payments]
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, 12);
+  const stats = useMemo(() => buildClientPaymentStats(payments), [payments]);
 
   return (
-    <div className="space-y-4">
-      <PanelHeader
+    <>
+      <StatGrid label="Payments summary" items={stats} />
+      <RelatedRecordsSection
+        id="payments"
         title="Payments"
-        {...(lifetime > 0 ? { summary: formatMoney(lifetime.toFixed(2)) } : {})}
+        description="Captured and outstanding payments from this buyer."
+        label="Client payments"
+        columns={paymentColumns}
+        data={payments}
+        getRowId={(payment) => payment.id}
+        rowHref={(payment) => `/admin/lots/${encodeURIComponent(payment.lotId)}`}
+        defaultSort={{ columnId: "created", direction: "desc" }}
+        empty={{
+          title: "No payments yet",
+          description: "Payments appear here once this client has won a lot and been invoiced.",
+        }}
       />
-      <p className="font-body text-xs text-on-surface-variant">Lifetime spend (captured)</p>
-      {recentPayments.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">No payments for this buyer yet.</p>
-      ) : (
-        <ul className="divide-y divide-outline-variant/15 rounded-md border border-border-hairline">
-          {recentPayments.map((p) => (
-            <li
-              key={p.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
-            >
-              <div className="min-w-0">
-                <Link
-                  href={`/admin/lots/${p.lotId}`}
-                  className="font-medium text-link hover:underline"
-                >
-                  Lot {p.lotId.slice(0, 8)}…
-                </Link>
-                <p className="text-xs text-on-surface-variant">
-                  {formatAdminUserDate(p.createdAt.toISOString())}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="font-medium">{formatMoney(p.amount)}</span>
-                <AdminStatusBadge domain="payment" status={p.status} size="sm" />
-                {p.xeroOnlineInvoiceUrl ? (
-                  <a
-                    href={p.xeroOnlineInvoiceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[10px] text-link hover:underline"
-                  >
-                    Invoice
-                  </a>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </>
   );
 }
 
-export function AdminUserBidsPanel({ bids }: { bids: AdminUserBidRow[] }) {
+const bidColumns: DataColumn<AdminUserBidRow>[] = [
+  {
+    id: "lot",
+    header: "Lot",
+    mobile: "title",
+    sortable: true,
+    sortValue: (bid) => bid.lotTitle.toLowerCase(),
+    cell: (bid) => (
+      <PrimaryCell
+        Link={NextLink}
+        href={`/admin/lots/${encodeURIComponent(bid.lotId)}`}
+        secondary={
+          [bid.saleTitle, bid.isAutoBid ? "Automatic bid" : null].filter(Boolean).join(" · ") ||
+          null
+        }
+      >
+        {bid.lotTitle}
+      </PrimaryCell>
+    ),
+  },
+  {
+    id: "channel",
+    header: "Placed",
+    width: "112px",
+    hideBelow: "xl",
+    mobile: "hidden",
+    cell: (bid) => <span className="text-staff-muted">{clientBidChannelLabel(bid.placedVia)}</span>,
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    numeric: true,
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "128px",
+    mobile: "meta",
+    sortValue: (bid) => decimalToMinorUnits(bid.amount),
+    cell: (bid) => <StaffMoney minor={decimalToMinorUnits(bid.amount)} />,
+  },
+  {
+    id: "result",
+    header: "Result",
+    width: "128px",
+    mobile: "badge",
+    truncate: false,
+    cell: (bid) => {
+      const status = presentClientBidStatus(bid);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+  {
+    id: "time",
+    header: "Time",
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "176px",
+    mobile: "hidden",
+    sortValue: (bid) => bid.createdAt.getTime(),
+    cell: (bid) => <StaffDate value={bid.createdAt} withTime />,
+  },
+];
+
+/** The most recent bids this client placed, searchable and filterable by channel. */
+export function AdminUserBidsPanel({
+  bids,
+  total,
+  clientLabel = "client",
+}: {
+  bids: AdminUserBidRow[];
+  /** All bids this client has placed, when more than `bids` shows. */
+  total?: number;
+  clientLabel?: string;
+}) {
+  const [search, setSearch] = useState("");
+  const [channel, setChannel] = useState<ClientBidChannelFilter>("all");
+  const filtered = useMemo(
+    () => filterClientBids(bids, { search, channel }),
+    [bids, search, channel],
+  );
+  const filtering = search.trim() !== "" || channel !== "all";
+
   return (
-    <div className="space-y-3">
-      <PanelHeader title="Bids" {...(bids.length > 0 ? { summary: String(bids.length) } : {})} />
-      {bids.length === 0 ? (
-        <AdminEmptyState title="No bids" description="This client has not placed any bids yet." />
-      ) : (
-        <ul className="divide-y divide-outline-variant/15 rounded-md border border-border-hairline">
-          {bids.map((bid) => (
-            <li
-              key={bid.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+    <RelatedRecordsSection
+      id="bids"
+      density="comfortable"
+      title="Bids"
+      description="Recent bidding by this client, newest first."
+      label="Client bids"
+      columns={bidColumns}
+      data={filtered}
+      getRowId={(bid) => bid.id}
+      rowHref={(bid) => `/admin/lots/${encodeURIComponent(bid.lotId)}`}
+      defaultSort={{ columnId: "time", direction: "desc" }}
+      toolbar={
+        <DataTableToolbar
+          search={
+            <TableSearch
+              live
+              label="Search bids"
+              placeholder="Lot, sale or amount"
+              value={search}
+              onSearch={setSearch}
+            />
+          }
+          filters={
+            <SegmentedControl<ClientBidChannelFilter>
+              label="Channel"
+              value={channel}
+              onValueChange={setChannel}
+              options={CLIENT_BID_CHANNEL_OPTIONS}
+            />
+          }
+          end={
+            <StaffButton
+              size="sm"
+              variant="secondary"
+              {...(filtered.length === 0 ? { disabledReason: "There are no bids to export" } : {})}
+              onClick={() => downloadClientBidsCsv(filtered, clientLabel)}
             >
-              <div className="min-w-0">
-                <Link
-                  href={`/admin/lots/${bid.lotId}`}
-                  className="font-medium text-link hover:underline"
-                >
-                  {bid.lotTitle}
-                </Link>
-                {bid.saleTitle ? (
-                  <p className="truncate text-xs text-on-surface-variant">{bid.saleTitle}</p>
-                ) : null}
-                <p className="text-xs text-on-surface-variant">
-                  {formatAdminUserDate(bid.createdAt.toISOString())}
-                  {bid.placedVia ? ` · ${bid.placedVia}` : ""}
-                  {bid.isAutoBid ? " · auto" : ""}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="font-medium">{formatMoney(bid.amount)}</span>
-                {bid.isWinning ? (
-                  <AdminStatusBadge domain="lot" status="active" label="Winning" size="sm" />
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+              Export CSV
+            </StaffButton>
+          }
+        />
+      }
+      empty={
+        filtering
+          ? { title: "No bids match", description: "Try a different search or channel." }
+          : {
+              title: "No bids yet",
+              description: "Bids appear here once this client starts bidding.",
+            }
+      }
+      {...(total != null && total > bids.length
+        ? { footer: `Showing the latest ${bids.length} of ${total} bids.` }
+        : {})}
+    />
   );
 }
 
+const wonLotColumns: DataColumn<Lot>[] = [
+  {
+    id: "lot",
+    header: "Lot",
+    mobile: "title",
+    sortable: true,
+    sortValue: (lot) => lot.title.toLowerCase(),
+    cell: (lot) => (
+      <PrimaryCell
+        Link={NextLink}
+        href={`/admin/lots/${encodeURIComponent(lot.id)}`}
+        thumbnail={{ src: lot.images[0] ?? null, missingLabel: "No photo yet" }}
+        secondary={lot.lotNumber != null ? `Lot ${lot.lotNumber}` : null}
+      >
+        {lot.title}
+      </PrimaryCell>
+    ),
+  },
+  {
+    id: "ended",
+    header: "Ended",
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "176px",
+    mobile: "meta",
+    sortValue: (lot) => new Date(lot.endTime).getTime(),
+    cell: (lot) => <StaffDate value={lot.endTime} withTime />,
+  },
+  {
+    id: "price",
+    header: "Winning bid",
+    numeric: true,
+    sortable: true,
+    defaultSortDirection: "desc",
+    width: "144px",
+    mobile: "meta",
+    sortValue: (lot) => decimalToMinorUnits(lot.currentPrice),
+    cell: (lot) => <StaffMoney minor={decimalToMinorUnits(lot.currentPrice)} />,
+  },
+];
+
+/** Lots this client has won, most recently ended first. */
 export function AdminUserWonLotsPanel({ wonLots }: { wonLots: Lot[] }) {
   return (
-    <div className="space-y-3">
-      <PanelHeader
-        title="Won lots"
-        {...(wonLots.length > 0 ? { summary: String(wonLots.length) } : {})}
-      />
-      {wonLots.length === 0 ? (
-        <AdminEmptyState title="No wins" description="This client has not won any lots yet." />
-      ) : (
-        <ul className="divide-y divide-outline-variant/15 rounded-md border border-border-hairline">
-          {wonLots.map((lot) => (
-            <li
-              key={lot.id}
-              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
-            >
-              <Link
-                href={`/admin/lots/${lot.id}`}
-                className="min-w-0 truncate text-sm font-medium text-link hover:underline"
-              >
-                {lot.title}
-              </Link>
-              <span className="text-xs text-on-surface-variant">
-                {formatMoney(lot.currentPrice)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <RelatedRecordsSection
+      id="won-lots"
+      density="comfortable"
+      title="Won lots"
+      description="Lots this client has won across all sales."
+      label="Won lots"
+      columns={wonLotColumns}
+      data={wonLots}
+      getRowId={(lot) => lot.id}
+      rowHref={(lot) => `/admin/lots/${encodeURIComponent(lot.id)}`}
+      defaultSort={{ columnId: "ended", direction: "desc" }}
+      empty={{
+        title: "No won lots yet",
+        description: "Lots this client wins appear here.",
+      }}
+    />
   );
 }
 
+const entityColumns: DataColumn<LegalEntity>[] = [
+  {
+    id: "name",
+    header: "Name",
+    mobile: "title",
+    sortable: true,
+    sortValue: (entity) => entity.displayName.toLowerCase(),
+    cell: (entity) => (
+      <PrimaryCell Link={NextLink} href={`/admin/legal-entities/${encodeURIComponent(entity.id)}`}>
+        {entity.displayName}
+      </PrimaryCell>
+    ),
+  },
+  {
+    id: "status",
+    header: "Status",
+    width: "160px",
+    mobile: "badge",
+    truncate: false,
+    cell: (entity) => {
+      const status = staffStatus("legalEntity", entity.status);
+      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+    },
+  },
+  {
+    id: "setup",
+    header: "Seller setup",
+    width: "280px",
+    hideBelow: "md",
+    mobile: "meta",
+    truncate: false,
+    cell: (entity) => {
+      const gap = getConnectGapState(entity);
+      const stage = toStaffStatus(
+        connectGapStageBadgeVariant(gap.stage),
+        connectGapStageLabel(gap.stage),
+      );
+      return (
+        <span className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone={stage.tone}>{stage.label}</StatusBadge>
+          {gap.missing.length > 0 ? (
+            <span className="text-staff-muted">
+              {gap.missing.length} {gap.missing.length === 1 ? "requirement" : "requirements"} due
+            </span>
+          ) : null}
+        </span>
+      );
+    },
+  },
+];
+
+/** The organisations this client belongs to, with their account status and payout setup. */
 export function AdminUserLegalEntitiesPanel({ legalEntities }: { legalEntities: LegalEntity[] }) {
   return (
-    <Surface variant="quiet" padding="md" className="space-y-3">
-      <PanelHeader
-        title="Legal entities"
-        {...(legalEntities.length > 0 ? { summary: String(legalEntities.length) } : {})}
-      />
-      {legalEntities.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">
-          No seller organisations created by this user.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {legalEntities.map((entity) => (
-            <li
-              key={entity.id}
-              className="rounded-md border border-border-hairline bg-surface-container-lowest px-3 py-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link
-                  href={`/admin/legal-entities/${entity.id}`}
-                  className="font-medium text-link hover:underline"
-                >
-                  {entity.displayName}
-                </Link>
-                <AdminStatusBadge domain="legalEntity" status={entity.status} size="sm" />
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {(() => {
-                  const gap = getConnectGapState(entity);
-                  return (
-                    <>
-                      <AdminStatusBadge
-                        domain="legalEntity"
-                        status={
-                          gap.stage === "ready" || gap.stage === "managed_by_lax"
-                            ? "approved"
-                            : "under_review"
-                        }
-                        label={connectGapStageLabel(gap.stage)}
-                        size="sm"
-                      />
-                      {gap.missing.length > 0 ? (
-                        <AdminStatusBadge
-                          domain="legalEntity"
-                          status="restricted"
-                          label={`${gap.missing.length} requirement(s) due`}
-                          size="sm"
-                        />
-                      ) : null}
-                    </>
-                  );
-                })()}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Surface>
+    <RelatedRecordsSection
+      id="legal-entities"
+      title="Organisations"
+      description="Organisations this client belongs to."
+      label="Organisations"
+      columns={entityColumns}
+      data={legalEntities}
+      getRowId={(entity) => entity.id}
+      rowHref={(entity) => `/admin/legal-entities/${encodeURIComponent(entity.id)}`}
+      defaultSort={{ columnId: "name", direction: "asc" }}
+      empty={{
+        title: "No organisations",
+        description: "Organisations this client belongs to appear here.",
+      }}
+    />
   );
 }

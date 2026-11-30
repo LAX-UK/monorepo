@@ -1,20 +1,13 @@
-import { AppNotFound } from "@/components/app/app-not-found";
-import { NOT_FOUND_PRESETS } from "@/lib/ui/empty-state-copy";
+import { PageNotFound } from "@/components/not-found/page-not-found";
 
+/**
+ * The 404 for a `notFound()` no nearer boundary catches. It renders in the root layout, without
+ * the public site's header, so it brings its own main landmark and starts at the top.
+ */
 export default function NotFound() {
-  const preset = NOT_FOUND_PRESETS.root;
   return (
-    <main id="main-content" className="min-h-[70vh] bg-surface">
-      <AppNotFound
-        kicker={preset.kicker}
-        title={preset.title}
-        description={preset.description}
-        primaryHref={preset.primaryHref}
-        primaryLabel={preset.primaryLabel}
-        searchHref={preset.secondaryHref}
-        searchLabel={preset.secondaryLabel}
-        illustration={preset.illustration}
-      />
+    <main id="main-content">
+      <PageNotFound kind="page" belowSiteHeader={false} />
     </main>
   );
 }

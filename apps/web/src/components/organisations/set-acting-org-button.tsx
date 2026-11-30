@@ -2,16 +2,16 @@
 
 import { switchActingLegalEntity } from "@/lib/legal-entity/acting-context.actions";
 import { notify } from "@/lib/ui/notify";
-import { Button } from "@auction/ui/components/button";
+import { Button } from "@auction/ui/lax/button";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 type Props = { legalEntityId: string };
 
 const FAILURE_TITLES: Record<"not_a_member" | "unauthenticated" | "unknown", string> = {
-  not_a_member: "Cannot set active",
+  not_a_member: "Cannot switch",
   unauthenticated: "Session expired",
-  unknown: "Could not set active",
+  unknown: "Could not switch",
 };
 
 const FAILURE_DESCRIPTIONS: Record<"not_a_member" | "unauthenticated" | "unknown", string> = {
@@ -27,9 +27,8 @@ export function SetActingOrgButton({ legalEntityId }: Props) {
   return (
     <Button
       type="button"
-      variant="cta"
-      size="sm"
-      className="min-h-11 sm:min-h-9"
+      variant="primary"
+      size="md"
       disabled={pending}
       onClick={() => {
         start(async () => {
@@ -44,7 +43,7 @@ export function SetActingOrgButton({ legalEntityId }: Props) {
         });
       }}
     >
-      Set as active
+      Sell as this organisation
     </Button>
   );
 }

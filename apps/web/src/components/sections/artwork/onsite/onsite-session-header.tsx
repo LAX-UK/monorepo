@@ -2,8 +2,8 @@ import type { AuctionSessionHeaderVM } from "@/components/sections/artwork/artwo
 import { OnsiteSaleScheduleCountdown } from "@/components/sections/artwork/onsite/onsite-sale-schedule-countdown";
 import { salePath } from "@/lib/seo/url";
 import type { Sale } from "@auction/types";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { ButtonLink } from "@auction/ui/lax/button-link";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 type Props = {
@@ -17,7 +17,7 @@ export function OnsiteSessionHeader({ vm, sale, className }: Props) {
   return (
     <header
       className={cn(
-        "sticky top-[var(--header-height)] z-20 border-b border-outline-variant/30 bg-page-bg/95 pb-4 pt-3 backdrop-blur-md dark:bg-background/95",
+        "sticky top-[var(--header-offset,var(--header-height,4rem))] z-20 border-b border-outline-variant/30 bg-page-bg/95 pb-4 pt-3 backdrop-blur-md dark:bg-background/95",
         className,
       )}
     >
@@ -34,9 +34,14 @@ export function OnsiteSessionHeader({ vm, sale, className }: Props) {
           <div className="min-w-[10rem] flex-1 sm:flex-none">
             <OnsiteSaleScheduleCountdown sale={sale} variant="compact" />
           </div>
-          <Button variant="outline" size="sm" className="hidden lg:inline-flex" asChild>
-            <Link href={salePath(sale)}>View catalogue</Link>
-          </Button>
+          <ButtonLink
+            Link={Link}
+            variant="secondary"
+            className="hidden lg:inline-flex"
+            href={salePath(sale)}
+          >
+            View catalogue
+          </ButtonLink>
         </div>
       </div>
     </header>

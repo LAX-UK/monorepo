@@ -73,6 +73,15 @@ function venueFor(sale: AtgSaleSnapshot, config: Pick<AtgSyncConfig, "houseVenue
   return venue;
 }
 
+/** The sale's own zone as a Windows ID, or a mapping error the sale can be fixed from. */
+function windowsZoneFor(sale: Pick<AtgSaleSnapshot, "timeZone">): string {
+  try {
+    return toWindowsTimezoneId(sale.timeZone);
+  } catch {
+    throw new AtgMappingError(`ATG has no matching time zone for "${sale.timeZone}".`);
+  }
+}
+
 /**
  * GAP multiplies a fee by its VAT field, so VAT goes as a multiplier (20% → 0.2), while the fee
  * rates themselves go as percentages (25 → 25%). Sending 20 made ATG show 588% in fees.
@@ -119,7 +128,7 @@ export function mapSaleToAuctionFields(
         Private: sale.atgSettings.distribution !== "public_marketplace",
       },
     ],
-    TimezoneId: toWindowsTimezoneId(config.timezone),
+    TimezoneId: windowsZoneFor(sale),
     Currency: config.currency,
     CountryCode: config.countryCode,
     IncrementSetId: config.incrementSetId,

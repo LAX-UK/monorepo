@@ -1,23 +1,31 @@
+import type { StaffRoles } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { attachAdminQueuesRoutes } from "./admin-queues.js";
 
-function createQueueTestApp(staffRole: string | null) {
+function createQueueTestApp(staffRoles: StaffRoles | undefined) {
   const list = vi.fn().mockResolvedValue([{ name: "email", paused: false, counts: { failed: 0 } }]);
   const container = {
     env: { LOG_LEVEL: "silent", NODE_ENV: "test", APP_ENV: "development" } as never,
-    queueAdmin: {
-      inspector: { list, jobs: vi.fn(), job: vi.fn() },
-      mutator: { retry: vi.fn(), pause: vi.fn(), resume: vi.fn(), replayFromDlq: vi.fn() },
+    admin: {
+      jobQueues: {
+        list,
+        jobs: vi.fn(),
+        job: vi.fn(),
+        retry: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        replayFromDlq: vi.fn(),
+      },
     },
   };
 
   const app = new Hono<{
-    Variables: { userId?: string; userStaffRole?: string | null };
+    Variables: { userId?: string; userStaffRoles?: StaffRoles | undefined };
   }>();
   app.use("*", async (c, next) => {
     c.set("userId", "admin-user-id");
-    c.set("userStaffRole", staffRole);
+    c.set("userStaffRoles", staffRoles);
     await next();
   });
   attachAdminQueuesRoutes(app, container as never);
@@ -25,8 +33,8 @@ function createQueueTestApp(staffRole: string | null) {
 }
 
 describe("admin queue routes", () => {
-  it("GET /system/job-queues/summary returns inspector list for super_admin", async () => {
-    const { app, list } = createQueueTestApp("super_admin");
+  it("GET /system/job-queues/summary returns inspector list for administrator", async () => {
+    const { app, list } = createQueueTestApp(["administrator"]);
     const res = await app.request("http://test/system/job-queues/summary");
     expect(res.status).toBe(200);
     const body = (await res.json()) as { data: Array<{ name: string }> };
@@ -35,7 +43,7 @@ describe("admin queue routes", () => {
   });
 
   it("returns 403 for non-super-admin staff", async () => {
-    const { app } = createQueueTestApp("auction_manager");
+    const { app } = createQueueTestApp(["sales_manager"]);
     const res = await app.request("http://test/system/job-queues/summary");
     expect(res.status).toBe(403);
   });
@@ -44,17 +52,24 @@ describe("admin queue routes", () => {
     const pause = vi.fn().mockRejectedValue(new Error("mutations_disabled_in_prod"));
     const container = {
       env: { LOG_LEVEL: "silent", NODE_ENV: "test", APP_ENV: "development" } as never,
-      queueAdmin: {
-        inspector: { list: vi.fn(), jobs: vi.fn(), job: vi.fn() },
-        mutator: { retry: vi.fn(), pause, resume: vi.fn(), replayFromDlq: vi.fn() },
+      admin: {
+        jobQueues: {
+          list: vi.fn(),
+          jobs: vi.fn(),
+          job: vi.fn(),
+          retry: vi.fn(),
+          pause,
+          resume: vi.fn(),
+          replayFromDlq: vi.fn(),
+        },
       },
     };
     const app = new Hono<{
-      Variables: { userId?: string; userStaffRole?: string | null };
+      Variables: { userId?: string; userStaffRoles?: StaffRoles | undefined };
     }>();
     app.use("*", async (c, next) => {
       c.set("userId", "admin-user-id");
-      c.set("userStaffRole", "super_admin");
+      c.set("userStaffRoles", ["administrator"]);
       await next();
     });
     attachAdminQueuesRoutes(app, container as never);
@@ -66,15 +81,24 @@ describe("admin queue routes", () => {
     const retry = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     const container = {
       env: { LOG_LEVEL: "silent", NODE_ENV: "test", APP_ENV: "development" } as never,
-      queueAdmin: {
-        inspector: { list: vi.fn(), jobs: vi.fn(), job: vi.fn() },
-        mutator: { retry, pause: vi.fn(), resume: vi.fn(), replayFromDlq: vi.fn() },
+      admin: {
+        jobQueues: {
+          list: vi.fn(),
+          jobs: vi.fn(),
+          job: vi.fn(),
+          retry,
+          pause: vi.fn(),
+          resume: vi.fn(),
+          replayFromDlq: vi.fn(),
+        },
       },
     };
-    const app = new Hono<{ Variables: { userId?: string; userStaffRole?: string | null } }>();
+    const app = new Hono<{
+      Variables: { userId?: string; userStaffRoles?: StaffRoles | undefined };
+    }>();
     app.use("*", async (c, next) => {
       c.set("userId", "admin-user-id");
-      c.set("userStaffRole", "super_admin");
+      c.set("userStaffRoles", ["administrator"]);
       await next();
     });
     attachAdminQueuesRoutes(app, container as never);

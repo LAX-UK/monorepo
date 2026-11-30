@@ -13,10 +13,12 @@ vi.mock("next/image", () => ({
     alt: _alt,
     fill: _fill,
     sizes: _sizes,
+    loading: _loading,
     ...props
   }: React.ImgHTMLAttributes<HTMLImageElement> & {
     fill?: boolean;
     sizes?: string;
+    loading?: string;
   }) => <img {...props} alt="Prompt artwork" />,
 }));
 
@@ -37,7 +39,7 @@ describe("MarketingPromptDialog", () => {
       screen.getByRole("dialog", { name: "Have something special to sell?" }),
     ).toBeInTheDocument();
     const cta = screen.getByRole("link", { name: "Explore selling" });
-    expect(cta).toHaveAttribute("href", "/dashboard/submissions/new");
+    expect(cta).toHaveAttribute("href", "/selling/new");
     cta.addEventListener("click", (event) => event.preventDefault(), { once: true });
     fireEvent.click(cta);
     expect(onCta).toHaveBeenCalledOnce();
@@ -56,7 +58,7 @@ describe("MarketingPromptDialog", () => {
 
     expect(screen.getByRole("link", { name: "Explore selling" })).toHaveAttribute(
       "href",
-      "/register?next=%2Fdashboard%2Fsubmissions%2Fnew&intent=sell",
+      "/register?next=%2Fselling%2Fnew&intent=sell",
     );
   });
 
@@ -74,13 +76,13 @@ describe("MarketingPromptDialog", () => {
     expect(
       screen.getByRole("dialog", { name: "Discover art worth collecting" }),
     ).toHaveAccessibleDescription(/discover exceptional art/i);
-    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
-      "/register?next=%2Fsearch%3Fq%3Dmodern",
+      "/api/auth/login?next=%2Fsearch%3Fq%3Dmodern&intent=signup",
     );
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
-      "/login?next=%2Fsearch%3Fq%3Dmodern",
+      "/api/auth/login?next=%2Fsearch%3Fq%3Dmodern",
     );
   });
 

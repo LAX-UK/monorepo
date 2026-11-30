@@ -1,7 +1,7 @@
+import { SaleLifecycleService } from "@auction/lot-lifecycle-app";
+import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
 import type { Lot, Sale } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import type { ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
-import { SaleLifecycleService } from "./sale-lifecycle.service.js";
 
 function sale(overrides: Partial<Sale> = {}): Sale {
   const now = new Date();
@@ -14,6 +14,8 @@ function sale(overrides: Partial<Sale> = {}): Sale {
     deliveryMode: "onsite",
     allowOnlineBidsBeforeGoLive: false,
     streamUrl: null,
+    heroPresentation: "cover",
+    heroVideoUrl: null,
     locationName: null,
     locationAddress: null,
     locationMapUrl: null,
@@ -27,6 +29,7 @@ function sale(overrides: Partial<Sale> = {}): Sale {
     startTime: now,
     endTime: now,
     previewStartTime: null,
+    timeZone: "Europe/London",
     buyerPremiumRate: "0.25",
     buyerPremiumTiers: null,
     terms: null,
@@ -85,6 +88,21 @@ describe("SaleLifecycleService", () => {
 
     const svc = new SaleLifecycleService(sales, lots);
     await svc.reconcileSaleStatuses();
+
+    expect(sales.updateStatus).toHaveBeenCalledWith("s1", "ended");
+  });
+
+  it("marks sale ended when a lot was voided at close and the rest are terminal", async () => {
+    const sales: ISaleRepository = {
+      findWithStatuses: vi.fn().mockResolvedValue([sale({ status: "active" })]),
+      updateStatus: vi.fn(),
+    } as unknown as ISaleRepository;
+
+    const lots: ILotRepository = {
+      findBySaleIds: vi.fn().mockResolvedValue([childLot("ended", "l1"), childLot("voided", "l2")]),
+    } as unknown as ILotRepository;
+
+    await new SaleLifecycleService(sales, lots).reconcileSaleStatuses();
 
     expect(sales.updateStatus).toHaveBeenCalledWith("s1", "ended");
   });

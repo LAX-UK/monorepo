@@ -1,30 +1,32 @@
-import { type AtgLotFacts, isAtgRunLot } from "@/lib/catalog/atg-lot-result";
-import { formatEstimateRange, formatEstimateRangeWhole } from "@/lib/format-currency";
+import { isAtgRunLot } from "@/lib/catalog/is-atg-run-lot";
+import {
+  formatEstimateRange,
+  formatEstimateRangeWhole,
+  formatWholeMoney,
+} from "@/lib/format-currency";
 import type { CatalogLotVM } from "@auction/types";
 
-/**
- * One-line pre-sale estimate for cards and rails; returns null when absent. A lot run on ATG shows
- * it in whole units, like its hammer; every other lot keeps the figure with pennies.
- */
-export function lotEstimateLine(
-  auction: Pick<CatalogLotVM, "marketingDetails"> & AtgLotFacts,
-): string | null {
-  if (isAtgRunLot(auction)) return lotEstimateLineWhole(auction);
+/** One-line pre-sale estimate for cards and rails, in whole pounds ("£4,000 – £6,000"); null when absent. */
+export function lotEstimateLine(auction: Pick<CatalogLotVM, "marketingDetails">): string | null {
   const est = auction.marketingDetails?.estimate;
   if (!est?.low || !est?.high) return null;
   try {
-    return formatEstimateRange(est);
+    const low = formatWholeMoney(est.low, est.currency);
+    const high = formatWholeMoney(est.high, est.currency);
+    return low === "—" || high === "—" ? null : `${low} – ${high}`;
   } catch {
     return null;
   }
 }
 
-/** The estimate in whole units, as a lot run on ATG shows it beside its hammer; null when absent. */
-export function lotEstimateLineWhole(
-  auction: Pick<CatalogLotVM, "marketingDetails">,
-): string | null {
-  const est = auction.marketingDetails?.estimate;
-  if (!est?.low || !est?.high) return null;
-  const line = formatEstimateRangeWhole(est);
-  return line === "—" ? null : line;
+/**
+ * An estimate range for a page figure. A lot run on ATG shows whole pounds on every surface (the
+ * catalogue's estimate is a round figure, and its own price lines are whole pounds); any other
+ * lot keeps the pence.
+ */
+export function formatLotEstimateRange(
+  est: { low: string; high: string; currency: string },
+  lot: { atgSaleState?: unknown },
+): string {
+  return isAtgRunLot(lot) ? formatEstimateRangeWhole(est) : formatEstimateRange(est);
 }

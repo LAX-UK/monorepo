@@ -2,17 +2,23 @@
 
 import { submitAbsenteeBidRequest } from "@/app/(marketing)/lot/[slug]/[id]/onsite-participation-actions";
 import { SITE_SUPPORT_EMAIL } from "@/lib/brand";
+import { moneyFieldValue } from "@/lib/forms/money-field";
 import { useActionForm } from "@/lib/forms/use-action-form";
+import { zodFormResolver } from "@/lib/forms/zod-form-resolver";
 import {
+  type AbsenteeBidFormValues,
   type OnsiteParticipationContext,
   absenteeBidFormSchema,
   buildAbsenteeMailto,
 } from "@/lib/onsite/participation-request-input";
 import { createTelephoneBooking } from "@/lib/telephone/telephone-booking-api";
+import {
+  type TelephoneBookingFormValues,
+  telephoneBookingFormSchema,
+  telephoneBookingRequestFields,
+} from "@/lib/telephone/telephone-booking-form";
 import type { TelephoneBookingSnapshot } from "@/lib/telephone/telephone-booking-types";
 import { TelephoneParticipationGate } from "@/lib/telephone/telephone-participation-gate";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -38,23 +44,17 @@ import {
   SelectValue,
 } from "@auction/ui/components/select";
 import { Textarea } from "@auction/ui/components/textarea";
+import { Button } from "@auction/ui/lax/button";
+import { MoneyInput } from "@auction/ui/lax/money-input";
+import { cn } from "@auction/ui/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 
-const fieldClass = "font-body text-sm";
-
-const telephoneBookingFormSchema = z.object({
-  buyerLegalEntityId: z.string().uuid("Select a buyer profile"),
-  authorizedMax: z.string().optional(),
-  buyerNotes: z.string().max(2000).optional(),
-});
-
-type TelephoneBookingFormValues = z.infer<typeof telephoneBookingFormSchema>;
+const fieldClass = "font-body";
 
 type Entity = {
   id: string;
@@ -81,10 +81,10 @@ type AbsenteeProps = {
 export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
-  const { form, onSubmit, isSubmitting, rootError } = useActionForm({
-    schema: absenteeBidFormSchema,
+  const { form, onSubmit, isSubmitting, rootError } = useActionForm<AbsenteeBidFormValues>({
+    resolver: zodFormResolver(absenteeBidFormSchema),
     defaultValues: {
-      maxHammerBid: "",
+      maxHammerBidPence: null,
       name: "",
       email: "",
       phone: "",
@@ -111,7 +111,7 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
       title="Submit absentee bid"
       description="Set a confidential maximum hammer price. Our team will confirm receipt and execute bids on your behalf in the saleroom."
       trigger={
-        <Button size="sm" className={cn("w-full gap-1.5", triggerClassName)}>
+        <Button variant="primary" className={cn("w-full gap-1.5", triggerClassName)}>
           <Mail className="size-3.5" />
           Submit Bid Form
         </Button>
@@ -122,12 +122,17 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
           {rootError ? <p className="text-sm text-error">{rootError}</p> : null}
           <FormField
             control={form.control}
-            name="maxHammerBid"
-            render={({ field }) => (
+            name="maxHammerBidPence"
+            render={({ field: { value, onChange, ...field } }) => (
               <FormItem>
                 <FormLabel>Maximum hammer bid</FormLabel>
                 <FormControl>
-                  <Input {...field} className={fieldClass} placeholder="e.g. £5,000" />
+                  <MoneyInput
+                    {...field}
+                    value={Number.isNaN(value) ? null : value}
+                    onValueChange={(_pence, parsed) => onChange(moneyFieldValue(parsed))}
+                    placeholder="e.g. £5,000"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -193,10 +198,10 @@ export function OnsiteAbsenteeBidForm({ ctx, triggerClassName }: AbsenteeProps) 
             autoComplete="off"
           />
           <div className="flex flex-col gap-2 pt-2">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Submitting…" : "Submit request"}
             </Button>
-            <Button type="button" variant="outline" size="sm" asChild>
+            <Button type="button" variant="secondary" asChild>
               <a href={buildAbsenteeMailto(ctx, form.getValues(), SITE_SUPPORT_EMAIL)}>
                 Use email client instead
               </a>
@@ -286,7 +291,7 @@ export function OnsiteTelephoneBidForm({
     resolver: zodResolver(telephoneBookingFormSchema),
     defaultValues: {
       buyerLegalEntityId: defaultEntity?.id ?? "",
-      authorizedMax: "",
+      authorizedMaxPence: null,
       buyerNotes: "",
     },
   });
@@ -294,19 +299,11 @@ export function OnsiteTelephoneBidForm({
   const onSubmit = form.handleSubmit((values) => {
     setRootError(null);
     startTransition(async () => {
-      const authorizedRaw = values.authorizedMax?.trim();
-      const authorizedMax =
-        authorizedRaw && authorizedRaw.length > 0 ? Number.parseFloat(authorizedRaw) : undefined;
-      if (authorizedRaw && (!Number.isFinite(authorizedMax) || (authorizedMax ?? 0) <= 0)) {
-        form.setError("authorizedMax", { message: "Enter a valid amount" });
-        return;
-      }
       const result = await createTelephoneBooking({
         saleId,
         buyerLegalEntityId: values.buyerLegalEntityId,
         lotIds: [lotId],
-        ...(authorizedMax != null ? { authorizedMax } : {}),
-        ...(values.buyerNotes?.trim() ? { buyerNotes: values.buyerNotes.trim() } : {}),
+        ...telephoneBookingRequestFields(values),
       });
       if (!result.ok) {
         setRootError(result.message);
@@ -337,8 +334,8 @@ export function OnsiteTelephoneBidForm({
             your lot opens.
           </p>
           {createdBookingId ? (
-            <Button size="sm" variant="outline" asChild>
-              <Link href={`/dashboard/telephone-bids/${createdBookingId}`}>View booking</Link>
+            <Button variant="secondary" asChild>
+              <Link href={`/bids/telephone/${createdBookingId}`}>View booking</Link>
             </Button>
           ) : null}
         </div>
@@ -346,7 +343,7 @@ export function OnsiteTelephoneBidForm({
       title="Request telephone line"
       description="Register for a live telephone bidding line. A representative will call you before this lot opens."
       trigger={
-        <Button size="sm" variant="outline" className={cn("w-full gap-1.5", triggerClassName)}>
+        <Button variant="secondary" className={cn("w-full gap-1.5", triggerClassName)}>
           <Phone className="size-3.5" />
           Request Line
         </Button>
@@ -392,12 +389,17 @@ export function OnsiteTelephoneBidForm({
             />
             <FormField
               control={form.control}
-              name="authorizedMax"
-              render={({ field }) => (
+              name="authorizedMaxPence"
+              render={({ field: { value, onChange, ...field } }) => (
                 <FormItem>
-                  <FormLabel>Authorized maximum (optional)</FormLabel>
+                  <FormLabel>Authorised maximum (optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} className={fieldClass} placeholder="e.g. £5,000" />
+                    <MoneyInput
+                      {...field}
+                      value={Number.isNaN(value) ? null : value}
+                      onValueChange={(_pence, parsed) => onChange(moneyFieldValue(parsed))}
+                      placeholder="e.g. £5,000"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -419,7 +421,7 @@ export function OnsiteTelephoneBidForm({
             <p className="font-body text-xs text-on-surface-variant">
               We will call {mobileDisplay ?? mobile} when your lot is approaching the block.
             </p>
-            <Button type="submit" disabled={pending} className="w-full">
+            <Button variant="primary" type="submit" disabled={pending} className="w-full">
               {pending ? "Submitting…" : "Submit request"}
             </Button>
           </form>

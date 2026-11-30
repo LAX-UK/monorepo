@@ -105,25 +105,25 @@ flowchart TD
 ### Web pages (early return / redirect when hidden)
 
 - `apps/web/src/app/dashboard/organisations/page.tsx`
-- `apps/web/src/app/dashboard/organisations/[id]/layout.tsx`
+- `apps/web/src/app/dashboard/seller/organisations/[id]/layout.tsx` (an organisation's settings live under Selling; `/dashboard/organisations/:id/...` redirects there)
 - `apps/web/src/app/dashboard/invitations/page.tsx`
 - `apps/web/src/app/dashboard/invitations/accept/[token]/page.tsx`
 - `apps/web/src/app/(task)/onboarding/organisation/layout.tsx`
 - `apps/web/src/app/(task)/register/page.tsx`
 - `apps/web/src/app/(task)/verify-email/page.tsx`
-- `apps/web/src/app/dashboard/settings/account/page.tsx`
 - `apps/web/src/app/dashboard/page.tsx`
 - `apps/web/src/app/dashboard/layout.tsx`
 
 ### Web components (`orgModuleEnabled` prop)
 
-- `apps/web/src/components/layout/app-shell-nav.ts`
+- `apps/web/src/lib/navigation/client-nav-model.ts` (the sidebar entries for the account in use and its role)
+- `apps/web/src/components/layout/account-switcher/` (the account switcher and the account strip that names the organisation in use)
 - `apps/web/src/components/layout/legal-entity-switcher.tsx`
 - `apps/web/src/components/layout/acting-as-banner.tsx`
 - `apps/web/src/components/shell/client-shell.tsx`
 - `apps/web/src/lib/shell/build-shell-config.ts`
-- `apps/web/src/components/auth/sign-up-fields.tsx`
-- `apps/web/src/components/auth/sign-up-form.tsx`
+- `apps/web/src/app/(task)/onboarding/account/page.tsx`
+- `apps/web/src/components/auth/account-onboarding-form.tsx`
 - `apps/web/src/components/dashboard/dashboard-banner-stack.tsx`
 - `apps/web/src/components/dashboard/dashboard-overview-view.tsx`
 - `apps/web/src/components/dashboard/overview/build-attention-items.ts`
@@ -159,6 +159,13 @@ flowchart TD
 - `apps/web/src/middleware.test.ts`
 - `apps/api/src/lib/org-module-enabled.test.ts`
 - `apps/web/src/lib/auth/post-verify-destination.test.ts`
-- `apps/web/src/components/layout/app-shell-nav.test.ts`
-- `apps/web/src/components/auth/sign-up-fields.test.tsx`
+- `apps/web/src/lib/navigation/client-nav-model.test.ts`
+- `packages/validators/src/account-onboarding.ts`
 - `apps/api/src/routes/users.register.routes.test.ts`
+
+## Where organisation pages live
+
+- **The workspace, as an organisation.** There is no Selling mode: the account switcher lists the person's accounts, and choosing an organisation opens its Home with a strip naming the organisation and the role. The sidebar and every page come from `packages/domain/src/entity-capabilities.ts`, so a role never sees a page the API would refuse, and an address a role may not open gives the access page. The `org-roles-*` browser journeys exercise each role.
+- **Organisation settings** are `/dashboard/seller/organisations/:id` (details), `/members`, `/documents`, `/connect` (payout setup), `/security` (two-step policy, owner only) and `/profile`. The organisations list and invitations stay at `/dashboard/organisations` and `/dashboard/invitations`.
+- **Works** (`/dashboard/seller/works`) lists the organisation's won lots and, for roles with finance access, its payments, from `GET /payments/entity/wins` and `GET /payments/entity`.
+- **Starting a submission** for an organisation needs `entity.submissions.create` (owner, admin, consignor); the API route enforces it and the UI hides the button.

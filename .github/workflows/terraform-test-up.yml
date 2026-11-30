@@ -1,11 +1,124 @@
 name: Terraform test up
-on: workflow_dispatch
-concurrency:
-  group: terraform-test-ephemeral
-  cancel-in-progress: false
+on:
+  workflow_dispatch:
+    inputs:
+      infra_ref:
+        description: auction-infra branch, tag, or commit
+        type: string
+        required: false
+        default: main
+      auth_sha:
+        description: Approved monorepo Auth commit for lax-test-auth image deploys
+        type: string
+        required: false
+      auth_digest:
+        description: Approved lax-test-auth digest for ephemeral image deploys
+        type: string
+        required: false
+      shop_identity_sha:
+        description: Approved Shop Identity commit for ephemeral image deploys
+        type: string
+        required: false
+      shop_identity_digest:
+        description: Approved lax-test-shop-identity digest for ephemeral image deploys
+        type: string
+        required: false
+      shop_sha:
+        description: Approved Shop storefront commit for ephemeral image deploys
+        type: string
+        required: false
+      shop_digest:
+        description: Approved lax-test-shop digest for ephemeral image deploys
+        type: string
+        required: false
+      shop_api_sha:
+        description: Approved Shop API commit for ephemeral image deploys
+        type: string
+        required: false
+      shop_api_digest:
+        description: Approved lax-test-shop-api digest for ephemeral image deploys
+        type: string
+        required: false
+      enable_auth_ssf_delivery:
+        description: Enable Auth SSF delivery; use staging recovery for a phased acceptance transition
+        type: boolean
+        required: false
+        default: false
+      app_image_tag:
+        description: Immutable monorepo SHA to pin web/api/ws/worker/migrate to together (default - keep each on its own live image tag)
+        type: string
+        required: false
+      shop_admin_sha:
+        description: Shop Admin image SHA when infra uses /health/live (must include that route)
+        type: string
+        required: false
+      account_sha:
+        description: LAX Account image SHA (required until the account component is live)
+        type: string
+        required: false
+      art_sha:
+        description: lax.art storefront image SHA for ephemeral image deploys
+        type: string
+        required: false
+# Wait for app-deploy-test.yml runs, then take the shared lock at job level.
+# A workflow-level group would let a newer push cancel this run while pending; the group-less
+# `wait` job has no concurrency group, so it cannot be evicted. Known gap: a push arriving while
+# `up` is pending behind another lock holder can still evict `up` (only one pending job per group).
 jobs:
-  up:
+  wait:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    timeout-minutes: 130
+    steps:
+      - name: Wait until no App deploy test run is queued or in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          POLL_INTERVAL_SECONDS: "60"
+          TOTAL_TIMEOUT_SECONDS: "7200"
+        run: |
+          set -uo pipefail
+          deadline=$((SECONDS + TOTAL_TIMEOUT_SECONDS))
+          fails=0
+          while true; do
+            # One list call per poll; filter in jq. Most recent runs only (per_page=100).
+            if out="$(gh api "repos/${REPO}/actions/workflows/app-deploy-test.yml/runs?per_page=100" \
+                --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>&1)" \
+              && [[ "$out" =~ ^[0-9]+$ ]]; then
+              fails=0
+              if [ "$out" -eq 0 ]; then
+                echo "No App deploy test run is queued or in progress."
+                exit 0
+              fi
+              echo "Waiting: $out App deploy test run(s) queued or in progress."
+              delay="$POLL_INTERVAL_SECONDS"
+            else
+              fails=$((fails + 1))
+              echo "::warning::Run list failed (attempt $fails): ${out:0:200}"
+              if [ "$fails" -ge 10 ]; then
+                echo "::error::Giving up after $fails consecutive failed API calls"
+                exit 1
+              fi
+              # Transient 5xx / rate limit: exponential backoff, capped at 10 min.
+              delay=$((POLL_INTERVAL_SECONDS * (1 << (fails > 3 ? 3 : fails))))
+              [ "$delay" -gt 600 ] && delay=600
+            fi
+            if [ $((SECONDS + delay)) -ge "$deadline" ]; then
+              echo "::error::Timed out after ${TOTAL_TIMEOUT_SECONDS}s waiting for App deploy test runs to finish"
+              exit 1
+            fi
+            sleep "$delay"
+          done
+  up:
+    needs: wait
+    concurrency:
+      group: app-deploy-test
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     environment: test
     env:
       DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
@@ -19,13 +132,32 @@ jobs:
       TF_VAR_google_client_secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       TF_VAR_spaces_access_key_id: ${{ secrets.MEDIA_SPACES_ACCESS_KEY_ID }}
       TF_VAR_spaces_secret_access_key: ${{ secrets.MEDIA_SPACES_SECRET_ACCESS_KEY }}
-      TF_VAR_shopify_webhook_secret: ${{ secrets.SHOPIFY_WEBHOOK_SECRET }}
-      TF_VAR_wordpress_webhook_secret: ${{ secrets.WORDPRESS_WEBHOOK_SECRET }}
       TF_VAR_postmark_server_token: ${{ secrets.POSTMARK_SERVER_TOKEN }}
       TF_VAR_postmark_webhook_basic_auth: ${{ secrets.POSTMARK_WEBHOOK_BASIC_AUTH }}
       TF_VAR_email_unsubscribe_secret: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
       TF_VAR_zoho_campaigns_api_key: ${{ secrets.ZOHO_CAMPAIGNS_API_KEY }}
       TF_VAR_zoho_campaigns_list_key: ${{ secrets.ZOHO_CAMPAIGNS_LIST_KEY }}
+      TF_VAR_zoho_client_id: ${{ secrets.ZOHO_CLIENT_ID }}
+      TF_VAR_zoho_client_secret: ${{ secrets.ZOHO_CLIENT_SECRET }}
+      TF_VAR_zoho_refresh_token: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+      TF_VAR_zoho_books_org_config: ${{ secrets.ZOHO_BOOKS_ORG_CONFIG_TEST }}
+      TF_VAR_zoho_books_notice_secret: ${{ secrets.ZOHO_BOOKS_NOTICE_SECRET_TEST }}
+      TF_VAR_zoho_crm_sync_mode: ${{ vars.ZOHO_CRM_SYNC_MODE || 'dry_run' }}
+      TF_VAR_zoho_crm_enabled_event_types: ${{ vars.ZOHO_CRM_ENABLED_EVENT_TYPES || 'user.registered' }}
+      TF_VAR_zoho_crm_auction_pipeline: ${{ vars.ZOHO_CRM_AUCTION_PIPELINE || '' }}
+      TF_VAR_zoho_crm_deal_stage_lot_won: ${{ vars.ZOHO_CRM_DEAL_STAGE_LOT_WON || '' }}
+      TF_VAR_zoho_crm_deal_stage_payment_captured: ${{ vars.ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED || '' }}
+      TF_VAR_zoho_crm_deal_stage_payment_refunded: ${{ vars.ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED || '' }}
+      TF_VAR_zoho_crm_deal_stage_shop_paid: ${{ vars.ZOHO_CRM_DEAL_STAGE_SHOP_PAID || '' }}
+      TF_VAR_zoho_crm_lead_conversion_enabled: ${{ vars.ZOHO_CRM_LEAD_CONVERSION_ENABLED || 'false' }}
+      TF_VAR_zoho_crm_lead_status_new: ${{ vars.ZOHO_CRM_LEAD_STATUS_NEW || 'New (Unassigned)' }}
+      TF_VAR_alerts_send_mode: ${{ vars.ALERTS_SEND_MODE || 'off' }}
+      TF_VAR_terraform_spaces_access_key_id: ${{ secrets.TF_SPACES_ACCESS_KEY_ID }}
+      TF_VAR_terraform_spaces_secret_access_key: ${{ secrets.TF_SPACES_SECRET_ACCESS_KEY }}
+      TF_VAR_email_from_by_product: ${{ vars.EMAIL_FROM_BY_PRODUCT || '' }}
+      TF_VAR_zoho_artwork_sync_mode: ${{ vars.ZOHO_ARTWORK_SYNC_MODE || 'off' }}
+      TF_VAR_zoho_artwork_writeback_mode: ${{ vars.ZOHO_ARTWORK_WRITEBACK_MODE || 'off' }}
+      TF_VAR_zoho_artwork_webhook_secret: ${{ secrets.ZOHO_ARTWORK_WEBHOOK_SECRET }}
       TF_VAR_ops_alert_email: ${{ secrets.OPS_ALERT_EMAIL }}
       TF_VAR_stripe_secret_key: ${{ secrets.STRIPE_SECRET_KEY }}
       TF_VAR_stripe_publishable_key: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
@@ -40,12 +172,32 @@ jobs:
       TF_VAR_stripe_connect_webhook_secret: ${{ secrets.STRIPE_CONNECT_WEBHOOK_SECRET }}
       TF_VAR_stripe_transfers_webhook_secret: ${{ secrets.STRIPE_TRANSFERS_WEBHOOK_SECRET }}
       TF_VAR_stripe_payments_webhook_secret: ${{ secrets.STRIPE_PAYMENTS_WEBHOOK_SECRET }}
+      TF_VAR_stripe_shop_secret_key: ${{ secrets.STRIPE_SHOP_SECRET_KEY }}
+      TF_VAR_stripe_shop_webhook_secret: ${{ secrets.STRIPE_SHOP_WEBHOOK_SECRET }}
+      TF_VAR_stripe_shop_connect_webhook_secret: ${{ secrets.STRIPE_SHOP_CONNECT_WEBHOOK_SECRET }}
+      TF_VAR_stripe_shop_publishable_key: ${{ secrets.STRIPE_SHOP_PUBLISHABLE_KEY }}
+      TF_VAR_stripe_shop_connect_platform_key: ${{ vars.STRIPE_SHOP_CONNECT_PLATFORM_KEY || 'bid_sandbox' }}
+      TF_VAR_shop_connect_transfers_enabled: ${{ vars.SHOP_CONNECT_TRANSFERS_ENABLED || 'false' }}
       TF_VAR_cron_internal_secret: ${{ secrets.CRON_INTERNAL_SECRET }}
       TF_VAR_ops_support_email: ${{ secrets.OPS_SUPPORT_EMAIL }}
       TF_VAR_ops_oncall_email: ${{ secrets.OPS_ONCALL_EMAIL }}
       TF_VAR_admin_email_address: ${{ secrets.ADMIN_EMAIL_ADDRESS }}
       TF_VAR_xero_client_id: ${{ secrets.XERO_CLIENT_ID }}
       TF_VAR_xero_client_secret: ${{ secrets.XERO_CLIENT_SECRET }}
+      TF_VAR_xero_token_dek_key: ${{ secrets.XERO_TOKEN_DEK_KEY }}
+      TF_VAR_bid_enquiry_notification_email: ${{ vars.BID_ENQUIRY_NOTIFICATION_EMAIL }}
+      TF_VAR_shop_enquiry_notification_email: ${{ vars.SHOP_ENQUIRY_NOTIFICATION_EMAIL }}
+      TF_VAR_collection_booking_email: ${{ vars.COLLECTION_BOOKING_EMAIL }}
+      TF_VAR_collection_organizer_email: ${{ vars.COLLECTION_ORGANIZER_EMAIL }}
+      TF_VAR_collection_organizer_name: ${{ vars.COLLECTION_ORGANIZER_NAME || 'London Auction Xchange' }}
+      TF_VAR_zoho_artwork_listing_mode: ${{ vars.ZOHO_ARTWORK_LISTING_MODE || 'dry_run' }}
+      TF_VAR_zoho_artwork_location_mode: ${{ vars.ZOHO_ARTWORK_LOCATION_MODE || 'dry_run' }}
+      TF_VAR_zoho_fulfilment_mirror_mode: ${{ vars.ZOHO_FULFILMENT_MIRROR_MODE || 'dry_run' }}
+      TF_VAR_zoho_qc_ready_mode: ${{ vars.ZOHO_QC_READY_MODE || 'off' }}
+      TF_VAR_lax_admin_crm_record_url_template: ${{ vars.LAX_ADMIN_CRM_RECORD_URL_TEMPLATE }}
+      TF_VAR_zoho_qc_webhook_secret: ${{ secrets.ZOHO_QC_WEBHOOK_SECRET }}
+      TF_VAR_sentry_dsn_account: ${{ secrets.SENTRY_DSN_ACCOUNT }}
+      TF_VAR_sentry_dsn_admin: ${{ secrets.SENTRY_DSN_ADMIN }}
       TF_VAR_xero_redirect_uri: ${{ secrets.XERO_REDIRECT_URI }}
       TF_VAR_xero_webhook_key: ${{ secrets.XERO_WEBHOOK_KEY }}
       TF_VAR_xero_post_connect_web_redirect: ${{ secrets.XERO_POST_CONNECT_WEB_REDIRECT }}
@@ -56,34 +208,283 @@ jobs:
       TF_VAR_csp_enforce: "0"
       TF_VAR_next_public_csp_report_uri: ${{ secrets.NEXT_PUBLIC_CSP_REPORT_URI }}
       TF_VAR_strict_bid_eligibility_enabled: ${{ vars.STRICT_BID_ELIGIBILITY_ENABLED || 'true' }}
-      TF_VAR_kyc_onboarding_enabled: ${{ vars.KYC_ONBOARDING_ENABLED || 'false' }}
-      TF_VAR_full_buyer_onboarding_enabled: ${{ vars.FULL_BUYER_ONBOARDING_ENABLED || 'false' }}
+      TF_VAR_kyc_onboarding_enabled: ${{ vars.KYC_ONBOARDING_ENABLED || 'true' }}
+      TF_VAR_full_buyer_onboarding_enabled: ${{ vars.FULL_BUYER_ONBOARDING_ENABLED || 'true' }}
       TF_VAR_marketing_prompts_enabled: ${{ vars.MARKETING_PROMPTS_ENABLED || 'false' }}
+      TF_VAR_app_deploy_source: ${{ vars.APP_DEPLOY_SOURCE_TEST || 'github' }}
+      TF_VAR_enable_auth_ssf_delivery: ${{ inputs.enable_auth_ssf_delivery && 'true' || 'false' }}
+      TF_VAR_shop_identity_image_tag: ${{ inputs.shop_identity_sha }}
+      TF_VAR_shop_image_tag: ${{ inputs.shop_sha }}
+      TF_VAR_shop_api_image_tag: ${{ inputs.shop_api_sha }}
+      TF_VAR_account_image_tag: ${{ inputs.account_sha }}
+      TF_VAR_art_image_tag: ${{ inputs.art_sha }}
+      TF_VAR_shop_portal_ownership_enabled: ${{ vars.SHOP_PORTAL_OWNERSHIP_ENABLED || 'true' }}
+      TF_VAR_shop_admin_enabled: ${{ vars.SHOP_ADMIN_ENABLED || 'false' }}
+      TF_VAR_shop_payouts_enabled: ${{ vars.SHOP_PAYOUTS_ENABLED || 'false' }}
+      TF_VAR_shop_third_party_enabled: ${{ vars.SHOP_THIRD_PARTY_ENABLED || 'false' }}
+      TF_VAR_shop_originals_enabled: ${{ vars.SHOP_ORIGINALS_ENABLED || 'false' }}
+      TF_VAR_shop_merchandise_enabled: ${{ vars.SHOP_MERCHANDISE_ENABLED || 'false' }}
+      TF_VAR_shop_editorial_enabled: ${{ vars.SHOP_EDITORIAL_ENABLED || 'false' }}
+      TF_VAR_art_editorial_enabled: ${{ vars.ART_EDITORIAL_ENABLED || 'false' }}
+      TF_VAR_shop_ops_alert_email: ${{ secrets.OPS_ALERT_EMAIL }}
+      APP_ID: ${{ secrets.DO_TEST_APP_ID }}
       DATABASE_URL_OWNER: ${{ secrets.DATABASE_URL_OWNER }}
       JWKS_SNAPSHOT_KEY_TEST: ${{ secrets.JWKS_SNAPSHOT_KEY_TEST }}
       SPACES_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
       SPACES_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: ${{ inputs.infra_ref }}
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify Cloudflare zone access before ephemeral apply
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/ci/verify-cloudflare-zone-access.mjs
+      - name: Verify Auth Terraform environment contract
+        run: node scripts/ci/verify-auth-terraform-env.mjs .infra-config/terraform/ephemeral/test/main.tf
+      - name: Verify staging migrate journal contract
+        run: |
+          node scripts/ci/verify-staging-migrate-contract.mjs \
+            .infra-config/terraform/ephemeral/test/main.tf \
+            .infra-config/terraform/ephemeral/prod/main.tf
+      - uses: digitalocean/action-doctl@v2
+        with:
+          version: 2.0.0
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      - name: Resolve monorepo app image tag for Terraform
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          APP_ID: ${{ env.APP_ID }}
+          INPUT_APP_IMAGE_TAG: ${{ inputs.app_image_tag }}
+          INPUT_SHOP_ADMIN_IMAGE_TAG: ${{ inputs.shop_admin_sha }}
+          INPUT_ACCOUNT_IMAGE_TAG: ${{ inputs.account_sha }}
+          INPUT_SHOP_IMAGE_TAG: ${{ inputs.shop_sha }}
+          INPUT_SHOP_IDENTITY_IMAGE_TAG: ${{ inputs.shop_identity_sha }}
+          INPUT_SHOP_API_IMAGE_TAG: ${{ inputs.shop_api_sha }}
+          INPUT_ART_IMAGE_TAG: ${{ inputs.art_sha }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r line; do
+            echo "$line" >> "$GITHUB_ENV"
+            if [[ "$line" == TF_VAR_app_image_tag=* ]]; then
+              echo "APP_IMAGE_TAG=${line#TF_VAR_app_image_tag=}" >> "$GITHUB_ENV"
+            fi
+            if [[ "$line" =~ ^TF_VAR_(web|api|ws|worker|migrate)_image_tag=(.*)$ ]]; then
+              component_upper="$(tr '[:lower:]' '[:upper:]' <<<"${BASH_REMATCH[1]}")"
+              echo "${component_upper}_IMAGE_TAG=${BASH_REMATCH[2]}" >> "$GITHUB_ENV"
+            fi
+            if [[ "$line" == TF_VAR_account_image_tag=* ]]; then
+              echo "ACCOUNT_IMAGE_TAG=${line#TF_VAR_account_image_tag=}" >> "$GITHUB_ENV"
+            fi
+            if [[ "$line" == TF_VAR_art_image_tag=* ]]; then
+              echo "ART_IMAGE_TAG=${line#TF_VAR_art_image_tag=}" >> "$GITHUB_ENV"
+            fi
+          done < <(
+            node scripts/ci/resolve-live-app-image-tags.mjs \
+              --app-id "$APP_ID" \
+              --input-app-image-tag "$INPUT_APP_IMAGE_TAG" \
+              --input-shop-admin-image-tag "$INPUT_SHOP_ADMIN_IMAGE_TAG" \
+              --input-account-image-tag "$INPUT_ACCOUNT_IMAGE_TAG" \
+              --input-shop-image-tag "$INPUT_SHOP_IMAGE_TAG" \
+              --input-shop-identity-image-tag "$INPUT_SHOP_IDENTITY_IMAGE_TAG" \
+              --input-shop-api-image-tag "$INPUT_SHOP_API_IMAGE_TAG" \
+              --input-art-image-tag "$INPUT_ART_IMAGE_TAG"
+          )
+      - name: Verify prebuilt LAX Account image for Terraform account_image_tag
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          ACCOUNT_IMAGE_TAG: ${{ env.ACCOUNT_IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/verify-prebuilt-monorepo-app-images.mjs \
+            --environment test \
+            --sha "$ACCOUNT_IMAGE_TAG" \
+            --component account
+      - name: Verify prebuilt lax.art image for Terraform art_image_tag
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image' && env.ART_IMAGE_TAG != ''
+        env:
+          ART_IMAGE_TAG: ${{ env.ART_IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/verify-prebuilt-monorepo-app-images.mjs \
+            --environment test \
+            --sha "$ART_IMAGE_TAG" \
+            --component art
+      - name: Verify prebuilt web image exists for app pin
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          APP_IMAGE_TAG: ${{ env.APP_IMAGE_TAG }}
+          WEB_IMAGE_TAG: ${{ env.WEB_IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/verify-prebuilt-web-for-deploy.mjs \
+            --environment test \
+            --sha "${WEB_IMAGE_TAG:-$APP_IMAGE_TAG}"
+      - name: Verify prebuilt monorepo app images for Terraform image tags
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          APP_IMAGE_TAG: ${{ env.APP_IMAGE_TAG }}
+          WEB_IMAGE_TAG: ${{ env.WEB_IMAGE_TAG }}
+          API_IMAGE_TAG: ${{ env.API_IMAGE_TAG }}
+          WS_IMAGE_TAG: ${{ env.WS_IMAGE_TAG }}
+          WORKER_IMAGE_TAG: ${{ env.WORKER_IMAGE_TAG }}
+          MIGRATE_IMAGE_TAG: ${{ env.MIGRATE_IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          # Each component is checked against the tag Terraform will pin it to: its own live
+          # image tag, or the shared app_image_tag when one was given (or none is live).
+          pins=()
+          for component in web api ws worker migrate; do
+            var="${component^^}_IMAGE_TAG"
+            pins+=(--pin "${component}=${!var:-$APP_IMAGE_TAG}")
+          done
+          node scripts/ci/verify-prebuilt-monorepo-app-images.mjs --environment test "${pins[@]}"
+      - name: Prepare staging image contract env
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          APP_ID: ${{ env.APP_ID }}
+          INPUT_AUTH_SHA: ${{ inputs.auth_sha }}
+          INPUT_SHOP_IDENTITY_SHA: ${{ inputs.shop_identity_sha }}
+          INPUT_SHOP_SHA: ${{ inputs.shop_sha }}
+          INPUT_SHOP_API_SHA: ${{ inputs.shop_api_sha }}
+          INPUT_ART_SHA: ${{ inputs.art_sha }}
+          DOCR_REGISTRY: registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}
+        run: |
+          doctl registry login --expiry-seconds 900
+          node scripts/ci/prepare-staging-image-contract-env.mjs
+      - name: Verify Auth and Shop image contracts before ephemeral apply
+        if: vars.APP_DEPLOY_SOURCE_TEST == 'image'
+        env:
+          DOCR_REGISTRY: registry.digitalocean.com/${{ vars.DOCR_REGISTRY }}
+        run: node scripts/ci/verify-staging-image-contract.mjs
       - uses: ./.github/actions/terraform-setup
         with:
-          working-directory: infra/terraform/ephemeral/test
+          working-directory: .infra-config/terraform/ephemeral/test
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
       - uses: ./.github/actions/terraform-apply
         with:
-          working-directory: infra/terraform/ephemeral/test
+          working-directory: .infra-config/terraform/ephemeral/test
           state-key: ephemeral-test
+          verify-plan-safe: "true"
+          app-id: ${{ env.APP_ID }}
+          allowed-delete-addresses: >-
+            ["module.postgres_rbac.postgresql_default_privileges.app_tables[\"shop_app\"]",
+            "module.postgres_rbac.postgresql_default_privileges.app_sequences[\"shop_app\"]",
+            "random_password.shop_session_secret"]
+      - name: Require Shop DNS, TLS, and readiness after apply
+        env:
+          EXPECTED_SHOP_SHA: ${{ inputs.shop_sha }}
+          EXPECTED_SHOP_IDENTITY_SHA: ${{ inputs.shop_identity_sha }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            body="$(
+              curl --fail --silent --show-error --max-time 10 \
+                https://test-shop.lax.bid/health/ready || true
+            )"
+            status="$(jq -r '.status // empty' <<<"$body" 2>/dev/null || true)"
+            shop_release="$(jq -r '.release // empty' <<<"$body" 2>/dev/null || true)"
+            identity_release="$(
+              jq -r '.dependencies.shopIdentity.release // empty' <<<"$body" 2>/dev/null || true
+            )"
+            if test "$status" = "ok" &&
+              { test -z "$EXPECTED_SHOP_SHA" || test "$shop_release" = "$EXPECTED_SHOP_SHA"; } &&
+              { test -z "$EXPECTED_SHOP_IDENTITY_SHA" ||
+                test "$identity_release" = "$EXPECTED_SHOP_IDENTITY_SHA"; }; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Shop readiness/release contract did not converge"
+          exit 1
+      - name: Require lax.art DNS, TLS, and readiness after apply
+        if: inputs.art_sha != ''
+        env:
+          EXPECTED_ART_SHA: ${{ inputs.art_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ART_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for _ in $(seq 1 60); do
+            body="$(
+              curl --fail --silent --show-error --max-time 10 \
+                https://test-art.lax.bid/health/ready || true
+            )"
+            status="$(jq -r '.status // empty' <<<"$body" 2>/dev/null || true)"
+            art_release="$(jq -r '.release // empty' <<<"$body" 2>/dev/null || true)"
+            if test "$status" = "ok" && test "$art_release" = "$EXPECTED_ART_SHA"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::lax.art readiness/release contract did not converge"
+          exit 1
+      - name: Prove Auth readiness after ephemeral traffic change
+        if: inputs.auth_sha != ''
+        env:
+          EXPECTED_AUTH_SHA: ${{ inputs.auth_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_AUTH_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for _ in $(seq 1 30); do
+            body="$(curl --fail --silent https://test-auth.lax.bid/health/ready || true)"
+            if test "$(jq -r '.release // empty' <<<"$body")" = "$EXPECTED_AUTH_SHA"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Auth release did not match the pinned immutable tag"
+          exit 1
+      - name: Load staging database contract for post-apply scripts
+        run: |
+          set -euo pipefail
+          tf_dir=.infra-config/terraform/ephemeral/test
+          owner_url="$(terraform -chdir="$tf_dir" output -raw postgres_owner_uri)"
+          database_ca_cert="$(terraform -chdir="$tf_dir" output -raw database_ca_certificate)"
+          test -n "$owner_url"
+          test -n "$database_ca_cert"
+          echo "::add-mask::$owner_url"
+          echo "DATABASE_URL_OWNER=$owner_url" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=$owner_url" >> "$GITHUB_ENV"
+          {
+            echo 'DATABASE_CA_CERT<<__DATABASE_CA_CERT__'
+            printf '%s\n' "$database_ca_cert"
+            echo '__DATABASE_CA_CERT__'
+          } >> "$GITHUB_ENV"
       - run: pnpm tsx scripts/jwks-restore.ts test
-      - run: pnpm db:seed
-      - run: |
-          curl --fail https://test.lax.bid/
-          curl --fail https://test-api.lax.bid/health/ready
-          curl --fail https://test-auth.lax.bid/health/ready
-          curl --fail https://test-ws.lax.bid/health/ready
+      - name: Build db package graph for seed
+        run: pnpm --filter @auction/db... build
+      # The seed refuses a database without the demo seed mark (0398) and gives seeded sign-ins the
+      # password from this secret; it never uses the local password here.
+      - name: Seed only an empty staging database
+        timeout-minutes: 10
+        env:
+          APP_ENV: test
+          SEED_ACCOUNT_PASSWORD: ${{ secrets.SEED_ACCOUNT_PASSWORD }}
+        run: pnpm tsx scripts/ci/run-staging-seed-if-empty.mjs
+      - name: Verify staging readiness and web release contract
+        env:
+          APP_ID: ${{ env.APP_ID }}
+          APP_IMAGE_TAG: ${{ env.APP_IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          expected='{}'
+          if test -n "${APP_IMAGE_TAG:-}"; then
+            expected="{\"https://test.lax.bid/api/health/ready\":\"$APP_IMAGE_TAG\"}"
+          fi
+          node scripts/ci/verify-readiness-contract.mjs \
+            --urls '["https://test-api.lax.bid/health/ready","https://test-auth.lax.bid/health/ready","https://test-ws.lax.bid/health/ready","https://test.lax.bid/api/health/ready"]' \
+            --expected-releases "$expected" \
+            --app-id "$APP_ID" \
+            --attempts 60 \
+            --interval-seconds 10

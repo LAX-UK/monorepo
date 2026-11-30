@@ -8,8 +8,8 @@ import {
   createRequireCapability,
   requireLegalEntityBrowse,
 } from "../middleware/require-capability.js";
-import type { LegalEntityDocumentAdminService } from "../services/admin/legal-entity-document-admin.service.js";
 import type { IAdminLegalEntityLifecycleApplicationService } from "../services/interfaces/admin-routes.js";
+import type { AdminStaffMutationGuards } from "./admin/_shared.js";
 
 const legalEntityIdParamSchema = z.object({
   id: z.string().uuid(),
@@ -19,7 +19,12 @@ const reasonBodySchema = z.object({
   reason: z.string().min(3).max(4000),
 });
 
-const rejectBodySchema = reasonBodySchema.extend({
+/** What members read about a restriction or refusal; optional, and empty means none. */
+const clientMessageSchema = z.string().trim().max(600).optional();
+
+const restrictBodySchema = reasonBodySchema.extend({ clientMessage: clientMessageSchema });
+
+const rejectBodySchema = restrictBodySchema.extend({
   confirmationPhrase: z.literal("REJECT"),
 });
 
@@ -43,10 +48,17 @@ async function runLifecycle(
   entityId: string,
   op: LifecycleAdminOp,
   reason?: string | null,
+  clientMessage?: string | null,
 ) {
   const userId = c.get("userId");
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
-  const result = await legalEntityLifecycle.runTransition(userId, entityId, op, reason);
+  const result = await legalEntityLifecycle.runTransition(
+    userId,
+    entityId,
+    op,
+    reason,
+    clientMessage,
+  );
   return result.match(
     (data) => c.json({ data }),
     (e) => c.json({ error: e.code, message: e.message }, asHttpStatus(e.status)),
@@ -59,7 +71,7 @@ async function runLifecycle(
 export function attachAdminLegalEntityLifecycleRoutes(
   platform: Hono<{ Variables: { userId?: string; userRole?: string } }>,
   legalEntityLifecycle: IAdminLegalEntityLifecycleApplicationService,
-  legalEntityDocuments: LegalEntityDocumentAdminService,
+  guards: Pick<AdminStaffMutationGuards, "requireStepUp">,
 ) {
   platform.get(
     "/legal-entities/:id",
@@ -81,7 +93,7 @@ export function attachAdminLegalEntityLifecycleRoutes(
     zValidator("param", legalEntityIdParamSchema),
     async (c) => {
       const { id } = c.req.valid("param");
-      const docs = await legalEntityDocuments.listDocuments(id);
+      const docs = await legalEntityLifecycle.listDocuments(id);
       if (docs === null) return c.json({ error: "not_found" }, 404);
       return c.json({ data: docs });
     },
@@ -97,9 +109,10 @@ export function attachAdminLegalEntityLifecycleRoutes(
       if (!userId) return c.json({ error: "Unauthorized" }, 401);
       const { id, documentId } = c.req.valid("param");
       const body = c.req.valid("json");
-      const result = await legalEntityDocuments.reviewDocument(id, documentId, userId, body);
+      const result = await legalEntityLifecycle.reviewDocument(id, documentId, userId, body);
       if (!result.ok) {
-        return c.json({ error: result.code }, result.code === "not_found" ? 404 : 404);
+        const status = result.code === "forbidden_kind" ? 400 : 404;
+        return c.json({ error: result.code }, status);
       }
       return c.json({ data: { reviewed: true } });
     },
@@ -138,10 +151,26 @@ export function attachAdminLegalEntityLifecycleRoutes(
   platform.post(
     "/legal-entities/:id/restrict",
     requireLegalEntityWrite,
+    guards.requireStepUp,
     zValidator("param", legalEntityIdParamSchema),
+    zValidator("json", restrictBodySchema),
     async (c) => {
       const { id } = c.req.valid("param");
-      return runLifecycle(c, legalEntityLifecycle, id, "restrict");
+      const { reason, clientMessage } = c.req.valid("json");
+      return runLifecycle(c, legalEntityLifecycle, id, "restrict", reason, clientMessage);
+    },
+  );
+
+  platform.post(
+    "/legal-entities/:id/lift-restriction",
+    requireLegalEntityWrite,
+    guards.requireStepUp,
+    zValidator("param", legalEntityIdParamSchema),
+    zValidator("json", reasonBodySchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { reason } = c.req.valid("json");
+      return runLifecycle(c, legalEntityLifecycle, id, "lift_restriction", reason);
     },
   );
 
@@ -152,8 +181,8 @@ export function attachAdminLegalEntityLifecycleRoutes(
     zValidator("json", rejectBodySchema),
     async (c) => {
       const { id } = c.req.valid("param");
-      const { reason } = c.req.valid("json");
-      return runLifecycle(c, legalEntityLifecycle, id, "reject", reason);
+      const { reason, clientMessage } = c.req.valid("json");
+      return runLifecycle(c, legalEntityLifecycle, id, "reject", reason, clientMessage);
     },
   );
 

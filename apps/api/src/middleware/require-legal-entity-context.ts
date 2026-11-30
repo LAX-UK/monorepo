@@ -1,24 +1,17 @@
 import { X_LEGAL_ENTITY_ID_HEADER } from "@auction/http-headers";
-import {
-  canAccessPlatformAdminRoutes,
-  normalizeUserRoleOrClient,
-  normalizeUserStaffRole,
-} from "@auction/types";
-import type { LegalEntitySummary } from "@auction/types";
+import type { ActiveMembership, ILegalEntityRepository } from "@auction/persistence/interfaces";
+import { canAccessPlatformAdminRoutes, normalizeUserRoleOrClient } from "@auction/types";
+import type { LegalEntitySummary, StaffRoles } from "@auction/types";
 import { createMiddleware } from "hono/factory";
 import { parseActingLegalEntityCookieFromHeader } from "../lib/impersonation-cookie.js";
 import type { ImpersonationSessionService } from "../services/impersonation-session.service.js";
-import type {
-  ActiveMembership,
-  ILegalEntityRepository,
-} from "../services/interfaces/legal-entity-repository.js";
 import { PersonalLegalEntityUnavailableError } from "../services/legal-entity/personal-legal-entity-resolver.service.js";
 
 export { X_LEGAL_ENTITY_ID_HEADER };
 
 type HeaderResolution =
   | { kind: "ok"; membership: ActiveMembership }
-  | { kind: "error"; status: 403 | 404; body: Record<string, unknown> };
+  | { kind: "error"; status: 403; body: Record<string, unknown> };
 
 /** Shared by strict header middleware and submission routes: resolve acting
  * membership from `X-Legal-Entity-Id` + optional admin impersonation cookie. */
@@ -28,23 +21,16 @@ export async function resolveLegalEntityContextFromHeader(
   input: {
     userId: string;
     userRole: string | undefined;
-    userStaffRole?: string | null | undefined;
+    userStaffRoles?: StaffRoles | undefined;
     legalEntityId: string;
     cookieHeader: string | null | undefined;
   },
 ): Promise<HeaderResolution> {
   const membership = await repo.findActiveMembership(input.userId, input.legalEntityId);
   if (membership) return { kind: "ok", membership };
-  if (!(await repo.findById(input.legalEntityId))) {
-    return {
-      kind: "error",
-      status: 404,
-      body: { error: "buyer_legal_entity_not_found", code: "buyer_legal_entity_not_found" },
-    };
-  }
 
   const role = normalizeUserRoleOrClient(input.userRole);
-  const staff = normalizeUserStaffRole(input.userStaffRole ?? undefined);
+  const staff = input.userStaffRoles;
   if (canAccessPlatformAdminRoutes(role, staff)) {
     const cookiePayload = parseActingLegalEntityCookieFromHeader(input.cookieHeader);
     if (cookiePayload && cookiePayload.e === input.legalEntityId && cookiePayload.i?.sid) {
@@ -127,7 +113,7 @@ export function createRequireLegalEntityContext(
     Variables: {
       userId?: string;
       userRole?: string;
-      userStaffRole?: string | null;
+      userStaffRoles?: StaffRoles | undefined;
       legalEntityContext?: LegalEntityContext;
     };
   }>(async (c, next) => {
@@ -152,7 +138,7 @@ export function createRequireLegalEntityContext(
     const resolved = await resolveLegalEntityContextFromHeader(repo, opts, {
       userId,
       userRole: c.get("userRole"),
-      userStaffRole: c.get("userStaffRole"),
+      userStaffRoles: c.get("userStaffRoles"),
       legalEntityId: headerVal,
       cookieHeader: c.req.header("Cookie"),
     });
@@ -187,7 +173,7 @@ export function createSubmissionsLegalEntityContext(
     Variables: {
       userId?: string;
       userRole?: string;
-      userStaffRole?: string | null;
+      userStaffRoles?: StaffRoles | undefined;
       legalEntityContext?: LegalEntityContext;
     };
   }>(async (c, next) => {
@@ -201,7 +187,7 @@ export function createSubmissionsLegalEntityContext(
       const resolved = await resolveLegalEntityContextFromHeader(repo, opts, {
         userId,
         userRole: c.get("userRole"),
-        userStaffRole: c.get("userStaffRole"),
+        userStaffRoles: c.get("userStaffRoles"),
         legalEntityId: headerVal,
         cookieHeader: c.req.header("Cookie"),
       });

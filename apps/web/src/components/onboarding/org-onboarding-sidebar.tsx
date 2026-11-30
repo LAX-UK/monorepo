@@ -1,7 +1,6 @@
 import { orgOnboardingSidebarSections } from "@/lib/legal-entity/org-onboarding-sidebar-copy";
 import { ORG_ONBOARDING_STEP_META } from "@/lib/legal-entity/org-onboarding-steps";
 import type { OrgOnboardingStepKey } from "@auction/types";
-import { cn } from "@auction/ui";
 import {
   Card,
   CardContent,
@@ -9,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@auction/ui/components/card";
+import { cn } from "@auction/ui/lib/utils";
 import type { PublicOrganisationSubkind } from "@auction/validators";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -31,9 +31,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
   return (
     <Card className={cn("h-fit", className)}>
       <CardHeader>
-        <CardTitle className="font-label text-xs font-bold uppercase tracking-[0.18em]">
-          What you&apos;ll need
-        </CardTitle>
+        <CardTitle className="font-label text-xs font-bold">What you&apos;ll need</CardTitle>
         <CardDescription className="text-on-surface-variant">
           Have these ready for a smoother setup
           {totalMinutes > 0 ? ` (~${totalMinutes} minutes total)` : ""}.
@@ -73,7 +71,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
                 <h3
                   id={`org-sidebar-${section.stepKey}`}
                   className={cn(
-                    "font-label text-[11px] font-bold uppercase tracking-wide",
+                    "font-label text-[11px] font-bold",
                     isActive ? "text-on-surface" : "text-on-surface-variant",
                   )}
                 >
@@ -90,7 +88,7 @@ export function OrgOnboardingSidebar({ activeStepKey, subkind, completedSteps, c
         })}
         <p className="text-xs leading-relaxed">
           Progress is saved to your account. Continue from{" "}
-          <Link href="/dashboard/organisations" className="font-semibold text-link hover:underline">
+          <Link href="/organisations" className="font-semibold text-link hover:underline">
             Organisations
           </Link>{" "}
           in the dashboard.

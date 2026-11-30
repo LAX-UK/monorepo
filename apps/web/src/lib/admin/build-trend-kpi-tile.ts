@@ -1,4 +1,4 @@
-import type { KpiRowTile } from "@/components/dashboard/primitives/kpi-row";
+import type { KpiRowTile } from "@/lib/admin/kpi-row-tile.types";
 import { kpiWithTrend } from "@/lib/admin/kpi-with-trend.vm";
 import type { AdminKpiTrendBundle } from "@/lib/data/http/admin-kpi-trends.server";
 import type { KpiTileTone } from "@auction/ui/components/kpi-tile";
@@ -31,6 +31,7 @@ export function buildTrendKpiTile(
     deltaTone: trend.deltaTone,
     compareHint: trend.compareHint,
     trend: trend.trend,
+    variant: "dashboard" as const,
     ...(opts?.trendTone ? { trendTone: opts.trendTone } : {}),
     ...(opts?.emphasize ? { emphasize: opts.emphasize } : {}),
     ...(opts?.semanticTone ? { semanticTone: opts.semanticTone } : {}),

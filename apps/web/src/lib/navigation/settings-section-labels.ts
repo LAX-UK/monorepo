@@ -1,16 +1,8 @@
-/** Human-readable labels for `/dashboard/settings/*` leaf routes. */
+/** Human-readable labels for `/settings/*` leaf routes. */
 export const SETTINGS_SECTION_LABELS: Record<string, string> = {
-  profile: "Profile",
-  account: "Account",
-  security: "Security",
-  appearance: "Appearance",
-  notifications: "Notifications",
-  bidding: "Bidding",
-  addresses: "Addresses",
-  "payment-methods": "Payment methods",
-  sessions: "Sessions",
-  "two-factor": "Two-factor authentication",
-  confirm: "Confirm changes",
+  appearance: "Appearance and layout",
+  notifications: "Auction alerts and notifications",
+  bidding: "Bidding limits",
 };
 
 export function settingsSectionLabel(segment: string): string {

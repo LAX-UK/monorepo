@@ -2,6 +2,7 @@ import { emailHash } from "@auction/email";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Container } from "../../container.js";
+import { PostmarkWebhookService } from "../../services/postmark-webhook.service.js";
 import { createPostmarkWebhookRoutes } from "./postmark.js";
 
 const originalNodeEnv = process.env.NODE_ENV;
@@ -9,13 +10,13 @@ const originalNodeEnv = process.env.NODE_ENV;
 function appWithEnv(nodeEnv: "development" | "production", basicAuth?: string) {
   process.env.NODE_ENV = nodeEnv;
   const app = new Hono();
-  const insert = vi.fn().mockReturnValue({ values: vi.fn().mockResolvedValue(undefined) });
+  const handle = vi.fn().mockResolvedValue(undefined);
   const container = {
     env: { NODE_ENV: nodeEnv, POSTMARK_WEBHOOK_BASIC_AUTH: basicAuth },
-    db: { insert },
+    postmarkWebhookService: { handle },
   } as unknown as Container;
   app.route("/webhooks/postmark", createPostmarkWebhookRoutes(container));
-  return { app, insert };
+  return { app, handle };
 }
 
 describe("Postmark webhook auth", () => {
@@ -25,7 +26,7 @@ describe("Postmark webhook auth", () => {
   });
 
   it("fails closed when basic auth is unset in production", async () => {
-    const { app, insert } = appWithEnv("production");
+    const { app, handle } = appWithEnv("production");
 
     const res = await app.request("/webhooks/postmark", {
       method: "POST",
@@ -34,12 +35,12 @@ describe("Postmark webhook auth", () => {
     });
 
     expect(res.status).toBe(503);
-    expect(insert).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
   });
 
   it("allows missing basic auth in non-production and logs a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { app, insert } = appWithEnv("development");
+    const { app, handle } = appWithEnv("development");
 
     const res = await app.request("/webhooks/postmark", {
       method: "POST",
@@ -48,8 +49,31 @@ describe("Postmark webhook auth", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(insert).toHaveBeenCalled();
+    expect(handle).toHaveBeenCalled();
     expect(warn).toHaveBeenCalled();
+  });
+
+  const basic = (credentials: string) =>
+    `Basic ${Buffer.from(credentials, "utf8").toString("base64")}`;
+  const post = (app: Hono, authorization: string) =>
+    app.request("/webhooks/postmark", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization },
+      body: JSON.stringify({ RecordType: "Delivery" }),
+    });
+
+  it("accepts matching credentials", async () => {
+    const { app, handle } = appWithEnv("production", "user:pass");
+    expect((await post(app, basic("user:pass"))).status).toBe(200);
+    expect(handle).toHaveBeenCalled();
+  });
+
+  it("rejects credentials that differ in value or length", async () => {
+    const { app, handle } = appWithEnv("production", "user:pass");
+    expect((await post(app, basic("user:wrong"))).status).toBe(401);
+    expect((await post(app, basic("user:pass-and-more"))).status).toBe(401);
+    expect((await post(app, basic("user"))).status).toBe(401);
+    expect(handle).not.toHaveBeenCalled();
   });
 });
 
@@ -61,37 +85,28 @@ describe("Postmark bounce without outbox match", () => {
 
   it("falls back to recipient email suppression when MessageID is unknown", async () => {
     process.env.NODE_ENV = "development";
-    const inserted: unknown[] = [];
-    const selectLimit = vi.fn().mockResolvedValue([]);
-    const db = {
-      insert: vi.fn(() => ({
-        values: vi.fn((v: unknown) => {
-          inserted.push(v);
-          const row = v as Record<string, unknown>;
-          if ("provider" in row && row.provider === "postmark") {
-            return Promise.resolve(undefined);
-          }
-          return {
-            onConflictDoUpdate: vi.fn(() => Promise.resolve(undefined)),
-          };
-        }),
-      })),
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({
-            limit: selectLimit,
-          })),
-        })),
-      })),
-      update: vi.fn(() => ({
-        set: vi.fn(() => ({
-          where: vi.fn(() => Promise.resolve(undefined)),
-        })),
-      })),
+    const upserted: Array<{ emailHash: string; reason: string }> = [];
+    const emailSuppressions = {
+      upsert: vi.fn(async (hash: string, reason: string) => {
+        upserted.push({ emailHash: hash, reason });
+      }),
+      liftMarketingOptOut: vi.fn(async () => false),
     };
+    const emailWebhookIngest = {
+      insertEmailEvent: vi.fn(),
+      findOutboxByMessageId: vi.fn().mockResolvedValue(null),
+      countSoftBouncesForEmailSince: vi.fn(),
+      updateUserEmailStatusByEmail: vi.fn(),
+      updateUserEmailStatusByUserId: vi.fn(),
+    };
+    const postmarkWebhookService = new PostmarkWebhookService(
+      emailWebhookIngest,
+      emailSuppressions,
+      vi.fn(),
+    );
     const container = {
       env: { NODE_ENV: "development", POSTMARK_WEBHOOK_BASIC_AUTH: undefined },
-      db,
+      postmarkWebhookService,
     } as unknown as Container;
     const app = new Hono();
     app.route("/webhooks/postmark", createPostmarkWebhookRoutes(container));
@@ -108,12 +123,12 @@ describe("Postmark bounce without outbox match", () => {
     });
 
     expect(res.status).toBe(200);
-    const suppression = inserted.find(
-      (v) => typeof v === "object" && v !== null && "emailHash" in v && !("provider" in v),
-    ) as { emailHash: string; reason: string } | undefined;
-    expect(suppression?.reason).toBe("hard_bounce");
-    expect(suppression?.emailHash).toBe(emailHash("seller@example.com"));
-    expect(selectLimit).toHaveBeenCalled();
-    expect(db.update).toHaveBeenCalled();
+    expect(upserted[0]?.reason).toBe("hard_bounce");
+    expect(upserted[0]?.emailHash).toBe(emailHash("seller@example.com"));
+    expect(emailWebhookIngest.findOutboxByMessageId).toHaveBeenCalled();
+    expect(emailWebhookIngest.updateUserEmailStatusByEmail).toHaveBeenCalledWith(
+      "seller@example.com",
+      "bounced",
+    );
   });
 });

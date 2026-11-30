@@ -5,9 +5,10 @@ import {
   type EmptyStateIllustrationKey,
 } from "@/components/illustrations/empty-state-illustrations";
 import { DisplayHeading } from "@/components/ui/typography";
+import { isSessionLookupTransientError } from "@/lib/auth/session-lookup-error";
 import { useReportRouteError } from "@/lib/observability/use-report-route-error";
-import { cn } from "@auction/ui";
 import { Button } from "@auction/ui/components/button";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 export type AppRouteErrorProps = {
@@ -33,8 +34,13 @@ export function AppRouteError({
 }: AppRouteErrorProps) {
   useReportRouteError(error);
 
-  const message =
+  const sessionUnavailable = isSessionLookupTransientError(error);
+  const resolvedTitle = sessionUnavailable ? "We couldn’t confirm your session" : title;
+  const fallbackDetail =
     process.env.NODE_ENV === "development" ? error.message : "Please try again in a moment.";
+  const message = sessionUnavailable
+    ? "Your sign-in is still saved. Try again in a moment."
+    : fallbackDetail;
 
   return (
     <section
@@ -44,9 +50,9 @@ export function AppRouteError({
       )}
       role="alert"
     >
-      <EmptyStateIllustration name={illustration} className="mb-6 h-20 w-32" />
+      <EmptyStateIllustration name={illustration} size="page" className="mb-8" />
       <DisplayHeading as="h1" className="mb-4 text-3xl">
-        {title}
+        {resolvedTitle}
       </DisplayHeading>
       <p className="mb-8 font-body text-sm text-on-surface-variant">{message}</p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -55,7 +61,7 @@ export function AppRouteError({
         </Button>
         <Link
           href={homeHref}
-          className="inline-flex items-center justify-center rounded-md border border-outline-variant/30 bg-transparent px-10 py-4 font-label text-xs font-semibold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface transition-colors hover:bg-surface-container-low"
+          className="inline-flex items-center justify-center rounded-md border border-outline-variant/30 bg-transparent px-10 py-4 font-label text-xs font-medium text-on-surface transition-colors hover:bg-surface-container-low"
         >
           {homeLabel}
         </Link>

@@ -1,10 +1,33 @@
-import { Buffer } from "node:buffer";
+import { DEV_ALERT_LINK_SECRET, isUsableAlertLinkSecret } from "@auction/alerts";
+import { legalEntityFor } from "@auction/branding";
+import { resolveStrictBidEligibilityRollout } from "@auction/domain";
+import {
+  DEFAULT_CLOUDFLARE_PROXY_CIDRS,
+  DEFAULT_TRUSTED_PROXY_CIDRS,
+  normalizeServerClientIpToken,
+  parseCidrList,
+} from "@auction/http-headers/client-ip";
+import { STAFF_STEP_UP_MAX_AGE_SECONDS, parseAuthDekKey } from "@auction/identity-contracts";
+import { stripeTestModeKeyIssues } from "@auction/stripe-connect";
+import { parseOptionalBooleanFlag } from "@auction/validators";
 import { z } from "zod";
 
 /** Docker Compose uses `VAR=` for unset substitutions, which is `""`, not missing. */
 function emptyToUndefined(val: unknown): unknown {
   if (val === "" || val === null) return undefined;
   return val;
+}
+
+/** An address staff open from the screens: https, or http on this machine while developing. */
+function httpsUrl() {
+  return z
+    .string()
+    .url()
+    .refine(
+      (url) =>
+        url.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(url),
+      "must be an https address (http only for localhost)",
+    );
 }
 
 function trimEmptyToUndefined(val: unknown): unknown {
@@ -23,20 +46,6 @@ function trimEmptyToUndefined(val: unknown): unknown {
   return val;
 }
 
-function validateAuthDekKey(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) return null;
-  try {
-    const b64 = trimmed.replace(/-/g, "+").replace(/_/g, "/");
-    const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
-    const buf = Buffer.from(b64 + pad, "base64");
-    if (buf.length !== 32) return "AUTH_DEK_KEY must decode to exactly 32 bytes";
-    return null;
-  } catch {
-    return "Invalid AUTH_DEK_KEY encoding";
-  }
-}
-
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -46,12 +55,82 @@ const envSchema = z
     PORT: z.coerce.number().default(3001),
     DATABASE_URL: z.string().min(1),
     REDIS_URL: z.string().default("redis://127.0.0.1:6379"),
-    BETTER_AUTH_SECRET: z.string().min(16),
-    /** AES key for encrypted onsite-event pass tokens (resend). Falls back to BETTER_AUTH_SECRET. */
-    CHECK_IN_TOKEN_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
+    /** API-owned HMAC secret for email-change and onsite-event pass tokens. */
+    CHECK_IN_TOKEN_SECRET: z.string().min(16),
     API_PUBLIC_URL: z.string().url().default("http://localhost:3001"),
-    OIDC_ISSUER_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    OIDC_ISSUER_URL: z.string().url(),
+    OIDC_INTERNAL_BASE_URL: z.string().url().optional(),
+    /**
+     * How recent a staff sign-in must be, in seconds, for a dangerous Bid admin action (refund,
+     * payout, role change, erasure, KYC decision). The default is the shared staff window.
+     */
+    STAFF_STEP_UP_MAX_AGE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(3600)
+      .default(STAFF_STEP_UP_MAX_AGE_SECONDS),
+    /**
+     * Where saved addresses come from. `identity` serves the LAX-wide address book (with the old
+     * Bid table as a read fallback for addresses not yet copied); `legacy` is the rollback to the
+     * Bid table alone. Switch to `identity` only after the backfill has run.
+     */
+    ADDRESS_BOOK_SOURCE: z.enum(["identity", "legacy"]).default("identity"),
+    IDENTITY_MACHINE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    IDENTITY_MACHINE_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /** Separate credentials for the subject-export routes, so the eligibility credential cannot read personal data. */
+    IDENTITY_SUBJECT_EXPORT_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    IDENTITY_SUBJECT_EXPORT_CLIENT_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32).optional(),
+    ),
+    /**
+     * Moving originals between lax.art and LAX Bid: LAX Shop's API address and the credential pair
+     * both products hold. Without them the move answers that it is not set up; nothing else changes.
+     */
+    SHOP_API_INTERNAL_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    INVENTORY_MACHINE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    INVENTORY_MACHINE_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * The staff-assisted email change's credential for Identity (scope `staff_email_change`),
+     * separate from the lifecycle credential so neither can do the other's work. Without it the
+     * change answers 502.
+     */
+    IDENTITY_STAFF_EMAIL_CHANGE_CLIENT_ID: z.preprocess(
+      emptyToUndefined,
+      z.string().min(1).optional(),
+    ),
+    IDENTITY_STAFF_EMAIL_CHANGE_CLIENT_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32).optional(),
+    ),
+    /**
+     * The Data requests screen's credential for Identity (scope `data_requests.staff`), separate
+     * from the lifecycle credential so neither can do the other's work. Without it the screen's
+     * routes answer 503.
+     */
+    IDENTITY_DATA_REQUESTS_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    IDENTITY_DATA_REQUESTS_CLIENT_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32).optional(),
+    ),
     WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
+    /** Where LAX Account lives; the "manage your alerts" link in alert emails goes there. */
+    LAX_ACCOUNT_PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    /** Where LAX Admin lives; links from the artwork register's messages to an artwork's record open there. */
+    LAX_ADMIN_PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, httpsUrl().optional()),
+    /** The Zoho CRM record page, with `{module}` and `{recordId}` in it, for "Open in Zoho" links. */
+    ZOHO_CRM_RECORD_URL_TEMPLATE: z.preprocess(
+      emptyToUndefined,
+      httpsUrl()
+        .refine((url) => url.includes("{recordId}"), "must contain {recordId}")
+        .optional(),
+    ),
+    /**
+     * Legal entity that owns Bid records in the cross-product portfolio. Defaults to Bid's
+     * operator from `legalEntityFor("bid")`; override it only if the company changes.
+     */
+    LAX_BID_LEGAL_NAME: z.string().min(1).default(legalEntityFor("bid").name),
     /** Comma-separated browser origins allowed for CORS (e.g. main web + event microsite). */
     WEB_ORIGINS: z.preprocess((val) => {
       let source = val;
@@ -76,50 +155,113 @@ const envSchema = z
         .filter((s) => s.length > 0);
       return parts.length > 0 ? parts : undefined;
     }, z.array(z.string().url()).optional()),
-    JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-    /** Same 32-byte DEK as the auth issuer (64 hex or base64). Required in NODE_ENV=production. */
-    AUTH_DEK_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+    JWT_AUDIENCE: z.preprocess(emptyToUndefined, z.string().min(1).default("lax-bid-api")),
+    /**
+     * Temporary migration escape hatch. Remove after legacy-token traffic is
+     * zero for 30 consecutive days; every acceptance emits telemetry.
+     */
+    ALLOW_LEGACY_LAX_API_AUDIENCE: z
+      .preprocess((val) => val === "true" || val === true, z.boolean())
+      .default(false),
     /** Cloudflare Turnstile secret; when set, register + forgot-password require `turnstileToken`. */
     TURNSTILE_SECRET_KEY: z.preprocess(trimEmptyToUndefined, z.string().min(1).optional()),
-    COOKIE_DOMAIN: z.preprocess(emptyToUndefined, z.string().optional()),
-    DATABASE_URL_AUTH: z.preprocess(emptyToUndefined, z.string().optional()),
     DATABASE_URL_API: z.preprocess(emptyToUndefined, z.string().optional()),
+    /** ATG White Label sync: the API only enqueues `atg-sync` jobs; the worker calls ATG. */
+    ATG_SYNC_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
+    /**
+     * Charge an accepted courier quote in the same payment as the invoice it belongs to. Stays off
+     * until operations confirm a quote may be charged before the lot is released and the
+     * accountant confirms how VAT applies to delivery; until then delivery is paid separately.
+     */
+    DELIVERY_IN_PAYMENT_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().default(false)),
+    /**
+     * Self-serve collection booking. Stays off until operations confirm the saleroom's hours and
+     * capacity; until then buyers get the address, the hours and an email address to book by.
+     */
+    COLLECTION_SELF_SERVE_ENABLED: z.preprocess(
+      parseOptionalBooleanFlag,
+      z.boolean().default(false),
+    ),
+    /** Collections the saleroom can take per hour; self-serve needs a positive number. */
+    COLLECTION_SLOT_CAPACITY_PER_HOUR: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(100).optional(),
+    ),
+    /** The saleroom's collection hours as published, for example "Monday to Friday, 10:00 to 17:00". */
+    COLLECTION_HOURS: z.preprocess(trimEmptyToUndefined, z.string().max(200).optional()),
+    /** Where buyers email to book a collection; defaults to the site contact address. */
+    COLLECTION_BOOKING_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
+    /** White Label origin linked from the admin ATG tab and the public ATG sale pages. */
+    ATG_WHITE_LABEL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     VERIFY_ORIGIN: z.preprocess((val) => {
-      if (val === undefined || val === "") return false;
-      return val === "true" || val === true;
-    }, z.boolean()),
-    /** Allow auth cookies over HTTP (insecure). Only for testing without HTTPS! */
-    ALLOW_HTTP_COOKIES: z.preprocess((val) => {
       if (val === undefined || val === "") return false;
       return val === "true" || val === true;
     }, z.boolean()),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     SENTRY_DSN_API: z.preprocess(emptyToUndefined, z.string().url().optional()),
     EMAIL_PROVIDER: z.enum(["console", "postmark"]).default("console"),
-    EMAIL_FROM: z.string().default("LAX.BID by London Art Exchange <no-reply@mail.lax.bid>"),
+    EMAIL_FROM: z.string().default("LAX <no-reply@mail.lax.bid>"),
     EMAIL_REPLY_TO: z.preprocess(emptyToUndefined, z.string().optional()),
     POSTMARK_SERVER_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
     POSTMARK_TRANSACTIONAL_STREAM: z.string().default("outbound"),
     POSTMARK_BROADCAST_STREAM: z.string().default("broadcast"),
     POSTMARK_WEBHOOK_BASIC_AUTH: z.preprocess(emptyToUndefined, z.string().optional()),
-    /** Shared secret for the Brevo marketing-contacts webhook (opt-out / bounce ingest). */
-    BREVO_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * Shared secret the Zoho workflow sends in `X-LAX-Webhook-Secret` with each artwork notice.
+     * Unset, the notice route answers 503 and nothing is stored.
+     */
+    ZOHO_ARTWORK_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * Whether an artwork notice must carry `modifiedTime`. `accept_missing` (the default, for the
+     * transition) stores a notice without it under the per-minute key and logs a warning;
+     * `required` answers 400. Set `required` once the live workflow sends it, then remove this.
+     */
+    ZOHO_ARTWORK_NOTICE_MODIFIED_TIME: z.preprocess(
+      emptyToUndefined,
+      z.enum(["accept_missing", "required"]).default("accept_missing"),
+    ),
+    /**
+     * Requests a minute per client address on each Zoho notice route. A mass update in Zoho sends
+     * one notice per record from a few Zoho addresses, and Zoho does not retry a 429.
+     */
+    ZOHO_NOTICE_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(60).max(100_000).default(600),
+    /** Shared secret of the Zoho workflow that posts quality check notices; unset, the route answers 503. */
+    ZOHO_QC_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * Shared secret of the Zoho workflow that posts print run notices (`LAX print notice`,
+     * `POST /webhooks/zoho/print-products`). Its own secret, not the artworks one; unset, the route
+     * answers 503 and nothing is stored.
+     */
+    ZOHO_PRINT_PRODUCTS_WEBHOOK_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32).optional(),
+    ),
+    /**
+     * Zoho Books organisation settings (the worker's JSON). Read here only to link an issued
+     * document to Books on Finance › Accounting; unset, the page shows Books numbers without links.
+     */
+    ZOHO_BOOKS_ORG_CONFIG: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * The secret token set on the Zoho Books workflow webhook: the key its
+     * `X-Zoho-Webhook-Signature` is an HMAC with. Unset, the Books notice route refuses every
+     * notice (503) and stores nothing. Test organisation only while Books is in rehearsal.
+     */
+    ZOHO_BOOKS_NOTICE_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     EMAIL_UNSUBSCRIBE_SECRET: z.string().min(16).default("dev-email-unsubscribe-secret"),
-    REQUIRE_EMAIL_VERIFICATION: z
-      .preprocess((val) => {
-        if (val === undefined || val === "") return true;
-        return val === "true" || val === true;
-      }, z.boolean())
-      .default(true),
-    GOOGLE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
-    GOOGLE_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
-    APPLE_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
-    APPLE_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
-    APPLE_TEAM_ID: z.preprocess(emptyToUndefined, z.string().optional()),
-    APPLE_KEY_ID: z.preprocess(emptyToUndefined, z.string().optional()),
-    APPLE_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-    SHOPIFY_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
-    WORDPRESS_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+    /** Signs the confirm and stop links in alert emails. Separate from the account unsubscribe secret. */
+    ALERT_LINK_SECRET: z.string().min(16).default(DEV_ALERT_LINK_SECRET),
+    ALERT_LINK_KEY_ID: z.string().min(1).max(32).default("k1"),
+    /** The key being retired during a rotation: still accepted for links already sent. */
+    ALERT_LINK_PREVIOUS_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
+    ALERT_LINK_PREVIOUS_KEY_ID: z.preprocess(
+      emptyToUndefined,
+      z.string().min(1).max(32).optional(),
+    ),
+    /** Until when links and routes of the first sale-alerts list still work (about 90 days). */
+    ALERT_LEGACY_LINKS_UNTIL: z.coerce.date().default(new Date("2027-02-15T00:00:00Z")),
+    WEBHOOK_EVENTS_ENQUEUE: z
+      .preprocess((val) => val === "true" || val === true, z.boolean())
+      .default(false),
     /** Web Push (optional). When all three are set, server push is enabled. */
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
@@ -151,25 +293,22 @@ const envSchema = z
       .min(60_000)
       .max(86_400_000)
       .default(1_800_000),
-    /** ATG White Label sync: the API only enqueues `atg-sync` jobs; the worker calls ATG. */
-    ATG_SYNC_ENABLED: z
-      .preprocess((val) => val === "true" || val === true, z.boolean())
-      .default(false),
-    /** White Label origin linked from the admin ATG tab (e.g. https://lax-preview.atgportals.net). */
-    ATG_WHITE_LABEL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /** Xero OAuth app (optional). When set with secret + redirect, admins can connect Xero. */
     XERO_CLIENT_ID: z.string().optional(),
     XERO_CLIENT_SECRET: z.string().optional(),
+    /** 32-byte key (64 hex chars or base64) that seals Xero OAuth tokens at rest. Required to connect Xero. */
+    XERO_TOKEN_DEK_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
     /** Must match the web app callback route registered in the Xero developer portal (e.g. https://lax.bid/admin/integrations/xero/callback). */
     XERO_REDIRECT_URI: z.preprocess(emptyToUndefined, z.string().url().optional()),
     /** Webhook signing key from Xero (optional until webhooks are configured). */
     XERO_WEBHOOK_KEY: z.string().optional(),
+    /** When `inbox`, Xero invoice webhooks persist to `webhook_event` and enqueue worker processing. */
+    XERO_WEBHOOK_INBOX_MODE: z.enum(["legacy", "inbox"]).default("legacy"),
     /** Chart of accounts revenue code for invoice line items (org-specific). */
     XERO_DEFAULT_REVENUE_ACCOUNT_CODE: z.string().min(1).default("200"),
     /** Xero tax type for line items (e.g. OUTPUT2, NONE). Org-specific. */
     XERO_DEFAULT_TAX_TYPE: z.string().min(1).default("NONE"),
     /** Days after invoice date for due date. */
-    XERO_INVOICE_DUE_DAYS: z.coerce.number().int().min(0).max(365).default(14),
     /**
      * When true, a Xero invoice failure blocks buyer checkout (503). When false (default),
      * checkout proceeds and the invoice is created later by the `retry-xero-invoice-creation`
@@ -234,10 +373,7 @@ const envSchema = z
     /** ISO currency code for KYC threshold comparisons (e.g. GBP). */
     KYC_THRESHOLD_CURRENCY: z.string().min(3).max(3).default("GBP"),
     /** Hard self-service bid gate; defaults off in production and on elsewhere. */
-    STRICT_BID_ELIGIBILITY_ENABLED: z.preprocess((val) => {
-      if (val === undefined || val === "") return undefined;
-      return val === "true" || val === true;
-    }, z.boolean().optional()),
+    STRICT_BID_ELIGIBILITY_ENABLED: z.preprocess(parseOptionalBooleanFlag, z.boolean().optional()),
     /**
      * Source-of-Funds threshold (GBP major units). At/above this settlement value
      * (or when AML risk indicators are present) SoF evidence must be collected and
@@ -252,15 +388,115 @@ const envSchema = z
      * event-driven re-validation (material exposure increase always re-triggers).
      */
     SOF_APPROVAL_VALIDITY_DAYS: z.coerce.number().int().positive().default(365),
+    /**
+     * Private sales. Every value is optional: while one is missing, the step that needs it stays
+     * blocked on the deal rather than guessing. See `private-sale-policy.config.ts`.
+     * Seller's commission for new deals, in basis points (1500 is 15%).
+     */
+    PRIVATE_SALE_COMMISSION_BPS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(10_000).optional(),
+    ),
+    /** Buyer's fee on new deals, in basis points. None unless set. */
+    PRIVATE_SALE_BUYER_FEE_BPS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(0).max(10_000).optional(),
+    ),
+    /** The accountant's VAT treatments, as `code:Label` pairs separated by semicolons. */
+    PRIVATE_SALE_VAT_TREATMENTS: z.preprocess(emptyToUndefined, z.string().optional()),
+    /**
+     * Days from the invoice to payment due. 7 is the suggested default until the owner decides;
+     * the buyer is reminded before, on and after this deadline.
+     */
+    PRIVATE_SALE_PAYMENT_DUE_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(7),
+    ),
+    /**
+     * Days from payment to collection due. 14 is the suggested default until the owner decides;
+     * the buyer is reminded before, on and after this deadline.
+     */
+    PRIVATE_SALE_COLLECTION_DUE_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(365).default(14),
+    ),
+    /** The private sale terms version both sides accept. */
+    PRIVATE_SALE_TERMS_VERSION: z.preprocess(emptyToUndefined, z.string().max(40).optional()),
+    /** Years a private sale's record, with its enquiry, is kept after the deal ends; never under the 5 the money laundering rules require. */
+    PRIVATE_SALE_RECORD_RETENTION_YEARS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(5).max(30).default(5),
+    ),
+    /**
+     * Proxies whose forwarded client-address headers are believed (comma-separated CIDRs). A
+     * request from any other peer is keyed on the peer itself.
+     */
+    API_TRUSTED_PROXY_CIDRS: z.preprocess(
+      (val) =>
+        parseCidrList(typeof val === "string" ? val : undefined, DEFAULT_TRUSTED_PROXY_CIDRS),
+      z.array(z.string().min(1)),
+    ),
+    /** Cloudflare edge ranges; defaults to Cloudflare's published list. */
+    API_TRUSTED_CLOUDFLARE_PROXY_CIDRS: z.preprocess(
+      (val) =>
+        parseCidrList(typeof val === "string" ? val : undefined, DEFAULT_CLOUDFLARE_PROXY_CIDRS),
+      z.array(z.string().min(1)),
+    ),
+    /**
+     * Shared with the web servers. When a request carries it in `x-lax-client-ip-token`, the
+     * visitor address in `x-lax-client-ip` is used. Unset: that header is ignored.
+     */
+    API_SSR_CLIENT_IP_TOKEN: z.preprocess(
+      (val) => (typeof val === "string" ? normalizeServerClientIpToken(val) : val),
+      z.string().min(24).optional(),
+    ),
+    /**
+     * TEMPORARY. When set, `GET /__diagnostics/client-address` reports which address ranges
+     * requests arrive from (callers present this value in `x-lax-diagnostic-token`), and each
+     * web-server call is logged with its raw peer address. Refused in production. Remove once the
+     * trusted ranges are settled.
+     */
+    CLIENT_ADDRESS_DIAGNOSTIC_TOKEN: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
     /** Shared secret for worker → API internal cron routes (`X-Cron-Secret` header).
      * Optional until bulk jobs are enabled in deploy.
      */
     CRON_INTERNAL_SECRET: z.preprocess(emptyToUndefined, z.string().min(24).optional()),
-    /** Mount Bull Board at /admin/system/job-queues (super_admin only). Default false in production. */
+    /**
+     * The web app's cache purge route (`…/api/revalidate`) and its shared secret. Both set: an
+     * accepted bid, a moved close time or an ended lot drops the cached public lot and sale reads
+     * that show it. Either missing: nothing is sent.
+     */
+    WEB_REVALIDATE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+    WEB_REVALIDATE_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /** When true, synchronous API/cron Xero accounting writes are disabled (projector owns outbound). */
+    XERO_API_WRITES_DISABLED: z
+      .preprocess((v) => v === "true" || v === true, z.boolean())
+      .default(false),
+    /** Publish-time domain event catalog validation: off | observe (log) | enforce (reject tx). */
+    DOMAIN_EVENT_PUBLISH_VALIDATE: z.enum(["off", "observe", "enforce"]).default("off"),
+    /** Who consumes lot-lifecycle BullMQ jobs and runs the periodic tick (default api for rollback). */
+    LIFECYCLE_EXECUTION_OWNER: z.enum(["api", "worker"]).default("api"),
+    ABSENTEE_REPLAY_OWNER: z.enum(["api_rollback", "worker"]).default("api_rollback"),
+    FINANCE_CRON_EXECUTION_OWNER: z.enum(["api_rollback", "worker"]).default("api_rollback"),
+    FINANCE_CRON_API_ROLLBACK: z
+      .preprocess((val) => val === "true" || val === true, z.boolean())
+      .default(true),
+    XERO_PROJECTOR_MODE: z.enum(["off", "shadow", "canary", "live"]).optional(),
+    /** Mount Bull Board at /admin/system/job-queues (administrator only). Default false in production. */
     ENABLE_BULL_BOARD: z.preprocess((v) => {
       if (v === undefined || v === "") return undefined;
       return v === "true" || v === true;
     }, z.boolean().optional()),
+    /**
+     * Kill switch for the failed jobs screen: when false, retrying and discarding are refused
+     * while the list stays readable. Operators turn it off during an incident.
+     */
+    FAILED_JOB_ACTIONS_ENABLED: z
+      .preprocess(
+        (v) => (v === undefined || v === "" ? true : v === "true" || v === true),
+        z.boolean(),
+      )
+      .default(true),
     /** Days before `pending` buyer payments auto-expire (cron). */
     PAYMENT_PENDING_EXPIRE_DAYS: z.coerce.number().int().min(1).max(365).default(14),
     /** Days before in-flight `authorized` bank-transfer payments auto-expire (cron). */
@@ -269,10 +505,6 @@ const envSchema = z
     SUBMISSION_DRAFT_REMINDER_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     /** Emergency: reject new bids with 503. */
     DISABLE_BIDDING: z.preprocess((v) => v === "true" || v === true, z.boolean()).default(false),
-    /** Block `POST /users/register` (public sign-up). */
-    DISABLE_NEW_USER_REGISTRATION: z
-      .preprocess((v) => v === "true" || v === true, z.boolean())
-      .default(false),
     /** Skip Stripe transfer initiation inside bulk payout settlement cron. */
     DISABLE_PAYOUT_SETTLEMENT: z
       .preprocess((v) => v === "true" || v === true, z.boolean())
@@ -289,6 +521,35 @@ const envSchema = z
     PLATFORM_CATALOG_LEGAL_ENTITY_ID: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
     /** Support inbox for money-path alerts and ops (required in production). */
     OPS_SUPPORT_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
+    /** Staff inbox for contact form enquiries; unset means no alert email (the work inbox still lists them). */
+    BID_ENQUIRY_NOTIFICATION_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
+    /**
+     * Receives sender replies to enquiry emails through the Postmark inbound webhook. Off by
+     * default; needs the three variables below. See docs/integrations/postmark-inbound.md.
+     */
+    ENQUIRY_INBOUND_REPLIES_ENABLED: z.preprocess(
+      parseOptionalBooleanFlag,
+      z.boolean().default(false),
+    ),
+    /** The Postmark inbound address replies come to, e.g. `replies@<inbound domain>`; each thread's Reply-To adds a `+token`. */
+    ENQUIRY_REPLY_TO_ADDRESS: z.preprocess(emptyToUndefined, z.string().email().optional()),
+    /** Key for the per-thread reply token (an HMAC); 32 characters or more. */
+    ENQUIRY_REPLY_TOKEN_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
+    /**
+     * The authserv-id of the receiving server's `Authentication-Results` header (RFC 8601), so a
+     * DKIM pass aligned with the sender can file a reply. Unset: only an SPF pass can.
+     */
+    ENQUIRY_INBOUND_AUTHSERV_ID: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
+    /**
+     * The domain of the `receiver=` in the `Received-SPF` header the receiving server adds; only
+     * that header's SPF result is believed. Unset: Postmark's inbound domain.
+     */
+    ENQUIRY_INBOUND_SPF_RECEIVER: z.preprocess(emptyToUndefined, z.string().max(255).optional()),
+    /** `user:password` Postmark sends as Basic Auth on the inbound webhook; separate from the delivery webhook's. */
+    POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH: z.preprocess(
+      emptyToUndefined,
+      z.string().min(16).includes(":").optional(),
+    ),
     /** On-call / escalation inbox (required in production). */
     OPS_ONCALL_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
     /** Server-side GTM tagging endpoint (e.g. https://gtm.lax.bid). Prod-only marketing events. */
@@ -297,32 +558,59 @@ const envSchema = z
     META_PIXEL_ID: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /** Meta Conversions API access token. */
     META_CAPI_ACCESS_TOKEN: z.preprocess(trimEmptyToUndefined, z.string().optional()),
-    MARKETING_ATTRIBUTION_ENABLED: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /** Optional Meta test event code (Events Manager validation). */
     META_CAPI_TEST_EVENT_CODE: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /** GA4 measurement ID for sGTM Measurement Protocol publisher. */
     GA4_MEASUREMENT_ID: z.preprocess(trimEmptyToUndefined, z.string().optional()),
+    /** When true (with full marketing events config), persist UTM snapshots and enrich CAPI events. */
+    MARKETING_ATTRIBUTION_ENABLED: z.preprocess(trimEmptyToUndefined, z.string().optional()),
     /** Meta Graph API version for CAPI (default v21.0). */
     META_GRAPH_API_VERSION: z.preprocess(trimEmptyToUndefined, z.string().optional()),
   })
   .superRefine((e, ctx) => {
+    // The test site also runs NODE_ENV=production; only APP_ENV=test tells it apart from prod.
+    if (e.CLIENT_ADDRESS_DIAGNOSTIC_TOKEN && e.NODE_ENV === "production" && e.APP_ENV !== "test") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "CLIENT_ADDRESS_DIAGNOSTIC_TOKEN must not be set unless APP_ENV=test or NODE_ENV is not production",
+        path: ["CLIENT_ADDRESS_DIAGNOSTIC_TOKEN"],
+      });
+    }
     if (e.EMAIL_PROVIDER === "postmark" && !e.POSTMARK_SERVER_TOKEN) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "POSTMARK_SERVER_TOKEN is required when EMAIL_PROVIDER=postmark",
       });
     }
+    if (e.ENQUIRY_INBOUND_REPLIES_ENABLED) {
+      for (const key of [
+        "ENQUIRY_REPLY_TO_ADDRESS",
+        "ENQUIRY_REPLY_TOKEN_SECRET",
+        "POSTMARK_INBOUND_WEBHOOK_BASIC_AUTH",
+      ] as const) {
+        if (!e[key]) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${key} is required when ENQUIRY_INBOUND_REPLIES_ENABLED=true`,
+          });
+        }
+      }
+    }
+    if (e.NODE_ENV === "production") {
+      if (!e.API_SSR_CLIENT_IP_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "API_SSR_CLIENT_IP_TOKEN is required in NODE_ENV=production (same value as the web servers): without it every server-side request is counted against the web server's address",
+          path: ["API_SSR_CLIENT_IP_TOKEN"],
+        });
+      }
+    }
     if (e.NODE_ENV === "production" && !e.POSTMARK_WEBHOOK_BASIC_AUTH) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "POSTMARK_WEBHOOK_BASIC_AUTH is required when NODE_ENV=production",
-      });
-    }
-    if (e.NODE_ENV === "production" && !e.BREVO_WEBHOOK_SECRET) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "BREVO_WEBHOOK_SECRET is required when NODE_ENV=production",
-        path: ["BREVO_WEBHOOK_SECRET"],
       });
     }
     if (e.STORAGE_DRIVER === "s3") {
@@ -336,6 +624,26 @@ const envSchema = z
     }
     const appEnv = e.APP_ENV;
 
+    if (e.XERO_CLIENT_ID) {
+      if (!e.XERO_TOKEN_DEK_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "XERO_TOKEN_DEK_KEY is required when XERO_CLIENT_ID is set: without it a token refresh could not be stored",
+          path: ["XERO_TOKEN_DEK_KEY"],
+        });
+      } else {
+        try {
+          parseAuthDekKey(e.XERO_TOKEN_DEK_KEY);
+        } catch {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "XERO_TOKEN_DEK_KEY must be 64 hex chars or base64 of exactly 32 bytes",
+            path: ["XERO_TOKEN_DEK_KEY"],
+          });
+        }
+      }
+    }
     const hasXeroId = Boolean(e.XERO_CLIENT_ID && e.XERO_CLIENT_ID.length > 0);
     const hasXeroSecret = Boolean(e.XERO_CLIENT_SECRET && e.XERO_CLIENT_SECRET.length > 0);
     const hasXeroRedirect = Boolean(e.XERO_REDIRECT_URI);
@@ -369,24 +677,6 @@ const envSchema = z
         path: ["STRIPE_MANUAL_REVIEW_MIN"],
       });
     }
-    const hasGoogleId = Boolean(e.GOOGLE_CLIENT_ID);
-    const hasGoogleSecret = Boolean(e.GOOGLE_CLIENT_SECRET);
-    if (hasGoogleId !== hasGoogleSecret) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together",
-      });
-    }
-    const hasAppleId = Boolean(e.APPLE_CLIENT_ID);
-    const hasAppleSecret = Boolean(e.APPLE_CLIENT_SECRET);
-    if (hasAppleId !== hasAppleSecret) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          "APPLE_CLIENT_ID and APPLE_CLIENT_SECRET must be set together; leave both empty to feature-flag Apple off",
-      });
-    }
-
     // Stripe key format — enforced per deployment environment.
     // production: live keys required. test: test keys required (prevents accidental live key use).
     if (appEnv === "production") {
@@ -460,21 +750,28 @@ const envSchema = z
           });
         }
       }
-    } else if (appEnv === "test") {
-      if (e.STRIPE_SECRET_KEY && !e.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "STRIPE_SECRET_KEY in test must use a test key (sk_test_…)",
-          path: ["STRIPE_SECRET_KEY"],
-        });
-      }
-      if (e.STRIPE_PUBLISHABLE_KEY && !e.STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_")) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "STRIPE_PUBLISHABLE_KEY in test must use a test key (pk_test_…)",
-          path: ["STRIPE_PUBLISHABLE_KEY"],
-        });
-      }
+    }
+    for (const issue of stripeTestModeKeyIssues(appEnv, [
+      { name: "STRIPE_SECRET_KEY", kind: "secret", value: e.STRIPE_SECRET_KEY },
+      { name: "STRIPE_PUBLISHABLE_KEY", kind: "publishable", value: e.STRIPE_PUBLISHABLE_KEY },
+    ])) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: issue.message, path: [issue.name] });
+    }
+
+    if (appEnv === "production" && !isUsableAlertLinkSecret(e.ALERT_LINK_SECRET)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "ALERT_LINK_SECRET is required in production (min 32 characters, not the development default)",
+        path: ["ALERT_LINK_SECRET"],
+      });
+    }
+    if (Boolean(e.ALERT_LINK_PREVIOUS_SECRET) !== Boolean(e.ALERT_LINK_PREVIOUS_KEY_ID)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "ALERT_LINK_PREVIOUS_SECRET and ALERT_LINK_PREVIOUS_KEY_ID are set together",
+        path: ["ALERT_LINK_PREVIOUS_KEY_ID"],
+      });
     }
 
     // CRON secret required for all deployed environments (prevents misconfigured cron jobs).
@@ -483,25 +780,26 @@ const envSchema = z
       if (!cron || cron.length < 32) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "CRON_INTERNAL_SECRET is required in deployed environments (min 32 characters)",
+          message:
+            "CRON_INTERNAL_SECRET is required in deployed environments (min 32 characters, not the development default)",
           path: ["CRON_INTERNAL_SECRET"],
+        });
+      }
+      if (!e.IDENTITY_MACHINE_CLIENT_ID || !e.IDENTITY_MACHINE_CLIENT_SECRET) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Identity machine client credentials are required in deployed environments",
+          path: ["IDENTITY_MACHINE_CLIENT_ID"],
         });
       }
     }
 
     if (e.NODE_ENV === "production") {
-      if (e.ALLOW_HTTP_COOKIES) {
+      if (e.CHECK_IN_TOKEN_SECRET.length < 48) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "ALLOW_HTTP_COOKIES must be false in NODE_ENV=production",
-          path: ["ALLOW_HTTP_COOKIES"],
-        });
-      }
-      if (e.BETTER_AUTH_SECRET.length < 48) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "BETTER_AUTH_SECRET must be at least 48 characters in NODE_ENV=production",
-          path: ["BETTER_AUTH_SECRET"],
+          message: "CHECK_IN_TOKEN_SECRET must be at least 48 characters in NODE_ENV=production",
+          path: ["CHECK_IN_TOKEN_SECRET"],
         });
       }
       const originChecks: string[] = [e.WEB_ORIGIN, e.API_PUBLIC_URL];
@@ -525,25 +823,19 @@ const envSchema = z
           }
         }
       }
-      if (!e.AUTH_DEK_KEY?.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "AUTH_DEK_KEY is required in NODE_ENV=production",
-          path: ["AUTH_DEK_KEY"],
-        });
-      } else {
-        const dekErr = validateAuthDekKey(e.AUTH_DEK_KEY);
-        if (dekErr) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: dekErr,
-            path: ["AUTH_DEK_KEY"],
-          });
-        }
-      }
     }
 
     if (appEnv === "production") {
+      // Without it every request from the web servers (the Bid BFF included) is keyed on the
+      // web server's address, so all visitors share one rate-limit bucket per path.
+      if (!e.API_SSR_CLIENT_IP_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "API_SSR_CLIENT_IP_TOKEN is required in production (at least 24 characters, the same value as on web)",
+          path: ["API_SSR_CLIENT_IP_TOKEN"],
+        });
+      }
       if (!e.TURNSTILE_SECRET_KEY?.trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -588,7 +880,10 @@ export function resolveStrictBidEligibilityEnabled(input: {
   APP_ENV: Env["APP_ENV"];
   STRICT_BID_ELIGIBILITY_ENABLED?: boolean | undefined;
 }): boolean {
-  return input.STRICT_BID_ELIGIBILITY_ENABLED ?? input.APP_ENV !== "production";
+  return resolveStrictBidEligibilityRollout({
+    appEnv: input.APP_ENV,
+    enabled: input.STRICT_BID_ELIGIBILITY_ENABLED,
+  });
 }
 
 export function loadEnv(): Env {

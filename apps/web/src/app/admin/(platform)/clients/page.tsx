@@ -1,30 +1,18 @@
-import { AdminClientsBoard } from "@/components/admin/admin-clients-board";
-import { AdminListAlert } from "@/components/admin/admin-list-alert";
-import { AdminListKpiStrip } from "@/components/admin/admin-list-kpi-strip";
-import { AdminUserPreviewProvider } from "@/components/admin/admin-user-preview-provider";
-import { AdminUsersFilterToolbar } from "@/components/admin/admin-users-filter-toolbar";
-import { CatalogListMobileSummary } from "@/components/admin/catalog/catalog-list-mobile-summary";
-import { CatalogPagination } from "@/components/admin/catalog/catalog-pagination";
-import { PeopleListShell } from "@/components/admin/people/people-list-shell";
+import { ClientsStaffList } from "@/components/admin/people/clients-staff-list";
+import { AdminFlashNotice } from "@/components/admin/staff/admin-flash-notice";
+import { peopleRangeSummary, toClientsStaffRows } from "@/lib/admin/people/clients-staff-list.vm";
+import { loadAdminClientsListPage } from "@/lib/admin/people/load-clients-list-page";
+import { peopleListQuery, peoplePanelRedirect } from "@/lib/admin/people/people-record-href";
+import { requireAdminCapability } from "@/lib/auth/require-admin-capability";
 import {
-  AdminUserListBulkBar,
-  PeopleClientsMobileCards,
-} from "@/components/admin/people/people-users-mobile-cards";
-import { FilterEmptyState } from "@/components/app/filter-empty-state";
-import { ExportButton } from "@/components/exports/export-button";
-import { usersListController } from "@/lib/admin/admin-list-controllers";
-import { buildListHref } from "@/lib/admin/admin-list-params";
-import { buildUsersActiveFilterChips } from "@/lib/admin/catalog-active-filter-chips";
-import { safeDecodeAdminErrorParam } from "@/lib/admin/safe-decode-admin-error-param";
-import {
-  countUsersListActiveFilters,
-  hasUsersListActiveFilters,
-  parseUsersListFilters,
-  usersListFiltersToExportFilters,
-} from "@/lib/admin/users-list-query";
-import type { AdminUserRow } from "@/lib/data/http/admin.server";
+  USERS_DIRECTORY_ACCESS,
+  USER_MODERATION_ACCESS,
+  USER_ROLE_MANAGEMENT_ACCESS,
+} from "@/lib/navigation/staff-nav-access";
 import { metadataForPrivate } from "@/lib/seo/metadata-factory";
+import { type UserRole, mayModerateStaffAccounts, userHasAccessTo } from "@auction/types";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = metadataForPrivate(
   "Clients",
@@ -36,141 +24,45 @@ export default async function AdminClientsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const user = await requireAdminCapability(USERS_DIRECTORY_ACCESS, "/admin/clients");
+  const role = user.role as UserRole;
+  const staffRoles = user.staffRoles;
   const sp = await searchParams;
-  const error = safeDecodeAdminErrorParam(sp.error);
-  const query = usersListController.parseQuery({ ...sp, role: "client" });
-  const listFilters = parseUsersListFilters({ ...sp, role: "client" });
-
-  let rows: AdminUserRow[] = [];
-  let total = 0;
-  let loadError: string | null = null;
-
-  try {
-    const result = await usersListController.fetch({ ...query, role: "client" });
-    rows = result.rows;
-    total = result.total ?? 0;
-  } catch (e) {
-    loadError = e instanceof Error ? e.message : "Could not load clients.";
-  }
-
-  const activeFilterChips = buildUsersActiveFilterChips("/admin/clients", sp, listFilters);
-  const activeFilterCount = countUsersListActiveFilters(listFilters);
-  const hasFilters = hasUsersListActiveFilters(listFilters);
-  const activeOnPage = rows.filter((r) => !r.suspendedAt).length;
-  const suspendedOnPage = rows.filter((r) => r.suspendedAt).length;
-
-  const exportFilters = {
-    role: "client" as const,
-    ...usersListFiltersToExportFilters(listFilters),
-  };
-
-  const pagination =
-    !loadError && total > 0 ? (
-      <CatalogPagination
-        offset={query.offset}
-        limit={query.limit}
-        countOnPage={rows.length}
-        total={total}
-        prevHref={
-          query.offset > 0
-            ? buildListHref("/admin/clients", sp, {
-                offset: Math.max(0, query.offset - query.limit),
-              })
-            : null
-        }
-        nextHref={
-          query.offset + rows.length < total
-            ? buildListHref("/admin/clients", sp, {
-                offset: query.offset + query.limit,
-              })
-            : null
-        }
-      />
-    ) : null;
+  // Rows open the person's page now; an old link to the list's panel opens the page instead.
+  const panelRedirect = peoplePanelRedirect("/admin/clients", sp);
+  if (panelRedirect) redirect(panelRedirect);
+  const { model, rows, summary, total, loadError, pagination } = await loadAdminClientsListPage(sp);
 
   return (
-    <AdminUserPreviewProvider>
-      <PeopleListShell
-        title="Clients"
-        description="Browse collector and seller accounts. Filter by verification, KYC, persona, activity dates, and more."
-        hasFilters={hasFilters}
-        resetHref="/admin/clients"
-        bulkBar={<AdminUserListBulkBar />}
-        mobileSummary={
-          !loadError ? (
-            <CatalogListMobileSummary
-              metrics={[
-                { id: "total", label: "Total clients", value: String(total) },
-                { id: "page", label: "On this page", value: String(rows.length) },
-                { id: "active", label: "Active", value: String(activeOnPage) },
-                { id: "suspended", label: "Suspended", value: String(suspendedOnPage) },
-              ]}
-            />
-          ) : null
-        }
-        kpiStrip={
-          !loadError ? (
-            <AdminListKpiStrip
-              ariaLabel="Client summary"
-              tiles={[
-                { label: "Total clients", value: total, delta: `${rows.length} on this page` },
-                { label: "Active", value: activeOnPage, delta: "On this page" },
-                { label: "Suspended", value: suspendedOnPage, delta: "On this page" },
-                {
-                  label: "Verified email",
-                  value: rows.filter((r) => r.emailVerified).length,
-                  delta: "On this page",
-                },
-              ]}
-            />
-          ) : null
-        }
-        errorAlert={
-          error || loadError ? (
-            <AdminListAlert title="Could not load clients">{loadError ?? error}</AdminListAlert>
-          ) : null
-        }
-        filters={
-          !loadError ? (
-            <AdminUsersFilterToolbar
-              filterDefaults={listFilters}
-              activeFilterCount={activeFilterCount}
-              activeFilterChips={activeFilterChips}
-              toolbarEnd={<ExportButton entityType="clients" filters={exportFilters} />}
-            />
-          ) : null
-        }
-        filtersSelfContained
-        view={
-          !loadError && rows.length > 0 ? (
-            <AdminClientsBoard
-              rows={rows}
-              totalMatches={total}
-              hasActiveFilters={hasFilters}
-              externalMobileCards
-            />
-          ) : null
-        }
-        mobileCards={
-          !loadError && rows.length > 0 ? <PeopleClientsMobileCards rows={rows} /> : null
-        }
-        empty={
-          !loadError && rows.length === 0 ? (
-            <FilterEmptyState
-              entity="clients"
-              segment="admin"
-              hasActiveFilters={hasFilters}
-              clearFiltersHref="/admin/clients"
-              {...(!hasFilters
-                ? {
-                    description: "Client accounts will appear here once users sign up.",
-                  }
-                : {})}
-            />
-          ) : null
-        }
-        pagination={pagination}
-      />
-    </AdminUserPreviewProvider>
+    <ClientsStaffList
+      rows={toClientsStaffRows(rows, peopleListQuery("/admin/clients", sp))}
+      search={sp}
+      counts={{ total: summary.total, active: summary.active, suspended: summary.suspended }}
+      filterChips={model.activeFilterChips.map((chip) => ({
+        id: chip.id,
+        label: chip.label,
+        clearHref: chip.clearHref,
+      }))}
+      pageSize={model.query.limit}
+      pagination={
+        rows.length > 0
+          ? {
+              summary: peopleRangeSummary(model.query.offset, rows.length, total, {
+                one: "client",
+                other: "clients",
+              }),
+              prevHref: pagination?.prevHref ?? null,
+              nextHref: pagination?.nextHref ?? null,
+            }
+          : null
+      }
+      canModerate={userHasAccessTo(role, staffRoles, USER_MODERATION_ACCESS)}
+      canModerateStaff={mayModerateStaffAccounts(staffRoles)}
+      canManageRoles={userHasAccessTo(role, staffRoles, USER_ROLE_MANAGEMENT_ACCESS)}
+      exportFilters={model.exportFilters}
+      loadError={loadError}
+      notice={<AdminFlashNotice path="/admin/clients" />}
+      filtered={model.hasFilters}
+    />
   );
 }

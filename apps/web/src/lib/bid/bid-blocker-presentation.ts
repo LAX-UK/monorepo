@@ -40,3 +40,8 @@ export type BidBlockerPresentation = {
    */
   preview?: string;
 };
+
+/** Hard blockers hide the inert bid form and the position summary. */
+export function isHardBidBlocker(presentation: BidBlockerPresentation): boolean {
+  return presentation.preview == null;
+}

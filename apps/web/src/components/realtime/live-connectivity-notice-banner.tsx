@@ -1,10 +1,10 @@
 "use client";
 
-import { ConnectivityBannerShell } from "@/components/realtime/connectivity-banner-shell";
 import type { SocketCopyScope } from "@/lib/connection/live-connectivity-copy";
 import { noticeScopeForId } from "@/lib/connection/live-connectivity-copy";
 import { useLiveConnectivityNoticesOptional } from "@/lib/connection/live-connectivity-notice";
 import { useBrowserOnline } from "@/lib/connection/use-browser-online";
+import { MarketingConnectivityBanner } from "@auction/marketing-ui/connectivity/marketing-connectivity-banner";
 
 type Props = {
   scope: SocketCopyScope;
@@ -19,12 +19,5 @@ export function LiveConnectivityNoticeBanner({ scope, testId }: Props) {
 
   if (!browserOnline || !notice) return null;
 
-  return (
-    <ConnectivityBannerShell
-      variant="fixed-top"
-      tone="warning"
-      testId={testId}
-      message={notice.message}
-    />
-  );
+  return <MarketingConnectivityBanner tone="warning" testId={testId} message={notice.message} />;
 }

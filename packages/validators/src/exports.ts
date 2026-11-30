@@ -1,5 +1,6 @@
 import {
   paymentStatuses,
+  payoutStatuses,
   userEmailStatuses,
   userKycStatuses,
   userRoles,
@@ -30,7 +31,6 @@ export const exportEntityTypeSchema = z.enum([
   "payments",
   "domain-events",
   "payouts",
-  "analytics",
 ]);
 export const exportFormatSchema = z.enum(["csv"]);
 
@@ -61,15 +61,12 @@ export const exportClientsFiltersSchema = z.object({
   kycStatus: z.enum(userKycStatuses).optional(),
   kycStatuses: z.array(z.enum(userKycStatuses)).optional(),
   persona: adminUserListPersonaFilterEnum.optional(),
-  twoFactorEnabled: z.coerce.boolean().optional(),
   deletionRequestedOnly: z.coerce.boolean().optional(),
   hasMobile: z.coerce.boolean().optional(),
   createdFrom: exportClientsIsoDateSchema.optional(),
   createdTo: exportClientsIsoDateSchema.optional(),
   kycVerifiedFrom: exportClientsIsoDateSchema.optional(),
   kycVerifiedTo: exportClientsIsoDateSchema.optional(),
-  lastActiveFrom: exportClientsIsoDateSchema.optional(),
-  lastActiveTo: exportClientsIsoDateSchema.optional(),
   sort: adminUserListSortEnum.optional(),
 });
 
@@ -99,11 +96,6 @@ const exportDomainEventsFiltersSchema = z
     }
   });
 
-const exportAnalyticsFiltersSchema = z.object({
-  days: z.coerce.number().int().min(1).max(365),
-  series: z.enum(["revenue", "ended_lots", "registrations"]),
-});
-
 export const exportFiltersByEntitySchema = z.discriminatedUnion("entityType", [
   z.object({ entityType: z.literal("lots"), filters: exportLotsFiltersSchema.default({}) }),
   z.object({ entityType: z.literal("sales"), filters: exportSalesFiltersSchema.default({}) }),
@@ -119,11 +111,12 @@ export const exportFiltersByEntitySchema = z.discriminatedUnion("entityType", [
   }),
   z.object({
     entityType: z.literal("payouts"),
-    filters: z.object({ legalEntityId: z.string().uuid().optional() }).default({}),
-  }),
-  z.object({
-    entityType: z.literal("analytics"),
-    filters: exportAnalyticsFiltersSchema,
+    filters: z
+      .object({
+        legalEntityId: z.string().uuid().optional(),
+        status: z.enum(payoutStatuses).optional(),
+      })
+      .default({}),
   }),
 ]);
 

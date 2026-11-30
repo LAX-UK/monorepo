@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./alert-emails": {
+      "types": "./dist/alert-emails.d.ts",
+      "default": "./dist/alert-emails.js"
     }
   },
   "scripts": {
@@ -17,7 +21,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@auction/alerts": "workspace:^",
     "@auction/branding": "workspace:^",
+    "@auction/datetime": "workspace:*",
     "@auction/db": "workspace:^",
     "@auction/queues": "workspace:^",
     "@auction/types": "workspace:^",
@@ -32,6 +38,6 @@
     "@auction/config-ts": "workspace:*",
     "@types/react": "^19.0.6",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

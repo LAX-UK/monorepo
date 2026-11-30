@@ -1,12 +1,18 @@
 import { emailSuppression } from "@auction/db/schema";
 import { describe, expect, it, vi } from "vitest";
-import { PostmarkEmailService } from "./outbox-service.js";
+import { PostmarkEmailService, emailHash } from "./outbox-service.js";
+
+const NOTICE_VARS = {
+  userName: "Ada",
+  whenDisplay: "23 October 2026 at 14:05 BST",
+  secureAccountUrl: "https://account.lax.bid/account/security",
+} as const;
 
 type OutboxLookupRow = { id: string; status: string } | undefined;
 
 function createFakeDb(config: {
   outboxLookups: OutboxLookupRow[];
-  suppressionRows?: Array<{ emailHash: string }>;
+  suppressionRows?: Array<{ emailHash: string; reason: string }>;
   insertReturning?: OutboxLookupRow[];
 }) {
   const outboxLookups = [...config.outboxLookups];
@@ -64,7 +70,7 @@ describe("PostmarkEmailService.enqueue", () => {
       to: "ada@example.com",
       userId: "u1",
       category: "auth",
-      vars: { userName: "Ada" },
+      vars: NOTICE_VARS,
     });
 
     expect(result).toEqual({ outboxId: "row-new" });
@@ -74,6 +80,56 @@ describe("PostmarkEmailService.enqueue", () => {
       { outboxId: "row-new" },
       expect.objectContaining({ jobId: "row-new" }),
     );
+  });
+
+  it("persists an explicitly snapshotted Identity recipient for later delivery", async () => {
+    const { db, insertCalls } = createFakeDb({
+      outboxLookups: [undefined],
+      insertReturning: [{ id: "row-snapshot", status: "pending" }],
+    });
+    const service = new PostmarkEmailService(db, { add: vi.fn().mockResolvedValue(undefined) });
+
+    await service.enqueue({
+      template: "verify-email",
+      to: "identity@example.com",
+      userId: "subject-1",
+      category: "auth",
+      recipientResolution: "snapshot",
+      vars: { verificationUrl: "https://auth.example.com/verify" },
+    });
+
+    expect(insertCalls[0]).toEqual(
+      expect.objectContaining({
+        toSnapshot: "identity@example.com",
+        toSnapshotPurgeAt: expect.any(Date),
+      }),
+    );
+  });
+
+  it("includes the snapshotted address in default idempotency for the same subject", async () => {
+    const { db, insertCalls } = createFakeDb({
+      outboxLookups: [undefined, undefined],
+      insertReturning: [
+        { id: "row-old-address", status: "pending" },
+        { id: "row-new-address", status: "pending" },
+      ],
+    });
+    const service = new PostmarkEmailService(db, { add: vi.fn().mockResolvedValue(undefined) });
+    const common = {
+      template: "password-changed",
+      userId: "subject-1",
+      category: "auth",
+      recipientResolution: "snapshot",
+      vars: NOTICE_VARS,
+    } as const;
+
+    await service.enqueue({ ...common, to: "old@example.com" });
+    await service.enqueue({ ...common, to: "new@example.com" });
+
+    const [oldRow, newRow] = insertCalls as Array<{ idempotencyKey: string }>;
+    expect(oldRow?.idempotencyKey).not.toBe(newRow?.idempotencyKey);
+    expect(oldRow?.idempotencyKey).not.toContain("old@example.com");
+    expect(newRow?.idempotencyKey).not.toContain("new@example.com");
   });
 
   it("dedupes without re-queuing when a live (non-failed) row already exists for this idempotency key", async () => {
@@ -88,7 +144,7 @@ describe("PostmarkEmailService.enqueue", () => {
       to: "ada@example.com",
       userId: "u1",
       category: "auth",
-      vars: { userName: "Ada" },
+      vars: NOTICE_VARS,
     });
 
     expect(result).toEqual({ outboxId: "row-pending" });
@@ -111,12 +167,18 @@ describe("PostmarkEmailService.enqueue", () => {
       to: "ada@example.com",
       userId: "u1",
       category: "auth",
-      vars: { userName: "Ada" },
+      vars: NOTICE_VARS,
     });
 
     expect(result).toEqual({ outboxId: "row-dead" });
     expect(updateCalls).toEqual([
-      { status: "pending", attempts: 0, lastError: null, messageId: null },
+      expect.objectContaining({
+        status: "pending",
+        attempts: 0,
+        lastError: null,
+        messageId: null,
+        vars: NOTICE_VARS,
+      }),
     ]);
     expect(queue.add).toHaveBeenCalledTimes(1);
     const [name, data, opts] = queue.add.mock.calls[0] as [
@@ -132,6 +194,60 @@ describe("PostmarkEmailService.enqueue", () => {
     expect(opts.jobId).toContain("row-dead:retry:");
   });
 
+  it("rewrites a re-armed row from the new input, so a purged or erased row sends its real message", async () => {
+    // The daily purge and account erasure empty the snapshot and variables of a finished row.
+    const { db, updateCalls } = createFakeDb({
+      outboxLookups: [{ id: "row-purged", status: "failed" }],
+    });
+    const service = new PostmarkEmailService(db, { add: vi.fn().mockResolvedValue(undefined) });
+    const vars = { verificationUrl: "https://auth.example.com/verify?token=new" };
+
+    await service.enqueue({
+      template: "verify-email",
+      to: "Identity@Example.com",
+      userId: "subject-1",
+      category: "auth",
+      recipientResolution: "snapshot",
+      idempotencyKey: "verify-email:token-hash",
+      vars,
+    });
+
+    expect(updateCalls).toEqual([
+      {
+        status: "pending",
+        attempts: 0,
+        lastError: null,
+        messageId: null,
+        toEmailHash: emailHash("identity@example.com"),
+        toSnapshot: "Identity@Example.com",
+        toSnapshotPurgeAt: expect.any(Date),
+        vars,
+      },
+    ]);
+  });
+
+  it("re-arms an account-resolved row without a snapshot", async () => {
+    const { db, updateCalls } = createFakeDb({
+      outboxLookups: [{ id: "row-live", status: "failed" }],
+    });
+    const service = new PostmarkEmailService(db, { add: vi.fn().mockResolvedValue(undefined) });
+
+    await service.enqueue({
+      template: "2fa-enabled",
+      to: "ada@example.com",
+      userId: "u1",
+      category: "auth",
+      recipientResolution: "live",
+      vars: NOTICE_VARS,
+    });
+
+    expect(updateCalls[0]).toMatchObject({
+      toSnapshot: null,
+      toSnapshotPurgeAt: null,
+      vars: NOTICE_VARS,
+    });
+  });
+
   it("does not re-queue a 'sent' row (already delivered successfully)", async () => {
     const { db, updateCalls } = createFakeDb({
       outboxLookups: [{ id: "row-sent", status: "sent" }],
@@ -144,11 +260,99 @@ describe("PostmarkEmailService.enqueue", () => {
       to: "ada@example.com",
       userId: "u1",
       category: "auth",
-      vars: { userName: "Ada" },
+      vars: NOTICE_VARS,
     });
 
     expect(result).toEqual({ outboxId: "row-sent" });
     expect(updateCalls).toHaveLength(0);
     expect(queue.add).not.toHaveBeenCalled();
+  });
+});
+
+describe("PostmarkEmailService.enqueue suppression", () => {
+  async function enqueueWith(template: "payment-receipt" | "bid-outbid", reason: string) {
+    const { db, insertCalls } = createFakeDb({
+      outboxLookups: [undefined],
+      suppressionRows: [{ emailHash: "h", reason }],
+      insertReturning: [{ id: "row-1", status: "pending" }],
+    });
+    const queue = { add: vi.fn().mockResolvedValue(undefined) };
+    const service = new PostmarkEmailService(db, queue);
+    const vars =
+      template === "payment-receipt"
+        ? { lotTitle: "Blue Vase", amount: "£10.00" }
+        : {
+            lotTitle: "Blue Vase",
+            lotUrl: "https://lax.bid/lots/1",
+            unsubscribeUrl: "https://lax.bid/u",
+          };
+    await service.enqueue({
+      template,
+      to: "ada@example.com",
+      userId: "u1",
+      category: "transactional",
+      vars: vars as never,
+    });
+    return insertCalls[0] as { status: string };
+  }
+
+  it("still queues a receipt for someone who unsubscribed", async () => {
+    expect((await enqueueWith("payment-receipt", "unsubscribe")).status).toBe("pending");
+  });
+
+  it("suppresses an optional notification after an unsubscribe", async () => {
+    expect((await enqueueWith("bid-outbid", "unsubscribe")).status).toBe("suppressed");
+  });
+
+  it("suppresses a receipt for a hard bounce or complaint", async () => {
+    expect((await enqueueWith("payment-receipt", "hard_bounce")).status).toBe("suppressed");
+    expect((await enqueueWith("payment-receipt", "complaint")).status).toBe("suppressed");
+  });
+});
+
+describe("PostmarkEmailService.enqueueInTransaction", () => {
+  const input = {
+    template: "kyc-approved" as const,
+    to: "ada@example.com",
+    userId: "u1",
+    category: "transactional" as const,
+    vars: { userName: "Ada", registerUrl: "https://lax.bid/sales" },
+    idempotencyKey: "kyc-approved:u1:session-1:none",
+  };
+
+  it("writes the row through the caller's transaction and adds no job to the queue", async () => {
+    const own = createFakeDb({ outboxLookups: [] });
+    const inTransaction = createFakeDb({
+      outboxLookups: [undefined],
+      insertReturning: [{ id: "row-tx", status: "pending" }],
+    });
+    const queue = { add: vi.fn().mockResolvedValue(undefined) };
+    const service = new PostmarkEmailService(own.db, queue);
+
+    const result = await service.enqueueInTransaction(inTransaction.db, input);
+
+    expect(result).toEqual({ outboxId: "row-tx" });
+    expect(inTransaction.insertCalls).toHaveLength(1);
+    expect(inTransaction.insertCalls[0]).toMatchObject({
+      idempotencyKey: "kyc-approved:u1:session-1:none",
+      userId: "u1",
+      status: "pending",
+    });
+    // The address is neither stored nor in the key: the recipient is read from the account when sent.
+    expect(JSON.stringify(inTransaction.insertCalls[0])).not.toContain("ada@example.com");
+    expect(own.insertCalls).toHaveLength(0);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it("returns the existing row for the same key without writing another", async () => {
+    const inTransaction = createFakeDb({ outboxLookups: [{ id: "row-old", status: "pending" }] });
+    const service = new PostmarkEmailService(createFakeDb({ outboxLookups: [] }).db, {
+      add: vi.fn(),
+    });
+
+    const result = await service.enqueueInTransaction(inTransaction.db, input);
+
+    expect(result).toEqual({ outboxId: "row-old" });
+    expect(inTransaction.insertCalls).toHaveLength(0);
   });
 });

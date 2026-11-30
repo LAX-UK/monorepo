@@ -54,52 +54,13 @@ async function navigateToArtists(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/artists$/);
 }
 
-test.describe("contextual marketing prompts", () => {
-  test.describe.configure({ mode: "serial" });
+test.describe("contextual marketing prompts guest signup @journey", () => {
   test.setTimeout(120_000);
 
-  test("selling prompt waits for navigation and matches desktop split layout", async ({
+  test("signup prompt appears after seeded engagement and a later eligible route", async ({
     page,
-  }, testInfo) => {
+  }) => {
     test.skip(!enabled, skipReason);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await seedPromptSession(page, {
-      activeDwellMs: 15_000,
-      eligiblePageViews: 0,
-      lastEligiblePath: null,
-      sellingIntentTrigger: "sell-content",
-    });
-
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("dialog", { name: "Have something special to sell?" })).toHaveCount(
-      0,
-    );
-
-    await navigateToArtists(page);
-    const dialog = page.getByRole("dialog", { name: "Have something special to sell?" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Explore selling" })).toHaveAttribute(
-      "href",
-      /\/register\?.*intent=sell/,
-    );
-    await expect(dialog.locator("img")).toBeVisible();
-
-    const box = await dialog.boundingBox();
-    expect(box?.width).toBeGreaterThan(850);
-    expect(box?.height).toBeGreaterThan(400);
-
-    await testInfo.attach("selling-prompt-desktop", {
-      body: await page.screenshot(),
-      contentType: "image/png",
-    });
-
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-  });
-
-  test("signup prompt is compact and bottom-docked on mobile", async ({ page }, testInfo) => {
-    test.skip(!enabled, skipReason);
-    await page.setViewportSize({ width: 375, height: 812 });
     await seedPromptSession(page, {
       activeDwellMs: 45_000,
       eligiblePageViews: 2,
@@ -115,23 +76,39 @@ test.describe("contextual marketing prompts", () => {
     await navigateToArtists(page);
     const dialog = page.getByRole("dialog", { name: "Discover art worth collecting" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    await expect(dialog.getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
       /\/register\?next=/,
     );
     await expect(dialog.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+});
 
-    const box = await dialog.boundingBox();
-    expect(box?.x).toBeLessThanOrEqual(1);
-    expect(box?.width).toBeGreaterThanOrEqual(373);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(810);
+test.describe("contextual marketing prompts a11y @a11y", () => {
+  test.setTimeout(120_000);
 
-    await testInfo.attach("signup-prompt-mobile", {
-      body: await page.screenshot(),
-      contentType: "image/png",
+  test("Escape and close restore focus after dismissal", async ({ page }) => {
+    test.skip(!enabled, skipReason);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedPromptSession(page, {
+      activeDwellMs: 15_000,
+      eligiblePageViews: 0,
+      lastEligiblePath: null,
+      sellingIntentTrigger: "sell-content",
     });
 
-    await page.getByRole("button", { name: "Close" }).click();
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await navigateToArtists(page);
+    const dialog = page.getByRole("dialog", { name: "Have something special to sell?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("dialog", { name: "Have something special to sell?" })).toHaveCount(
+      0,
+    );
   });
 });

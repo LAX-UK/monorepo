@@ -12,9 +12,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@auction/identity-contracts": "workspace:*",
     "@auction/observability": "workspace:*",
     "@auction/types": "workspace:*",
-    "@sentry/node": "^10.51.0",
+    "@auction/validators": "workspace:*",
+    "@sentry/node": "10.51.0",
     "ioredis": "^5.4.2",
     "jose": "^6.2.3",
     "pino": "^10.3.1",
@@ -27,6 +29,6 @@
     "@types/node": "^22.10.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

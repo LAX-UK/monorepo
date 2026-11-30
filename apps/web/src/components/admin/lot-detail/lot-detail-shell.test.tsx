@@ -1,135 +1,227 @@
+import { BidStaffAccessProvider } from "@/components/admin/access/bid-staff-access-provider";
+import type { CatalogReadinessResult } from "@/lib/admin/catalog-readiness";
 import type { AdminLotDetailBundle } from "@/lib/admin/load-lot-detail";
-import {
-  type AtgLotSellingSummary,
-  type AtgSaleSellingSummary,
-  toAtgSaleSellingSummary,
-} from "@auction/types";
-import { TooltipProvider } from "@auction/ui/components/tooltip";
-import { render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { StaffTooltipProvider } from "@auction/staff-ui";
+import { type AtgLotSellingSummary, toAtgSaleSellingSummary } from "@auction/types";
+import { render as baseRender, fireEvent, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LotDetailShell } from "./lot-detail-shell";
 
+const publishAction = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/admin/lots/l1",
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/admin/lots/lot_1",
+}));
+vi.mock("@/lib/actions/admin", () => ({
+  adminPublishLotResultAction: (...args: unknown[]) => publishAction(...args),
+  adminCancelLotResultAction: vi.fn(),
+  adminSoftDeleteLotResultAction: vi.fn(),
+  adminApproveWithdrawalRequestResultAction: vi.fn(),
+  adminDeclineWithdrawalRequestResultAction: vi.fn(),
+  adminReturnLotToInventoryResultAction: vi.fn(),
+}));
+vi.mock("@/lib/actions/admin/field-updates", () => ({
+  adminUpdateLotTitleFieldAction: vi.fn(),
+}));
+vi.mock("@/lib/ui/notify", () => ({
+  notify: { success: vi.fn(), error: vi.fn(), action: vi.fn() },
+}));
+vi.mock("@/lib/auth/step-up/use-step-up-coordinator", () => ({
+  redirectToHostedReauth: vi.fn(),
+  recentReauthAttempt: () => false,
 }));
 
-vi.mock("@/components/admin/catalog", () => ({
-  CatalogBreadcrumbs: () => null,
-  CatalogDetailMobileMeta: () => null,
-  CatalogDetailShell: ({ meta, children }: { meta?: ReactNode; children?: ReactNode }) => (
-    <div>
-      <div data-testid="meta">{meta}</div>
-      {children}
-    </div>
-  ),
-  CatalogDetailStickyMiniBar: () => null,
-  CatalogDetailTabNav: () => null,
-}));
-vi.mock("@/components/admin/catalog/catalog-post-create-session", () => ({
-  CatalogPostCreateSessionRoot: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
-vi.mock("@/components/admin/catalog/catalog-whats-next-banner", () => ({
-  CatalogWhatsNextBanner: () => null,
-}));
-vi.mock("@/components/admin/admin-lot-detail-actions", () => ({
-  AdminLotDetailActions: () => null,
-}));
-vi.mock("@/components/admin/admin-pin-page-button", () => ({ AdminPinPageButton: () => null }));
-vi.mock("@/components/admin/detail-rail", () => ({ QuickActionsRail: () => null }));
-vi.mock("@/components/admin/editable-titles", () => ({
-  AdminLotEditableTitle: ({ value }: { value: string }) => <h1>{value}</h1>,
-}));
-vi.mock("@/components/admin/lot-actions/return-to-inventory-button", () => ({
-  ReturnToInventoryButton: () => null,
-}));
-vi.mock("@/components/admin/lot-detail-mobile-publish-cancel", () => ({
-  LotDetailMobilePublishCancel: () => null,
-}));
-vi.mock("@/components/admin/lot-detail-queue-nav", () => ({ LotDetailQueueNav: () => null }));
-vi.mock("@/components/admin/lot-detail/lot-context-rail", () => ({ LotContextRail: () => null }));
-vi.mock("@/components/admin/lot-detail/lot-detail-connect-notice", () => ({
-  LotDetailConnectNotice: () => null,
-}));
-vi.mock("@/components/admin/lot-detail/lot-detail-readiness-context", () => ({
-  LotDetailReadinessProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
-vi.mock("@/components/admin/lot-detail/lot-status-journey", () => ({
-  LotStatusJourney: () => null,
-}));
-vi.mock("@/components/admin/qr-code/admin-qr-code-button", () => ({
-  AdminQrCodeButton: () => null,
-}));
+const ready: CatalogReadinessResult = { items: [], completeCount: 4, totalCount: 4, percent: 100 };
+const blocked: CatalogReadinessResult = {
+  items: [{ id: "images", label: "Add at least one photo", ok: false, severity: "required" }],
+  completeCount: 3,
+  totalCount: 4,
+  percent: 75,
+};
 
-const bundle = {
-  auction: {
-    id: "l1",
-    saleId: "s1",
-    title: "Harbour at dusk",
-    status: "draft",
-    lotNumber: 4,
-    medium: null,
-    images: [],
-    description: "Oil on board",
-    currentPrice: "100",
-    startingPrice: "100",
-    endTime: new Date("2026-11-01T18:00:00Z"),
-    startTime: new Date("2026-10-20T10:00:00Z"),
-    updatedAt: new Date("2026-10-01T00:00:00Z"),
-  },
-  context: { sale: { id: "s1", title: "Autumn sale", status: "draft" } },
-} as unknown as AdminLotDetailBundle;
+function bundle(saleStatus: "draft" | "scheduled" = "scheduled"): AdminLotDetailBundle {
+  return {
+    auction: {
+      id: "lot_1",
+      title: "Harbour at Dusk",
+      status: "draft",
+      auctionType: "english",
+      lotNumber: 12,
+      images: [],
+      description: "Oil on board",
+      winnerId: null,
+      sellerLegalEntityId: "le_1",
+      marketingDetails: {},
+    },
+    context: {
+      sale: {
+        id: "sale_1",
+        title: "Autumn Contemporary",
+        status: saleStatus,
+        deliveryMode: "online",
+        startTime: new Date(),
+        endTime: new Date(),
+      },
+      parentSaleLotCount: 3,
+      artist: null,
+      seller: null,
+      categories: [],
+    },
+    deleteEligibility: { canDelete: true, blockers: [] },
+  } as unknown as AdminLotDetailBundle;
+}
 
-const sale = (input: Partial<Parameters<typeof toAtgSaleSellingSummary>[0]>) =>
-  toAtgSaleSellingSummary({
+const render = (ui: ReactElement) => baseRender(<StaffTooltipProvider>{ui}</StaffTooltipProvider>);
+
+describe("LotDetailShell", () => {
+  beforeEach(() => publishAction.mockReset());
+
+  it("makes Publish the primary action on a draft that can be published", () => {
+    render(
+      <LotDetailShell
+        lotId="lot_1"
+        bundle={bundle()}
+        canManageCatalog
+        canManageAuction
+        publishReadiness={ready}
+      >
+        <p>Overview</p>
+      </LotDetailShell>,
+    );
+    const publish = screen.getByRole("button", { name: /^publish$/i });
+    expect(publish).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(publish);
+    expect(screen.getByRole("button", { name: "Publish lot" })).toBeInTheDocument();
+  });
+
+  it("shows Publish disabled with the readiness reason while checks are open", () => {
+    render(
+      <LotDetailShell
+        lotId="lot_1"
+        bundle={bundle()}
+        canManageCatalog
+        canManageAuction
+        publishReadiness={blocked}
+      >
+        <p>Overview</p>
+      </LotDetailShell>,
+    );
+    expect(screen.getByRole("button", { name: /^publish$/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("offers no Publish to staff who cannot catalogue", () => {
+    render(
+      <LotDetailShell lotId="lot_1" bundle={bundle()} canManageAuction publishReadiness={ready}>
+        <p>Overview</p>
+      </LotDetailShell>,
+    );
+    expect(screen.queryByRole("button", { name: /^publish$/i })).toBeNull();
+  });
+
+  it("shows read-only staff the lot view only, with their role and no actions", () => {
+    render(
+      <BidStaffAccessProvider platformRole="staff" staffRoles={["read_only"]}>
+        <LotDetailShell lotId="lot_1" bundle={bundle()} publishReadiness={ready}>
+          <p>Overview</p>
+        </LotDetailShell>
+      </BidStaffAccessProvider>,
+    );
+    expect(screen.getByText("View only")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^publish$/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /edit/i })).toBeNull();
+  });
+
+  it("puts the lot ID beside the title, copyable in one click, for read-only staff too", () => {
+    render(
+      <BidStaffAccessProvider platformRole="staff" staffRoles={["read_only"]}>
+        <LotDetailShell lotId="lot_1" bundle={bundle()} publishReadiness={ready}>
+          <p>Overview</p>
+        </LotDetailShell>
+      </BidStaffAccessProvider>,
+    );
+    expect(screen.getByText("lot_1")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy lot ID" })).toBeInTheDocument();
+  });
+});
+
+describe("LotDetailShell selling badge", () => {
+  const atgSale = toAtgSaleSellingSummary({
     saleStatus: "draft",
     atgRemoteStatus: "published",
     atgLinked: true,
     atgSoldLotCount: 0,
     atgApprovedAt: null,
-    ...input,
   });
-const lotLink = { remoteStatus: "1", lastError: null, sold: null, numberOfBids: 2 };
+  const laxSale = toAtgSaleSellingSummary({
+    saleStatus: "scheduled",
+    atgRemoteStatus: null,
+    atgLinked: false,
+    atgSoldLotCount: 0,
+    atgApprovedAt: null,
+  });
+  const pushed = { remoteStatus: null, lastError: null, sold: null, numberOfBids: null };
 
-function renderShell(selling: AtgLotSellingSummary | null) {
-  render(
-    <TooltipProvider>
-      <LotDetailShell lotId="l1" bundle={bundle} publishReadiness={null} selling={selling}>
-        <p>Tab content</p>
-      </LotDetailShell>
-    </TooltipProvider>,
-  );
-  return within(screen.getByTestId("meta"));
-}
+  function renderWith(selling: AtgLotSellingSummary | null, canManageAuction = true) {
+    return render(
+      <LotDetailShell
+        lotId="lot_1"
+        bundle={bundle()}
+        canManageCatalog
+        canManageAuction={canManageAuction}
+        publishReadiness={ready}
+        selling={selling}
+      >
+        <p>Overview</p>
+      </LotDetailShell>,
+    );
+  }
+  const badge = () => document.querySelector("[data-selling-platform]");
 
-describe("LotDetailShell selling badge", () => {
-  it("shows the ATG lot state and links to the sale's ATG tab", () => {
-    const meta = renderShell({ saleId: "s1", sale: sale({}), lot: lotLink });
-    const link = meta.getByRole("link", { name: "On ATG · Offered" });
-    expect(link).toHaveAttribute("href", "/admin/sales/s1/atg");
-    expect(link).toHaveAccessibleDescription(/ATG White Label/);
+  it.each([
+    ["0", "On ATG · Not yet offered"],
+    ["1", "On ATG · Offered"],
+    ["2", "On ATG · Not sold"],
+    ["4", "On ATG · Sold"],
+    [null, "On ATG"],
+  ])("labels a lot with ATG status %s as %s, linked to the sale's ATG tab", (code, label) => {
+    renderWith({ saleId: "sale_1", sale: atgSale, lot: { ...pushed, remoteStatus: code } });
+    expect(badge()).toHaveTextContent(label);
+    expect(within(badge() as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/admin/sales/sale_1/atg",
+    );
   });
 
-  it("shows a sync error instead of the status", () => {
-    const meta = renderShell({
-      saleId: "s1",
-      sale: sale({}),
-      lot: { ...lotLink, lastError: "ATG rejected the image" },
+  it("shows a failed sync in the danger tone", () => {
+    renderWith({
+      saleId: "sale_1",
+      sale: atgSale,
+      lot: { ...pushed, remoteStatus: "1", lastError: "ATG 500" },
     });
-    expect(meta.getByRole("link", { name: "On ATG · Sync error" })).toBeInTheDocument();
+    expect(badge()).toHaveTextContent("On ATG · Sync error");
+    expect(badge()?.querySelector("[data-tone=danger]")).not.toBeNull();
   });
 
-  it("shows lax.bid, without a link, for a lot in a sale selling on lax.bid", () => {
-    const laxSale: AtgSaleSellingSummary = sale({ saleStatus: "active", atgLinked: false });
-    const meta = renderShell({ saleId: "s1", sale: laxSale, lot: null });
-    expect(meta.getByText("lax.bid")).toBeInTheDocument();
-    expect(meta.queryByRole("link")).toBeNull();
+  it("shows lax.bid for a lot in a sale selling on lax.bid, without a link", () => {
+    renderWith({ saleId: "sale_1", sale: laxSale, lot: pushed });
+    expect(badge()).toHaveTextContent("lax.bid");
+    expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
   });
 
-  it("shows nothing for a lot that is not on ATG, or without a summary", () => {
-    renderShell({ saleId: "s1", sale: sale({ atgLinked: false }), lot: null });
-    expect(screen.getByTestId("meta").querySelector("[data-selling-platform]")).toBeNull();
+  it("shows nothing for a lot never sent to ATG, or without a summary", () => {
+    renderWith({ saleId: "sale_1", sale: atgSale, lot: null });
+    expect(badge()).toBeNull();
+  });
+
+  it("does not link to the ATG tab for staff who cannot open it", () => {
+    renderWith({ saleId: "sale_1", sale: atgSale, lot: pushed }, false);
+    expect(badge()).toHaveTextContent("On ATG");
+    expect(within(badge() as HTMLElement).queryByRole("link")).toBeNull();
   });
 });

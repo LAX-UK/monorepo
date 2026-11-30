@@ -1,39 +1,19 @@
-export class BidError extends Error {
-  readonly code?: string | undefined;
-  constructor(
-    message: string,
-    readonly status: number = 400,
-    code?: string,
-  ) {
-    super(message);
-    this.name = "BidError";
-    this.code = code;
-  }
-}
+export { LotError } from "@auction/persistence/lib";
+/** Bid placement now lives in @auction/bidding-runtime; re-export so every
+ * `instanceof BidError` check (routes, classifiers, gates) shares one class. */
+export { BidError } from "@auction/bidding-runtime";
 
-export class LotError extends Error {
-  readonly code?: string | undefined;
-  readonly meta?: Record<string, unknown>;
-
-  constructor(
-    message: string,
-    readonly status: number = 400,
-    code?: string,
-    meta?: Record<string, unknown>,
-  ) {
-    super(message);
-    this.name = "LotError";
-    if (code !== undefined) this.code = code;
-    if (meta !== undefined) this.meta = meta;
-  }
-}
-
-import type { RoleCapability, UserRole, UserStaffRole } from "@auction/types";
+import {
+  NO_STAFF_ROLES,
+  type RoleCapability,
+  type StaffRoles,
+  type UserRole,
+} from "@auction/types";
 
 export type AuthzErrorMeta = {
   code?: string;
   required?: RoleCapability[];
-  actor?: { role: UserRole | string; staffRole: UserStaffRole | string | null };
+  actor?: { role: UserRole | string; staffRoles: StaffRoles };
 };
 
 export class AuthzError extends Error {
@@ -63,12 +43,12 @@ export const CATALOGUE_WRITE_CAPABILITIES = [
 export function missingCatalogueCapabilityError(
   message: string,
   role: UserRole | string,
-  staffRole?: UserStaffRole | string | null,
+  staffRoles?: StaffRoles | undefined,
 ): AuthzError {
   return new AuthzError(message, 403, {
     code: "missing_capability",
     required: [...CATALOGUE_WRITE_CAPABILITIES],
-    actor: { role, staffRole: staffRole ?? null },
+    actor: { role, staffRoles: staffRoles ?? NO_STAFF_ROLES },
   });
 }
 
@@ -117,6 +97,8 @@ export class SubmissionError extends Error {
   constructor(
     message: string,
     readonly status: number = 400,
+    /** Stable reason for clients, e.g. "identity_not_verified". */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "SubmissionError";

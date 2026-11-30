@@ -43,8 +43,8 @@ export function resolveBuyerSofNextStep(view: BuyerSourceOfFundsView): BuyerSofN
   }
   if (!view.documentsRequested) {
     return {
-      title: "Awaiting instructions",
-      body: "Our compliance team will send a secure document request when needed. Reviews typically take 1–2 business days once documents are submitted.",
+      title: "Nothing to send yet",
+      body: "Your payment is on hold while our compliance team reviews it. If we need documents we will email you and ask for them here, so please do not email attachments.",
     };
   }
   if (view.documentsSubmitted) {

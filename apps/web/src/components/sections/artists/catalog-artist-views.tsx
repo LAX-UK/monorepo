@@ -3,15 +3,16 @@ import { ArtistWatchHeart } from "@/components/marketing/artist-watch-heart";
 import { ArtistDirectoryCard } from "@/components/sections/artists/artist-directory-card";
 import { ArtistDirectoryLotsLink } from "@/components/sections/artists/artist-directory-lots-link";
 import { MediaImage } from "@/components/ui/media-image";
+import { groupDirectoryRows } from "@/lib/artists/group-directory-rows";
 import { artistKindMeta } from "@/lib/artists/kind-presenter";
 import { formatArtistLifespan } from "@/lib/artists/lifespan-presenter";
 import type { ArtistProfileLinkContext } from "@/lib/marketing/catalog-links";
 import { artistProfileHref } from "@/lib/marketing/catalog-links";
 import { FOCUS_RING } from "@/lib/marketing/chrome";
-import { sparseGridClasses } from "@/lib/ui/sparse-grid-classes";
+import { MARKETING_ARTIST_GRID_CLASS } from "@auction/marketing-ui/marketing-artist-card";
 import type { PublicArtistDirectoryRow } from "@auction/types";
-import { Badge } from "@auction/ui";
-import { cn } from "@auction/ui";
+import { StatusBadge } from "@auction/ui/lax/status-badge";
+import { cn } from "@auction/ui/lib/utils";
 import Link from "next/link";
 
 export function ArtistBrowseGrid({
@@ -25,29 +26,41 @@ export function ArtistBrowseGrid({
   isAuthenticated: boolean;
   profileLinkContext?: ArtistProfileLinkContext;
 }) {
+  const groups = groupDirectoryRows(rows);
   return (
-    <ul
-      className={cn(
-        "gap-3 md:gap-6",
-        sparseGridClasses(rows.length, {
-          multi: "grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3",
-        }),
-      )}
-    >
-      {rows.map((a) => (
-        <ArtistDirectoryCard
-          key={a.id}
-          artist={a}
-          watching={watchSet.has(a.id)}
-          isAuthenticated={isAuthenticated}
-          {...(profileLinkContext ? { profileLinkContext } : {})}
-        />
+    <div className="flex flex-col gap-12">
+      {groups.map((group) => (
+        <section
+          key={group.id}
+          {...(group.heading ? { "aria-labelledby": `artist-group-${group.id}` } : {})}
+        >
+          {group.heading ? (
+            <h2
+              id={`artist-group-${group.id}`}
+              className="mb-6 font-headline text-xl font-medium text-on-surface"
+            >
+              {group.heading}
+            </h2>
+          ) : null}
+          <ul className={MARKETING_ARTIST_GRID_CLASS} aria-label={group.heading ?? "Artists"}>
+            {group.rows.map((a) => (
+              <ArtistDirectoryCard
+                key={a.id}
+                artist={a}
+                watching={watchSet.has(a.id)}
+                isAuthenticated={isAuthenticated}
+                {...(group.heading ? { nameAs: "h3" as const } : {})}
+                {...(profileLinkContext ? { profileLinkContext } : {})}
+              />
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
 }
 
-/** Profile-page horizontal rail — compact directory cards for related artists. */
+/** Profile-page horizontal rails: compact directory cards, artists apart from makers and brands. */
 export function ArtistRelatedBrowseRail({
   rows,
   watchSet,
@@ -59,20 +72,31 @@ export function ArtistRelatedBrowseRail({
   isAuthenticated: boolean;
   profileLinkContext?: ArtistProfileLinkContext;
 }) {
+  const groups = groupDirectoryRows(rows);
   return (
-    <ul className="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-0 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {rows.map((a) => (
-        <ArtistDirectoryCard
-          key={a.id}
-          artist={a}
-          watching={watchSet.has(a.id)}
-          isAuthenticated={isAuthenticated}
-          density="compact"
-          className="w-[180px] shrink-0 snap-start sm:w-[200px]"
-          {...(profileLinkContext ? { profileLinkContext } : {})}
-        />
+    <div className="flex flex-col gap-8">
+      {groups.map((group) => (
+        <div key={group.id}>
+          {group.heading ? (
+            <h3 className="mb-3 font-body text-sm font-medium text-on-surface">{group.heading}</h3>
+          ) : null}
+          <ul className="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-0 pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {group.rows.map((a) => (
+              <ArtistDirectoryCard
+                key={a.id}
+                artist={a}
+                watching={watchSet.has(a.id)}
+                isAuthenticated={isAuthenticated}
+                density="compact"
+                nameAs={group.heading ? "h4" : "h3"}
+                className="w-[180px] shrink-0 snap-start sm:w-[200px]"
+                {...(profileLinkContext ? { profileLinkContext } : {})}
+              />
+            ))}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 
@@ -108,7 +132,7 @@ export function ArtistBrowseCard({
         return (
           <li
             key={artist.id}
-            className="group relative list-none overflow-hidden rounded-xl border border-border-hairline bg-surface transition-[transform,border-color] duration-[var(--motion-duration-md)] motion-reduce:transition-none hover:-translate-y-px hover:border-link/40"
+            className="lax-card lax-card-lift group relative list-none overflow-hidden rounded-xl border border-border-hairline bg-surface hover:border-link/40"
           >
             <Link
               href={href}
@@ -121,15 +145,15 @@ export function ArtistBrowseCard({
                   alt={isBrand ? "" : altText}
                   label={isBrand ? artist.displayName : "Artist portrait"}
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  imgClassName="transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
+                  imgClassName="lax-card-zoom"
                 />
                 <div className="absolute left-3 top-3 flex flex-wrap gap-1">
-                  {artist.featured ? <Badge>Featured</Badge> : null}
-                  {artist.verified ? <Badge variant="secondary">Verified</Badge> : null}
+                  {artist.featured ? <StatusBadge tone="info">Featured</StatusBadge> : null}
+                  {artist.verified ? <StatusBadge tone="success">Verified</StatusBadge> : null}
                   {kindBadge ? (
-                    <Badge variant="outline" className="bg-surface/85 backdrop-blur-sm">
+                    <StatusBadge tone="neutral" onImage>
                       {kindBadge}
-                    </Badge>
+                    </StatusBadge>
                   ) : null}
                 </div>
                 <div className="pointer-events-auto absolute bottom-3 right-3 z-10">
@@ -161,12 +185,12 @@ export function ArtistBrowseCard({
                 lotCount={artist.lotCount}
                 href={href}
                 artistName={artist.displayName}
-                className="text-[10px]"
+                className="text-xs"
               />
               <Link
                 href={href}
                 className={cn(
-                  "rounded-sm font-label text-[10px] uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-surface-variant hover:text-link hover:underline",
+                  "rounded-sm font-label text-xs text-on-surface-variant hover:text-link hover:underline",
                   FOCUS_RING,
                 )}
               >

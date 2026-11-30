@@ -81,7 +81,7 @@ function triageLabel(recommendation: string | null): string {
 
 function moneyLabel(currency: string, amount: string): string {
   const trimmed = amount.trim();
-  return trimmed.length > 0 ? `${currency} ${trimmed}` : currency;
+  return trimmed.length > 0 ? formatMoney(trimmed, currency) : currency;
 }
 
 export function formatExposurePence(pence: number, currency = "GBP"): string {
@@ -124,7 +124,12 @@ export function buildAdminSofTableRow(row: AdminSourceOfFundsRow): AdminSofTable
     reviewNotes: row.reviewNotes,
     reviewedByUserId: row.reviewedByUserId,
     createdAt: row.createdAt,
-    evidenceCount: Array.isArray(row.evidence) ? row.evidence.length : 0,
+    evidenceCount:
+      typeof row.submittedDocumentCount === "number"
+        ? row.submittedDocumentCount
+        : Array.isArray(row.evidence)
+          ? row.evidence.length
+          : 0,
     evidenceKeys: Array.isArray(row.evidence) ? row.evidence.map(String) : [],
   };
 }

@@ -1,36 +1,30 @@
 import { ArtistOverviewTab } from "@/components/admin/artist-detail/tabs/overview-tab";
-import { CatalogDetailActionError } from "@/components/admin/catalog/catalog-detail-action-error";
-import {
-  getAdminArtistById,
-  getAdminArtistDuplicateCandidates,
-  getAdminLotList,
-} from "@/lib/data/http/admin.server";
+import { loadAdminArtistDetailContext } from "@/lib/admin/artists/load-artist-detail-context";
+import { getAdminDomainEventsForAggregate } from "@/lib/data/http/admin.server";
 import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
 };
 
-export default async function AdminArtistOverviewPage({ params, searchParams }: Props) {
+export default async function AdminArtistOverviewPage({ params }: Props) {
   const { id } = await params;
-  const sp = await searchParams;
-  const [artist, lots, dupes] = await Promise.all([
-    getAdminArtistById(id),
-    getAdminLotList({ artistId: id, limit: 50 }).catch(() => []),
-    getAdminArtistDuplicateCandidates(id).catch(() => []),
+  const [detail, activityEvents] = await Promise.all([
+    loadAdminArtistDetailContext(id),
+    getAdminDomainEventsForAggregate({ aggregateType: "artist", aggregateId: id, limit: 5 }).catch(
+      () => [],
+    ),
   ]);
-  if (!artist) notFound();
+  if (!detail) notFound();
+  const { artist, lotCount, duplicates } = detail;
 
   return (
-    <>
-      <CatalogDetailActionError error={sp.error} title="Could not update artist" />
-      <ArtistOverviewTab
-        artistId={id}
-        artist={artist}
-        lotCount={lots.length}
-        duplicateCount={dupes.length}
-      />
-    </>
+    <ArtistOverviewTab
+      artistId={id}
+      artist={artist}
+      lotCount={lotCount}
+      duplicateCount={duplicates.length}
+      activityEvents={activityEvents}
+    />
   );
 }

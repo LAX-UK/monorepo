@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ExportApiError,
   cancelExportJob,
   createExport,
   downloadBlob,
@@ -51,9 +52,18 @@ function isJobDownloadable(job: ExportJobView): boolean {
   return new Date(job.expiresAt).getTime() > Date.now();
 }
 
-type Props = { children: ReactNode };
+type Props = {
+  children: ReactNode;
+  /**
+   * Bid admin answers a staff export's `step_up_required` with its "Confirm it's you" dialog;
+   * returns true when it did. Left out in the client workspace, where nobody is asked.
+   */
+  onStepUpRequired?: (code: string | undefined) => boolean;
+};
 
-export function ExportJobsProvider({ children }: Props) {
+export function ExportJobsProvider({ children, onStepUpRequired }: Props) {
+  const stepUpRef = useRef(onStepUpRequired);
+  stepUpRef.current = onStepUpRequired;
   const [jobs, setJobs] = useState<ExportJobView[]>([]);
   const [trayOpen, setTrayOpen] = useState(false);
   const [jobsLoaded, setJobsLoaded] = useState(false);
@@ -207,6 +217,8 @@ export function ExportJobsProvider({ children }: Props) {
         }
       } catch (err) {
         notify.dismiss(toastId);
+        // A staff export of personal data needs a recent sign-in; send the person to confirm it.
+        if (err instanceof ExportApiError && stepUpRef.current?.(err.code)) return;
         notify.error("Export failed", { description: exportErrorMessage(err) });
         throw err;
       }

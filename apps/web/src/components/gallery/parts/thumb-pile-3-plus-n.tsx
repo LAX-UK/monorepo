@@ -1,7 +1,8 @@
 "use client";
 
 import type { PositionIndicatorProps } from "@auction/types";
-import { Button, cn } from "@auction/ui";
+import { Button } from "@auction/ui/components/button";
+import { cn } from "@auction/ui/lib/utils";
 
 const MAX_VISIBLE = 3;
 const TAP_MIN = "min-h-11 min-w-11";
@@ -42,7 +43,7 @@ export function ThumbPile3PlusN({ total, index, onSelect, onOverflow, className 
       <Button
         type="button"
         variant="ghost"
-        size="sm"
+        size="default"
         className={cn(
           TAP_MIN,
           "rounded-full bg-white/50 px-3 font-label text-xs font-bold text-on-surface hover:bg-white/80",

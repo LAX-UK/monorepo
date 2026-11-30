@@ -1,0 +1,36 @@
+{
+  "name": "@auction/identity-rp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./silent-sign-in": {
+      "types": "./dist/silent-sign-in/index.d.ts",
+      "default": "./dist/silent-sign-in/index.js"
+    },
+    "./safe-return-path": {
+      "types": "./dist/safe-return-path.d.ts",
+      "default": "./dist/safe-return-path.js"
+    },
+    "./sign-in-callback-error": {
+      "types": "./dist/sign-in-callback-error.d.ts",
+      "default": "./dist/sign-in-callback-error.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@auction/config-ts": "workspace:*",
+    "@types/node": "^22.10.5",
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.6"
+  }
+}

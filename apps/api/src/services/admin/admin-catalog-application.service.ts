@@ -1,22 +1,38 @@
+import type { CreateCategoryInput, UpdateCategoryInput } from "@auction/persistence/interfaces";
 import type {
   AdminArtistListOptions,
   AdminCatalogCreateArtistBody,
   AdminCatalogUpdateArtistBody,
 } from "../../admin/admin-route-dtos.js";
+import type { PlatformCatalogLegalEntityIdProvider } from "../../lib/platform-catalog-legal-entity.js";
 import type { ArtistProfileService } from "../artist-profile.service.js";
 import type { CategoryService } from "../category.service.js";
 import type { IAdminCatalogApplicationService } from "../interfaces/admin-routes.js";
-import type { ArtistSearchHit } from "../interfaces/artist-registry.js";
-import type { CreateCategoryInput, UpdateCategoryInput } from "../interfaces/category.js";
+import type { ArtistSearchHit, IArtistRegistryService } from "../interfaces/artist-registry.js";
 
 export class AdminCatalogApplicationService implements IAdminCatalogApplicationService {
   constructor(
     private readonly categoryService: CategoryService,
     private readonly artistProfileService: ArtistProfileService,
+    private readonly artistRegistry: IArtistRegistryService,
+    private readonly platformCatalogLegalEntityIdProvider: PlatformCatalogLegalEntityIdProvider,
   ) {}
 
   listCategoriesForAdmin(input: { includeArchived: boolean }) {
     return this.categoryService.listForAdmin({ includeArchived: input.includeArchived });
+  }
+
+  listCategoryPageForAdmin(input: {
+    includeArchived: boolean;
+    q?: string;
+    limit: number;
+    offset: number;
+  }) {
+    return this.categoryService.listPageForAdmin(input);
+  }
+
+  getCategoriesListSummary(input: { includeArchived: boolean }) {
+    return this.categoryService.summarizeForAdmin(input);
   }
 
   createCategory(body: CreateCategoryInput, actorUserId?: string | null) {
@@ -61,5 +77,13 @@ export class AdminCatalogApplicationService implements IAdminCatalogApplicationS
 
   updateArtist(artistId: string, body: AdminCatalogUpdateArtistBody) {
     return this.artistProfileService.update(artistId, body);
+  }
+
+  searchArtists(query: string, limit?: number) {
+    return this.artistRegistry.search(query, limit);
+  }
+
+  resolvePlatformCatalogLegalEntityId() {
+    return this.platformCatalogLegalEntityIdProvider();
   }
 }

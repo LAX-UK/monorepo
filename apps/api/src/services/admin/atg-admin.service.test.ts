@@ -1,8 +1,12 @@
+import type {
+  IAtgLinkReader,
+  IAtgSaleLinkWriter,
+  IAtgSaleSettingsWriter,
+  IAtgSaleroomLinkWriter,
+} from "@auction/persistence/interfaces";
 import type { AtgSyncQueueProducer } from "@auction/queues";
 import { ATG_LIVE_UNAVAILABLE_MESSAGE, type AtgSaleSyncView } from "@auction/types";
 import { describe, expect, it, vi } from "vitest";
-import type { IAtgLinkReader } from "../../repositories/interfaces/atg-link.reader.js";
-import type { IAtgSaleSettingsWriter } from "../../repositories/interfaces/atg-sale-settings.writer.js";
 import { AtgAdminService } from "./atg-admin.service.js";
 
 const SALE_ID = "11111111-1111-4111-8111-111111111111";
@@ -23,10 +27,10 @@ function view(overrides: Partial<AtgSaleSyncView> = {}): AtgSaleSyncView {
     lastSyncedAt: null,
     lastPolledAt: null,
     lastError: null,
-    saleEndsAt: null,
     settings: { auctionType: "Timed", distribution: "private_test" },
     settingsUpdatedAt: null,
     whiteLabelUrl: null,
+    saleroomUrl: null,
     results: [],
     lots: [],
     ...overrides,
@@ -61,18 +65,25 @@ function setup(opts: {
   };
   const writer: IAtgSaleSettingsWriter = {
     saveSettings: vi.fn().mockResolvedValue(opts.saveSucceeds ?? true),
+  };
+  const linkWriter: IAtgSaleLinkWriter = {
     saveWhiteLabelUrl: vi.fn().mockResolvedValue(undefined),
+  };
+  const saleroomWriter: IAtgSaleroomLinkWriter = {
+    saveSaleroomUrl: vi.fn().mockResolvedValue(undefined),
   };
   const audit = { info: vi.fn() };
   const service = new AtgAdminService(
     reader,
     writer,
+    linkWriter,
+    saleroomWriter,
     opts.enabled === false ? null : queue,
     "https://wl.example",
     audit,
     () => NOW,
   );
-  return { service, queue, writer, audit, reader };
+  return { service, queue, writer, linkWriter, saleroomWriter, audit, reader };
 }
 
 describe("AtgAdminService", () => {
@@ -391,80 +402,126 @@ describe("AtgAdminService", () => {
   });
 
   describe("updateSaleLink", () => {
-    const LINK = "https://wl.example/auctions/9846/laxc10004";
+    const SALE_PAGE = "https://wl.example/auctions/9846/laxc10004";
 
-    it("saves a page on the White Label host, even after the auction is published", async () => {
-      const { service, writer, audit } = setup({
-        sale: view({ linked: true, remoteStatus: "published", sellingPlatform: "atg" }),
+    it("saves a page on the White Label host as the signed-in staff member, in any state", async () => {
+      const { service, linkWriter, audit } = setup({
+        sale: view({ remoteStatus: "published", linked: true }),
       });
-      await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toEqual({
+
+      expect(await service.updateSaleLink(SALE_ID, ` ${SALE_PAGE}#lots `, "staff-1")).toEqual({
         ok: true,
-        whiteLabelUrl: LINK,
+        whiteLabelUrl: SALE_PAGE,
       });
-      expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, LINK, "staff-1", NOW);
-      expect(audit.info).toHaveBeenCalledOnce();
+      expect(linkWriter.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, SALE_PAGE, "staff-1", NOW);
+      expect(audit.info).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "atg_sale_link_updated", to: SALE_PAGE }),
+        "atg_admin_mutation",
+      );
     });
 
-    it("refuses a link on another host, with the host in the message", async () => {
-      const { service, writer } = setup({});
-      const result = await service.updateSaleLink(SALE_ID, "https://evil.example/a/b", "staff-1");
-      expect(result).toMatchObject({
-        ok: false,
-        error: { status: 422, code: "invalid_white_label_url" },
-      });
-      expect(result.ok ? "" : result.error.message).toContain("wl.example");
-      expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
-    });
-
-    it("clears the link with null or blank text", async () => {
-      const { service, writer } = setup({ sale: view({ whiteLabelUrl: LINK }) });
-      await expect(service.updateSaleLink(SALE_ID, "  ", "staff-1")).resolves.toEqual({
+    it("clears the link when the address is blank", async () => {
+      const { service, linkWriter } = setup({ sale: view({ whiteLabelUrl: SALE_PAGE }) });
+      expect(await service.updateSaleLink(SALE_ID, null, "staff-1")).toEqual({
         ok: true,
         whiteLabelUrl: null,
       });
-      expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
+      expect(linkWriter.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
     });
 
-    it("writes nothing when the link is unchanged", async () => {
-      const { service, writer } = setup({ sale: view({ whiteLabelUrl: LINK }) });
-      await service.updateSaleLink(SALE_ID, LINK, "staff-1");
-      expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
+    it("writes nothing when the address is unchanged", async () => {
+      const { service, linkWriter } = setup({ sale: view({ whiteLabelUrl: SALE_PAGE }) });
+      await service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1");
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
     });
 
-    it("refuses to set a link on a sale LAX runs or a cancelled one", async () => {
-      for (const [sale, code] of [
-        [view({ sellingPlatform: "lax" }), "sale_on_lax"],
-        [view({ saleCancelled: true, sellingPlatform: "cancelled" }), "sale_cancelled"],
-      ] as const) {
-        const { service, writer } = setup({ sale });
-        await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({
-          ok: false,
-          error: { status: 409, code },
-        });
-        expect(writer.saveWhiteLabelUrl).not.toHaveBeenCalled();
-      }
-    });
-
-    it("clears a link on a sale LAX runs or a cancelled one", async () => {
-      for (const sale of [
-        view({ sellingPlatform: "lax", whiteLabelUrl: LINK }),
-        view({ saleCancelled: true, sellingPlatform: "cancelled", whiteLabelUrl: LINK }),
-      ]) {
-        const { service, writer } = setup({ sale });
-        await expect(service.updateSaleLink(SALE_ID, null, "staff-1")).resolves.toEqual({
-          ok: true,
-          whiteLabelUrl: null,
-        });
-        expect(writer.saveWhiteLabelUrl).toHaveBeenCalledWith(SALE_ID, null, "staff-1", NOW);
-      }
-    });
-
-    it("returns 404 for an unknown sale", async () => {
-      const { service } = setup({ sale: null });
-      await expect(service.updateSaleLink(SALE_ID, LINK, "staff-1")).resolves.toMatchObject({
+    it("refuses a link for a sale bid on lax.bid or cancelled, but still clears one", async () => {
+      const { service, linkWriter } = setup({ sale: view({ sellingPlatform: "lax" }) });
+      expect(await service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1")).toMatchObject({
         ok: false,
-        error: { status: 404 },
+        error: { status: 409, code: "sale_on_lax" },
       });
+      const cancelled = setup({ sale: view({ saleCancelled: true }) });
+      expect(await cancelled.service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1")).toMatchObject({
+        ok: false,
+        error: { status: 409, code: "sale_cancelled" },
+      });
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      const clearing = setup({ sale: view({ sellingPlatform: "lax", whiteLabelUrl: SALE_PAGE }) });
+      expect(await clearing.service.updateSaleLink(SALE_ID, null, "staff-1")).toEqual({
+        ok: true,
+        whiteLabelUrl: null,
+      });
+    });
+
+    it("refuses another site, plain http and a missing sale", async () => {
+      const { service, linkWriter } = setup({});
+      expect(await service.updateSaleLink(SALE_ID, "https://evil.example/a", "staff-1")).toEqual({
+        ok: false,
+        error: {
+          status: 422,
+          code: "invalid_white_label_url",
+          message: "Enter the sale's page address on wl.example (starting with https://).",
+        },
+      });
+      expect(
+        await service.updateSaleLink(SALE_ID, "http://wl.example/auctions/1", "staff-1"),
+      ).toMatchObject({ ok: false, error: { code: "invalid_white_label_url", status: 422 } });
+      expect(linkWriter.saveWhiteLabelUrl).not.toHaveBeenCalled();
+      expect(
+        await setup({ sale: null }).service.updateSaleLink(SALE_ID, SALE_PAGE, "staff-1"),
+      ).toMatchObject({ ok: false, error: { status: 404 } });
+    });
+  });
+
+  describe("updateSaleroomLink", () => {
+    const URL_A = "https://www.the-saleroom.com/en-gb/auction-catalogues/lax/catalogue-1";
+
+    it("saves and audits the link, in any ATG state, without pushing anything", async () => {
+      const { service, saleroomWriter, audit, queue } = setup({
+        sale: view({ linked: true, remoteStatus: "closed" }),
+      });
+
+      expect(await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1")).toEqual({
+        ok: true,
+        saleroomUrl: URL_A,
+      });
+      expect(saleroomWriter.saveSaleroomUrl).toHaveBeenCalledWith(SALE_ID, URL_A, NOW);
+      expect(audit.info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: "atg_saleroom_link_updated",
+          actorUserId: "staff-1",
+          from: null,
+          to: URL_A,
+        }),
+        "atg_admin_mutation",
+      );
+      expect(queue.add).not.toHaveBeenCalled();
+    });
+
+    it("clears the link with null", async () => {
+      const { service, saleroomWriter } = setup({ sale: view({ saleroomUrl: URL_A }) });
+      expect(await service.updateSaleroomLink(SALE_ID, null, "staff-1")).toEqual({
+        ok: true,
+        saleroomUrl: null,
+      });
+      expect(saleroomWriter.saveSaleroomUrl).toHaveBeenCalledWith(SALE_ID, null, NOW);
+    });
+
+    it("writes and audits nothing when the link did not change", async () => {
+      const { service, saleroomWriter, audit } = setup({ sale: view({ saleroomUrl: URL_A }) });
+      await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1");
+      expect(saleroomWriter.saveSaleroomUrl).not.toHaveBeenCalled();
+      expect(audit.info).not.toHaveBeenCalled();
+    });
+
+    it("404s for an unknown sale", async () => {
+      const { service, saleroomWriter } = setup({ sale: null });
+      expect(await service.updateSaleroomLink(SALE_ID, URL_A, "staff-1")).toMatchObject({
+        ok: false,
+        error: { status: 404, code: "sale_not_found" },
+      });
+      expect(saleroomWriter.saveSaleroomUrl).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,8 +1,24 @@
 "use client";
 
+import { useStaffConfirm } from "@/components/admin/staff/use-staff-confirm";
 import { adminAtgSaleSettingsAction } from "@/lib/actions/admin-atg";
-import { formatDateTime } from "@/lib/ui/format";
 import { notify } from "@/lib/ui/notify";
+import {
+  ChoiceRow,
+  Field,
+  FieldRow,
+  FormActions,
+  type KeyValueItem,
+  KeyValueList,
+  Notice,
+  Section,
+  StaffButton,
+  StaffDate,
+  StaffRadio,
+  StaffRadioGroup,
+  TextInput,
+  UnsavedChangesGuard,
+} from "@auction/staff-ui";
 import {
   ATG_AUCTION_TYPES,
   ATG_LIVE_UNAVAILABLE_HINT,
@@ -13,13 +29,8 @@ import {
   canChangeAtgDistribution,
   isAtgAuctionTypeAvailable,
 } from "@auction/types";
-import { Button } from "@auction/ui/components/button";
-import { ConfirmDialog } from "@auction/ui/components/confirm-dialog";
-import { Input } from "@auction/ui/components/input";
-import { Label } from "@auction/ui/components/label";
-import { RadioGroup, RadioGroupItem } from "@auction/ui/components/radio-group";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { type ReactNode, useId, useRef, useState, useTransition } from "react";
 
 type Option<V extends string> = {
   value: V;
@@ -38,8 +49,16 @@ function auctionTypeOption(value: AtgAuctionType): Option<AtgAuctionType> {
 const AUCTION_TYPE_OPTIONS: Option<AtgAuctionType>[] = ATG_AUCTION_TYPES.map(auctionTypeOption);
 
 const DISTRIBUTION_OPTIONS: Option<AtgDistribution>[] = [
-  { value: "private_test", label: "Private test", description: "Hidden from public listings" },
-  { value: "public_marketplace", label: "Public", description: "White Label and The Saleroom" },
+  {
+    value: "private_test",
+    label: "Private test",
+    description: "Hidden from public listings",
+  },
+  {
+    value: "public_marketplace",
+    label: "Public",
+    description: "White Label and The Saleroom",
+  },
 ];
 
 const TYPE_HINT = "Live for saleroom sales with online bidding, Timed for online-only sales.";
@@ -67,45 +86,26 @@ function fixedBecause(reason: string): string {
   return `Fixed: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}.`;
 }
 
-/** A value that can't change, at full contrast, with the reason under it. */
-function ReadOnlyValue({
-  label,
-  value,
-  hint,
-}: { label: string; value: string; hint: string | null }) {
+/** A value shown read-only, with why it can't change under it. */
+function ReadOnlyValue({ value, hint }: { value: string; hint: string | null }) {
   return (
-    <div className="space-y-1">
-      <dt className="font-label text-xs uppercase tracking-wide text-on-surface-variant">
-        {label}
-      </dt>
-      <dd className="text-sm text-on-surface">{value}</dd>
-      {hint ? <dd className="text-xs text-on-surface-variant">{hint}</dd> : null}
-    </div>
-  );
-}
-
-/** A locked choice: the value in a read-only field, so it reads at full contrast. */
-function FixedChoice({ label, value, hint }: { label: string; value: string; hint: string }) {
-  const id = useId();
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} readOnly value={value} />
-      <p className="text-xs text-on-surface-variant">{hint}</p>
-    </div>
+    <span className="flex flex-col gap-0.5">
+      <span>{value}</span>
+      {hint ? <span className="text-staff-xs text-staff-muted">{hint}</span> : null}
+    </span>
   );
 }
 
 function RadioChoices<V extends string>({
   label,
-  hint,
+  description,
   value,
   options,
   disabled,
   onChange,
 }: {
   label: string;
-  hint: string;
+  description: string;
   value: V;
   options: Option<V>[];
   disabled: boolean;
@@ -114,42 +114,32 @@ function RadioChoices<V extends string>({
   const id = useId();
   // The label stays at full contrast while the choices wait; each choice shows the disabled state.
   return (
-    <div className="space-y-2">
-      <div className="space-y-1">
-        <p id={`${id}-label`} className="font-medium text-sm text-on-surface">
-          {label}
-        </p>
-        <p className="text-xs text-on-surface-variant">{hint}</p>
-      </div>
-      <RadioGroup
+    <Field id={id} label={label} description={description}>
+      <StaffRadioGroup
+        id={id}
         value={value}
         disabled={disabled}
-        aria-labelledby={`${id}-label`}
+        aria-label={label}
         onValueChange={(next) => onChange(next as V)}
       >
         {options.map((option) => (
-          <div key={option.value} className="flex items-start gap-2.5">
-            <RadioGroupItem
-              id={`${id}-${option.value}`}
-              value={option.value}
-              className="mt-0.5"
-              disabled={option.unavailable === true}
-              {...(option.description ? { "aria-describedby": `${id}-${option.value}-hint` } : {})}
-            />
-            <div className="space-y-0.5">
-              <Label htmlFor={`${id}-${option.value}`} className="text-sm">
-                {option.label}
-              </Label>
-              {option.description ? (
-                <p id={`${id}-${option.value}-hint`} className="text-xs text-on-surface-variant">
-                  {option.description}
-                </p>
-              ) : null}
-            </div>
-          </div>
+          <ChoiceRow
+            key={option.value}
+            htmlFor={`${id}-${option.value}`}
+            label={option.label}
+            {...(option.description ? { description: option.description } : {})}
+            disabled={disabled || option.unavailable === true}
+            control={
+              <StaffRadio
+                id={`${id}-${option.value}`}
+                value={option.value}
+                disabled={disabled || option.unavailable === true}
+              />
+            }
+          />
         ))}
-      </RadioGroup>
-    </div>
+      </StaffRadioGroup>
+    </Field>
   );
 }
 
@@ -163,10 +153,12 @@ export function AtgSettingsSection({
   onSaved,
 }: Props) {
   const router = useRouter();
+  const confirm = useStaffConfirm();
   const [pending, startTransition] = useTransition();
   const [auctionType, setAuctionType] = useState(view.settings.auctionType);
   const [distribution, setDistribution] = useState(view.settings.distribution);
-  const [confirmingPublic, setConfirmingPublic] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const queuedJob = useRef<string | null>(null);
 
   const typeLocked = !canChangeAtgAuctionType(view);
   const distributionLocked = !canChangeAtgDistribution(view);
@@ -177,128 +169,176 @@ export function AtgSettingsSection({
     distribution === "public_marketplace" && view.settings.distribution !== "public_marketplace";
   const choicesDisabled = busy || pending;
 
-  function save(confirmPublic: boolean) {
+  const toastSaved = (pushJobId: string | null) =>
+    pushJobId
+      ? "Sending the change to ATG now."
+      : view.linked
+        ? "Push to ATG to send the change."
+        : "They apply when you push this sale to ATG.";
+
+  function save() {
+    setFailure(null);
     startTransition(async () => {
-      const result = await adminAtgSaleSettingsAction(
-        saleId,
-        { auctionType, distribution },
-        confirmPublic,
-      );
-      setConfirmingPublic(false);
+      const result = await adminAtgSaleSettingsAction(saleId, { auctionType, distribution }, false);
       if (!result.ok) {
-        notify.error(result.error);
+        setFailure(result.error);
         router.refresh();
         return;
       }
-      notify.success("ATG settings saved", {
-        description: result.data?.pushJobId
-          ? "Sending the change to ATG now."
-          : view.linked
-            ? "Push to ATG to send the change."
-            : "They apply when you push this sale to ATG.",
-      });
-      onSaved(result.data?.pushJobId ?? null);
+      const pushJobId = result.data?.pushJobId ?? null;
+      notify.success("ATG settings saved", { description: toastSaved(pushJobId) });
+      onSaved(pushJobId);
       router.refresh();
     });
   }
 
-  const header = (
-    <div className="space-y-1">
-      <h3 id="atg-settings-heading" className="font-medium text-on-surface">
-        ATG settings
-      </h3>
-      <p className="text-sm text-on-surface-variant">
-        The auction type and distribution ATG gets for this sale. Platform, default category and bid
-        increments come from LAX&apos;s ATG account setup.
-        {view.settingsUpdatedAt ? ` Last changed ${formatDateTime(view.settingsUpdatedAt)}.` : ""}
-      </p>
-    </div>
+  function askPublic() {
+    setFailure(null);
+    queuedJob.current = null;
+    confirm.ask({
+      title: "List this sale publicly?",
+      description:
+        "When it is published, the auction appears on the LAX White Label and on The Saleroom marketplace, where anyone can find and bid. Only switch once the private test has passed. You can switch back until it is published.",
+      confirmLabel: "List publicly",
+      tone: "default",
+      run: async () => {
+        const result = await adminAtgSaleSettingsAction(
+          saleId,
+          { auctionType, distribution },
+          true,
+        );
+        if (!result.ok) return { ok: false, error: result.error, errorCode: result.errorCode };
+        queuedJob.current = result.data?.pushJobId ?? null;
+        return { ok: true };
+      },
+      success: "ATG settings saved",
+      successDescription: () => toastSaved(queuedJob.current),
+      onSuccess: () => {
+        onSaved(queuedJob.current);
+        router.refresh();
+      },
+    });
+  }
+
+  const description = (
+    <>
+      The auction type and distribution ATG gets for this sale. Platform, default category and bid
+      increments come from LAX&apos;s ATG account setup.
+      {view.settingsUpdatedAt ? (
+        <>
+          {" "}
+          Last changed <StaffDate value={view.settingsUpdatedAt} withTime />.
+        </>
+      ) : null}
+    </>
   );
 
   if (readOnly) {
     const stateHint = lockedReason ? fixedBecause(lockedReason) : null;
-    return (
-      <section aria-labelledby="atg-settings-heading" className="space-y-4">
-        {header}
-        <dl className="grid gap-4 sm:grid-cols-2">
+    const items: KeyValueItem[] = [
+      {
+        label: "Auction type",
+        value: (
           <ReadOnlyValue
-            label="Auction type"
             value={optionLabel(AUCTION_TYPE_OPTIONS, view.settings.auctionType)}
             hint={typeLocked ? TYPE_FIXED : stateHint}
           />
+        ),
+      },
+      {
+        label: "Distribution",
+        value: (
           <ReadOnlyValue
-            label="Distribution"
             value={optionLabel(DISTRIBUTION_OPTIONS, view.settings.distribution)}
             hint={distributionLocked ? DISTRIBUTION_FIXED : stateHint}
           />
-        </dl>
-      </section>
+        ),
+      },
+    ];
+    return (
+      <Section title="ATG settings" description={description}>
+        <KeyValueList items={items} columns={2} />
+      </Section>
+    );
+  }
+
+  let typeField: ReactNode;
+  if (typeLocked) {
+    typeField = (
+      <Field label="Auction type" description={TYPE_FIXED}>
+        <TextInput readOnly value={optionLabel(AUCTION_TYPE_OPTIONS, auctionType)} />
+      </Field>
+    );
+  } else {
+    typeField = (
+      <RadioChoices
+        label="Auction type"
+        description={TYPE_HINT}
+        value={auctionType}
+        options={AUCTION_TYPE_OPTIONS}
+        disabled={choicesDisabled}
+        onChange={setAuctionType}
+      />
+    );
+  }
+
+  let distributionField: ReactNode;
+  if (distributionLocked) {
+    distributionField = (
+      <Field label="Distribution" description={DISTRIBUTION_FIXED}>
+        <TextInput readOnly value={optionLabel(DISTRIBUTION_OPTIONS, distribution)} />
+      </Field>
+    );
+  } else {
+    distributionField = (
+      <RadioChoices
+        label="Distribution"
+        description={DISTRIBUTION_HINT}
+        value={distribution}
+        options={DISTRIBUTION_OPTIONS}
+        disabled={choicesDisabled}
+        onChange={setDistribution}
+      />
     );
   }
 
   return (
-    <section aria-labelledby="atg-settings-heading" className="space-y-4">
-      {header}
+    <Section title="ATG settings" description={description}>
+      <div className="flex flex-col gap-4">
+        {failure ? (
+          <Notice tone="danger" alert title="The settings were not saved">
+            {failure}
+          </Notice>
+        ) : null}
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        {typeLocked ? (
-          <FixedChoice
-            label="Auction type"
-            value={optionLabel(AUCTION_TYPE_OPTIONS, auctionType)}
-            hint={TYPE_FIXED}
-          />
-        ) : (
-          <RadioChoices
-            label="Auction type"
-            hint={TYPE_HINT}
-            value={auctionType}
-            options={AUCTION_TYPE_OPTIONS}
-            disabled={choicesDisabled}
-            onChange={setAuctionType}
-          />
-        )}
+        <FieldRow>
+          {typeField}
+          {distributionField}
+        </FieldRow>
 
-        {distributionLocked ? (
-          <FixedChoice
-            label="Distribution"
-            value={optionLabel(DISTRIBUTION_OPTIONS, distribution)}
-            hint={DISTRIBUTION_FIXED}
-          />
-        ) : (
-          <RadioChoices
-            label="Distribution"
-            hint={DISTRIBUTION_HINT}
-            value={distribution}
-            options={DISTRIBUTION_OPTIONS}
-            disabled={choicesDisabled}
-            onChange={setDistribution}
-          />
-        )}
+        {dirty ? (
+          <FormActions
+            start={<span className="text-staff-sm text-staff-muted">Unsaved changes</span>}
+          >
+            <StaffButton
+              type="button"
+              variant="primary"
+              loading={pending}
+              {...(busy ? { disabledReason: "Another ATG action is running" } : {})}
+              onClick={goingPublic ? askPublic : save}
+            >
+              {view.linked ? "Save and send to ATG" : "Save changes"}
+            </StaffButton>
+          </FormActions>
+        ) : null}
       </div>
-
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={!dirty || choicesDisabled}
-        onClick={() => (goingPublic ? setConfirmingPublic(true) : save(false))}
-      >
-        {view.linked ? "Save and send to ATG" : "Save changes"}
-      </Button>
-
-      {confirmingPublic ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirmingPublic(false);
-          }}
-          title="List this sale publicly?"
-          body="When it is published, the auction appears on the LAX White Label and on The Saleroom marketplace, where anyone can find and bid. Only switch once the private test has passed. You can switch back until it is published."
-          confirmLabel="List publicly"
-          tone="warning"
-          loading={pending}
-          onConfirm={() => save(true)}
-        />
-      ) : null}
-    </section>
+      <UnsavedChangesGuard
+        dirty={dirty}
+        label="the ATG settings"
+        navigate={router.push}
+        interceptBack={false}
+      />
+      {confirm.dialog}
+    </Section>
   );
 }

@@ -1,17 +1,26 @@
-import type { Lot, LotSummary, Sale } from "@auction/types";
+import type { SaleResultsSummary } from "@auction/domain";
+import type {
+  IInvoicedSalePriceReader,
+  ILotRepository,
+  IPublicLotResultReader,
+  ISaleChannelReader,
+  ISaleRepository,
+} from "@auction/persistence/interfaces";
+import type { Lot, LotSummary, Sale, StaffRoles } from "@auction/types";
 import {
   isPublicCatalogLot,
   isPublicCatalogSale,
   resolvePublicSaleListFilter,
   viewerCanSeeNonPublicCatalog,
 } from "@auction/validators";
-import { maskSealedLotPriceForViewer } from "../lib/lot-public-view.js";
+import { withInvoicedSalePrices } from "../lib/invoiced-sale-prices.js";
+import { maskLotForPublicView } from "../lib/lot-public-view.js";
 import { mapLotToSummary } from "../lib/mappers.js";
 import { presentSalesWithLotsImages } from "../lib/media-presenters.js";
-import type { ISaleChannelReader } from "../repositories/interfaces/sale-channel.reader.js";
-import type { ILotRepository, ISaleRepository } from "./interfaces/repositories.js";
+import { withPublicLotResults } from "../lib/public-lot-result.js";
 import type { MediaAssetEnricher } from "./media-asset-enricher.js";
 import type { MediaUrlResolver } from "./media-url-resolver.js";
+import type { ISaleResultsSummaryService } from "./sale-results-summary.service.js";
 import { withAtgLotsOfSales, withSellingPlatforms } from "./sale-selling-platform.js";
 
 const PREVIEW_LOTS_PER_SALE = 4;
@@ -20,12 +29,14 @@ export type SaleListItem = {
   sale: Sale;
   lotCount: number;
   previewLots: LotSummary[];
+  /** Results once the sale has ended (or is finalising); `null` before that. */
+  resultsSummary: SaleResultsSummary | null;
 };
 
 export interface ISaleListReadService {
   listForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
-    viewer?: { role?: string | undefined; staffRole?: string | null | undefined },
+    viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
   ): Promise<{ data: SaleListItem[] }>;
 }
 
@@ -39,13 +50,18 @@ export class SaleListReadService implements ISaleListReadService {
       ISaleChannelReader,
       "getSaleOwnerships" | "getLotResults"
     > | null = null,
+    private readonly resultsSummaries: ISaleResultsSummaryService | null = null,
+    /** Lots whose result is still open; the public preview shows only that they ended. */
+    private readonly publicLotResults: IPublicLotResultReader | null = null,
+    /** Sold lots show what their invoice charged. */
+    private readonly invoicedSalePrices: IInvoicedSalePriceReader | null = null,
   ) {}
 
   async listForPublicApi(
     filter: Parameters<ISaleRepository["list"]>[0],
-    viewer?: { role?: string | undefined; staffRole?: string | null | undefined },
+    viewer?: { role?: string | undefined; staffRoles?: StaffRoles | undefined },
   ): Promise<{ data: SaleListItem[] }> {
-    const canPreview = viewerCanSeeNonPublicCatalog(viewer?.role, viewer?.staffRole);
+    const canPreview = viewerCanSeeNonPublicCatalog(viewer?.role, viewer?.staffRoles);
     const resolved = resolvePublicSaleListFilter({
       status: filter.status,
       statuses: filter.statuses,
@@ -58,7 +74,7 @@ export class SaleListReadService implements ISaleListReadService {
         : resolved.status !== undefined
           ? { status: resolved.status, statuses: undefined }
           : {}),
-      ...(canPreview ? {} : { includeAtgOwnedDrafts: true }),
+      ...(canPreview ? {} : { includeAtgOwnedDrafts: true, excludeTestSales: true }),
     };
 
     const sales = await withSellingPlatforms(
@@ -73,8 +89,19 @@ export class SaleListReadService implements ISaleListReadService {
       this.lotRepo.countLotsBySaleIds(saleIds, visibilityOpts),
       this.lotRepo.findPreviewLotsBySaleIds(saleIds, PREVIEW_LOTS_PER_SALE, visibilityOpts),
     ]);
-    // Previews of an ATG-run sale carry the same ATG tags as its lot list.
-    const previewLots = await withAtgLotsOfSales(this.saleChannelReader, sales, foundPreviewLots);
+    // Staff see the real buyer and price; everyone else sees an open result as "ended".
+    const saleById = new Map(sales.map((s) => [s.id, s]));
+    const previewLots = await withAtgLotsOfSales(
+      this.saleChannelReader,
+      sales,
+      await withInvoicedSalePrices(
+        this.invoicedSalePrices,
+        canPreview
+          ? foundPreviewLots
+          : await withPublicLotResults(this.publicLotResults, foundPreviewLots),
+        (lot) => (lot.saleId ? (saleById.get(lot.saleId) ?? null) : null),
+      ),
+    );
 
     const previewsBySale = new Map<string, Lot[]>();
     for (const lot of previewLots) {
@@ -95,18 +122,22 @@ export class SaleListReadService implements ISaleListReadService {
       this.mediaAssetEnricher,
     );
 
-    const data = presented
-      .filter(({ sale }) => canPreview || isPublicCatalogSale(sale))
-      .map(({ sale, lots }) => {
-        const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
-        return {
-          sale,
-          lotCount: lotCounts.get(sale.id) ?? visibleLots.length,
-          previewLots: visibleLots.map((lot) =>
-            mapLotToSummary(maskSealedLotPriceForViewer(lot, viewer?.role, viewer?.staffRole)),
-          ),
-        };
-      });
+    const visible = presented.filter(({ sale }) => canPreview || isPublicCatalogSale(sale));
+    const summaries = await (this.resultsSummaries?.summarise(visible.map(({ sale }) => sale)) ??
+      new Map<string, SaleResultsSummary>());
+    const data = visible.map(({ sale, lots }) => {
+      const visibleLots = canPreview ? lots : lots.filter((lot) => isPublicCatalogLot(lot, sale));
+      return {
+        sale,
+        lotCount: lotCounts.get(sale.id) ?? visibleLots.length,
+        // Same mask as lot detail and the dashboard: an open sealed lot shows its starting price
+        // to everyone without staff pricing access; staff keep the real price.
+        previewLots: visibleLots.map((lot) =>
+          mapLotToSummary(maskLotForPublicView(lot, viewer?.role, viewer?.staffRoles)),
+        ),
+        resultsSummary: summaries.get(sale.id) ?? null,
+      };
+    });
 
     return { data };
   }

@@ -6,7 +6,7 @@ vi.mock("@/app/(task)/onboarding/interests/actions", () => ({
   completeBuyerInterests: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next/image", () => ({
   default: ({
@@ -28,7 +28,7 @@ describe("BuyerInterestsForm", () => {
   it("exposes labelled checkbox choices and updates selection accessibly", () => {
     render(
       <BuyerInterestsForm
-        next="/dashboard/watchlist"
+        next="/watching"
         source="post_verify"
         categoryIdBySlug={{ paintings: "category-art", "watches-clocks": "category-watches" }}
         initialCategoryIds={["category-art"]}
@@ -37,6 +37,7 @@ describe("BuyerInterestsForm", () => {
     expect(screen.getByRole("group", { name: /choose your areas of interest/i })).toBeVisible();
     const art = screen.getByRole("checkbox", { name: "Art" });
     const watches = screen.getByRole("checkbox", { name: "Watches" });
+    expect(art.closest("label")).toHaveClass("border-primary", "bg-surface-container-lowest");
     expect(art).toBeChecked();
     expect(watches).not.toBeChecked();
     fireEvent.click(watches);
@@ -49,10 +50,35 @@ describe("BuyerInterestsForm", () => {
     expect(screen.getByRole("button", { name: "Continue" })).toHaveAttribute("type", "submit");
   });
 
+  it("uses the kit's card hover: an unchecked card lifts 1px and its picture zooms, all by the kit", () => {
+    const { container } = render(
+      <BuyerInterestsForm
+        next="/watching"
+        source="post_verify"
+        categoryIdBySlug={{ paintings: "category-art", "watches-clocks": "category-watches" }}
+        initialCategoryIds={["category-art"]}
+      />,
+    );
+    const art = screen.getByRole("checkbox", { name: "Art" }).closest("label") as HTMLElement;
+    const watches = screen
+      .getByRole("checkbox", { name: "Watches" })
+      .closest("label") as HTMLElement;
+    expect(art).toHaveClass("lax-card");
+    expect(art).not.toHaveClass("lax-card-lift");
+    expect(watches).toHaveClass("lax-card", "lax-card-lift");
+    for (const label of container.querySelectorAll("label.lax-card")) {
+      expect(label.className).not.toMatch(/translate-y|box-shadow|transition-\[|duration-\d/);
+      const img = label.querySelector("img") as HTMLImageElement;
+      // The kit zoom; MediaImage's own load fade stays on the image (the kit composes the two).
+      expect(img).toHaveClass("lax-card-zoom", "lax-image-fade");
+      expect(img.className).not.toMatch(/scale-\[|duration-500/);
+    }
+  });
+
   it("submits selected category ids via hidden inputs", () => {
     const { container } = render(
       <BuyerInterestsForm
-        next="/dashboard/watchlist"
+        next="/watching"
         source="post_verify"
         categoryIdBySlug={{ paintings: "category-art", "watches-clocks": "category-watches" }}
         initialCategoryIds={["category-art"]}
@@ -72,10 +98,23 @@ describe("BuyerInterestsForm", () => {
     expect(hiddenInputs[0]).toHaveValue("category-watches");
   });
 
+  it("does not treat an archived category id as a selected live interest", () => {
+    const { container } = render(
+      <BuyerInterestsForm
+        next="/home"
+        source="post_verify"
+        categoryIdBySlug={{ paintings: "category-art" }}
+        initialCategoryIds={["archived-category"]}
+      />,
+    );
+    expect(screen.getByRole("checkbox", { name: "Art" })).not.toBeChecked();
+    expect(container.querySelectorAll('input[type="hidden"][name="categoryId"]')).toHaveLength(0);
+  });
+
   it("omits manifest choices that have no live category mapping", () => {
     render(
       <BuyerInterestsForm
-        next="/dashboard"
+        next="/home"
         source="post_verify"
         categoryIdBySlug={{ paintings: "category-art" }}
         initialCategoryIds={[]}

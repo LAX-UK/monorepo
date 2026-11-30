@@ -3,8 +3,6 @@ import { type KycLinkActionFeedback, kycLinkActionLabel } from "@/lib/kyc/kyc-li
 
 export { kycLinkActionLabel, type KycLinkActionFeedback };
 
-export const KYC_PROVIDER_NAME = "Veriff";
-
 export type KycUiPhase =
   | "idle"
   | "starting"
@@ -108,7 +106,7 @@ export function kycVerifyButtonLabel(
 }
 
 export const KYC_VERIFY_DESCRIPTION =
-  "Complete a secure document and selfie check with Veriff. You can finish in a few minutes without leaving this page.";
+  "Complete a secure document and selfie identity check. You can finish in a few minutes without leaving this page.";
 
 export const KYC_BANNER_DESCRIPTION =
   "Complete identity verification to keep bidding and settle outstanding commitments.";
@@ -121,7 +119,7 @@ export const KYC_ATTENTION_REQUIRED_HINT =
   "Required when your bidding exposure reaches our verification threshold.";
 
 export const KYC_FLOW_CANCELED_MESSAGE =
-  "Verification was canceled. You can continue when you are ready.";
+  "Verification was cancelled. You can continue when you are ready.";
 
 export type KycCompliancePillTone = "ok" | "warn" | "danger" | "info";
 
@@ -160,6 +158,34 @@ export function isKycAwaitingDecision(summary: KycStatusSummaryDto | null): bool
     summary.latestSessionStatus === "processing" ||
     (summary.status === "pending" && summary.latestSessionStatus !== "created")
   );
+}
+
+const OPTIMISTIC_VERIFY_PHASES = new Set<KycUiPhase>(["in_flow", "submitted"]);
+const SETTLED_VERIFY_PHASES = new Set<KycUiPhase>([
+  "approved",
+  "rejected",
+  "needs_resubmit",
+  "processing",
+]);
+
+/** Keep post-Veriff submitted/in-flow UX until the summary catches up. */
+export function resolveIdentityVerifyClientPhase(input: {
+  summary: KycStatusSummaryDto | null;
+  returnedFromProvider: boolean;
+  currentPhase: KycUiPhase;
+}): KycUiPhase {
+  if (input.summary?.feedback?.needsResubmit) return "needs_resubmit";
+  if (input.returnedFromProvider && isKycAwaitingDecision(input.summary)) return "submitted";
+
+  const serverPhase = kycInitialPhase(input.summary);
+  if (SETTLED_VERIFY_PHASES.has(serverPhase)) return serverPhase;
+
+  if (OPTIMISTIC_VERIFY_PHASES.has(input.currentPhase)) {
+    if (input.returnedFromProvider) return "submitted";
+    return input.currentPhase;
+  }
+
+  return serverPhase;
 }
 
 /** Dashboard compliance strip Identity pill label, tone, and optional hint. */

@@ -14,6 +14,17 @@ describe("WizardProgress", () => {
     expect(screen.getByText(/Step 2 of 3 · Details/)).toBeInTheDocument();
   });
 
+  it("sets the step header and step names in sentence case at 12px or more", () => {
+    render(<WizardProgress steps={STEPS} currentIndex={1} variant="chips" />);
+    const header = screen.getByText(/Step 2 of 3 · Details/);
+    const chipLabel = screen.getByText("Review");
+    for (const el of [header, chipLabel]) {
+      expect(el.className).not.toMatch(/uppercase|tracking-/);
+      expect(el.className).not.toMatch(/text-\[(9|10|11)px\]/);
+      expect(el).toHaveClass("text-xs");
+    }
+  });
+
   it("shows up-next hint when enabled and a next step exists", () => {
     render(<WizardProgress steps={STEPS} currentIndex={0} showUpNext />);
     expect(screen.getByText(/Up next: Details/)).toBeInTheDocument();
@@ -49,5 +60,22 @@ describe("WizardProgress", () => {
     );
 
     expect(screen.getByText("Review").parentElement?.textContent).toContain("✓");
+  });
+
+  it("puts page actions in the step-text row, with the text on the bar's left edge", () => {
+    render(
+      <WizardProgress
+        steps={STEPS}
+        currentIndex={1}
+        showUpNext
+        actions={<button type="button">Save and finish later</button>}
+      />,
+    );
+    const header = screen.getByText(/Step 2 of 3 · Details/);
+    const row = header.closest("[data-wizard-progress-row]") as HTMLElement;
+    expect(row).toContainElement(screen.getByRole("button", { name: "Save and finish later" }));
+    expect(row.className).toContain("items-center");
+    // No inset of its own: the step text starts where the title and the bar start.
+    expect(header.parentElement?.className).not.toMatch(/\bp[xl]-/);
   });
 });

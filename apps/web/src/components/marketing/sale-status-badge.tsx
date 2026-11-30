@@ -1,20 +1,42 @@
 "use client";
 
+import { CountdownFadeSlot } from "@/components/marketing/countdown-fade-slot";
 import { SaleLifecycleBadge } from "@/components/marketing/sale-lifecycle-badge";
 import { SaleCalendarCountdown } from "@/components/sections/sales/sale-calendar-countdown";
 import { useOverlayTone } from "@/components/ui/overlay-tone-context";
-import type { SalePill } from "@/lib/catalog/atg-sale-pill";
+import type { AtgSalePill } from "@/lib/catalog/atg-public-copy";
+import { useActiveSaleCountdownEndIso } from "@/lib/sale/use-active-sale-countdown-end-iso";
 import { overlayPillClasses, overlayToneProps } from "@/lib/ui/overlay-tone-classes";
-import { cn } from "@auction/ui";
+import type { Sale } from "@auction/types";
+import { cn } from "@auction/ui/lib/utils";
 
 type SaleStatusBadgeProps = {
-  countdownEndIso: string;
+  countdownEndIso?: string;
+  status?: string;
+  deliveryMode?: Sale["deliveryMode"];
+  endTime?: Date | string;
+  /** An ATG-run sale whose lots are closing or closed: its own label, and no clock. */
+  pill?: AtgSalePill;
   className?: string;
 };
 
-/** Live overlay on sale media — registry live badge + countdown until sale end. */
-export function SaleStatusBadge({ countdownEndIso, className }: SaleStatusBadgeProps) {
+/** Live overlay on sale media — registry live badge + optional countdown until sale end. */
+export function SaleStatusBadge({
+  countdownEndIso,
+  status = "active",
+  deliveryMode,
+  endTime,
+  pill,
+  className,
+}: SaleStatusBadgeProps) {
   const tone = useOverlayTone("bottomLeft");
+  const reactiveEndIso = useActiveSaleCountdownEndIso({
+    status,
+    endTime: endTime ?? countdownEndIso ?? "",
+    ...(deliveryMode != null ? { deliveryMode } : {}),
+    ...(countdownEndIso != null ? { initialEndIso: countdownEndIso } : {}),
+  });
+  const showTimer = reactiveEndIso != null && !pill;
 
   return (
     <div
@@ -24,13 +46,23 @@ export function SaleStatusBadge({ countdownEndIso, className }: SaleStatusBadgeP
         className,
       )}
       {...overlayToneProps(tone)}
-      aria-label="Live auction, time remaining"
+      aria-label={pill ? pill.label : showTimer ? "Live auction, time remaining" : "Live auction"}
     >
+      {/* The badge dot is `bg-current`, so the overlay colour reaches it through `text-*`;
+          painting every inner span would fill the label too and hide the word. */}
       <SaleLifecycleBadge
         status="active"
-        className="border-transparent bg-transparent px-0 py-0 ring-0 text-[color:var(--overlay-fg)] [&_span]:bg-[color:var(--overlay-fg)]"
+        {...(pill ? { pill } : {})}
+        className="border-transparent bg-transparent px-0 py-0 ring-0 text-[color:var(--overlay-fg)]"
       />
-      <SaleCalendarCountdown endIso={countdownEndIso} className="text-[color:var(--overlay-fg)]" />
+      <CountdownFadeSlot visible={showTimer}>
+        {showTimer ? (
+          <SaleCalendarCountdown
+            endIso={reactiveEndIso}
+            className="text-[color:var(--overlay-fg)]"
+          />
+        ) : null}
+      </CountdownFadeSlot>
     </div>
   );
 }
@@ -38,19 +70,10 @@ export function SaleStatusBadge({ countdownEndIso, className }: SaleStatusBadgeP
 type SaleScheduleBadgesProps = {
   isLive: boolean;
   startsSoon: boolean;
-  /** An ATG sale that is open or closing: its phase pill, in place of "Live". */
-  statusPill?: SalePill | undefined;
 };
 
 /** Inline live / scheduled pills for upcoming auction tiles (no media overlay). */
-export function SaleScheduleBadges({ isLive, startsSoon, statusPill }: SaleScheduleBadgesProps) {
-  if (statusPill) {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <SaleLifecycleBadge status="active" pill={statusPill} />
-      </div>
-    );
-  }
+export function SaleScheduleBadges({ isLive, startsSoon }: SaleScheduleBadgesProps) {
   if (!isLive && !startsSoon) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">

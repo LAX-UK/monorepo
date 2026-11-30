@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 const enabled = process.env.PLAYWRIGHT_E2E === "1";
 const skipReason = "Set PLAYWRIGHT_E2E=1, PLAYWRIGHT_BASE_URL, and start apps/web (pnpm dev).";
 
+/** The lead sale's action on the cover: its label follows the sale's state. */
+const COVER_PRIMARY = /^(View lots|Preview the lots|See the results)$/;
+
 const VIEWPORTS = [
   { width: 375, height: 812, label: "mobile" },
   { width: 768, height: 1024, label: "tablet" },
@@ -19,7 +22,16 @@ async function assertNoHorizontalOverflow(page: import("@playwright/test").Page)
   expect(overflow).toBe(true);
 }
 
-test.describe("marketing viewport audit", () => {
+/** A cover slide with a photograph must have drawn it; a slide without one has nothing to check. */
+async function expectCoverPhotoLoadedWhenPresent(cover: import("@playwright/test").Locator) {
+  const photo = cover.locator("picture img").first();
+  if ((await photo.count()) === 0) return;
+  await expect
+    .poll(() => photo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+}
+
+test.describe("marketing viewport audit @a11y", () => {
   for (const viewport of VIEWPORTS) {
     test(`${viewport.label} (${viewport.width}x${viewport.height}) — no horizontal overflow on / and /search`, async ({
       page,
@@ -41,15 +53,13 @@ test.describe("marketing viewport audit", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    const heroImg = page
-      .locator('[aria-label="Upcoming salerooms"] picture img, section picture img')
-      .first();
-    await expect(heroImg).toBeVisible();
+    // The seeded sales carry no photograph, so the cover is checked on its type and its button;
+    // a photograph, where a slide has one, must have loaded.
+    const cover = page.getByRole("region", { name: "Featured sales" });
+    await expect(cover).toBeVisible();
+    await expectCoverPhotoLoadedWhenPresent(cover);
 
-    const naturalWidth = await heroImg.evaluate((el) => (el as HTMLImageElement).naturalWidth);
-    expect(naturalWidth).toBeGreaterThan(0);
-
-    const cta = page.getByRole("link", { name: "Open saleroom" }).first();
+    const cta = cover.getByRole("link", { name: COVER_PRIMARY }).first();
     await expect(cta).toBeVisible();
     await expect(cta).toBeInViewport();
 
@@ -75,25 +85,27 @@ test.describe("marketing viewport audit", () => {
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    const heroShell = page.locator('[aria-label="Upcoming salerooms"]').first();
-    const heroImg = page
-      .locator('[aria-label="Upcoming salerooms"] picture img, section picture img')
-      .first();
+    const heroShell = page.getByRole("region", { name: "Featured sales" });
+    await expect(heroShell).toBeVisible();
+    await expectCoverPhotoLoadedWhenPresent(heroShell);
 
-    const hasRotator = (await heroShell.count()) > 0;
-    test.skip(!hasRotator, "No hero rotator on home; seed scheduled sales for this check");
-
-    await expect(heroImg).toBeVisible();
-    const naturalWidth = await heroImg.evaluate((el) => (el as HTMLImageElement).naturalWidth);
-    expect(naturalWidth).toBeGreaterThan(0);
-
+    // Hero bleeds under the fixed header: one viewport tall below the header (HOME_HERO_MIN_H).
     const heroBox = await heroShell.boundingBox();
+    // `--header-height` is a calc() (it adds any connectivity banner), so resolve it in layout.
+    const headerHeight = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.height = "var(--header-height)";
+      document.body.append(probe);
+      const height = probe.getBoundingClientRect().height;
+      probe.remove();
+      return height;
+    });
     expect(heroBox?.height).toBeDefined();
     if (heroBox?.height) {
-      expect(heroBox.height).toBeLessThanOrEqual(820);
+      expect(heroBox.height).toBeLessThanOrEqual(1080 + headerHeight + 1);
     }
 
-    const cta = page.getByRole("link", { name: "Open saleroom" }).first();
+    const cta = heroShell.getByRole("link", { name: COVER_PRIMARY }).first();
     await expect(cta).toBeVisible();
     await expect(cta).toBeInViewport();
 

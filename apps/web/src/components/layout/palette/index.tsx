@@ -26,10 +26,10 @@ import type { PaletteItem } from "@/components/layout/palette/types";
 import { useDebouncedPaletteSearch } from "@/components/layout/palette/use-debounced-palette-search";
 import type { SessionUser } from "@/lib/data/contracts";
 import type { AdminNavCounts } from "@/lib/data/http/admin-nav-counts.types";
+import { useNavActivity } from "@/lib/marketing/nav-activity-context";
 import type { ShellRole } from "@/lib/shell/contracts";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
-import { Command, CommandDialog } from "@auction/ui";
-import { cn } from "@auction/ui";
+import { Command, CommandDialog } from "@auction/ui/components/command";
+import { cn } from "@auction/ui/lib/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pushPaletteRecent } from "./palette-cookie-client";
@@ -54,7 +54,6 @@ const EMPTY_ASYNC_SOURCES: readonly (typeof ADMIN_ASYNC_SOURCES)[number][] = [];
 type Props = {
   variant: "marketing" | "dashboard" | "admin";
   sessionUser?: SessionUser | null;
-  clientWorkspaceMode?: ClientWorkspaceMode;
   shellRole?: ShellRole;
   pendingSubmissionCount?: number;
   pendingArtistCount?: number;
@@ -64,7 +63,6 @@ type Props = {
 export function CommandPalette({
   variant,
   sessionUser = null,
-  clientWorkspaceMode = "buying",
   shellRole = "platform",
   pendingSubmissionCount = 0,
   pendingArtistCount = 0,
@@ -77,6 +75,8 @@ export function CommandPalette({
   const asyncSources = variant === "admin" ? ADMIN_ASYNC_SOURCES : EMPTY_ASYNC_SOURCES;
   const { sections: asyncSections, loading } = useDebouncedPaletteSearch(asyncSources, query);
 
+  const navActivity = useNavActivity();
+
   const staticSections = useMemo(
     () =>
       buildStaticPaletteSections({
@@ -84,20 +84,20 @@ export function CommandPalette({
         query,
         sessionUser,
         shellRole,
-        clientWorkspaceMode,
         pendingSubmissionCount,
         pendingArtistCount,
         navCounts,
+        navActivity,
       }),
     [
       variant,
       query,
       sessionUser,
       shellRole,
-      clientWorkspaceMode,
       pendingSubmissionCount,
       pendingArtistCount,
       navCounts,
+      navActivity,
     ],
   );
 
@@ -143,7 +143,7 @@ export function CommandPalette({
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Quick go"
+      title="Search Bid"
       description="Search pages and records"
       className={cn(dialogWidth)}
     >

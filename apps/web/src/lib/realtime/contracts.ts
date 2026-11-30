@@ -5,6 +5,8 @@ export type BidUpdateHandler = (event: BidUpdateEvent) => void;
 export type LotRealtimeCallbacks = {
   onBidUpdate?: BidUpdateHandler;
   onLotExtended?: (payload: unknown) => void;
+  /** The lot opened for bidding: its start came and the server made it active. */
+  onLotOpened?: (payload: unknown) => void;
   onLotEnded?: (payload: LotEndedEvent) => void;
   onLotEvent?: (payload: unknown) => void;
   /** Fired when the socket reconnects after a prior connection (stale price guard). */

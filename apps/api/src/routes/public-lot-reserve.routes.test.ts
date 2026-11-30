@@ -2,9 +2,19 @@ import type { Lot, Sale } from "@auction/types";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import type { Container } from "../container.js";
+import { createUserRouteServices } from "../container/create-user-route-services.js";
+import { CatalogSaleReadHttpApplicationService } from "../services/catalog/catalog-sale-read-http-application.service.js";
 import type { IAuthenticator } from "../services/interfaces/authenticator.js";
-import { SaleService } from "../services/sale.service.js";
+import type { ISaleService } from "../services/interfaces/sale-service.js";
+import {
+  getSaleDetailForPublicApi,
+  listSaleLotsPageForPublicApi,
+} from "../services/sale/sale-read.js";
+import type { SaleServiceDeps } from "../services/sale/sale-types.js";
 import { UserDashboardReadService } from "../services/user-dashboard-read.service.js";
+import { createTestUserRouteServicesInput } from "../testing/create-test-user-route-services.js";
+import { passThroughAccountOnboarding } from "../testing/pass-through-account-onboarding.middleware.js";
+import { stubCatalogRouteServices } from "../testing/stub-catalog-route-services.js";
 import { createSaleRoutes } from "./sales.js";
 import { createUserRoutes } from "./users.js";
 
@@ -43,6 +53,7 @@ function lot(id: string, overrides: Partial<Lot> = {}): Lot {
     currentPrice: "5000.00",
     reservePrice: RESERVE,
     winnerId: null,
+    buyerLegalEntityId: null,
     buyerPremiumRate: null,
     startTime: new Date("2026-11-01T10:00:00Z"),
     endTime: new Date("2026-12-01T10:00:00Z"),
@@ -57,8 +68,8 @@ const rows = [openLot, sealedLot];
 const wonLot = lot("won", { status: "ended", winnerId: "user-1", currentPrice: "5000.00" });
 
 const ANON = null;
-const CLIENT = { id: "user-1", role: "client", staffRole: null };
-const STAFF = { id: "staff-1", role: "staff", staffRole: "catalogue_manager" };
+const CLIENT = { id: "user-1", role: "client", staffRoles: [], scopes: ["bid.read"] };
+const STAFF = { id: "staff-1", role: "staff", staffRoles: ["cataloguer"], scopes: ["bid.read"] };
 type Viewer = typeof ANON | typeof CLIENT | typeof STAFF;
 
 function authenticatorFor(user: Viewer): IAuthenticator {
@@ -66,19 +77,55 @@ function authenticatorFor(user: Viewer): IAuthenticator {
 }
 
 function headersFor(user: Viewer): Record<string, string> {
-  return user ? { cookie: "better-auth.session_token=test" } : {};
+  return user ? { authorization: "Bearer test" } : {};
 }
 
-function mount(user: Viewer) {
-  const saleService = new SaleService({
+function mountSales(user: Viewer) {
+  const deps = {
     saleRepo: { findById: vi.fn().mockResolvedValue(sale) },
     lotRepo: {
       findBySaleId: vi.fn().mockResolvedValue(rows),
       listCatalogLotsBySalePage: vi.fn().mockResolvedValue({ items: rows, total: rows.length }),
     },
-  } as never);
-  (saleService as unknown as { findByIds: unknown }).findByIds = vi.fn(async () => [sale]);
-  const userDashboardReadService = new UserDashboardReadService(
+    saleFollowReader: null,
+    mediaUrlResolver: undefined,
+    catalogueMediaUrlResolver: undefined,
+    mediaAssetEnricher: undefined,
+    saleChannelReader: null,
+  } as unknown as SaleServiceDeps;
+  const saleService = {
+    getSaleDetailForPublicApi: (...args: Parameters<ISaleService["getSaleDetailForPublicApi"]>) =>
+      getSaleDetailForPublicApi(deps, ...args),
+    listSaleLotsPageForPublicApi: (
+      ...args: Parameters<ISaleService["listSaleLotsPageForPublicApi"]>
+    ) => listSaleLotsPageForPublicApi(deps, ...args),
+  } as unknown as ISaleService;
+  const saleReadHttp = new CatalogSaleReadHttpApplicationService(
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    saleService,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    { summarise: vi.fn(async () => new Map()) } as never,
+  );
+  const container = {
+    userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
+    catalogRoutes: stubCatalogRouteServices({ saleReadHttp }),
+  } as unknown as Container;
+  const app = new Hono();
+  app.route(
+    "/sales",
+    createSaleRoutes(container, authenticatorFor(user), passThroughAccountOnboarding),
+  );
+  return (path: string) => app.request(`http://t/sales/${path}`, { headers: headersFor(user) });
+}
+
+function mountUsers(user: Viewer) {
+  const dashboard = new UserDashboardReadService(
     {
       listBidsWithLotsForBidder: vi.fn(async () =>
         rows.map((l) => ({ bid: { id: `bid-${l.id}`, lotId: l.id, amount: "200.00" }, lot: l })),
@@ -92,19 +139,28 @@ function mount(user: Viewer) {
     undefined,
     { findByIds: vi.fn(async () => [sale]) },
   );
+  const userRoutes = createUserRouteServices(
+    createTestUserRouteServicesInput({
+      userDashboardReadService: dashboard,
+      lotService: { list: vi.fn(async () => [wonLot]), getById: vi.fn() } as never,
+      saleService: { findByIds: vi.fn(async () => [sale]) } as never,
+      paymentBuyerService: {
+        listMyPaymentsForBuyerApi: vi.fn(async () => ({ data: [] })),
+        listEntityPaymentsForBuyerApi: vi.fn(async () => ({ data: [] })),
+        getBuyerComplianceGateStatus: vi.fn(async () => ({ status: "clear" })),
+      } as never,
+      mediaUrlResolver: { resolveManyUnique: vi.fn(async () => new Map()) } as never,
+      mediaAssetEnricher: undefined as never,
+    }),
+  );
   const container = {
+    env: {},
     userSuspensionChecker: { isSuspended: vi.fn().mockResolvedValue(false) },
-    saleService,
-    userDashboardReadService,
-    lotService: { list: vi.fn(async () => [wonLot]) },
-    paymentService: { listMyPaymentsForBuyerApi: vi.fn(async () => ({ data: [] })) },
-    mediaUrlResolver: undefined,
-    mediaAssetEnricher: undefined,
+    userRoutes,
   } as unknown as Container;
   const app = new Hono();
-  app.route("/sales", createSaleRoutes(container, authenticatorFor(user)));
   app.route("/users", createUserRoutes(container, authenticatorFor(user)));
-  return (path: string) => app.request(`http://t/${path}`, { headers: headersFor(user) });
+  return (path: string) => app.request(`http://t/users/${path}`, { headers: headersFor(user) });
 }
 
 type LotJson = Record<string, unknown> & { id: string };
@@ -123,17 +179,14 @@ const publicReads: {
     name: "GET /sales/:id",
     viewers: [ANON, CLIENT],
     read: async (user) =>
-      lotsOf(
-        await mount(user)(`sales/${SALE_ID}`),
-        (b: { data: { lots: LotJson[] } }) => b.data.lots,
-      ),
+      lotsOf(await mountSales(user)(SALE_ID), (b: { data: { lots: LotJson[] } }) => b.data.lots),
   },
   {
     name: "GET /sales/:id/lots",
     viewers: [ANON, CLIENT],
     read: async (user) =>
       lotsOf(
-        await mount(user)(`sales/${SALE_ID}/lots?sort=priceDesc`),
+        await mountSales(user)(`${SALE_ID}/lots?sort=priceDesc`),
         (b: { data: { items: LotJson[] } }) => b.data.items,
       ),
   },
@@ -141,7 +194,7 @@ const publicReads: {
     name: "GET /users/me/bids",
     viewers: [CLIENT],
     read: async (user) =>
-      lotsOf(await mount(user)("users/me/bids"), (b: { data: { lot: LotJson }[] }) =>
+      lotsOf(await mountUsers(user)("me/bids"), (b: { data: { lot: LotJson }[] }) =>
         b.data.map((r) => r.lot),
       ),
   },
@@ -149,7 +202,7 @@ const publicReads: {
     name: "GET /users/me/watchlist",
     viewers: [CLIENT],
     read: async (user) =>
-      lotsOf(await mount(user)("users/me/watchlist"), (b: { data: { lot: LotJson }[] }) =>
+      lotsOf(await mountUsers(user)("me/watchlist"), (b: { data: { lot: LotJson }[] }) =>
         b.data.map((r) => r.lot),
       ),
   },
@@ -186,7 +239,7 @@ describe.each(publicReads)("$name", ({ read, viewers }) => {
 
 describe("GET /users/me/portfolio", () => {
   const read = async (user: Viewer) =>
-    lotsOf(await mount(user)("users/me/portfolio"), (b: { data: { lot: LotJson }[] }) =>
+    lotsOf(await mountUsers(user)("me/portfolio"), (b: { data: { lot: LotJson }[] }) =>
       b.data.map((r) => r.lot),
     );
 

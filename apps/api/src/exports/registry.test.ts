@@ -1,47 +1,40 @@
+import { AuthzError } from "@auction/exports/providers";
+import { resolveIncludePii } from "@auction/exports/providers";
 import { describe, expect, it, vi } from "vitest";
-import { AuthzError } from "../lib/errors.js";
-import { resolveIncludePii } from "./auth.js";
-import { type ExportProviderDeps, createExportProviders } from "./registry.js";
+import { type IExportProviderDeps, createExportProviders } from "./registry.js";
 
-function baseDeps(overrides: Partial<ExportProviderDeps> = {}): ExportProviderDeps {
+function baseDeps(overrides: Partial<IExportProviderDeps> = {}): IExportProviderDeps {
   return {
     lotRepo: {
       countMatching: vi.fn().mockResolvedValue(0),
       list: vi.fn().mockResolvedValue([]),
-    } as unknown as ExportProviderDeps["lotRepo"],
+    } as unknown as IExportProviderDeps["lotRepo"],
     saleRepo: {
       countMatching: vi.fn().mockResolvedValue(0),
       list: vi.fn().mockResolvedValue([]),
-    } as unknown as ExportProviderDeps["saleRepo"],
+    } as unknown as IExportProviderDeps["saleRepo"],
     submissionRepo: {
       countAdmin: vi.fn().mockResolvedValue(0),
       listForAdmin: vi.fn().mockResolvedValue([]),
-    } as unknown as ExportProviderDeps["submissionRepo"],
+    } as unknown as IExportProviderDeps["submissionRepo"],
     adminUserReader: {
       list: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
-    } as unknown as ExportProviderDeps["adminUserReader"],
+    } as unknown as IExportProviderDeps["adminUserReader"],
     paymentRepo: {
-      countForExport: vi.fn().mockResolvedValue(0),
-      listForExport: vi.fn().mockResolvedValue([]),
+      countForAdminTable: vi.fn().mockResolvedValue(0),
+      listForAdminTable: vi.fn().mockResolvedValue([]),
     },
     domainEvents: {
       countForExport: vi.fn().mockResolvedValue(0),
       listRedacted: vi.fn().mockResolvedValue([]),
-    } as unknown as ExportProviderDeps["domainEvents"],
+    } as unknown as IExportProviderDeps["domainEvents"],
     payoutRepo: {
       countMatching: vi.fn().mockResolvedValue(0),
       list: vi.fn().mockResolvedValue([]),
-    } as unknown as ExportProviderDeps["payoutRepo"],
+    } as unknown as IExportProviderDeps["payoutRepo"],
     legalEntityRepo: {
       findActiveMembership: vi.fn().mockResolvedValue(null),
-    } as unknown as ExportProviderDeps["legalEntityRepo"],
-    analytics: {
-      getDashboard: vi.fn().mockResolvedValue({
-        revenueSeries: [{ date: "2026-01-01", total: "100" }],
-        lotCompletedSeries: [{ date: "2026-01-01", count: 2 }],
-        registrationSeries: [{ date: "2026-01-01", count: 3 }],
-      }),
-    } as unknown as ExportProviderDeps["analytics"],
+    } as unknown as IExportProviderDeps["legalEntityRepo"],
     ...overrides,
   };
 }
@@ -50,26 +43,29 @@ describe("export auth helpers", () => {
   it("blocks includePii without audit.read_pii", () => {
     expect(() =>
       resolveIncludePii(
-        { userId: "u1", userRole: "staff", userStaffRole: "auction_manager" },
+        { userId: "u1", userRole: "staff", userStaffRoles: ["sales_manager"] },
         true,
       ),
     ).toThrow(AuthzError);
   });
 
-  it("allows includePii for super_admin staff", () => {
+  it("allows includePii for administrator staff", () => {
     expect(
-      resolveIncludePii({ userId: "u1", userRole: "staff", userStaffRole: "super_admin" }, true),
+      resolveIncludePii(
+        { userId: "u1", userRole: "staff", userStaffRoles: ["administrator"] },
+        true,
+      ),
     ).toBe(true);
   });
 });
 
 describe("createExportProviders", () => {
-  it("allows finance_ops to export payments", () => {
+  it("allows finance to export payments", () => {
     const deps = baseDeps();
     const providers = createExportProviders(deps);
     const payments = providers.get("payments");
     expect(() =>
-      payments?.authorize({ userId: "u1", userRole: "staff", userStaffRole: "finance_ops" }, {}),
+      payments?.authorize({ userId: "u1", userRole: "staff", userStaffRoles: ["finance"] }, {}),
     ).not.toThrow();
   });
 
@@ -78,48 +74,66 @@ describe("createExportProviders", () => {
     const providers = createExportProviders(deps);
     const payouts = providers.get("payouts");
     await expect(
-      payouts?.authorize({ userId: "u1", userRole: "client", userStaffRole: null }, {}),
+      payouts?.authorize({ userId: "u1", userRole: "client", userStaffRoles: [] }, {}),
     ).rejects.toThrow(AuthzError);
   });
 
   it("requires membership for client payout export", async () => {
     const findActiveMembership = vi.fn().mockResolvedValue(null);
     const deps = baseDeps({
-      legalEntityRepo: { findActiveMembership } as unknown as ExportProviderDeps["legalEntityRepo"],
+      legalEntityRepo: {
+        findActiveMembership,
+      } as unknown as IExportProviderDeps["legalEntityRepo"],
     });
     const providers = createExportProviders(deps);
     const payouts = providers.get("payouts");
     await expect(
       payouts?.authorize(
-        { userId: "u1", userRole: "client", userStaffRole: null },
+        { userId: "u1", userRole: "client", userStaffRoles: [] },
         { legalEntityId: "11111111-1111-4111-8111-111111111111" },
       ),
     ).rejects.toThrow(AuthzError);
     expect(findActiveMembership).toHaveBeenCalled();
   });
 
-  it("passes payment filters to countForExport", async () => {
-    const countForExport = vi.fn().mockResolvedValue(3);
-    const deps = baseDeps({ paymentRepo: { countForExport, listForExport: vi.fn() } });
+  it("exports payments with every filter the list applies", async () => {
+    const countForAdminTable = vi.fn().mockResolvedValue(3);
+    const deps = baseDeps({ paymentRepo: { countForAdminTable, listForAdminTable: vi.fn() } });
     const providers = createExportProviders(deps);
     const payments = providers.get("payments");
     await payments?.estimateCount(
-      { userId: "u1", userRole: "staff", userStaffRole: "finance_ops" },
-      { status: "captured", manualReview: false },
+      { userId: "u1", userRole: "staff", userStaffRoles: ["finance"] },
+      { status: "captured", q: " golden ", fulfilment: "in_transit,delivered", xero: "linked" },
     );
-    expect(countForExport).toHaveBeenCalledWith({ status: "captured" });
+    expect(countForAdminTable).toHaveBeenCalledWith({
+      status: "captured",
+      q: "golden",
+      fulfilmentStatuses: ["in_transit", "delivered"],
+      xeroInvoice: "linked",
+    });
   });
 
-  it("maps manualReview filter to requires_manual_review export filter", async () => {
-    const countForExport = vi.fn().mockResolvedValue(1);
-    const deps = baseDeps({ paymentRepo: { countForExport, listForExport: vi.fn() } });
+  it("drops payment filter values the list never sends", async () => {
+    const countForAdminTable = vi.fn().mockResolvedValue(3);
+    const deps = baseDeps({ paymentRepo: { countForAdminTable, listForAdminTable: vi.fn() } });
+    const payments = createExportProviders(deps).get("payments");
+    await payments?.estimateCount(
+      { userId: "u1", userRole: "staff", userStaffRoles: ["finance"] },
+      { status: "everything", xero: "maybe", fulfilment: "" },
+    );
+    expect(countForAdminTable).toHaveBeenCalledWith({});
+  });
+
+  it("maps manualReview filter to the manual review status", async () => {
+    const countForAdminTable = vi.fn().mockResolvedValue(1);
+    const deps = baseDeps({ paymentRepo: { countForAdminTable, listForAdminTable: vi.fn() } });
     const providers = createExportProviders(deps);
     const payments = providers.get("payments");
     await payments?.estimateCount(
-      { userId: "u1", userRole: "staff", userStaffRole: "finance_ops" },
+      { userId: "u1", userRole: "staff", userStaffRoles: ["finance"] },
       { manualReview: true },
     );
-    expect(countForExport).toHaveBeenCalledWith({ manualReview: true });
+    expect(countForAdminTable).toHaveBeenCalledWith({ status: "requires_manual_review" });
   });
 
   it("allows catalogue staff to export scoped domain events", () => {
@@ -128,7 +142,7 @@ describe("createExportProviders", () => {
     const domainEvents = providers.get("domain-events");
     expect(() =>
       domainEvents?.authorize(
-        { userId: "u1", userRole: "staff", userStaffRole: "catalogue_manager" },
+        { userId: "u1", userRole: "staff", userStaffRoles: ["cataloguer"] },
         { aggregateType: "lot", aggregateId: "lot-1" },
       ),
     ).not.toThrow();
@@ -139,39 +153,51 @@ describe("createExportProviders", () => {
     const providers = createExportProviders(deps);
     const domainEvents = providers.get("domain-events");
     expect(() =>
-      domainEvents?.authorize(
-        { userId: "u1", userRole: "staff", userStaffRole: "finance_ops" },
-        {},
-      ),
+      domainEvents?.authorize({ userId: "u1", userRole: "staff", userStaffRoles: ["finance"] }, {}),
     ).toThrow(AuthzError);
   });
 
-  it("requires platform admin for analytics export", () => {
-    const deps = baseDeps();
-    const providers = createExportProviders(deps);
-    const analytics = providers.get("analytics");
-    expect(() =>
-      analytics?.authorize(
-        { userId: "u1", userRole: "staff", userStaffRole: "finance_ops" },
-        { days: 30, series: "revenue" },
-      ),
-    ).toThrow(AuthzError);
-  });
+  it("exports payouts in the status the staff list is filtered to", async () => {
+    const countMatching = vi.fn().mockResolvedValue(4);
+    const list = vi.fn().mockResolvedValue([]);
+    const deps = baseDeps({
+      payoutRepo: { countMatching, list } as unknown as IExportProviderDeps["payoutRepo"],
+    });
+    const payouts = createExportProviders(deps).get("payouts");
+    const ctx = { userId: "u1", userRole: "staff", userStaffRoles: ["finance"] } as const;
+    const filters = {
+      status: "failed" as const,
+      legalEntityId: "11111111-1111-4111-8111-111111111111",
+    };
 
-  it("maps analytics revenue series to CSV rows", async () => {
-    const deps = baseDeps();
-    const providers = createExportProviders(deps);
-    const analytics = providers.get("analytics");
-    expect(analytics).toBeDefined();
-    if (!analytics) return;
-    const rows: Array<Record<string, string>> = [];
-    for await (const row of analytics.streamRows(
-      { userId: "u1", userRole: "staff", userStaffRole: "super_admin" },
-      { days: 30, series: "revenue" },
-    )) {
-      rows.push(row as Record<string, string>);
+    await payouts?.estimateCount(ctx, filters);
+    for await (const _row of payouts?.streamRows(ctx, filters) ?? []) {
+      // No rows; the scope passed to the repository is what is under test.
     }
-    expect(rows).toEqual([{ date: "2026-01-01", revenue: "100" }]);
+
+    expect(countMatching).toHaveBeenCalledWith(filters);
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ ...filters, offset: 0 }));
+  });
+
+  it("keeps a client's payout export to their own entity, in the status they chose", async () => {
+    const countMatching = vi.fn().mockResolvedValue(1);
+    const deps = baseDeps({
+      payoutRepo: { countMatching, list: vi.fn() } as unknown as IExportProviderDeps["payoutRepo"],
+      legalEntityRepo: {
+        findActiveMembership: vi.fn().mockResolvedValue({ id: "m1", role: "finance" }),
+      } as unknown as IExportProviderDeps["legalEntityRepo"],
+    });
+    const payouts = createExportProviders(deps).get("payouts");
+
+    await payouts?.estimateCount(
+      { userId: "u1", userRole: "client", userStaffRoles: [] },
+      { legalEntityId: "11111111-1111-4111-8111-111111111111", status: "paid" },
+    );
+
+    expect(countMatching).toHaveBeenCalledWith({
+      legalEntityId: "11111111-1111-4111-8111-111111111111",
+      status: "paid",
+    });
   });
 
   it("includes full payout columns in export rows", async () => {
@@ -193,10 +219,10 @@ describe("createExportProviders", () => {
       payoutRepo: {
         countMatching: vi.fn().mockResolvedValue(1),
         list,
-      } as unknown as ExportProviderDeps["payoutRepo"],
+      } as unknown as IExportProviderDeps["payoutRepo"],
       legalEntityRepo: {
-        findActiveMembership: vi.fn().mockResolvedValue({ id: "m1" }),
-      } as unknown as ExportProviderDeps["legalEntityRepo"],
+        findActiveMembership: vi.fn().mockResolvedValue({ id: "m1", role: "finance" }),
+      } as unknown as IExportProviderDeps["legalEntityRepo"],
     });
     const providers = createExportProviders(deps);
     const payouts = providers.get("payouts");
@@ -204,7 +230,7 @@ describe("createExportProviders", () => {
     if (!payouts) return;
     const rows: Array<Record<string, string>> = [];
     for await (const row of payouts.streamRows(
-      { userId: "u1", userRole: "client", userStaffRole: null },
+      { userId: "u1", userRole: "client", userStaffRoles: [] },
       { legalEntityId: "11111111-1111-4111-8111-111111111111" },
     )) {
       rows.push(row as Record<string, string>);

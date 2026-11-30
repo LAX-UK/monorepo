@@ -1,0 +1,447 @@
+/*
+ * LAX staff design system tokens.
+ *
+ * One file, imported by LAX Admin (apps/shop-admin) and Bid admin (apps/web), so both staff tools
+ * draw from the same scales. The values come from the LAX system token layer
+ * (@auction/branding/lax-system.css), which the client workspace reads too. The app imports it,
+ * and the LAX primitives' names (@auction/ui/lax-theme.css), before this file. This file names
+ * those tokens for Tailwind under the staff names (`bg-staff-canvas`, `rounded-staff-sm`) and
+ * keeps only what is staff-only: the 11px counter digits, the 24px inline and 40px palette
+ * control heights, the sticky layers and Bid's accent. Every colour is a `light-dark()` pair, so a
+ * single declaration serves both schemes: the scheme follows `color-scheme`, which `.dark` (both
+ * apps' theme switch) and `data-staff-theme="system"` (follow the operating system) set below.
+ *
+ * Rules (see packages/staff-ui/README.md):
+ *   - Components use these tokens only; no raw hex, no ad-hoc sizes.
+ *   - Neutral by default. A product accent (navy for Bid, none yet for LAX Admin) marks identity
+ *     only: the product mark and the active-nav indicator. Buttons, links, focus and selection
+ *     stay neutral in both products (LAX colour rule, docs/DESIGN_SYSTEM.md).
+ *   - Status colours are shared and never change per product.
+ */
+
+@theme {
+  /* Type. Outfit carries the interface (compact, legible at 13px); Montserrat sets page and
+     panel titles. Sizes pair with a fixed line height on a 4px grid. */
+  --font-staff: var(--font-outfit), var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-staff-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+
+  --text-staff-2xs: 11px;
+  --text-staff-2xs--line-height: 16px;
+  --text-staff-xs: var(--lax-text-12);
+  --text-staff-xs--line-height: var(--lax-text-12--line);
+  --text-staff-sm: var(--lax-text-13);
+  --text-staff-sm--line-height: var(--lax-text-13--line);
+  --text-staff-md: var(--lax-text-14);
+  --text-staff-md--line-height: var(--lax-text-14--line);
+  --text-staff-lg: var(--lax-text-16);
+  --text-staff-lg--line-height: var(--lax-text-16--line);
+  --text-staff-xl: var(--lax-text-20);
+  --text-staff-xl--line-height: var(--lax-text-20--line);
+
+  /* Radius: xs badges and checkboxes, sm controls, md cards and menus, lg dialogs and sheets. */
+  --radius-staff-xs: var(--lax-radius-badge);
+  --radius-staff-sm: var(--lax-radius-control);
+  --radius-staff-md: var(--lax-radius-menu);
+  --radius-staff-lg: var(--lax-radius-card);
+
+  /* Control heights. 32px compact (toolbars, table actions), 36px default (forms), 24px inline
+     (badges, kbd), 40px large (the ⌘K field). Coarse pointers grow to 44px; see .staff-target. */
+  --spacing-control-xs: 24px;
+  --spacing-control-sm: var(--lax-control-sm);
+  --spacing-control-md: var(--lax-control-md);
+  --spacing-control-lg: 40px;
+
+  /* Sticky layers. The top bar and a sticky table header stay over the page as it scrolls, and
+     the bulk-action bar floats over the bottom of a list; the page reserves their height so the
+     focused element is never hidden beneath them (WCAG 2.4.11). */
+  --spacing-staff-top-bar: 52px;
+  --spacing-staff-table-header: 36px;
+  --spacing-staff-bulk-bar-clearance: 72px;
+
+  /* Field widths. A field is as wide as what it takes, so its size tells staff what to type: a
+     count of up to three digits, an amount up to £9,999.99, a date with its calendar button. They
+     cap the width (`max-w-staff-field-<size>`), so a field still shrinks on a narrow screen.
+     Free text keeps the full width of its column. */
+  --container-staff-field-count: 96px;
+  --container-staff-field-money: 160px;
+  --container-staff-field-date: 208px;
+
+  /* Elevation. Level 0 is flat with a hairline (page, cards, tables). xs lifts secondary buttons
+     off the surface; md floats menus, popovers and the bulk-action bar; lg holds dialogs, sheets
+     and the command palette. Dark mode deepens the shadow and relies on the hairline for edges. */
+  --shadow-staff-xs: var(--lax-shadow-xs);
+  --shadow-staff-md: var(--lax-shadow-md);
+  --shadow-staff-lg: var(--lax-shadow-lg);
+
+  /* Neutrals. Surfaces step from canvas (the page) through surface (cards, tables) to raised
+     (menus, dialogs). Interaction states are translucent so they read the same on any surface. */
+  --color-staff-canvas: var(--lax-canvas);
+  --color-staff-surface: var(--lax-surface);
+  --color-staff-sunken: var(--lax-sunken);
+  --color-staff-raised: var(--lax-raised);
+  --color-staff-hover: var(--lax-hover);
+  --color-staff-pressed: var(--lax-pressed);
+  --color-staff-selected: var(--lax-selected);
+  --color-staff-line: var(--lax-line);
+  --color-staff-line-subtle: var(--lax-line-subtle);
+  --color-staff-line-strong: var(--lax-line-strong);
+  --color-staff-line-hover: var(--lax-line-hover);
+  /* Form-control boundaries: inputs, selects, pickers, checkboxes, radios and the switch track
+     when off. The border is the only edge these controls have, so it keeps at least 3:1 against
+     every surface it sits on (WCAG 1.4.11). Card and table hairlines (`line*`) stay faint. */
+  --color-staff-control-border: var(--lax-control-edge);
+  --color-staff-control-border-hover: var(--lax-control-edge-hover);
+  --color-staff-fg: var(--lax-fg);
+  --color-staff-muted: var(--lax-muted);
+  --color-staff-subtle: var(--lax-subtle);
+  --color-staff-disabled: var(--lax-disabled-fg);
+  --color-staff-ink: var(--lax-ink);
+  --color-staff-ink-hover: var(--lax-ink-hover);
+  --color-staff-on-ink: var(--lax-on-ink);
+  --color-staff-focus: var(--lax-focus);
+  --color-staff-thumb: var(--lax-thumb);
+  --color-staff-scrim: var(--lax-scrim);
+
+  /* Product accent: identity only. Each shell sets data-staff-product; see below. */
+  --color-staff-accent: var(--lax-ink);
+
+  /* Status tones: background, text and dot. Text meets 4.5:1 on its background in both schemes. */
+  --color-staff-neutral-bg: var(--lax-neutral-bg);
+  --color-staff-neutral-fg: var(--lax-neutral-fg);
+  --color-staff-neutral-dot: var(--lax-neutral-dot);
+  --color-staff-info-bg: var(--lax-info-bg);
+  --color-staff-info-fg: var(--lax-info-fg);
+  --color-staff-info-dot: var(--lax-info-dot);
+  --color-staff-accepted-bg: var(--lax-accepted-bg);
+  --color-staff-accepted-fg: var(--lax-accepted-fg);
+  --color-staff-accepted-dot: var(--lax-accepted-dot);
+  --color-staff-success-bg: var(--lax-success-bg);
+  --color-staff-success-fg: var(--lax-success-fg);
+  --color-staff-success-dot: var(--lax-success-dot);
+  --color-staff-warning-bg: var(--lax-warning-bg);
+  --color-staff-warning-fg: var(--lax-warning-fg);
+  --color-staff-warning-dot: var(--lax-warning-dot);
+  --color-staff-danger-bg: var(--lax-danger-bg);
+  --color-staff-danger-fg: var(--lax-danger-fg);
+  --color-staff-danger-dot: var(--lax-danger-dot);
+  /* Danger as text, icon or border (red on the surface), and as a solid fill behind white text.
+     They differ in dark mode: light red reads on a dark surface, but white needs a deeper red. */
+  --color-staff-danger: var(--lax-danger);
+  --color-staff-danger-solid: var(--lax-danger-solid);
+  --color-staff-danger-solid-hover: var(--lax-danger-solid-hover);
+  --color-staff-on-danger: var(--lax-on-danger);
+  --color-staff-live-dot: var(--lax-live-dot);
+}
+
+:root:not(.dark) {
+  color-scheme: light;
+}
+
+:root[data-staff-theme="system"]:not(.dark):not(.light) {
+  color-scheme: light dark;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* Product identity: the product tile and the active-nav bar only. Bid's navy in light mode, and
+   its dark-surface value (PRODUCT_ACCENTS_ON_DARK.bid, #a5b7e9) in dark mode, from the brand
+   primitives the app imports. LAX Admin has no accent: it stays ink. The shell sets
+   data-staff-product on itself and on every layer it portals (useStaffLayer). */
+[data-staff-product="bid"] {
+  --color-staff-accent: light-dark(var(--brand-midnight), var(--brand-midnight-on-dark));
+}
+
+/* The staff colour bridge (TCM-7). The shared @auction/ui controls (Select, Popover, Input,
+   Notice, dialogs) read the product colour names (`--color-surface`, `--color-outline`…). Inside
+   staff UI those names alias the LAX system layer, so the same control draws the same colours in
+   Bid admin and LAX Admin, in light and dark, instead of Bid's public palette in one and a
+   hand-kept copy in the other.
+   - `@theme reference` registers the names for Tailwind without emitting values: an app that
+     has no colours of its own under these names (LAX Admin) still gets the utilities, and each
+     one falls back to its LAX value. An app that defines them for its public pages (Bid) keeps
+     its own values there.
+   - `[data-staff-ui]` (the shell, every portalled kit layer, and LAX Admin's whole page) sets the
+     same aliases, so they win over a public palette wherever staff work. In LAX Admin that is
+     the whole page (`<body data-staff-ui>`). In Bid admin it is only what sits under a
+     `[data-staff-ui]` node: the shell and every kit layer that spreads the staff layer props.
+     A layer an app portals to `<body>` itself (a bare @auction/ui Select, Popover or Dropdown
+     menu content) is outside the bridge and keeps Bid's public palette, so app-owned portals
+     must spread `useStaffLayer()`.
+   - Every fill and its `on-` colour (primary, error, success) stays 4.5:1 or more in both
+     themes. `on-error` is the ink label, not `--lax-on-danger`: white on the dark-mode danger
+     fill is only 3.05:1.
+   Keep the two lists the same (tokens.test.ts checks it). */
+@theme reference {
+  --color-page-bg: var(--lax-canvas);
+  --color-background: var(--lax-surface);
+  --color-foreground: var(--lax-fg);
+  --color-surface: var(--lax-surface);
+  --color-surface-bright: var(--lax-surface);
+  --color-surface-container-lowest: var(--lax-surface);
+  --color-surface-container-low: var(--lax-sunken);
+  --color-surface-container: var(--lax-sunken);
+  --color-surface-container-high: var(--lax-neutral-bg);
+  --color-surface-container-highest: var(--lax-neutral-bg);
+  --color-surface-variant: var(--lax-neutral-bg);
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-primary: var(--lax-ink);
+  --color-on-primary: var(--lax-on-ink);
+  --color-primary-container: var(--lax-neutral-bg);
+  --color-on-primary-container: var(--lax-fg);
+  --color-secondary-container: var(--lax-neutral-bg);
+  --color-on-secondary-container: var(--lax-fg);
+  --color-link: var(--lax-fg);
+  --color-ring: var(--lax-focus);
+  --color-outline: var(--lax-line-strong);
+  --color-outline-variant: var(--lax-line-strong);
+  --color-border-hairline: var(--lax-line);
+  --color-input-border: var(--lax-control-edge);
+  --color-success: var(--lax-success-fg);
+  --color-on-success: var(--lax-on-ink);
+  --color-success-container: var(--lax-success-bg);
+  --color-on-success-container: var(--lax-success-fg);
+  --color-error: var(--lax-danger);
+  --color-on-error: var(--lax-on-ink);
+  --color-error-container: var(--lax-danger-bg);
+  --color-on-error-container: var(--lax-danger-fg);
+  --color-danger-container: var(--lax-danger-bg);
+  --color-danger-on-surface: var(--lax-danger-fg);
+  --color-warning-container: var(--lax-warning-bg);
+  --color-warning-on-surface: var(--lax-warning-fg);
+  --color-info-container: var(--lax-info-bg);
+  --color-info-on-surface: var(--lax-info-fg);
+}
+
+/* staff-colour-bridge: the scoped copy of the list above (tokens.test.ts finds it by this marker). */
+[data-staff-ui] {
+  --color-page-bg: var(--lax-canvas);
+  --color-background: var(--lax-surface);
+  --color-foreground: var(--lax-fg);
+  --color-surface: var(--lax-surface);
+  --color-surface-bright: var(--lax-surface);
+  --color-surface-container-lowest: var(--lax-surface);
+  --color-surface-container-low: var(--lax-sunken);
+  --color-surface-container: var(--lax-sunken);
+  --color-surface-container-high: var(--lax-neutral-bg);
+  --color-surface-container-highest: var(--lax-neutral-bg);
+  --color-surface-variant: var(--lax-neutral-bg);
+  --color-on-surface: var(--lax-fg);
+  --color-on-surface-variant: var(--lax-muted);
+  --color-primary: var(--lax-ink);
+  --color-on-primary: var(--lax-on-ink);
+  --color-primary-container: var(--lax-neutral-bg);
+  --color-on-primary-container: var(--lax-fg);
+  --color-secondary-container: var(--lax-neutral-bg);
+  --color-on-secondary-container: var(--lax-fg);
+  --color-link: var(--lax-fg);
+  --color-ring: var(--lax-focus);
+  --color-outline: var(--lax-line-strong);
+  --color-outline-variant: var(--lax-line-strong);
+  --color-border-hairline: var(--lax-line);
+  --color-input-border: var(--lax-control-edge);
+  --color-success: var(--lax-success-fg);
+  --color-on-success: var(--lax-on-ink);
+  --color-success-container: var(--lax-success-bg);
+  --color-on-success-container: var(--lax-success-fg);
+  --color-error: var(--lax-danger);
+  --color-on-error: var(--lax-on-ink);
+  --color-error-container: var(--lax-danger-bg);
+  --color-on-error-container: var(--lax-danger-fg);
+  --color-danger-container: var(--lax-danger-bg);
+  --color-danger-on-surface: var(--lax-danger-fg);
+  --color-warning-container: var(--lax-warning-bg);
+  --color-warning-on-surface: var(--lax-warning-fg);
+  --color-info-container: var(--lax-info-bg);
+  --color-info-on-surface: var(--lax-info-fg);
+}
+
+/* Icons: one stroke weight across the kit, whatever size an icon is drawn at. */
+[data-staff-ui] svg.lucide {
+  stroke-width: 1.75;
+}
+
+[data-staff-ui] {
+  font-family: var(--font-staff);
+  font-feature-settings: "ss01" off;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The focus ring, interaction overlays and touch targets are the LAX system utilities
+   (@auction/ui/lax-theme.css, imported before this file), under the names staff pages use. */
+/* A 16px choice box that answers a 24px square (WCAG 2.5.8): an unpainted layer 4px past each
+   edge takes the press. Kept in CSS so the rule costs no route JavaScript. */
+@utility staff-hit {
+  position: relative;
+  flex-shrink: 0;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+@utility staff-focus {
+  @apply lax-focus;
+}
+
+@utility staff-focus-inset {
+  @apply lax-focus-inset;
+}
+
+@utility staff-overlay-hover {
+  @apply lax-overlay-hover;
+}
+
+@utility staff-overlay-pressed {
+  @apply lax-overlay-pressed;
+}
+
+@utility staff-overlay-selected {
+  @apply lax-overlay-selected;
+}
+
+/* A sticky body cell in the data table. It needs an opaque fill to cover the cells scrolling under
+   it, and that fill also covers what the row paints on itself, so the cell repaints it: the edges
+   of the row's inset focus ring, the active row's ink bar on the leading cell, and the hairline on
+   the trailing cell. `data-staff-sticky="lead"` marks the leftmost cell, `"edge"` the last sticky
+   one, and `"lead edge"` a cell that is both. */
+@utility staff-sticky-cell {
+  position: sticky;
+  z-index: 1;
+  background-color: var(--color-staff-surface);
+  background-image: inherit;
+  --staff-sticky-ring: 0 0 #0000;
+  --staff-sticky-lead: 0 0 #0000;
+  --staff-sticky-edge: 0 0 #0000;
+  box-shadow: var(--staff-sticky-ring), var(--staff-sticky-lead), var(--staff-sticky-edge);
+  &[data-staff-sticky~="edge"] {
+    --staff-sticky-edge: inset -1px 0 0 var(--color-staff-line);
+  }
+  tr[data-active] > &[data-staff-sticky~="lead"] {
+    --staff-sticky-lead: inset 2px 0 0 var(--color-staff-ink);
+  }
+  tr:focus-visible > & {
+    --staff-sticky-ring: inset 0 var(--lax-focus-width) 0 var(--lax-focus), inset 0
+      calc(var(--lax-focus-width) * -1) 0 var(--lax-focus);
+  }
+  tr:focus-visible > &[data-staff-sticky~="lead"] {
+    --staff-sticky-ring: inset var(--lax-focus-width) 0 0 var(--lax-focus), inset 0
+      var(--lax-focus-width) 0 var(--lax-focus), inset 0 calc(var(--lax-focus-width) * -1) 0
+      var(--lax-focus);
+  }
+}
+
+@utility staff-target {
+  @apply lax-target;
+}
+
+/* Focus not obscured: scrolling a focused control into view stops short of the sticky layers. */
+:root:has([data-staff-shell]) {
+  scroll-padding-top: calc(var(--spacing-staff-top-bar) + var(--spacing) * 2);
+  /* A connectivity banner (browser offline, saleroom notices) sits under the staff top bar, not
+     under the marketing header; its height is added to `--staff-sticky-top` by the shell. */
+  --connectivity-banner-top: var(--spacing-staff-top-bar);
+}
+
+:root:has([data-staff-shell] [data-staff-sticky-header]) {
+  scroll-padding-top: calc(
+    var(--spacing-staff-top-bar) +
+    var(--spacing-staff-table-header) +
+    var(--spacing) *
+    2
+  );
+}
+
+/* From 768px the list toolbar sticks above the column headers. */
+@media (min-width: 48rem) {
+  :root:has([data-staff-shell] [data-staff-sticky-toolbar]) {
+    scroll-padding-top: calc(
+      var(--spacing-staff-top-bar) +
+      var(--staff-table-toolbar-height, 0px) +
+      var(--spacing-staff-table-header) +
+      var(--spacing) *
+      2
+    );
+  }
+}
+
+:root:has([data-staff-bulk-bar]) {
+  scroll-padding-bottom: var(--spacing-staff-bulk-bar-clearance);
+}
+
+/* Back to a list: the row that was opened shows the selected tint for a moment, then fades.
+   Colour only, so nothing on the page moves. */
+@keyframes staff-row-returned {
+  from {
+    background-color: var(--lax-selected);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* Staff motion: quicker than the public timings and without a press beat (docs/design/motion.md).
+   The tokens are defined in lax-system.css; only the durations differ here, the easings are shared.
+   Menus, tooltips, dialogs, their scrims and toasts render in a portal at the end of <body>,
+   outside the shell. The staff shell's `data-lax-density="staff"` on the page is the scope that
+   gives them the staff values, so no layer needs to carry the density itself. A page view
+   transition (admin navigation) is drawn on the root, outside the shell, so it opts into the same
+   values through `data-view-transition="admin"` (see apps/web view-transition-runtime). */
+[data-staff-ui],
+[data-lax-density="staff"],
+:root:has([data-lax-density="staff"]) :is([data-lax-motion], [data-sonner-toaster]),
+:root[data-view-transition="admin"] {
+  --lax-motion-press: 0ms;
+  --lax-motion-hover: 100ms;
+  --lax-motion-enter: 150ms;
+  --lax-motion-exit: 100ms;
+  --lax-motion-fade: 100ms;
+  --lax-motion-panel: 200ms;
+  --lax-motion-panel-exit: 150ms;
+  --lax-motion-page-out: 100ms;
+  --lax-motion-page-in: 150ms;
+}
+
+[data-staff-returned] {
+  animation: staff-row-returned 2s ease-out;
+}
+
+/* The sidebar's collapse (staff-shell.tsx). Its width switches at once and never animates (TCM-22:
+   a width transition lays the page out on every frame). After the person collapses or expands it,
+   the names that appear (group titles, page names, counts, the tool's name) fade in over the staff
+   enter token: opacity only, so it runs on the compositor. Not on the first paint, which shows the
+   nav as it is. `lax-fade-in` is the kit's overlay fade (@auction/ui lax motion.css). */
+[data-staff-nav-motion] [data-staff-nav-reveal] {
+  animation: lax-fade-in var(--lax-motion-enter) var(--lax-ease-out);
+}
+
+/* A tab's selected mark (underline, border, tint) switches at once on staff pages: no colour
+   transition on a tab trigger, whatever the button or trigger it is built on carries. */
+[data-staff-ui] [role="tab"] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No fade: the tint holds, then goes, for as long as the row stays marked. */
+  [data-staff-ui] [data-staff-returned],
+  [data-staff-returned] {
+    animation: none !important;
+    background-color: var(--lax-selected);
+  }
+
+  /* The nav's names appear at once. */
+  [data-staff-nav-motion] [data-staff-nav-reveal] {
+    animation: none;
+  }
+
+  [data-staff-ui] *,
+  [data-staff-ui] *::before,
+  [data-staff-ui] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

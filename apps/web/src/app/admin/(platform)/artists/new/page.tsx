@@ -1,9 +1,7 @@
-import { AdminArtistForm } from "@/components/admin/admin-artist-form";
-import { parseScenarioParam } from "@/components/admin/artist-form/scenario-config";
-import { CatalogFormShell } from "@/components/admin/catalog/catalog-form-shell";
-import { CATALOG_FORM_IDS } from "@/lib/admin/catalog-form-ids";
-import { getServerCategoryReader } from "@/lib/data/http/categories.server";
-import Link from "next/link";
+import { ArtistCreateForm } from "@/components/admin/artist-detail/artist-create-form";
+import { StaffBreadcrumbs } from "@/components/admin/staff/staff-breadcrumbs";
+import { loadAdminArtistCreatePage } from "@/lib/admin/artists/load-artist-create-page";
+import { FormPage } from "@auction/staff-ui";
 
 type Search = { ownerUserId?: string; displayName?: string; scenario?: string };
 
@@ -13,67 +11,24 @@ export default async function NewAdminArtistPage({
   searchParams: Promise<Search>;
 }) {
   const sp = await searchParams;
-  const ownerFromUrl = sp.ownerUserId?.trim() ?? "";
-  const displayFromUrl = sp.displayName?.trim() ?? "";
-  const ownerUserId = ownerFromUrl.length > 0 ? ownerFromUrl : null;
-  const initialScenario = parseScenarioParam(sp.scenario?.trim());
-  const categories = await (async () => {
-    try {
-      return await (await getServerCategoryReader()).tree();
-    } catch {
-      return [];
-    }
-  })();
+  const page = await loadAdminArtistCreatePage(sp);
 
   return (
-    <CatalogFormShell
-      className="md:max-w-4xl"
+    <FormPage
       breadcrumbs={
-        <Link
-          href="/admin/artists"
-          className="font-label text-xs uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-link hover:underline"
-        >
-          ← Artists
-        </Link>
+        <StaffBreadcrumbs
+          items={[{ label: "Artists", href: "/admin/artists" }, { label: "New artist" }]}
+        />
       }
       title="New artist"
-      description="Create a canonical catalogue profile. Choose catalogue-only (historical or external names) or a maker–seller linked to a platform user."
-      wizardMobile={{
-        formId: CATALOG_FORM_IDS.artist,
-        submitLabel: "Create artist",
-        cancelHref: "/admin/artists",
-      }}
+      description="Create a catalogue profile for a creator, brand or maker. Link a platform account only when the seller is also the maker."
     >
-      <AdminArtistForm
-        mode="create"
-        initialScenario={initialScenario}
-        htmlFormId={CATALOG_FORM_IDS.artist}
-        categories={categories}
-        defaultValues={{
-          displayName: displayFromUrl,
-          kind: "artist",
-          status: "approved",
-          portraitUrl: "",
-          heroImageUrl: "",
-          shortBio: "",
-          longBio: "",
-          statement: "",
-          nationality: "",
-          location: "",
-          countryCode: "",
-          birthYear: "",
-          deathYear: "",
-          foundedYear: "",
-          dissolvedYear: "",
-          websiteUrl: "",
-          ownerUserId,
-          featured: false,
-          verified: false,
-          archived: false,
-          categoryIds: [],
-          attributes: {},
-        }}
+      <ArtistCreateForm
+        categories={page.categories}
+        ownerUserId={page.ownerUserId}
+        displayName={page.displayName}
+        initialScenario={page.initialScenario}
       />
-    </CatalogFormShell>
+    </FormPage>
   );
 }

@@ -66,9 +66,9 @@ When a visitor lands on the site, our consent system checks whether they've made
 | Button | Result |
 |----|----|
 | **Accept all** | Analytics ON, Marketing ON. Everything starts firing immediately. Primary action on the banner. |
-| **Customise** | Opens the cookie preferences dialog to review categories or reject optional cookies. |
+| **Customise** | Opens the cookie settings dialog to review categories or reject optional cookies. |
 
-**Reject all** is not shown on the first-layer banner. Visitors who want to refuse optional cookies open **Customise** (or **Cookie preferences** in the footer) and use **Reject all** or leave toggles off and click **Save preferences**.
+**Reject all** is not shown on the first-layer banner. Visitors who want to refuse optional cookies open **Customise** (or **Cookie settings** in the footer) and use **Reject all** or leave toggles off and click **Save preferences**.
 
 ### Inside the "Customise" dialog
 
@@ -89,7 +89,7 @@ Optional category toggles default to **off** for first-time visitors. Dialog act
 
 ### Footer link
 
-The cookie banner is **not the only entry point**. There is a **"Cookie preferences"** link in the site footer that opens the same Customise dialog. Visitors can change their mind at any time.
+The cookie banner is **not the only entry point**. There is a **"Cookie settings"** link in the site footer that opens the same Customise dialog. Visitors can change their mind at any time.
 
 ### What the consent choice persists
 
@@ -126,32 +126,13 @@ These fire from the visitor's browser when the visitor does something on the sit
 | `add_to_wishlist` | Visitor adds a lot to their watchlist | Analytics + Marketing | lot id |
 | `begin_checkout` | Visitor opens the checkout flow on a won lot | Analytics + Marketing | lot id, value, currency |
 | `purchase` | Visitor reaches the post-payment confirmation page | Analytics + Marketing | transaction id, lot id, value, currency |
+| `marketing_prompt_impression` | Contextual selling or signup prompt is shown | Analytics | variant (`selling` / `signup`), trigger (`sell-content` / `sell-query` / `engaged-browsing`), path |
+| `marketing_prompt_dismissal` | Visitor dismisses the prompt (close, Escape, or backdrop) | Analytics | same as impression |
+| `marketing_prompt_cta` | Visitor follows the prompt CTA | Analytics | same as impression; selling CTAs also fire `sell_cta_click` with source `contextual_marketing_prompt` |
 
 Each event also carries a unique `event_id` (UUID). This is critical — it lets us **deduplicate** the browser event against the matching server event so Meta doesn't count a single purchase twice.
 
-#### Contextual marketing prompts
-
-The marketing shell can show one contextual prompt per browser tab session when
-`MARKETING_PROMPTS_ENABLED` is enabled:
-
-- `selling` requires an explicit sell-content visit or a sell/consignment/valuation
-  query or campaign signal. It is considered after 15 seconds of active,
-  visible-tab dwell and only on a later eligible marketing-page navigation.
-- `signup` applies only to resolved signed-out visitors. It requires 45 seconds
-  of active, visible-tab dwell and three eligible marketing page views.
-- Lot, sale-detail/bidding, sell, contact, authentication, onboarding,
-  dashboard, and submission routes never host a prompt. The marketing route
-  allowlist currently covers the home, buy, search, archive, sales index,
-  artist index, and artist discovery/detail pages.
-- A dismissal suppresses that variant for 14 days. Selecting its CTA suppresses
-  it for 90 days. One shown variant caps the entire tab session.
-
-With Analytics consent, the browser emits `marketing_prompt_impression`,
-`marketing_prompt_dismissal`, and `marketing_prompt_cta`. Each carries
-`prompt_variant` (`selling` or `signup`), `prompt_trigger` (`sell-content`,
-`sell-query`, or `engaged-browsing`), and `page_path`. These events contain no
-user identifiers or free-form input. Selling CTA selection also retains the
-existing `sell_cta_click` event with source `contextual_marketing_prompt`.
+Contextual marketing prompts (`selling` and `signup`) are delayed until the visitor has shown intent or engaged browsing: selling after 15 seconds of active dwell and 1 eligible page; signup after 45 seconds and 3 eligible pages, guests only. One prompt is shown per session. Dismissals suppress that variant for 14 days; following the CTA suppresses it for 90 days. The flag `MARKETING_PROMPTS_ENABLED` defaults off in production.
 
 ### Layer B — Server-side conversion events (Meta CAPI + GA4 via sGTM)
 
@@ -159,7 +140,7 @@ These fire from our backend, regardless of the browser. They are essential for e
 
 | Event | When it fires | Source | Consent basis |
 |----|----|----|----|
-| `Lead` | New user registers (email signup) | API `POST /users/register` | Visitor's marketing consent at signup |
+| `Lead` | Account onboarding completes after hosted sign-up | API `POST /users/me/onboarding` | Visitor's marketing consent at signup |
 | `CompleteRegistration` | KYC approval | Veriff decision webhook | Legitimate interest (no browser at event time) |
 | `InitiateCheckout` | Visitor starts payment | API `POST /payments` | Visitor's marketing consent |
 | `Purchase` | Payment captured | Stripe webhook | **Legitimate interest** — fires even if no consent was given because the visitor has already entered a contractual relationship and we need to reconcile ad spend |
@@ -290,7 +271,7 @@ Use Meta's **Events Manager → Test events** view with `META_CAPI_TEST_EVENT_CO
 1. Open in incognito → don't touch the banner. No network requests to `gtm.lax.bid` or `googletagmanager.com` should appear.
 2. Click **Customise** → **Reject all** (or leave toggles off and click **Save preferences**) → same as above.
 3. Click **Accept all** → GTM loads and a `page_view` fires immediately.
-4. Open Cookie preferences from the footer → toggle Analytics off → save → reload → GTM no longer loads.
+4. Open Cookie settings from the footer → toggle Analytics off → save → reload → GTM no longer loads.
 
 ---
 
@@ -410,7 +391,7 @@ Three things to check, in order:
 2. Is the event in Meta's **Test events** view? If yes, the data is reaching Meta; you're looking at a Meta-side delay or attribution issue.
 3. Check the `marketing_event_outbox` database table (ask a developer) — if the row shows `state='failed'` there will be an error message explaining what Meta rejected.
 
-**"Why is Marketing greyed out in the cookie preferences?"**
+**"Why is Marketing greyed out in the cookie settings?"**
 Because Analytics is off. GTM is what runs marketing tags, so without Analytics there's no runtime. Turn Analytics on first.
 
 **"Can I track events without GTM?"**

@@ -1,64 +1,84 @@
 import {
   bulkBarBottomOffset,
   consentOffset,
-  isFixedPayBarRoute,
   isHideDashboardTabBarRoute,
   pageBottomPadding,
+  showsPublicBottomBar,
+  workspaceToastMobileOffset,
 } from "@/lib/layout/bottom-chrome";
 import { describe, expect, it } from "vitest";
 
 describe("bottom-chrome", () => {
   it("offsets bid bar when consent banner is visible", () => {
-    expect(consentOffset(true)).toBe("5.5rem");
+    expect(consentOffset(true)).toBe("var(--cookie-dock-height, 5.5rem)");
     expect(consentOffset(false)).toBe("0px");
   });
 
-  it("includes bid bar height on lot routes when bar is active", () => {
+  it("leaves the open cookie dock to the body, not the page padding", () => {
     const padding = pageBottomPadding({
-      consentBannerVisible: false,
+      consentBannerVisible: true,
       dashboardTabBarActive: false,
-      marketingBidBarRoute: true,
-      marketingBidBarActive: true,
-      fixedPayBarRoute: false,
       hideDashboardTabBar: false,
     });
-    expect(padding).toContain("5rem");
+    expect(padding).toBe("1.5rem");
   });
 
-  it("omits bid bar height on lot routes when bar is hidden", () => {
-    const padding = pageBottomPadding({
-      consentBannerVisible: false,
-      dashboardTabBarActive: false,
-      marketingBidBarRoute: true,
-      marketingBidBarActive: false,
-      fixedPayBarRoute: false,
-      hideDashboardTabBar: false,
-    });
-    expect(padding).toBe("calc(1.5rem + 0px)");
+  it("keeps the tab bar on the Pay page", () => {
+    // It yields only while the page's own bar is mounted, and the page reserves that space itself.
+    expect(isHideDashboardTabBarRoute("/purchases/pay")).toBe(false);
+    expect(isHideDashboardTabBarRoute("/selling/new")).toBe(true);
+    expect(isHideDashboardTabBarRoute("/selling/consignments/abc-123")).toBe(true);
+    expect(isHideDashboardTabBarRoute("/selling/consignments")).toBe(false);
   });
 
-  it("detects lot checkout pay bar routes", () => {
-    expect(isFixedPayBarRoute("/dashboard/checkout/abc-123")).toBe(true);
-    expect(isFixedPayBarRoute("/dashboard/checkout")).toBe(false);
-    expect(isHideDashboardTabBarRoute("/dashboard/submissions/new")).toBe(true);
-    expect(isHideDashboardTabBarRoute("/dashboard/submissions/abc-123")).toBe(true);
-    expect(isHideDashboardTabBarRoute("/dashboard/submissions")).toBe(false);
-  });
-
-  it("uses pay bar padding on lot checkout routes", () => {
+  it("reserves the tab bar's height on the Pay page, and no more", () => {
     const padding = pageBottomPadding({
       consentBannerVisible: false,
       dashboardTabBarActive: true,
-      marketingBidBarRoute: false,
-      fixedPayBarRoute: true,
-      hideDashboardTabBar: true,
+      hideDashboardTabBar: false,
     });
-    expect(padding).toContain("4.5rem");
-    expect(padding).not.toContain("--bottom-nav-height");
+    expect(padding).toContain("--bottom-nav-height");
   });
 
   it("computes bulk bar offset when dashboard tab bar is active", () => {
     expect(bulkBarBottomOffset(true)).toContain("--bottom-nav-height");
     expect(bulkBarBottomOffset(false)).toBe("0px");
+  });
+
+  describe("showsPublicBottomBar", () => {
+    it("shows on the public pages", () => {
+      for (const path of ["/", "/sales", "/sales/spring", "/lot/a/1", "/search", "/artists"]) {
+        expect(showsPublicBottomBar(path)).toBe(true);
+      }
+    });
+
+    it("is replaced by the account area's own bar inside the account area", () => {
+      for (const path of ["/home", "/bids", "/purchases", "/watching", "/notifications"]) {
+        expect(showsPublicBottomBar(path)).toBe(false);
+      }
+    });
+
+    it("never shows on pay and checkout routes", () => {
+      for (const path of [
+        "/purchases/checkout",
+        "/purchases/checkout/abc",
+        "/pay",
+        "/checkout/x",
+      ]) {
+        expect(showsPublicBottomBar(path)).toBe(false);
+      }
+    });
+  });
+
+  describe("workspaceToastMobileOffset", () => {
+    it("lifts a phone toast above the workspace tab bar and the safe area", () => {
+      const offset = workspaceToastMobileOffset("/selling/consignments");
+      expect(offset?.bottom).toContain("--bottom-nav-height");
+      expect(offset?.bottom).toContain("safe-area-inset-bottom");
+    });
+
+    it("keeps the toaster's own offset where the tab bar is hidden", () => {
+      expect(workspaceToastMobileOffset("/selling/new")).toBeUndefined();
+    });
   });
 });

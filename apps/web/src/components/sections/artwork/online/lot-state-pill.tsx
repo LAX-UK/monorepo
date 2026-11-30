@@ -1,20 +1,27 @@
 "use client";
 
+import { timerText } from "@/components/lot-timer/format";
 import { LotLifecycleStatusBadge } from "@/components/marketing/lot-lifecycle-status-badge";
 import { useOnlineLotLifecycle } from "@/lib/context/online-lot-lifecycle";
 import { useSaleroomLive } from "@/lib/context/saleroom-live-provider";
-import { formatCountdownForDisplay } from "@/lib/format-countdown";
 import {
   type LotLifecycle,
   classifyLotLifecycle,
   lifecycleBadge,
   saleroomOnBlockBadge,
 } from "@/lib/lot/lot-lifecycle";
+import { useClockNow } from "@/lib/time/use-clock";
 import type { Lot, Sale } from "@auction/types";
-import { cn } from "@auction/ui";
-import { useEffect, useMemo, useState } from "react";
+import { cn } from "@auction/ui/lib/utils";
+import { useMemo } from "react";
 
-type LotPick = Pick<Lot, "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id">;
+type LotPick = Pick<
+  Lot,
+  "status" | "startTime" | "endTime" | "winnerId" | "currentPrice" | "id"
+> & {
+  hasWinner?: boolean | undefined;
+  resultPending?: boolean | undefined;
+};
 type SalePick =
   | (Pick<Sale, "status" | "deliveryMode"> & Partial<Pick<Sale, "allowOnlineBidsBeforeGoLive">>)
   | null;
@@ -56,12 +63,20 @@ function lifecycleDetail(
       return "The auction is paused — bidding will resume when the auctioneer continues.";
     case "endedSold":
     case "endedNoSale":
+    case "endedPending":
     case "cancelled":
     case "withdrawn":
       return "Bidding is closed for this lot.";
     default:
       return null;
   }
+}
+
+/** "9 days 23 hours" or, beyond a week, "Ends Thu 12 Nov" / "Opens Thu 12 Nov". */
+function timerLabel(kind: LotLifecycle["kind"], msLeft: number, now: number): string {
+  const { words, date } = timerText(msLeft, now);
+  if (!date) return words;
+  return `${kind === "scheduled" ? "Opens" : "Ends"} ${date}`;
 }
 
 /** Live-updating pill + short countdown for scheduled / live / extended. */
@@ -74,17 +89,13 @@ export function LotStatePill({
   hideCountdownOnMobile = false,
   initialNowMs,
 }: Props) {
-  const [now, setNow] = useState<number | null>(() => initialNowMs ?? null);
+  // The server's reading until the shared clock is running, so the first paint matches.
+  const tick = useClockNow(1000);
+  const now = tick ?? initialNowMs ?? null;
   const onlineCtx = useOnlineLotLifecycle();
   const saleroomLive = useSaleroomLive();
   const isOnBlock = saleroomLive?.isLotOnBlock(lot.id) ?? false;
   const isSessionLive = saleroomLive?.isSessionLive ?? false;
-
-  useEffect(() => {
-    setNow((cur) => cur ?? Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const recentlyExtended = onlineCtx?.extendedByMs != null && onlineCtx.extendedByMs > 0;
   const lifecycle = useMemo(
@@ -125,17 +136,17 @@ export function LotStatePill({
     lifecycle.kind !== "liveSaleroom" &&
     lifecycle.kind !== "saleroomPaused" &&
     (lifecycle.kind === "scheduled" || lifecycle.kind === "live" || lifecycle.kind === "extended")
-      ? formatCountdownForDisplay(lifecycle.msLeft)
+      ? timerLabel(lifecycle.kind, lifecycle.msLeft, now)
       : null;
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <LotLifecycleStatusBadge badge={badge} size={compact ? "sm" : "md"} />
+        <LotLifecycleStatusBadge badge={badge} />
         {countdown && !suppressCountdown ? (
           <span
             className={cn(
-              "font-body tabular-nums text-on-surface-variant",
+              "whitespace-nowrap font-body tabular-nums text-on-surface-variant",
               compact ? "text-xs" : "text-sm",
               hideCountdownOnMobile && "hidden lg:inline",
             )}

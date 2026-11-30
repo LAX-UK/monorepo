@@ -46,10 +46,12 @@ describe("useSubmissionWizardController", () => {
     push.mockReset();
     replace.mockReset();
     refresh.mockReset();
+    // Sending ends in a full page load; the tests only note where it goes.
+    Object.defineProperty(window, "location", { value: { assign: vi.fn() }, configurable: true });
     updateSubmissionFromValuesAction.mockResolvedValue({ ok: true, data: {} });
     createSubmissionFromValuesAction.mockResolvedValue({
       ok: true,
-      data: { id: "sub-new", redirectTo: "/dashboard/submissions/sub-new" },
+      data: { id: "sub-new", redirectTo: "/selling/consignments/sub-new" },
     });
     submitForReviewFromValuesAction.mockResolvedValue({ ok: true, data: {} });
   });
@@ -110,8 +112,70 @@ describe("useSubmissionWizardController", () => {
 
     await waitFor(() => {
       expect(createSubmissionFromValuesAction).toHaveBeenCalledTimes(1);
-      expect(submitForReviewFromValuesAction).toHaveBeenCalledWith("sub-new");
-      expect(push).toHaveBeenCalledWith("/dashboard/submissions/sub-new");
+      expect(submitForReviewFromValuesAction).toHaveBeenCalledWith("sub-new", {});
+      expect(push).not.toHaveBeenCalled();
+      expect(refresh).not.toHaveBeenCalled();
+    });
+  });
+
+  it("loads the submission's page afresh once the send is accepted", async () => {
+    const assign = vi.fn();
+    const realLocation = window.location;
+    Object.defineProperty(window, "location", { value: { assign }, configurable: true });
+    try {
+      const { result } = renderHook(() =>
+        useSubmissionWizardController(
+          { kind: "edit", submissionId: "sub-1" },
+          validSubmissionValues(),
+        ),
+      );
+      await act(async () => {
+        await result.current.submitForReview();
+      });
+      expect(submitForReviewFromValuesAction).toHaveBeenCalledWith("sub-1", {});
+      expect(assign).toHaveBeenCalledWith("/selling/consignments/sub-1/sent");
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, "location", { value: realLocation, configurable: true });
+    }
+  });
+
+  it("shows a refusal and stays on the form", async () => {
+    submitForReviewFromValuesAction.mockResolvedValue({ ok: false, error: "Not allowed." });
+    const { result } = renderHook(() =>
+      useSubmissionWizardController(
+        { kind: "edit", submissionId: "sub-1" },
+        validSubmissionValues(),
+      ),
+    );
+    await act(async () => {
+      await result.current.submitForReview();
+    });
+    expect(result.current.autosaveStatus).toBe("error");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("creates and submits as the account chosen in Who is selling", async () => {
+    let chosen = "personal-1";
+    const { result } = renderHook(() =>
+      useSubmissionWizardController({ kind: "create" }, validSubmissionValues(), {
+        accountScope: () => ({ legalEntityId: chosen }),
+      }),
+    );
+    // The choice can change after the hook mounts; the latest one is used.
+    chosen = "gallery-1";
+
+    await act(async () => {
+      await result.current.submitForReview();
+    });
+
+    await waitFor(() => {
+      expect(createSubmissionFromValuesAction).toHaveBeenCalledWith(expect.anything(), {
+        legalEntityId: "gallery-1",
+      });
+      expect(submitForReviewFromValuesAction).toHaveBeenCalledWith("sub-new", {
+        legalEntityId: "gallery-1",
+      });
     });
   });
 });

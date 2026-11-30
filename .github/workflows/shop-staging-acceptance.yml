@@ -1,0 +1,512 @@
+name: Shop staging acceptance
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_call:
+    inputs:
+      shop_sha:
+        type: string
+        required: true
+      shop_api_sha:
+        type: string
+        required: false
+        default: ""
+      seed_catalogue:
+        type: boolean
+        required: false
+        default: false
+      parent_holds_deploy_lock:
+        type: boolean
+        required: false
+        default: false
+      monorepo_ref:
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+    inputs:
+      shop_sha:
+        description: Deployed Shop storefront commit SHA (defaults to live /health/ready release)
+        required: false
+        type: string
+      monorepo_ref:
+        description: >-
+          Optional git ref to checkout for tests/scripts (default shop_sha). Use when
+          acceptance tooling on main is ahead of the pinned deploy SHA.
+        required: false
+        type: string
+        default: ""
+      shop_api_sha:
+        description: >-
+          Deployed shop-api commit SHA (defaults to live shopApi.release from /health/ready,
+          then storefront SHA when unset)
+        required: false
+        type: string
+      seed_catalogue:
+        description: >-
+          Run foundation catalogue seed (destructive: re-sold-outs reed-study editions).
+          Only enable on disposable staging data.
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: >-
+    ${{
+      inputs.parent_holds_deploy_lock &&
+      format('staging-recovery-child-{0}-shop', github.run_id) ||
+      'app-deploy-test'
+    }}
+  cancel-in-progress: false
+
+jobs:
+  resolve-context:
+    # Pinned: Playwright has no Chromium build for ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    outputs:
+      shop_sha: ${{ steps.coalesce.outputs.shop_sha }}
+      shop_api_sha: ${{ steps.coalesce.outputs.shop_api_sha }}
+      monorepo_ref: ${{ steps.coalesce.outputs.monorepo_ref }}
+      seed_catalogue: ${{ steps.coalesce.outputs.seed_catalogue }}
+    steps:
+      - id: coalesce
+        env:
+          INPUT_SHOP_SHA: ${{ inputs.shop_sha || '' }}
+          INPUT_SHOP_API_SHA: ${{ inputs.shop_api_sha || '' }}
+          INPUT_MONOREPO_REF: ${{ inputs.monorepo_ref || '' }}
+          SEED: ${{ inputs.seed_catalogue == true && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_call" ]]; then
+            shop_sha="${INPUT_SHOP_SHA}"
+            shop_api_sha="${INPUT_SHOP_API_SHA:-$INPUT_SHOP_SHA}"
+            echo "shop_sha=$shop_sha" >> "$GITHUB_OUTPUT"
+            echo "shop_api_sha=$shop_api_sha" >> "$GITHUB_OUTPUT"
+            echo "monorepo_ref=${INPUT_MONOREPO_REF}" >> "$GITHUB_OUTPUT"
+            echo "seed_catalogue=${SEED}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="$INPUT_SHOP_SHA"
+          live_api_sha=""
+          if [[ -z "$sha" || ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            for _ in $(seq 1 30); do
+              if body="$(curl --fail --silent --max-time 15 https://test-shop.lax.bid/health/ready)"; then
+                sha="$(jq -r '.release // empty' <<<"$body")"
+                live_api_sha="$(jq -r '.dependencies.shopApi.release // empty' <<<"$body")"
+                if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+                  break
+                fi
+              fi
+              sleep 10
+            done
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve live Shop release SHA"
+            exit 1
+          fi
+          api_sha="$INPUT_SHOP_API_SHA"
+          if [[ -z "$api_sha" || ! "$api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            if [[ ! "$live_api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              for _ in $(seq 1 10); do
+                if body="$(curl --fail --silent --max-time 15 https://test-shop.lax.bid/health/ready)"; then
+                  live_api_sha="$(jq -r '.dependencies.shopApi.release // empty' <<<"$body")"
+                  if [[ "$live_api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+                    break
+                  fi
+                fi
+                sleep 5
+              done
+            fi
+            if [[ "$live_api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              api_sha="$live_api_sha"
+            fi
+          fi
+          if [[ -z "$api_sha" || ! "$api_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            api_sha="$sha"
+          fi
+          echo "shop_sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "shop_api_sha=$api_sha" >> "$GITHUB_OUTPUT"
+          echo "monorepo_ref=$INPUT_MONOREPO_REF" >> "$GITHUB_OUTPUT"
+          echo "seed_catalogue=$SEED" >> "$GITHUB_OUTPUT"
+
+  commerce-contracts:
+    needs: resolve-context
+    # Pinned: Playwright has no Chromium build for ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    environment: test
+    env:
+      SHOP_SHA: ${{ needs.resolve-context.outputs.shop_sha }}
+      SHOP_API_SHA: ${{ needs.resolve-context.outputs.shop_api_sha }}
+      SHOP_STOREFRONT_URL: https://test-shop.lax.bid
+      SHOP_ADMIN_URL: ${{ vars.SHOP_ADMIN_PUBLIC_URL || 'https://test-shop-admin.lax.bid' }}
+      AUTH_BASE_URL: https://test-auth.lax.bid
+      SHOP_IDENTITY_BASE_URL: https://test-shop.lax.bid
+      PLAYWRIGHT_BASE_URL: https://test-shop.lax.bid
+      PLAYWRIGHT_E2E: "1"
+      DIGITALOCEAN_TOKEN: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+      SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: >-
+            ${{
+              needs.resolve-context.outputs.monorepo_ref != '' &&
+              needs.resolve-context.outputs.monorepo_ref ||
+              needs.resolve-context.outputs.shop_sha
+            }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate deployed Shop release
+        run: |
+          set -euo pipefail
+          [[ "$SHOP_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for attempt in $(seq 1 30); do
+            if body="$(curl --fail --silent --max-time 30 "$SHOP_STOREFRONT_URL/health/ready" 2>/dev/null)"; then
+              if echo "$body" | jq -e \
+                '.status == "ok"
+                  and (.dependencies.shopIdentity.status == "ok")
+                  and (.dependencies.shopApi.status == "ok")' \
+                >/dev/null; then
+                release="$(echo "$body" | jq -r '.release // empty')"
+                identity_release="$(echo "$body" | jq -r '.dependencies.shopIdentity.release // empty')"
+                shop_api_release="$(echo "$body" | jq -r '.dependencies.shopApi.release // empty')"
+                # Deploys only roll out changed components, so shop-identity can
+                # legitimately run an older commit than the storefront.
+                if test "$release" = "$SHOP_SHA" \
+                  && [[ "$identity_release" =~ ^[0-9a-f]{40}$ ]] \
+                  && test "$shop_api_release" = "$SHOP_API_SHA"; then
+                  echo "Shop release pinned: storefront=$release identity=$identity_release shop-api=$shop_api_release"
+                  exit 0
+                fi
+                echo "Attempt ${attempt}: storefront=${release:-unknown} identity=${identity_release:-unknown} shop-api=${shop_api_release:-unknown}; want storefront=$SHOP_SHA shop-api=$SHOP_API_SHA and an identity release"
+              else
+                echo "Attempt ${attempt}: health/ready status not ok"
+              fi
+            else
+              echo "Attempt ${attempt}: health/ready unreachable"
+            fi
+            sleep 10
+          done
+          echo "::error::Shop /health/ready never reported release $SHOP_SHA"
+          exit 1
+      - name: Validate deployed shop-admin release (when host exists)
+        run: |
+          set -euo pipefail
+          if ! body="$(curl --fail --silent --max-time 20 "$SHOP_ADMIN_URL/health/ready" 2>/dev/null)"; then
+            echo "::warning::shop-admin health/ready unreachable at $SHOP_ADMIN_URL; staff BFF acceptance will skip until auction-infra ships the component"
+            exit 0
+          fi
+          release="$(echo "$body" | jq -r '.release // empty')"
+          if test "$release" = "$SHOP_SHA"; then
+            echo "shop-admin release pinned: $release"
+          else
+            echo "::warning::shop-admin release ${release:-unknown} != $SHOP_SHA"
+          fi
+      - name: Shop-admin OIDC client preflight (tier-1)
+        if: ${{ needs.resolve-context.outputs.seed_catalogue != 'true' }}
+        run: |
+          set -euo pipefail
+          if ! curl --fail --silent --max-time 20 "$SHOP_ADMIN_URL/health/ready" >/dev/null; then
+            echo "::warning::shop-admin not live; skipping OIDC preflight"
+            exit 0
+          fi
+          node scripts/ci/verify-shop-admin-oidc-preflight.mjs
+      - name: Shop Stripe webhook route is wired
+        run: |
+          set -euo pipefail
+          code="$(curl -sS -o /dev/null -w "%{http_code}" -X POST "$SHOP_STOREFRONT_URL/webhooks/stripe")"
+          test "$code" != "404"
+          test "$code" = "400"
+      - name: Require acceptance credentials for catalogue fixtures
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        run: |
+          set -euo pipefail
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_EMAIL must be configured on the test environment"
+            exit 1
+          }
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_PASSWORD must be configured on the test environment"
+            exit 1
+          }
+      - uses: ./.github/actions/checkout-infra
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        with:
+          ref: main
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: ./.github/actions/terraform-setup
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        with:
+          working-directory: .infra-config/terraform/ephemeral/test
+          spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: Load Shop database contract from Terraform state
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        run: |
+          set -euo pipefail
+          database_url_shop="$(
+            terraform -chdir=.infra-config/terraform/ephemeral/test output -raw database_url_shop
+          )"
+          test -n "$database_url_shop"
+          echo "::add-mask::$database_url_shop"
+          echo "DATABASE_URL_SHOP=$database_url_shop" >> "$GITHUB_ENV"
+          database_url_owner="$(
+            terraform -chdir=.infra-config/terraform/ephemeral/test output -raw postgres_owner_uri
+          )"
+          test -n "$database_url_owner"
+          echo "::add-mask::$database_url_owner"
+          echo "DATABASE_URL_OWNER=$database_url_owner" >> "$GITHUB_ENV"
+          database_url_auth="$(
+            terraform -chdir=.infra-config/terraform/ephemeral/test output -raw database_url_auth
+          )"
+          test -n "$database_url_auth"
+          echo "::add-mask::$database_url_auth"
+          echo "DATABASE_URL_AUTH=$database_url_auth" >> "$GITHUB_ENV"
+          database_ca_cert="$(
+            terraform -chdir=.infra-config/terraform/ephemeral/test \
+              output -raw database_ca_certificate
+          )"
+          test -n "$database_ca_cert"
+          database_ca_path="$RUNNER_TEMP/staging-postgres-ca.crt"
+          printf '%s\n' "$database_ca_cert" > "$database_ca_path"
+          chmod 0600 "$database_ca_path"
+          echo "NODE_EXTRA_CA_CERTS=$database_ca_path" >> "$GITHUB_ENV"
+      - name: Seed foundation catalogue (opt-in)
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        run: |
+          set -euo pipefail
+          echo "::warning::Catalogue seed may mark reed-study editions sold; use only on disposable staging data."
+          pnpm --filter @auction/shop-api... build
+          pnpm --filter @auction/shop-api seed:catalogue
+      - name: Seed acceptance portal fixtures (opt-in)
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        env:
+          SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+          IDENTITY_ACCEPTANCE_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+        run: |
+          set -euo pipefail
+          subject="$(node scripts/ci/resolve-shop-acceptance-portal-subject.mjs)"
+          test -n "$subject"
+          echo "SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID=$subject" >> "$GITHUB_ENV"
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID="$subject" pnpm --filter @auction/shop-api seed:acceptance-portal
+          pnpm --filter @auction/shop-api seed:acceptance-commerce
+      - name: Acceptance preflight (commerce reset + shop-admin probe)
+        id: acceptance_preflight
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        run: |
+          set -euo pipefail
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID="${SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID:-}" \
+            pnpm --filter @auction/shop-api seed:acceptance-commerce
+          if body="$(curl --fail --silent --max-time 20 "$SHOP_ADMIN_URL/health/ready" 2>/dev/null)"; then
+            echo "shop_admin_live=true" >> "$GITHUB_OUTPUT"
+            echo "shop-admin reachable at $SHOP_ADMIN_URL"
+          else
+            echo "shop_admin_live=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::shop-admin not reachable; staff operations steps will be skipped"
+          fi
+      - name: Install pinned Chromium
+        run: pnpm --filter @auction/shop exec playwright install chromium --with-deps
+      - name: Require acceptance credentials for portal smoke
+        run: |
+          set -euo pipefail
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_EMAIL must be configured on the test environment"
+            exit 1
+          }
+          test -n "${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}" || {
+            echo "::error::IDENTITY_ACCEPTANCE_PASSWORD must be configured on the test environment"
+            exit 1
+          }
+      - name: Shop browser tier 1 (light/dark, viewport)
+        run: |
+          pnpm --filter @auction/shop exec playwright test \
+            e2e/theme-audit.spec.ts \
+            e2e/shop-viewport-audit.spec.ts \
+            e2e/home.spec.ts --grep "visible without JavaScript|theme"
+      - name: Shop browser tier 1 (auth contracts)
+        env:
+          SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+          SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+        run: |
+          pnpm --filter @auction/shop exec playwright test \
+            e2e/first-login.spec.ts \
+            e2e/hosted-auth.spec.ts \
+            --project=chromium-desktop
+      - name: Shop V1 phase 1 portal smoke
+        env:
+          SHOP_PORTAL_OWNERSHIP_ENABLED: "true"
+          SHOP_ACCEPTANCE_PORTAL_SEEDED: ${{ needs.resolve-context.outputs.seed_catalogue == 'true' && 'true' || '' }}
+          SHOP_ACCEPTANCE_OWNED_ARTWORK_TITLE: ${{ needs.resolve-context.outputs.seed_catalogue == 'true' && (vars.SHOP_ACCEPTANCE_OWNED_ARTWORK_TITLE || 'Vessel Study') || '' }}
+          SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+          SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+        run: pnpm --filter @auction/shop exec playwright test e2e/shop-v1-phase1.spec.ts
+      - name: Shop Stripe hosted checkout smoke (staging)
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        env:
+          SHOP_STAGING_ACCEPTANCE_STRICT: "1"
+          SHOP_E2E_STRIPE_CHECKOUT: "1"
+          SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+          SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @auction/shop-api seed:acceptance-commerce
+          pnpm --filter @auction/shop exec playwright test e2e/buyer-flow.spec.ts \
+            --project=chromium-desktop \
+            --retries=0 \
+            --grep "reaches Stripe hosted checkout"
+          node scripts/ci/assert-playwright-no-unexpected-skips.mjs
+          pnpm --filter @auction/shop-api seed:acceptance-commerce
+      - name: Shop Stripe webhook payment rehearsal (staging)
+        id: stripe_webhook
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        env:
+          SHOP_STOREFRONT_URL: https://test-shop.lax.bid
+          STRIPE_SHOP_WEBHOOK_SECRET: ${{ secrets.STRIPE_SHOP_WEBHOOK_SECRET }}
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID: ${{ env.SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @auction/shop-api... build
+          pnpm --filter @auction/shop-api rehearse:staging-stripe-webhook
+      - name: Export paid order id for buyer e2e
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        run: |
+          set -euo pipefail
+          order_id="${{ steps.stripe_webhook.outputs.acceptance_paid_order_id }}"
+          test -n "$order_id"
+          echo "SHOP_ACCEPTANCE_PAID_ORDER_ID=$order_id" >> "$GITHUB_ENV"
+      - name: Shop browser tier 2 (foundation catalogue fixtures)
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        env:
+          SHOP_STAGING_ACCEPTANCE_STRICT: "1"
+          SHOP_OIDC_TEST_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+          SHOP_OIDC_TEST_PASSWORD: ${{ secrets.IDENTITY_ACCEPTANCE_PASSWORD }}
+          SHOP_ACCEPTANCE_PAID_ORDER_ID: ${{ env.SHOP_ACCEPTANCE_PAID_ORDER_ID }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @auction/shop exec playwright test \
+            e2e/home-catalogue.spec.ts \
+            e2e/artwork-detail.spec.ts \
+            e2e/catalogue-routes.spec.ts \
+            e2e/artworks-filters.spec.ts \
+            e2e/shop-basket-guest.spec.ts \
+            e2e/buyer-flow.spec.ts \
+            e2e/paid-order.spec.ts \
+            e2e/unavailable-notify-me.spec.ts \
+            --project=chromium-desktop \
+            --grep-invert "reaches Stripe hosted checkout"
+          node scripts/ci/assert-playwright-no-unexpected-skips.mjs
+          pnpm --filter @auction/shop-api seed:acceptance-commerce
+      - name: Shop browser tier 2 mobile (a11y and catalogue)
+        if: needs.resolve-context.outputs.seed_catalogue == 'true'
+        env:
+          SHOP_STAGING_ACCEPTANCE_STRICT: "1"
+        run: |
+          set -euo pipefail
+          pnpm --filter @auction/shop exec playwright test \
+            e2e/home-catalogue.spec.ts \
+            e2e/artwork-detail.spec.ts \
+            --project=chromium-mobile
+          node scripts/ci/assert-playwright-no-unexpected-skips.mjs
+      - name: Resolve shop-admin acceptance email
+        if: needs.resolve-context.outputs.seed_catalogue == 'true' && steps.acceptance_preflight.outputs.shop_admin_live == 'true'
+        env:
+          SHOP_ADMIN_ACCEPTANCE_EMAIL: ${{ secrets.SHOP_ADMIN_ACCEPTANCE_EMAIL }}
+          IDENTITY_ACCEPTANCE_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+        run: |
+          set -euo pipefail
+          admin_email="$(node scripts/ci/resolve-shop-admin-acceptance-email.mjs)"
+          test -n "$admin_email"
+          echo "::add-mask::$admin_email"
+          echo "SHOP_ADMIN_ACCEPTANCE_EMAIL=$admin_email" >> "$GITHUB_ENV"
+      - name: Provision shop-admin staff identity
+        if: needs.resolve-context.outputs.seed_catalogue == 'true' && steps.acceptance_preflight.outputs.shop_admin_live == 'true'
+        env:
+          AUTH_DEK_KEY: ${{ secrets.AUTH_DEK_KEY }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          DATABASE_URL_AUTH: ${{ env.DATABASE_URL_AUTH }}
+          DATABASE_URL_OWNER: ${{ env.DATABASE_URL_OWNER }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SHOP_ACCEPTANCE_STAFF_TOTP_FILE: ${{ runner.temp }}/shop-acceptance-staff-totp.secret
+          SHOP_ADMIN_ACCEPTANCE_EMAIL: ${{ env.SHOP_ADMIN_ACCEPTANCE_EMAIL }}
+          SHOP_ADMIN_ACCEPTANCE_PASSWORD: ${{ secrets.SHOP_ADMIN_ACCEPTANCE_PASSWORD }}
+          IDENTITY_ACCEPTANCE_EMAIL: ${{ secrets.IDENTITY_ACCEPTANCE_EMAIL }}
+        run: |
+          set -euo pipefail
+          test -n "$SHOP_ADMIN_ACCEPTANCE_PASSWORD" || {
+            echo "::error::SHOP_ADMIN_ACCEPTANCE_PASSWORD must be configured on the test environment"
+            exit 1
+          }
+          node scripts/ci/provision-shop-admin-staff-identity.mjs
+          test -n "${SHOP_ACCEPTANCE_PROVISIONED_TOTP_SECRET:-}" || test -s "$SHOP_ACCEPTANCE_STAFF_TOTP_FILE"
+      - name: Assert staff TOTP handoff for e2e
+        if: needs.resolve-context.outputs.seed_catalogue == 'true' && steps.acceptance_preflight.outputs.shop_admin_live == 'true'
+        run: |
+          set -euo pipefail
+          test -n "${SHOP_ACCEPTANCE_PROVISIONED_TOTP_SECRET:-}" || {
+            echo "::error::Provision did not export SHOP_ACCEPTANCE_PROVISIONED_TOTP_SECRET"
+            exit 1
+          }
+      - name: Seed staff operations fixtures
+        if: needs.resolve-context.outputs.seed_catalogue == 'true' && steps.acceptance_preflight.outputs.shop_admin_live == 'true'
+        env:
+          SHOP_ACCEPTANCE_FIXTURES_PATH: ${{ runner.temp }}/staff-operations-fixtures.json
+        run: |
+          set -euo pipefail
+          admin_email="$SHOP_ADMIN_ACCEPTANCE_EMAIL"
+          test -n "$admin_email"
+          admin_subject="$(
+            SHOP_OIDC_TEST_EMAIL="$admin_email" \
+              node scripts/ci/resolve-shop-acceptance-portal-subject.mjs --email "$admin_email"
+          )"
+          test -n "$admin_subject"
+          SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID="${SHOP_ACCEPTANCE_PORTAL_SUBJECT_ID:-}" \
+            pnpm --filter @auction/shop-api seed:acceptance-commerce
+          SHOP_ACCEPTANCE_ADMIN_SUBJECT_ID="$admin_subject" \
+            SHOP_ACCEPTANCE_CONSIGNOR_SUBJECT_ID="acceptance:consignor" \
+            SHOP_ACCEPTANCE_BUYER_SUBJECT_ID="acceptance:buyer" \
+            pnpm --filter @auction/shop-api seed:acceptance-staff-operations
+      - name: Shop staff operations acceptance
+        if: needs.resolve-context.outputs.seed_catalogue == 'true' && steps.acceptance_preflight.outputs.shop_admin_live == 'true'
+        env:
+          PLAYWRIGHT_E2E: "1"
+          PLAYWRIGHT_BASE_URL: ${{ vars.SHOP_ADMIN_PUBLIC_URL || 'https://test-shop-admin.lax.bid' }}
+          AUTH_BASE_URL: https://test-auth.lax.bid
+          SHOP_STOREFRONT_URL: https://test-shop.lax.bid
+          SHOP_ADMIN_ACCEPTANCE_EMAIL: ${{ env.SHOP_ADMIN_ACCEPTANCE_EMAIL }}
+          SHOP_ADMIN_ACCEPTANCE_PASSWORD: ${{ secrets.SHOP_ADMIN_ACCEPTANCE_PASSWORD }}
+          SHOP_ACCEPTANCE_PROVISIONED_TOTP_SECRET: ${{ env.SHOP_ACCEPTANCE_PROVISIONED_TOTP_SECRET }}
+          SHOP_ACCEPTANCE_STAFF_TOTP_FILE: ${{ runner.temp }}/shop-acceptance-staff-totp.secret
+          SHOP_ACCEPTANCE_FEATURE_PAYOUTS: ${{ vars.SHOP_PAYOUTS_ENABLED || 'false' }}
+          SHOP_ACCEPTANCE_FEATURE_THIRD_PARTY: ${{ vars.SHOP_THIRD_PARTY_ENABLED || 'false' }}
+          SHOP_ACCEPTANCE_FEATURE_ORIGINALS: ${{ vars.SHOP_ORIGINALS_ENABLED || 'false' }}
+          SHOP_ACCEPTANCE_FEATURE_MERCHANDISE: ${{ vars.SHOP_MERCHANDISE_ENABLED || 'false' }}
+          SHOP_ACCEPTANCE_FIXTURES_PATH: ${{ runner.temp }}/staff-operations-fixtures.json
+        run: |
+          set -euo pipefail
+          pnpm --filter @auction/shop-admin exec playwright install chromium --with-deps
+          pnpm --filter @auction/shop-admin exec playwright test e2e/
+          pnpm --filter @auction/shop exec playwright test e2e/merchandise.spec.ts --project=chromium-desktop
+          node scripts/ci/assert-playwright-no-unexpected-skips.mjs
+      - name: Retain Shop acceptance evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shop-staging-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/shop/playwright-report/
+            apps/shop/test-results/
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,14 +1,17 @@
 import { ArtistDetailShell } from "@/components/admin/artist-detail/artist-detail-shell";
-import {
-  getAdminArtistById,
-  getAdminArtistDeleteEligibility,
-  getAdminArtistDuplicateCandidates,
-  getAdminDomainEventsForAggregate,
-  getAdminLotList,
-} from "@/lib/data/http/admin.server";
+import { adminArtistHref } from "@/lib/admin/artists/artists-staff-list.vm";
+import { loadAdminArtistDetailContext } from "@/lib/admin/artists/load-artist-detail-context";
+import { loadArtistsListIds } from "@/lib/admin/catalog/load-artists-list-page";
+import { requestListQuery } from "@/lib/admin/list-record-pager.server";
+import { getAdminArtistDeleteEligibility } from "@/lib/data/http/admin.server";
 import { getServerSessionUser } from "@/lib/data/http/session.server";
-import { ARTIST_DELETE_ACCESS, ARTIST_WRITE_ACCESS } from "@/lib/navigation/staff-nav-access";
+import {
+  ARTIST_DELETE_ACCESS,
+  ARTIST_REVIEW_ACCESS,
+  ARTIST_WRITE_ACCESS,
+} from "@/lib/navigation/staff-nav-access";
 import { artistPath } from "@/lib/seo/url";
+import { loadListRecordPager } from "@auction/staff-ui";
 import { type UserRole, userHasAccessTo } from "@auction/types";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -20,26 +23,29 @@ type Props = {
 
 export default async function AdminArtistDetailLayout({ params, children }: Props) {
   const { id } = await params;
-  const [artist, lots, dupes, activityEvents] = await Promise.all([
-    getAdminArtistById(id),
-    getAdminLotList({ artistId: id, limit: 50 }).catch(() => []),
-    getAdminArtistDuplicateCandidates(id).catch(() => []),
-    getAdminDomainEventsForAggregate({ aggregateType: "artist", aggregateId: id, limit: 5 }).catch(
-      () => [],
-    ),
-  ]);
-  if (!artist) notFound();
+  const detail = await loadAdminArtistDetailContext(id);
+  if (!detail) notFound();
+  const { artist, lotCount, duplicates } = detail;
 
   const user = await getServerSessionUser();
   const canEdit =
-    user != null &&
-    userHasAccessTo(user.role as UserRole, user.staffRole ?? null, ARTIST_WRITE_ACCESS);
+    user != null && userHasAccessTo(user.role as UserRole, user.staffRoles, ARTIST_WRITE_ACCESS);
   const canManageDelete =
-    user != null &&
-    userHasAccessTo(user.role as UserRole, user.staffRole ?? null, ARTIST_DELETE_ACCESS);
-  const deleteEligibility = canManageDelete
-    ? await getAdminArtistDeleteEligibility(id).catch(() => null)
-    : null;
+    user != null && userHasAccessTo(user.role as UserRole, user.staffRoles, ARTIST_DELETE_ACCESS);
+  const canReview =
+    user != null && userHasAccessTo(user.role as UserRole, user.staffRoles, ARTIST_REVIEW_ACCESS);
+  const [deleteEligibility, pager] = await Promise.all([
+    canManageDelete ? getAdminArtistDeleteEligibility(id).catch(() => null) : null,
+    // Opened from the artists list: Previous and Next through that list.
+    requestListQuery().then((listQuery) =>
+      loadListRecordPager({
+        listQuery,
+        currentId: id,
+        recordHref: adminArtistHref,
+        loadIds: loadArtistsListIds,
+      }),
+    ),
+  ]);
 
   const publicHref = artistPath({ id: artist.id, name: artist.displayName });
 
@@ -47,13 +53,14 @@ export default async function AdminArtistDetailLayout({ params, children }: Prop
     <ArtistDetailShell
       artistId={id}
       artist={artist}
-      lotCount={lots.length}
-      duplicateCount={dupes.length}
+      lotCount={lotCount}
+      duplicateCount={duplicates.length}
       publicHref={publicHref}
-      activityEvents={activityEvents}
       deleteEligibility={deleteEligibility}
       canManageDelete={canManageDelete}
       canEdit={canEdit}
+      canReview={canReview}
+      pager={pager}
     >
       {children}
     </ArtistDetailShell>

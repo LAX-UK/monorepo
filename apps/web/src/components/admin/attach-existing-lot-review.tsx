@@ -1,17 +1,19 @@
 "use client";
 
 import { AdminLotPicker } from "@/components/admin/admin-lot-picker";
-import { RhfDateTimePicker } from "@/components/ui/rhf-date-time-picker";
-import { LabelCaps } from "@/components/ui/typography";
-import { adminGetLotAttachPreviewAction, adminUpdateLotResultAction } from "@/lib/actions/admin";
-import { adminAttachLotToSaleResultAction } from "@/lib/actions/admin-sales";
-import { notifyAdminFormValidationFailure } from "@/lib/admin/admin-form-validation-notify";
 import {
+  LotWindowFields,
+  isoToFormString,
+} from "@/components/admin/sale-lots-tab/lot-window-fields";
+import { adminGetLotAttachPreviewAction, adminUpdateLotResultAction } from "@/lib/actions/admin";
+import {
+  type AttachReviewFieldErrors,
   attachReviewScheduleChanged,
   attachReviewScheduleViolation,
   inventoryLotToAttachReviewRow,
   validateAttachReviewSchedule,
 } from "@/lib/admin/attach-existing-lot";
+import { adminAttachLotToSaleResultAction } from "@/lib/admin/catalog-lifecycle/admin-catalog-lifecycle-mutations";
 import { proposeLotTimesWithinWindow } from "@/lib/admin/sale-lot-window-sync";
 import {
   type SaleSetupLotRowFormValues,
@@ -19,25 +21,53 @@ import {
   attachLotReviewPrompt,
   attachLotScheduleConflictBanner,
   emptySaleSetupLotRow,
-  fieldTierSuffix,
+  formatSaleSetupActionError,
   humanizeSetupError,
   syncLotsToSaleWindowLabel,
 } from "@/lib/admin/sale-setup";
-import { applyZodIssuesToForm } from "@/lib/forms/apply-action-field-errors";
-import { actionFailureNotifyMessage } from "@/lib/ui/action-error-message";
+import { resolveLotAuctionTypePresentation } from "@/lib/presenters/lot-auction-type-presentation";
 import { notify } from "@/lib/ui/notify";
+import { formatWhen } from "@auction/datetime";
+import {
+  FormErrorSummary,
+  KeyValueList,
+  Notice,
+  StaffButton,
+  type StaffLinkComponent,
+  TextLink,
+} from "@auction/staff-ui";
 import type { ArtistProfile, CategoryNode, Lot, Sale } from "@auction/types";
-import { Alert, AlertDescription } from "@auction/ui/components/alert";
-import { Button } from "@auction/ui/components/button";
-import { Form, FormField, FormItem, FormLabel, FormMessage } from "@auction/ui/components/form";
-import { LoadingButton } from "@auction/ui/components/loading-button";
-import { toDatetimeFormString } from "@auction/ui/lib/datetime";
-import { formatAuctionDatetimeDisplay, saleModeInheritsLotTiming } from "@auction/validators";
+import { instantFromDatetimeFormString, toDatetimeFormString } from "@auction/ui/lib/datetime";
+import { saleModeInheritsLotTiming } from "@auction/validators";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-type SaleWindow = Pick<Sale, "deliveryMode" | "startTime" | "endTime">;
+const NextLink: StaffLinkComponent = Link;
+
+const ID_PREFIX = "attach-review";
+/** The two fields this review edits, in the order they appear. */
+const TIME_FIELDS = ["startTime", "endTime"] as const;
+type TimeField = (typeof TIME_FIELDS)[number];
+type ScheduleErrors = Partial<Record<TimeField, string>>;
+
+/** The schedule check's messages in staff words: the times for their fields, the rest apart. */
+function splitScheduleErrors(fieldErrors: AttachReviewFieldErrors): {
+  times: ScheduleErrors;
+  other: string[];
+} {
+  const times: ScheduleErrors = {};
+  const other: string[] = [];
+  for (const [path, message] of Object.entries(fieldErrors)) {
+    if (!message) continue;
+    const text = humanizeSetupError({ message });
+    if ((TIME_FIELDS as readonly string[]).includes(path)) times[path as TimeField] = text;
+    else other.push(text);
+  }
+  return { times, other };
+}
+
+type SaleWindow = Pick<Sale, "deliveryMode" | "startTime" | "endTime" | "timeZone">;
 
 type Props = {
   saleId: string;
@@ -98,15 +128,28 @@ export function AttachExistingLotReview({
   const [previewLot, setPreviewLot] = useState<Lot | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+  /** After a failed Attach the times are checked again as they change, until a new lot is picked. */
+  const [checkSchedule, setCheckSchedule] = useState(false);
+  /** Counts failed attempts, so the error summary takes focus once per attempt. */
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  /** A save or attach the server refused, kept here until the next try. */
+  const [failure, setFailure] = useState<string | null>(null);
 
   const ctx = useMemo(
     () => ({
+      timeZone: saleWindow.timeZone,
       saleStartTime: saleWindow.startTime,
       saleEndTime: saleWindow.endTime,
       deliveryMode: saleWindow.deliveryMode,
       englishOnlyAuctionsLocked,
     }),
-    [englishOnlyAuctionsLocked, saleWindow.deliveryMode, saleWindow.endTime, saleWindow.startTime],
+    [
+      englishOnlyAuctionsLocked,
+      saleWindow.deliveryMode,
+      saleWindow.endTime,
+      saleWindow.startTime,
+      saleWindow.timeZone,
+    ],
   );
 
   const inheritsTiming = saleModeInheritsLotTiming(saleWindow.deliveryMode);
@@ -123,6 +166,8 @@ export function AttachExistingLotReview({
       setLoadingPreview(true);
       setPreviewError(null);
       setPreviewLot(null);
+      setCheckSchedule(false);
+      setFailure(null);
       const r = await adminGetLotAttachPreviewAction(lotId);
       setLoadingPreview(false);
       if (!r.ok || !r.data) {
@@ -132,9 +177,9 @@ export function AttachExistingLotReview({
         return;
       }
       setPreviewLot(r.data);
-      form.reset(inventoryLotToAttachReviewRow(r.data, "attach-review"));
+      form.reset(inventoryLotToAttachReviewRow(r.data, "attach-review", saleWindow.timeZone));
     },
-    [form],
+    [form, saleWindow.timeZone],
   );
 
   useEffect(() => {
@@ -156,18 +201,25 @@ export function AttachExistingLotReview({
     setPickerTitle(null);
     setPreviewLot(null);
     setPreviewError(null);
+    setCheckSchedule(false);
+    setFailure(null);
     onCancelSelection?.();
   }, [onCancelSelection]);
 
   const syncScheduleToWindow = useCallback(() => {
     if (!previewLot || inheritsTiming) return;
     const proposed = proposeLotTimesWithinWindow(previewLot, {
+      timeZone: saleWindow.timeZone,
       deliveryMode: saleWindow.deliveryMode,
       startTime: saleWindow.startTime,
       endTime: saleWindow.endTime,
     });
-    form.setValue("startTime", toDatetimeFormString(proposed.startTime), { shouldValidate: true });
-    form.setValue("endTime", toDatetimeFormString(proposed.endTime), { shouldValidate: true });
+    form.setValue("startTime", toDatetimeFormString(proposed.startTime, saleWindow.timeZone), {
+      shouldValidate: true,
+    });
+    form.setValue("endTime", toDatetimeFormString(proposed.endTime, saleWindow.timeZone), {
+      shouldValidate: true,
+    });
   }, [
     form,
     inheritsTiming,
@@ -175,38 +227,28 @@ export function AttachExistingLotReview({
     saleWindow.deliveryMode,
     saleWindow.endTime,
     saleWindow.startTime,
+    saleWindow.timeZone,
   ]);
 
   const attach = useCallback(() => {
     if (!previewLot || !pickerLotId) return;
+    setFailure(null);
+    const values = form.getValues();
+    const validated = validateAttachReviewSchedule(values, ctx);
+    if (!validated.ok) {
+      // The errors show under the times and in the summary above them, which takes focus.
+      setCheckSchedule(true);
+      setFailedAttempts((count) => count + 1);
+      return;
+    }
     startTransition(async () => {
-      const values = form.getValues();
-      const validated = validateAttachReviewSchedule(values, ctx);
-      if (!validated.ok) {
-        const issues = Object.entries(validated.fieldErrors).flatMap(([path, message]) =>
-          message ? [{ path: [path], message }] : [],
-        );
-        applyZodIssuesToForm(form, issues);
-        notifyAdminFormValidationFailure({ issues });
-        return;
-      }
-
-      if (attachReviewScheduleChanged(previewLot, values)) {
+      if (attachReviewScheduleChanged(previewLot, values, saleWindow.timeZone)) {
         const r = await adminUpdateLotResultAction(pickerLotId, {
           startTime: validated.payload.startTime,
           endTime: validated.payload.endTime,
         });
         if (!r.ok) {
-          notify.error(
-            humanizeSetupError({
-              message: actionFailureNotifyMessage(r.error, {
-                status: r.status,
-                errorCode: r.errorCode,
-                meta: r.meta,
-              }),
-              errorCode: r.errorCode,
-            }),
-          );
+          setFailure(formatSaleSetupActionError(r));
           return;
         }
       }
@@ -215,16 +257,7 @@ export function AttachExistingLotReview({
         via: attachVia,
       });
       if (!attachResult.ok) {
-        notify.error(
-          humanizeSetupError({
-            message: actionFailureNotifyMessage(attachResult.error, {
-              status: attachResult.status,
-              errorCode: attachResult.errorCode,
-              meta: attachResult.meta,
-            }),
-            errorCode: attachResult.errorCode,
-          }),
-        );
+        setFailure(formatSaleSetupActionError(attachResult));
         return;
       }
 
@@ -242,17 +275,34 @@ export function AttachExistingLotReview({
     pickerTitle,
     previewLot,
     saleId,
+    saleWindow.timeZone,
   ]);
 
   const values = form.watch();
-  const canAttach =
-    Boolean(previewLot) &&
-    !loadingPreview &&
-    !scheduleViolation &&
-    validateAttachReviewSchedule(values, ctx).ok;
+  // Attach stays available while the times are wrong: pressing it says what to fix.
+  const canAttach = Boolean(previewLot) && !loadingPreview;
+
+  const checked = checkSchedule ? validateAttachReviewSchedule(values, ctx) : null;
+  const scheduleErrors =
+    checked && !checked.ok ? splitScheduleErrors(checked.fieldErrors) : { times: {}, other: [] };
+  const startError = scheduleErrors.times.startTime;
+  const endError = scheduleErrors.times.endTime;
+  const summaryErrors = TIME_FIELDS.flatMap((field) => {
+    const message = scheduleErrors.times[field];
+    return message ? [{ fieldId: `${ID_PREFIX}-${field}`, message }] : [];
+  });
+  const toIso = (value: string | undefined) => {
+    if (!value?.trim()) return null;
+    const instant = instantFromDatetimeFormString(value, saleWindow.timeZone);
+    return instant ? instant.toISOString() : null;
+  };
+  const category = resolveCategoryLabels(values.categoryIds, categories);
+  const artist = previewLot ? artistLabel(previewLot.artistId, artists) : null;
+  const now = new Date();
+  const windowText = `${formatWhen(saleWindow.startTime, saleWindow.timeZone, now)} – ${formatWhen(saleWindow.endTime, saleWindow.timeZone, now)}`;
 
   return (
-    <div className={className ?? "space-y-4"}>
+    <div className={className ?? "flex flex-col gap-4"}>
       {headerSlot}
 
       {!previewLot && !loadingPreview ? (
@@ -269,163 +319,118 @@ export function AttachExistingLotReview({
       ) : null}
 
       {loadingPreview ? (
-        <p className="font-body text-sm text-on-surface-variant">Loading lot details…</p>
+        <output className="block text-staff-sm text-staff-muted">Loading lot details…</output>
       ) : null}
 
       {previewError ? (
-        <p className="font-body text-sm text-error" role="alert">
+        <Notice tone="danger" alert title="Could not load that lot">
           {previewError}
-        </p>
+        </Notice>
       ) : null}
 
       {previewLot ? (
-        <Form {...form}>
-          <div className="space-y-4 rounded-xl border border-border-hairline bg-surface-container-low/40 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-headline text-base text-on-surface">{attachLotReviewPrompt()}</p>
-                <p className="mt-1 font-body text-sm text-on-surface-variant">
-                  <Link
-                    href={`/admin/lots/${previewLot.id}/edit`}
-                    className="text-link hover:underline"
-                  >
-                    Edit full lot details
-                  </Link>
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={disabled || pending}
-                onClick={clearSelection}
-              >
-                {attachLotChangeLotLabel()}
-              </Button>
-            </div>
-
-            <dl className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                  Title
-                </dt>
-                <dd className="font-body text-sm text-on-surface">{previewLot.title}</dd>
-              </div>
-              <div>
-                <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                  Auction type
-                </dt>
-                <dd className="font-body text-sm text-on-surface capitalize">
-                  {previewLot.auctionType.replace(/_/g, " ")}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                  Starting price
-                </dt>
-                <dd className="font-body text-sm text-on-surface">{previewLot.startingPrice}</dd>
-              </div>
-              <div>
-                <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                  Categories
-                </dt>
-                <dd className="font-body text-sm text-on-surface">
-                  {resolveCategoryLabels(values.categoryIds, categories)}
-                </dd>
-              </div>
-              {artistLabel(previewLot.artistId, artists) ? (
-                <div>
-                  <dt className="font-label text-[10px] uppercase tracking-wide text-on-surface-variant">
-                    Artist
-                  </dt>
-                  <dd className="font-body text-sm text-on-surface">
-                    {artistLabel(previewLot.artistId, artists)}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-
-            {inheritsTiming ? (
-              <p className="font-body text-xs text-on-surface-variant">
-                Lot times match the sale schedule automatically for onsite sales (
-                {formatAuctionDatetimeDisplay(saleWindow.startTime)} –{" "}
-                {formatAuctionDatetimeDisplay(saleWindow.endTime)}).
+        <div className="flex flex-col gap-4 rounded-staff-lg border border-staff-line bg-staff-surface p-4">
+          <FormErrorSummary errors={summaryErrors} focusKey={failedAttempts} />
+          {scheduleErrors.other.length > 0 ? (
+            <Notice tone="danger" alert title="Check the lot details">
+              {scheduleErrors.other.join(" ")} Edit the full lot details to fix this.
+            </Notice>
+          ) : null}
+          {failure ? (
+            <Notice tone="danger" alert title="The lot was not attached">
+              {failure}
+            </Notice>
+          ) : null}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-staff-md font-semibold text-staff-fg">{attachLotReviewPrompt()}</p>
+              <p className="mt-1 text-staff-sm">
+                <TextLink Link={NextLink} href={`/admin/lots/${previewLot.id}/edit`}>
+                  Edit full lot details
+                </TextLink>
               </p>
-            ) : (
-              <div className="space-y-4">
-                {scheduleViolation ? (
-                  <Alert className="border-warning/40 bg-warning/5">
-                    <AlertDescription className="space-y-3 font-body text-sm text-on-surface-variant">
-                      <p>{attachLotScheduleConflictBanner()}</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={syncScheduleToWindow}
-                      >
-                        {syncLotsToSaleWindowLabel(1)}
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
+            </div>
+            <StaffButton
+              size="sm"
+              variant="ghost"
+              disabled={disabled || pending}
+              onClick={clearSelection}
+            >
+              {attachLotChangeLotLabel()}
+            </StaffButton>
+          </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="startTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          <LabelCaps>Lot opens{fieldTierSuffix("required")}</LabelCaps>
-                        </FormLabel>
-                        <RhfDateTimePicker
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          disabled={disabled || pending}
-                        />
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="endTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          <LabelCaps>Lot closes{fieldTierSuffix("required")}</LabelCaps>
-                        </FormLabel>
-                        <RhfDateTimePicker
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          disabled={disabled || pending}
-                        />
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <p className="font-body text-xs text-on-surface-variant">
-                  Sale runs {formatAuctionDatetimeDisplay(saleWindow.startTime)} –{" "}
-                  {formatAuctionDatetimeDisplay(saleWindow.endTime)} (London time). Lot times must
-                  fall within this window.
-                </p>
-              </div>
-            )}
+          <KeyValueList
+            columns={2}
+            items={[
+              { label: "Title", value: previewLot.title },
+              {
+                label: "Auction type",
+                value: resolveLotAuctionTypePresentation(previewLot.auctionType).label,
+              },
+              { label: "Starting price", value: previewLot.startingPrice, numeric: true },
+              { label: "Categories", value: category },
+              ...(artist ? [{ label: "Artist", value: artist }] : []),
+            ]}
+          />
 
-            <LoadingButton
-              type="button"
+          {inheritsTiming ? (
+            <p className="text-staff-sm text-staff-muted">
+              Lot times match the sale schedule automatically for onsite sales ({windowText}).
+            </p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {scheduleViolation ? (
+                <Notice
+                  tone="warning"
+                  title="This lot's times fall outside the sale"
+                  actions={
+                    <StaffButton size="sm" variant="secondary" onClick={syncScheduleToWindow}>
+                      {syncLotsToSaleWindowLabel(1)}
+                    </StaffButton>
+                  }
+                >
+                  {attachLotScheduleConflictBanner()}
+                </Notice>
+              ) : null}
+              <LotWindowFields
+                start={toIso(lotStartValue)}
+                end={toIso(lotEndValue)}
+                timeZone={saleWindow.timeZone}
+                onStartChange={(iso) =>
+                  form.setValue("startTime", isoToFormString(iso, saleWindow.timeZone), {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+                onEndChange={(iso) =>
+                  form.setValue("endTime", isoToFormString(iso, saleWindow.timeZone), {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+                startError={startError}
+                endError={endError}
+                disabled={disabled || pending}
+                idPrefix={ID_PREFIX}
+              />
+              <p className="text-staff-xs text-staff-muted">
+                Sale runs {windowText}. Lot times must fall within this window.
+              </p>
+            </div>
+          )}
+
+          <div>
+            <StaffButton
+              variant="primary"
               loading={pending}
               disabled={disabled || !canAttach}
               onClick={attach}
-              className="w-full sm:w-auto"
             >
               Attach to sale
-            </LoadingButton>
+            </StaffButton>
           </div>
-        </Form>
+        </div>
       ) : null}
     </div>
   );

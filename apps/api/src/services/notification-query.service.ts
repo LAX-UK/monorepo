@@ -1,8 +1,10 @@
-import type { UserNotification } from "@auction/types";
 import type {
   INotificationReadRepository,
+  NotificationCountFilter,
+  NotificationCounts,
   NotificationListFilter,
-} from "./interfaces/notification-read.js";
+} from "@auction/persistence/interfaces";
+import type { UserNotification, UserNotificationListItem } from "@auction/types";
 
 /** SRP: persisted notification reads for the dashboard / header. */
 export class NotificationQueryService {
@@ -12,8 +14,15 @@ export class NotificationQueryService {
     return this.notifications.findByUser(userId, limit);
   }
 
-  listForUserFiltered(userId: string, filter: NotificationListFilter): Promise<UserNotification[]> {
+  listForUserFiltered(
+    userId: string,
+    filter: NotificationListFilter,
+  ): Promise<UserNotificationListItem[]> {
     return this.notifications.findByUserFiltered(userId, filter);
+  }
+
+  countForUser(userId: string, filter: NotificationCountFilter): Promise<NotificationCounts> {
+    return this.notifications.countByUser(userId, filter);
   }
 
   markRead(userId: string, notificationId: string): Promise<boolean> {

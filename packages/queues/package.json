@@ -11,6 +11,10 @@
     "./registry": {
       "types": "./dist/registry.d.ts",
       "default": "./dist/registry.js"
+    },
+    "./bullmq-telemetry": {
+      "types": "./dist/bullmq-telemetry.d.ts",
+      "default": "./dist/bullmq-telemetry.js"
     }
   },
   "scripts": {
@@ -20,17 +24,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@auction/types": "workspace:*",
     "@auction/db": "workspace:*",
     "@auction/exports": "workspace:*",
     "@auction/observability": "workspace:*",
+    "@auction/types": "workspace:*",
     "bullmq": "^5.74.1",
+    "bullmq-otel": "^1.1.0",
     "drizzle-orm": "^0.45.2",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@auction/config-ts": "workspace:*",
     "typescript": "^5.7.3",
-    "vitest": "^3.2.7"
+    "vitest": "^3.0.5"
   }
 }

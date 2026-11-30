@@ -62,7 +62,7 @@ export function SortableImageCard({
         />
         <div className="absolute left-2 top-2 flex items-center gap-2">
           {primary ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-bold uppercase tracking-[var(--text-label-caps-tracking,0.22em)] text-on-primary">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 font-label text-[10px] font-bold text-on-primary">
               <Star className="size-3" aria-hidden />
               Primary
             </span>

@@ -1,3 +1,4 @@
+import { LotMoreFromRailIsland } from "@/components/lot-page/lot-page-viewer-islands";
 import { ShareButton } from "@/components/marketing/share-button";
 import type {
   AccordionBlock,
@@ -18,14 +19,13 @@ import {
   LotDetailsSection,
   LotMarketingAccordion,
 } from "@/components/sections/artwork/redesign/lot-marketing-accordion";
-import { LotMoreFromRail } from "@/components/sections/artwork/redesign/lot-more-from-rail";
 import type { SaleOverviewVM } from "@/components/sections/saleroom/view-models";
 import { ParticipationWarningCallout } from "@/components/ui/participation-warning-callout";
 import { MARKETING_PAGE_SHELL } from "@/lib/marketing/chrome";
 import { resolveSaleStreamContext } from "@/lib/sale-stream-policy";
 import { getOnsiteNoWebBiddingNote } from "@/lib/sale-type-presentation";
 import type { Lot, PublicLotView, Sale } from "@auction/types";
-import { cn } from "@auction/ui";
+import { cn } from "@auction/ui/lib/utils";
 import { formatPostalAddressLines } from "@auction/validators";
 import type { ReactNode } from "react";
 
@@ -37,9 +37,6 @@ type Props = {
   summarySeed: LotSummarySeedVM;
   marketingAccordionBlocks: AccordionBlock[];
   rail: LotRelatedRailVM;
-  isAuthenticated: boolean;
-  watchedLotIds: readonly string[];
-  currentUserId: string | null;
   shareUrl: string;
   followSlot: ReactNode;
   showPreviewRibbon?: boolean;
@@ -51,6 +48,7 @@ type Props = {
   isSaleQueueLoading?: boolean;
   saleForLifecycle: SaleLifecyclePick;
   overview: SaleOverviewVM;
+  participationHub?: ReactNode;
 };
 
 function locationOneLine(sale: Sale): string {
@@ -65,9 +63,6 @@ export function LotOnsiteMarketingLayout({
   summarySeed,
   marketingAccordionBlocks,
   rail,
-  isAuthenticated,
-  watchedLotIds,
-  currentUserId,
   shareUrl,
   followSlot,
   showPreviewRibbon = false,
@@ -79,6 +74,7 @@ export function LotOnsiteMarketingLayout({
   isSaleQueueLoading = false,
   saleForLifecycle,
   overview,
+  participationHub = null,
 }: Props) {
   const streamPosterUrl = auction.images[0] ?? sale.coverImages[0] ?? null;
   const streamCtx = resolveSaleStreamContext({
@@ -99,16 +95,11 @@ export function LotOnsiteMarketingLayout({
         {auction.title}
       </h1>
       {showPreviewRibbon ? (
-        <div className="border-b border-lot-orange/30 bg-lot-orange/10 px-4 py-2 text-center font-body text-sm font-medium text-lot-orange">
+        <div className="border-b border-lax-warning-dot/35 bg-lax-warning-bg px-4 py-2 text-center font-body text-sm font-medium text-lax-warning-fg">
           Catalogue preview — bidding opens when the sale is published.
         </div>
       ) : null}
-      <div
-        className={cn(
-          MARKETING_PAGE_SHELL,
-          "pb-[calc(1.5rem+var(--bottom-chrome-consent-offset,0px))] pt-6",
-        )}
-      >
+      <div className={cn(MARKETING_PAGE_SHELL, "pb-6 pt-6")}>
         <OnsiteSessionHeader vm={sessionHeader} sale={sale} />
 
         <div
@@ -160,6 +151,8 @@ export function LotOnsiteMarketingLayout({
               locationLine={locationLine}
             />
 
+            {participationHub}
+
             {accordionBlocks.length > 0 ? (
               <div className="mx-auto w-full max-w-[900px]">
                 <LotMarketingAccordion blocks={accordionBlocks} variant="default" />
@@ -195,13 +188,7 @@ export function LotOnsiteMarketingLayout({
           </div>
         </div>
 
-        <LotMoreFromRail
-          rail={rail}
-          currentUserId={currentUserId}
-          isAuthenticated={isAuthenticated}
-          watchedLotIds={watchedLotIds}
-          density="compact"
-        />
+        <LotMoreFromRailIsland rail={rail} density="compact" />
       </div>
     </section>
   );

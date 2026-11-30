@@ -5,7 +5,7 @@ import {
   type IdentityOnboardingSource,
   type IdentityOnboardingStep,
 } from "@/lib/kyc/identity-onboarding";
-import { DisplayHeading, LabelCaps } from "@auction/ui";
+import { DisplayHeading, LabelCaps } from "@auction/ui/components/typography";
 import { WizardProgress } from "@auction/ui/components/wizard-progress";
 import type { ReactNode } from "react";
 
@@ -38,7 +38,7 @@ export function IdentityOnboardingShell({ step, title, description, children, so
       </div>
       <header className="flex max-w-3xl flex-col items-center gap-3 text-center">
         <LabelCaps>Identity verification</LabelCaps>
-        <DisplayHeading as="h1" size="section" className="font-semibold uppercase tracking-tight">
+        <DisplayHeading as="h1" size="section" className="font-semibold tracking-tight">
           {title}
         </DisplayHeading>
         <p className="max-w-2xl text-pretty font-body text-base leading-7 text-on-surface-variant">

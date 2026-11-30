@@ -6,7 +6,12 @@
  * (dots, rules), not body text. Links use midnight. Body text uses textPrimary.
  */
 
-import { BRAND_COLORS, BRAND_FONTS } from "./brand-identity.js";
+import {
+  BRAND_COLORS,
+  BRAND_FONTS,
+  type LaxBrandProduct,
+  PRODUCT_ACCENTS,
+} from "./brand-identity.js";
 
 export const COLORS = {
   /** `--color-brand-900` / `--color-brand-obsidian` */
@@ -19,8 +24,8 @@ export const COLORS = {
   surface: "#ffffff",
   /** `--color-brand-500` */
   textPrimary: "#191919",
-  /** `--color-brand-400` */
-  textSecondary: "#474747",
+  /** `--color-brand-400` / `--color-on-surface-variant` */
+  textSecondary: "#525252",
   /** `--color-brand-300` */
   textMuted: "#757575",
   /** `--color-nav-border` */
@@ -34,7 +39,7 @@ export const COLORS = {
   /** `--color-live-red` */
   red: "#e83030",
   /** Same as textSecondary — category accent for account/admin */
-  graphite: "#474747",
+  graphite: "#525252",
   /** `--color-cta-bg` */
   ctaBg: BRAND_COLORS.obsidian,
   /** `--color-cta-on` */
@@ -44,27 +49,24 @@ export const COLORS = {
 /** Mirrors `--radius-lg` (0.25rem) */
 export const EMAIL_RADIUS_PX = 4;
 
-/** Email-safe stacks — brand fonts with system fallbacks (clients rarely load webfonts). */
+/**
+ * Email-safe stacks: brand fonts with system fallbacks (clients rarely load webfonts).
+ * Outfit for the interface and body, Montserrat for titles only.
+ */
 export const FONT_STACK_BODY =
-  `"${BRAND_FONTS.primary}", "${BRAND_FONTS.secondary}", Helvetica, Arial, "Helvetica Neue", sans-serif` as const;
+  `"${BRAND_FONTS.secondary}", Helvetica, Arial, "Helvetica Neue", sans-serif` as const;
 export const FONT_STACK_HEADING =
-  `"${BRAND_FONTS.primary}", Georgia, "Times New Roman", Times, serif` as const;
-export const FONT_STACK_SUPPORTING =
-  `"${BRAND_FONTS.secondary}", "${BRAND_FONTS.primary}", Helvetica, Arial, sans-serif` as const;
+  `"${BRAND_FONTS.primary}", Helvetica, Arial, "Helvetica Neue", sans-serif` as const;
+export const FONT_STACK_SUPPORTING = FONT_STACK_BODY;
 
 export type EmailCategory = "account" | "auction" | "finance" | "alert" | "admin";
 
-/** Accent colour for eyebrow dot + top rule per email category */
-export function categoryAccentColor(category: EmailCategory): string {
-  switch (category) {
-    case "auction":
-      return COLORS.gold;
-    case "finance":
-      return COLORS.link;
-    case "alert":
-      return COLORS.red;
-    case "account":
-    case "admin":
-      return COLORS.graphite;
-  }
+/**
+ * Accent for an email's eyebrow dot and heading rule: the sending product's accent (Bid navy,
+ * Shop aubergine, Account teal), or ink for products without one (lax.art). Alerts keep the status
+ * red.
+ */
+export function emailAccentColor(product: LaxBrandProduct, category: EmailCategory): string {
+  if (category === "alert") return COLORS.red;
+  return PRODUCT_ACCENTS[product] ?? COLORS.ink;
 }

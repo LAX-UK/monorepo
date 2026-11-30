@@ -27,16 +27,32 @@ jobs:
       TF_VAR_google_client_secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       TF_VAR_spaces_access_key_id: ${{ secrets.MEDIA_SPACES_ACCESS_KEY_ID }}
       TF_VAR_spaces_secret_access_key: ${{ secrets.MEDIA_SPACES_SECRET_ACCESS_KEY }}
-      TF_VAR_shopify_webhook_secret: ${{ secrets.SHOPIFY_WEBHOOK_SECRET }}
-      TF_VAR_wordpress_webhook_secret: ${{ secrets.WORDPRESS_WEBHOOK_SECRET }}
       TF_VAR_postmark_server_token: ${{ secrets.POSTMARK_SERVER_TOKEN }}
       TF_VAR_postmark_webhook_basic_auth: ${{ secrets.POSTMARK_WEBHOOK_BASIC_AUTH }}
       TF_VAR_email_unsubscribe_secret: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
       TF_VAR_zoho_campaigns_api_key: ${{ secrets.ZOHO_CAMPAIGNS_API_KEY }}
       TF_VAR_zoho_campaigns_list_key: ${{ secrets.ZOHO_CAMPAIGNS_LIST_KEY }}
-      TF_VAR_brevo_api_key: ${{ secrets.BREVO_API_KEY }}
-      TF_VAR_brevo_webhook_secret: ${{ secrets.BREVO_WEBHOOK_SECRET }}
-      TF_VAR_brevo_list_id: ${{ vars.BREVO_LIST_ID }}
+      TF_VAR_zoho_client_id: ${{ secrets.ZOHO_CLIENT_ID }}
+      TF_VAR_zoho_client_secret: ${{ secrets.ZOHO_CLIENT_SECRET }}
+      TF_VAR_zoho_refresh_token: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+      TF_VAR_zoho_books_org_config: ${{ matrix.env == 'test' && secrets.ZOHO_BOOKS_ORG_CONFIG_TEST || '' }}
+      TF_VAR_zoho_books_notice_secret: ${{ matrix.env == 'test' && secrets.ZOHO_BOOKS_NOTICE_SECRET_TEST || '' }}
+      TF_VAR_zoho_crm_sync_mode: ${{ vars.ZOHO_CRM_SYNC_MODE || 'dry_run' }}
+      TF_VAR_zoho_crm_enabled_event_types: ${{ vars.ZOHO_CRM_ENABLED_EVENT_TYPES || 'user.registered' }}
+      TF_VAR_zoho_crm_auction_pipeline: ${{ vars.ZOHO_CRM_AUCTION_PIPELINE || '' }}
+      TF_VAR_zoho_crm_deal_stage_lot_won: ${{ vars.ZOHO_CRM_DEAL_STAGE_LOT_WON || '' }}
+      TF_VAR_zoho_crm_deal_stage_payment_captured: ${{ vars.ZOHO_CRM_DEAL_STAGE_PAYMENT_CAPTURED || '' }}
+      TF_VAR_zoho_crm_deal_stage_payment_refunded: ${{ vars.ZOHO_CRM_DEAL_STAGE_PAYMENT_REFUNDED || '' }}
+      TF_VAR_zoho_crm_deal_stage_shop_paid: ${{ vars.ZOHO_CRM_DEAL_STAGE_SHOP_PAID || '' }}
+      TF_VAR_zoho_crm_lead_conversion_enabled: ${{ vars.ZOHO_CRM_LEAD_CONVERSION_ENABLED || 'false' }}
+      TF_VAR_zoho_crm_lead_status_new: ${{ vars.ZOHO_CRM_LEAD_STATUS_NEW || 'New (Unassigned)' }}
+      TF_VAR_alerts_send_mode: ${{ vars.ALERTS_SEND_MODE || 'off' }}
+      TF_VAR_terraform_spaces_access_key_id: ${{ secrets.TF_SPACES_ACCESS_KEY_ID }}
+      TF_VAR_terraform_spaces_secret_access_key: ${{ secrets.TF_SPACES_SECRET_ACCESS_KEY }}
+      TF_VAR_email_from_by_product: ${{ vars.EMAIL_FROM_BY_PRODUCT || '' }}
+      TF_VAR_zoho_artwork_sync_mode: ${{ vars.ZOHO_ARTWORK_SYNC_MODE || 'off' }}
+      TF_VAR_zoho_artwork_writeback_mode: ${{ vars.ZOHO_ARTWORK_WRITEBACK_MODE || 'off' }}
+      TF_VAR_zoho_artwork_webhook_secret: ${{ secrets.ZOHO_ARTWORK_WEBHOOK_SECRET }}
       TF_VAR_ops_alert_email: ${{ secrets.OPS_ALERT_EMAIL }}
       TF_VAR_auth_dek_key: ${{ secrets.AUTH_DEK_KEY }}
       TF_VAR_turnstile_secret_key: ${{ secrets.TURNSTILE_SECRET_KEY }}
@@ -51,25 +67,109 @@ jobs:
       TF_VAR_atg_acm_validation_enabled: ${{ vars.ATG_ACM_VALIDATION_ENABLED || 'false' }}
       TF_VAR_atg_white_label_enabled: ${{ vars.ATG_WHITE_LABEL_ENABLED || 'false' }}
       # --- White-label auction sign-in on the auth service (prod ephemeral). ---
+      # Values by name only. Off and utf8 stay as the fallback so environments without
+      # the settings (test) plan with sign-in off.
       TF_VAR_atg_sso_enabled: ${{ vars.ATG_SSO_ENABLED || 'false' }}
       TF_VAR_atg_sso_shared_secret: ${{ secrets.ATG_SSO_SHARED_SECRET }}
       TF_VAR_atg_sso_secret_encoding: ${{ vars.ATG_SSO_SECRET_ENCODING || 'utf8' }}
-      TF_VAR_atg_sso_issuer: ${{ vars.ATG_SSO_ISSUER || 'LAX2026SSO' }}
-      TF_VAR_atg_sso_tenant_id: ${{ vars.ATG_SSO_TENANT_ID || 'auctions.lax.bid' }}
-      TF_VAR_atg_sso_identity_url: ${{ vars.ATG_SSO_IDENTITY_URL || 'https://secure-login.globalauctionplatform.com' }}
-      TF_VAR_atg_sso_return_hosts: ${{ vars.ATG_SSO_RETURN_HOSTS || 'auctions.lax.bid' }}
-      TF_VAR_kyc_onboarding_enabled: ${{ vars.KYC_ONBOARDING_ENABLED || 'false' }}
-      TF_VAR_full_buyer_onboarding_enabled: ${{ vars.FULL_BUYER_ONBOARDING_ENABLED || 'false' }}
+      TF_VAR_atg_sso_issuer: ${{ vars.ATG_SSO_ISSUER }}
+      TF_VAR_atg_sso_tenant_id: ${{ vars.ATG_SSO_TENANT_ID }}
+      TF_VAR_atg_sso_identity_url: ${{ vars.ATG_SSO_IDENTITY_URL }}
+      TF_VAR_atg_sso_return_hosts: ${{ vars.ATG_SSO_RETURN_HOSTS }}
+      TF_VAR_kyc_onboarding_enabled: ${{ vars.KYC_ONBOARDING_ENABLED || (matrix.env == 'test' && 'true' || 'false') }}
+      TF_VAR_full_buyer_onboarding_enabled: ${{ vars.FULL_BUYER_ONBOARDING_ENABLED || (matrix.env == 'test' && 'true' || 'false') }}
       TF_VAR_marketing_prompts_enabled: ${{ vars.MARKETING_PROMPTS_ENABLED || 'false' }}
+      TF_VAR_app_deploy_source: ${{ (matrix.env == 'prod' && (vars.APP_DEPLOY_SOURCE_PROD || 'github')) || (vars.APP_DEPLOY_SOURCE_TEST || 'github') }}
+      TF_VAR_create_container_registry: ${{ vars.CREATE_CONTAINER_REGISTRY || 'false' }}
+      TF_VAR_container_registry_name: ${{ vars.DOCR_REGISTRY || 'lax-bid' }}
+      TF_VAR_container_registry_region: ${{ vars.DOCR_REGISTRY_REGION || 'fra1' }}
+      TF_VAR_container_registry_subscription_tier: ${{ vars.DOCR_REGISTRY_TIER || 'professional' }}
+      APP_ID: ${{ matrix.env == 'test' && secrets.DO_TEST_APP_ID || secrets.DO_PROD_APP_ID }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/terraform-setup
+      # Zoho write-back modes the test up/apply workflows pass (same fallbacks). Test only: prod
+      # does not pass them, so prod plans keep the infra repo's defaults.
+      - name: Zoho write-back inputs (test)
+        if: matrix.env == 'test'
+        env:
+          ZOHO_ARTWORK_LISTING_MODE: ${{ vars.ZOHO_ARTWORK_LISTING_MODE || 'dry_run' }}
+          ZOHO_ARTWORK_LOCATION_MODE: ${{ vars.ZOHO_ARTWORK_LOCATION_MODE || 'dry_run' }}
+          ZOHO_FULFILMENT_MIRROR_MODE: ${{ vars.ZOHO_FULFILMENT_MIRROR_MODE || 'dry_run' }}
+          ZOHO_QC_READY_MODE: ${{ vars.ZOHO_QC_READY_MODE || 'off' }}
+          ZOHO_QC_WEBHOOK_SECRET: ${{ secrets.ZOHO_QC_WEBHOOK_SECRET }}
+        run: |
+          {
+            echo "TF_VAR_zoho_artwork_listing_mode=$ZOHO_ARTWORK_LISTING_MODE"
+            echo "TF_VAR_zoho_artwork_location_mode=$ZOHO_ARTWORK_LOCATION_MODE"
+            echo "TF_VAR_zoho_fulfilment_mirror_mode=$ZOHO_FULFILMENT_MIRROR_MODE"
+            echo "TF_VAR_zoho_qc_ready_mode=$ZOHO_QC_READY_MODE"
+            echo "TF_VAR_zoho_qc_webhook_secret=$ZOHO_QC_WEBHOOK_SECRET"
+          } >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        if: matrix.layer == 'ephemeral'
         with:
-          working-directory: infra/terraform/${{ matrix.layer }}/${{ matrix.env }}
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: matrix.layer == 'ephemeral'
+      - uses: ./.github/actions/checkout-infra
+        with:
+          ref: main
+          app-id: ${{ vars.INFRA_REPO_APP_ID }}
+          private-key: ${{ secrets.INFRA_REPO_APP_PRIVATE_KEY }}
+      - uses: digitalocean/action-doctl@v2
+        if: matrix.layer == 'ephemeral'
+        with:
+          version: 2.0.0
+          token: ${{ secrets.DIGITALOCEAN_TOKEN }}
+      - name: Resolve monorepo app image tag for Terraform drift check
+        id: resolve
+        if: matrix.layer == 'ephemeral'
+        env:
+          APP_ID: ${{ env.APP_ID }}
+          MATRIX_ENV: ${{ matrix.env }}
+        run: |
+          set -euo pipefail
+          if test "${TF_VAR_app_deploy_source}" != "image"; then
+            exit 0
+          fi
+          if test "${MATRIX_ENV}" = "prod"; then
+            # Prod App Platform pins rolling tags (e.g. "prod") for the monorepo components, so the
+            # spec holds no SHA for them. They deploy together and the readiness endpoint reports
+            # their release (the contract terraform-apply-prod verifies), so it pins only those five
+            # (web, api, ws, worker, migrate) via app_image_tag. shop, shop-api, shop-admin,
+            # shop-identity, account and art release separately and keep the SHA in the live spec;
+            # the resolver still fails closed if one of them is on a rolling tag.
+            body="$(mktemp)"
+            status="$(curl -sS -o "$body" -w '%{http_code}' --retry 3 --max-time 20 \
+              https://lax.bid/api/health/ready || echo 000)"
+            if test "$status" != "200"; then
+              # Planned maintenance (or an outage) takes the readiness endpoint away. Without a
+              # trustworthy release SHA a plan would report false drift, so skip this run loudly.
+              echo "::warning::Skipping prod ephemeral drift check: https://lax.bid/api/health/ready returned HTTP ${status} (maintenance mode or outage)."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Drift check skipped: readiness unavailable (HTTP ${status})." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sha="$(jq -r '.release // empty' "$body" 2>/dev/null || true)"
+            if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Readiness answered 200 but its release is not a 40-character SHA (got \"$sha\")."
+              exit 1
+            fi
+            node scripts/ci/resolve-live-app-image-tags.mjs --app-id "$APP_ID" \
+              --input-app-image-tag "$sha" >> "$GITHUB_ENV"
+          else
+            node scripts/ci/resolve-live-app-image-tags.mjs --app-id "$APP_ID" >> "$GITHUB_ENV"
+          fi
+      - uses: ./.github/actions/terraform-setup
+        if: steps.resolve.outputs.skip != 'true'
+        with:
+          working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
           spaces-access-key-id: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           spaces-secret-access-key: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
       - name: Resolve sentry remote state (ephemeral)
-        if: matrix.layer == 'ephemeral'
+        if: matrix.layer == 'ephemeral' && steps.resolve.outputs.skip != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
@@ -83,7 +183,8 @@ jobs:
           fi
       - name: Detect drift
         id: plan
-        working-directory: infra/terraform/${{ matrix.layer }}/${{ matrix.env }}
+        if: steps.resolve.outputs.skip != 'true'
+        working-directory: .infra-config/terraform/${{ matrix.layer }}/${{ matrix.env }}
         run: terraform plan -detailed-exitcode -input=false
         continue-on-error: true
       - name: Open issue on drift
@@ -91,4 +192,4 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: `Terraform drift detected: ${{ matrix.layer }}/${{ matrix.env }}`, labels: ['drift-detected'], body: 'Scheduled Terraform drift check found a non-zero plan. Review the workflow logs and follow docs/runbooks/drift-remediation.md.' });
+            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: `Terraform drift detected: ${{ matrix.layer }}/${{ matrix.env }}`, labels: ['drift-detected'], body: 'Scheduled Terraform drift check found a non-zero plan. Review the workflow logs and follow the private drift-remediation procedure.' });

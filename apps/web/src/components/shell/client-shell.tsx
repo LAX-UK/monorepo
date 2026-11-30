@@ -1,97 +1,90 @@
 "use client";
 
-import { AppShell } from "@/components/layout/app-shell";
+import { AccountChromeProvider } from "@/components/layout/account-switcher/account-chrome-context";
+import { AccountNeedsYouProvider } from "@/components/layout/account-switcher/account-needs-you";
+import { useViewingAsClient } from "@/components/layout/view-as-client/view-as-client-context";
 import { ContextualKycReturnTracker } from "@/components/onboarding/buyer-onboarding-analytics";
+import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { ViewerCapabilitiesProvider } from "@/lib/auth/capabilities";
 import type { ActingContext } from "@/lib/auth/capabilities";
 import type { SessionUser } from "@/lib/data/contracts";
 import { isHideDashboardTabBarRoute } from "@/lib/layout/bottom-chrome";
-import type { DashboardDensity } from "@/lib/preferences/density";
-import type { SellerConnectNavBadgeInput } from "@/lib/shell/apply-seller-connect-nav-badges";
-import { buildShellConfig } from "@/lib/shell/build-shell-config";
-import type { ClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
-import { resolveClientWorkspaceMode } from "@/lib/workspace/client-workspace-mode";
-import type { LegalEntitySummary } from "@auction/types";
+import type { AccountChrome } from "@/lib/navigation/account-switcher-model";
+import {
+  type ClientNavScope,
+  getClientMobileTabs,
+  getClientNavSections,
+} from "@/lib/navigation/client-nav-model";
+import { organisationRoleLabel } from "@/lib/presenters/organisation-role/organisation-role-presentation";
+import type { LaxFamilyLinkVm } from "@auction/lax-ecosystem";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useMemo } from "react";
 
 type Props = {
   user: SessionUser;
-  clientWorkspaceMode?: ClientWorkspaceMode;
-  cookieDensity?: DashboardDensity | null;
-  hideEmailStatusBanner?: boolean;
-  headerRightSlot?: ReactNode;
+  /** Whose account the menu is for, and what it holds. */
+  navScope: ClientNavScope;
+  /** The account in use and its switcher. */
+  account: AccountChrome;
+  /** The LAX family links: the other products and LAX Account. */
+  familyLinks?: readonly LaxFamilyLinkVm[];
+  /** Needs-you counts by menu entry id, without zeros. */
+  needsYou?: Readonly<Record<string, number>>;
   contextBanner?: ReactNode;
   topSlot?: ReactNode;
   acting?: ActingContext;
-  safeActing?: LegalEntitySummary | null;
-  orgModuleEnabled?: boolean;
-  sellerConnectNavBadge?: SellerConnectNavBadgeInput | null;
   children: ReactNode;
 };
 
-/** Client dashboard shell adapter — builds ShellConfig and wires capabilities. */
+const NO_COUNTS: Readonly<Record<string, number>> = {};
+
+/**
+ * The organisation workspace: the menu, tabs and search shaped by the member's role, around the
+ * page. Capabilities for the page come from the same acting context the menu was built from.
+ */
 export function ClientShell({
   user,
-  clientWorkspaceMode = "buying",
-  cookieDensity,
-  hideEmailStatusBanner,
-  headerRightSlot,
+  navScope,
+  account,
+  familyLinks = [],
+  needsYou = NO_COUNTS,
   contextBanner,
   topSlot,
   acting = { kind: "self" },
-  safeActing = null,
-  orgModuleEnabled = true,
-  sellerConnectNavBadge = null,
   children,
 }: Props) {
   const pathname = usePathname();
-  const effectiveWorkspaceMode = resolveClientWorkspaceMode(pathname, clientWorkspaceMode);
-
-  const config = useMemo(
-    () =>
-      buildShellConfig({
-        user,
-        role: "client",
-        clientWorkspaceMode: effectiveWorkspaceMode,
-        orgModuleEnabled,
-        headerRightSlot,
-        mobileHeader: {
-          acting: safeActing,
-          actingContext: acting,
-          userDisplayName: user.name,
-        },
-        ...(contextBanner ? { contextBanner } : {}),
-        ...(topSlot ? { topSlot } : {}),
-        ...(hideEmailStatusBanner ? { hideEmailStatusBanner: true } : {}),
-        sellerConnectNavBadge: effectiveWorkspaceMode === "selling" ? sellerConnectNavBadge : null,
-        hideBottomTabBar: isHideDashboardTabBarRoute(pathname),
-      }),
-    [
-      user,
-      effectiveWorkspaceMode,
-      orgModuleEnabled,
-      headerRightSlot,
-      contextBanner,
-      topSlot,
-      hideEmailStatusBanner,
-      acting,
-      safeActing,
-      sellerConnectNavBadge,
-      pathname,
-    ],
+  // Support viewing an account sees that account alone: no other account's dots are read.
+  const viewingAs = useViewingAsClient();
+  const sections = useMemo(() => getClientNavSections(navScope), [navScope]);
+  const tabs = useMemo(
+    () => (isHideDashboardTabBarRoute(pathname) ? [] : getClientMobileTabs(navScope)),
+    [navScope, pathname],
   );
+  const roleLabel =
+    navScope.context.kind === "organisation" ? organisationRoleLabel(navScope.context.role) : "";
 
   return (
-    <ViewerCapabilitiesProvider
-      user={user}
-      clientWorkspaceMode={effectiveWorkspaceMode}
-      acting={acting}
-    >
+    <ViewerCapabilitiesProvider user={user} acting={acting}>
       <ContextualKycReturnTracker kycApproved={user.kycStatus === "approved"} />
-      <AppShell user={user} config={config} cookieDensity={cookieDensity ?? null}>
-        {children}
-      </AppShell>
+      <AccountChromeProvider account={account}>
+        <AccountNeedsYouProvider enabled={account.switcher !== null && !viewingAs}>
+          <WorkspaceShell
+            user={user}
+            account={account}
+            roleLabel={roleLabel}
+            sections={sections}
+            tabs={tabs}
+            needsYou={needsYou}
+            familyLinks={familyLinks}
+            banner={contextBanner}
+            topSlot={topSlot}
+            accountSheetFromAvatar
+          >
+            {children}
+          </WorkspaceShell>
+        </AccountNeedsYouProvider>
+      </AccountChromeProvider>
     </ViewerCapabilitiesProvider>
   );
 }

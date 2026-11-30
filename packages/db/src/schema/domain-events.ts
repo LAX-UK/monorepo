@@ -44,6 +44,25 @@ export const domainEvent = pgTable(
     uniqueIndex("domain_events_user_registered_uid")
       .on(table.aggregateType, table.aggregateId)
       .where(sql`${table.eventType} = 'user.registered'`),
+    uniqueIndex("domain_events_bid_first_for_user_uid")
+      .on(table.aggregateType, table.aggregateId)
+      .where(sql`${table.eventType} = 'bid.first_for_user'`),
+    uniqueIndex("domain_events_bid_outbid_uid")
+      .on(table.aggregateType, table.aggregateId)
+      .where(sql`${table.eventType} = 'bid.outbid'`),
+    // At most one "unapplied money received" event per piece of money (0384).
+    uniqueIndex("domain_events_unapplied_money_dedupe_key_uid")
+      .on(sql`(${table.payload}->>'dedupeKey')`)
+      .where(sql`${table.eventType} = 'payment.unapplied_money_received'`),
+    // One aggregate's events of one type, when the reader does not name the aggregate type (0399).
+    index("domain_events_event_type_aggregate_id_idx").on(table.eventType, table.aggregateId),
+    // existsForShopPayment's two keys, for the same event type as the dedupe index (0400).
+    index("domain_events_unapplied_money_session_idx")
+      .on(sql`(${table.payload}->>'shopCheckoutSessionId')`)
+      .where(sql`${table.eventType} = 'payment.unapplied_money_received'`),
+    index("domain_events_unapplied_money_intent_idx")
+      .on(sql`(${table.payload}->>'stripePaymentIntentId')`)
+      .where(sql`${table.eventType} = 'payment.unapplied_money_received'`),
   ],
 );
 

@@ -1,11 +1,11 @@
 import type { Database } from "@auction/db";
+import type { ITransactionRunner } from "@auction/persistence/interfaces";
+import type { ILotRepository, ISaleRepository } from "@auction/persistence/interfaces";
+import type { IRepositoryFactory } from "@auction/persistence/interfaces";
 import type { Lot } from "@auction/types";
 import { type Result, err, ok } from "neverthrow";
-import { DrizzleLotRepository } from "../repositories/drizzle-lot.repository.js";
-import { DrizzleSaleRepository } from "../repositories/drizzle-sale.repository.js";
 import type { ILotJobScheduler } from "../services/interfaces/job-scheduler.js";
-import type { ILotRepository, ISaleRepository } from "../services/interfaces/repositories.js";
-import type { LotLifecycleRecording } from "../services/lot-lifecycle-recording.service.js";
+import type { ILotLifecycleRecorder } from "../services/interfaces/lot-lifecycle-recorder.js";
 import { LotError } from "./errors.js";
 
 export const SCHEDULE_JOBS_FAILED_MESSAGE =
@@ -18,8 +18,9 @@ export function scheduleJobsFailedError(): LotError {
 export type ScheduleLotRollbackDeps = {
   jobScheduler: ILotJobScheduler | null;
   lotRepo: ILotRepository;
-  lotLifecycleRecording?: LotLifecycleRecording | null;
-  db?: Database | null;
+  lotLifecycleRecording?: ILotLifecycleRecorder | null;
+  transactionRunner?: ITransactionRunner | null;
+  repoFactory?: IRepositoryFactory | null;
   recordLotLifecycle?: ((fn: (tx: Database) => Promise<void>) => Promise<void>) | null;
 };
 
@@ -33,9 +34,15 @@ export type ScheduleLotWithRollbackInput = ScheduleLotRollbackDeps & {
 
 async function revertLotToDraft(input: ScheduleLotWithRollbackInput): Promise<void> {
   const { lotId, unpublishReason, actorUserId } = input;
-  if (input.db && input.lotLifecycleRecording && unpublishReason) {
-    await input.db.transaction(async (tx) => {
-      const lotRepo = new DrizzleLotRepository(tx);
+  if (
+    input.transactionRunner &&
+    input.repoFactory &&
+    input.lotLifecycleRecording &&
+    unpublishReason
+  ) {
+    const repoFactory = input.repoFactory;
+    await input.transactionRunner.runInTransaction(async (tx) => {
+      const lotRepo = repoFactory.forTransaction(tx).lot;
       await lotRepo.updateStatus(lotId, "draft");
       const row = await lotRepo.findById(lotId);
       if (row) {
@@ -84,10 +91,11 @@ export async function rollbackSalePublishOnScheduleFailure(
   for (const lotId of input.scheduledLotIds) {
     await input.jobScheduler?.cancelLotJobs(lotId);
   }
-  if (input.db && input.lotLifecycleRecording) {
-    await input.db.transaction(async (tx) => {
-      const saleRepo = new DrizzleSaleRepository(tx);
-      const lotRepo = new DrizzleLotRepository(tx);
+  if (input.transactionRunner && input.repoFactory && input.lotLifecycleRecording) {
+    const repoFactory = input.repoFactory;
+    await input.transactionRunner.runInTransaction(async (tx) => {
+      const saleRepo = repoFactory.forTransaction(tx).sale;
+      const lotRepo = repoFactory.forTransaction(tx).lot;
       for (const l of input.lots) {
         await lotRepo.updateStatus(l.id, "draft");
         const row = await lotRepo.findById(l.id);

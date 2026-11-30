@@ -1,11 +1,18 @@
-import type { Result } from "neverthrow";
 import type {
   SaleRegistrationAdminRow,
   SaleRegistrationRow,
-  SaleRegistrationServiceError,
-} from "../sale-registration.service.js";
+} from "@auction/persistence/interfaces";
+import type { Result } from "neverthrow";
 
-export interface ISaleRegistrationService {
+export type { SaleRegistrationAdminRow, SaleRegistrationRow };
+
+export type SaleRegistrationServiceError = {
+  message: string;
+  status: number;
+  code?: string;
+};
+
+export interface ISaleRegistrationBuyerService {
   listMineForSale(input: { userId: string; saleId: string }): Promise<SaleRegistrationRow[]>;
   requestRegistration(input: {
     userId: string;
@@ -13,6 +20,9 @@ export interface ISaleRegistrationService {
     buyerLegalEntityId: string;
     bidLimit?: number | undefined;
   }): Promise<Result<SaleRegistrationRow, SaleRegistrationServiceError>>;
+}
+
+export interface ISaleRegistrationAdminService {
   listForSaleAdmin(input: {
     saleId: string;
     status?: "pending" | "approved" | "rejected" | "withdrawn" | undefined;
@@ -28,4 +38,14 @@ export interface ISaleRegistrationService {
     decidedByUserId: string;
     reason?: string | undefined;
   }): Promise<Result<void, SaleRegistrationServiceError>>;
+  updateBidLimit(input: {
+    saleId: string;
+    registrationId: string;
+    bidLimit: number | null;
+    decidedByUserId: string;
+  }): Promise<Result<void, SaleRegistrationServiceError>>;
 }
+
+export interface ISaleRegistrationService
+  extends ISaleRegistrationBuyerService,
+    ISaleRegistrationAdminService {}

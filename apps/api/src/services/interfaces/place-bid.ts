@@ -1,3 +1,4 @@
+import type { PlaceBidWithIdempotencyOutcome } from "@auction/bidding-runtime";
 import type { Bid } from "@auction/types";
 import type { Result } from "neverthrow";
 import type { BidError } from "../../lib/errors.js";
@@ -19,10 +20,51 @@ export type PlaceBidInput = {
   amount: number;
   maxAutoBidAmount?: number;
   autoBidStepAmount?: number;
+  /** The next bid the bidder was shown when they confirmed; tells "outbid while confirming" apart. */
+  seenNextBid?: string;
   placement?: PlaceBidPlacement;
+  /** Durable idempotency for internal replays (e.g. absentee). */
+  internalPlacementKey?: string;
+  /**
+   * When the bidder's maximum was set, if earlier than this placement (an absentee bid is dated
+   * from its booking). An earlier maximum wins a tie. Defaults to now.
+   */
+  maxAutoBidSetAt?: Date;
+  /**
+   * The standing leader raising their own maximum so the price lifts to the reserve. It runs the
+   * whole bid pipeline (events, anti-snipe, early close, notifications, broadcast) but skips the
+   * "already leading" and minimum-increment checks, and keeps the tie time of an unchanged maximum.
+   */
+  raiseOwnMaximum?: boolean;
+  /** A first maximum on an open lot; the pipeline works out the opening bid under the lot lock. */
+  openingMaximum?: boolean;
 };
 
 /** Narrow port for callers that only need to place bids (e.g. absentee replay). */
 export interface IBidPlacer {
   placeBid(input: PlaceBidInput): Promise<Result<Bid, BidError>>;
+}
+
+export type PlaceBidWithIdempotencyInput = {
+  placedByUserId: string;
+  buyerLegalEntityId?: string;
+  idempotencyKey?: string;
+  lotId: string;
+  amount: number;
+  maxAutoBidAmount?: number;
+  autoBidStepAmount?: number;
+  /** The next bid the bidder was shown when they confirmed; tells "outbid while confirming" apart. */
+  seenNextBid?: string;
+  placedVia?: string;
+  telephoneBookingId?: string;
+  clerkUserId?: string;
+  saleId?: string;
+  paddleNumber?: number;
+};
+
+/** Narrow port for HTTP/auto-bid callers that need idempotent placement. */
+export interface IBidPlacerWithIdempotency extends IBidPlacer {
+  placeBidWithIdempotency(
+    input: PlaceBidWithIdempotencyInput,
+  ): Promise<PlaceBidWithIdempotencyOutcome>;
 }

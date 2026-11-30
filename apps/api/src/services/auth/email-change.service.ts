@@ -1,88 +1,42 @@
-import { user } from "@auction/db/schema";
 import type { RequestEmailChangeInput } from "@auction/validators";
-import { and, eq, ne, sql } from "drizzle-orm";
-import type { Container } from "../../container.js";
-import { createEmailChangeToken, verifyEmailChangeToken } from "../../lib/email-change-token.js";
-import { createAppLogger } from "../../lib/logger.js";
-import type { AuthAuditPublisher } from "../auth-audit.publisher.js";
+import { IdentityIssuerClientError } from "../../infrastructure/http-identity-issuer.client.js";
+import type { IAuthAuditPublisher } from "../interfaces/auth-audit-publisher.js";
+import type { IIdentityEmailChangeClient } from "../interfaces/identity-issuer-client.js";
+
+/**
+ * The email-change flow itself (tokens, the two confirmation emails and the switch) is owned by
+ * the identity issuer, which LAX Account uses too. This module only adapts it to LAX Bid's
+ * routes and records Bid's audit events.
+ */
+export type EmailChangeDeps = {
+  identityIssuer: IIdentityEmailChangeClient;
+};
+
+type EmailChangeFailureKind = "user_not_found" | "same_email" | "email_taken";
+
+function startFailure(error: unknown): EmailChangeFailureKind | null {
+  if (!(error instanceof IdentityIssuerClientError)) return null;
+  if (error.code === "email_taken" || error.code === "same_email") return error.code;
+  return error.code === "subject_not_found" ? "user_not_found" : null;
+}
 
 export async function requestEmailChange(args: {
-  container: Container;
+  deps: EmailChangeDeps;
   userId: string;
   body: RequestEmailChangeInput;
-  authAudit?: AuthAuditPublisher | undefined;
-}): Promise<{ ok: true } | { ok: false; kind: "user_not_found" | "same_email" | "email_taken" }> {
-  const { container, userId, body, authAudit } = args;
-  const current = await container.userService.getById(userId);
-  if (!current) return { ok: false, kind: "user_not_found" };
-
-  const newEmailNorm = body.newEmail.trim().toLowerCase();
-  const currentNorm = current.email.trim().toLowerCase();
-  if (newEmailNorm === currentNorm) return { ok: false, kind: "same_email" };
-
-  const [clash] = await container.db
-    .select({ id: user.id })
-    .from(user)
-    .where(sql`lower(${user.email}) = ${newEmailNorm}`)
-    .limit(1);
-  if (clash && clash.id !== userId) return { ok: false, kind: "email_taken" };
-
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  await container.db
-    .update(user)
-    .set({
-      pendingNewEmail: newEmailNorm,
-      emailChangeOldOk: false,
-      emailChangeNewOk: false,
-      emailChangeExpiresAt: expiresAt,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
-
-  const ttlSeconds = 7 * 24 * 60 * 60;
-  const tokenOld = createEmailChangeToken(
-    { userId, oldEmail: current.email, newEmail: newEmailNorm, confirmFor: "old" },
-    container.env.BETTER_AUTH_SECRET,
-    ttlSeconds,
-  );
-  const tokenNew = createEmailChangeToken(
-    { userId, oldEmail: current.email, newEmail: newEmailNorm, confirmFor: "new" },
-    container.env.BETTER_AUTH_SECRET,
-    ttlSeconds,
-  );
-  const base = `${container.env.WEB_ORIGIN.replace(/\/$/, "")}/dashboard/settings/account/confirm`;
-  const urlOld = `${base}?t=${encodeURIComponent(tokenOld)}`;
-  const urlNew = `${base}?t=${encodeURIComponent(tokenNew)}`;
-
-  await container.emailService.enqueue({
-    template: "change-email",
-    to: current.email,
-    userId,
-    category: "auth",
-    vars: {
-      confirmationUrl: urlOld,
-      oldEmail: current.email,
-      newEmail: newEmailNorm,
-      userName: current.name,
-      recipient: "current",
-    },
-  });
-  await container.emailService.enqueue({
-    template: "change-email",
-    to: newEmailNorm,
-    userId,
-    category: "auth",
-    vars: {
-      confirmationUrl: urlNew,
-      oldEmail: current.email,
-      newEmail: newEmailNorm,
-      userName: current.name,
-      recipient: "new",
-    },
-  });
+  authAudit?: IAuthAuditPublisher | undefined;
+}): Promise<{ ok: true } | { ok: false; kind: EmailChangeFailureKind }> {
+  const { deps, userId, body, authAudit } = args;
+  try {
+    await deps.identityIssuer.startEmailChange({ subjectId: userId, newEmail: body.newEmail });
+  } catch (error) {
+    const kind = startFailure(error);
+    if (kind) return { ok: false, kind };
+    throw error;
+  }
 
   void authAudit
-    ?.publish(container.db, {
+    ?.publish({
       eventType: "auth.email_change_started",
       aggregateId: userId,
       payload: {},
@@ -94,32 +48,19 @@ export async function requestEmailChange(args: {
 }
 
 export async function clearEmailChangeInProgress(args: {
-  container: Container;
+  deps: EmailChangeDeps;
   userId: string;
-  authAudit?: AuthAuditPublisher | undefined;
+  authAudit?: IAuthAuditPublisher | undefined;
 }): Promise<{ ok: true } | { ok: false; kind: "none_in_progress" }> {
-  const { container, userId, authAudit } = args;
+  const { deps, userId, authAudit } = args;
 
-  const [row] = await container.db
-    .select({ pendingNewEmail: user.pendingNewEmail })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
-  if (!row?.pendingNewEmail) return { ok: false, kind: "none_in_progress" };
+  const pending = await deps.identityIssuer.pendingEmailChange(userId);
+  if (!pending) return { ok: false, kind: "none_in_progress" };
 
-  await container.db
-    .update(user)
-    .set({
-      pendingNewEmail: null,
-      emailChangeOldOk: false,
-      emailChangeNewOk: false,
-      emailChangeExpiresAt: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(user.id, userId));
+  await deps.identityIssuer.cancelEmailChange(userId);
 
   void authAudit
-    ?.publish(container.db, {
+    ?.publish({
       eventType: "auth.email_change_cancelled",
       aggregateId: userId,
       payload: {},
@@ -139,103 +80,32 @@ export type ConfirmEmailChangeResult =
     };
 
 export async function confirmEmailChangeFromToken(args: {
-  container: Container;
+  deps: EmailChangeDeps;
   token: string;
-  authAudit?: AuthAuditPublisher | undefined;
+  authAudit?: IAuthAuditPublisher | undefined;
 }): Promise<ConfirmEmailChangeResult> {
-  const { container, token, authAudit } = args;
-  let payload: ReturnType<typeof verifyEmailChangeToken>;
+  const { deps, token, authAudit } = args;
   try {
-    payload = verifyEmailChangeToken(token, container.env.BETTER_AUTH_SECRET);
-  } catch {
-    return { ok: false, kind: "invalid_token" };
-  }
-
-  try {
-    const completed = await container.authDb.transaction(async (tx) => {
-      const [row] = await tx.select().from(user).where(eq(user.id, payload.userId)).limit(1);
-      if (!row) throw new Error("user_not_found");
-      if (!row.pendingNewEmail || row.pendingNewEmail !== payload.newEmail) {
-        throw new Error("stale_flow");
-      }
-      if (row.email !== payload.oldEmail) {
-        throw new Error("stale_flow");
-      }
-      if (row.emailChangeExpiresAt && row.emailChangeExpiresAt.getTime() < Date.now()) {
-        throw new Error("expired");
-      }
-
-      if (payload.confirmFor === "old") {
-        await tx
-          .update(user)
-          .set({ emailChangeOldOk: true, updatedAt: new Date() })
-          .where(eq(user.id, payload.userId));
-      } else {
-        await tx
-          .update(user)
-          .set({ emailChangeNewOk: true, updatedAt: new Date() })
-          .where(eq(user.id, payload.userId));
-      }
-
-      const [fresh] = await tx.select().from(user).where(eq(user.id, payload.userId)).limit(1);
-      if (!fresh?.pendingNewEmail) return false;
-      if (!fresh.emailChangeOldOk || !fresh.emailChangeNewOk) return false;
-
-      const [other] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(
-          and(sql`lower(${user.email}) = ${fresh.pendingNewEmail}`, ne(user.id, payload.userId)),
-        )
-        .limit(1);
-      if (other) throw new Error("email_taken");
-
-      await tx
-        .update(user)
-        .set({
-          email: fresh.pendingNewEmail,
-          emailVerified: true,
-          emailStatus: "ok",
-          emailStatusChangedAt: new Date(),
-          pendingNewEmail: null,
-          emailChangeOldOk: false,
-          emailChangeNewOk: false,
-          emailChangeExpiresAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(user.id, payload.userId));
-      return true;
-    });
-
-    if (completed) {
-      try {
-        await container.sessionRevocation.revokeAllForUser(payload.userId);
-      } catch (revErr) {
-        createAppLogger({
-          LOG_LEVEL: container.env.LOG_LEVEL ?? "info",
-          NODE_ENV: container.env.NODE_ENV ?? "production",
-        }).error(
-          { err: revErr instanceof Error ? revErr.message : String(revErr) },
-          "email_change_revoke_sessions_failed",
-        );
-      }
+    const confirmation = await deps.identityIssuer.confirmEmailChange({ token });
+    if (confirmation.completed) {
       void authAudit
-        ?.publish(container.db, {
+        ?.publish({
           eventType: "auth.email_change_completed",
-          aggregateId: payload.userId,
+          aggregateId: confirmation.subjectId,
           payload: {},
-          actorUserId: payload.userId,
+          actorUserId: confirmation.subjectId,
         })
         .catch(() => {});
       return { ok: true, completed: true };
     }
-    return { ok: true, completed: false, confirmFor: payload.confirmFor };
+    return { ok: true, completed: false, confirmFor: confirmation.confirmedFor };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "";
-    if (msg === "user_not_found") return { ok: false, kind: "user_not_found" };
-    if (msg === "stale_flow") return { ok: false, kind: "stale_flow" };
-    if (msg === "expired") return { ok: false, kind: "expired" };
-    if (msg === "email_taken") return { ok: false, kind: "email_taken" };
+    if (e instanceof IdentityIssuerClientError) {
+      if (e.code === "subject_not_found") return { ok: false, kind: "user_not_found" };
+      if (e.code === "stale_flow" || e.code === "expired" || e.code === "email_taken") {
+        return { ok: false, kind: e.code };
+      }
+    }
     return { ok: false, kind: "invalid_token" };
   }
 }

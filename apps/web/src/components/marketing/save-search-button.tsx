@@ -2,14 +2,12 @@
 
 import { useAppSession } from "@/lib/auth/use-app-session";
 import { notify } from "@/lib/ui/notify";
-import { cn } from "@auction/ui";
-import { Button } from "@auction/ui/components/button";
+import { cn } from "@auction/ui/lib/utils";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { useState } from "react";
 
-function apiBase(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-}
+import { createSavedSearch } from "@/lib/data/http/saved-searches.client";
+import { Button } from "@auction/ui/lax/button";
 
 type Props = {
   label: string;
@@ -30,13 +28,8 @@ export function SaveSearchButton({ label, query, compact = false, className }: P
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch(`${apiBase()}/users/me/saved-searches`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label, query, notifyEmail: true }),
-      });
-      if (!res.ok) {
+      const result = await createSavedSearch({ label, query, notifyEmail: true });
+      if (!result.ok) {
         notify.error("Could not save search");
         return;
       }
@@ -53,11 +46,11 @@ export function SaveSearchButton({ label, query, compact = false, className }: P
     return (
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         disabled={saving}
         onClick={() => void save()}
         className={cn(
-          "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border-outline-variant/40 px-4 font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant hover:border-link/40 hover:text-link",
+          "inline-flex shrink-0 items-center gap-2 border-outline-variant/40 text-on-surface-variant hover:border-link/40 hover:text-link",
           className,
         )}
       >
@@ -74,8 +67,8 @@ export function SaveSearchButton({ label, query, compact = false, className }: P
   return (
     <Button
       type="button"
-      variant="outline"
-      className={cn("min-h-10 w-full", className)}
+      variant="secondary"
+      className={cn("w-full", className)}
       disabled={saving}
       onClick={() => void save()}
     >
