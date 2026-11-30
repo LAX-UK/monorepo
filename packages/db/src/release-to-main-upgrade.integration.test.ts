@@ -228,7 +228,7 @@ describe.skipIf(!migrationTestDatabaseUrl)(
         expect(await correctionsTableExists(pool)).toBe(false);
 
         const applied = await normalise(databaseUrl, "apply");
-        expect(applied).toMatchObject({ wrote: true, plan: { status: "archive" } });
+        expect(applied).toMatchObject({ wrote: true, plan: { status: "normalise" } });
         const normalised = await readLedger(pool);
         expect(normalised).toEqual(MAIN_THROUGH_BASELINE);
         expect(normalised.at(-1)?.created_at).toBe(String(RELEASE_LINEAGE_BASELINE.when));
