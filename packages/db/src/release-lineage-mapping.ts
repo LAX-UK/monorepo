@@ -125,7 +125,7 @@ export const APPROVED_RELEASE_ROWS: readonly ApprovedReleaseRow[] = [
 export type RequiredObject =
   | { kind: "table"; name: string }
   | { kind: "index"; name: string }
-  | { kind: "constraint"; table: string; name: string };
+  | { kind: "constraint"; table: string; name: string; type: "check" | "foreign-key" };
 
 /**
  * How production's ledger differs from main's journal for a migration both branches ship.
@@ -173,9 +173,9 @@ export const PRODUCTION_LEDGER_CORRECTIONS: readonly ProductionLedgerCorrection[
     when: 1781100000000,
     hash: "fa04e4d0d155f97fe39d1047363833697356044f5d571b78f00efeffbb7728b1",
     requiredObjects: [
-      { kind: "constraint", table: "bid", name: "bid_placed_via_check" },
+      { kind: "constraint", table: "bid", name: "bid_placed_via_check", type: "check" },
+      // Not buyer_agent_auth_entity_user_active_idx: 0048 creates it too, so it proves nothing.
       { kind: "index", name: "buyer_agent_auth_active_uidx" },
-      { kind: "index", name: "buyer_agent_auth_entity_user_active_idx" },
     ],
   },
   {
@@ -196,7 +196,12 @@ export const PRODUCTION_LEDGER_CORRECTIONS: readonly ProductionLedgerCorrection[
     requiredObjects: [
       { kind: "table", name: "saved_search" },
       { kind: "index", name: "saved_search_user_id_idx" },
-      { kind: "constraint", table: "saved_search", name: "saved_search_user_id_user_id_fk" },
+      {
+        kind: "constraint",
+        table: "saved_search",
+        name: "saved_search_user_id_user_id_fk",
+        type: "foreign-key",
+      },
     ],
   },
   {

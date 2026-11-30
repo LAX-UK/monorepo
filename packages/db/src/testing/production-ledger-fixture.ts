@@ -12,7 +12,7 @@ import { PRODUCTION_LEDGER_2026_11_30 } from "./production-ledger-2026-11-30.js"
 
 /**
  * Reproduces production's database at the approved release head: main's shared 0000–0127
- * (byte-identical to release), then release 0128–0136 executed in release order and recorded
+ * (byte-identical in the two journals, not in production's ledger), then release 0128–0136 executed in release order and recorded
  * with release's stamps and hashes, as release's migrator wrote them.
  *
  * Release SQL that main also ships is read from main's drizzle folder; release-only SQL is

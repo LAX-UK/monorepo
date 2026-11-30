@@ -82,8 +82,12 @@ const OBJECT_EXISTS_SQL: Record<RequiredObject["kind"], string> = {
   constraint: `select 1 from pg_constraint con
                  join pg_class c on c.oid = con.conrelid
                  join pg_namespace n on n.oid = c.relnamespace
-                where n.nspname = 'public' and c.relname = $2 and con.conname = $1`,
+                where n.nspname = 'public' and c.relname = $2 and con.conname = $1
+                  and con.contype = $3`,
 };
+
+/** `pg_constraint.contype` for each constraint type a correction may require. */
+const CONSTRAINT_TYPE_CODE = { check: "c", "foreign-key": "f" } as const;
 
 class PgReleaseLineageLedger implements ReleaseLineageLedger {
   constructor(private readonly client: pg.ClientBase) {}
@@ -113,7 +117,10 @@ class PgReleaseLineageLedger implements ReleaseLineageLedger {
   async readExistingObjects(objects: readonly RequiredObject[]): Promise<RequiredObject[]> {
     const existing: RequiredObject[] = [];
     for (const object of objects) {
-      const params = object.kind === "constraint" ? [object.name, object.table] : [object.name];
+      const params =
+        object.kind === "constraint"
+          ? [object.name, object.table, CONSTRAINT_TYPE_CODE[object.type]]
+          : [object.name];
       const result = await this.client.query(OBJECT_EXISTS_SQL[object.kind], params);
       if ((result.rowCount ?? 0) > 0) existing.push(object);
     }

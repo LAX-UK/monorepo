@@ -514,8 +514,10 @@ Steps (sources: `packages/db/src/scripts/normalise-release-lineage.ts`,
    that rows up to `0127` are main's or one of the four approved corrections, that the objects of
    `0055` and `0077` exist, and that the rows above are exactly the nine approved rows (by stamp
    and SHA-256). Expect it to list 4 corrections (record `0055`, restamp `0069`, record `0077`,
-   rehash `0098`) and 9 release rows: 8 adopt, 1 archive-only. Any other difference is refused,
-   with every discrepancy listed.
+   rehash `0098`), each record line ending "its N objects exist", and 9 release rows: 8 adopt,
+   1 archive-only. **This output is a gate:** anything else (another correction, a missing
+   object, a refusal) stops the window. Any other difference is refused, with every
+   discrepancy listed.
 2. **Normalise, apply:** the same command with `--apply`. It sets `lock_timeout 10s`, takes an
    ACCESS EXCLUSIVE lock on the ledger, applies the four corrections (originals kept in
    `drizzle.__release_lineage_corrections`) and moves the nine rows into
@@ -1246,8 +1248,9 @@ it in P6; suggested 45 minutes), or a failed sign-in, bidding or payment smoke c
 1. Maintenance page stays on; queues stay paused.
 2. **Database:**
    - If the failure is **before W7's Job started**, normalisation can be undone by moving the
-     nine archived rows back and the four corrections back (originals are in
-     `drizzle.__release_lineage_corrections`). Restoring the W4 point is simpler and tested.
+     archived rows and the four corrections back. The exact steps are in "Migration lineage" in
+     `docs/engineering/release-main-parity.md` and are exercised by the rollback test in
+     `release-to-main-upgrade.integration.test.ts`. Restoring the W4 point is simpler and tested.
    - If the Job **started**, restore the W4 restore point. Per-migration `_rollback.sql` files
      are not a practical way back across about 280 migrations, and some are irreversible
      (`0153`, `0155`, `0242`; `docs/runbooks/migration-rollback.md`). Reconnect the apps' roles to

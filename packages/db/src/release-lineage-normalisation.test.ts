@@ -53,7 +53,7 @@ const record: ProductionLedgerCorrection = {
   hash: "m150",
   requiredObjects: [
     { kind: "table", name: "t150" },
-    { kind: "constraint", table: "t150", name: "t150_check" },
+    { kind: "constraint", table: "t150", name: "t150_check", type: "check" },
   ],
 };
 const restamp: ProductionLedgerCorrection = {
@@ -296,6 +296,32 @@ describe("release lineage normalisation plan: already normalised", () => {
     expect(refusal(() => plan(normalisedPrefix, { ...done, archive: extended }))).toMatch(
       /archive holds rows the approved head does not/,
     );
+  });
+
+  it("with no approved corrections, an archive alone is already normalised and none is fresh", () => {
+    const base = {
+      existingObjects: allObjects,
+      journal,
+      approvedRows,
+      approvedCorrections: [],
+      baselineWhen: BASELINE,
+    };
+    expect(
+      planReleaseLineageNormalisation({
+        ...base,
+        ledger: normalisedPrefix,
+        archive: archived,
+        appliedCorrections: [],
+      }),
+    ).toMatchObject({ status: "already-normalised" });
+    expect(
+      planReleaseLineageNormalisation({
+        ...base,
+        ledger: normalisedPrefix.concat(releaseHead.slice(4).map((r) => ({ ...r, id: r.id + 20 }))),
+        archive: [],
+        appliedCorrections: [],
+      }),
+    ).toMatchObject({ status: "normalise", corrections: [] });
   });
 
   it("refuses a partial state: archive without corrections, or corrections without archive", () => {

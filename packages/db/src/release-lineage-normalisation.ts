@@ -320,8 +320,10 @@ export function planReleaseLineageNormalisation(input: NormalisationInput): Norm
   }
 
   const archived = input.archive.length > 0;
-  const corrected = input.appliedCorrections.length > 0;
-  if (archived !== corrected) {
+  const hasCorrectionRows = input.appliedCorrections.length > 0;
+  const fresh = !archived && !hasCorrectionRows;
+  const done = archived && (approvedCorrections.length === 0 || hasCorrectionRows);
+  if (!fresh && !done) {
     issues.push(
       archived
         ? "The release lineage archive has rows but the corrections table has none; normalisation was interrupted or edited by hand"
@@ -329,7 +331,7 @@ export function planReleaseLineageNormalisation(input: NormalisationInput): Norm
     );
   }
 
-  if (archived && corrected) {
+  if (done) {
     verifyAlreadyNormalised(
       input,
       prefix,
@@ -343,7 +345,7 @@ export function planReleaseLineageNormalisation(input: NormalisationInput): Norm
     return { status: "already-normalised", mainRowsAboveBaseline: above.length };
   }
 
-  if (!archived && !corrected) {
+  if (fresh) {
     const corrections = planCorrections(
       prefix,
       journalByStamp,
